@@ -75,3 +75,74 @@ public sealed class Setztakt
         return true;
     }
 }
+
+/// <summary>
+/// Vom Würfeltisch in die Stadt (Nutzer, WU-25: „wie so eine Schwarzblende. Und dann geht die Schwarzblende wieder zurück und man ist dann in der richtigen Spielszene“):
+/// Während die Kamera auf den Stadtplan fährt (<c>WuerfelBuehne.ZumPlan</c>), wird das Bild schwarz. Erst im Schwarzen beginnt die Stadt zu zeichnen, denn ihre ersten Bilder
+/// sind lang; hell wird es, sobald sie rund läuft. So sieht man nie einen Ruckler, und das Schwarz dauert nur so lange wie nötig. Ohne Godot (<c>WuerfeltafelTests.cs</c>):
+/// Der Aufrufer ruft jedes Bild <see cref="Schritt"/> und richtet sich nach <see cref="Schwaerze"/> und <see cref="StadtZeichnet"/>.
+/// </summary>
+public sealed class Stadtblende
+{
+    public enum Stufe { Fahrt, Schwarz, Hell, Fertig }
+
+    /// <summary>Sekunden ab dem Aufbruch: ab hier wird es dunkel, hier ist es schwarz (kurz vor dem Ende der Kamerafahrt, damit man sie nie stehen sieht). So lange dauert das Aufhellen.</summary>
+    public const double DunkelAb = 1.8, Dunkel = 2.7, Aufhellen = 0.8;
+
+    /// <summary>So viele Bilder waren ganz schwarz zu sehen, bevor die Stadt zu zeichnen beginnt; so viele ruhige Bilder in Folge braucht sie; so viele Sekunden wird höchstens gewartet.</summary>
+    public const int SchwarzeBilder = 2, RuhigeBilder = 3;
+    public const double Hoechstens = 8;
+
+    private double _zeit, _kuerzestes = double.MaxValue;
+    private int _schwarz, _ruhig;
+
+    public Stufe Lage { get; private set; }
+
+    /// <summary>Wie schwarz das Bild ist, 0 bis 1.</summary>
+    public float Schwaerze { get; private set; }
+
+    /// <summary>Soll die Stadt schon zeichnen?</summary>
+    public bool StadtZeichnet { get; private set; }
+
+    /// <summary>Für das Protokoll: wie viele Bilder die Stadt im Schwarzen gezeichnet hat, das längste davon (ms) und wie lange es ganz schwarz war (ms).</summary>
+    public (int Bilder, double Laengstes, double Schwarz) Messung { get; private set; }
+
+    /// <param name="delta">Sekunden seit dem vorigen Bild, wie Godot sie nennt.</param>
+    /// <param name="bildMs">Wie lange das vorige Bild wirklich gedauert hat.</param>
+    public void Schritt(double delta, double bildMs)
+    {
+        switch (Lage)
+        {
+            case Stufe.Fahrt:
+                _zeit += Math.Min(delta, 0.05); // im Takt der Bühne: Ein langes Bild lässt weder Fahrt noch Blende springen
+                Schwaerze = Weich((_zeit - DunkelAb) / (Dunkel - DunkelAb));
+                if (_zeit >= Dunkel) (Lage, Schwaerze) = (Stufe.Schwarz, 1);
+                return;
+            case Stufe.Schwarz:
+                var m = Messung;
+                m.Schwarz += bildMs;
+                if (StadtZeichnet)
+                {
+                    (m.Bilder, m.Laengstes) = (m.Bilder + 1, Math.Max(m.Laengstes, bildMs));
+                    // Ruhig ist ein kurzes Bild oder, auf einem langsamen Rechner, eines, das nicht mehr aus der Reihe fällt
+                    _ruhig = bildMs < 50 || (m.Bilder > 2 && bildMs < 1.35 * _kuerzestes) ? _ruhig + 1 : 0;
+                    _kuerzestes = Math.Min(_kuerzestes, bildMs);
+                }
+                Messung = m;
+                StadtZeichnet = ++_schwarz >= SchwarzeBilder;
+                if (_ruhig >= RuhigeBilder || m.Schwarz > Hoechstens * 1000) (Lage, _zeit) = (Stufe.Hell, 0);
+                return;
+            case Stufe.Hell:
+                _zeit += Math.Min(delta, 0.05);
+                Schwaerze = 1 - Weich(_zeit / Aufhellen);
+                if (_zeit >= Aufhellen) (Lage, Schwaerze) = (Stufe.Fertig, 0);
+                return;
+        }
+    }
+
+    private static float Weich(double t)
+    {
+        t = Math.Clamp(t, 0, 1);
+        return (float)(t * t * (3 - 2 * t));
+    }
+}

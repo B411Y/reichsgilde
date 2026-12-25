@@ -10,9 +10,9 @@ namespace Reichsgilde;
 /// dem anderen Wohnhaus und Betrieb. Der Kern führt den Ablauf (<c>w.Startreihenfolge</c>); hier wird nur gezeigt, der Spieler über die Bautafel zum
 /// Setzen gebracht und den Rivalen das Tempo gegeben (<see cref="RivalSetzen"/>). Die Zeit ruht wie bei der Platzwahl (Hauptszene.Startwahl.cs).
 ///
-/// Solange der Tisch zu sehen ist, wird die Stadt nicht gezeichnet (<see cref="StadtAnhalten"/>). Er steht schon unter dem Ladebildschirm und geht erst,
-/// wenn die Stadt unter ihm wieder gezeichnet ist: Sie blitzt nie auf. Nach dem Laden mitten darin steht alles wieder: Das Fenster mit den Ergebnissen
-/// kommt noch einmal, solange noch niemand gesetzt hat.
+/// Solange der Tisch zu sehen ist, wird die Stadt nicht gezeichnet (<see cref="StadtAnhalten"/>). Er steht schon unter dem Ladebildschirm; nach „Weiter“ fährt die Kamera auf
+/// den Stadtplan unter dem Brett, das Bild wird schwarz, und erst darunter beginnt die Stadt zu zeichnen (<see cref="Stadtblende"/>): Sie blitzt nie auf und ruckelt nie. Nach
+/// dem Laden mitten darin steht alles wieder: Das Fenster mit den Ergebnissen kommt noch einmal, solange noch niemand gesetzt hat.
 /// </summary>
 public partial class Hauptszene
 {
@@ -23,8 +23,8 @@ public partial class Hauptszene
 
     /// <summary>Hat der Spieler die Ergebnisse mit „Weiter“ gelesen (ohne Rivalen: nichts zu lesen)?</summary>
     private bool _wuerfelGesehen;
-    /// <summary>Nach „Weiter“ zeichnet die Stadt zuerst unter dem Tisch: wie viele Bilder schon, wie viele zuletzt in Folge kurz waren, das längste und alle zusammen (ms).</summary>
-    private (int Bilder, int Kurz, double Laengstes, double Alle)? _tischGeht;
+    /// <summary>Nach „Weiter“: die Fahrt auf den Stadtplan, das Schwarz und das Aufhellen über der Stadt (sonst null).</summary>
+    private Stadtblende? _blende;
     private bool _stadtSteht;
     /// <summary>So viele Setzungen sind schon angesagt.</summary>
     private int _setzungenGesehen;
@@ -64,16 +64,17 @@ public partial class Hauptszene
         _wuerfeln.Gemeldet += Protokollieren;
         _wuerfeln.Weiter += () =>
         {
-            if (_tischGeht is not null) return;
-            _tischGeht = (0, 0, 0, 0);
-            StadtAnhalten(false);
+            if (_blende is not null) return;
+            _blende = new Stadtblende();
+            var blick = _stadt.WerkstattKamera.Punkt;
+            _wuerfeln.ZumPlan(blick.X, blick.Z);
         };
         _setztakt = new Setztakt(FensterStil.Mass("pause_ms", "WuerfelMasse") / 1000.0);
     }
 
     /// <summary>
     /// Hinter dem Ladebildschirm: Der Tisch steht schon darunter (mindestens drei Bilder, damit danach nie die Stadt zu sehen ist), und solange noch gewürfelt wird, werden
-    /// die ersten Würfe vorgerechnet, damit der Becher gleich bereit ist (höchstens 10 s).
+    /// die ersten Würfe vorgerechnet, damit der Becher gleich bereit ist (höchstens 10 s). Auch der Stadtplan soll dann schon auf dem Tisch liegen.
     /// </summary>
     private async Task WuerfeVorbereiten(Ladebildschirm lade)
     {
@@ -87,11 +88,17 @@ public partial class Hauptszene
             lade.Fortschritt(0.99f, "Die Würfel werden gerichtet …");
         }
         var anfang = Time.GetTicksMsec();
-        for (var bild = 0; bild < 3 || (wuerfelt && !_wuerfeln.Bereit && Time.GetTicksMsec() - anfang < 10000); bild++)
+        for (var bild = 0; bild < 3 || (!(wuerfelt ? _wuerfeln.Bereit : _wuerfeln.PlanFertig) && Time.GetTicksMsec() - anfang < 10000); bild++)
         {
             await Ladebildschirm.Bild(GetTree());
             if (Verlassen) return;
         }
+    }
+
+    /// <summary>Sobald die Stadt steht: Im Hintergrund wird ihr Plan für den Würfeltisch gezeichnet, während der Ladebildschirm noch die ersten Bilder abwartet.</summary>
+    private void StadtplanVorzeichnen()
+    {
+        if (WuerfeltafelOffen && _simulation.Wirtschaft?.Karte is { } karte) _wuerfeln.PlanZeichnen(karte);
     }
 
     /// <summary>
@@ -122,7 +129,7 @@ public partial class Hauptszene
         _setzNachlauf = 0;
         _setzMeldung = "";
         _setzMessung = null;
-        _tischGeht = null;
+        _blende = null;
     }
 
     /// <summary>Solange der Tisch das Bild füllt, wird die Stadt darunter weder gezeichnet noch bedient (Kamera, Tasten, Mausrad).</summary>
@@ -135,27 +142,32 @@ public partial class Hauptszene
     }
 
     /// <summary>
-    /// Nach „Weiter“, jedes Bild: Die Stadt zeichnet noch unter dem Tisch, bis drei Bilder in Folge kurz waren (höchstens eine Sekunde), dann blendet er weg. Was sie
-    /// beim ersten Zeichnen kostet, steht im Log („[platzwahl] Stadt nach dem Tisch“).
+    /// Nach „Weiter“, jedes Bild: Fahrt auf den Stadtplan, Schwarz, dann die Stadt. Der Tisch wird im Schwarzen abgebaut, die Stadt beginnt im Schwarzen zu zeichnen. Was ihre
+    /// ersten Bilder kosten und wie lange es schwarz war, steht im Log („[platzwahl] Stadt nach dem Tisch“).
     /// </summary>
-    private void TischVerlassen()
+    private void TischVerlassen(double delta)
     {
-        var (bilder, kurz, laengstes, alle) = _tischGeht!.Value;
-        if (bilder < 0) return; // er blendet schon weg
-        if (bilder > 0) (kurz, laengstes, alle) = (_bildzeit < 50 ? kurz + 1 : 0, Math.Max(laengstes, _bildzeit), alle + _bildzeit); // vor dem ersten war nur der Tisch zu sehen
-        var fertig = kurz >= 3 || (bilder >= 3 && alle > 1000);
-        _tischGeht = (fertig ? -1 : bilder + 1, kurz, laengstes, alle);
-        if (!fertig) return;
-        GD.Print($"[platzwahl] Stadt nach dem Tisch: {bilder} Bilder darunter gezeichnet, zusammen {alle:0} ms, längstes {laengstes:0} ms");
-        _setzMessung = ("Tisch weg", -1, 0, _letztesBild + 1_000_000);
-        _wuerfeln.Ausblenden(() =>
+        var b = _blende!;
+        var vorher = b.Lage;
+        b.Schritt(delta, _bildzeit);
+        _wuerfeln.Schwaerzen(b.Schwaerze, b.Lage is Stadtblende.Stufe.Hell or Stadtblende.Stufe.Fertig);
+        if (b.Lage == Stadtblende.Stufe.Schwarz && b.StadtZeichnet && _stadtSteht)
         {
-            (_wuerfelGesehen, _tischGeht) = (true, null);
-            _wuerfeln.Schliessen();
-            if (!_hilfeNachWuerfeln) return;
-            _hilfeNachWuerfeln = false;
-            HilfeOeffnen();
-        });
+            _wuerfeln.TischAbbauen();
+            StadtAnhalten(false);
+        }
+        if (b.Lage == Stadtblende.Stufe.Hell && vorher == Stadtblende.Stufe.Schwarz)
+        {
+            var (bilder, laengstes, schwarz) = b.Messung;
+            GD.Print($"[platzwahl] Stadt nach dem Tisch: {schwarz:0} ms ganz schwarz, darin {bilder} Bilder der Stadt, längstes {laengstes:0} ms");
+            _setzMessung = ("Schwarzblende weg", -1, 0, _letztesBild + 1_000_000);
+        }
+        if (b.Lage != Stadtblende.Stufe.Fertig) return;
+        (_wuerfelGesehen, _blende) = (true, null);
+        _wuerfeln.Schliessen();
+        if (!_hilfeNachWuerfeln) return;
+        _hilfeNachWuerfeln = false;
+        HilfeOeffnen();
     }
 
     /// <summary>Jedes Bild, vor der Platzwahl: Tisch, Leiste, Schilder und das Setzen der Rivalen.</summary>
@@ -177,13 +189,16 @@ public partial class Hauptszene
         var tisch = WuerfeltafelOffen;
         if (tisch)
         {
-            if (_tischGeht is null) StadtAnhalten(true);
+            if (_blende is null) StadtAnhalten(true);
             _wuerfeln.Selbst = _startOptionen?.GetValueOrDefault("wurfauto") == "1";
             _wuerfeln.Gesperrt = verdeckt; // der Tisch bleibt hinter dem Menü stehen, der Becher ruht
             if (!_wuerfeln.Visible) _wuerfeln.Show();
-            _wuerfeln.Aktualisieren(delta);
-            if (_tischGeht is not null) TischVerlassen();
-            else if (_wuerfeln.Selbst && !verdeckt && s.Phase == Startphase.Setzen && !_wuerfeln.Liegen && (_selbstWartet += delta) > 2) _wuerfeln.WeiterGehen();
+            if (_blende is not null) TischVerlassen(delta);
+            else
+            {
+                _wuerfeln.Aktualisieren(delta);
+                if (_wuerfeln.Selbst && !verdeckt && s.Phase == Startphase.Setzen && !_wuerfeln.Liegen && (_selbstWartet += delta) > 2) _wuerfeln.WeiterGehen();
+            }
         }
 
         _hausschilder.Aktualisieren(s, _stadt.InnenKennung is not null);

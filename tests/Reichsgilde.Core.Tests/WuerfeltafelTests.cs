@@ -138,8 +138,65 @@ static class WuerfeltafelTests
         }
     }
 
+    /// <summary>Spielt die Blende mit gegebenen Bildzeiten (ms) durch; danach läuft jedes Bild mit <paramref name="sonst"/>.</summary>
+    static (Stadtblende Blende, List<(Stadtblende.Stufe Lage, float Schwarz, bool Stadt)> Verlauf, double Sekunden) Abspielen(double tisch, IReadOnlyList<double> stadt, double sonst)
+    {
+        var b = new Stadtblende();
+        var verlauf = new List<(Stadtblende.Stufe, float, bool)>();
+        var (ms, nummer, zeit) = (tisch, 0, 0.0);
+        for (var i = 0; b.Lage != Stadtblende.Stufe.Fertig; i++)
+        {
+            Pruefe.Wahr(i < 5000, "die Blende endet nie");
+            b.Schritt(ms / 1000, ms);
+            zeit += ms / 1000;
+            verlauf.Add((b.Lage, b.Schwaerze, b.StadtZeichnet));
+            ms = !b.StadtZeichnet ? tisch : nummer < stadt.Count ? stadt[nummer++] : sonst; // was in diesem Bild gezeichnet wird, kostet im nächsten Aufruf
+        }
+        return (b, verlauf, zeit);
+    }
+
+    static void StadtBeginntErstImSchwarzen()
+    {
+        foreach (var (wer, tisch, stadt, sonst) in new (string, double, double[], double)[]
+        {
+            ("schneller Rechner", 16, new[] { 180.0, 60, 20 }, 16),
+            ("NAS unter Last", 60, new[] { 1400.0, 700, 300, 160 }, 120),
+            ("sehr langsam", 200, new[] { 3000.0, 900 }, 260),
+        })
+        {
+            var (b, verlauf, sekunden) = Abspielen(tisch, stadt, sonst);
+            var erste = verlauf.FindIndex(v => v.Stadt);
+            Pruefe.Wahr(erste >= Stadtblende.SchwarzeBilder && verlauf.Skip(erste - Stadtblende.SchwarzeBilder).Take(Stadtblende.SchwarzeBilder).All(v => v.Schwarz >= 1), $"{wer}: die Stadt beginnt, bevor es schwarz zu sehen war");
+            // Solange die Stadt lange Bilder hat, bleibt es schwarz: Das erste hellere Bild kommt nach allen langen
+            var hell = verlauf.FindIndex(erste, v => v.Schwarz < 1);
+            Pruefe.Wahr(hell - erste > stadt.Length, $"{wer}: es wird hell, während die Stadt noch ruckelt");
+            Pruefe.Gleich(stadt.Max(), b.Messung.Laengstes);
+            for (var i = 1; i < verlauf.Count; i++)
+                Pruefe.Wahr(Math.Abs(verlauf[i].Schwarz - verlauf[i - 1].Schwarz) < 0.12f, $"{wer}: die Helligkeit springt (Bild {i})");
+            Pruefe.Wahr(b.Messung.Schwarz < stadt.Sum() + 7 * Math.Max(tisch, sonst) + 50, $"{wer}: länger schwarz als nötig ({b.Messung.Schwarz:0} ms)");
+            Pruefe.Gleich(0f, b.Schwaerze);
+        }
+    }
+
+    static void SchwarzBleibtNieStehen()
+    {
+        // Jedes zweite Bild fällt aus der Reihe: Nach der Höchstzeit wird es trotzdem hell
+        var b = new Stadtblende();
+        var schwarz = 0.0;
+        for (var i = 0; b.Lage != Stadtblende.Stufe.Fertig; i++)
+        {
+            Pruefe.Wahr(i < 2000, "es bleibt schwarz");
+            var ms = b.StadtZeichnet && i % 2 == 0 ? 400 : 90;
+            b.Schritt(ms / 1000.0, ms);
+            if (b.Schwaerze >= 1) schwarz += ms;
+        }
+        Pruefe.Wahr(schwarz < Stadtblende.Hoechstens * 1000 + 1000, $"schwarz für {schwarz:0} ms");
+    }
+
     public static IEnumerable<(string, Action)> Alle()
     {
+        yield return ("Würfeltafel: Nach „Weiter“ beginnt die Stadt erst im Schwarzen zu zeichnen, und hell wird es, wenn sie rund läuft", StadtBeginntErstImSchwarzen);
+        yield return ("Würfeltafel: Das Schwarz bleibt nie stehen", SchwarzBleibtNieStehen);
         yield return ("Würfeltafel: Mitten in der Platzwahl geladen, läuft die Zeit nach dem letzten Gebäude von selbst und die Bürger ziehen ein", NachDemLadenInDerPlatzwahlLaeuftDieZeitWeiter);
         yield return ("Würfeltafel: Die Ergebnisse passen in jedes Bild", ErgebnisPasstInsBild);
         yield return ("Würfeltafel: Meier, Pasch, Augen", Benennung);

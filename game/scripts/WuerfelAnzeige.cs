@@ -1,5 +1,6 @@
 using Godot;
 using Reichsgilde.Core;
+using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Partie;
 using Reichsgilde.Core.Wirtschaft;
 
@@ -11,6 +12,9 @@ namespace Reichsgilde;
 /// liegt darüber das Fenster „Die Reihenfolge“ aus den Bausteinen des Marktfensters: alle Häuser mit ihren Würfen und „Weiter“. Passt es nicht ins Bild (große
 /// Oberfläche), wird es als Ganzes kleiner, nichts rollt. Maße und Schrift im Fenster-Thema (<c>WuerfelMasse</c>, <c>WuerfelTitel</c>, <c>WuerfelZeile</c>). Wann die
 /// Ansicht offen ist, entscheidet <c>Hauptszene.Wuerfeln.cs</c>; sie liest den Kern nur und wirft über <see cref="StartWerfen"/>.
+///
+/// Am Anfang liegt der Tisch im Dunkeln, dann geht die Kerze an (WU-24). Unter dem Brett liegt der Plan der Stadt (<see cref="PlanZeichnen"/>); nach „Weiter“ fährt die
+/// Kamera auf ihn zu, und das Bild wird schwarz (<see cref="ZumPlan"/>, <see cref="Schwaerzen"/>, WU-25).
 /// </summary>
 public partial class WuerfelAnzeige : Control
 {
@@ -26,6 +30,8 @@ public partial class WuerfelAnzeige : Control
     private double _liegen;
     private bool _ungueltig;
     private bool _mausNeu;
+    private ColorRect _schwarz = null!;
+    private StadtplanBild? _stadtplan;
 
     /// <summary>„Weiter“ im Fenster „Die Reihenfolge“: Jetzt wird gesetzt.</summary>
     public event Action? Weiter;
@@ -45,8 +51,14 @@ public partial class WuerfelAnzeige : Control
     /// <summary>Liegen die Würfel noch (dann drückt der Klicktest nicht „Weiter“)?</summary>
     public bool Liegen => _liegen > 0;
 
-    /// <summary>Hat die Bühne genug Würfe vorgerechnet (auch ohne Bühne)?</summary>
-    public bool Bereit => _tisch?.Buehne.Bereit ?? true;
+    /// <summary>Brennt die Kerze schon, wenn der Tisch zum ersten Mal zu sehen ist (geladener Spielstand)? Sonst geht sie erst nach dem Laden an.</summary>
+    public bool KerzeBrennt { get; set; }
+
+    /// <summary>Hat die Bühne genug Würfe vorgerechnet (auch ohne Bühne), und liegt der Stadtplan gezeichnet da?</summary>
+    public bool Bereit => (_tisch?.Buehne.Bereit ?? true) && PlanFertig;
+
+    /// <summary>Ist der Stadtplan gezeichnet (oder keiner bestellt)?</summary>
+    public bool PlanFertig => _stadtplan?.Fertig ?? true;
 
     private static int Mass(string name) => FensterStil.Mass(name, "WuerfelMasse");
 
@@ -63,6 +75,9 @@ public partial class WuerfelAnzeige : Control
             "Becher halten, schütteln, loslassen (oder Leertaste).\nMeier (2 und 1) schlägt alles, dann die Pasche. Wer besser wirft, setzt zuerst."));
         AddChild(_hilfe);
         ErgebnisBauen();
+        _schwarz = new ColorRect { Color = Colors.Black, Visible = false, MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(_schwarz); // zuletzt: deckt alles hier ab, Fenster und Spielmenü liegen darüber
+        _schwarz.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Hide();
     }
 
@@ -94,32 +109,54 @@ public partial class WuerfelAnzeige : Control
         (_simulation, _spieler) = (simulation, spieler);
         _plan = "";
         _liegen = 0;
-        _ungueltig = _mausNeu = false;
+        _ungueltig = _mausNeu = KerzeBrennt = false;
         Schliessen();
     }
 
-    /// <summary>Der Tisch blendet weg wie der Ladebildschirm; darunter ist schon die Stadt gezeichnet.</summary>
-    public void Ausblenden(Action danach)
+    /// <summary>Zeichnet den Plan der Stadt im Hintergrund; er liegt unter dem Brett, sobald er fertig ist.</summary>
+    public void PlanZeichnen(Stadtkarte karte) => _stadtplan = new StadtplanBild(karte);
+
+    /// <summary>
+    /// Nach „Weiter“: Die Hand schiebt das Brett weg, die Kamera fährt auf den Stadtplan, dorthin, wo gleich die Stadt zu sehen ist (<paramref name="x"/>, <paramref name="z"/>:
+    /// Ort der Karte in ihrer Bildmitte).
+    /// </summary>
+    public void ZumPlan(double x, double z) => _tisch?.Buehne.ZumPlan(_stadtplan?.Stelle(x, z) ?? new Vector2(0.5f, 0.5f));
+
+    /// <summary>Wie schwarz es über dem Tisch ist, 0 bis 1 (<see cref="Stadtblende"/>). Sobald es wieder heller wird, liegt darunter die Stadt: Sie bekommt dann auch die Maus.</summary>
+    public void Schwaerzen(float wie, bool stadt)
     {
-        MouseFilter = MouseFilterEnum.Ignore;
-        var blende = CreateTween();
-        blende.TweenProperty(this, "modulate:a", 0f, 0.25);
-        blende.TweenCallback(Callable.From(danach));
+        _schwarz.Visible = wie > 0;
+        _schwarz.Color = new Color(0, 0, 0, wie);
+        MouseFilter = stadt ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop;
     }
 
-    /// <summary>Die Ansicht geht: Der Tisch gibt den Handschuh frei, stellt den Physiktakt zurück und rechnet nichts mehr.</summary>
+    /// <summary>Der Tisch wird nicht mehr gebraucht (es ist schwarz): Er gibt den Handschuh frei, stellt den Physiktakt zurück und rechnet nichts mehr.</summary>
+    public void TischAbbauen()
+    {
+        _tisch?.QueueFree();
+        _tisch = null;
+        _stadtplan = null;
+    }
+
+    /// <summary>Die Ansicht geht.</summary>
     public void Schliessen()
     {
         Hide();
-        (Modulate, MouseFilter) = (Colors.White, MouseFilterEnum.Stop);
-        _tisch?.QueueFree();
-        _tisch = null;
+        Schwaerzen(0, false);
+        TischAbbauen();
+        _hilfe.Show();
     }
 
     private WuerfelTisch TischAnlegen()
     {
         if (_tisch is not null) return _tisch;
         _tisch = new WuerfelTisch { Name = "Tisch" };
+        _tisch.Buehne.Stadtplan = _stadtplan;
+        if (!KerzeBrennt)
+        {
+            _tisch.Buehne.KerzeLoeschen();
+            _titel.Modulate = _zeile.Modulate = _hilfe.Modulate = new Color(1, 1, 1, 0); // Schrift und „?“ kommen mit dem Licht
+        }
         _tisch.Augen = () => _liegen > 0 || _spieler is null ? null : _simulation?.Wirtschaft?.Startreihenfolge?.VorgemerkteAugen(_spieler);
         _tisch.Gewuerfelt += Werfen;
         _tisch.Ungueltig += () => _ungueltig = true; // die Zeile sagt es …
@@ -150,6 +187,7 @@ public partial class WuerfelAnzeige : Control
             _mausNeu = true;
             GetViewport().UpdateMouseCursorState();
         }
+        if (Ladebildschirm.Aktuell is null) tisch.Buehne.KerzeAnzuenden();
         if (_liegen > 0)
         {
             if (tisch.Buehne.Abgekuerzt) _liegen = Math.Min(_liegen, Mass("liegen_kurz_ms") / 1000.0); // Kamerafahrt abgekürzt: noch kurz ansehen
@@ -165,18 +203,18 @@ public partial class WuerfelAnzeige : Control
             _plan = plan;
             Beschriften(s);
         }
-        // Solange die Würfel rollen und die Kamera an ihnen steht, liegt keine Schrift im Bild
-        var schrift = _ungueltig || (!liegt && (tisch.Buehne.Lage is Buehnenlage.Ruht or Buehnenlage.InDerHand || !s.MussWerfen(_spieler)));
+        // Solange die Würfel rollen und die Kamera an ihnen steht, liegt keine Schrift im Bild; am Anfang kommt sie mit dem Licht der Kerze
+        var schrift = tisch.Buehne.HellGenug && (_ungueltig || (!liegt && (tisch.Buehne.Lage is Buehnenlage.Ruht or Buehnenlage.InDerHand || !s.MussWerfen(_spieler))));
         _titel.Modulate = _zeile.Modulate = new Color(1, 1, 1, Mathf.MoveToward(_zeile.Modulate.A, schrift ? 1 : 0, (float)delta / 0.2f));
-        Anordnen(tisch.Buehne.BrettHoehe);
+        if (tisch.Buehne.HellGenug) _hilfe.Modulate = new Color(1, 1, 1, Mathf.MoveToward(_hilfe.Modulate.A, 1, (float)delta / 0.2f));
+        Anordnen(tisch.Buehne.Holz);
     }
 
-    /// <summary>Titel und Zeile stehen mittig über und unter dem Brett, das Fenster „Die Reihenfolge“ mittig im Bild.</summary>
-    private void Anordnen(float brett)
+    /// <summary>Titel und Zeile stehen mittig auf dem Holz über und unter dem Stadtplan (<paramref name="holz"/>: Anteil der Bildhöhe), das Fenster „Die Reihenfolge“ mittig im Bild.</summary>
+    private void Anordnen((float Oben, float Unten) holz)
     {
         var bild = Size;
-        var streifen = bild.Y * (1 - brett) / 2; // so viel Tisch ist über und unter dem Brett zu sehen
-        void Mittig(Control wer, float y, float breite)
+        void Mittig(Control wer, float streifen, float y, float breite)
         {
             var groesse = new Vector2(breite, wer.GetCombinedMinimumSize().Y);
             var passt = Math.Min(1f, streifen / groesse.Y); // zwei Zeilen im niedrigsten Bild
@@ -184,8 +222,8 @@ public partial class WuerfelAnzeige : Control
             wer.Scale = new Vector2(passt, passt);
             wer.Position = new Vector2((bild.X - groesse.X * passt) / 2, y - groesse.Y * passt / 2).Round();
         }
-        Mittig(_titel, streifen / 2, _titel.GetCombinedMinimumSize().X);
-        Mittig(_zeile, bild.Y - streifen / 2, bild.X - 2 * Mass("rand"));
+        Mittig(_titel, bild.Y * holz.Oben, bild.Y * holz.Oben / 2, _titel.GetCombinedMinimumSize().X);
+        Mittig(_zeile, bild.Y * holz.Unten, bild.Y * (1 - holz.Unten / 2), bild.X - 2 * Mass("rand"));
         _hilfe.Position = new Vector2(bild.X - _hilfe.Size.X - Mass("rand"), Mass("rand"));
 
         if (!_ergebnis.Visible) return;
@@ -196,11 +234,12 @@ public partial class WuerfelAnzeige : Control
         _ergebnis.Position = ((bild - fenster * k) / 2).Round();
     }
 
-    /// <summary>„Weiter“ gedrückt (oder von selbst im Klicktest, <c>--wurfauto=1</c>): Das Fenster geht sofort, der leere Tisch bleibt, bis die Stadt gezeichnet ist.</summary>
+    /// <summary>„Weiter“ gedrückt (oder von selbst im Klicktest, <c>--wurfauto=1</c>): Das Fenster geht sofort, dann geht es über den Stadtplan in die Stadt.</summary>
     public void WeiterGehen()
     {
         Tooltips.VerweilteSchliessen(); // der Hinweis am „?“ kommt nicht mit in die Stadt
         _ergebnis.Hide();
+        _hilfe.Hide();
         Weiter?.Invoke();
     }
 
