@@ -3279,3 +3279,78 @@ Die Stadtkasse bleibt, wie sie war. Bei den KI-Häusern rückt der Dieb auf alle
 Mit 15 Startwerten sind diese Zahlen grob (Fehlerbereich oft ±10 Punkte), sie zeigen nur Ausreißer. Wagemutig liegt allein der Geldleiher außerhalb (+24 %), vorsichtig keiner. Jeder Beruf wird in jedem Stil im Mittel nach 8 bis 12 Jahren Bürger.
 
 **Nicht gemessen:** Völker, Startplätze (hängen am Karrentempo, BA-8) und ein wirklich nachlässiger Spieler. Es spielt eine KI, kein Mensch.
+
+## Rivalen sorgen gegen Diebe vor (Datenversion 115, 25.12.2026)
+
+Frage an den Nutzer: „Sollen Rivalen ab etwa 1.000 Gulden Lagerwert vorsorglich eine bessere Tür kaufen? Im Versuch gab es 34 % weniger Raub.“ Antwort, wörtlich: „Anders, Nach einem bestimmten Zufallswert und Schwierigkeitsstufe, ja.“ Bis dahin kaufte ein Rivale die Verstärkte Eichentür (150 Gulden, halbiert die Chance der Diebe) nur, wenn im Vorjahr gestohlen wurde.
+
+**Neue Werte** (Teil `ki.tuervorsorge`, kein alter Wert geändert):
+
+| Wert | Größe | Bedeutung |
+|---|---|---|
+| `chanceLeicht` / `chanceNormal` / `chanceSchwer` | 0,1 / 0,3 / 0,7 | Chance je Rivale und Jahr, dass er vorsorgt |
+| `abLagerwert` | 1.000 | mittlere Schwelle in Gulden: was eine Bande auf einmal forttragen kann (die zwölf teuersten Stück) |
+| `streuung` | 0,3 | je Rivale und Jahr liegt die Schwelle zwischen 700 und 1.300 Gulden |
+
+Regel, Zufall und Geldgrenze stehen in `docs/architektur/spiel-ki.md`.
+
+**So ist gemessen:** main `9d663b444` + dieser Branch (das später eingemergte main `5005e10e2` ändert weder Kern noch Wirtschaftsdaten). `messen tuer 20 <Startwerte>`, „vorher“ mit `--ohne` (ohne den neuen Teil; sechs dieser Partien mit dem Programm von main nachgespielt, Jahr für Jahr gleich). Köln mit 3 und 7 Rivalen, die Greybox mit 3 (mehr passen dort nicht, sie steckt also nur in den Zeilen mit 3 und in „beide“), Leicht, Normal und Schwer, je 20 Jahre: 1.224 Partien je Stand aus 32 Startwerten in Köln und 42 in der Greybox (n × 101). Den Spieler führt die KI mit genau einem Betrieb; er selbst kauft keine Tür auf Vorrat, für ihn ändert sich also nur, was die Rivalen tun. Raub aus Lagern sind Diebstahl der Banden und Einbruch eigener Diebe, ohne Überfälle auf Karren. Eckige Klammern: 95-%-Bereich (Jackknife über die Startwerte, denn Partien eines Startwerts teilen Stadt und Gegner; jeder Startwert zählt gleich viel). Zum Nachrechnen: `docs/messungen/tuervorsorge-2026-12-25.json`.
+
+### Rivalen (Spieler in allen zehn Berufen, vorher → nachher)
+
+| Stärke, Rivalen | Partien je Stand | Raub aus Lagern je Rivale und Jahr | Unterschied | Rivalen mit Tür auf Vorrat | Stadtbetriebe mit Tür, Jahr 20 | Reinvermögen je Rivale, Jahr 20 | Unterschied | Bankrotte |
+|---|---|---|---|---|---|---|---|---|
+| Leicht, 3 | 196 | 50 → 47 | −6 % [−9 … −2] | 18 % | 23 → 30 % | 52.823 → 52.891 | 0 % [0 … +1] | 4 → 4 von 588 |
+| Leicht, 7 | 96 | 30 → 29 | −3 % [−8 … +1] | 15 % | 15 → 22 % | 51.877 → 51.628 | 0 % [−1 … 0] | 7 → 7 von 672 |
+| Normal, 3 | 196 | 49 → 45 | −8 % [−16 … +1] | 43 % | 24 → 41 % | 59.214 → 58.985 | 0 % [−1 … 0] | 0 → 0 von 588 |
+| Normal, 7 | 96 | 35 → 29 | −16 % [−26 … −5] | 40 % | 17 → 34 % | 58.692 → 58.434 | 0 % [−1 … 0] | 0 → 0 von 672 |
+| Schwer, 3 | 196 | 54 → 35 | −35 % [−43 … −25] | 64 % | 26 → 51 % | 64.384 → 64.292 | 0 % [−1 … +1] | 0 → 0 von 588 |
+| Schwer, 7 | 96 | 33 → 21 | −35 % [−45 … −23] | 64 % | 17 → 47 % | 62.847 → 62.671 | 0 % [−1 … +1] | 0 → 0 von 672 |
+| **Leicht, beide** | 292 | 42 → 40 | **−6 % [−9 … −2]** | 17 % | 20 → 27 % | 53.181 → 53.167 | 0 % [0 … 0] | 11 → 11 von 1.260 |
+| **Normal, beide** | 292 | 43 → 39 | **−10 % [−17 … −2]** | 42 % | 22 → 38 % | 59.730 → 59.511 | 0 % [−1 … 0] | 0 → 0 von 1.260 |
+| **Schwer, beide** | 292 | 45 → 30 | **−35 % [−42 … −27]** | 64 % | 22 → 50 % | 64.369 → 64.281 | 0 % [−1 … +1] | 0 → 0 von 1.260 |
+| **alle Stärken, beide** | 876 | 44 → 36 | **−17 % [−21 … −14]** | 41 % | 21 → 39 % | 59.093 → 58.986 | 0 % [−1 … 0] | 11 → 11 von 3.780 |
+
+### Spieler je Beruf (alle Stärken, 3 und 7 Rivalen)
+
+| Beruf des Spielers | Partien je Stand | Zuwachs in 20 Jahren | Unterschied |
+|---|---|---|---|
+| Schmied | 90 | 24.302 → 24.279 | 0 % [−3 … +3] |
+| Tischler | 90 | 23.107 → 23.028 | 0 % [−2 … +2] |
+| Steinmetz | 90 | 25.463 → 25.306 | −1 % [−2 … +1] |
+| Alchimist | 90 | 22.820 → 23.095 | +1 % [0 … +3] |
+| Wirt | 90 | 28.459 → 28.939 | +2 % [−1 … +5] |
+| Prediger | 90 | 25.301 → 25.466 | +1 % [−2 … +3] |
+| Dieb | 84 | 24.949 → 24.681 | −1 % [−3 … +1] |
+| Parfumeur | 84 | 24.104 → 24.116 | 0 % [−7 … +7] |
+| Geldleiher | 84 | 27.837 → 28.050 | +1 % [−2 … +3] |
+| Gardist | 84 | 26.008 → 25.946 | 0 % [−2 … +1] |
+| **alle** | 876 | 24.558 → 24.627 | 0 % [−1 … +1] |
+
+### Der Dieb
+
+Drei Arten zu spielen: „normal geführt“ lebt von den Taschendieben und bricht nie mit eigenen Leuten ein, „wagemutig“ begeht bis zu zwei Taten im Jahr, „fleißig“ schickt jede Nacht alle eigenen Leute in die lohnendsten Lager (so spielt ein Mensch). Einkommen = Gewinn des Verstecks samt verkaufter Beute + Hehler, vor Gericht und Familie.
+
+| Dieb | Stärke | Partien je Stand | Beute aus Einbrüchen im Jahr | Unterschied | Einkommen im Jahr | Unterschied | Zuwachs in 20 Jahren | Unterschied |
+|---|---|---|---|---|---|---|---|---|
+| Dieb normal geführt | alle | 84 | keine | – | 2.483 → 2.472 | **0 % [−1 … 0]** | 24.949 → 24.681 | −1 % [−3 … +1] |
+| Dieb wagemutig | Leicht | 58 | 457 → 447 | −2 % [−5 … +1] | 2.845 → 2.839 | 0 % [−1 … 0] | 24.829 → 24.760 | 0 % [−2 … +2] |
+| Dieb wagemutig | Normal | 58 | 420 → 419 | 0 % [−6 … +6] | 2.828 → 2.809 | −1 % [−2 … 0] | 24.058 → 24.013 | 0 % [−3 … +3] |
+| Dieb wagemutig | Schwer | 58 | 412 → 390 | −5 % [−10 … −1] | 2.800 → 2.790 | 0 % [−1 … 0] | 24.013 → 24.404 | +2 % [−1 … +5] |
+| Dieb wagemutig | alle | 174 | 430 → 419 | **−3 % [−5 … 0]** | 2.824 → 2.813 | **0 % [−1 … 0]** | 24.300 → 24.392 | 0 % [−1 … +2] |
+| Dieb fleißig | Leicht | 58 | 598 → 600 | 0 % [−1 … +2] | 2.764 → 2.766 | 0 % [0 … 0] | 22.419 → 22.555 | +1 % [0 … +2] |
+| Dieb fleißig | Normal | 58 | 574 → 568 | −1 % [−6 … +5] | 2.703 → 2.699 | 0 % [−1 … +1] | 23.496 → 22.879 | −3 % [−7 … +2] |
+| Dieb fleißig | Schwer | 58 | 537 → 511 | −5 % [−11 … +2] | 2.687 → 2.658 | −1 % [−2 … 0] | 23.550 → 23.428 | −1 % [−5 … +4] |
+| Dieb fleißig | alle | 174 | 569 → 560 | **−2 % [−4 … +1]** | 2.718 → 2.708 | **0 % [−1 … 0]** | 23.155 → 22.954 | −1 % [−3 … +1] |
+
+**Befund**
+
+- **Raub:** Aus den Lagern der Rivalen verschwindet auf Leicht 6 % weniger, auf Normal 10 %, auf Schwer 35 %. Mit 3 und mit 7 Rivalen ist der Unterschied im Rahmen der Genauigkeit derselbe. Auf Schwer wirkt es viel stärker: Die Chance ist gut doppelt so hoch wie auf Normal, und die Rivalen haben früher Geld übrig (in den ersten fünf Jahren 346 Türen auf Vorrat statt 80 auf Normal und 13 auf Leicht, bei gleich vielen Partien).
+- **Wie oft:** In 20 Jahren kauft auf Leicht etwa jeder sechste Rivale mindestens eine Tür auf Vorrat (17 %), auf Normal zwei von fünf (42 %), auf Schwer zwei von drei (64 %). Die Stadtbetriebe der Rivalen mit Tür steigen im Jahr 20 von 20 auf 27, von 22 auf 38 und von 22 auf 50 %.
+- **Vermögen und Bankrott:** Die Rivalen werden davon weder reicher noch ärmer (Reinvermögen nach 20 Jahren 0 % [−1 … 0]). Bankrotte: 11 vorher, 11 nachher von 3.780 Rivalen, alle auf Leicht.
+- **Spieler:** Kein Beruf verschiebt sich um mehr als 2 %, das ist Rauschen. Die Diebe weichen nicht auf ihn aus: Aus seinem Lager verschwinden 23 → 23 Gulden im Jahr, obwohl er selbst keine Tür auf Vorrat kauft.
+- **Dieb:** Sein Einkommen ändert sich in keiner Spielart und auf keiner Stärke um mehr als 1 % (Grenze des Auftrags: 10 %). Die Chancen mussten nicht gesenkt werden. Nur auf Schwer wird die Beute aus Einbrüchen etwas kleiner: wagemutig 412 → 390 Gulden im Jahr (−5 % [−10 … −1]), fleißig 537 → 511 (−5 % [−11 … +2]). Drei Gründe: Rund 86 % seiner Einnahmen bringen die Taschendiebe; wer viele Lager zur Wahl hat, geht in das ungeschützte; und schon vorher hatten 42 % seiner Ziele eine Tür, weil die Rivalen sie nach einem Raub ohnehin kaufen (jetzt 45 %).
+- **Jahre bis Bürger** (Ziel 8 bis 12): Dieb normal geführt 9,1 → 9,1, wagemutig 8,6 → 8,7, fleißig 8,7 → 8,7. Alle zehn Berufe im Mittel 9,7 → 9,8. Die Ziele aus „Balancing 5“ gelten weiter.
+- **Gegenprobe zum Versuch:** Sorgt jeder Rivale immer vor (Chance 100 %, Schwelle genau 1.000 Gulden; Greybox, Normal, 80 Partien je Stand), sinkt der Raub um 21 % [33 … 6]. Der Versuch, auf den sich die Frage bezog, nannte 34 % ohne Fehlerbereich.
+
+**Nicht gemessen:** vorsichtige oder wagemutige Rivalen, andere Völker, mehr als 20 Jahre. Es spielt eine KI, kein Mensch.

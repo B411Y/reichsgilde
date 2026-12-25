@@ -1,0 +1,1322 @@
+{
+ "bericht": "Vorsorge der Rivalen gegen Diebe, 25.12.2026",
+ "basis": "main 9d663b444 + Branch spiel-ki/tuer-vorsorge (Datenversion 115)",
+ "messung": "messen tuer 20 <Startwerte> --karten=koeln --rivalen=3,7 bzw. --karten=greybox --rivalen=3; Startwerte 1 bis 4 (Köln) und 1 bis 2 (Greybox) mit allen zwölf Rollen, die übrigen mit --rollen=wechselnd; vorher: --ohne",
+ "erklaerung": "vorher, nachher: Mittel; prozent: Unterschied, von und bis: 95-%-Bereich (Jackknife über die Startwerte, jeder Startwert gleich gewichtet, t-Verteilung). Raub aus Lagern ohne Überfälle, Gulden je Rivale und Jahr. Einkommen des Diebs: Gewinn des Verstecks + Hehler. Zuwachs: Reinvermögen nach 20 Jahren − 4.000.",
+ "karten": {
+  "greybox": {
+   "partienJeStand": 432,
+   "startwerte": 42,
+   "von": 101,
+   "bis": 4242
+  },
+  "koeln": {
+   "partienJeStand": 792,
+   "startwerte": 32,
+   "von": 101,
+   "bis": 3232
+  }
+ },
+ "rivalen": {
+  "Leicht, 3": {
+   "partien": 196,
+   "startwerte": 74,
+   "raubJeRivaleUndJahr": {
+    "vorher": 50.314,
+    "nachher": 47.389,
+    "prozent": -5.812,
+    "von": -9.472,
+    "bis": -2.004
+   },
+   "reinvermoegenJ20": {
+    "vorher": 52823.128,
+    "nachher": 52891.09,
+    "prozent": 0.129,
+    "von": -0.41,
+    "bis": 0.67
+   },
+   "rivalenMitVorratstuerProzent": 17.7,
+   "betriebeMitTuerJ20Prozent": {
+    "vorher": 22.594,
+    "nachher": 30.119,
+    "prozent": 33.305,
+    "von": 22.33,
+    "bis": 45.264
+   },
+   "raubBeimSpielerImJahr": {
+    "vorher": 28.303,
+    "nachher": 27.688,
+    "prozent": -2.173,
+    "von": -6.543,
+    "bis": 2.401
+   },
+   "bankrotte": [
+    4,
+    4
+   ],
+   "rivalen": 588,
+   "einbruecheJeRivale20J": {
+    "vorher": 1.202,
+    "nachher": 1.164,
+    "prozent": -3.147,
+    "von": -5.575,
+    "bis": -0.657
+   },
+   "vorratstuerenJeRivale": 0.218
+  },
+  "Leicht, 7": {
+   "partien": 96,
+   "startwerte": 32,
+   "raubJeRivaleUndJahr": {
+    "vorher": 30.134,
+    "nachher": 29.089,
+    "prozent": -3.468,
+    "von": -7.628,
+    "bis": 0.878
+   },
+   "reinvermoegenJ20": {
+    "vorher": 51877.458,
+    "nachher": 51627.669,
+    "prozent": -0.481,
+    "von": -0.95,
+    "bis": -0.011
+   },
+   "rivalenMitVorratstuerProzent": 15.2,
+   "betriebeMitTuerJ20Prozent": {
+    "vorher": 15.469,
+    "nachher": 21.73,
+    "prozent": 40.475,
+    "von": 27.742,
+    "bis": 54.478
+   },
+   "raubBeimSpielerImJahr": {
+    "vorher": 13.242,
+    "nachher": 13.391,
+    "prozent": 1.121,
+    "von": -1.331,
+    "bis": 3.634
+   },
+   "bankrotte": [
+    7,
+    7
+   ],
+   "rivalen": 672,
+   "einbruecheJeRivale20J": {
+    "vorher": 0.841,
+    "nachher": 0.825,
+    "prozent": -1.858,
+    "von": -6.106,
+    "bis": 2.583
+   },
+   "vorratstuerenJeRivale": 0.162
+  },
+  "Normal, 3": {
+   "partien": 196,
+   "startwerte": 74,
+   "raubJeRivaleUndJahr": {
+    "vorher": 48.745,
+    "nachher": 44.948,
+    "prozent": -7.79,
+    "von": -15.526,
+    "bis": 0.654
+   },
+   "reinvermoegenJ20": {
+    "vorher": 59213.509,
+    "nachher": 58984.953,
+    "prozent": -0.386,
+    "von": -1.102,
+    "bis": 0.336
+   },
+   "rivalenMitVorratstuerProzent": 43.5,
+   "betriebeMitTuerJ20Prozent": {
+    "vorher": 23.955,
+    "nachher": 40.537,
+    "prozent": 69.223,
+    "von": 55.225,
+    "bis": 84.484
+   },
+   "raubBeimSpielerImJahr": {
+    "vorher": 24.277,
+    "nachher": 24.17,
+    "prozent": -0.441,
+    "von": -8.936,
+    "bis": 8.847
+   },
+   "bankrotte": [
+    0,
+    0
+   ],
+   "rivalen": 588,
+   "einbruecheJeRivale20J": {
+    "vorher": 1.253,
+    "nachher": 1.107,
+    "prozent": -11.615,
+    "von": -16.645,
+    "bis": -6.28
+   },
+   "vorratstuerenJeRivale": 0.553
+  },
+  "Normal, 7": {
+   "partien": 96,
+   "startwerte": 32,
+   "raubJeRivaleUndJahr": {
+    "vorher": 34.652,
+    "nachher": 29.173,
+    "prozent": -15.811,
+    "von": -25.528,
+    "bis": -4.826
+   },
+   "reinvermoegenJ20": {
+    "vorher": 58691.793,
+    "nachher": 58434.163,
+    "prozent": -0.439,
+    "von": -1.219,
+    "bis": 0.348
+   },
+   "rivalenMitVorratstuerProzent": 40.2,
+   "betriebeMitTuerJ20Prozent": {
+    "vorher": 16.837,
+    "nachher": 34.158,
+    "prozent": 102.882,
+    "von": 81.494,
+    "bis": 126.79
+   },
+   "raubBeimSpielerImJahr": {
+    "vorher": 17.884,
+    "nachher": 19.765,
+    "prozent": 10.519,
+    "von": -11.159,
+    "bis": 37.486
+   },
+   "bankrotte": [
+    0,
+    0
+   ],
+   "rivalen": 672,
+   "einbruecheJeRivale20J": {
+    "vorher": 0.961,
+    "nachher": 0.817,
+    "prozent": -14.956,
+    "von": -22.408,
+    "bis": -6.787
+   },
+   "vorratstuerenJeRivale": 0.52
+  },
+  "Schwer, 3": {
+   "partien": 196,
+   "startwerte": 74,
+   "raubJeRivaleUndJahr": {
+    "vorher": 53.867,
+    "nachher": 35.129,
+    "prozent": -34.786,
+    "von": -43.082,
+    "bis": -25.281
+   },
+   "reinvermoegenJ20": {
+    "vorher": 64383.553,
+    "nachher": 64292.271,
+    "prozent": -0.142,
+    "von": -1.196,
+    "bis": 0.923
+   },
+   "rivalenMitVorratstuerProzent": 64.2,
+   "betriebeMitTuerJ20Prozent": {
+    "vorher": 25.654,
+    "nachher": 51.419,
+    "prozent": 100.432,
+    "von": 80.677,
+    "bis": 122.346
+   },
+   "raubBeimSpielerImJahr": {
+    "vorher": 26.48,
+    "nachher": 25.757,
+    "prozent": -2.731,
+    "von": -14.57,
+    "bis": 10.748
+   },
+   "bankrotte": [
+    0,
+    0
+   ],
+   "rivalen": 588,
+   "einbruecheJeRivale20J": {
+    "vorher": 1.398,
+    "nachher": 1.014,
+    "prozent": -27.425,
+    "von": -33.937,
+    "bis": -20.271
+   },
+   "vorratstuerenJeRivale": 0.918
+  },
+  "Schwer, 7": {
+   "partien": 96,
+   "startwerte": 32,
+   "raubJeRivaleUndJahr": {
+    "vorher": 32.893,
+    "nachher": 21.476,
+    "prozent": -34.71,
+    "von": -44.905,
+    "bis": -22.628
+   },
+   "reinvermoegenJ20": {
+    "vorher": 62847.312,
+    "nachher": 62670.97,
+    "prozent": -0.281,
+    "von": -1.156,
+    "bis": 0.603
+   },
+   "rivalenMitVorratstuerProzent": 64.0,
+   "betriebeMitTuerJ20Prozent": {
+    "vorher": 16.773,
+    "nachher": 47.495,
+    "prozent": 183.163,
+    "von": 150.567,
+    "bis": 220.0
+   },
+   "raubBeimSpielerImJahr": {
+    "vorher": 14.614,
+    "nachher": 12.9,
+    "prozent": -11.73,
+    "von": -39.814,
+    "bis": 29.458
+   },
+   "bankrotte": [
+    0,
+    0
+   ],
+   "rivalen": 672,
+   "einbruecheJeRivale20J": {
+    "vorher": 0.931,
+    "nachher": 0.662,
+    "prozent": -28.825,
+    "von": -36.665,
+    "bis": -20.015
+   },
+   "vorratstuerenJeRivale": 0.953
+  },
+  "Leicht, beide": {
+   "partien": 292,
+   "startwerte": 74,
+   "raubJeRivaleUndJahr": {
+    "vorher": 42.324,
+    "nachher": 39.975,
+    "prozent": -5.549,
+    "von": -8.748,
+    "bis": -2.237
+   },
+   "reinvermoegenJ20": {
+    "vorher": 53180.748,
+    "nachher": 53166.981,
+    "prozent": -0.026,
+    "von": -0.456,
+    "bis": 0.406
+   },
+   "rivalenMitVorratstuerProzent": 17.0,
+   "betriebeMitTuerJ20Prozent": {
+    "vorher": 20.303,
+    "nachher": 27.288,
+    "prozent": 34.407,
+    "von": 25.476,
+    "bis": 43.973
+   },
+   "raubBeimSpielerImJahr": {
+    "vorher": 24.182,
+    "nachher": 23.599,
+    "prozent": -2.411,
+    "von": -7.498,
+    "bis": 2.957
+   },
+   "bankrotte": [
+    11,
+    11
+   ],
+   "rivalen": 1260,
+   "einbruecheJeRivale20J": {
+    "vorher": 1.07,
+    "nachher": 1.037,
+    "prozent": -3.137,
+    "von": -5.524,
+    "bis": -0.69
+   },
+   "vorratstuerenJeRivale": 0.197
+  },
+  "Normal, beide": {
+   "partien": 292,
+   "startwerte": 74,
+   "raubJeRivaleUndJahr": {
+    "vorher": 43.442,
+    "nachher": 39.056,
+    "prozent": -10.097,
+    "von": -17.187,
+    "bis": -2.4
+   },
+   "reinvermoegenJ20": {
+    "vorher": 59729.75,
+    "nachher": 59510.758,
+    "prozent": -0.367,
+    "von": -0.886,
+    "bis": 0.155
+   },
+   "rivalenMitVorratstuerProzent": 42.1,
+   "betriebeMitTuerJ20Prozent": {
+    "vorher": 21.539,
+    "nachher": 38.33,
+    "prozent": 77.956,
+    "von": 65.087,
+    "bis": 91.827
+   },
+   "raubBeimSpielerImJahr": {
+    "vorher": 21.9,
+    "nachher": 22.247,
+    "prozent": 1.584,
+    "von": -8.457,
+    "bis": 12.728
+   },
+   "bankrotte": [
+    0,
+    0
+   ],
+   "rivalen": 1260,
+   "einbruecheJeRivale20J": {
+    "vorher": 1.156,
+    "nachher": 1.008,
+    "prozent": -12.81,
+    "von": -17.444,
+    "bis": -7.916
+   },
+   "vorratstuerenJeRivale": 0.534
+  },
+  "Schwer, beide": {
+   "partien": 292,
+   "startwerte": 74,
+   "raubJeRivaleUndJahr": {
+    "vorher": 45.431,
+    "nachher": 29.615,
+    "prozent": -34.812,
+    "von": -41.56,
+    "bis": -27.285
+   },
+   "reinvermoegenJ20": {
+    "vorher": 64368.853,
+    "nachher": 64281.302,
+    "prozent": -0.136,
+    "von": -0.93,
+    "bis": 0.665
+   },
+   "rivalenMitVorratstuerProzent": 63.9,
+   "betriebeMitTuerJ20Prozent": {
+    "vorher": 22.337,
+    "nachher": 50.046,
+    "prozent": 124.052,
+    "von": 104.967,
+    "bis": 144.914
+   },
+   "raubBeimSpielerImJahr": {
+    "vorher": 23.078,
+    "nachher": 21.888,
+    "prozent": -5.156,
+    "von": -17.251,
+    "bis": 8.707
+   },
+   "bankrotte": [
+    0,
+    0
+   ],
+   "rivalen": 1260,
+   "einbruecheJeRivale20J": {
+    "vorher": 1.218,
+    "nachher": 0.873,
+    "prozent": -28.319,
+    "von": -33.433,
+    "bis": -22.813
+   },
+   "vorratstuerenJeRivale": 0.927
+  },
+  "alle Stärken, beide": {
+   "partien": 876,
+   "startwerte": 74,
+   "raubJeRivaleUndJahr": {
+    "vorher": 43.732,
+    "nachher": 36.216,
+    "prozent": -17.188,
+    "von": -20.52,
+    "bis": -13.716
+   },
+   "reinvermoegenJ20": {
+    "vorher": 59093.117,
+    "nachher": 58986.347,
+    "prozent": -0.181,
+    "von": -0.543,
+    "bis": 0.183
+   },
+   "rivalenMitVorratstuerProzent": 41.0,
+   "betriebeMitTuerJ20Prozent": {
+    "vorher": 21.413,
+    "nachher": 38.769,
+    "prozent": 81.054,
+    "von": 70.16,
+    "bis": 92.646
+   },
+   "raubBeimSpielerImJahr": {
+    "vorher": 23.053,
+    "nachher": 22.578,
+    "prozent": -2.062,
+    "von": -8.07,
+    "bis": 4.34
+   },
+   "bankrotte": [
+    11,
+    11
+   ],
+   "rivalen": 3780,
+   "einbruecheJeRivale20J": {
+    "vorher": 1.148,
+    "nachher": 0.972,
+    "prozent": -15.289,
+    "von": -17.952,
+    "bis": -12.54
+   },
+   "vorratstuerenJeRivale": 0.553
+  }
+ },
+ "berufe": {
+  "Schmied": {
+   "partien": 90,
+   "startwerte": 20,
+   "zuwachs20J": {
+    "vorher": 24301.967,
+    "nachher": 24278.725,
+    "prozent": -0.096,
+    "von": -2.759,
+    "bis": 2.641
+   },
+   "jahreBisBuerger": {
+    "vorher": 9.717,
+    "nachher": 9.717,
+    "prozent": 0.0,
+    "von": -0.261,
+    "bis": 0.261
+   },
+   "raubImJahr": {
+    "vorher": 35.564,
+    "nachher": 34.361,
+    "prozent": -3.384,
+    "von": -12.075,
+    "bis": 6.167
+   }
+  },
+  "Tischler": {
+   "partien": 90,
+   "startwerte": 20,
+   "zuwachs20J": {
+    "vorher": 23107.425,
+    "nachher": 23027.533,
+    "prozent": -0.346,
+    "von": -2.379,
+    "bis": 1.729
+   },
+   "jahreBisBuerger": {
+    "vorher": 10.37,
+    "nachher": 10.361,
+    "prozent": -0.081,
+    "von": -0.951,
+    "bis": 0.797
+   },
+   "raubImJahr": {
+    "vorher": 39.657,
+    "nachher": 36.656,
+    "prozent": -7.568,
+    "von": -19.448,
+    "bis": 6.064
+   }
+  },
+  "Steinmetz": {
+   "partien": 90,
+   "startwerte": 20,
+   "zuwachs20J": {
+    "vorher": 25463.033,
+    "nachher": 25306.033,
+    "prozent": -0.617,
+    "von": -2.408,
+    "bis": 1.208
+   },
+   "jahreBisBuerger": {
+    "vorher": 9.975,
+    "nachher": 10.042,
+    "prozent": 0.668,
+    "von": -0.885,
+    "bis": 2.246
+   },
+   "raubImJahr": {
+    "vorher": 38.321,
+    "nachher": 36.895,
+    "prozent": -3.722,
+    "von": -18.206,
+    "bis": 13.327
+   }
+  },
+  "Alchimist": {
+   "partien": 90,
+   "startwerte": 20,
+   "zuwachs20J": {
+    "vorher": 22820.45,
+    "nachher": 23095.225,
+    "prozent": 1.204,
+    "von": -0.462,
+    "bis": 2.898
+   },
+   "jahreBisBuerger": {
+    "vorher": 10.75,
+    "nachher": 10.692,
+    "prozent": -0.543,
+    "von": -1.418,
+    "bis": 0.34
+   },
+   "raubImJahr": {
+    "vorher": 11.545,
+    "nachher": 11.264,
+    "prozent": -2.429,
+    "von": -31.43,
+    "bis": 38.838
+   }
+  },
+  "Wirt": {
+   "partien": 90,
+   "startwerte": 20,
+   "zuwachs20J": {
+    "vorher": 28458.533,
+    "nachher": 28939.417,
+    "prozent": 1.69,
+    "von": -1.218,
+    "bis": 4.683
+   },
+   "jahreBisBuerger": {
+    "vorher": 9.887,
+    "nachher": 9.825,
+    "prozent": -0.631,
+    "von": -2.695,
+    "bis": 1.477
+   },
+   "raubImJahr": {
+    "vorher": 13.04,
+    "nachher": 13.075,
+    "prozent": 0.272,
+    "von": -13.139,
+    "bis": 15.753
+   }
+  },
+  "Prediger": {
+   "partien": 90,
+   "startwerte": 20,
+   "zuwachs20J": {
+    "vorher": 25301.017,
+    "nachher": 25466.442,
+    "prozent": 0.654,
+    "von": -2.029,
+    "bis": 3.41
+   },
+   "jahreBisBuerger": {
+    "vorher": 9.342,
+    "nachher": 9.35,
+    "prozent": 0.089,
+    "von": -0.607,
+    "bis": 0.791
+   },
+   "raubImJahr": {
+    "vorher": 28.127,
+    "nachher": 31.207,
+    "prozent": 10.953,
+    "von": -8.593,
+    "bis": 34.679
+   }
+  },
+  "Dieb": {
+   "partien": 84,
+   "startwerte": 19,
+   "zuwachs20J": {
+    "vorher": 24948.658,
+    "nachher": 24680.763,
+    "prozent": -1.074,
+    "von": -3.383,
+    "bis": 1.291
+   },
+   "jahreBisBuerger": {
+    "vorher": 9.053,
+    "nachher": 9.105,
+    "prozent": 0.581,
+    "von": -0.308,
+    "bis": 1.479
+   },
+   "raubImJahr": {
+    "vorher": 0.0,
+    "nachher": 0.0,
+    "prozent": null,
+    "von": null,
+    "bis": null
+   }
+  },
+  "Parfumeur": {
+   "partien": 84,
+   "startwerte": 19,
+   "zuwachs20J": {
+    "vorher": 24104.281,
+    "nachher": 24116.491,
+    "prozent": 0.051,
+    "von": -6.589,
+    "bis": 7.163
+   },
+   "jahreBisBuerger": {
+    "vorher": 9.377,
+    "nachher": 9.354,
+    "prozent": -0.248,
+    "von": -0.921,
+    "bis": 0.431
+   },
+   "raubImJahr": {
+    "vorher": 52.696,
+    "nachher": 49.796,
+    "prozent": -5.504,
+    "von": -14.623,
+    "bis": 4.589
+   }
+  },
+  "Geldleiher": {
+   "partien": 84,
+   "startwerte": 19,
+   "zuwachs20J": {
+    "vorher": 27836.693,
+    "nachher": 28050.175,
+    "prozent": 0.767,
+    "von": -1.684,
+    "bis": 3.279
+   },
+   "jahreBisBuerger": {
+    "vorher": 9.223,
+    "nachher": 9.241,
+    "prozent": 0.194,
+    "von": -0.309,
+    "bis": 0.699
+   },
+   "raubImJahr": {
+    "vorher": 10.469,
+    "nachher": 9.602,
+    "prozent": -8.287,
+    "von": -18.231,
+    "bis": 2.867
+   }
+  },
+  "Gardist": {
+   "partien": 84,
+   "startwerte": 19,
+   "zuwachs20J": {
+    "vorher": 26007.702,
+    "nachher": 25946.316,
+    "prozent": -0.236,
+    "von": -1.865,
+    "bis": 1.42
+   },
+   "jahreBisBuerger": {
+    "vorher": 8.5,
+    "nachher": 8.5,
+    "prozent": 0.0,
+    "von": 0.0,
+    "bis": 0.0
+   },
+   "raubImJahr": {
+    "vorher": 0.0,
+    "nachher": 0.0,
+    "prozent": null,
+    "von": null,
+    "bis": null
+   }
+  },
+  "alle": {
+   "partien": 876,
+   "startwerte": 74,
+   "zuwachs20J": {
+    "vorher": 24558.006,
+    "nachher": 24626.841,
+    "prozent": 0.28,
+    "von": -0.658,
+    "bis": 1.227
+   },
+   "jahreBisBuerger": {
+    "vorher": 9.749,
+    "nachher": 9.752,
+    "prozent": 0.034,
+    "von": -0.284,
+    "bis": 0.353
+   },
+   "raubImJahr": {
+    "vorher": 23.053,
+    "nachher": 22.578,
+    "prozent": -2.062,
+    "von": -8.07,
+    "bis": 4.34
+   }
+  }
+ },
+ "diebe": {
+  "Dieb, alle": {
+   "partien": 84,
+   "startwerte": 19,
+   "einbruchsbeuteImJahr": {
+    "vorher": 0.0,
+    "nachher": 0.0,
+    "prozent": null,
+    "von": null,
+    "bis": null
+   },
+   "einkommenImJahr": {
+    "vorher": 2483.258,
+    "nachher": 2471.948,
+    "prozent": -0.455,
+    "von": -0.799,
+    "bis": -0.111
+   },
+   "zuwachs20J": {
+    "vorher": 24948.658,
+    "nachher": 24680.763,
+    "prozent": -1.074,
+    "von": -3.383,
+    "bis": 1.291
+   },
+   "einbruchGelingtProzent": {
+    "vorher": null,
+    "nachher": null,
+    "prozent": null,
+    "von": null,
+    "bis": null
+   },
+   "zielMitTuerProzent": {
+    "vorher": null,
+    "nachher": null,
+    "prozent": null,
+    "von": null,
+    "bis": null
+   },
+   "gerichtImJahr": {
+    "vorher": -456.415,
+    "nachher": -451.735,
+    "prozent": -1.026,
+    "von": null,
+    "bis": null
+   },
+   "jahreBisBuerger": {
+    "vorher": 9.053,
+    "nachher": 9.105,
+    "prozent": 0.581,
+    "von": -0.308,
+    "bis": 1.479
+   },
+   "taschendiebeImJahr": {
+    "vorher": 3717.689,
+    "nachher": 3714.325,
+    "prozent": -0.09,
+    "von": -0.223,
+    "bis": 0.043
+   }
+  },
+  "Dieb wagemutig, Leicht": {
+   "partien": 58,
+   "startwerte": 40,
+   "einbruchsbeuteImJahr": {
+    "vorher": 456.809,
+    "nachher": 446.978,
+    "prozent": -2.152,
+    "von": -4.785,
+    "bis": 0.554
+   },
+   "einkommenImJahr": {
+    "vorher": 2845.064,
+    "nachher": 2839.195,
+    "prozent": -0.206,
+    "von": -0.629,
+    "bis": 0.218
+   },
+   "zuwachs20J": {
+    "vorher": 24828.787,
+    "nachher": 24759.85,
+    "prozent": -0.278,
+    "von": -2.397,
+    "bis": 1.887
+   },
+   "einbruchGelingtProzent": {
+    "vorher": 17.654,
+    "nachher": 17.557,
+    "prozent": -0.549,
+    "von": -1.957,
+    "bis": 0.879
+   },
+   "zielMitTuerProzent": {
+    "vorher": 20.236,
+    "nachher": 21.86,
+    "prozent": 8.026,
+    "von": 1.331,
+    "bis": 15.164
+   },
+   "gerichtImJahr": {
+    "vorher": -799.721,
+    "nachher": -797.16,
+    "prozent": -0.32,
+    "von": null,
+    "bis": null
+   },
+   "jahreBisBuerger": {
+    "vorher": 8.278,
+    "nachher": 8.278,
+    "prozent": 0.0,
+    "von": 0.0,
+    "bis": 0.0
+   },
+   "taschendiebeImJahr": {
+    "vorher": 3680.898,
+    "nachher": 3682.079,
+    "prozent": 0.032,
+    "von": -0.036,
+    "bis": 0.1
+   }
+  },
+  "Dieb wagemutig, Normal": {
+   "partien": 58,
+   "startwerte": 40,
+   "einbruchsbeuteImJahr": {
+    "vorher": 419.664,
+    "nachher": 419.31,
+    "prozent": -0.084,
+    "von": -5.939,
+    "bis": 6.135
+   },
+   "einkommenImJahr": {
+    "vorher": 2827.899,
+    "nachher": 2809.404,
+    "prozent": -0.654,
+    "von": -1.658,
+    "bis": 0.36
+   },
+   "zuwachs20J": {
+    "vorher": 24058.425,
+    "nachher": 24013.075,
+    "prozent": -0.188,
+    "von": -3.0,
+    "bis": 2.705
+   },
+   "einbruchGelingtProzent": {
+    "vorher": 16.578,
+    "nachher": 16.501,
+    "prozent": -0.463,
+    "von": -2.516,
+    "bis": 1.633
+   },
+   "zielMitTuerProzent": {
+    "vorher": 32.409,
+    "nachher": 35.841,
+    "prozent": 10.588,
+    "von": 4.46,
+    "bis": 17.076
+   },
+   "gerichtImJahr": {
+    "vorher": -815.142,
+    "nachher": -802.492,
+    "prozent": -1.552,
+    "von": null,
+    "bis": null
+   },
+   "jahreBisBuerger": {
+    "vorher": 8.713,
+    "nachher": 8.713,
+    "prozent": 0.0,
+    "von": 0.0,
+    "bis": 0.0
+   },
+   "taschendiebeImJahr": {
+    "vorher": 3705.091,
+    "nachher": 3702.234,
+    "prozent": -0.077,
+    "von": -0.756,
+    "bis": 0.606
+   }
+  },
+  "Dieb wagemutig, Schwer": {
+   "partien": 58,
+   "startwerte": 40,
+   "einbruchsbeuteImJahr": {
+    "vorher": 412.303,
+    "nachher": 390.028,
+    "prozent": -5.402,
+    "von": -10.011,
+    "bis": -0.558
+   },
+   "einkommenImJahr": {
+    "vorher": 2799.577,
+    "nachher": 2789.86,
+    "prozent": -0.347,
+    "von": -0.985,
+    "bis": 0.295
+   },
+   "zuwachs20J": {
+    "vorher": 24013.45,
+    "nachher": 24404.162,
+    "prozent": 1.627,
+    "von": -1.213,
+    "bis": 4.549
+   },
+   "einbruchGelingtProzent": {
+    "vorher": 15.997,
+    "nachher": 15.434,
+    "prozent": -3.518,
+    "von": -6.009,
+    "bis": -0.961
+   },
+   "zielMitTuerProzent": {
+    "vorher": 44.189,
+    "nachher": 51.041,
+    "prozent": 15.505,
+    "von": 7.795,
+    "bis": 23.766
+   },
+   "gerichtImJahr": {
+    "vorher": -803.77,
+    "nachher": -771.342,
+    "prozent": -4.035,
+    "von": null,
+    "bis": null
+   },
+   "jahreBisBuerger": {
+    "vorher": 8.938,
+    "nachher": 9.062,
+    "prozent": 1.399,
+    "von": -1.393,
+    "bis": 4.269
+   },
+   "taschendiebeImJahr": {
+    "vorher": 3702.668,
+    "nachher": 3699.639,
+    "prozent": -0.082,
+    "von": -0.258,
+    "bis": 0.095
+   }
+  },
+  "Dieb wagemutig, alle": {
+   "partien": 174,
+   "startwerte": 40,
+   "einbruchsbeuteImJahr": {
+    "vorher": 429.592,
+    "nachher": 418.772,
+    "prozent": -2.519,
+    "von": -4.917,
+    "bis": -0.06
+   },
+   "einkommenImJahr": {
+    "vorher": 2824.18,
+    "nachher": 2812.82,
+    "prozent": -0.402,
+    "von": -0.739,
+    "bis": -0.065
+   },
+   "zuwachs20J": {
+    "vorher": 24300.221,
+    "nachher": 24392.362,
+    "prozent": 0.379,
+    "von": -1.045,
+    "bis": 1.823
+   },
+   "einbruchGelingtProzent": {
+    "vorher": 16.753,
+    "nachher": 16.51,
+    "prozent": -1.454,
+    "von": -2.454,
+    "bis": -0.443
+   },
+   "zielMitTuerProzent": {
+    "vorher": 32.139,
+    "nachher": 36.083,
+    "prozent": 12.27,
+    "von": 6.883,
+    "bis": 17.928
+   },
+   "gerichtImJahr": {
+    "vorher": -806.211,
+    "nachher": -790.331,
+    "prozent": -1.97,
+    "von": null,
+    "bis": null
+   },
+   "jahreBisBuerger": {
+    "vorher": 8.644,
+    "nachher": 8.686,
+    "prozent": 0.484,
+    "von": -0.487,
+    "bis": 1.465
+   },
+   "taschendiebeImJahr": {
+    "vorher": 3696.219,
+    "nachher": 3694.65,
+    "prozent": -0.042,
+    "von": -0.275,
+    "bis": 0.19
+   }
+  },
+  "Dieb fleißig, Leicht": {
+   "partien": 58,
+   "startwerte": 40,
+   "einbruchsbeuteImJahr": {
+    "vorher": 597.528,
+    "nachher": 600.263,
+    "prozent": 0.458,
+    "von": -0.628,
+    "bis": 1.555
+   },
+   "einkommenImJahr": {
+    "vorher": 2763.742,
+    "nachher": 2766.292,
+    "prozent": 0.092,
+    "von": -0.081,
+    "bis": 0.266
+   },
+   "zuwachs20J": {
+    "vorher": 22419.388,
+    "nachher": 22554.812,
+    "prozent": 0.604,
+    "von": -0.433,
+    "bis": 1.652
+   },
+   "einbruchGelingtProzent": {
+    "vorher": 14.914,
+    "nachher": 14.919,
+    "prozent": 0.032,
+    "von": -0.312,
+    "bis": 0.377
+   },
+   "zielMitTuerProzent": {
+    "vorher": 30.788,
+    "nachher": 32.034,
+    "prozent": 4.045,
+    "von": 0.656,
+    "bis": 7.548
+   },
+   "gerichtImJahr": {
+    "vorher": -842.028,
+    "nachher": -838.226,
+    "prozent": -0.452,
+    "von": null,
+    "bis": null
+   },
+   "jahreBisBuerger": {
+    "vorher": 8.637,
+    "nachher": 8.637,
+    "prozent": 0.0,
+    "von": 0.0,
+    "bis": 0.0
+   },
+   "taschendiebeImJahr": {
+    "vorher": 3568.231,
+    "nachher": 3568.633,
+    "prozent": 0.011,
+    "von": -0.034,
+    "bis": 0.057
+   }
+  },
+  "Dieb fleißig, Normal": {
+   "partien": 58,
+   "startwerte": 40,
+   "einbruchsbeuteImJahr": {
+    "vorher": 573.506,
+    "nachher": 567.569,
+    "prozent": -1.035,
+    "von": -6.496,
+    "bis": 4.745
+   },
+   "einkommenImJahr": {
+    "vorher": 2703.408,
+    "nachher": 2698.972,
+    "prozent": -0.164,
+    "von": -1.205,
+    "bis": 0.888
+   },
+   "zuwachs20J": {
+    "vorher": 23495.95,
+    "nachher": 22878.787,
+    "prozent": -2.627,
+    "von": -6.772,
+    "bis": 1.703
+   },
+   "einbruchGelingtProzent": {
+    "vorher": 14.613,
+    "nachher": 14.35,
+    "prozent": -1.794,
+    "von": -3.905,
+    "bis": 0.362
+   },
+   "zielMitTuerProzent": {
+    "vorher": 42.907,
+    "nachher": 44.914,
+    "prozent": 4.677,
+    "von": 1.337,
+    "bis": 8.128
+   },
+   "gerichtImJahr": {
+    "vorher": -748.369,
+    "nachher": -777.064,
+    "prozent": 3.834,
+    "von": null,
+    "bis": null
+   },
+   "jahreBisBuerger": {
+    "vorher": 8.544,
+    "nachher": 8.43,
+    "prozent": -1.333,
+    "von": -4.292,
+    "bis": 1.717
+   },
+   "taschendiebeImJahr": {
+    "vorher": 3497.952,
+    "nachher": 3502.547,
+    "prozent": 0.131,
+    "von": -0.511,
+    "bis": 0.778
+   }
+  },
+  "Dieb fleißig, Schwer": {
+   "partien": 58,
+   "startwerte": 40,
+   "einbruchsbeuteImJahr": {
+    "vorher": 536.506,
+    "nachher": 511.026,
+    "prozent": -4.749,
+    "von": -10.788,
+    "bis": 1.698
+   },
+   "einkommenImJahr": {
+    "vorher": 2686.695,
+    "nachher": 2658.006,
+    "prozent": -1.068,
+    "von": -2.397,
+    "bis": 0.28
+   },
+   "zuwachs20J": {
+    "vorher": 23550.088,
+    "nachher": 23427.513,
+    "prozent": -0.52,
+    "von": -5.01,
+    "bis": 4.181
+   },
+   "einbruchGelingtProzent": {
+    "vorher": 13.042,
+    "nachher": 12.883,
+    "prozent": -1.222,
+    "von": -4.678,
+    "bis": 2.359
+   },
+   "zielMitTuerProzent": {
+    "vorher": 51.87,
+    "nachher": 58.513,
+    "prozent": 12.807,
+    "von": 7.22,
+    "bis": 18.685
+   },
+   "gerichtImJahr": {
+    "vorher": -724.879,
+    "nachher": -708.456,
+    "prozent": -2.266,
+    "von": null,
+    "bis": null
+   },
+   "jahreBisBuerger": {
+    "vorher": 8.937,
+    "nachher": 8.937,
+    "prozent": 0.0,
+    "von": -1.475,
+    "bis": 1.498
+   },
+   "taschendiebeImJahr": {
+    "vorher": 3516.514,
+    "nachher": 3504.577,
+    "prozent": -0.339,
+    "von": -1.161,
+    "bis": 0.489
+   }
+  },
+  "Dieb fleißig, alle": {
+   "partien": 174,
+   "startwerte": 40,
+   "einbruchsbeuteImJahr": {
+    "vorher": 569.18,
+    "nachher": 559.619,
+    "prozent": -1.68,
+    "von": -4.396,
+    "bis": 1.114
+   },
+   "einkommenImJahr": {
+    "vorher": 2717.948,
+    "nachher": 2707.756,
+    "prozent": -0.375,
+    "von": -0.92,
+    "bis": 0.173
+   },
+   "zuwachs20J": {
+    "vorher": 23155.142,
+    "nachher": 22953.704,
+    "prozent": -0.87,
+    "von": -3.006,
+    "bis": 1.313
+   },
+   "einbruchGelingtProzent": {
+    "vorher": 14.191,
+    "nachher": 14.055,
+    "prozent": -0.958,
+    "von": -2.167,
+    "bis": 0.266
+   },
+   "zielMitTuerProzent": {
+    "vorher": 41.806,
+    "nachher": 45.077,
+    "prozent": 7.824,
+    "von": 4.664,
+    "bis": 11.08
+   },
+   "gerichtImJahr": {
+    "vorher": -771.759,
+    "nachher": -774.582,
+    "prozent": 0.366,
+    "von": null,
+    "bis": null
+   },
+   "jahreBisBuerger": {
+    "vorher": 8.706,
+    "nachher": 8.668,
+    "prozent": -0.434,
+    "von": -1.535,
+    "bis": 0.679
+   },
+   "taschendiebeImJahr": {
+    "vorher": 3527.566,
+    "nachher": 3525.253,
+    "prozent": -0.066,
+    "von": -0.371,
+    "bis": 0.241
+   }
+  }
+ },
+ "gegenprobeImmerGreyboxNormal": {
+  "partienJeStand": 80,
+  "startwerte": 40,
+  "vorher": 49.8,
+  "nachher": 39.6,
+  "prozent": -20.6,
+  "von": -33.1,
+  "bis": -5.7
+ },
+ "tuerenAufVorratInDenErstenFuenfJahren": {
+  "tueren": {
+   "Leicht": 13,
+   "Normal": 80,
+   "Schwer": 346
+  },
+  "partien": {
+   "Leicht": 408,
+   "Normal": 408,
+   "Schwer": 408
+  }
+ }
+}

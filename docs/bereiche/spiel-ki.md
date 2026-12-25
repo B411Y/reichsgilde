@@ -22,6 +22,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (von Kern) KI-Stärke (KI ÷ Bezug) 0,95 → 0,85 durch die Bremse für KI-Diebe und -Geldleiher (Datenversion 101) – ansehen, ob die KI-Geldleiher ihre Kasse jetzt anders füllen sollten (Ausfall 6 % der Kasse im Jahr).
 - Häuserzeilen PR 3: Der Rückfall der KI auf das freie Raster fällt weg, wenn die Karten nur noch Bauzonen mit Fronten haben (nach PR 4). Die Gewinnrechnung (`Expansionskandidaten`) kennt das Abriss-Geld nicht; wie oft die KI überbaut, misst PR 7.
 - Die Warenwahl (`ProduktWert`) kennt die Einrichtung nicht: `Kalkulation.WertJeArbeitsminute` teilt durch `Betrieb.ZeitFaktor(ware)`, `GewinnJeArbeitsminute` nicht. Stücke, die nur für einzelne Waren gelten (−10 bzw. −15 % Zeit), verschieben die Reihenfolge der Waren, die KI sieht das nicht (gefunden am 23.12.2026, nicht gemessen, nicht geändert).
+- (für Oberfläche, wartet auf den Nutzer) Vorsorge gegen Diebe: Der Hinweis zur Stärke der Rivalen im Menü (`Hauptmenue.Besetzung.cs`, `KiStaerkeHinweisZeigen`) sagt noch nichts davon, und „Leicht“ heißt dort „wirtschaften vorsichtiger“, obwohl sie ihre Lager seltener sichern. Empfehlung: je ein Halbsatz („… und sichern ihre Lager selten“ bzw. „… oft“).
+- Vorsorge gegen Diebe: nicht gemessen mit vorsichtigen oder wagemutigen Rivalen, anderen Völkern und über 20 Jahre hinaus (`messen tuer`, Tabellen in `docs/WIRTSCHAFTSMODELL.md`).
 
 ## Entscheidungen
 
@@ -76,7 +78,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Anlass | Frage TP-3 (Punkt 15 der 25 offenen Punkte): „Sollen Rivalen ab etwa 1.000 Gulden Lagerwert vorsorglich eine bessere Tür kaufen?“ Antwort des Nutzers, wörtlich: „Anders, Nach einem bestimmten Zufallswert und Schwierigkeitsstufe, ja.“ Damit ist auch der offene Punkt „Teure Ware im Lager schützen“ (PR #232) erledigt. | 25.12.2026 |
-| Regel | Zum Jahresende würfelt jedes KI-Haus einmal, ob es vorsorgt (Chance nach `KiStaerke`: Leicht @L@ %, Normal @N@ %, Schwer @S@ %) und ab welchem Lagerwert (1.000 Gulden ± 30 %, gleichverteilt). Trifft der Wurf, kauft es für jeden Stadtbetrieb, in dem mindestens so viel Wert liegt, eine Verstärkte Eichentür. Die Tür nach einem Raub (`EinrichtungKaufen`) bleibt daneben, wie sie war. | 25.12.2026 |
+| Regel | Zum Jahresende würfelt jedes KI-Haus einmal, ob es vorsorgt (Chance nach `KiStaerke`: Leicht 10 %, Normal 30 %, Schwer 70 %) und ab welchem Lagerwert (1.000 Gulden ± 30 %, gleichverteilt). Trifft der Wurf, kauft es für jeden Stadtbetrieb, in dem mindestens so viel Wert liegt, eine Verstärkte Eichentür. Die Tür nach einem Raub (`EinrichtungKaufen`) bleibt daneben, wie sie war. | 25.12.2026 |
 | Lagerwert | Es zählt, was eine Bande auf einmal forttragen kann (`Unterwelt.MoeglicheBeute`, die zwölf teuersten Stück) – wie im Versuch, auf den sich die Frage bezog. Ein Lager voll billiger Ware löst nichts aus. Die Kasse eines Geldleihers zählt nicht: Dort holen Diebe höchstens 500 Gulden auf einmal. | 25.12.2026 |
 | Geld | Gekauft wird als Letztes am Jahresende, nach allem, was sich bezahlt macht, und nur wenn danach die Reserve der Einrichtung bleibt (`reserveFaktor` 2 × `KiProfil.Reserve`: 4.500 / 3.000 / 2.250 Gulden auf Leicht / Normal / Schwer). Nicht in Not, nicht wenn die Vorsichtige auf den Stand spart. | 25.12.2026 |
 | Zufall | Eigene `Zufallsquelle` aus Startwert der Partie, Salz, Nummer des Hauses und Jahr (gebaut wie „Vorrat auf Verdacht“): kein anderer Wurf verschiebt sich, nichts davon im Spielstand, nach dem Laden gleich. Derselbe Wurf gilt für alle Stärken, nur die Chance ist anders. | 25.12.2026 |
@@ -184,3 +186,15 @@ Befund: Der Hinweis stimmt, der Grund nur zum Teil. Anlaufverluste zeigt das Uml
 | s ÷ q | −5,3 / 10,2 | +4,6 / 10,0 | −5,1 / 9,8 |
 
 Vorschlag: 0,6 nur für Werkstätten, das Umland wie heute. Die Gegenprobe rechnet mit Startwerten, die bei der Wahl der 0,6 nicht dabei waren (1313 bis 6060, 11.707 Käufe). Probeweise eingebaut (nicht in diesem Branch), 60 Startwerte je Karte gegen diesen Branch: Vermögen der KI-Häuser Köln +0,2 ± 0,2 %, Greybox +0,7 ± 0,3 %; Haus mit einem Betrieb +0,4 ± 0,5 % und +1,1 ± 0,5 %, größte Änderung eines Berufs +3,7 % (Tischler mit einem Betrieb, Köln); Karren je Haus 7,66 → 7,60 und 7,15 → 7,12, etwas mehr Große Pferdekarren statt Pferdekarren.
+
+### Vorsorge gegen Diebe (Branch `spiel-ki/tuer-vorsorge`)
+
+Gemessen auf main `9d663b444` + diesem Branch, 1.224 Partien je Stand aus 32 Startwerten in Köln und 42 in der Greybox (n × 101), je 20 Jahre, `messen tuer`. Tabellen und Rechenweg stehen auf Auftrag in `docs/WIRTSCHAFTSMODELL.md`, „Rivalen sorgen gegen Diebe vor“, weil neue Werte dazugehören. Kurz, mit 95-%-Bereich:
+
+| Stärke | Raub aus Lagern je Rivale und Jahr | Unterschied | Rivalen mit Tür auf Vorrat in 20 Jahren | Reinvermögen je Rivale | Einkommen des fleißigen Diebs |
+|---|---|---|---|---|---|
+| Leicht | 42 → 40 | −6 % [−9 … −2] | 17 % | 0 % [0 … 0] | 0 % [0 … 0] |
+| Normal | 43 → 39 | −10 % [−17 … −2] | 42 % | 0 % [−1 … 0] | 0 % [−1 … +1] |
+| Schwer | 45 → 30 | −35 % [−42 … −27] | 64 % | 0 % [−1 … +1] | −1 % [−2 … 0] |
+
+Bankrotte 11 → 11 von 3.780 Rivalen. Kein Beruf des Spielers und keine Art, den Dieb zu spielen, verschiebt sich merklich; die Chancen mussten nicht gesenkt werden.
