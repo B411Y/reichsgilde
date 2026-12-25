@@ -261,7 +261,9 @@ static class GaunerTests
 
         ("KI wagemutig: heuert gegen das führende Haus Banden an; die KI stellt nach einem Angriff Wächter ein", () =>
         {
-            var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 7 },
+            // Startwert 13 statt 7 seit Datenversion 112: Bei 7 heuert der Rivale mit den neuen Preisen erst im 7. statt im 6. Jahr. Über 24 Startwerte
+            // tun es in sechs Jahren 14 (vorher 13), das Verhalten ist also gleich; bei 13 heuert er mit alten und neuen Werten schon im 4. Jahr.
+            var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 13 },
                 Daten.Value, new NeuePartie(Rivale: KiCharakter.Wagemutig, Aufstellung: Aufstellungsart.Vorgabe));
             var w = sim.Wirtschaft!;
             var rivale = w.Konten[1];
