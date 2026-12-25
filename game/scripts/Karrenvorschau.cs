@@ -7,6 +7,8 @@ namespace Reichsgilde;
 /// Entschieden wird nach einem geraden Streifen vor dem Wagen; sein Kasten schwenkt an Ecken und Einfahrten aber bis 1,8 m daneben und ist erst Sekunden später dort.
 ///
 /// So geht es:
+///   • Anhalten vor einem fahrenden Wagen nur, wenn Weitergehen ihn beinahe berührte; fährt ein langsamerer in ihre Richtung, geht sie lieber in seinem Tempo. Wer anhält, bleibt
+///     eine Weile stehen, statt hin und her zu wechseln (<see cref="Halten"/>). Vor stehenden Wagen bleibt der Halt, wie er ist (<see cref="HaltVorStehenden"/>).
 ///   • Sie spielt ihre Entscheidung gegen die vorausgerechneten Lagen der Wagen durch (<see cref="Karrenvorlauf"/>), mit ihrem eigenen Schritt, ihrer Bremse und den Hauswänden.
 ///   • Berührt sie dabei keiner, bleibt es bei der Entscheidung: Das ist fast immer so.
 ///   • Sonst vergleicht sie sechs Pläne: rechts, links oder hier weitergehen, hier, rechts oder links stehen bleiben. Es gewinnt der mit den kleinsten Kosten.
@@ -25,6 +27,26 @@ internal static class Karrenvorschau
 
     /// <summary>Kosten: je Sekunde im Wagen, für einen anderen Plan als den gewählten; um so viel lieber bleibt sie stehen, als knapp auszuweichen.</summary>
     const float Dauer = 0.1f, Wechsel = 0.15f, Stehen = 0.3f;
+
+    /// <summary>
+    /// Ruhe beim Warten (Sekunden bei Spieltempo 1, Meter): So lange bleibt sie mindestens stehen oder geht weiter, bevor sie wieder wechselt; sie geht erst los, wenn mehr als
+    /// <see cref="Los"/> frei sind, und hält vorher nur, wenn das Stehen frei ist oder um <see cref="Besser"/> besser.
+    /// </summary>
+    const float Ruhe = 2.5f, Los = 0.3f, Besser = 0.15f;
+
+    /// <summary>Ein Plan, der in dieser Zeit zwischen Gehen und Stehen wechselt, kostet so viel mehr, und noch mehr, wenn auch er berührt (1,5 entspricht 15 cm Tiefe).</summary>
+    const float Umschalten = 0.5f, UmschaltenHart = 1.5f;
+
+    /// <summary>So viele Sekunden (bei Spieltempo 1) braucht, wer schon eine Sekunde von anderen aufgehalten wird, noch bis zum Anfahren.</summary>
+    const float Aufhalten = 1f, Anfahrverzug = 2f;
+
+    /// <summary>Ein Wagen fährt „in ihre Richtung“ ab diesem Kosinus, und so weit neben, hinter und vor ihr (Meter) zählt er beim Folgen.</summary>
+    const float Gleich = 0.7f, Daneben = 3f, Zurueck = 4f, Voraus = 8f;
+
+    /// <summary>
+    /// Langsameren folgt sie nicht, weil das wie Stehen aussähe: unter so vielen Metern je Sekunde bei Spieltempo 1 oder so viel ihres Gehtempos (unter 0,2 zeigt die Figur „Stehen“).
+    /// </summary>
+    const float Folgbar = 0.3f, FolgbarAnteil = 0.25f;
 
     /// <summary>Kommt ein Wagen ihrem Weg nicht so nahe (Meter), wird nichts durchgespielt. So weit von der Mitte seines Kastens ist auch das Zugtier noch über 2 m weg.</summary>
     const float Reichweite = 3f, Weitab = 9f;
@@ -50,33 +72,57 @@ internal static class Karrenvorschau
         /// <summary>Sie erscheint eben erst, und auch mit dem besten Plan berührte sie ein Wagen: Bis das vorbei ist, bleibt sie verborgen.</summary>
         internal bool Verborgen;
 
-        internal void Vergessen() => (Plan, Zahl, Weg, Verborgen) = (0, 0, null, false);
+        /// <summary>Steht sie vor den Wagen, seit wann (Sekunden bei Spieltempo 1, wie <see cref="Karrenausweichen.Geduld"/>) und wie lange halten andere sie schon auf.</summary>
+        internal bool Steht;
+        internal float Seit = 99f, Gehemmt;
+
+        internal void Vergessen() => (Plan, Zahl, Weg, Verborgen, Steht, Seit, Gehemmt) = (0, 0, null, false, false, 99f, 0f);
     }
 
     /// <summary>
     /// Eine Figur auf ihrem Weg: Mittellinie und Länge, wie weit sie ist, ihre Nummer (für ihre Spur) und der Versatz am Anfang; dazu Körper, seitliche Lage, geplantes Gehtempo,
     /// Bremse und Ausweichdrehung. <paramref name="Ungesehen"/>: Sie ist noch nicht im Bild und steht darum gleich an ihrem Ziel, statt hinüberzugehen.
+    /// <paramref name="Sekunden"/>: dieses Bild in Sekunden bei Spieltempo 1; <paramref name="Aufgehalten"/>: Andere (nicht die Wagen) halten sie auf;
+    /// <paramref name="ZielDraussen"/>: Am Ende ihres Weges bleibt sie im Freien stehen, statt in einem Haus zu verschwinden; <paramref name="Spiel"/>: das Spieltempo.
     /// </summary>
-    internal readonly record struct Geher(Passantenspur.IMittellinie Weg, float Laenge, float Strecke, int Nummer, (float X, float Z) Start, float Radius, float Quer, float Tempo, float Bremse, float Winkel, bool Ungesehen);
+    internal readonly record struct Geher(Passantenspur.IMittellinie Weg, float Laenge, float Strecke, int Nummer, (float X, float Z) Start, float Radius, float Quer, float Tempo, float Bremse, float Winkel, bool Ungesehen,
+        float Sekunden = 0f, bool Aufgehalten = false, bool ZielDraussen = false, float Spiel = 1f);
 
-    /// <summary>Die Entscheidung <paramref name="e"/>, wenn dabei kein Wagen die Figur berührt, sonst der beste Plan.</summary>
+    /// <summary>Die Entscheidung <paramref name="e"/> mit dem Halt nach der Ruhe-Regel, wenn dabei kein Wagen die Figur berührt, sonst der beste Plan.</summary>
     /// <param name="weg">Orte auf ihrem Weg wie für <see cref="Karrenausweichen.Rechnen"/>.</param>
     /// <param name="stadt">Die Hauswände.</param>
     /// <param name="markt">Der Raum auf Marktplätzen.</param>
+    /// <param name="stehHalt">Der Halt vor den Wagen, die nicht fahren (<see cref="HaltVorStehenden"/>).</param>
     internal static Karrenausweichen.Ergebnis Pruefen(Merkzettel merk, in Geher g, in Karrenausweichen.Ergebnis e, IReadOnlyList<Karrenausweichen.Streifen> wagen,
-        ReadOnlySpan<Karrenausweichen.Probe> weg, Begehbarkeit? stadt, Marktraum? markt = null)
+        ReadOnlySpan<Karrenausweichen.Probe> weg, Begehbarkeit? stadt, Marktraum? markt = null, float stehHalt = float.PositiveInfinity)
     {
+        merk.Gehemmt = g.Aufgehalten ? merk.Gehemmt + g.Sekunden : 0f;
+        var ergebnis = Entscheiden(merk, g, e, wagen, weg, stadt, markt, stehHalt, out var folgt);
+        var steht = !folgt && ergebnis.Halt < 0.5f; // unter einem halben Meter Halt steht sie so gut wie
+        (merk.Steht, merk.Seit) = (steht, steht == merk.Steht ? merk.Seit + g.Sekunden : 0f);
+        return ergebnis;
+    }
+
+    static Karrenausweichen.Ergebnis Entscheiden(Merkzettel merk, in Geher g, Karrenausweichen.Ergebnis e, IReadOnlyList<Karrenausweichen.Streifen> wagen,
+        ReadOnlySpan<Karrenausweichen.Probe> weg, Begehbarkeit? stadt, Marktraum? markt, float stehHalt, out bool folgt)
+    {
+        folgt = false;
         var erscheint = merk.Zahl == 0 || merk.Verborgen;
         merk.Verborgen = false;
         var faehrt = false;
         for (var w = 0; w < wagen.Count; w++) faehrt |= Faehrt(wagen[w]);
         if (!faehrt) { merk.Plan = 0; return e; }
-        if (merk.Plan == 0 && !InReichweite(wagen, weg)) return e;
+        if (merk.Plan == 0 && !merk.Steht && float.IsInfinity(e.Halt) && !InReichweite(wagen, weg)) return e;
         LinieLaden(merk, g, stadt, markt);
         if (merk.Zahl < 2) { merk.Plan = 0; return e; }
 
-        var (geht, gewohnt) = (e.Halt >= 0.5f, g with { Ungesehen = g.Ungesehen && e.Aktiv });
-        var (kosten, trifft, luft) = Durchspielen(merk, gewohnt, wagen, e.Ziel, geht, e.Not, merk.Plan == 0 ? Weit : Fern, e.Halt, 0f);
+        var gewohnt = g with { Ungesehen = g.Ungesehen && e.Aktiv };
+        (e, var folgetempo) = Halten(merk, gewohnt, e, wagen, weg, stehHalt);
+        folgt = folgetempo > 0f;
+        // Folgt sie einem Wagen, geht sie mit dessen Tempo ohne Halt
+        if (folgt) gewohnt = gewohnt with { Tempo = folgetempo };
+        var (geht, halt) = folgt ? (true, float.PositiveInfinity) : (e.Halt >= 0.5f, e.Halt);
+        var (kosten, trifft, luft, _) = Durchspielen(merk, gewohnt, wagen, e.Ziel, geht, e.Not, merk.Plan == 0 ? Weit : Fern, halt, 0f, e.Aktiv);
         if (!trifft && (merk.Plan == 0 || luft > Frei)) { merk.Plan = 0; return e; }
 
         var platz = Platz(merk, g, g.Strecke - merk.Ab);
@@ -85,8 +131,8 @@ internal static class Karrenvorschau
         Span<float> preis = stackalloc float[7];
         for (var i = 1; i <= 6; i++)
         {
-            var (z, bleibtImGang) = Plan(i);
-            preis[i] = (merk.Plan == i ? 0f : merk.Plan != 0 ? Wechsel : 0.01f) - (bleibtImGang ? 0f : Stehen) + 0.002f * Math.Abs(Math.Clamp(z, links, rechts) - hier);
+            var (z, weiter) = Plan(i);
+            preis[i] = (merk.Plan == i ? 0f : merk.Plan != 0 ? Wechsel : 0.01f) - Stehen + (Wechselt(weiter) ? Umschalten : 0f) + 0.002f * Math.Abs(Math.Clamp(z, links, rechts) - hier);
         }
         var bleiben = merk.Plan == 0 ? 0f : Wechsel;
         var (bester, gut, beruehrt) = (0, trifft ? float.MaxValue : kosten + bleiben, trifft);
@@ -95,18 +141,24 @@ internal static class Karrenvorschau
             var i = 1;
             for (var k = 2; k <= 6; k++) if (preis[k] < preis[i]) i = k;
             if (preis[i] >= gut) break;
-            var (z, bleibtImGang) = Plan(i);
-            var plan = Durchspielen(merk, g, wagen, z, bleibtImGang, true, Fern, float.PositiveInfinity, gut - preis[i]);
-            if (plan.Kosten + preis[i] < gut) (bester, gut, beruehrt) = (i, plan.Kosten + preis[i], plan.Trifft);
+            var (z, weiter) = Plan(i);
+            var plan = Durchspielen(merk, g, wagen, z, weiter, true, Fern, float.PositiveInfinity, gut - preis[i]);
+            // Ein Gehplan, der knapp vorbeiführt, verliert den Vorzug wieder; ein früher Wechsel in die Berührung kostet noch mehr
+            var summe = plan.Kosten + preis[i] + (weiter && plan.Fahrend < LuftGut ? Stehen : 0f) + (plan.Trifft && Wechselt(weiter) ? UmschaltenHart - Umschalten : 0f);
+            if (summe < gut) (bester, gut, beruehrt) = (i, summe, plan.Trifft);
             preis[i] = float.MaxValue;
         }
         // Bei der Entscheidung hat sie nach der ersten Berührung aufgehört; ganz gerechnet wird sie nur, wenn es darauf ankommt
-        if (trifft && gut >= kosten + bleiben && gut >= Durchspielen(merk, gewohnt, wagen, e.Ziel, geht, e.Not, Fern, e.Halt, float.MaxValue).Kosten + bleiben) (bester, beruehrt) = (0, true);
+        if (trifft && gut >= kosten + bleiben && gut >= Durchspielen(merk, gewohnt, wagen, e.Ziel, geht, e.Not, Fern, halt, float.MaxValue, e.Aktiv).Kosten + bleiben) (bester, beruehrt) = (0, true);
         (merk.Plan, merk.Verborgen) = (bester, erscheint && beruehrt);
         if (bester == 0) return e;
+        folgt = false;
         (var ziel, geht) = Plan(bester);
         ziel = Math.Clamp(ziel, links, rechts);
         return new(ziel, Math.Sign(ziel - hier), true, true, ziel, ziel, geht ? float.PositiveInfinity : 0f);
+
+        // Ginge dieser Plan, obwohl sie eben erst stehen geblieben ist, oder umgekehrt?
+        bool Wechselt(bool weiter) => weiter == merk.Steht && merk.Seit < Ruhe;
 
         // Rechts und links heißt überall bis an den Rand, wo der auch liegt
         (float Ziel, bool Geht) Plan(int nummer) => nummer switch
@@ -114,6 +166,75 @@ internal static class Karrenvorschau
             1 => (float.PositiveInfinity, true), 2 => (float.NegativeInfinity, true), 3 => (hier, true),
             4 => (hier, false), 5 => (float.PositiveInfinity, false), _ => (float.NegativeInfinity, false),
         };
+    }
+
+    /// <summary>
+    /// Der Halt nach der Ruhe-Regel, zuerst an der Frage „ginge Weitergehen?“: Geht sie, hält sie nur an, wenn sie den fahrenden Wagen sonst näher als <see cref="LuftGut"/> käme
+    /// (in den ersten <see cref="Ruhe"/> Sekunden nach dem Losgehen erst bei einer Berührung), und geht lieber in seinem Tempo mit; steht sie, geht sie erst nach dieser Zeit
+    /// wieder los, mit mehr als <see cref="Los"/> Luft. Zurück kommen die Entscheidung und beim Mitgehen das Tempo (sonst 0).
+    /// </summary>
+    static (Karrenausweichen.Ergebnis E, float Folgt) Halten(Merkzettel merk, in Geher g, in Karrenausweichen.Ergebnis e, IReadOnlyList<Karrenausweichen.Streifen> wagen,
+        ReadOnlySpan<Karrenausweichen.Probe> weg, float stehHalt)
+    {
+        var verlangt = !float.IsInfinity(e.Halt);
+        // Neu entschieden wird nur vor fahrenden Wagen: Vor stehenden bleibt der Halt, wie er ist (und zählt zur Geduld)
+        if (verlangt ? e.Steht : !merk.Steht) return (e, 0f);
+        var luft = Luft(merk, g, wagen, e, true, float.PositiveInfinity);
+        if (!merk.Steht)
+        {
+            if (luft >= (merk.Seit < Ruhe ? Rand : LuftGut)) return (Frei(e, stehHalt), 0f);
+            if (Folgetempo(merk, g, wagen, weg, e, LuftGut) is > 0f and var v) return (e with { Halt = Karrenausweichen.Bremszeit * v, Steht = false }, v);
+            var stehen = Luft(merk, g, wagen, e, e.Halt >= 0.5f, e.Halt);
+            return (stehen >= LuftGut || stehen > luft + Besser ? e : Frei(e, stehHalt), 0f);
+        }
+        if (merk.Seit >= Ruhe)
+        {
+            if (luft > Los) return (Frei(e, stehHalt), 0f);
+            if (Folgetempo(merk, g, wagen, weg, e, Los) is > 0f and var v) return (e with { Halt = Karrenausweichen.Bremszeit * v, Steht = false }, v);
+        }
+        // Stehen bleiben: ohne gesperrte Lage dort, wo sie ist, statt zurück in ihre Spur zu wandern
+        return (e with { Halt = 0f, Ziel = e.Aktiv ? e.Ziel : g.Quer, Aktiv = true, Steht = false }, 0f);
+
+        static Karrenausweichen.Ergebnis Frei(in Karrenausweichen.Ergebnis e, float stehHalt) => e with { Halt = stehHalt, Steht = !float.IsInfinity(stehHalt) };
+    }
+
+    // Die kleinste Luft zu den fahrenden Wagen (zu stehenden nur eine Berührung), wenn sie so geht: zum Ziel der Entscheidung, mit ihrem Halt
+    static float Luft(Merkzettel merk, in Geher g, IReadOnlyList<Karrenausweichen.Streifen> wagen, in Karrenausweichen.Ergebnis e, bool geht, float halt) =>
+        Durchspielen(merk, g, wagen, e.Ziel, geht, e.Not, Fern, halt, float.MaxValue, e.Aktiv).Fahrend;
+
+    // Das Tempo des langsamsten Wagens, der neben oder vor ihr in ihre Richtung fährt, wenn sie mit ihm so viel Luft behält; sonst 0
+    static float Folgetempo(Merkzettel merk, in Geher g, IReadOnlyList<Karrenausweichen.Streifen> wagen, ReadOnlySpan<Karrenausweichen.Probe> weg, in Karrenausweichen.Ergebnis e, float luft)
+    {
+        var hier = weg[Math.Min(1, weg.Length - 1)];
+        var (x, z, vx, vz) = (hier.X + hier.Rx * g.Quer, hier.Z + hier.Rz * g.Quer, hier.Rz, -hier.Rx); // wo sie ist und wohin sie geht
+        var tempo = float.PositiveInfinity;
+        for (var w = 0; w < wagen.Count; w++)
+        {
+            if (wagen[w].Tempo < Math.Max(Folgbar * g.Spiel, FolgbarAnteil * g.Tempo) || !Faehrt(wagen[w])) continue;
+            var k = wagen[w].Teile[0];
+            var (dx, dz) = (k.X - x, k.Z - z);
+            var (vor, quer) = (dx * vx + dz * vz, Math.Abs(dz * vx - dx * vz));
+            if (k.Ux * vx + k.Uz * vz > Gleich && vor > -Zurueck && vor < Voraus && quer < Daneben) tempo = Math.Min(tempo, wagen[w].Tempo);
+        }
+        if (float.IsInfinity(tempo)) return 0f;
+        tempo = Math.Min(tempo, g.Tempo); // nie schneller als sie geht
+        return Luft(merk, g with { Tempo = tempo }, wagen, e, true, float.PositiveInfinity) >= luft ? tempo : 0f;
+    }
+
+    [ThreadStatic] static List<Karrenausweichen.Streifen>? _stehende;
+
+    /// <summary>
+    /// Der Halt vor den Wagen, die nicht fahren, wenn ein fahrender sie anhalten will: Lässt die Vorschau sie doch weitergehen, gilt er weiter (sonst liefe sie hinein, sobald
+    /// der fahrende vorbei ist). Unendlich, wenn sie ohnehin nur vor stehenden hält oder gar nicht. Die übrigen Werte wie für <see cref="Karrenausweichen.Rechnen"/>.
+    /// </summary>
+    internal static float HaltVorStehenden(in Karrenausweichen.Ergebnis e, ReadOnlySpan<Karrenausweichen.Probe> weg, IReadOnlyList<Karrenausweichen.Streifen> wagen, float radius,
+        float spur, float jetzt, float links, float rechts, int seite, ReadOnlySpan<(float Links, float Rechts)> raum)
+    {
+        if (float.IsInfinity(e.Halt) || e.Steht) return float.PositiveInfinity;
+        var stehende = _stehende ??= new();
+        stehende.Clear();
+        for (var w = 0; w < wagen.Count; w++) if (!Faehrt(wagen[w])) stehende.Add(wagen[w]);
+        return stehende.Count == 0 ? float.PositiveInfinity : Karrenausweichen.Rechnen(weg, stehende, radius, spur, jetzt, links, rechts, seite, raum).Halt;
     }
 
     /// <summary>
@@ -141,10 +262,10 @@ internal static class Karrenvorschau
     /// <summary>
     /// Was es kostet, wenn sie so geht oder steht, ob ein Wagen sie dabei berührt und wie knapp es wird: 10 je Meter Tiefe im Wagen, <see cref="Dauer"/> je Sekunde darin, ein wenig für
     /// fehlende Luft. Gerechnet wird mit denselben Schritten wie im Bild (<see cref="Karrenausweichen.Schritt"/>, Bremse, Anfahren), nur gröber. Kostet es bei einer Berührung schon
-    /// <paramref name="hoechstens"/>, hört sie auf: Mehr muss niemand wissen.
+    /// <paramref name="hoechstens"/>, hört sie auf: Mehr muss niemand wissen. <c>Fahrend</c>: die kleinste Luft zu den fahrenden Wagen, zu stehenden zählt nur die Berührung.
     /// </summary>
-    static (float Kosten, bool Trifft, float Luft) Durchspielen(Merkzettel merk, in Geher g, IReadOnlyList<Karrenausweichen.Streifen> wagen, float ziel, bool geht, bool not, float weit,
-        float halt, float hoechstens)
+    static (float Kosten, bool Trifft, float Luft, float Fahrend) Durchspielen(Merkzettel merk, in Geher g, IReadOnlyList<Karrenausweichen.Streifen> wagen, float ziel, bool geht, bool not, float weit,
+        float halt, float hoechstens, bool aktiv = true)
     {
         var linie = merk.Linie;
         var takt = Math.Max(1f, g.Tempo / 1.3f);
@@ -163,8 +284,10 @@ internal static class Karrenvorschau
         var (s, bremse, winkel) = (anfang, g.Bremse, g.Winkel);
         var platz = Platz(merk, g, s);
         var aus = (g.Ungesehen ? Math.Clamp(ziel, platz.WandLinks, platz.WandRechts) : g.Quer) - platz.Spur;
-        var e = new Karrenausweichen.Ergebnis(ziel, 0, true, not, ziel, ziel, geht ? float.PositiveInfinity : 0f);
-        var (t, kosten, tief, enge, zuletzt) = (0f, 0f, 0f, 99f, 0f);
+        // Ohne gesperrte Lage kehrt sie wie im Bild gemächlich in ihre Spur zurück
+        var e = new Karrenausweichen.Ergebnis(ziel, 0, aktiv, not, ziel, ziel, geht ? float.PositiveInfinity : 0f);
+        var (t, kosten, tief, enge, fahrend, zuletzt) = (0f, 0f, 0f, 99f, 99f, 0f);
+        var (aufgehalten, angekommen) = (merk.Gehemmt >= Aufhalten, false);
         while (true)
         {
             var dt = zuletzt < Fein ? grob / 3 : grob;
@@ -180,18 +303,25 @@ internal static class Karrenvorschau
             }
             if (!einer) break;
 
-            // Sie geht weiter wie in den nächsten Bildern
+            // Sie geht weiter wie in den nächsten Bildern; wen andere aufhalten, der fährt erst nach ein paar Sekunden an
             var vorher = bremse;
-            if (geht)
+            var laeuft = geht && !angekommen;
+            if (laeuft)
             {
-                var soll = float.IsInfinity(halt) ? 1f : (e with { Halt = Math.Max(halt - (s - anfang), 0f) }).Bremse(g.Tempo);
+                var soll = aufgehalten && t * g.Spiel < Anfahrverzug ? 0f : float.IsInfinity(halt) ? 1f : (e with { Halt = Math.Max(halt - (s - anfang), 0f) }).Bremse(g.Tempo);
                 bremse = soll <= bremse ? soll : Math.Min(soll, bremse + Passantenausweichen.Anfahren * dt);
             }
             else bremse = 0f;
-            var tempo = geht ? g.Tempo * (vorher + bremse) / 2 : 0f;
+            var tempo = laeuft ? g.Tempo * (vorher + bremse) / 2 : 0f;
             s += tempo * dt;
+            if (merk.Ab + s >= g.Laenge)
+            {
+                // Am Ziel: Im Haus ist sie fort, im Freien bleibt sie dort stehen
+                if (!g.ZielDraussen || merk.Ab + merk.Zahl - 1 < g.Laenge) break;
+                (s, angekommen) = (Math.Max(0f, g.Laenge - merk.Ab - 0.001f), true);
+            }
             var k = (int)s;
-            if (k + 1 >= merk.Zahl || merk.Ab + s >= g.Laenge) break; // so weit reicht es nicht, oder sie ist am Ziel
+            if (k + 1 >= merk.Zahl) break; // so weit reicht es nicht
             var raum = Platz(merk, g, s);
             var neu = Karrenausweichen.Schritt(aus, Math.Clamp(ziel, raum.WandLinks, raum.WandRechts) - raum.Spur, e, Math.Max(tempo, 0.4f * g.Tempo), winkel, dt);
             var rate = (neu - aus) / dt;
@@ -207,7 +337,8 @@ internal static class Karrenvorschau
             {
                 if (lage[w] == vorbei) continue;
                 float ab;
-                if (lage[w] == steht) ab = Abstand(wagen[w].Teile[0], wagen[w].Teile[1], x, z);
+                var parkt = lage[w] == steht;
+                if (parkt) ab = Abstand(wagen[w].Teile[0], wagen[w].Teile[1], x, z);
                 else
                 {
                     var v = wagen[w].Vorlauf!;
@@ -217,6 +348,7 @@ internal static class Karrenvorschau
                     if (ab - g.Radius > 2f && dx * kasten.Ux + dz * kasten.Uz < -kasten.HalbU - 2f) lage[w] = vorbei;
                 }
                 zuletzt = Math.Min(zuletzt, ab - g.Radius);
+                if (!parkt || ab - g.Radius < Rand) fahrend = Math.Min(fahrend, ab - g.Radius);
             }
             enge = Math.Min(enge, zuletzt);
             if (zuletzt < Rand)
@@ -226,7 +358,7 @@ internal static class Karrenvorschau
             }
             else if (zuletzt < LuftGut) kosten += 0.02f * (LuftGut - zuletzt) / LuftGut * dt * takt;
         }
-        return (kosten + 10f * tief, tief > 0, enge);
+        return (kosten + 10f * tief, tief > 0, enge, fahrend);
     }
 
     // Abstand zum Umriss eines Wagens; innen die Tiefe mit Minus

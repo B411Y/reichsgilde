@@ -83,6 +83,8 @@ public partial class Stadtansicht
         public bool SonderAb { get; set; }
         /// <summary>So lange (Sekunden) ist der Start seiner Sonderfahrt schon versperrt, obwohl der Kern am Ziel ist (<see cref="Karrenblende.SonderGeduld"/>).</summary>
         public float SonderGesperrt { get; set; }
+        /// <summary>So lange (Sekunden) wartet diese Sonderfahrt schon am Start, weil dort jemand steht oder geht (höchstens <see cref="Karrenblende.SonderGeduld"/>).</summary>
+        public float LeuteGewartet { get; set; }
         /// <summary>Was er sich in der Schlange vor den Stellplätzen merkt (<see cref="Marktschlange"/>).</summary>
         public Schlangenstand Schlange { get; } = new();
         /// <summary>Wo seine Sonderfahrt vom Markt fort beginnt (Meter), wenn er am Markt keinen Stellplatz hat.</summary>
