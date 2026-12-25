@@ -1,6 +1,7 @@
 using Reichsgilde.Core;
 using Reichsgilde.Core.Partie;
 using Reichsgilde.Core.Wirtschaft;
+using Reichsgilde.Core.Zeit;
 
 namespace Reichsgilde;
 
@@ -34,6 +35,17 @@ public static class Wuerfeltafel
     public static void PauseNachDemLaden(Simulation simulation, Konto spieler)
     {
         if (simulation.Wirtschaft is { } w && (w.StartreihenfolgeOffen || w.Bauen.StartwahlVon(spieler) is not null)) simulation.Takt.IstPausiert = false;
+    }
+
+    /// <summary>
+    /// Die Bürger ziehen mit dem ersten Takt der Partie ein. Steht die Zeit in der Pause des Spielers, käme er nie: Das Spielmenü ging gleich nach dem letzten Gebäude auf, oder
+    /// der geladene Stand ist dort gespeichert. Der Einzug lässt die Pause darum bis zu diesem Takt ruhen. Wahr: Danach muss sie wieder gelten.
+    /// </summary>
+    public static bool PauseRuhenLassen(Taktgeber takt)
+    {
+        var pause = takt.Spielerpause;
+        takt.IstPausiert = false;
+        return pause;
     }
 
     /// <summary>Alle Häuser in ihrer Reihenfolge mit allen Würfen; leer, solange gewürfelt wird.</summary>
