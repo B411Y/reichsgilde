@@ -29,6 +29,7 @@ sealed class Befehlswuerfel
         nameof(EntwicklerStand) or nameof(EntwicklerWare) => 1.5,
         nameof(WerkstattBauen) or nameof(WohnhausBauen) or nameof(LiegenschaftErwerben) or nameof(SchiffKaufen) => 1.5,
         nameof(EntscheidungTreffen) or nameof(WahlStimme) or nameof(SchiffsauftragErteilen) or nameof(PersonalSetzen) => 2,
+        _ when typeof(Startbefehl).IsAssignableFrom(art) => 0.3, // gelten nur vor dem ersten Tick (Anstehend), sonst nur die Ablehnung prüfen
         _ when typeof(KarrenFahrbefehl).IsAssignableFrom(art) => 3,
         _ => 1,
     };
@@ -247,6 +248,11 @@ sealed class Befehlswuerfel
 
     Type? Anstehend()
     {
+        if (_w.StartreihenfolgeOffen && Chance(0.7)) // würfeln und reihum setzen – vorher läuft keine Zeit
+        {
+            var s = _w.Startreihenfolge!;
+            return Chance(0.05) ? typeof(StartplatzVerfallen) : s.WirdGesetzt ? typeof(RivalSetzen) : s.AmZug == _k ? _w.Bauen.StartwahlVon(_k)!.Vorlage.GetType() : typeof(StartWerfen);
+        }
         if (_w.Bauen.StartwahlVon(_k) is { } wahl && Chance(0.3)) return wahl.Vorlage.GetType();
         if (_w.Rat.StimmrundeLaeuft && Chance(0.5)) return Eins(Stimmen);
         if (_w.Rat.IstAktiv && _k.IstAktiv)

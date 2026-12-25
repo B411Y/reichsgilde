@@ -23,7 +23,9 @@ namespace Reichsgilde.Core.Bauen;
 /// <param name="Werkstatt">Die Werkstatt, die das Haus danach setzt (die seines Startberufs).</param>
 /// <param name="Vorlage">Der Baubefehl, der jetzt dran ist (ohne Ort): für <see cref="Bauwesen.Vorschau"/>, <see cref="Bauwesen.Einrasten"/>
 /// und <see cref="Bauwesen.Bauorte"/>; mit Ort und Drehung ist er der Befehl der Startform.</param>
-public sealed record Startwahl(bool WohnhausOffen, Betriebsart Werkstatt, BauBefehl Vorlage);
+/// <param name="AmZug">Falsch: Die Häuser setzen reihum, und dieses ist noch nicht dran (<see cref="Partie.Startreihenfolge"/>) – bis dahin lehnt der
+/// Baubefehl ab.</param>
+public sealed record Startwahl(bool WohnhausOffen, Betriebsart Werkstatt, BauBefehl Vorlage, bool AmZug = true);
 
 public sealed partial class Bauwesen
 {
@@ -43,10 +45,14 @@ public sealed partial class Bauwesen
         {
             if (k != konto) continue;
             var wohnhaus = Wohnhaus(konto) is null;
-            return new Startwahl(wohnhaus, art, wohnhaus ? new WohnhausBauen(konto.WohnhausStufe, 0, 0, 0) : new WerkstattBauen(art, 0, 0, 0));
+            return new Startwahl(wohnhaus, art, wohnhaus ? new WohnhausBauen(konto.WohnhausStufe, 0, 0, 0) : new WerkstattBauen(art, 0, 0, 0),
+                _w.Startreihenfolge?.SetzenVerboten(konto) is null);
         }
         return null;
     }
+
+    /// <summary>Fehlt diesem Haus noch Wohnhaus oder Werkstatt aus seiner Startwahl (auch wenn es noch nicht an der Reihe ist)?</summary>
+    internal bool StartwahlOffen(Konto konto) => _startwahl.Any(s => s.Konto == konto);
 
     /// <summary>
     /// Die Stellen, an denen dieses Haus den Teil seiner Startwahl setzen darf, der jetzt dran ist (wie <see cref="Bauorte"/> für
@@ -64,6 +70,7 @@ public sealed partial class Bauwesen
     /// <summary>Warum dieser Befehl nicht die Startform ist, die jetzt dran ist – oder null.</summary>
     private string? StartformVerboten(Konto konto, Startwahl wahl, BauBefehl befehl)
     {
+        if (_w.Startreihenfolge?.SetzenVerboten(konto) is { } warten) return warten;
         if (wahl.WohnhausOffen)
         {
             var stufen = _w.Wohnen.Daten!.Stufen;
@@ -81,19 +88,24 @@ public sealed partial class Bauwesen
         var flaeche = Grundriss(befehl);
         var front = FrontRechteck(befehl); // an der Front eingerastet: schräg, in der Lage der Parzelle
         var lage = FrontLage(befehl);
+        if (_startreserve is not null)
+            lock (_platzsucheSperre) _startreserve = ReserveNach(konto, befehl); // geprüft in BauVerboten, also nie null
         if (wahl.WohnhausOffen)
         {
             var haus = StartwohnhausSetzen(konto, flaeche, front, lage);
+            _w.Startreihenfolge?.Gesetzt(konto, haus);
             _w.Zuhoerer.Rufen(BauFertig, haus);
             return Befehlsergebnis.Ok($"{konto.Inhaber} bezieht das {_w.Wohnen.Stufe(konto)!.Name}. Jetzt den Platz der Werkstatt wählen.");
         }
-        var name = NeuerName(wahl.Werkstatt, flaeche);
+        var name = _w.Startreihenfolge?.Werkstattname(konto) ?? NeuerName(wahl.Werkstatt, flaeche);
         var betrieb = _w.BetriebEroeffnen(name, wahl.Werkstatt, konto);
         var g = StartwerkstattSetzen(name, wahl.Werkstatt, flaeche, front, lage);
         _w.Einstellen(betrieb, _w.Personal.AnfaengerFuer(wahl.Werkstatt, "Geselle"), _w.Personal.StartAnzahl(wahl.Werkstatt, 2));
         _startwahl.RemoveAll(s => s.Konto == konto);
+        _w.Startreihenfolge?.WerkstattAusstatten(betrieb);
         _w.Zuhoerer.Rufen(BauFertig, g);
         _w.ErworbenMelden(betrieb);
+        _w.Startreihenfolge?.Gesetzt(konto, g); // zuletzt: Steht das letzte Haus, beginnt die KI der Rivalen
         return Befehlsergebnis.Ok($"{name} von {konto.Inhaber} steht.");
     }
 

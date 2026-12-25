@@ -80,7 +80,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Klappbrücke) In Köln fährt heute kein Karren über den Rhein (jedes Haus hat seinen Markt auf seiner Seite, zum Hafen ist es immer weiter). Die Wartezeit greift erst, wenn sich das ändert (Karte, Märkte, Bauort); gemessen nur auf der Prüfkarte.
 - (Lagen, Balancing) Parfumeur (−4,7 %) und Steinmetz (−4,0 %) liegen mit den Lagen knapp außerhalb ±3 % (60 Startwerte, Fehler etwa ±2 %); beide hängen an zwei Rohwaren mit vollem Gewicht. Möglicher Hebel: Jasmin bzw. Bruchstein auf 0,5 – erst mit mehr Startwerten messen. „Harte“ und „Milde Jahre“ mit allen Lagen sind noch nicht gemessen.
 - (Lagen) Später aus dem Entwurf: Verlauf je Lage (Sturmbruch erst viel, dann knapp), eigene Lagen für Dieb, Geldleiher und Gardist, falls einer mehr als 3 Punkte verliert, Gold aus der Ferne.
-- (Nur noch Bauzonen, Mehrspieler) `NeuePartie.Startwahl` gilt für den einen Menschen. Der Kern hält die Zeit während der Wahl nicht an; für mehrere Menschen braucht die Lobby eine Regel (alle wählen, dann beginnt die Zeit), zusammen mit „Pausenregeln im Multiplayer“.
+- (Startwürfeln, Mehrspieler) Der Kern würfelt und setzt mit mehreren Menschen (`Startreihenfolge.Eroeffnen`), der `Partieaufbau` stellt aber nur einen auf. Jeder Beruf darf dann mehrfach vorkommen; die Startaufstellung lost jeden nur einmal. Beim Würfeln und Setzen vergeht keine Zeit, ein Befehl wirkt dort mit dem nächsten Aufruf von `Simulation.Tick` (`Befehlsbote.TickOhneZeit`): Der Zugtakt des Gastgebers (M3) muss dafür sorgen, dass alle Rechner im selben Aufruf dieselben Befehle haben.
+- (Startwürfeln, Balancing) Rivalen sollen je nach Stärke näher zur Stadtmitte setzen (Nutzer 23.12.2026) – nach dem Piloten, mit Messung. Die Stelle: `Startreihenfolge.Setzen`, heute zufällig.
 - (Nur noch Bauzonen, alte Spielstände) Für Spielstände von vor dem 16.11.2026 bleiben im Kern: `Bausteinart.Werkstattplatz`/`Wohnhausplatz` samt Bausteinen im Katalog, `Stadtkarte.PlatzVon` (Muster der Spielerwerkstatt), `Stadtkarte.Wohnhausplaetze`, `Bauwesen.AltePlaetzeUmwandeln`, `Grundstueck.AufWerkstattplatz`, `Grundstuecksart.Bauplatz`, `Bauwesen.StartplatzVergeben`, die Felder `Wohnhaus`/`Platz` der Startbelegung und `Startbelegung.OhnePlaetze`. Sie fallen erst, wenn alte Spielstände nicht mehr laden müssen. Ein Spielstand mit Karte in Format 1 (bis 21.10.2026) nimmt die heutige Kartendatei ohne Plätze: Seine Werkstätten ziehen an die erste freie Stelle einer Bauzone, Wohnhäuser ohne gespeichertes Grundstück bekommen keines (kein Test-Spielstand in Format 1 vorhanden).
 - (Nur noch Bauzonen, Tests) `HafenRuhtTests` „Schalter an“: Die Kette „bitgleich mit dem Kern vor dem Schalter“ endet am 16.11.2026 (ohne Plätze der Karte nicht mehr nachstellbar); die drei Sollwerte sind der Stand dieses Kerns. Wer den Vergleich wieder braucht, rechnet auf main f0a5942a und diesem PR dieselbe Partie ohne Schiffshandel.
 - (Nur noch Bauzonen, Balancing-Bericht) Abschnitt 4 misst 1/3/5/7 KI-Häuser (acht Häuser mit dem Spieler; mehr lost das Spiel nicht), bis 16.11.2026 1/3/5/8 auf festen Plätzen – die Reihe „8“ ist mit „7“ nicht direkt vergleichbar. Abschnitt 3 (Startfairness) teilt die Häuser nach dem Karrenweg ihrer gelosten Startwerkstatt in Drittel statt nach Wohnhausplätzen zu rotieren; die Spalte `rotation` der Betriebe-CSV ist immer 0.
@@ -115,9 +116,11 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Mehrspieler, Prüfung 23.12.2026) Offene Befunde mit Vorschlag in [mehrspieler-gleichheit-2312.md](../entwuerfe/mehrspieler-gleichheit-2312.md): `Beenden` beim Bankrott eines Menschen, Sofort-Befehle in der eigenen Pause, Spielerplätze (wer darf für welches Haus befehlen), Entwicklerschalter, doppelte Hausnamen, Karrenbefehle nach Listenstelle, Vorrang der kleineren Hausnummer im selben Tick.
 - (Lohn ab der Einstellung, 22.12.2026) Verkauft ein KI-Haus einen Betrieb genau zum Jahreswechsel (letzte Stunde, die Uhr steht schon auf 04:00 Uhr), zahlt es die Löhne des alten Jahres, aber keinen Unterhalt bzw. keine Pacht dafür. Das war vorher schon so. Seit dem Zusammenführen mit den KI-Befunden verkauft und kündigt die KI in dieser Stunde nicht mehr, ein Mensch kann es dort nicht (Befehle laufen nicht mitten in der Abrechnung): Der Fall kommt im Spiel nicht mehr vor. Eine Regel dafür wäre nur noch Absicherung. Entscheidung des Nutzers.
 - (Lohn ab der Einstellung, 22.12.2026, an spiel-ki) Die KI legt beim Einstellen weiter einen vollen Jahreslohn zurück (`KiRivale.PersonalBesetzen`, ebenso bei Wächtern), obwohl sie abends nur noch den Rest des Jahres zahlt. Das ist vorsichtig, nicht falsch. Empfehlung: so lassen, eine Änderung nur mit Messung.
+- (Karrenweg am Brunnen, 23.12.2026) Beginnt oder endet eine Fahrt zwischen zwei Betrieben oder zum Hafen weniger als 4,5 m neben der Platzmitte, lässt `Marktumfahrt` den Weg unverändert, und er geht durch den Brunnen. Das kann nur ein Hof vor einer Platzseite ohne Straße auslösen; in Köln und auf der Probestadt gibt es keinen, auf Karten aus der Kartenwerkstatt ist es möglich.
 - (Dauertest) `EntwicklerDiebeshaus` öffnet bewusst einen Betrieb ohne Platz auf der Karte; das Laden gibt ihm einen. Nur für Entwickler, der Dauertest würfelt den Befehl darum nicht.
 - (Balancing, 24.12.2026) Nach „Balancing 5“ (Datenversion 113, unten) noch außerhalb der Ziele: Geldleiher +15 % (wagemutig +24 %); am Rand der Steinmetz (+9 %); auf einzelnen Karten Wirt (Greybox +19 %), Geldleiher (Köln +26 %), Prediger und Tischler (Probestadt bzw. Köln −12 %); Startplätze der Warenberufe (vor Balancing 4 nah +32 bis +47 %, weit −25 bis −37 %, seitdem nicht gemessen). Als Nächstes BA-8: Wechselgebühr und Karrentempo zusammen entscheiden und messen.
 - (Balancing, 23.12.2026) Die Messung kennt keinen nachlässigen Spieler, nur drei KI-Charaktere. Empfehlung: eigener Messspieler (kauft spät nach, lässt Plätze leer). Entscheidung des Nutzers.
+- (von Leveldesign, 25.12.2026) `Mauerplan`: Steht ein Tor auf einer Ecke der Mauer, kürzt er nur die Strecke, auf der das Tor sitzt; das Mauerstück der Nachbarstrecke oder der Eckturm steht dann in der Durchfahrt. Die Karten des Spiels sind frei (`TordurchfahrtTests`). In einer eigenen Karte aus der Kartenwerkstatt kann es weiter vorkommen, und die Kartenprüfung meldet es nicht (geprüft mit einem Tor 1 m und 5 m neben der Ecke). Empfehlung: ein Hinweis in `Kartenpruefung.Mauern`, wenn ein Tor näher als `Mauerplan.TorAbstand` (7,6 m) an einer Ecke steht.
 
 ## Entscheidungen
 
@@ -235,6 +238,31 @@ Auf beiden Karten fanden alle 18 Ursprungsbrände je Variante Wasser. Reparature
 | Reihenfolge | Bewerbungen, Karrenladung und Gedächtnis der KI stehen in Textordnung (ordinal) im Spielstand. Die Prüfsumme ändert sich dadurch gegenüber früheren Ständen. Verkauft ein Karren mehrere Waren, kann sich eine Geldsumme in der letzten Stelle ändern (auf 10 Stellen gleich, geprüft an zwei Partien). `Schiff._ladung` bleibt: Ein Schiff wird immer ganz entladen, bevor es neu lädt; eine Probe mit 11 Überfällen fand keine Abweichung. | 22.12.2026 |
 | Sollwerte | Die drei Prüfsummen in `AlterSpielstandSollwertTests` sind neu gerechnet, allein wegen der Reihenfolge: Mit den alten Reihenfolgen von Karrenladung und KI-Gedächtnis galten im selben Kern noch die alten Werte. Sortiert und auf 9 Nachkommastellen gerundet sind alter und neuer Stand in allen drei Jahren gleich. `HafenRuhtTests` hält unverändert. | 22.12.2026 |
 
+### Karrenweg am Brunnen vorbei (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Weg | Fahrten über einen Marktplatz führten durch seine Mitte, also durch den Brunnen. `Marktumfahrt` ersetzt das Stück auf dem Platz durch feste Stützpunkte im Platzmodell: Nord–Süd westlich zwischen Brunnen und Ständen, alle anderen außen um Stände und Bänke. Keine neue Wegsuche, Wahl des Weges und Karten unverändert. Gilt im Netz aller Wege (ab Datenversion 65) für Spieler und KI auf jeder Karte, sofern die Fahrt nicht weniger als 4,5 m neben der Platzmitte beginnt oder endet (siehe Offen; in Köln kommt das nicht vor). Fahrten, die am Platz enden, bleiben gleich. | 23.12.2026 |
+| Markt ↔ Hafen | Beginnt bzw. endet am Halt der Karren des Betriebs statt in der Platzmitte. So rechnet der Kern die Strecke, die das Bild schon vorher vom Halt aus fuhr. | 23.12.2026 |
+| Belag | Die Stücke auf dem Platz gehören zu keinem Weg der Karte und zählen wie die Marktlinien als Bezugsbelag. Darum kann eine Fahrt etwas länger und trotzdem 3 Minuten kürzer sein. Führt eine Straße der Karte durch den Platz, zählt auf diesem Stück (31 m) kein Karrenverkehr, und Ausbau oder Schlamm wirken dort nicht. | 23.12.2026 |
+| Gegenprobe | Köln, vier KI-Häuser, main 6ca915874 + Zweig a6263a2ca gegen diese Änderung, Handkarren in Spielminuten: Alter Markt–Hafen 85 → 106 (Nordstraße) bzw. 92 (Weststraße), Heumarkt–Hafen 249 → 226 (Nordstraße) bzw. 256 (Weststraße), Neumarkt–Hafen 279 → 284 bis 311; Betrieb–Hafen höchstens 16 weniger; Betrieb–Betrieb: Handkarren auf 14 Strecken 8 bis 21 weniger (Grube am Silberberg–Holzschlag im Eichenforst 325 → 304), Großer Pferdekarren auf 34 Strecken 2 bis 16 weniger; Betrieb–Markt unverändert. Alle Karrenarten: Tabelle unten. Greybox und Probestadt sind nicht verglichen. Keine Balancing-Messung. | 23.12.2026 |
+| Spielstand | Datenversion bleibt. Eine laufende Fahrt behält ihre gespeicherte Ankunft, erst die nächste rechnet neu. Eine beim Laden laufende Fahrt Markt–Hafen steht im Bild darum einmalig etwas versetzt. | 23.12.2026 |
+| Tests | `KarrenwegBrunnenTests`: alle Fahrten in Köln mindestens 2,4 m (breitester Karren) neben Brunnen und Stellplätzen, Gespanne gegen Brunnen und Stände, Laden. Die Rundentests der Streife nehmen den Weg ohne Umfahrt: Fußgänger fahren nicht um den Brunnen herum. | 23.12.2026 |
+
+Fahrzeiten in Köln, Spielminuten vorher → nachher (360 ist die Höchstdauer):
+
+| Strecke | Handkarren | Pferdekarren | Großer Pferdekarren |
+|---|---|---|---|
+| Alter Markt–Hafen, Halt Nordstraße | 85 → 106 | 106 → 132 | 65 → 81 |
+| Alter Markt–Hafen, Halt Weststraße | 85 → 92 | 106 → 115 | 65 → 71 |
+| Heumarkt–Hafen, Halt Nordstraße | 249 → 226 | 312 → 282 | 192 → 174 |
+| Heumarkt–Hafen, Halt Weststraße | 249 → 256 | 312 → 320 | 192 → 197 |
+| Neumarkt–Hafen, je nach Halt | 279 → 284, 288, 311 | 349 → 355, 359, 360 | 215 → 219, 221, 240 |
+| Bauernhof an der Mühle–Hafen (über den Alten Markt) | 309 → 306 | 360 → 360 | 238 → 235 |
+| Betrieb–Hafen über den Heumarkt (1 Betrieb) | 297 → 281 | 360 → 351 | 229 → 216 |
+| Betriebe–Hafen über den Neumarkt (9) | 360 → 360 | 360 → 360 | −14 bis +6 |
+| Betrieb–Markt | gleich | gleich | gleich |
+
 ### Testlauf schneller: gemeinsame Kartenformen (PR #…)
 
 | Thema | Entscheidung | Datum |
@@ -349,6 +377,22 @@ Vier Zweige (Wirtschaft, Leben, KI und Bauen, Texte) auf main f59cd9c2. Werte un
 | Alte Kölner Stände | Nutzer: „Du musst alte Spielstände nicht reparieren.“ Stände, die vor der Behebung mit zwei gleichnamigen Plätzen begannen, laden weiter nicht; neue Partien bekommen keine doppelten Namen. | 23.12.2026 |
 | Läufe | Zuletzt ohne Fund: 569 Startzahlen, 2.584 Spieljahre, 807.507 Befehle, 8.265 × gespeichert und geladen, auf main 6ca91587 + diesem Zweig. Vor den Behebungen fand jeder Lauf über 60 Startzahlen mehrere. | 23.12.2026 |
 | Seltene Lagen | Befehle, die nur in einer seltenen Lage gehen (Ausbau, Entführung, Erpressung, Leerstand, Buße, Freilassen, Beichtgeheimnis, Knoten …), würfelt der Tester bevorzugt, sobald eine Abfrage des Kerns sie erlaubt; in der schnellen Welt sind Meistergrade, Lebensweise und Stadtrichter früh zu haben. `messen dauertest 60 4 --minuten=15` auf main 08bea7274 + diesem PR: 60 Startzahlen, 221 Spieljahre, 72.551 Befehle, 756 × geladen, kein Fund (Ausbau 32 ×, Buße 58 ×, Leerstand kaufen nur in zwei von vier Läufen je einmal). `Kuerzen` endet nach einer Zahl von Versuchen, nicht nach der Uhr. | 23.12.2026 |
+
+### Würfeln um die Startplätze (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ablauf | Nutzer: Beim Partiestart würfeln alle zugleich um die Reihenfolge, auch allein gegen Rivalen, ohne Überspringen. Danach setzt einer nach dem anderen Wohnhaus und Betrieb. Beruf unabhängig davon. | 23.12.2026 |
+| Wertung | Nutzer: Meier (21), dann Pasche 66 bis 11, dann 65 bis 31. Bei Gleichstand würfeln nur die Gleichen um ihre Plätze. | 23.12.2026 |
+| Zu lange gewartet | Nutzer: Das Haus kommt hinter alle, sein Platz wird ausgelost. Die Fristen (2 Minuten, dann 15 Sekunden) zählt die Oberfläche, nicht der Kern: `StartplatzVerfallen`. | 23.12.2026 |
+| Platz für alle | Nutzer: Rivalen dürfen in die Vorstadt ausweichen; eine frühe Wahl darf dem Letzten nicht den Platz nehmen. Umsetzung: Jedem fehlenden Gebäude ist eine Stelle freigehalten. Wer sie nimmt, darf das nur, solange sich eine neue findet (innen, sonst Vorstadt). Das gilt auch für den Spieler, mit Grund am Umriss. | 23.12.2026 |
+| Rivalen setzen | Vorerst zufällig wie das Startortlos. | 23.12.2026 |
+| Dauertest | Startzahlen, die durch 5 teilbar sind, beginnen mit Würfeln, auch mit mehreren Menschen (`--menschen=`). Erster Fund, behoben: Nach dem Setzen lehnte der Kern die drei Befehle anders ab als nach dem Laden. | 23.12.2026 |
+| Unverändert | Gelost beginnen weiter Tests und Messungen, mit der alten Platzwahl die Probepartie und `--startwahl=1`. | 23.12.2026 |
+| Befehle ohne Zeit | Solange gewürfelt und gesetzt wird, hat ein Befehl keinen Ziel-Tick in der Zukunft (er käme nie). Im Einzelspiel wirkt er wie bisher sofort, im Gleichschritt (`SofortWennZeitSteht` aus) mit dem nächsten `Tick`, ohne dass eine Minute vergeht. | 24.12.2026 |
+| Befehlsprotokoll | Beginnt eine Aufzeichnung vor oder mitten im Würfeln, wirken die Befehle dieser Zeit beim Abspielen gleich und in der Reihenfolge der Aufzeichnung (vorher hing das Abspielen endlos). Fehlt einer, bricht es mit einer Meldung ab. | 24.12.2026 |
+| Vorspulen | Abgelehnt, bis alle Häuser stehen; vorher meldete es Erfolg, ohne dass Zeit verging. | 24.12.2026 |
+
 ### Mehrspieler: Prüfung auf Gleichheit (PR #700)
 
 Bericht: [mehrspieler-gleichheit-2312.md](../entwuerfe/mehrspieler-gleichheit-2312.md). Tests in `MehrspielerGleichheitTests`. Keine Werte, keine Datenversion, kein neues Format.
