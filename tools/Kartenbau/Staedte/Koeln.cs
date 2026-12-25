@@ -212,6 +212,7 @@ public sealed partial class Koeln : Stadtskript
         linie.Add(P(50, R));
         // Kölner Mauerbaukasten (Paket 3 der Wahrzeichen): eigene Torburgen für Eigelstein-, Hahnen- und Severinstor, der Bayenturm am Südende
         // am Rhein; die Darstellung wählt das Teil nach dem Namen des Tors (Stadtansicht.Mauer.cs), die übrigen Tore bleiben die allgemeine Torburg
+        // Die fünf Tore des Halbkreises stehen hier noch auf einer Ecke der Linie; TorstreckenAnlegen begradigt die Mauer dort nach den Bauzonen.
         _stadtmauer = E.MauerAnlegen(linie, geschlossen: false, name: "Stadtmauer", katalog: "stadtmauer_koeln");
         foreach (var (name, ort) in new[]
         {
