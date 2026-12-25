@@ -468,11 +468,11 @@ public partial class Stadtansicht : Node3D
             yield return new Ladeschritt(0.80f + 0.07f * anteil, "Die Leute lernen gehen …");
         // Körper aller Völker laden, sonst stockte das Spiel bei der ersten Figur (Stadtansicht.Koerper.cs)
         foreach (var anteil in KoerperLaden())
-            yield return new Ladeschritt(0.87f, "Die Leute ziehen sich an …");
+            yield return new Ladeschritt(0.87f + 0.01f * anteil, "Die Leute ziehen sich an …");
         Ladezeit.Marke("Szene: Körper der Passanten geladen");
         // Kleidung der gesunden Menschen backen, ein Satz je Schritt, sonst stockte das Spiel bei der ersten Figur (Stadtansicht.Einkleiden.cs)
         foreach (var anteil in KleidungVorbacken())
-            yield return new Ladeschritt(0.87f + 0.02f * anteil, "Die Leute ziehen sich an …");
+            yield return new Ladeschritt(0.88f + 0.01f * anteil, "Die Leute ziehen sich an …");
         Ladezeit.Marke("Szene: Kleidung der Passanten gebacken");
         if (_wirtschaft is not { } w) yield break;
         yield return new Ladeschritt(0.89f, "Werkstätten öffnen ihre Läden …");
