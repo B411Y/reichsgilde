@@ -104,6 +104,7 @@ public partial class Fenster : Node
         _filter = new Bildfilter();
         AddChild(_filter);
         GrafikLaden(einstellungen, geladen); // die Einstellungen ab PR #169 (Fenster.Grafik.cs)
+        ErweiterteShaderAnlegen(); // vor dem ersten Modell
 
         // Erster Start: Das Spiel misst kurz im Hintergrund des Hauptmenüs und wählt die Voreinstellung selbst. Nicht bei
         // Startoptionen (Klick- und Prüfläufe sollen gleiche Bilder liefern); dort startet --automatisch=1 die Wahl.
@@ -157,6 +158,26 @@ public partial class Fenster : Node
             _ => Viewport.ScreenSpaceAAEnum.Disabled,
         };
         fenster.UseTaa = art == Kantenglaettung.Taa;
+    }
+
+    /// <summary>
+    /// TAA, FSR 2.2 und globale Beleuchtung brauchen von allen Shadern zusätzliche Varianten. Godot legt sie erst mit dem ersten 3D-Bild an, das sie nutzt.
+    /// Sind dann schon viele Modelle geladen und noch keine Shader gespeichert, kann das Spiel für immer stehen: Der Hauptfaden hält einen Shader fest und
+    /// wartet auf dessen neue Varianten, alle Arbeitsfäden warten auf diesen Shader (Fehler in Godot 4.7.2). Darum zeichnet das Spiel mit einer der drei
+    /// Einstellungen ein leeres 3D-Bild, bevor das erste Modell lädt; zu sehen ist es nicht. TAA steht dabei für alle drei, es sind dieselben Varianten.
+    /// </summary>
+    private void ErweiterteShaderAnlegen()
+    {
+        if (AktuelleKantenglaettung != Kantenglaettung.Taa && !FsrAn && AktuelleGlobaleBeleuchtung == GlobaleBeleuchtung.Aus) return;
+        var fenster = GetTree().Root;
+        var taa = fenster.UseTaa;
+        var kamera = new Camera3D();
+        AddChild(kamera);
+        kamera.MakeCurrent();
+        fenster.UseTaa = true;
+        RenderingServer.ForceDraw(swapBuffers: false);
+        fenster.UseTaa = taa;
+        kamera.Free();
     }
 
     // ── Schattenqualität ────────────────────────────────────────────────────

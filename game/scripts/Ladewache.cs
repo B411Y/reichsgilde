@@ -3,8 +3,9 @@ using Godot;
 namespace Reichsgilde;
 
 /// <summary>
-/// Kommt eine Minute lang kein neues Bild, steht das einmal im Protokoll, mit dem Ladeschritt und den offenen Ladeaufträgen. Ein eigener Faden sieht nach,
-/// denn der Hauptfaden steht dann ja. Nur eine Zeile fürs Protokoll: Das Spiel greift nicht ein, zu sehen ist nichts.
+/// Kommt eine Minute lang kein neues Bild, steht das einmal im Protokoll, mit dem Ladeschritt und den offenen Ladeaufträgen. Das kann ein Stillstand sein oder
+/// nur ein langsamer Rechner beim ersten Start. Ein eigener Faden sieht nach, denn der Hauptfaden ist dann ja beschäftigt. Das Spiel greift nicht ein, zu sehen
+/// ist nichts.
 /// </summary>
 public static class Ladewache
 {
@@ -33,6 +34,7 @@ public static class Ladewache
         _still = _bilder == _gesehen ? _still + Takt : 0;
         _gesehen = _bilder;
         if (_still != Geduld) return;
-        GD.PushWarning($"[ladewache] Seit {Geduld} s kein neues Bild. Ladeschritt: {Ladebildschirm.Aktuell?.Abschnitt ?? "keiner"}. Offene Ladeaufträge im Hintergrund: {Vorladen.Offen}.");
+        // Print statt PushWarning: Der C#-Stapel dieses Fadens sagt nichts über den Hauptfaden.
+        GD.Print($"[ladewache] Seit {Geduld} s kein neues Bild: Das Spiel lädt langsam oder steht. Ladeschritt: {Ladebildschirm.Aktuell?.Abschnitt ?? "keiner"}. Offene Ladeaufträge im Hintergrund: {Vorladen.Offen}.");
     }
 }

@@ -8,9 +8,12 @@ static class VorladeregelTests
 {
     static string Spiel() => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Datenpfad.Wirtschaft())!, ".."));
 
-    /// <summary>Die Zeilen eines Skripts, die Godots Hintergrundladen anfassen (ohne Kommentare).</summary>
+    /// <summary>Godots Hintergrundladen und seine Arbeitsfäden: Auch wer dort selbst ein Modell lädt, tappt in dieselbe Falle.</summary>
+    static readonly string[] Verdacht = { "LoadThreaded", "load_threaded", "WorkerThreadPool" };
+
+    /// <summary>Die Zeilen eines Skripts mit einem dieser Wörter (ohne Kommentare).</summary>
     static List<string> Zeilen(string datei) => File.ReadLines(datei).Select(z => z.Trim())
-        .Where(z => !z.StartsWith("//") && !z.StartsWith("#") && (z.Contains("LoadThreaded") || z.Contains("load_threaded"))).ToList();
+        .Where(z => !z.StartsWith("//") && !z.StartsWith("#") && Verdacht.Any(z.Contains)).ToList();
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
@@ -28,7 +31,7 @@ static class VorladeregelTests
             Pruefe.Wahr(skripte.Count > 100, "Skripte gefunden");
             foreach (var datei in skripte.Where(d => Path.GetFileName(d) != "Vorladen.cs"))
                 foreach (var zeile in Zeilen(datei))
-                    throw new Exception($"{Path.GetFileName(datei)} lädt selbst im Hintergrund, bitte über Vorladen.Anfordern: {zeile}");
+                    throw new Exception($"{Path.GetFileName(datei)} nutzt Godots Arbeitsfäden selbst, bitte über Vorladen.Anfordern: {zeile}");
             var vorladen = skripte.Single(d => Path.GetFileName(d) == "Vorladen.cs");
             Pruefe.Gleich(1, Zeilen(vorladen).Count(z => z.Contains("LoadThreadedRequest(")), "Anforderungen in Vorladen.cs");
             Pruefe.Wahr(File.ReadAllText(vorladen).Contains("if (!Vorladeregel.ImHintergrund(pfad))"), "Vorladen.cs fragt die Regel");
