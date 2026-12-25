@@ -49,6 +49,7 @@ public partial class Stadtansicht
         ["innen/steinmetz_innen"] = (new Vector3(3.62f, 0, 1.0f), -90),
         ["innen/tischler_innen"] = (new Vector3(1.0f, 0, 2.95f), 180),
         ["innen/wirt_innen"] = (new Vector3(-0.42f, 0, 3.0f), 180),
+        [Schmiedmodell.Zwei] = (new Vector3(-6.72f, SchmiedBoden, 2.85f), 90), // nur mit der feinen Einrichtung (sonst ruft niemand die Bücher)
     };
 
     private readonly Dictionary<(InnenAnsicht, BuchArt), BuchStand> _buchStaende = new();

@@ -19,6 +19,13 @@ public static class Schmiedmodell
     /// <summary>Stufe 3 mit zweiter Gaube, zweitem Schornstein und zweiter Esse (Nutzer N1-10 bis N1-12, 22.12.2026).</summary>
     public const string Drei = "gebaeude/neubau/schmied_s3";
 
+    /// <summary>Die feine Einrichtung im Raum der Stufe 2 (Stadtansicht.SchmiedAusstattung.cs).</summary>
+    public const string Ausstattung = "innen/schmied_s2_ausstattung";
+
+    /// <summary>Welche Knoten des Raums das Netz welches Knotens der Ausstattung bekommen: der Blasebalg klein und groß und die Schürzen.</summary>
+    public static readonly (string Raum, string Ersatz)[] AusstattungsTausch =
+        [("Grundausstattung", "Blasebalg_Klein"), ("Einrichtung_Blasebalg", "Blasebalg_Gross"), ("Einrichtung_Schuerzen", "Schuerzen")];
+
     /// <summary>Wie ein Knoten des Neubaus in der Stadt zu sehen ist.</summary>
     public enum Stadtsicht { NachZustand, NurNah, NurFern, Nie }
 
