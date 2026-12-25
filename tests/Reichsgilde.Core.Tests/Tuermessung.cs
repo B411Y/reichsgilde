@@ -13,13 +13,15 @@ using Reichsgilde.Core.Zeit;
 //  Tuermessung – Vorsorge der KI-Häuser gegen Diebe (Messung, kein Test; ki.tuervorsorge, Nutzer 25.12.2026)
 //
 //  Aufruf:  dotnet run -c Release --project tests/Reichsgilde.Core.Tests -- messen tuer [Jahre] [Startwerte] --datei=pfad.jsonl
-//                [--ab=1] [--karten=greybox] [--staerken=Leicht,Normal,Schwer] [--rivalen=3,7] [--rollen=Schmied,…,Dieb fleißig]
+//                [--ab=1] [--karten=greybox] [--staerken=Leicht,Normal,Schwer] [--rivalen=3,7] [--rollen=Schmied,…,Dieb fleißig|wechselnd]
 //                [--ohne] [--chancen=0.1,0.3,0.7] [--ablagerwert=1000] [--streuung=0.3] [--parallel=4]
 //
 //  Je Karte, Stärke der KI-Gegner, Zahl der Rivalen, Rolle des Spielers und Startwert (n × 101) eine Partie. Der Spieler wird von der KI geführt,
 //  hat genau einen Betrieb und kauft selbst keine Tür auf Vorrat (Messaufbau.BezugOhneTuervorsorge): Für ihn ändert sich nur, was die Rivalen tun.
 //  Rollen: die zehn Berufe (ausgewogen geführt), „Dieb wagemutig“ (die KI bricht mit eigenen Leuten ein, höchstens zwei Taten im Jahr) und
 //  „Dieb fleißig“ (ausgewogen geführt, dazu jede Nacht mit allen freien Aufträgen ein Einbruch in die lohnendsten Lager – so spielt ein Mensch).
+//  --rollen=wechselnd: je Startwert zwei Berufe und einer der beiden Diebe, reihum. Partien mit demselben Startwert teilen Stadt und Gegner und sagen
+//  zusammen kaum mehr als eine – viele Startwerte mit wenigen Rollen messen darum genauer als umgekehrt.
 //  --ohne lässt den Abschnitt ki.tuervorsorge weg (rechnet wie der Kern davor); die übrigen Schalter ändern seine Werte.
 //
 //  Ausgabe: je Partie eine JSON-Zeile (Häuser mit Reinvermögen, Gewinn, Raub und Türen je Jahr, jeder Einbruch in ein Lager), dazu eine kurze Übersicht.
@@ -64,15 +66,18 @@ static class Tuermessung
         var chancen = Schalter("chancen")?.Split(',').Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
         var q = new Messquellen(anpassen: json => Anpassen(json, ohne, chancen, Zahl("ablagerwert"), Zahl("streuung")));
         var daten = Wirtschaftsdaten.AusJson(q.Wirtschaft);
-        var rollen = Schalter("rollen")?.Split(',').ToList()
-                     ?? daten.Berufe.Keys.Append(Wagemutig).Append(Fleissig).ToList();
+        var berufe = daten.Berufe.Keys.ToList();
+        var wechselnd = Schalter("rollen") == "wechselnd";
+        var rollen = Schalter("rollen")?.Split(',').ToList() ?? berufe.Append(Wagemutig).Append(Fleissig).ToList();
+        IEnumerable<string> Rollen(int s) => !wechselnd ? rollen
+            : new[] { berufe[2 * s % berufe.Count], berufe[(2 * s + 1) % berufe.Count], s % 2 == 0 ? Wagemutig : Fleissig };
 
         var laeufe = new List<Lauf>();
         for (var s = ab; s < ab + startwerte; s++) // Startwert außen: Ein Abbruch lässt volle Sätze zurück
             foreach (var karte in karten)
                 foreach (var staerke in staerken)
                     foreach (var n in rivalen)
-                        foreach (var rolle in rollen)
+                        foreach (var rolle in Rollen(s))
                             laeufe.Add(new Lauf(rolle, new Messaufbau(karte, s * 101, jahre, Beruf: rolle.StartsWith("Dieb") ? "Dieb" : rolle, Rivalen: n, KiStaerke: staerke,
                                 BezugOhneTuervorsorge: true, BezugCharakter: rolle == Wagemutig ? KiCharakter.Wagemutig : KiCharakter.Ausgewogen)));
         var d = daten.Ki?.Tuervorsorge;

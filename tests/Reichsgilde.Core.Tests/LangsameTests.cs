@@ -72,6 +72,7 @@ static class LangsameTests
         ("KarrenZugpunktTests", "Auf allen Wegen zu den Stellplätzen", 1),                  // 11,2 s, Drehung je Bild auf allen Wegen zum Alten Markt, 24.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KarrenvorschauTests", "An der Ecke und an den Stellplätzen", 1),                  // 6 s, Figuren und Wagen am Kunibertswall mit und ohne Vorschau, 25.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KiHafenStandortTests", "baut die KI am Rheinhafen", 1),                           // 5,4 s, Marktbauorte in zwei Kölner Partien belegen
+        ("KiTuervorsorgeTests", "Speichern und Laden", 1),                                  // rund 5 s einzeln (25.12.2026), zweimal zwei Jahre mit Spielstand und Prüfsumme
         ("KirchenstartTests", "Kirchenstart: Spieler", 2),                                  // 6,6–7,0 s, je 100 Starts mit und ohne Prediger
         ("KlangUmgebungTests", "Umgebungsklänge: die Selbstprüfung", 2),                    // 13,7–14,7 s, Klang-Selbstprüfung mit und ohne Kurvenfehler
         ("LogistikTests", "Normale Eskorte halbiert den Raub", 1),                          // 3,7 s, Raubstatistik über 300 Jahre
