@@ -585,7 +585,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung |
 |---|---|
 | Umfang | Erste Fassung nur Oberteil samt Kragen und Halsbindung. Rock, Beine, Schuhe und Kopfteil bleiben gerechnet. |
-| Rückfall | Passt eine Datei nicht, gilt für diesen Körper ganz der alte Weg mit einer Warnung. Teile werden nie gemischt. |
+| Rückfall | Passt eine Datei nicht, gilt für diesen Körper ganz der alte Weg mit einer Warnung, das Spiel rechnet das Hemd dann selbst. Teile werden nie gemischt. |
 | Halsbindung | Aus dem Knoten `Hals` kommen nur die Gewichte, zugeordnet über die Lage der Punkte. Mimik, Bild und Augen bleiben die des Körpers. |
 | Körper der Menschen | `m_m1` und `m_w1` in der abgenommenen Fassung (KO-6, KO-7) mit Kleiderdatei. Körper, Kleiderdatei und Vorrat gehören zusammen, beim Mann auch `kopfbindung_m_m1.json`; ihr SHA-256 steht jetzt in `kragen_m_m1.json`. |
 | Weite am Bund | Das Hemd darf am Gürtel nicht weiter sein als der Rock (`RockBreite`, `RockTiefe`). Das Spiel warnt, `KleiderausweisTests` lehnt die Datei ab. |
@@ -593,7 +593,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Sitz (KO-10, Nutzer, 25.12.2026) | „Ja“: Mann und Frau passen so. |
 | Rücken (fünfte Lieferung, 25.12.2026) | Die dunkle Stelle hinten über dem Gürtel kam nur vom Licht, nicht von der Form: Fünf Ecken je Datei trugen noch die Lichtrichtung der alten, eingedellten Form. Berichtigt mit `punkt_glatt.py` (Frau) und `licht_gruppe.py` (Mann) auf dem PC. Baut `kd_glb_7.py` die Dateien neu, müssen beide wieder als letzter Schritt laufen, sonst kommt die Stelle zurück. |
 | Neue Datei einbauen | Mit `.import` (benannte Bindungen, keine Komprimierung, keine LOD) und Protokollzeile ablegen. `KleiderausweisTests` vergleicht Prüfsumme, Knoten und Importeinstellungen. |
-| Vorrat | Fassung 3g-4 mit vier Zahlen in `CUSTOM0`, alle acht Körper neu geschrieben, übrige Daten bytegleich. Er hängt nur am Körper und seinen Maßen und ist der Rückfall ohne Kleiderdatei. Ein neues Hemd ändert ihn nicht (mit der dritten Lieferung nachgerechnet, für `m_m1` und `m_w1` inhaltlich gleich). |
+| Vorrat | Fassung 3g-4 mit vier Zahlen in `CUSTOM0`, übrige Daten bytegleich. Er hängt nur am Körper und seinen Maßen, ein neues Hemd ändert ihn nicht. Körper mit Kleiderdatei haben keine fertigen Netze (`oberteil_*.res`, `hals_*.res`) mehr, denn das wäre dieselbe Kleidung ein zweites Mal. Regel des Nutzers vom 25.12.2026: Alle Figuren teilen sich dieselben Modelle, nichts wird doppelt gespeichert. |
 
 ### Ganze Figur im Charaktereditor (CE-2, CE-4, CE-6, 23.12.2026)
 
@@ -604,6 +604,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Kleidung (CE-2) | Stadtkleidung mit Schalter „Leinenwäsche“. Keine Gugel und keine Haube, damit die Frisur sichtbar bleibt. |
 | Farben (CE-6, Nutzer) | „Die Farben des Wappens. Halt die Hauptfarbe nehmen, die es gibt für die großen Teile, und für Akzente halt die Zweitfarbe.“ Hemd, Leder (auch der Gürtel), Beinkleid und Wäsche bleiben natürlich. |
 | Fenster (CE-7) | Aufbau vorerst so angenommen. |
+| Laden | Die Figur entsteht auf dem Hauptfaden, je Bild ein Schritt, und erst, wenn Schritt 2 offen ist. Im Hintergrund darf das Spiel keine Modelle, Stoffe oder Shader laden, sonst bleibt es beim ersten Start stehen (Vorladeregel). Körper und Kleidung sind dieselben Netze wie in der Stadt, die Köpfe des Editors gibt das Spiel beim Schließen wieder frei. |
 | Offenes Haar im Stoff | Offen. Das Haar weicht nur der einen Kapsel am Kragen aus, Brust und Schultern haben keine. Vorschlag: zwei bis drei Kapseln je Körper, an den neuen Körpernetzen gemessen. |
 | Hautton bei dunkler Farbe | Offen. Ein einziger Farbbezug je Körper verschiebt a und b fest und skaliert nur die Helligkeit. Gemalte Unterschiede zwischen Gesicht, Armen und Beinen wirken dadurch bei dunklem Ziel stärker. Vorschlag: die Abweichung von a und b mit der Helligkeit mitskalieren, dazu die Gesichtstönung aus RM-3. |
 | Haltung | Bis die Bewegungen vorliegen, gilt die Standhaltung der Stadt. Rückenrinne und Schultern bearbeitet der PC. |

@@ -7,7 +7,7 @@ namespace Reichsgilde;
 /// <summary>
 /// Fertige Oberteile je Körper (<c>game/daten/oberteil_&lt;Körper&gt;.res</c>) und dazu das Kopfnetz mit angepasster Halsbindung
 /// (<c>hals_&lt;Körper&gt;.res</c>). Sie sparen beim ersten Auftritt Glättung, Teilung, Bindung und die fünf Achselformen.
-/// Eine Kennung aus Körpernetz, Maßen und <see cref="KleiderKragenplan.Fassung"/> verwirft veraltete Dateien, dann baut KleiderNetz wie ohne Vorrat.
+/// Körper mit Kleiderdatei haben keine, ihre Kleidung läge sonst doppelt im Spiel. Eine Kennung aus Körpernetz, Maßen und <see cref="KleiderKragenplan.Fassung"/> verwirft veraltete Dateien, dann baut KleiderNetz wie ohne Vorrat.
 /// Neu schreiben: tools/modelle/g1_kragendatei.py.
 /// </summary>
 internal static class KleiderVorrat
