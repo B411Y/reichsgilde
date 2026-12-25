@@ -1,7 +1,7 @@
 # Bereich Spiel-KI – Offen, Entscheidungen, Messungen
 
 > **Archiv:** Ältere und abgelöste Entscheidungen (bis 31.10.2026, PR #274) und ältere Messungen stehen in [archiv/spiel-ki.md](archiv/spiel-ki.md). Weitere gemergte Abschnitte stehen **wörtlich** am Ende des Archivs unter „Entscheidungen (gemergt, verschoben 16.11.2026)“ und „Entscheidungen und Messungen (gemergt, verschoben 30.11.2026)“ (KI nach Stress); Verweise in Code und Doku auf Abschnitte dieser Datei gelten auch dort. Zum Arbeiten genügt diese Datei; das Archiv nur bei Bedarf lesen.
-> [Archiv vom 15.12.2026](archiv/spiel-ki.md#entscheidungen-gemergt-verschoben-15122026) – unter anderem Streife, Geheimnisse, Personal und Hafen. [Messungen, verschoben am 23.12.2026](archiv/spiel-ki.md#messungen-gemergt-verschoben-23122026): Wagemutige KI gedämpft (PR #587).
+> [Archiv vom 15.12.2026](archiv/spiel-ki.md#entscheidungen-gemergt-verschoben-15122026) – unter anderem Streife, Geheimnisse, Personal und Hafen. [Messungen, verschoben am 23.12.2026](archiv/spiel-ki.md#messungen-gemergt-verschoben-23122026): Wagemutige KI gedämpft (PR #587). [Entscheidungen](archiv/spiel-ki.md#entscheidungen-gemergt-verschoben-25122026) und [Messungen](archiv/spiel-ki.md#messungen-gemergt-verschoben-25122026), verschoben am 25.12.2026: Vorrat auf Verdacht, Verweilen am Markt, Spitzel (PR #578), Bauort und Aufschlag am Hafen, Vorarbeiter und Einrichtung.
 
 **Nur der Spiel-KI-Chat schreibt hier.** Ausnahme: Ein anderer Bereich darf unter „Offen“ eine Zeile mit „(von …)“ anhängen, wenn er hier etwas braucht.
 
@@ -24,36 +24,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Die Warenwahl (`ProduktWert`) kennt die Einrichtung nicht: `Kalkulation.WertJeArbeitsminute` teilt durch `Betrieb.ZeitFaktor(ware)`, `GewinnJeArbeitsminute` nicht. Stücke, die nur für einzelne Waren gelten (−10 bzw. −15 % Zeit), verschieben die Reihenfolge der Waren, die KI sieht das nicht (gefunden am 23.12.2026, nicht gemessen, nicht geändert).
 
 ## Entscheidungen
-
-### Vorrat auf Verdacht statt Ansage (PR „Spiel-KI: KI sieht nicht in die Zukunft“)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Anlass | Nutzerentscheidung 16.11.2026: Die KI sieht nicht in die Zukunft (wie der Spieler seit #483). Die offenen Punkte „Einlagern auf die Ansage“ (Ernte, Lagen) entfallen; die KI fragt `Ernte.Angesagt`, `Lagen.Angesagt`, `AngesagtIm` nicht ab (Test). | 16.11.2026 |
-| Regel | Ein Wurf je KI-Haus zur ersten Stunde des Jahres: 10 %, mit Anzeichen 30 %. Anzeichen = was der Spieler im laufenden Jahr sieht: geltende Lage mit Güte Schlecht/Schwer (magere Ernte, Missernte = Teuerung, Lagen der Rohstoffquellen) oder strenger Winter. Treffer: je Werkstatt Grundnahrung und Zutaten, je Ware 15–35 % (25 % ± 10, ein Anteil je Haus und Jahr) des Lagers je Ware, Einkauf zusammen höchstens das Geld des Hauses. | 16.11.2026 |
-| Grundnahrung | Getreide, Mehl, Brot gibt es so nicht: `grundnahrung` = Gerste, Roggen (Getreide) und Körnermahlzeit (statt Brot); Mehl fehlt in den Waren. Eigene Produkte und Zutaten der Werkstatt zählen nicht als Grundnahrung. Nur Werkstätten legen zurück, Umlandbetriebe nicht. | 16.11.2026 |
-| Kaufen und halten | Grundnahrung wie der Spieler: `Handelsauftrag` eines Karrens am Betrieb, wenn der Markt bei Ankunft offen hat (hält die Ware zurück, Händlerspanne); Zutaten über den Verwalter (`Vorhalten` im `Vorratsziel`). | 16.11.2026 |
-| Freigabe | Beim nächsten Wurf ohne Treffer (also nach einem Jahr): `WareZurueckhalten(…, false)`, der Karren verkauft die Grundnahrung normal, Zutaten werden verbraucht. Neuer Treffer: der neue Vorrat gilt. | 16.11.2026 |
-| Zufall | Eigene `Zufallsquelle` aus Startwert der Partie, Salz, Nummer des Hauses und Jahr (wie Winter und Lagen): verschiebt keinen anderen Wurf, nicht im Spielstand, nach dem Laden gleich. | 16.11.2026 |
-| Andockstellen | `wirtschaft.json` Abschnitt `ki.vorrat` (`chance`, `chanceMitAnzeichen`, `anteil`, `streuung`, `grundnahrung`; Datenversion unverändert, ohne Abschnitt aus); `RivaleStand.Vorrat`, `VorratOffen` (`Speicherstand.cs`, leer = nicht geschrieben, alte Stände bleiben bitgleich); `Karren.Vorratsziel` fragt `KiRivale.Vorhalten` (vorher `WinterVorrat`, auch ohne Jahreszeiten, wenn `ki.vorrat` da ist). | 16.11.2026 |
-| Tests | Neu `KiVorratTests` (7): Chance 10/30 %, Anteil 15–35 %, Anzeichen, Menge je Ware, Karren holt Gerste und hält sie zurück, Geldgrenze, Freigabe, Spielstand, ohne Abschnitt aus, kein `Angesagt` in `Ki/`. `HafenRuhtTests` (bitgleich mit dem Kern davor) rechnet ohne `ki.vorrat` (`KiVorratTests.OhneVorrat`). Einkauf und Freigabe stehen nicht einzeln in den Entscheidungen (`StillBefehlen`), nur Treffer und Freigabe – sonst über 110 Entscheidungen im Langzeittest. | 16.11.2026 |
-
-### Verweilen am Markt in der Karrenrechnung (Karren selbst fahren, Paket V-KI, PR #…)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Durchfluss | Karrenkauf und Tausch (`Werkstattwesen.Durchfluss`, Kern) und die Schätzung beim Pachten (`KiRivale.UmlandSchaetzen`) rechnen die Rundfahrt mit hin + zurück + `logistik.verweilenMinuten` (20, Datenversion 98). Standortwahl (`ErwarteteRundfahrt`) unverändert: das Verweilen verschiebt jeden Bauort gleich. | 23.11.2026 |
-| Eichung | `FahrminutenJeKarrenUndJahr` bleibt 600. Köln, `messen bericht 20 20 --karte=koeln --teile=5 --betriebe=…`, gemessen auf main 0e6e6e25 + Branch phase5/karren-selbst; weggebracht = 100 − Stillstand in den Jahren mit 1–3 Karren gegen die Schätzung: Kräutergarten am Bach 78,6 % gemessen / 67,6 % geschätzt (vor dem Verweilen 73,0 / 69,4), Steinbruch am Felsenhang 88,2 / 100 (vorher 87,3 / 100), Bauernhof an der Mühle 89,4 / 100 (90,8 / 100), Klosterhof am Osthang 92,8 / 100, Duftgarten am Lavendelhang 92,0 / 100, Grube am Silberberg 95,9 / 100. Die einzige ungedeckelte Schätzung liegt 11 Punkte daneben, aber zu niedrig, obwohl das Verweilen die gemessene Abfuhr nur senken kann – Rauschen; die gedeckelten (100 %) liegen schon vor dem Verweilen so weit daneben (Stillstand aus anderen Gründen), daran ändert der Wert nichts. | 23.11.2026 |
-| Wirkung | `messen bericht 20 20` gegen Paket V: Karren der KI in Not verkauft 29 → 27, nach einem Jahr ohne Fahrt 229 → 236; KI-Stärke Greybox 57.023 → 57.075, „Schwer“ 67.425 → 67.767; `messen 30 20` Zeichen für Zeichen gleich (ohne Karte kein Durchfluss). | 23.11.2026 |
-
-### Spitzel seltener (PR #578)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Regel | Entscheidung des Nutzers: Die KI setzt Spitzel auf Häuser erst ab 2 eigenen Betrieben an (`KiRivale.SpitzelAbBetrieben`, Abfrage in `Anklagen` nach der Sperre „höchstens jedes zweite Jahr einer“, die seit PR #208 gilt). Kein Zufall, kein neues Feld im Spielstand (die Zahl der Betriebe ist schon da). | 30.11.2026 |
-| Ratsherren | Der Spitzel auf einen Ratsherrn (`RatsstimmenErpressen`) zählt weiter ins selbe Budget (höchstens jedes zweite Jahr ein Spitzel, gleich auf wen), braucht aber keine zwei Betriebe – sonst bräche die Erpressung von Ratsstimmen bei den vielen Häusern mit einem Betrieb weg. Gemessen: erpresste Ratsstimmen 3,70 → 3,66 je Partie. | 30.11.2026 |
-| Kern-Tests angepasst | Mit Freigabe des Teamleiters: `Balancing2Tests` („Spitzel der KI …“) und `GerichtTests` („Eisenbart setzt Spitzel …“) geben dem KI-Haus im Aufbau zwei Betriebe. `GleichheitTests` 4711: Kein KI-Haus findet mehr Beweise gegen den Menschen, darum keine Erpresserbriefe an ihn. Das Skript antwortet zusätzlich um 4:30 (Krankheit und Geheimnis laufen um 6 Uhr ab), und der Ladepunkt mit offener Frage ist jetzt Minute(5, 4, 1). Prüfsummen und Ladepunkte bleiben unverändert. Folge im Spiel: Erpresserbriefe mit Beweisen schreiben nur noch KI-Häuser ab zwei Betrieben. | 30.11.2026 |
-| Tests | `KiSpitzelTests` (3): ein Betrieb in 4 Jahren kein Spitzel auf ein Haus, zwei Betriebe einer (Gegenprobe); mit zweien Jahr 1 einer, Jahr 2 keiner, Jahr 3 wieder einer; mit einem Betrieb bespitzelt die KI Ratsherren, und in zwei aufeinanderfolgenden Jahren gibt es zusammen höchstens einen Spitzel (mit einem und mit zwei Betrieben). Dazu `KiBriefSpeichernTests` (langsam, 12 s): eine KI mit zwei Betrieben bespitzelt den Menschen und schreibt einen Erpresserbrief, danach Speichern und Laden, der Mensch zahlt, beide Läufe haben am Jahresende dieselbe Prüfsumme. Er ersetzt die Abdeckung, die bis dahin der Gleichheitstest 4711 hatte. | 30.11.2026 |
 
 ### Wagemutige KI gedämpft (PR #587)
 
@@ -117,73 +87,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 ## Messungen
 
 Neue Messungen der Spiel-KI stehen hier (mit main-Commit), nicht mehr in `docs/WIRTSCHAFTSMODELL.md`. Ältere: dort bis §42 (Taschendiebe, PR #69).
-
-### Bauort nach dem Hafen (PR „Spiel-KI: Bauplatzwahl berücksichtigt den Hafen“)
-
-Gemessen auf main `d9c96643` (vorher) gegen main `d9c96643` + dieser Branch (`0db497be`; die Nacharbeit nach der Prüfung ändert keine Wahl, nur Rechenweg und Meldung), Arbeits-PC mit 24 Fäden, nur CPU, niedrige Priorität.
-
-- **Balancing-Bericht** `messen bericht 20 20` (880 Partien, Greybox, Probestadt, Messstadt): Ausgabe Zeile für Zeile gleich. Berufe im Band 8/10 wie vorher (Tischler −16 %, Parfumeur +15 %), KI ÷ Bezug (Median) 1,00, „Schwer“ 1,71, davongezogen 4/60 bzw. 18/60, Hafen-Abschnitt der Greybox und Probestadt gleich. Auf diesen Karten liegt kein Bauort näher am Hafen, oder die KI kommt nicht so weit.
-- **KI-Stärke Köln** `messen bericht 20 20 --teile=5 --karte=koeln` (40 Partien): Normal Bezug 69.655 → 69.498, KI-Häuser 72.337 → 72.351, Median KI ÷ Bezug 1,03 → 1,04, davongezogen 6/140 → 6/140; „Schwer“ Bezug 83.682 → 83.134, KI-Häuser 105.699 → 105.640, Median 1,26 → 1,28, davongezogen 7/140 → 8/140. Kein Bankrott. Im Rauschen.
-- **Fahrten zum Hafen** `messen hafen 20 20` (Greybox und Köln, je Schmied, Wirt und Ausbau, 120 Partien): Greybox und Köln mit Schmied bzw. Wirt Zahl für Zahl gleich (zum Hafen 0 %). Köln „Ausbau“: KI-Häuser 0,0 → 0,1 % der Fahrten zum Hafen (Frühling 0,2, Sommer 0,2, Herbst 0,3, Winter 0 %), der KI-geführte ausbauende Spieler 0,0 → 1,2 %; Rundfahrt der KI-Häuser 153,0 → 152,9 min, des Spielers 95,8 → 95,7.
-- **40 Jahre Köln** `messen hafen 40 10 --karten=koeln --beruf=Ausbau`: KI-Häuser 0,0 → 0,5 % der Fahrten zum Hafen (Winter 0 %), Spieler 0,0 → 1,6 %; Rundfahrt KI 146,8 → 146,4 min, Spieler 90,9 → 90,4; Reinvermögen J40 KI-Häuser 373.246 → 371.908 (± 38.000 Streuung), Spieler 388.962 → 390.189.
-
-Befund: Die Regel wirkt, aber selten. In Köln liegen die besten Bauorte am Markt (10–60 Minuten hin); der beste Ort am Rheinhafen (26 | −11; hin zum Hafen 65–76 Minuten, zum Markt 117–138, je nach Jahreszeit der Entscheidung) zählt über die Jahre mit etwa 155–185 Minuten Rundfahrt und gewinnt erst, wenn die schnellen Orte am Markt vergeben sind. Die KI-Häuser bauen in 20 Jahren nur wenige Werkstätten in der Stadt (Umland und Orte am Markt gehen vor). Mehr Fahrten zum Hafen gäbe es nur mit einem Vorteil des Hafens, den der Kern nicht hat (Designfrage unter „Offen“).
-
-### Aufschlag am Hafen (Hafen v2)
-
-Gemessen auf main `5e61a1c0` (nach dem zweiten Rebase; „main“ = ohne KI am Hafen und ohne Aufschlag, mit der Zählung der neuen Werkstätten aus `Hafenmessung.cs` dieses Branches) gegen main `5e61a1c0` + dieser Branch (Code-Stand `100b5e7b` nach dem Rebase). Aufschlag über `--hafenaufschlag=0|0.05`, 3 % sind die Spieldaten. Arbeits-PC, nur CPU, niedrige Priorität. Ein erster Lauf auf main `f8419a28` (vor den Kölner Kirchen, PR #398) zeigte dasselbe Bild mit etwas weniger Hafen (KI 5/105 bzw. 2/54 neue Werkstätten am Hafen, Fahrten 0,1 bzw. 0,5 %).
-
-`messen hafen 20 20 --karten=koeln` (20 Startwerte je Aufbau, Reinvermögen ± Streuung der Partien). Spieler als Wirt (ein Betrieb): alle vier Spalten Zahl für Zahl gleich (KI-Häuser 73 neue Werkstätten, keine am Hafen). Spieler als Schmied: mit KI am Hafen 1 von 84 KI-Werkstätten am Hafen, Fahrten 0,1 %, in allen drei Spalten +0/+3/+5 gleich. Beim ausbauenden Spieler („Ausbau“, Strategie der KI):
-
-| Köln, 20 Jahre, Ausbau | main | +0 % | +3 % | +5 % |
-|---|---|---|---|---|
-| KI-Häuser: neue Werkstätten, davon näher am Hafen | 104, 0 | 104, 7 (6,7 %) | 104, 7 (6,7 %) | 104, 7 (6,7 %) |
-| KI-Häuser: Fahrten zum Hafen | 0,0 % | 0,3 % | 0,3 % | 0,3 % |
-| Spieler: neue Werkstätten, davon am Hafen | 28, 0 | 28, 7 (25 %) | 28, 7 | 28, 7 |
-| Spieler: Fahrten zum Hafen | 0,0 % | 1,5 % | 1,5 % | 1,5 % |
-| Umsatz je Jahr KI-Haus / Spieler | 13.119 / 12.860 | 13.131 / 12.844 | 13.131 / 12.847 | 13.132 / 12.849 |
-| Reinvermögen J20 KI-Häuser | 71.346 ± 6.383 | 71.586 | 71.599 | 71.607 ± 6.381 |
-| Reinvermögen J20 Spieler | 67.679 ± 16.221 | 67.875 | 67.931 | 67.969 ± 16.446 |
-
-`messen hafen 40 10 --karten=koeln --beruf=Ausbau`:
-
-| Köln, 40 Jahre, Ausbau | main | +0 % | +3 % | +5 % |
-|---|---|---|---|---|
-| KI-Häuser: neue Werkstätten, davon am Hafen | 54, 0 | 54, 4 (7,4 %) | 54, 4 | 54, 4 |
-| KI-Häuser: Fahrten zum Hafen | 0,0 % | 1,0 % | 1,0 % | 1,0 % |
-| Spieler: neue Werkstätten, davon am Hafen / Fahrten zum Hafen | 14, 0 / 0,0 % | 14, 4 / 6,2 % | 14, 4 / 6,3 % | 14, 4 / 6,3 % |
-| Umsatz je Jahr KI-Haus / Spieler | 27.902 / 32.601 | 27.912 / 32.675 | 27.923 / 32.621 | 27.927 / 32.647 |
-| Reinvermögen J40 KI-Häuser | 373.978 ± 30.168 | 374.227 | 373.929 | 374.090 ± 32.640 |
-| Reinvermögen J40 Spieler | 388.931 ± 116.558 | 392.476 | 393.556 | 394.554 ± 116.160 |
-
-- `messen bericht 20 30` (1.320 Partien, Greybox, Probestadt, Messstadt; gemessen auf `f8419a28`, PR #398 ändert nur Köln): Ausgabe Zeile für Zeile gleich wie main. Berufe im Band 9/10 (Tischler −15 %), KI ÷ Bezug (Median) 1,05, davongezogen 7/90; „Schwer“ 1,82, 35/90.
-- `messen bericht 20 30 --teile=5 --karte=koeln` (60 Partien, `5e61a1c0`): Normal Bezug 63.501 → 63.988, KI-Häuser 72.421 → 72.526, KI ÷ Bezug 1,13 → 1,11, davongezogen 17/210 → 17/210; „Schwer“ Bezug 77.898 → 77.976, KI-Häuser 105.592 → 105.617, Median 1,38 → 1,39, davongezogen 16/210 → 21/210. Kein Bankrott.
-
-Befund: Der Aufschlag ändert keine Bauortwahl – 3–5 % verkürzen die beste Hafenfahrt (130 Minuten hin und zurück) in der Rechnung der KI um 4–6 Minuten, über die Jahre (× 3/4) um 3–5, die Orte am Hafen liegen aber 30–100 Minuten hinter den freien Orten am Markt. Er bringt nur den Werkstätten am Hafen mehr Umsatz (je Haus und Jahr wenige Gulden, weil es kaum solche gibt). Was den Hafen nutzt, kommt aus der Bauortwahl selbst (v1): KI-Häuser bauen 7 % ihrer neuen Werkstätten dort, der ausbauende Spieler (KI-geführt) 25–29 %. Ziel „nicht alle am Hafen“ erfüllt (höchstens etwa 7 % der KI-Neubauten), „spürbar“ nicht – Empfehlung unter „Offen“.
-
-### Vorarbeiter und Einrichtung nach jeder Wirkung (PR „Kern: Personal-Nacharbeit …“)
-
-Gemessen auf main `31b9a9b0` + dieser PR (`1b9e9a0a`), `messen bericht 20 30 --parallel=8` gegen main (je 1.320 Partien; Tabellen in WIRTSCHAFTSMODELL „Personal-Nacharbeit“): Berufe 9/10 im Band wie main (Tischler schon außerhalb), Dieb −5,3 → −9,4 %, Gardist −8,3 → −6,6 %, Dieb wagemutig −31,0 → −26,5 %; KI ÷ Bezug (Median) 1,05 → 1,06, „Schwer“ 1,82 → 1,81. Probe (drei Startwerte, Greybox, 12 Jahre, Haus frei von der KI geführt): Der Dieb kauft die Lederhandschuhe nur, wenn jemand nach Spuren sucht (eine von drei Partien, elftes Jahr); sein Meisterdieb bleibt ohne Suchende „Einbrecher“ (alle drei 0). Der Gardist kauft Waffenkammer und in einer von drei Partien die Hellebarden (Kopfgeld aus Urteilen nach eigenen Razzien), Vorarbeiter Antreiber.
-
-### Vorrat auf Verdacht (PR „Spiel-KI: KI sieht nicht in die Zukunft“)
-
-Gemessen auf main `78215a1d` (vorher: dieser Branch ohne Abschnitt `ki.vorrat`, rechnet wie main) gegen main `78215a1d` + dieser PR, `messen 30 20` (Probestadt, 30 Jahre, 20 Startwerte), NAS 4 Kerne. Die Partien laufen auseinander (andere Käufe, andere Würfe danach); die Durchschnitte bleiben im Rauschen: KI-Vermögen Ø Eichwald 165.185 → 163.933 (−0,8 %), Kieselbach 148.082 → 151.661 (+2,4 %), Spieler Eisenbart 163.291 → 161.096; Gewinn im letzten Jahr Eichwald 13.666 → 13.469, Kieselbach 10.072 → 12.011; Sparjahre der KI je Partie 5,7/6,2 → 5,7/5,8. Stadtkasse ähnlich (Jahr 30 −1.862 → −1.351). Preise gibt `messen 30 20` nicht aus; der Vorrat ist klein (je Werkstatt und Treffer etwa 10 Stück je Ware, im Mittel in gut 10–15 % der Jahre), eine spürbare Preiswirkung ist nicht zu erwarten und nicht gemessen.
-
-### Spitzel seltener (PR #578)
-
-Gemessen auf main `411cdbcf` + dieser PR (`053dbbcb`), Datenversion 99, Greybox. `messen geheimnisse 20 20` (80 Partien) und `messen bericht 20 10 --teile=1,8` (150 Partien), je vorher (main) und nachher:
-
-| Größe | vorher | nachher |
-|---|---|---|
-| Spitzel auf Häuser, Haus mit einem Betrieb (KI geführt) je Partie (20 Jahre) | ≈ 5,1 (76 Gulden im Jahr) | 0 |
-| Spitzel auf Häuser je KI-Haus und Partie, Greybox / Probestadt | ≈ 4,1 / 2,0 (62 / 30 im Jahr) | ≈ 2,5 / 1,3 (38 / 20 im Jahr) |
-| Spitzel auf Ratsherren je Partie | 6,06 (99 %) | 6,75 (100 %) |
-| Erpresste Ratsstimmen je Partie | 3,70 (76 %) | 3,66 (76 %) |
-| Haus mit einem Betrieb, Mittel der 10 Berufe: Gericht im Jahr | 236 | 142 (Dieb 452 → 327) |
-| dasselbe: Familie im Jahr | 373 | 375 |
-| dasselbe: Gewinn im Jahr | 2.300 | 2.286 |
-
-Familie und Gericht kosten ein Haus mit einem Betrieb damit rund 23 % statt 26 % seines Gewinns. Der Rest im Gericht sind Spitzel auf Ratsherren (frei gewordenes Budget, darum etwas mehr), Gebühren und Bußen. Die übrigen Geheimnis-Zahlen bewegen sich im Rauschen (Briefe 0,70 → 0,58, Anzeigen 0,48 → 0,51, Bloßstellen 0,51 → 0,44).
 
 ### Wagemutige KI gedämpft (PR #587)
 
