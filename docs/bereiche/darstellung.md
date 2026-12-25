@@ -448,6 +448,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (S2, Baugerüst) Am Hang enden die äußeren Pfosten links an der Sockelkante, 15 bis 120 cm über dem Gelände, bei Steinmetz Stufe 3 und Kirche Stufe 2 bis 10 cm frei davor (Köln: 78 von 1314 gerechneten Bauten; das alte Gerüst endete genauso). Ganz gelöst wäre es erst mit Pfosten, die bis auf den Boden reichen.
 - (S2, Baugerüst) Beginnt neben einem schon eingerüsteten Haus ein Neubau auf freiem Land, rückt dessen Gerüst erst beim nächsten Laden zurück (4 von 1222 gerechneten Baustellen, nur Optik).
 - (S2, Baugerüst) `game/assets/modelle/requisiten/s2_geruest.glb` wird nicht mehr benutzt und kann nach der Abnahme weg.
+- (Vorladen, 25.12.2026) **Nach jedem Godot-Update neu prüfen:** Der Stillstand beim ersten Start steckt in Godot 4.7.2 (`ShaderRD::version_is_valid` und `version_get_shader` halten das Schloss des Shaders und warten dabei auf freie Arbeitsfäden); 4.8 hat an der Stelle denselben Code. Solange das so ist, laden Modelle, Stoffe und Shader nie im Hintergrund (`Vorladeregel.cs`). Nachstellen: `game/override.cfg` mit `[threading]` und `worker_pool/max_threads=4`, `shader_cache` und `vulkan` in `user://` löschen, Modelle in `Vorladen.Anfordern` zulassen und beim Start anfordern – der alte Stand hing so bei jedem Start.
+- (Vorladen, Vorschlag) Die acht Körper brauchen beim Laden am längsten (NAS je 0,35 bis 0,75 s), weil ihre rund 15 Bilder unkomprimiert in der GLB stecken. Lägen die Bilder daneben, könnten sie im Hintergrund laden (Bilder dürfen) und brauchten im Grafikspeicher etwa ein Viertel. Bei den drei Pferden (`tiere/tier_pferd_*`, je rund 0,5 s) hilft dasselbe: Ihre eingebetteten Bilder werden bei jedem Laden erst umgerechnet.
 
 ## Entscheidungen
 
@@ -466,3 +468,15 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Baugerüst mit zwei Pfostenreihen (S2-22, S2-23) | Nutzer: „S2-22 ja, S2-23 ja“. Vorn und links steht ein Holzgerüst um 1480: gewachsene Stämme auf Schwellen, Stangen, Querhölzer, Bohlen, Hanfstricke, Streben, Leitern und Rückbindungen. **Rechts und hinten steht keines.** Wo vor dem Haus kein Platz ist, fehlt das Feld. Die Grenze (45 cm über dem Modellmaß) verschiebt nur S2-24. Aufbau und Abbau Feld für Feld, nichts schwebt. | 24.12.2026 |
 | Gerüst 20 cm weiter hinaus (S2-24) | Nutzer: Ja (über den Teamleiter). Wo Nachbar, Weg und Garten am Platz frei sind, steht die Gerüstlinie 20 cm weiter vom Haus, vorn und links je für sich; ist etwas im Weg, bleibt die Linie von vorher. Dort gibt es zusätzlich Beläge von 41 cm (zwei Bohlen), wo kein breiterer passt. Ein einzelnes Feld mit weniger als 1 m Belag wird nicht gebaut, ebenso kein Belag, auf den keine Leiter führt. | 24.12.2026 |
 | Staub beim Umbau | Nutzer: „auf den Bereich begrenzen von dem Gebäude“. Die Wolken bleiben zwischen Hauswand und Gerüstlinie und enden an den Hausecken; der Wind trägt sie nur noch 15 cm. Farbe, Dichte und Takt aus S2-21 sind unverändert. Schwaden des Neubaus ziehen nur noch dort, wo wirklich Gerüst steht. | 24.12.2026 |
+
+### Kein Stillstand beim ersten Start (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ursache | Lädt Godot ein Modell im Hintergrund, wartet der ladende Faden auf die Übersetzung seiner Shader, und die braucht andere freie Fäden. Laden viele Modelle zugleich, warten alle und keiner übersetzt: Stillstand für immer, nur mit leerem Shader-Speicher (erster Start nach der Installation). Zeichnen ist dafür nicht nötig: Auch wenn der Hauptfaden nur schläft, bleibt das Laden mit 2, 4 und 8 Fäden stehen. | 25.12.2026 |
+| Lösung | Im Hintergrund laden nur noch Bilder und Klänge, Modelle, Stoffe und Shader immer auf dem Hauptfaden. Dafür gibt es eine einzige Stelle (`Vorladen.cs`, Regel in `Vorladeregel.cs`), ein Test meldet jeden Aufruf daneben. Das ist mit jeder Fadenzahl sicher, nicht nur seltener ein Fehler. | 25.12.2026 |
+| Betroffen waren | die Modelle beim Programmstart (`Vorladen.cs`), die Baukästen der Restflächen beim Kartenaufbau und die Modelle beim Bauen und Ausbauen. Die Umgebungsklänge und Warenbilder waren es nicht, sie laufen nur mit über die gemeinsame Stelle. | 25.12.2026 |
+| Bauen und Ausbauen | Die Modelle laden auf dem Hauptfaden, höchstens eines je Bild, weiterhin schon bei offener Rückfrage. | 25.12.2026 |
+| Körper | Die Körper aller Völker laden hinter dem Ladebildschirm, sonst stockte das Spiel bei der ersten Figur eines Volks. | 25.12.2026 |
+| Verworfen | Modelle nacheinander oder auf einem eigenen Faden (lädt weiter neben dem Zeichnen her), höchstens Fäden minus zwei zugleich (bei 2 Fäden bleibt nichts übrig), je Shader erst ein Modell allein (die Liste müsste jedes neue Modell mitpflegen). | 25.12.2026 |
+| Ladewache | Kommt 60 s kein neues Bild, steht eine Zeile `[ladewache]` im Protokoll. Keine Anzeige. | 25.12.2026 |
