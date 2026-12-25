@@ -3,7 +3,7 @@ using Reichsgilde.Core;
 using Reichsgilde.Core.Wirtschaft;
 
 /// <summary>
-/// Warenwahl in Kurzübersicht und Verwaltung (<c>BetriebsKnoepfe.WarenText</c>, hier mitübersetzt): Der gezeigte Gewinn je Minute enthält den Aufschlag,
+/// Warenwahl in Kurzübersicht und Verwaltung (<c>BetriebsKnoepfe.WarenText</c>, hier mitübersetzt) und Marktfenster: Der gezeigte Gewinn je Minute enthält den Aufschlag,
 /// den die Karren des Betriebs am Hafen bekämen – wie der Mehrgewinn des Ausbaus und die Rechnung der KI-Häuser. Bis 25.12.2026 fehlte er dort.
 /// Die Proben stehen in Köln wie in <see cref="HafenAufschlagTests"/>.
 /// </summary>
@@ -28,7 +28,7 @@ static class WarenwahlHafenTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Warenwahl am Hafen: Ausfuhrware zeigt den Gewinn je Minute mit 3 % Aufschlag, andere Ware ohne; im Winter (Hafen zu) gilt der Marktplatz", () =>
+        ("Warenwahl am Hafen: Ausfuhrware zeigt den Gewinn je Minute mit 3 % Aufschlag, andere Ware ohne; im Winter (Hafen zu) gilt der Marktplatz; das Marktfenster rechnet gleich", () =>
         {
             var (w, b) = AmHafen(HafenAufschlagTests.Minute(1, 9));
             Pruefe.Wahr(w.HandeltAmHafen(b.Karren[0]), "der Karren fährt zum Hafen");
@@ -41,6 +41,9 @@ static class WarenwahlHafenTests
             var (winter, bw) = AmHafen(HafenAufschlagTests.Minute(3, 9));
             Pruefe.Wahr(!winter.Schiffahrt.HafenOffen, "Winter: Hafen zu");
             Pruefe.Gleich(VonHand(winter, "Silberring", 0), BetriebsKnoepfe.WarenText(winter, bw, "Silberring"));
+
+            // Der Tooltip der Ware im Marktfenster nimmt den Betrieb des gewählten Karrens (Godot läuft in den Tests nicht, gelesen wird der Quelltext)
+            Pruefe.Wahr(UmzugKameraTests.Skript("MarktTischAnzeige.Liste.cs").Contains("Kalkulation.GewinnJeArbeitsminute(w, ware, Gewaehlt(w)?.Heimat)"), "Marktfenster: Gewinn mit dem Betrieb des Karrens");
         }),
     };
 }
