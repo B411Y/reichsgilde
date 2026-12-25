@@ -38,6 +38,8 @@ public partial class FeuerArt : Resource
     [Export(PropertyHint.Range, "0,1")] public float Flackern { get; set; } = 0.35f;
     /// <summary>Tempo der Bildfolge (1 = wie gebacken); eine Kerze brennt langsamer und ruhiger als eine Fackel.</summary>
     [Export] public float Tempo { get; set; } = 1f;
+    /// <summary>Nur diese Bilder der Folge, hin und zurück (erstes Bild, Anzahl): die ruhige Kerze am Würfeltisch, die man aus der Nähe sieht. Anzahl 0 = die ganze Folge.</summary>
+    [Export] public Vector2I Ausschnitt { get; set; }
     /// <summary>HDR-Helligkeit (über 1 erfasst der Bloom den hellen Fuß der Flamme).</summary>
     [Export] public float Helligkeit { get; set; } = 1.7f;
     /// <summary>Färbt das Leuchten der gebackenen Flamme (Weiß = wie gebacken; die Esse etwas röter).</summary>

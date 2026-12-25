@@ -10,10 +10,38 @@ namespace Reichsgilde;
 public static class WuerfelFormen
 {
     private const string Ordner = "res://assets/modelle/wuerfel/";
+    private const string Leuchter = "res://assets/modelle/gebaeude/neubau/kirchenmoebel/leuchter_klein.glb";
 
     public static Node3D Brett() => Datei("brett") ?? BrettAusCode();
     public static Node3D Becher() => Datei("becher") ?? BecherAusCode();
     public static Node3D Wuerfel() => Datei("wuerfel") ?? WuerfelAusCode();
+
+    /// <summary>Die Kerze, die den Tisch beleuchtet: der kleine Altarleuchter der Dome, auf Stubengröße verkleinert. Die Flamme setzt die Bühne darauf (<see cref="Feuer"/>).</summary>
+    public static Node3D Kerze()
+    {
+        var modell = GD.Load<PackedScene>(Leuchter).Instantiate<Node3D>();
+        modell.Scale = Vector3.One * WuerfelModell.Massstab * WuerfelModell.KerzeMassstab;
+        foreach (var teil in modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+        {
+            teil.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; // das Licht steht auf ihm
+            if (teil.GetActiveMaterial(0)?.Duplicate() is not StandardMaterial3D stoff) continue;
+            stoff.AlbedoColor = new Color(0.78f, 0.7f, 0.64f); // so nah an der Flamme überstrahlte das Messing sonst
+            teil.MaterialOverride = stoff;
+        }
+        return modell;
+    }
+
+    private static FeuerArt? _kerzenflamme;
+
+    /// <summary>Die Kerzenflamme des Spiels in Metern der Bühne: Aus der Nähe zeigt sie nur ihre ruhigen Bilder und bewegt sich langsamer.</summary>
+    public static FeuerArt Kerzenflamme()
+    {
+        if (_kerzenflamme is not null) return _kerzenflamme;
+        _kerzenflamme = (FeuerArt)FeuerArt.Neu(FeuerVorgabe.Kerze).Duplicate();
+        (_kerzenflamme.Hoehe, _kerzenflamme.Breite) = (WuerfelModell.FlammeHoehe * 1.3f, WuerfelModell.FlammeHoehe * 0.36f); // die ruhigen Bilder sind etwa ein Viertel niedriger als das Mittel
+        (_kerzenflamme.Tempo, _kerzenflamme.Ausschnitt) = (0.3f, new Vector2I(80, 9));
+        return _kerzenflamme;
+    }
 
     private static Node3D? Datei(string name)
     {
@@ -340,11 +368,16 @@ public static class WuerfelFormen
         }
     }
 
-    /// <summary>Der Tisch unter dem Brett: dunkle Dielen.</summary>
+    /// <summary>Die Tischplatte unter dem Brett: dunkle Eichenbohlen (<c>tools/oberflaeche/wuerfeltisch.py</c>; das Bild zeigt 14 × 7 Einheiten und kachelt).</summary>
     public static Node3D Tisch()
     {
-        var stoff = Stoff(Eiche(new Color(0.095f, 0.065f, 0.045f), new Color(0.27f, 0.19f, 0.125f), 5, 77), 0.8f);
-        (stoff.VertexColorUseAsAlbedo, stoff.AlbedoColor, stoff.Uv1Scale) = (false, Colors.White, new Vector3(2, 1.5f, 1));
-        return Teil(new PlaneMesh { Size = new Vector2(28, 14) }, stoff, new Vector3(0, -WuerfelModell.TischTiefe, 0));
+        var stoff = new StandardMaterial3D
+        {
+            AlbedoTexture = GD.Load<Texture2D>("res://assets/texturen/wuerfel/tisch_farbe.webp"), AlbedoColor = new Color(0.78f, 0.78f, 0.8f), // dunkler als das Brett, damit es sich abhebt
+            NormalEnabled = true, NormalTexture = GD.Load<Texture2D>("res://assets/texturen/wuerfel/tisch_normale.webp"),
+            Roughness = 0.7f, MetallicSpecular = 0.35f, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
+            Uv1Scale = new Vector3(WuerfelModell.TischBreite / 14, WuerfelModell.TischLaenge / 7, 1),
+        };
+        return Teil(new PlaneMesh { Size = new Vector2(WuerfelModell.TischBreite, WuerfelModell.TischLaenge) }, stoff, new Vector3(0, -WuerfelModell.TischTiefe, 0));
     }
 }

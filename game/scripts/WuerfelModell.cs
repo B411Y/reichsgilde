@@ -27,6 +27,25 @@ public static class WuerfelModell
     /// <summary>Becher: 85 mm hoch, Öffnung 70 mm, unten innen 54 mm, Boden 5 mm dick, am Wulst außen 80 mm. Innen oben rechnet das Klappern mit 65 mm, damit kein Würfel durch das Leder ragt.</summary>
     public const float BecherHoehe = 0.85f, BecherBoden = 0.05f, BecherInnenUnten = 0.27f, BecherInnenOben = 0.325f, BecherAussen = 0.4f;
 
+    /// <summary>Hier steht der Becher: rechts neben dem Brett auf dem Tisch.</summary>
+    public static readonly Vector3 Becherplatz = new(BrettBreite / 2 + RandBreite + BecherAussen + 0.1f, -TischTiefe, BrettTiefe / 2 * 0.45f);
+
+    /// <summary>Hier steht die Kerze: links hinter dem Brett, weg von Wurf und Becher. Der kleine Altarleuchter des Spiels (584 mm) in einem Viertel seiner Größe, 146 mm hoch.</summary>
+    public static readonly Vector3 Kerzenplatz = new(-BrettBreite / 2 - RandBreite - 0.72f, -TischTiefe, -BrettTiefe / 2 * 0.66f);
+    public const float KerzeMassstab = 0.25f, KerzeHoehe = 0.584f * Massstab * KerzeMassstab, KerzeRadius = 0.113f * Massstab * KerzeMassstab, FlammeHoehe = 0.36f;
+
+    /// <summary>So hoch über dem Docht steht das Licht: etwas über der Flamme, damit der Rand des Bretts keine langen Schatten auf das Leder wirft.</summary>
+    public const float LichtHoehe = 1f;
+
+    /// <summary>Tischplatte: größer als alles, was die Kamera sieht, auch in sehr breiten Bildern (Test).</summary>
+    public const float TischBreite = 32f, TischLaenge = 16f;
+
+    /// <summary>Kamera: senkrechter Bildwinkel, Neigung des ruhigen Blicks und der nahen Fahrt; wie viel der Bildhöhe das Brett füllt, wie nah Becher und Kerze an den Bildrand dürfen.</summary>
+    public const float Bildwinkel = 32f, Neigung = 62f, NeigungNah = 80f, BrettAnteil = 0.62f, RandAnteil = 0.96f;
+
+    /// <summary>Näher geht die Kamera nicht an die Würfel; sie bleibt damit über der Flamme. Und so viel des halben Bildes dürfen die beiden Würfel dann füllen.</summary>
+    public const float Nahabstand = 3.2f, NahAnteil = 0.55f;
+
     public const float Schwerkraft = 98.1f;
     public const int SchritteJeSekunde = 240;
     public const float Hoechstdauer = 5f, Ruhezeit = 0.35f, RuheTempo = 0.1f, RuheDrehung = 0.15f, HoechstNeigungGrad = 5f;
@@ -104,6 +123,49 @@ public static class WuerfelModell
     {
         const float tiefe = BrettTiefe * 0.76f, breite = BrettBreite / 2 - 0.3f;
         return Math.Clamp(winkel, MathF.Atan((-breite - x) / tiefe), MathF.Atan((breite - x) / tiefe));
+    }
+
+    /// <summary>
+    /// Wo ein Punkt der Bühne im Bild liegt: −1 bis 1, rechts und oben positiv. Die Kamera steht im Abstand <paramref name="abstand"/> vom Blickpunkt und schaut um
+    /// <paramref name="neigungGrad"/> nach unten; <paramref name="verhaeltnis"/>: Bildbreite durch Bildhöhe.
+    /// </summary>
+    public static Vector2 ImBild(Vector3 punkt, Vector3 blick, float abstand, float neigungGrad, float verhaeltnis)
+    {
+        var (sin, cos) = MathF.SinCos(neigungGrad * MathF.PI / 180);
+        var p = punkt - blick;
+        var halb = (abstand - p.Y * sin - p.Z * cos) * MathF.Tan(Bildwinkel * MathF.PI / 360);
+        return new Vector2(p.X / (halb * verhaeltnis), (p.Y * cos - p.Z * sin) / halb);
+    }
+
+    /// <summary>Die äußeren Ecken des Bretts, unten auf dem Tisch und oben am Rand.</summary>
+    public static IEnumerable<Vector3> Brettecken() =>
+        from x in new[] { -1, 1 } from y in new[] { -TischTiefe, RandHoehe } from z in new[] { -1, 1 } select new Vector3(x * (BrettBreite / 2 + RandBreite), y, z * (BrettTiefe / 2 + RandBreite));
+
+    /// <summary>Was außer dem Brett immer ganz im Bild sein soll: Becher und Kerze samt Flamme.</summary>
+    public static IEnumerable<Vector3> Randpunkte() => new[]
+    {
+        Becherplatz + new Vector3(BecherAussen, 0, 0), Becherplatz + new Vector3(BecherAussen, BecherHoehe, 0),
+        Kerzenplatz + new Vector3(-KerzeRadius, 0, 0), Kerzenplatz + new Vector3(-FlammeHoehe / 3, KerzeHoehe + FlammeHoehe, 0),
+    };
+
+    /// <summary>
+    /// Der ruhige Blick der Vollansicht: Das Brett liegt genau in der Bildmitte (gleich viel Tisch darüber und darunter, links und rechts) und füllt
+    /// <see cref="BrettAnteil"/> der Bildhöhe. In einem schmalen Bild geht die Kamera so weit zurück, dass Becher und Kerze ganz zu sehen sind.
+    /// </summary>
+    /// <returns>Abstand der Kamera vom Blickpunkt und dessen Lage in der Tiefe (X und Y sind 0).</returns>
+    public static (float Abstand, float Tiefe) RuhigerBlick(float verhaeltnis)
+    {
+        var (abstand, tiefe) = (7f, 0f);
+        for (var i = 0; i < 40; i++)
+        {
+            var blick = new Vector3(0, 0, tiefe);
+            var hoehen = Brettecken().Select(e => ImBild(e, blick, abstand, Neigung, verhaeltnis).Y).ToList();
+            var (oben, unten) = (hoehen.Max(), hoehen.Min());
+            var rand = Randpunkte().Select(p => ImBild(p, blick, abstand, Neigung, verhaeltnis)).Max(p => MathF.Max(MathF.Abs(p.X), MathF.Abs(p.Y)));
+            tiefe -= (oben + unten) / 2 * abstand * MathF.Tan(Bildwinkel * MathF.PI / 360) / MathF.Sin(Neigung * MathF.PI / 180);
+            abstand *= MathF.Max((oben - unten) / 2 / BrettAnteil, rand / RandAnteil);
+        }
+        return (abstand, tiefe);
     }
 
     /// <summary>
