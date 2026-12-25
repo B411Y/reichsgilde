@@ -252,7 +252,7 @@ internal static class Karrenvorschau
         ref readonly var p = ref merk.Linie[(int)s];
         ref readonly var n = ref merk.Linie[(int)s + 1];
         var spur = Zwischen(p.Spur, n.Spur, a);
-        var (links, rechts) = Passantenspur.Platz(merk.Ab + s, g.Laenge, spur, Zwischen(p.Links, n.Links, a), Zwischen(p.Rechts, n.Rechts, a), p.Pflaster);
+        var (links, rechts) = Passantenspur.Platz(merk.Ab + s, g.Laenge, spur, Zwischen(p.Links, n.Links, a), Zwischen(p.Rechts, n.Rechts, a), p.Pflaster, g.Start != (0f, 0f));
         return new(spur, links, rechts, Zwischen(p.WandLinks, n.WandLinks, a), Zwischen(p.WandRechts, n.WandRechts, a));
     }
 

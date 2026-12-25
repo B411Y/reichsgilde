@@ -54,8 +54,8 @@ sealed class Strassengaenger(Passantenspur.Polylinie weg, Begehbarkeit stadt, in
         var (x, z, rx, rz) = (gang.Ort.X - gang.Versatz.X, gang.Ort.Z - gang.Versatz.Z, gang.Rechts.X, gang.Rechts.Z);
         var spur = gang.Versatz.X * rx + gang.Versatz.Z * rz;
         var rand = Math.Max(gang.Halb - Passantenspur.Wandabstand, 0f);
-        var (links, rechts) = Passantenspur.Platz(_strecke, weg.Laenge, spur, -rand, rand);
-        if (markt?.Invoke(x, z, rx, rz, radius) is { Auf: true } f) (links, rechts) = Passantenspur.Platz(_strecke, weg.Laenge, spur, f.Links, f.Rechts, pflaster: true);
+        var (links, rechts) = Passantenspur.Platz(_strecke, weg.Laenge, spur, -rand, rand, unterwegs: _versatz != (0f, 0f));
+        if (markt?.Invoke(x, z, rx, rz, radius) is { Auf: true } f) (links, rechts) = Passantenspur.Platz(_strecke, weg.Laenge, spur, f.Links, f.Rechts, pflaster: true, unterwegs: _versatz != (0f, 0f));
         _dt = dt;
         var e = Entscheiden(wagen, x, z, rx, rz, spur, spur + links, spur + rechts);
         _seite = e.Seite;

@@ -745,7 +745,7 @@ public partial class Stadtansicht
                 // Karte); an Anfang und Ende des Weges (Tür, Platz) schrumpft er auf null, dort geht sie genau auf ihren Punkt
                 var spurQuer = versatz.Dot(rechts);
                 var spielraum = Mathf.Max(gang.Halb - Passantenspur.Wandabstand, 0);
-                var (links, rechtsRaum) = Passantenspur.Platz(strecke, laenge, spurQuer, -spielraum, spielraum);
+                var (links, rechtsRaum) = Passantenspur.Platz(strecke, laenge, spurQuer, -spielraum, spielraum, unterwegs: p.VersatzStart != Vector3.Zero);
                 // Auf dem Pflaster eines Marktplatzes (v3, Stadtansicht.Marktbummel.cs): Die ganze seitliche Lage – Spur, Schwanken, Ausweichen – bleibt so weit von
                 // Ständen, Brunnen, Bänken und Kreuz, dass der Körper frei ist (die Grenzen gemessen von der Mittellinie aus, sie ändern sich höchstens 1,5 m je
                 // Sekunde, damit niemand seitlich springt). Die Enden schrumpfen dort nur auf den letzten 0,6 m (um die Stelle herum ist Raum).
@@ -770,7 +770,7 @@ public partial class Stadtansicht
                         var begrenzt = Mathf.Clamp(spurQuer, Mathf.Min(p.GrenzeLinks, 0), Mathf.Max(p.GrenzeRechts, 0));
                         versatz += rechts * (begrenzt - spurQuer);
                         spurQuer = begrenzt;
-                        if (flaeche is { Auf: true }) (links, rechtsRaum) = Passantenspur.Platz(strecke, laenge, spurQuer, p.GrenzeLinks, p.GrenzeRechts, pflaster: true);
+                        if (flaeche is { Auf: true }) (links, rechtsRaum) = Passantenspur.Platz(strecke, laenge, spurQuer, p.GrenzeLinks, p.GrenzeRechts, pflaster: true, unterwegs: p.VersatzStart != Vector3.Zero);
                         else (links, rechtsRaum) = (Mathf.Max(links, Mathf.Min(0, p.GrenzeLinks - spurQuer)), Mathf.Min(rechtsRaum, Mathf.Max(0, p.GrenzeRechts - spurQuer)));
                     }
                 }

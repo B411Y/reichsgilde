@@ -41,5 +41,11 @@ static class KarrenbegegnungTests
             var darin = Karrenbeiseite.Trifft(kasten, zug, f.Vorlauf, _ => new(kasten.X, kasten.Z), 0.24f, 0f);
             Pruefe.Wahr(biegt && !gerade && !weggeht && !steht && darin, $"biegt ab {biegt}, geradeaus {gerade}, geht weg {weggeht}, steht vorn {steht}, steht darin {darin}");
         });
+
+        yield return ("Karrenbegegnung: Bekommt sie mitten auf der Straße einen neuen Weg, hat sie sofort Platz zur Seite; aus einer Tür erst nach 1,5 m", () =>
+        {
+            var (unterwegs, tuer, ziel) = (Passantenspur.Platz(0f, 20f, 0f, -1f, 1f, unterwegs: true), Passantenspur.Platz(0f, 20f, 0f, -1f, 1f), Passantenspur.Platz(20f, 20f, 0f, -1f, 1f, unterwegs: true));
+            Pruefe.Wahr(unterwegs == (-1f, 1f) && tuer == (0f, 0f) && ziel == (0f, 0f), $"unterwegs {unterwegs}, Tür {tuer}, Ziel {ziel}");
+        });
     }
 }
