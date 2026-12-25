@@ -75,6 +75,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Zeichen ohne Schrift, 25.12.2026) „⚠“, „✗“ und „✔“ fehlen in Alegreya und Germania One; ohne passende Systemschrift erscheint ein Kästchen. Beim Bauen und Wegebau sind Haken und Kreuz jetzt gezeichnet (`Kreuz.Zeile`). Offen sind noch rund 40 Stellen mit „⚠“ (Rat, Gericht, Hafen, Familie, Hinterzimmer, Betrieb, Jahresbericht, Tooltips am Haus, zwei Kernmeldungen in `Unterwelt.cs`), „✔/⚠“ in `BetriebsUebersicht.cs`, „✗“ in `VerkaufAnzeige.cs` und vor Ablehnungen aus `UiHilfe.MeldungText` (Charakter, Familie, Hinterzimmer, Gericht, Rat, Markt). Die Zeichen am Anfang einer Meldung ordnen zugleich die Meldungen und wählen den Ton (`meldungen.json`, `KlangOberflaeche`), dort also nicht einfach streichen. **Frage an den Nutzer:** eine kleine Zeichenschrift als Ausweichschrift an einer Stelle (`Schriften.cs`, neues Asset mit Protokollzeile; empfohlen) oder Tafel für Tafel gezeichnet?
 - (Lagerfenster, LA-5, vom Nutzer mit ja entschieden) Tresor und Waffenkammer mit Bildern zeigen und die Einrichtung dort kaufen; eigener Schritt, noch nicht gebaut.
 
+- (Würfeln um die Startplätze) Mehrspieler: `StartplatzVerfallen` mit den Fristen zählt die Oberfläche noch nicht. Würfelcontroller nur nach Code geprüft.
+- (Bautafel) Bei 200 % auf 1280 × 800 rollt die Tafel „Euer Platz in der Stadt“ stark (alter Stil, nicht Teil des Würfelns).
+
 ## Entscheidungen
 
 ### Karren-Tafeln auch für Umlandbetriebe (PR #675)
@@ -260,6 +263,26 @@ Dazu: Liste rollen und warten (Stelle bleibt), Rad am Listenende (Stadt zoomt ni
 | Neue Symbole | Gibt es noch nicht; bis dahin das kurze Wort |
 | Karren | Neue Partien fahren selbst; Lexikon und Tooltips beschreiben das zuerst |
 | Tooltips an Knöpfen (MZ-13, MZ-14) | Nur an gesperrten Knöpfen (mit Grund) und an Knöpfen, deren Folgen, Kosten oder Gefahren nicht draufstehen; Einstellungen mit Wirkung auf Bild oder Leistung zählen dazu; Symbolknöpfe nur, wenn die Bedeutung nicht allgemein bekannt ist. Tooltips an Symbolen, Werten und Anzeigen bleiben (Nutzer 23.12.2026) |
+
+### Würfeln um die Startplätze (Schritt O1-Tafel und O2)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Wann | Jede neue Partie aus dem Menü, auch allein gegen Rivalen; kein Überspringen. Probepartie, Tests und Startoptionen wie bisher (`--wuerfeln=1` zum Einschalten) | 23.12.2026 |
+| Tafel | Nach dem Würfeln alle Häuser mit Wappen, Augen beider Würfel, Meier und Pasch benannt, Reihenfolge, Gleichstand sichtbar; dann „Weiter“ | 23.12.2026 |
+| Setzen | Reihum; gesetzte Häuser stehen sofort richtig da, mit Name und Wappen. Rivalen mit 1 s Pause je Gebäude; die Kamera schwenkt nur, wenn das Gebäude außerhalb des Bildes liegt | 23.12.2026 |
+| Vollansicht | Nutzer: „kein Fenster […], in dem man schon die Spielwelt sieht, sondern […] eine komplette Vollansicht“. Beim Würfeln, Stechen und Ergebnis füllt der Holztisch das ganze Bild, das Brett liegt genau in der Mitte, der Becher rechts, die Kerze links. Keine Spielwelt, keine Leisten; Spielmenü (Esc), Lexikon (L) und der Hinweis am „?“ gehen wie bisher, hinter dem Menü ruht der Becher. Die Stadt kommt erst nach „Weiter“ | 25.12.2026 |
+| Liste | Nutzer, WU-16: erst zum Schluss, als Fenster über dem Tisch. Solange gewürfelt wird, gibt es keine; bei Gleichstand nennt eine Zeile auf dem Tisch, wer sticht. Titel und Zeile verschwinden, solange die Würfel rollen und die Kamera an ihnen steht | 25.12.2026 |
+| Stil | Ergebnisfenster und Leiste aus den Bausteinen des Marktfensters: Steinrand, dunkles Holz, Pergament nur für die Liste, Knopf aus blauem Stahl; Erklärung nur am „?“. Titel und Zeile stehen ohne Kasten auf dem Holztisch, hell mit dunkler Kante | 25.12.2026 |
+| Bildformate | Der Tisch endet nirgends, von 5:4 bis 32:9 (Test). In schmalen Bildern geht die Kamera so weit zurück, dass Becher und Kerze ganz zu sehen sind. Passt das Ergebnisfenster nicht, wird es als Ganzes kleiner gezeichnet, nichts rollt (acht Häuser mit dreimal Stechen bei 200 % auf 1280 × 800: 77 %, ohne Größe nach Fensterhöhe 58 %). Die Leiste beim Setzen nennt auf sehr niedrigen Bildern nur das Haus am Zug beim Namen und liegt auf der Zeitleiste | 25.12.2026 |
+| Ohne Rivalen | Es gibt keine Reihenfolge zu zeigen: Tisch und Ergebnisse entfallen, der Spieler setzt gleich. Gegen Rivalen bleibt es beim Würfeln ohne Überspringen | 24.12.2026 |
+| Ungültiger Wurf | „Der Wurf gilt nicht. Noch einmal.“ steht auf dem Tisch, bis die Hand wieder nach dem Becher greift | 24.12.2026 |
+| Stadt unter dem Tisch | Sie wird nicht gezeichnet, solange der Tisch zu sehen ist. Er steht schon unter dem Ladebildschirm; nach „Weiter“ zeichnet die Stadt ihre ersten Bilder noch unter ihm, dann blendet er in 0,25 s weg. Gemessen (Probestadt, Vulkan, NAS): drei bis vier Bilder unter dem Tisch, etwa eine Sekunde, danach keines länger als die übrigen | 25.12.2026 |
+| Leertaste | Greift nicht nach dem Becher, solange über dem Tisch ein Fenster offen ist (Lexikon, Markt, Rat …); dasselbe gilt für A am Controller. Bewirkt sie am Tisch gerade nichts (die Würfel rollen noch), schaltet sie auch nicht ungesehen die Pause um | 25.12.2026 |
+| Mitten darin geladen | Nach dem Laden steht eine Partie sonst in der Pause des Spielers. Beim Würfeln und Setzen nicht: Dort hält das Spiel die Zeit selbst an, die Leertaste wirkt nicht, und die Bürger kämen nach dem letzten Gebäude nie (`Wuerfeltafel.PauseNachDemLaden`, Test) | 25.12.2026 |
+| Pause vor dem ersten Takt | Öffnet der Spieler gleich nach dem letzten Gebäude das Spielmenü, oder lädt er einen dort gespeicherten Stand, steht die Zeit in seiner Pause. Die Bürger ziehen aber erst mit dem ersten Takt ein: Der Einzug lässt die Pause bis dahin ruhen, danach gilt sie wieder (`Wuerfeltafel.PauseRuhenLassen`, Test) | 25.12.2026 |
+| Ins eigene Haus | Wer schon gesetzt hat, darf hinein, während die anderen noch setzen: Die Rivalen setzen weiter, die Kamera bleibt im Raum, und nach dem Einzug der Bürger steht man noch in der Stube (Klicktest) | 25.12.2026 |
+| Kein Halt beim Setzen | Je Gebäude steht eine Zeile `[platzwahl]` im Protokoll (Rechenzeit des Befehls, längstes Bild). Drei Ursachen, alle vorgewärmt: das erste Modell jeder Werkstatt (Köln, sieben Rivalen, NAS ohne Bild: Bild 4,9 bis 7,2 s, jetzt 0,4 bis 0,9 s) und das erste Wohnhaus je Volk (Probestadt mit Bild, NAS unter Last: 4,6 s, jetzt 1,2 s) stehen hinter dem Ladebildschirm schon einmal in der Stadt; den Beginn der KI beim letzten Gebäude übersetzt .NET erst beim ersten Mal (Befehl 0,54 s, jetzt 0,36 s), das rechnet eine Kopie der Partie während des Würfelns im Hintergrund durch (`Startprobe.cs`; die echte Partie läuft danach Zahl für Zahl gleich, Test). Was bleibt, trifft jedes neue Gebäude (Gärten, Gras, erste Karren und Passanten) und steht als offener Punkt bei der Darstellung | 25.12.2026 |
 
 ### Lexikon berichtigt (PR #…)
 

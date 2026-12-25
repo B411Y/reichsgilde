@@ -66,7 +66,7 @@ static class Dauertest
         return _karten.TryGetValue(name, out var k) ? k : _karten[name] = Stadtkarte.AusDatei(Datenpfad.Karte(name));
     }
 
-    /// <summary>Startoptionen aus der Startzahl: Karte, Beruf, Volk, Glaube, KI-Häuser, Schwierigkeit, Winter, Statut, AP, Selbstfahren, Startwahl, Entwicklerhilfe.</summary>
+    /// <summary>Startoptionen aus der Startzahl: Karte, Beruf, Volk, Glaube, KI-Häuser, Schwierigkeit, Winter, Statut, AP, Selbstfahren, Startwahl oder Würfeln um die Startplätze, Entwicklerhilfe.</summary>
     static (Simulation Sim, int Spieler, bool Entwickler, string Text) Aufstellen(int startzahl, IReadOnlyList<string>? karten, int menschen = 1)
     {
         var z = new Random(startzahl);
@@ -86,13 +86,14 @@ static class Dauertest
             Siegbedingung = z.Next(10) == 0 ? Siegbedingung.Endjahr : Siegbedingung.Endlos, Endjahr = 1402,
         };
         var neu = new NeuePartie(Startvermoegen: Eins(new double?[] { null, 3_000, 20_000, 200_000 }), Rivale: Eins(Enum.GetValues<KiCharakter>()), Volk: volk,
-            Geschlecht: Eins(Enum.GetValues<Geschlecht>()), Beruf: beruf, Rivalen: rivalen, KiStaerke: Eins(Enum.GetValues<KiStaerke>()), Startwahl: z.Next(4) == 0, ZugWurf: z.Next(5));
+            Geschlecht: Eins(Enum.GetValues<Geschlecht>()), Beruf: beruf, Rivalen: rivalen, KiStaerke: Eins(Enum.GetValues<KiStaerke>()), Startwahl: z.Next(4) == 0, ZugWurf: z.Next(5),
+            Wuerfeln: startzahl % 5 == 0); // ohne eigenen Wurf: Die übrigen Startzahlen stellen dieselbe Partie auf wie vor dem Würfeln
         var (sim, spieler) = Partieaufbau.Erstellen(einstellungen, daten, neu, karte: karte);
         sim.EntwicklerErlaubt = entwickler;
         ZuMenschen(sim, menschen - 1);
         return (sim, sim.Wirtschaft!.Konten.ToList().IndexOf(spieler), entwickler,
             $"Karte {(name == "" ? "keine" : name)}, {beruf}, {volk}, {rivalen} KI-Häuser, {einstellungen.Schwierigkeit}, {einstellungen.StartStatut}, {einstellungen.AktionspunkteProRunde} AP" +
-            $"{(einstellungen.KarrenSelbstFahren ? ", selbst fahren" : "")}{(neu.Startwahl ? ", Startwahl" : "")}{(entwickler ? ", Entwicklerhilfe" : "")}{(schnell ? ", schnelle Welt" : "")}");
+            $"{(einstellungen.KarrenSelbstFahren ? ", selbst fahren" : "")}{(neu.Wuerfeln ? ", Würfeln" : neu.Startwahl ? ", Startwahl" : "")}{(entwickler ? ", Entwicklerhilfe" : "")}{(schnell ? ", schnelle Welt" : "")}");
     }
 
     /// <summary>
@@ -102,6 +103,7 @@ static class Dauertest
     internal static void ZuMenschen(Simulation sim, int anzahl)
     {
         if (anzahl <= 0) return;
+        if (sim.Wirtschaft!.Startreihenfolge is { } reihe) { reihe.ZuMenschen(anzahl); return; } // die KI ist noch nicht angemeldet
         var rivalen = (List<Reichsgilde.Core.Ki.KiRivale>)typeof(Stadtwirtschaft).GetField("_rivalen", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(sim.Wirtschaft)!;
         rivalen.RemoveRange(0, Math.Min(anzahl, rivalen.Count));
     }
