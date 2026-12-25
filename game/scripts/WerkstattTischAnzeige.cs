@@ -111,7 +111,7 @@ public partial class WerkstattTischAnzeige : TischFenster
         _warnKnopf.Pressed += WarnKnopfGedrueckt;
         warnung.AddChild(_warnKnopf);
 
-        KopfKnoepfe(kopf, "Arbeiter anklicken, dann eine Werkbank. ★ Hauptware: Daran arbeitet, wem nichts zugeteilt ist.\nRot: Die Arbeit steht oder etwas fehlt.", "produktion");
+        KopfKnoepfe(kopf, "Arbeiter anklicken, dann eine Werkbank. Stern: Hauptware, daran arbeitet, wem nichts zugeteilt ist.\nRot: Die Arbeit steht oder etwas fehlt.", "produktion");
         Tooltips.Unter(_warnReihe, kopf);
         _gebaut = true;
     }
@@ -146,17 +146,17 @@ public partial class WerkstattTischAnzeige : TischFenster
         _gewaehlt.IntersectWith(arbeiter.Select(z => z.Nummer)); // entlassen oder gekündigt
         var (zutaten, sonst) = Zuordnung.Lagerkacheln(b.Artdaten.Produkte, ware => w.Daten.Waren[ware].Zutaten.Keys, b.Lager);
         var verwalter = w.VerwalterhandelVerboten(_spieler) is null;
+        var stand = b.Artdaten.Produkte.Select(ware => new Zuordnung.Warenstand(ware, arbeiter.Count(z => z.Ware == ware),
+            w.Daten.Waren[ware].Zutaten.Where(z => b.ImLager(z.Key) < z.Value).Select(z => z.Key).FirstOrDefault(),
+            b.ImLager(ware) >= b.LagerKapazitaetJeWare)).ToList();
+        KopfAktualisieren(w, b, arbeiter.Count, stand, verwalter); // vor dem Leib: Die Warnung bestimmt die Höhe der Kopfzeile
         var struktur = $"{b.Name}|{string.Join(",", b.Artdaten.Produkte)}|{string.Join(",", zutaten)}|{string.Join(",", sonst)}|{verwalter}|{_groesse}|{_schmal}|"
-            + string.Join(";", arbeiter.Select(z => $"{z.Nummer}:{z.Ware}:{z.Name}:{z.Arbeitskraft}"));
+            + $"{_kopf.GetCombinedMinimumSize().Y}|" + string.Join(";", arbeiter.Select(z => $"{z.Nummer}:{z.Ware}:{z.Name}:{z.Arbeitskraft}"));
         if (struktur != _struktur)
         {
             _struktur = struktur;
             LeibBauen(w, b, arbeiter, zutaten, sonst, verwalter);
         }
-        var stand = b.Artdaten.Produkte.Select(ware => new Zuordnung.Warenstand(ware, arbeiter.Count(z => z.Ware == ware),
-            w.Daten.Waren[ware].Zutaten.Where(z => b.ImLager(z.Key) < z.Value).Select(z => z.Key).FirstOrDefault(),
-            b.ImLager(ware) >= b.LagerKapazitaetJeWare)).ToList();
-        KopfAktualisieren(w, b, arbeiter.Count, stand, verwalter);
         BaenkeAktualisieren(w, b, arbeiter, stand);
         LagerAktualisieren(w, b, stand);
     }

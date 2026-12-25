@@ -36,8 +36,8 @@ public static class Werkstattrechnung
     /// <summary>Ab dieser Breite einer Werkbank reicht es für die breite Aufteilung.</summary>
     public const float BreitAb = 250;
 
-    /// <summary>Höhe der Zeile mit dem Namen unter dem Gesicht.</summary>
-    public const int NameHoehe = 20;
+    /// <summary>Höhe der Zeile mit dem Namen unter dem Gesicht (Schrift 15; Zeilenhöhen der Alegreya: 15 → 22, 16 → 23, 18 → 26, 20 → 28).</summary>
+    public const int NameHoehe = 22;
 
     /// <summary>Ein Arbeiter braucht mit Namen so viel Breite, ohne nur sein Gesicht samt Rahmen.</summary>
     public const int BreiteMitName = 92;
@@ -51,8 +51,8 @@ public static class Werkstattrechnung
     /// <summary>Spalt zwischen der Platte und den Arbeitern.</summary>
     public const int Spalt = 2;
 
-    /// <summary>Höhe einer Zahlenzeile in der breiten bzw. schmalen Aufteilung (Schrift 20 bzw. 17).</summary>
-    public const int ZahlHoehe = 27, ZahlHoeheEng = 23;
+    /// <summary>Höhe einer Zahlenzeile in der breiten bzw. schmalen Aufteilung (Schrift 20 bzw. 16).</summary>
+    public const int ZahlHoehe = 28, ZahlHoeheEng = 23;
 
     private const int GesichtMin = 26, GesichtMitNameMin = 32, GesichtMax = 64;
 
@@ -67,14 +67,14 @@ public static class Werkstattrechnung
         if (breit)
         {
             (rand, kopf, balken, abstand) = hoehe >= 200 ? (6, 32, 9, 3) : (5, 30, 6, 2);
-            bild = hoehe >= 250 ? 96 : hoehe >= 200 ? 72 : hoehe >= 170 ? 56 : 48;
-            zutat = bild >= 72 ? 30 : bild >= 56 ? 24 : 22;
+            bild = hoehe >= 280 ? 120 : hoehe >= 250 ? 96 : hoehe >= 200 ? 72 : hoehe >= 170 ? 56 : 48;
+            zutat = bild >= 120 ? 36 : bild >= 72 ? 30 : bild >= 56 ? 24 : 22;
         }
         else
         {
             var hoch = hoehe >= 200;
-            (rand, kopf, balken, abstand) = hoch ? (6, 26, 8, 3) : (3, 22, 6, 1);
-            bild = hoch ? 72 : 46;
+            (rand, kopf, balken, abstand) = hoch ? (6, 28, 8, 3) : (2, 23, 6, 1);
+            bild = hoehe >= 280 ? 96 : hoch ? 72 : 46;
             zutat = hoch ? 26 : 20;
         }
         var rest = hoehe - Fest(breit, rand, kopf, bild, zutat, balken, abstand, zutaten) - Spalt;

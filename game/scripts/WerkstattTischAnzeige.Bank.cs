@@ -36,6 +36,7 @@ public partial class WerkstattTischAnzeige
     {
         if (_leib is not null)
         {
+            Tooltips.SchliessenAus(_leib); // Hinweise der alten Werkbänke
             _spalte.RemoveChild(_leib);
             _leib.QueueFree();
         }
@@ -47,15 +48,21 @@ public partial class WerkstattTischAnzeige
         _kopf.CustomMinimumSize = new Vector2(0, kopf);
         var luecke = WMass("luecke");
         var rand = FensterStil.Mass("breite", "TischRahmen") + FensterStil.Mass("abstand", "TischRahmen");
-        var leiste = WMass(hoch ? "leiste" : "leiste_eng");
-        var bereich = Zuordnung.Bankbereich(_groesse.X, _groesse.Y, rand, kopf, leiste, luecke);
+        var leib = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        leib.AddThemeConstantOverride("separation", luecke);
+        _spalte.AddChild(leib);
+        _leib = leib;
+        // Erst die Lagerleiste: Die Werkbänke bekommen, was Kopfzeile und Leiste wirklich übrig lassen (sonst rollt das Fenster)
+        var bereichBreite = _groesse.X - 2 * rand;
+        var lager = LagerBauen(w, zutaten, sonst, WMass(hoch ? "leiste" : "leiste_eng"), hoch, verwalter, bereichBreite);
+        leib.AddChild(lager);
+        var bereich = Zuordnung.Bankbereich(_groesse.X, _groesse.Y, rand, MathF.Max(kopf, _kopf.GetCombinedMinimumSize().Y),
+            MathF.Max(lager.GetCombinedMinimumSize().Y, lager.CustomMinimumSize.Y), luecke);
         var (bankBreite, bankHoehe) = Zuordnung.Bankgroesse(bereich.Breite, bereich.Hoehe, produkte.Count, luecke);
         bankHoehe = MathF.Min(bankHoehe, Zuordnung.BankHoechstens);
         var rezepte = produkte.Max(ware => w.Daten.Waren[ware].Zutaten.Count);
         var masse = Zuordnung.Masse(bankBreite, bankHoehe, rezepte);
 
-        var leib = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        leib.AddThemeConstantOverride("separation", luecke);
         var raster = new GridContainer
         {
             Columns = Zuordnung.Spalten(produkte.Count), SizeFlagsHorizontal = SizeFlags.ShrinkCenter, SizeFlagsVertical = SizeFlags.Expand | SizeFlags.ShrinkCenter,
@@ -64,9 +71,7 @@ public partial class WerkstattTischAnzeige
         raster.AddThemeConstantOverride("v_separation", luecke);
         foreach (var ware in produkte) raster.AddChild(BankBauen(w, b, ware, arbeiter, masse, new Vector2(bankBreite, bankHoehe), verwalter));
         leib.AddChild(raster);
-        leib.AddChild(LagerBauen(w, zutaten, sonst, leiste, hoch, verwalter, bereich.Breite));
-        _spalte.AddChild(leib);
-        _leib = leib;
+        leib.MoveChild(raster, 0);
     }
 
     private Control BankBauen(Stadtwirtschaft w, Betrieb b, string ware, IReadOnlyList<ArbeiterZeile> arbeiter, Zuordnung.Bankmasse m, Vector2 groesse,
@@ -115,14 +120,18 @@ public partial class WerkstattTischAnzeige
             kopfZeile.AddChild(gewinn);
             if (bank.Schloss is not null) kopfZeile.AddChild(bank.Schloss);
             var mitte = Reihe(spalte, 6, mitte: true);
+            mitte.SizeFlagsVertical = SizeFlags.Expand | SizeFlags.ShrinkCenter; // übrige Höhe: die Mitte bleibt in der Mitte
             if (w.Daten.Waren[ware].Zutaten.Count > 0) mitte.AddChild(Zutatenraster(w, bank, ware, m));
             mitte.AddChild(bild);
             mitte.AddChild(bank.Bestand);
         }
         else
         {
-            spalte.AddChild(NameFeld(ware, breite, expand: false));
-            var mitte = Reihe(spalte, 4, mitte: true);
+            spalte.AddChild(NameFeld(ware, breite, expand: false, klein: m.Kopf < 26));
+            var block = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.Expand | SizeFlags.ShrinkCenter };
+            block.AddThemeConstantOverride("separation", m.Abstand);
+            spalte.AddChild(block);
+            var mitte = Reihe(block, 4, mitte: true);
             mitte.AddChild(bank.Stern);
             mitte.AddChild(bild);
             var zahlen = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
@@ -131,10 +140,9 @@ public partial class WerkstattTischAnzeige
             zahlen.AddChild(gewinn);
             mitte.AddChild(zahlen);
             if (bank.Schloss is not null) mitte.AddChild(bank.Schloss);
-            var zutatenZeile = Reihe(spalte, 6, mitte: true);
+            var zutatenZeile = Reihe(block, 6, mitte: true);
             foreach (var (zutat, menge) in w.Daten.Waren[ware].Zutaten) zutatenZeile.AddChild(Zutat(w, bank, zutat, menge, m.Zutat));
         }
-        spalte.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
         bank.Balken = new ProgressBar
         {
             ShowPercentage = false, MaxValue = 1, Step = 0.001, CustomMinimumSize = new Vector2(0, m.Balken), SizeFlagsVertical = SizeFlags.ShrinkCenter,
@@ -191,9 +199,9 @@ public partial class WerkstattTischAnzeige
     }
 
     /// <summary>Der Warenname; passt er nicht, erst kleiner, dann noch eine Stufe kleiner, erst zuletzt mit „…“.</summary>
-    private static Label NameFeld(string ware, float platz, bool expand)
+    private static Label NameFeld(string ware, float platz, bool expand, bool klein = false)
     {
-        var art = "WerkbankName";
+        var art = klein ? "WerkbankNameEng" : "WerkbankName";
         var name = new Label
         {
             Text = ware, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, HorizontalAlignment = HorizontalAlignment.Center,
@@ -341,6 +349,7 @@ public partial class WerkstattTischAnzeige
         foreach (var z in w.Werkstaetten.Arbeiterliste(b).Where(z => _gewaehlt.Contains(z.Nummer) && z.Ware != ware))
             Befehlen(new ArbeiterZuteilen(b.Name, z.Nummer, ware == b.Produkt ? null : ware));
         _gewaehlt.Clear();
+        if (_leib is not null) Tooltips.SchliessenAus(_leib); // „Gewählte an … setzen“ gilt nicht mehr
         _sofort = true;
     }
 
@@ -376,13 +385,13 @@ public partial class WerkstattTischAnzeige
             Art(bank.Bestand, (s.Voll ? "WerkbankZahlVoll" : "WerkbankZahl") + eng);
             var gewinn = Kalkulation.GewinnJeStueck(w, b, bank.Ware).Gewinn;
             Setzen(bank.Gewinn, (gewinn >= 0 ? "+" : "−") + Zahlenformat.Kommazahl(Math.Abs(gewinn)));
-            Art(bank.Gewinn, gewinn >= 0 ? "WerkbankGewinnGut" : "WerkbankGewinnSchlecht");
+            Art(bank.Gewinn, (gewinn >= 0 ? "WerkbankGewinnGut" : "WerkbankGewinnSchlecht") + eng);
             foreach (var (zutat, menge, zahl) in bank.Zutaten)
             {
                 var da = b.ImLager(zutat);
                 Setzen(zahl, Zahlenformat.Ganz(da));
                 // Rot nur, wo jemand darauf wartet; sonst fehlt sie leise (sonst färbt eine Zutat das halbe Fenster)
-                Art(zahl, da >= menge ? "WerkbankZahl" + eng : besetzt ? "WerkbankZahlVoll" + eng : "WerkbankZahlLeise");
+                Art(zahl, (da >= menge ? "WerkbankZahl" : besetzt ? "WerkbankZahlVoll" : "WerkbankZahlLeise") + eng);
             }
             var haupt = b.Produkt == bank.Ware;
             if (haupt != bank.Hauptware)
