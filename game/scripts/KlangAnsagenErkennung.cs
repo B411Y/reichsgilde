@@ -1,4 +1,5 @@
 using Reichsgilde.Core.Dynastie;
+using Reichsgilde.Core.Politik;
 using Reichsgilde.Core.Wirtschaft;
 
 namespace Reichsgilde;
@@ -53,6 +54,17 @@ public static class KlangAnsagenErkennung
         if (Ansage(m) is not { } kennung) return null;
         if (m.Art == Meldungsart.Pest) return kennung;
         return w.HausVon(m) == spieler ? kennung : null;
+    }
+
+    /// <summary>
+    /// Wahl im Rat: Hat das eigene Haus gewonnen oder verloren? <c>null</c>, wenn der Punkt keine Wahl ist, noch kein Ergebnis hat oder das Haus
+    /// nicht zur Wahl stand (weder Bewerber noch bisher im Amt).
+    /// </summary>
+    public static string? Wahlergebnis(Sitzungspunkt punkt, Konto spieler)
+    {
+        if (punkt.Thema != Sitzungsthema.Wahl || punkt.Ergebnis?.Gewaehlt is not { } gewaehlt) return null;
+        if (!punkt.Kandidaten.Any(k => k.Haus == spieler)) return null;
+        return gewaehlt == spieler.Inhaber ? Id.WahlGewonnen : Id.WahlVerloren;
     }
 
     /// <summary>Ist das Oberhaupt des Hauses eine Frau? Dann heißt die Anrede „Meine Herrin“ (sonst „Mein Herr“).</summary>

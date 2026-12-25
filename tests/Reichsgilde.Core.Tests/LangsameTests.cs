@@ -53,7 +53,7 @@ static class LangsameTests
         ("DauertestFundeTests", "Fund Entwicklertod", 1),                                   // 15,8 s
         ("DauertestFundeTests", "Fund KI-Gedächtnis", 1),                                   // 17,2 s
         ("DoppelteStartnamenTests", "Startwert", 2),                                        // 20,5 und 21,1 s, Köln über ein Jahr, zweimal gerechnet
-        ("DauertestTests", "Startzahl", 4),                                                  // je 2–7 s, zusammen 16 s (Cloud, 4 Kerne): Partien mit Zufallsbefehlen, zweimal gerechnet
+        ("DauertestTests", "Startzahl", 5),                                                  // je 2–7 s, zusammen 16 s (Cloud, 4 Kerne): Partien mit Zufallsbefehlen, zweimal gerechnet
         ("DauertestTests", "auf die nötigen Schritte gekürzt", 1),                           // 5 s, ein halbes Dutzend kurze Partien
         ("MehrspielerGleichheitTests", "unter jeder Ländereinstellung", 1),                  // 4,2 s, dieselbe Partie mit Zufallsbefehlen unter fünf Ländereinstellungen
         ("GreyboxTests", "Bauorte – genau die gültigen Rasterstellen", 1),                  // 3,9 s, alle Rasterstellen gegen die vollständige Bauortsuche
@@ -73,6 +73,7 @@ static class LangsameTests
         ("KarrenZugpunktTests", "Auf allen Wegen zu den Stellplätzen", 1),                  // 11,2 s, Drehung je Bild auf allen Wegen zum Alten Markt, 24.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KarrenvorschauTests", "An der Ecke und an den Stellplätzen", 1),                  // 6 s, Figuren und Wagen am Kunibertswall mit und ohne Vorschau, 25.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KiHafenStandortTests", "baut die KI am Rheinhafen", 1),                           // 5,4 s, Marktbauorte in zwei Kölner Partien belegen
+        ("KiTuervorsorgeTests", "Speichern und Laden", 1),                                  // rund 5 s einzeln (25.12.2026), zweimal zwei Jahre mit Spielstand und Prüfsumme
         ("KirchenstartTests", "Kirchenstart: Spieler", 2),                                  // 6,6–7,0 s, je 100 Starts mit und ohne Prediger
         ("KlangUmgebungTests", "Umgebungsklänge: die Selbstprüfung", 2),                    // 13,7–14,7 s, Klang-Selbstprüfung mit und ohne Kurvenfehler
         ("LogistikTests", "Normale Eskorte halbiert den Raub", 1),                          // 3,7 s, Raubstatistik über 300 Jahre
@@ -80,9 +81,17 @@ static class LangsameTests
         ("PruefungInkrementellTests", "ein halbes Netz der Startwege", 1),                  // 2,9 s, Teilnetz nach Boden- und Wegänderungen
         ("PruefungInkrementellTests", "Startwege in Häppchen Zahl für Zahl", 1),            // 5,6 s, Kölner Startwege je Runde zweimal rechnen
         ("PruefungInkrementellTests", "zufälligen Änderungen (auch mitten im Lauf)", 1),    // 28,0 s, volle Prüfung nach jeder zufälligen Änderung
+        ("StartreihenfolgeTests", "Speichern und Laden nach jedem Schritt", 1),              // 18 s, zwei Partien mit Laden nach jedem Zug
+        ("StartreihenfolgeTests", "Die Partie beginnt ohne Häuser", 1),                      // 12 s, zwölf Kölner Partien
+        ("StartreihenfolgeTests", "Gleichstand – nur die Gleichen", 1),                      // 10 s, 80 Aufstellungen
+        ("StartreihenfolgeTests", "Platz für alle", 1),                                      // 5 s, volle Häuserzahl auf vier Karten
+        ("StartreihenfolgeBoteTests", "Aufgezeichnet vor dem ersten Wurf", 1),               // 6 s (unter Last bis 17 s), Aufzeichnen und Abspielen ab zwei Stellen
+        ("StartreihenfolgeBoteTests", "Mit Verzögerung wirkt ein Befehl", 1),                // 3 s (unter Last bis 8 s), zwei Rechner im Gleichschritt
+        ("StartprobeTests", "Eine Kopie spielt", 1),                                         // 12 s (unter Last bis 60 s), die Partie je Schritt speichern, laden und durchspielen
         ("StartwegpruefungTests", "ein Gebäude ohne Startplatz", 1),                        // 7,8 s einzeln, mehrfache Netzberechnung bei Ladefehlern
         ("WappenEindeutigTests", "gewürfelte Häuser tragen nie dasselbe Wappen", 1),        // 117,8 s, vier Karten mit je 200 Starts
         ("WappenKiZufallTests", "Greybox und Köln, 1 bis höchste KI-Zahl", 1),              // 66,2 s, jedes Spielerwappen bei jeder KI-Zahl auf zwei Karten
+        ("WarenwahlHafenTests", null, 1),                                                   // 3,0 s einzeln (Cloud, 4 Kerne): Köln laden, Bauort am Hafen suchen
         ("ZufallsgegnerTests", "Die Farbe des Spielers ist vergeben", 1),                   // 6,3 s, 20 Starts mit wechselnden Spielerfarben
         ("ZufallsgegnerTests", "Ein Wappen aus „Erweitert“", 1),                            // 6,4 s, 20 Starts mit festem KI-Wappen
         ("ZufallsgegnerTests", "Eine ältere Karte mit festen Häusern", 1),                  // 8,6 s, neue und alte Karte über 200 Ticks vergleichen

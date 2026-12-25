@@ -158,14 +158,12 @@ public static class KlangAnsagen
     }
 
     /// <summary>
-    /// Wahl im Rat: ist das eigene Haus Kandidat (oder Amtsinhaber), sagt der Haushofmeister Sieg oder Niederlage an. Nur in der laufenden
-    /// Sitzung, nicht in der Wiederholung (der Aufrufer prüft das).
+    /// Wahl im Rat: ist das eigene Haus Kandidat (oder Amtsinhaber), sagt der Haushofmeister Sieg oder Niederlage an. Nur in der Wiedergabe am
+    /// Jahresende, nicht bei „Letzte Ratssitzung ansehen“ (der Aufrufer prüft das).
     /// </summary>
     public static void Wahlergebnis(Sitzungspunkt punkt, Stadtwirtschaft wirtschaft, Konto spieler)
     {
-        if (punkt.Thema != Sitzungsthema.Wahl || punkt.Ergebnis?.Gewaehlt is not { } gewaehlt) return;
-        if (!punkt.Kandidaten.Any(k => k.Haus == spieler)) return;
-        Ereignis(gewaehlt == spieler.Inhaber ? KlangAnsagenErkennung.Id.WahlGewonnen : KlangAnsagenErkennung.Id.WahlVerloren, wirtschaft, spieler);
+        if (KlangAnsagenErkennung.Wahlergebnis(punkt, spieler) is { } kennung) Ereignis(kennung, wirtschaft, spieler);
     }
 
     // ── Selbsttest ──────────────────────────────────────────────────────────
