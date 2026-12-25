@@ -39,6 +39,8 @@ enum Bezugsart
 /// <param name="WachhausBeimErsten">Das erste KI-Haus bekommt am Start zusätzlich ein Wachhaus mit vier Gesellen (wie die Probe in Wirtschaftsmodell §27).</param>
 /// <param name="Schwierigkeit">Normal: Die KI-Häuser starten wie der Spieler; Schwer: mit Werkstatt und Umlandbetrieb (PR #177).</param>
 /// <param name="OhneSchiffshandel">Ohne Abschnitt „schiffshandel“ (sonst gleich): Niemand kauft ein Schiff – der Vergleich zur Exportnachfrage (PR #199).</param>
+/// <param name="KiStaerke">Stärke der KI-Gegner wie im Menü (Leicht, Normal, Schwer; <c>messen tuer</c>) – etwas anderes als <paramref name="Schwierigkeit"/>.</param>
+/// <param name="BezugOhneTuervorsorge">Der von der KI geführte Spieler kauft keine Eichentür auf Vorrat: So ändert sich für ihn nur, was die Rivalen tun.</param>
 sealed record Messaufbau(
     string Karte,
     int Startwert,
@@ -52,7 +54,9 @@ sealed record Messaufbau(
     bool WachhausBeimErsten = false,
     bool MarktMessen = false,
     Schwierigkeit Schwierigkeit = Schwierigkeit.Normal,
-    bool OhneSchiffshandel = false);
+    bool OhneSchiffshandel = false,
+    KiStaerke KiStaerke = KiStaerke.Normal,
+    bool BezugOhneTuervorsorge = false);
 
 /// <summary>Ein Haus am Ende eines Spieljahres.</summary>
 sealed class Jahreswert
@@ -197,7 +201,7 @@ static class Messpartie
         // Wie im Spiel: Wo die Häuser wohnen und arbeiten, lost das Startortlos in den Bauzonen im Stadtinneren (seit 16.11.2026 ohne feste
         // Plätze der Karte) – höchstens so viele KI-Häuser, wie mit dem Spieler hineinpassen.
         anzahl = Math.Min(anzahl, Partiebesetzung.HoechstensKi(karte, Aufstellungsart.Gelost, daten));
-        var neu = new NeuePartie(Volk: a.Volk, Beruf: a.Beruf, Rivalen: anzahl);
+        var neu = new NeuePartie(Volk: a.Volk, Beruf: a.Beruf, Rivalen: anzahl, KiStaerke: a.KiStaerke);
         var (sim, spieler) = Partieaufbau.Erstellen(
             Partieeinstellungen.Standard with { Zufallsstartwert = a.Startwert, Siegbedingung = Siegbedingung.Endlos, Schwierigkeit = a.Schwierigkeit, HaerteDerZeit = Haerte },
             daten, neu, karte: karte);
@@ -217,13 +221,15 @@ static class Messpartie
             var e = w.Ausfuehren(spieler, new EinrichtungKaufen(werkstatt.Name, kennung));
             if (!e.Erfolg) ergebnis.Fehler = $"Einrichtung {kennung}: {e.Meldung}";
         }
+        var bezugsprofil = Partieaufbau.ProfilFuer(a.BezugCharakter);
+        if (a.BezugOhneTuervorsorge) bezugsprofil = bezugsprofil with { Tuervorsorge = 0 };
         switch (a.Bezug)
         {
             case Bezugsart.EinBetrieb:
-                w.KiAnmelden(spieler, Partieaufbau.ProfilFuer(a.BezugCharakter) with { MaxBetriebe = 0 });
+                w.KiAnmelden(spieler, bezugsprofil with { MaxBetriebe = 0 });
                 break;
             case Bezugsart.WieKi:
-                w.KiAnmelden(spieler, Partieaufbau.ProfilFuer(a.BezugCharakter));
+                w.KiAnmelden(spieler, bezugsprofil);
                 break;
             case Bezugsart.Geist:
                 foreach (var kraft in werkstatt.Belegung.Keys.ToList())
