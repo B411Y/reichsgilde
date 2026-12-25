@@ -27,6 +27,9 @@ public sealed class KiDaten
     /// <summary>Vorrat auf Verdacht (Nutzer 16.11.2026: die KI sieht nicht in die Zukunft). Fehlt der Teil, legt sie keinen Jahresvorrat an.</summary>
     public KiVorratDaten? Vorrat { get; init; }
 
+    /// <summary>Vorsorge gegen Diebe (Nutzer 25.12.2026; Datenversion 115). Fehlt der Teil, kauft die KI eine Eichentür nur nach einem Raub.</summary>
+    public KiTuervorsorgeDaten? Tuervorsorge { get; init; }
+
     public void Pruefen(List<string> f)
     {
         Einrichtung?.Pruefen(f);
@@ -35,6 +38,47 @@ public sealed class KiDaten
         Jahreszeiten?.Pruefen(f);
         Schaenke?.Pruefen(f);
         Vorrat?.Pruefen(f);
+        Tuervorsorge?.Pruefen(f);
+    }
+}
+
+/// <summary>
+/// Vorsorge gegen Diebe (Nutzer 25.12.2026 auf die Frage, ob Rivalen ab etwa 1.000 Gulden Lagerwert vorsorglich eine bessere Tür kaufen sollen: „Nach
+/// einem bestimmten Zufallswert und Schwierigkeitsstufe, ja.“; <c>KiRivale.Tuervorsorge.cs</c>): Zum Jahresende würfelt jedes KI-Haus einmal, ob es
+/// vorsorgt – die Chance hängt an der Stärke der KI-Gegner (<see cref="Partie.KiStaerke"/>) – und ab welchem Lagerwert. Trifft der Wurf, kauft es für
+/// jede Werkstatt, in der mindestens so viel Wert liegt, eine Verstärkte Eichentür, wenn danach die Reserve der Einrichtung bleibt.
+/// </summary>
+public sealed class KiTuervorsorgeDaten
+{
+    /// <summary>Mittlere Schwelle in Gulden. Es zählt, was Diebe auf einmal forttragen können (<see cref="Gauner.Unterwelt.MoeglicheBeute(Wirtschaft.Betrieb)"/>).</summary>
+    public double AbLagerwert { get; init; } = 1000;
+
+    /// <summary>So weit streut die Schwelle je Haus und Jahr (0,3 = gleichverteilt 30 % unter bis 30 % über <see cref="AbLagerwert"/>).</summary>
+    public double Streuung { get; init; } = 0.3;
+
+    /// <summary>Chance je Haus und Jahr bei der Stärke Leicht.</summary>
+    public double ChanceLeicht { get; init; }
+
+    /// <summary>Chance je Haus und Jahr bei der Stärke Normal (auch für KI-Häuser ohne Stärke).</summary>
+    public double ChanceNormal { get; init; }
+
+    /// <summary>Chance je Haus und Jahr bei der Stärke Schwer.</summary>
+    public double ChanceSchwer { get; init; }
+
+    public double Chance(Partie.KiStaerke staerke) => staerke switch
+    {
+        Partie.KiStaerke.Leicht => ChanceLeicht,
+        Partie.KiStaerke.Schwer => ChanceSchwer,
+        _ => ChanceNormal,
+    };
+
+    public void Pruefen(List<string> f)
+    {
+        const string p = "ki.tuervorsorge";
+        if (!(AbLagerwert > 0)) f.Add($"{p}.abLagerwert muss über 0 liegen.");
+        if (Streuung is < 0 or >= 1) f.Add($"{p}.streuung muss zwischen 0 und unter 1 liegen.");
+        if (ChanceLeicht < 0 || ChanceSchwer > 1 || ChanceLeicht > ChanceNormal || ChanceNormal > ChanceSchwer)
+            f.Add($"{p}: Die Chancen müssen zwischen 0 und 1 liegen und mit der Stärke steigen (chanceLeicht ≤ chanceNormal ≤ chanceSchwer).");
     }
 }
 
