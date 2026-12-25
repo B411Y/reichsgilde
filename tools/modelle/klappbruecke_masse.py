@@ -73,7 +73,8 @@ def main():
     nl = lies("tools/modelle/niederlaender.py")
     ob_l, ob_b = [float(v) for v in re.search(r"LAENGE, BREITE = ([\d.]+), ([\d.]+)", ob).groups()]
     nl_l, nl_b = [float(v) for v in re.search(r"LAENGE, BREITE = ([\d.]+), ([\d.]+)", nl).groups()]
-    karren = {k: zahl(lies("game/scripts/Stadtansicht.KarrenHof.cs"), k + r'" => ([\d.]+)f') for k in ("Pferdekarren", "Ochsenkarren")}
+    # Gespannbreiten in Metern (bis zur Karren-Blende KW-14 standen sie in Stadtansicht.KarrenHof.cs; das Spiel braucht sie nicht mehr)
+    karren = {"Pferdekarren": 2.2, "Großer Pferdekarren": 2.4}
     haupt = zahl(lies("src/Reichsgilde.Core/Bauen/Stadtkarte.cs"), r"Wegklasse\.Haupt => ([\d.]+),")
     holz_bis = zahl(lies("src/Reichsgilde.Core/Bauen/Wasserplan.cs"), r"HolzBis = ([\d.]+)")
     lange = zahl(lies("src/Reichsgilde.Core/Bauen/Wasserplan.cs"), r"LangeBruecke = ([\d.]+)")
@@ -114,9 +115,9 @@ def main():
 
     print("-- Geschlossen: Fahrbahn --")
     print(f"Fahrbahnhoehe {DECK} m ueber Wasser (geschaetzt; die Karte kennt keinen Wasserspiegel, Wasserplan: Deck = Uferhoehe + {steindeck} m). Unterkante Klappe {DECK - 0.55:.2f} m -> kein Schiff passiert geschlossen (Nachen 1,3 m breit mit Schiffer ~2,0 m hoch).")
-    pk, ok = karren["Pferdekarren"], karren["Ochsenkarren"]
-    soll = 2 * pk + 3 * 0.4
-    print(f"Karren (Gespannbreite aus Stadtansicht.KarrenHof.cs): Pferd {pk} m, Ochse {ok} m; Soll lichte Breite = 2*{pk} + 3*0,4 Luft = {soll:.1f} m (Fussweg ist keine eigene Spur).")
+    pk, gk = karren["Pferdekarren"], karren["Großer Pferdekarren"]
+    soll = 2 * gk + 3 * 0.4
+    print(f"Karren (Gespannbreite): Pferd {pk} m, Großer {gk} m; Soll lichte Breite = 2*{gk} + 3*0,4 Luft = {soll:.1f} m (Fussweg ist keine eigene Spur).")
     print(f"Ist: lichte Breite {LICHT_B} m (Klappe {KLAPPE_B} m mit Wangen): " + ("ok" if LICHT_B >= soll else "ZU SCHMAL") + f"; bestehende Strasse 'Haupt' {haupt:.0f} m: " + ("ok" if haupt >= soll else f"zu schmal um {soll - haupt:.1f} m (Passanten drueckt Karren aus)"))
     print("Karren messen (glb): Pferd 2,38 x 8,85 (mit Gespann ~8,9 m lang), Ochse 2,08 x 6,01, Hand 1,50 x 3,27; Hoehe 2,68 / 2,43 / 1,35.")
     tor_h = DECK + BOGEN[1]

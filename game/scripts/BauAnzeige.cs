@@ -269,7 +269,7 @@ public partial class BauAnzeige : PanelContainer
             knopf.Pressed += () => Waehlen($"{name}{(beruf != "" ? $" ({beruf})" : "")}", erzeuger);
             _inhalt.AddChild(knopf);
             if (verboten is not null)
-                Hauptmenue.Text(_inhalt, "✗ " + verboten, 12, Rot, umbruchBreite: Breite);
+                Kreuz.Zeile(_inhalt, false, verboten, 12, Rot, Breite);
         }
         Hauptmenue.Knopf(_inhalt, "Schließen (Esc)", Schliessen).SizeFlagsHorizontal = SizeFlags.ExpandFill;
     }
@@ -352,15 +352,9 @@ public partial class BauAnzeige : PanelContainer
             $"Kosten {Zahlenformat.Ganz(vorschau.Kosten)} {waehrung}", 14, Grau, umbruchBreite: Breite)
             .MitTipp("Fläche mit 2 m Vorplatz. Auf einem Wohnhausplatz passt sich ein Wohnhaus ein.");
 
-        // Zustand des Umrisses: grün oder rot mit Grund
-        if (_stadt!.BauAuftrag is null)
-            Hauptmenue.Text(_inhalt, "Maus über die Stadt bewegen.", 15, Grau, umbruchBreite: Breite);
-        else if (_stadt.BauGrund is { } grund)
-            Hauptmenue.Text(_inhalt, "✗ " + grund, 15, Rot, umbruchBreite: Breite);
-        else
-            Hauptmenue.Text(_inhalt, "✔ Klick baut hier.", 15, Gruen, umbruchBreite: Breite);
-        if (_stadt.BauAuftrag?.Front is not null)
-            Hauptmenue.Text(_inhalt, "✔ An der Front", 13, Grau, umbruchBreite: Breite)
+        ZustandZeigen("Klick baut hier.");
+        if (_stadt!.BauAuftrag?.Front is not null)
+            Kreuz.Zeile(_inhalt, true, "An der Front", 13, Grau, Breite)
                 .MitTipp("An der Front der Zeile rastet das Gebäude ein; die Straße bestimmt die Drehung.");
         if (_stadt.BauAuftrag is { } auftrag && w.Bauen.Vorschau(_spieler!, auftrag) is { Weichen.Count: > 0 } hier)
             AbrissZeigen(w, hier);
@@ -391,8 +385,19 @@ public partial class BauAnzeige : PanelContainer
         Hauptmenue.Text(_inhalt, $"Hier weichen: {Stadtansicht.AbrissText(hier.Weichen)}", 14, Gold, umbruchBreite: Breite);
         Hauptmenue.Text(_inhalt,
             $"Abriss {Zahlenformat.Ganz(hier.Abriss)} + Bau = {Zahlenformat.Ganz(gesamt)} {waehrung}. " +
-            (reicht ? "Euer Geld reicht." : $"⚠ Es fehlen {Zahlenformat.Ganz(gesamt - _spieler.Vermoegen)} {waehrung}."),
+            (reicht ? "Euer Geld reicht." : $"Es fehlen {Zahlenformat.Ganz(gesamt - _spieler.Vermoegen)} {waehrung}."),
             14, reicht ? Gruen : Rot, umbruchBreite: Breite);
+    }
+
+    /// <summary>Zustand des Umrisses: grün oder rot mit Grund.</summary>
+    private void ZustandZeigen(string erlaubt)
+    {
+        if (_stadt!.BauAuftrag is null)
+            Hauptmenue.Text(_inhalt, "Maus über die Stadt bewegen.", 15, Grau, umbruchBreite: Breite);
+        else if (_stadt.BauGrund is { } grund)
+            Kreuz.Zeile(_inhalt, false, grund, 15, Rot, Breite);
+        else
+            Kreuz.Zeile(_inhalt, true, erlaubt, 15, Gruen, Breite);
     }
 
     /// <summary>
@@ -412,14 +417,8 @@ public partial class BauAnzeige : PanelContainer
             .MitTipp("Fläche mit 2 m Vorplatz.");
         LagenLegende(w);
 
-        // Zustand des Umrisses: grün oder rot mit Grund
-        if (_stadt!.BauAuftrag is null)
-            Hauptmenue.Text(_inhalt, "Maus über die Stadt bewegen.", 15, Grau, umbruchBreite: Breite);
-        else if (_stadt.BauGrund is { } grund)
-            Hauptmenue.Text(_inhalt, "✗ " + grund, 15, Rot, umbruchBreite: Breite);
-        else
-            Hauptmenue.Text(_inhalt, "✔ Klick wählt den Platz.", 15, Gruen, umbruchBreite: Breite);
-        if (_stadt.BauGrund is null && _stadt.BauzoneUnterMaus is { NurWerkstaetten: true }) // rot nennt der Grund es schon
+        ZustandZeigen("Klick wählt den Platz.");
+        if (_stadt!.BauGrund is null && _stadt.BauzoneUnterMaus is { NurWerkstaetten: true }) // rot nennt der Grund es schon
             Hauptmenue.Text(_inhalt, "Nur Werkstätten.", 13, Grau, umbruchBreite: Breite).MitTipp(WerkstattTippText);
         FahrwegZeigen(g.Beispiel);
         Hauptmenue.Text(_inhalt, "R drehen · Q/E Kamera", 13, Grau, umbruchBreite: Breite).MitTipp("R dreht nur ohne Häuserzeile; an der Front stellt die Straße das Gebäude.");

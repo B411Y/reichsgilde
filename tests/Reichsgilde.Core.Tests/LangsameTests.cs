@@ -26,6 +26,11 @@ static class LangsameTests
         ("AussehenTests", "Kinder im Spiel tragen ein Gesicht ihrer Eltern", 1),            // 8,4 s, Aussehen der Kinder über 20 und zweimal 15 Jahre
         ("Balancing2Tests", "Gelingt in der ganzen Nacht nichts, bleibt eine Spur", 1),     // 5,8 s, Spuren in 200 Gaunernächten
         ("BalancingberichtNeuTests", "Spitzel je Haus und Jahr", 1),                        // 5,1 s, Spitzelkosten im Jahresbericht mit KI-Schiffen
+        ("BauGeruestPlanTests", "jedes Holz liegt an", 1),                                  // 8,4 s (24.12.2026), Holz für Holz an 57 Häusern und den Ausbaustufen, enge und hinausgerückte Linie
+        ("BauGeruestPlanTests", "in keiner der 1140 Spielminuten", 1),                      // 19,9 s (24.12.2026), dieselben Gerüste durch jede Spielminute
+        ("BauGeruestPlanTests", "nur vorn und links", 1),                                   // 10,4 s (24.12.2026), jedes Holz gegen die Wände, alle vier Lagen der beiden Linien
+        ("BauGeruestPlanTests", "Feld für Feld", 1),                                        // 4,0 s (24.12.2026), jeder Wechsel in jeder Spielminute
+        ("BauGeruestPlanTests", "auf jeden Belag kommt man", 1),                            // 7,1 s (24.12.2026), Weg auf jeden Belag, alle vier Lagen der beiden Linien
         ("BauortsucheTests", "Rechtecke um Bauzonen und Wege", 1),                          // 4,2 s, Bauzonen und Wege mit und ohne Vorauswahl
         ("BetriebsnamenTests", "In einer gespielten Partie", 1),                            // 16 s (23.12.2026), fünf Partien Greybox, Spielstand nach jedem Ausbau durchsucht
         ("BlitzschadenTests", "Sprung ist deterministisch", 1),                             // 2,9 s, zweimal acht Jahre Köln mit Brandsprüngen
@@ -60,6 +65,12 @@ static class LangsameTests
         ("HauslageTests", "Messstadt", 2),
         ("HauslageTests", "Probestadt", 2),
         ("KapazitaetInHaeppchenTests", "nach je 40 zufälligen Änderungen", 1),              // 2,8 s, je 40 Änderungen in drei Städten
+        ("KarrenFahrtTests", "zurück in greybox", 1),                                       // 4,5 s, Fahrprobe der Karren, vier Halte, 22.12.2026 auf dem Grafik-PC mit Idle-Priorität
+        ("KarrenFahrtTests", "zurück in koeln", 1),                                         // 13,9 s, Fahrprobe der Karren, drei Märkte mit 13 Halten, 22.12.2026 auf dem Grafik-PC mit Idle-Priorität
+        ("KarrenFahrtTests", "zurück in messstadt", 1),                                     // 15,7 s, Fahrprobe der Karren, vier Halte mit langen Wegen, 22.12.2026 auf dem Grafik-PC mit Idle-Priorität
+        ("KarrenZugpunktTests", "Auf keinem Weg", 1),                                       // 14 s, alle Fahrten in Köln über die Marktplätze, 24.12.2026 auf dem Grafik-PC mit Idle-Priorität
+        ("KarrenZugpunktTests", "Auf allen Wegen zu den Stellplätzen", 1),                  // 11,2 s, Drehung je Bild auf allen Wegen zum Alten Markt, 24.12.2026 auf dem Grafik-PC mit Idle-Priorität
+        ("KarrenvorschauTests", "An der Ecke und an den Stellplätzen", 1),                  // 6 s, Figuren und Wagen am Kunibertswall mit und ohne Vorschau, 25.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KiHafenStandortTests", "baut die KI am Rheinhafen", 1),                           // 5,4 s, Marktbauorte in zwei Kölner Partien belegen
         ("KirchenstartTests", "Kirchenstart: Spieler", 2),                                  // 6,6–7,0 s, je 100 Starts mit und ohne Prediger
         ("KlangUmgebungTests", "Umgebungsklänge: die Selbstprüfung", 2),                    // 13,7–14,7 s, Klang-Selbstprüfung mit und ohne Kurvenfehler
@@ -74,9 +85,13 @@ static class LangsameTests
         ("StartreihenfolgeTests", "Die Partie beginnt ohne Häuser", 1),                      // 12 s, zwölf Kölner Partien
         ("StartreihenfolgeTests", "Gleichstand – nur die Gleichen", 1),                      // 10 s, 80 Aufstellungen
         ("StartreihenfolgeTests", "Platz für alle", 1),                                      // 5 s, volle Häuserzahl auf vier Karten
+        ("StartreihenfolgeBoteTests", "Aufgezeichnet vor dem ersten Wurf", 1),               // 6 s (unter Last bis 17 s), Aufzeichnen und Abspielen ab zwei Stellen
+        ("StartreihenfolgeBoteTests", "Mit Verzögerung wirkt ein Befehl", 1),                // 3 s (unter Last bis 8 s), zwei Rechner im Gleichschritt
+        ("StartprobeTests", "Eine Kopie spielt", 1),                                         // 12 s (unter Last bis 60 s), die Partie je Schritt speichern, laden und durchspielen
         ("StartwegpruefungTests", "ein Gebäude ohne Startplatz", 1),                        // 7,8 s einzeln, mehrfache Netzberechnung bei Ladefehlern
         ("WappenEindeutigTests", "gewürfelte Häuser tragen nie dasselbe Wappen", 1),        // 117,8 s, vier Karten mit je 200 Starts
         ("WappenKiZufallTests", "Greybox und Köln, 1 bis höchste KI-Zahl", 1),              // 66,2 s, jedes Spielerwappen bei jeder KI-Zahl auf zwei Karten
+        ("WarenwahlHafenTests", null, 1),                                                   // 3,0 s einzeln (Cloud, 4 Kerne): Köln laden, Bauort am Hafen suchen
         ("ZufallsgegnerTests", "Die Farbe des Spielers ist vergeben", 1),                   // 6,3 s, 20 Starts mit wechselnden Spielerfarben
         ("ZufallsgegnerTests", "Ein Wappen aus „Erweitert“", 1),                            // 6,4 s, 20 Starts mit festem KI-Wappen
         ("ZufallsgegnerTests", "Eine ältere Karte mit festen Häusern", 1),                  // 8,6 s, neue und alte Karte über 200 Ticks vergleichen

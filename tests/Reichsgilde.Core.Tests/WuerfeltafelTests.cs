@@ -2,6 +2,7 @@ using Reichsgilde;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Partie;
+using Reichsgilde.Core.Speichern;
 using Reichsgilde.Core.Wirtschaft;
 
 /// <summary>Die Logik hinter der Anzeige des Würfelns (game/scripts/Wuerfeltafel.cs): Tafel, Leiste, Benennung, Tempo der Rivalen.</summary>
@@ -24,27 +25,26 @@ static class WuerfeltafelTests
         Pruefe.Gleich("6 und 3", Wuerfeltafel.Benennung(new Augen(3, 6)));
     }
 
-    static void ZeilenZeigenErstNachDerRundeDieAugen()
+    static void ZeilenErstWennDieReihenfolgeFeststeht()
     {
         for (var startwert = 1; startwert <= 40; startwert++)
         {
             var (w, spieler) = Partie(startwert);
             var s = w.Startreihenfolge!;
-            Pruefe.Wahr(Wuerfeltafel.Zeilen(s).All(z => z.Wuerfe.Count == 0 && z.Platz == 0), "vor dem Wurf ist nichts zu sehen");
             Pruefe.Gleich(0, Wuerfeltafel.Leiste(s).Count);
             while (s.Phase == Startphase.Wuerfeln)
             {
+                Pruefe.Gleich(0, Wuerfeltafel.Zeilen(s).Count);
                 Pruefe.Wahr(w.Ausfuehren(spieler, new StartWerfen()).Erfolg, "Wurf");
-                var zeilen = Wuerfeltafel.Zeilen(s);
-                Pruefe.Wahr(zeilen.All(z => z.Wuerfe.Count == s.FertigeRunden && z.Gleichstand.Count == s.FertigeRunden), "eine Spalte je fertiger Runde");
-                foreach (var z in zeilen)
-                    for (var r = 1; r < s.FertigeRunden; r++)
-                        Pruefe.Gleich(z.Wuerfe[r] is not null, z.Gleichstand[r - 1]);
             }
-            var fertig = Wuerfeltafel.Zeilen(s);
-            Pruefe.Wahr(fertig.Select(z => z.Haus).SequenceEqual(s.Reihenfolge), "Zeilen in der Reihenfolge des Kerns");
-            Pruefe.Wahr(fertig.Select((z, i) => z.Platz == i + 1).All(x => x), "Plätze ab 1");
-            Pruefe.Wahr(fertig.All(z => !z.Gleichstand[^1]), "nach der letzten Runde kein Gleichstand");
+            var zeilen = Wuerfeltafel.Zeilen(s);
+            Pruefe.Wahr(zeilen.Select(z => z.Haus).SequenceEqual(s.Reihenfolge), "Zeilen in der Reihenfolge des Kerns");
+            Pruefe.Wahr(zeilen.Select((z, i) => z.Platz == i + 1).All(x => x), "Plätze ab 1");
+            foreach (var z in zeilen)
+            {
+                Pruefe.Gleich(s.FertigeRunden, z.Wuerfe.Count);
+                for (var r = 0; r < s.FertigeRunden; r++) Pruefe.Wahr(s.Wuerfe(r + 1).SingleOrDefault(x => x.Haus == z.Haus)?.Augen == z.Wuerfe[r], $"Startwert {startwert}, Runde {r + 1}: andere Augen als im Kern");
+            }
         }
     }
 
@@ -76,38 +76,74 @@ static class WuerfeltafelTests
         Pruefe.Wahr(!takt.Faellig(0.6, true), "nach der Sperre zählt die Pause neu");
     }
 
-    // Die Maße wie im Fenster-Thema (WuerfelMasse)
-    static readonly WuerfelMasse Masse = new(720, 420, 176, 146, 76, 32, 8, 640, 1100);
-    const float Leisten = 310;
-
-    static void FassungPasstImmerInsBild()
+    /// <summary>
+    /// Das Fenster „Die Reihenfolge“ mit acht Häusern und dreimal Stechen (829 × 537, in Godot gemessen, 25.12.2026) liegt auf jeder Bildfläche ganz im Bild,
+    /// mit Rand ringsum, und wird nie größer als gezeichnet. Bildflächen: 16:9, 16:10 und 21:9 sowie 1280×800, je bei 100, 150 und 200 % Oberflächengröße.
+    /// </summary>
+    static void ErgebnisPasstInsBild()
     {
-        foreach (var (b, h) in new[] { (1600f, 900f), (1600f, 1000f), (1920f, 1080f), (1280f, 720f), (1066f, 600f), (960f, 540f), (800f, 450f), (640f, 400f) })
-            foreach (var liste in new[] { 0f, 480, 580 })
+        const float breite = 829, hoehe = 537, seite = 80, rand = 32;
+        foreach (var (b, h) in new (float, float)[] { (1920, 1080), (1920, 1200), (2560, 1080), (1280, 800) })
+            foreach (var faktor in new[] { 1f, 1.5f, 2f })
             {
-                var f = Wuerfeltafel.Fassung(b, h, Leisten, liste, Masse);
-                var drum = f.Eng ? Masse.DrumherumEng : Masse.Drumherum;
-                Pruefe.Wahr(f.TischHoehe + drum <= h, $"{b}×{h}: Brett samt Rahmen zu hoch");
-                Pruefe.Wahr(f.TischBreite + Masse.Seitlich + (f.ListeDaneben ? liste : 0) <= b, $"{b}×{h}, Liste {liste}: zu breit");
-                Pruefe.Wahr(f.TischHoehe >= 200, $"{b}×{h}: Brett zu klein ({f.TischHoehe})");
+                var k = Wuerfeltafel.Verkleinerung(breite, hoehe, b / faktor, h / faktor, seite, rand);
+                Pruefe.Wahr(k is > 0.5f and <= 1f, $"{b}×{h} bei {faktor:P0}: Faktor {k}");
+                Pruefe.Wahr(breite * k <= b / faktor - 2 * seite + 0.01f && hoehe * k <= h / faktor - 2 * rand + 0.01f, $"{b}×{h} bei {faktor:P0}: das Fenster ragt hinaus");
             }
+        Pruefe.Gleich(1f, Wuerfeltafel.Verkleinerung(breite, hoehe, 1920, 1080, seite, rand));
     }
 
-    static void FassungGrossUndKnapp()
+    /// <summary>
+    /// Speichern, laden und zu Ende setzen, wie es Hauptszene tut: Das Spiel hält die Zeit während der Platzwahl mit einem Haltegrund an, die Leertaste wirkt nicht. Danach muss die
+    /// Zeit von selbst laufen, sonst wartet der Einzug der Bürger auf einen Takt, der nie kommt. Geprüft vor dem Würfeln, bei den Ergebnissen, mitten im Setzen und ohne Würfeln.
+    /// </summary>
+    static void NachDemLadenInDerPlatzwahlLaeuftDieZeitWeiter()
     {
-        var gross = Wuerfeltafel.Fassung(1920, 1080, Leisten, 580, Masse);
-        Pruefe.Wahr(!gross.Eng && gross.ListeDaneben, "groß: volle Fassung, Liste daneben");
-        Pruefe.Gleich(720, gross.TischBreite);
-        var knapp = Wuerfeltafel.Fassung(640, 400, Leisten, 580, Masse);
-        Pruefe.Wahr(knapp.Eng && !knapp.ListeDaneben, "640×400: knapp, beim Werfen ohne Liste");
+        const string platzwahl = "die Platzwahl";
+        var einstellungen = Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 3 };
+        foreach (var (wo, wuerfeln, schritte) in new[] { ("vor dem Würfeln", true, 0), ("bei den Ergebnissen", true, -1), ("mitten im Setzen", true, 3), ("ohne Würfeln", false, 0) })
+        {
+            var (sim, spieler) = Partieaufbau.Erstellen(einstellungen, Daten.Value, new NeuePartie(Rivalen: 3, Startwahl: !wuerfeln, Wuerfeln: wuerfeln), karte: Karte.Value);
+            bool Offen() => sim.Wirtschaft!.StartreihenfolgeOffen || sim.Wirtschaft.Bauen.StartwahlVon(spieler) is not null;
+            void Schritt()
+            {
+                var w = sim.Wirtschaft!;
+                Befehl befehl = w.Startreihenfolge is { Phase: Startphase.Wuerfeln } ? new StartWerfen() : w.Startreihenfolge is { WirdGesetzt: true } ? new RivalSetzen() : w.Bauen.Startorte(spieler)[0];
+                var e = sim.Bote.SofortAusfuehren(spieler, befehl);
+                Pruefe.Wahr(e.Erfolg, $"{wo}: {e.Meldung}");
+            }
+            while (schritte < 0 && sim.Wirtschaft!.Startreihenfolge!.Phase == Startphase.Wuerfeln) Schritt();
+            for (var i = 0; i < schritte; i++) Schritt();
+            Pruefe.Wahr(Offen(), $"{wo}: die Platzwahl läuft noch");
+
+            var (geladen, konto) = Speicherung.Laden(Speicherung.Speichern(sim, spieler));
+            (sim, spieler) = (geladen, konto!);
+            Wuerfeltafel.PauseNachDemLaden(sim, spieler);
+            sim.Takt.Anhalten(platzwahl);
+            for (var i = 0; Offen(); i++)
+            {
+                Pruefe.Wahr(i < 40, $"{wo}: das Setzen endet nicht");
+                Schritt();
+                Pruefe.Gleich(0, sim.Aktualisieren(1), $"{wo}: während der Platzwahl vergeht keine Zeit");
+            }
+            Pruefe.Gleich(0, sim.Wirtschaft!.Einwohnerschaft.Wohnhaeuser.Count, $"{wo}: noch ist niemand eingezogen");
+            sim.Takt.Freigeben(platzwahl);
+            Pruefe.Wahr(sim.Aktualisieren(5) > 0, $"{wo}: die Zeit läuft ohne Leertaste weiter");
+            Pruefe.Wahr(sim.Wirtschaft.Einwohnerschaft.Wohnhaeuser.Count > 0, $"{wo}: die Bürger ziehen ein");
+
+            // Sonst bleibt es dabei: Nach dem Laden steht die Partie, bis der Spieler sie laufen lässt
+            var (spaeter, wer) = Speicherung.Laden(Speicherung.Speichern(sim, spieler));
+            Wuerfeltafel.PauseNachDemLaden(spaeter, wer!);
+            Pruefe.Wahr(spaeter.Takt.Spielerpause && spaeter.Aktualisieren(5) == 0, $"{wo}: nach der Platzwahl geladen wartet die Partie auf den Spieler");
+        }
     }
 
     public static IEnumerable<(string, Action)> Alle()
     {
-        yield return ("Würfeltafel: Fassung passt bei jeder Bildgröße", FassungPasstImmerInsBild);
-        yield return ("Würfeltafel: groß mit Liste daneben, knapp ohne", FassungGrossUndKnapp);
+        yield return ("Würfeltafel: Mitten in der Platzwahl geladen, läuft die Zeit nach dem letzten Gebäude von selbst und die Bürger ziehen ein", NachDemLadenInDerPlatzwahlLaeuftDieZeitWeiter);
+        yield return ("Würfeltafel: Die Ergebnisse passen in jedes Bild", ErgebnisPasstInsBild);
         yield return ("Würfeltafel: Meier, Pasch, Augen", Benennung);
-        yield return ("Würfeltafel: Augen erst nach der Runde, Plätze wie der Kern", ZeilenZeigenErstNachDerRundeDieAugen);
+        yield return ("Würfeltafel: Würfe erst, wenn die Reihenfolge feststeht; Plätze und Augen wie der Kern", ZeilenErstWennDieReihenfolgeFeststeht);
         yield return ("Würfeltafel: Leiste folgt dem Setzen", LeisteFolgtDemSetzen);
         yield return ("Würfeltafel: Rivalen setzen nach kurzer Pause", TaktSetztNachDerPause);
     }

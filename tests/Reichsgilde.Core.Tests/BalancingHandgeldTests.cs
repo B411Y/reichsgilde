@@ -20,8 +20,8 @@ static class BalancingHandgeldTests
             Pruefe.Gleich(220.0, d.Waren["Moschusduft"].Grundpreis);
             Pruefe.Gleich(210.0, d.Waren["Fechterduft"].Grundpreis);
             Pruefe.Ungefaehr(0.2, d.Lebensweise!.Vermaechtnis, 1e-12); // Völker: 0,35 bis Datenversion 75, wieder 0,2 ab 76 (Nutzer 9.11.2026)
-            // unverändert: Beute je Stufe (Fang je Stufe seit Datenversion 101 1; 0,33; 0,2), die Blume der Zwietracht (Stufe 1) und der Heiligenduft (Stufe 3)
-            Pruefe.Ungefaehr(1.16, d.Dieb.Taschendiebstahl.BeuteJeMinute, 1e-12);
+            // sonst unverändert: Beute je Stufe (Fang je Stufe seit Datenversion 101 1; 0,33; 0,2), die Blume der Zwietracht (Stufe 1) und der Heiligenduft (Stufe 3)
+            Pruefe.Ungefaehr(1.12, d.Dieb.Taschendiebstahl.BeuteJeMinute, 1e-12); // 1,16 bis Datenversion 112 (Balancing 5)
             Pruefe.Gleich("1 0,33 0,2", string.Join(" ", d.Dieb.Taschendiebstahl.FangJeStufe.Select(x => x.ToString(System.Globalization.CultureInfo.GetCultureInfo("de-DE")))));
             Pruefe.Gleich(124.0, d.Waren["Blume der Zwietracht"].Grundpreis);
             Pruefe.Gleich(384.0, d.Waren["Heiligenduft"].Grundpreis);

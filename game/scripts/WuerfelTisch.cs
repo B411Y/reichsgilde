@@ -36,8 +36,14 @@ public sealed partial class WuerfelTisch : Control
     /// <summary>Der Wurf gilt nicht (schräg oder gestapelt); die Würfel wandern von selbst zurück in den Becher.</summary>
     public event Action? Ungueltig;
 
+    /// <summary>Die Hand hat den Becher genommen: Ein Hinweis zum vorigen Wurf ist jetzt überholt.</summary>
+    public event Action? Genommen;
+
     /// <summary>Der Becher wirft von selbst, sobald er darf (Klicktest <c>--wurfauto=1</c>).</summary>
     public bool Selbst { get; set; }
+
+    /// <summary>Über dem Tisch steht ein Menü: Der Becher bleibt stehen, bis es wieder zu ist.</summary>
+    public bool Gesperrt { get; set; }
 
     public WuerfelTisch()
     {
@@ -59,14 +65,14 @@ public sealed partial class WuerfelTisch : Control
     /// <summary>Holt die Würfel nach einem gültigen Wurf zurück in den Becher.</summary>
     public void NaechsterWurf() => Buehne.Einsammeln();
 
-    private bool Darf => IsVisibleInTree() && Buehne.Lage == Buehnenlage.Ruht && Augen?.Invoke() is not null;
+    private bool Darf => !Gesperrt && IsVisibleInTree() && Buehne.Lage == Buehnenlage.Ruht && Augen?.Invoke() is not null;
 
     private Vector2 MausStelle => GetLocalMousePosition() / Size;
 
     public override void _GuiInput(InputEvent eingabe)
     {
         if (eingabe is not InputEventMouseButton { ButtonIndex: MouseButton.Left } taste) return;
-        if (taste.Pressed && Buehne.FahrtAbkuerzen()) { }
+        if (taste.Pressed && !Gesperrt && Buehne.FahrtAbkuerzen()) { }
         else if (taste.Pressed && Darf && Buehne.UeberBecher(taste.Position / Size)) Nehmen(Halter.Maus);
         AcceptEvent();
     }
@@ -83,7 +89,8 @@ public sealed partial class WuerfelTisch : Control
             InputEventJoypadButton { ButtonIndex: JoyButton.A } j => (Halter.Controller, j.Pressed),
             _ => (Halter.Niemand, false),
         };
-        if (halter == Halter.Niemand) return;
+        if (halter == Halter.Niemand || (Gesperrt && unten)) return;
+        if (unten && (Fensterrahmen.IrgendeinesOffen || GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit)) return; // die Taste gehört dem Fenster, das über dem Tisch offen ist (Lexikon, Markt)
         if (unten && Buehne.FahrtAbkuerzen()) { }
         else if (unten && Darf)
         {
@@ -93,6 +100,12 @@ public sealed partial class WuerfelTisch : Control
         else if (!unten && _halter == halter) _losgelassen = true;
         else return;
         GetViewport().SetInputAsHandled();
+    }
+
+    /// <summary>Eine Leertaste, die gerade nichts bewirkt (die Würfel rollen noch), schaltet nicht ungesehen die Pause der Partie um.</summary>
+    public override void _UnhandledInput(InputEvent eingabe)
+    {
+        if (!Gesperrt && IsVisibleInTree() && eingabe is InputEventKey { Keycode: Key.Space } or InputEventKey { PhysicalKeycode: Key.Space }) GetViewport().SetInputAsHandled();
     }
 
     /// <summary>Ist die Taste noch unten? Geht sie hoch, ohne dass ein Loslassen ankommt (Fenster gewechselt, Gerät weg), kommt der Becher ohne Wurf zurück.</summary>
@@ -108,8 +121,9 @@ public sealed partial class WuerfelTisch : Control
     {
         if (!Buehne.BecherNehmen()) return;
         (_halter, _losgelassen, _handFrei, _seit) = (halter, false, false, _uhr);
-        _stelle = halter == Halter.Maus ? MausStelle : new Vector2(0.5f, 0.72f);
+        _stelle = halter == Halter.Maus ? MausStelle : Buehne.StelleUeber(0.45f, 0.85f);
         _spur.Clear();
+        Genommen?.Invoke();
     }
 
     public override void _Process(double delta)
@@ -125,7 +139,7 @@ public sealed partial class WuerfelTisch : Control
 
     private void Fuehren(double delta)
     {
-        if (!_losgelassen && !NochGedrueckt) { _halter = Halter.Niemand; Buehne.BecherAblegen(); return; }
+        if (Gesperrt || (!_losgelassen && !NochGedrueckt)) { _halter = Halter.Niemand; Buehne.BecherAblegen(); return; }
         var t = (float)(_uhr - _seit);
         var seite = 0f;
         switch (_halter)
@@ -135,16 +149,16 @@ public sealed partial class WuerfelTisch : Control
                 break;
             case Halter.Tastatur:
                 seite = (Input.IsPhysicalKeyPressed(Key.Right) || Input.IsPhysicalKeyPressed(Key.D) ? 1 : 0) - (Input.IsPhysicalKeyPressed(Key.Left) || Input.IsPhysicalKeyPressed(Key.A) ? 1 : 0);
-                _stelle = _stelle.Lerp(new Vector2(0.44f + seite * 0.13f, 0.72f), 1 - Mathf.Exp(-(float)delta / 0.05f));
+                _stelle = _stelle.Lerp(Buehne.StelleUeber(0.15f + seite * 0.64f, 0.85f), 1 - Mathf.Exp(-(float)delta / 0.05f));
                 break;
             case Halter.Controller:
                 var stick = new Vector2(Input.GetJoyAxis(_geraet, JoyAxis.LeftX), Input.GetJoyAxis(_geraet, JoyAxis.LeftY));
                 if (stick.Length() < 0.15f) stick = Vector2.Zero;
                 seite = stick.X;
-                _stelle = _stelle.Lerp(new Vector2(0.44f, 0.72f) + stick * new Vector2(0.17f, 0.12f), 1 - Mathf.Exp(-(float)delta / 0.04f));
+                _stelle = _stelle.Lerp(Buehne.StelleUeber(0.15f + stick.X * 0.84f, 0.85f + stick.Y * 0.35f), 1 - Mathf.Exp(-(float)delta / 0.04f));
                 break;
             case Halter.Selbst:
-                _stelle = new Vector2(0.44f + 0.07f * Mathf.Sin(t * 17) * Mathf.Min(1, t * 3), 0.74f + 0.03f * Mathf.Sin(t * 23) - 0.12f * Mathf.SmoothStep(1.25f, 1.4f, t));
+                _stelle = Buehne.StelleUeber(0.15f + 0.35f * Mathf.Sin(t * 17) * Mathf.Min(1, t * 3), 0.9f + 0.09f * Mathf.Sin(t * 23) - 0.36f * Mathf.SmoothStep(1.25f, 1.4f, t));
                 _losgelassen |= t > 1.4f;
                 break;
         }
@@ -155,10 +169,10 @@ public sealed partial class WuerfelTisch : Control
         if (Augen?.Invoke() is not { } augen) { _halter = Halter.Niemand; Buehne.BecherAblegen(); return; }
 
         var (zeit, ort) = _spur.Peek();
-        var tempo = (_stelle - ort) * new Vector2(Size.X / Size.Y, 1) / (float)Math.Max(_uhr - zeit, 0.01); // Bildhöhen je Sekunde
-        var richtung = tempo.Length() > 0.35f ? new Vector2(tempo.X, -tempo.Y) : Buehne.ZumBrett(_stelle);
+        var tempo = (_stelle - ort) * new Vector2(Size.X / Size.Y, 1) / Buehne.BrettHoehe / (float)Math.Max(_uhr - zeit, 0.01); // Bretthöhen je Sekunde, in jedem Bild dieselbe Hand
+        var richtung = tempo.Length() > 0.4f ? new Vector2(tempo.X, -tempo.Y) : Buehne.ZumBrett(_stelle);
         if (_halter is Halter.Tastatur) richtung = new Vector2(seite * 0.6f, 1);
-        var staerke = Mathf.Clamp(0.12f + 0.3f * tempo.Length() + 0.3f * Buehne.Schwung, 0, 1);
+        var staerke = Mathf.Clamp(0.12f + 0.26f * tempo.Length() + 0.3f * Buehne.Schwung, 0, 1);
         // Liegt noch keine Bahn bereit, bleibt der Becher in der Hand und wirft, sobald eine da ist
         if (!Buehne.Bereit || !Buehne.Werfen(richtung, staerke, augen)) return;
         _mausBeimWurf = GetLocalMousePosition();
@@ -171,6 +185,6 @@ public sealed partial class WuerfelTisch : Control
         if (_handFrei) return;
         var haelt = _halter != Halter.Niemand || !Buehne.BecherSteht;
         _handFrei = !haelt && (Buehne.Lage == Buehnenlage.Ruht || GetLocalMousePosition().DistanceTo(_mausBeimWurf) > 12);
-        HandschuhZeiger.Fuehrung = _handFrei ? null : (GetGlobalTransformWithCanvas() * (Buehne.Griff * Size), Size.Y * GetWindow().GetFinalTransform().Scale.Y * 0.32);
+        HandschuhZeiger.Fuehrung = _handFrei ? null : (GetGlobalTransformWithCanvas() * (Buehne.Griff * Size), Size.Y * Buehne.BrettHoehe * GetWindow().GetFinalTransform().Scale.Y * 0.376);
     }
 }

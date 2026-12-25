@@ -119,7 +119,7 @@
     },
     "Holzzapfen": {
       "typ": "Zwischenprodukt",
-      "grundpreis": 40,
+      "grundpreis": 41,
       "zeit": 30,
       "zutaten": { "Holz": 2 },
       "nachfrage": 150,
@@ -127,7 +127,7 @@
     },
     "Schemel": {
       "typ": "Fertigprodukt",
-      "grundpreis": 122,
+      "grundpreis": 126,
       "zeit": 45,
       "zutaten": { "Holz": 2, "Holzzapfen": 1 },
       "nachfrage": 150,
@@ -135,7 +135,7 @@
     },
     "Truhe": {
       "typ": "Fertigprodukt",
-      "grundpreis": 179,
+      "grundpreis": 184,
       "zeit": 75,
       "zutaten": { "Holz": 2, "Beschlag": 1 },
       "nachfrage": 120,
@@ -183,7 +183,7 @@
     },
     "Gehstock": {
       "typ": "Fertigprodukt",
-      "grundpreis": 81,
+      "grundpreis": 83,
       "zeit": 40,
       "zutaten": { "Holz": 3 },
       "nachfrage": 120,
@@ -191,7 +191,7 @@
     },
     "Armbrust": {
       "typ": "Fertigprodukt",
-      "grundpreis": 211,
+      "grundpreis": 217,
       "zeit": 70,
       "zutaten": { "Holz": 2, "Holzzapfen": 1, "Beschlag": 1 },
       "nachfrage": 80,
@@ -199,7 +199,7 @@
     },
     "Schrank": {
       "typ": "Fertigprodukt",
-      "grundpreis": 335,
+      "grundpreis": 345,
       "zeit": 100,
       "zutaten": { "Holz": 4, "Holzzapfen": 1, "Farbe": 1, "Beschlag": 1 },
       "nachfrage": 50,
@@ -207,7 +207,7 @@
     },
     "Prunktruhe": {
       "typ": "Fertigprodukt",
-      "grundpreis": 417,
+      "grundpreis": 430,
       "zeit": 100,
       "zutaten": { "Holz": 3, "Beschlag": 2, "Gold": 1, "Politur": 1 },
       "nachfrage": 50,
@@ -439,7 +439,7 @@
     },
     "Papier": {
       "typ": "Zwischenprodukt",
-      "grundpreis": 36,
+      "grundpreis": 38,
       "zeit": 30,
       "zutaten": { "Stoff": 2 },
       "nachfrage": 150,
@@ -447,7 +447,7 @@
     },
     "Kerze": {
       "typ": "Fertigprodukt",
-      "grundpreis": 78,
+      "grundpreis": 82,
       "zeit": 40,
       "zutaten": { "Wachs": 2 },
       "nachfrage": 150,
@@ -455,7 +455,7 @@
     },
     "Lehrschrift": {
       "typ": "Fertigprodukt",
-      "grundpreis": 168,
+      "grundpreis": 176,
       "zeit": 60,
       "zutaten": { "Papier": 3 },
       "nachfrage": 80,
@@ -463,7 +463,7 @@
     },
     "Hetzschrift": {
       "typ": "Fertigprodukt",
-      "grundpreis": 185,
+      "grundpreis": 194,
       "zeit": 50,
       "zutaten": { "Papier": 2, "Farbe": 1 },
       "nachfrage": 60,
@@ -471,7 +471,7 @@
     },
     "Psalter": {
       "typ": "Fertigprodukt",
-      "grundpreis": 299,
+      "grundpreis": 314,
       "zeit": 70,
       "zutaten": { "Papier": 4, "Beschlag": 1 },
       "nachfrage": 80,
@@ -479,7 +479,7 @@
     },
     "Stundenbuch": {
       "typ": "Fertigprodukt",
-      "grundpreis": 494,
+      "grundpreis": 519,
       "zeit": 100,
       "zutaten": { "Papier": 5, "Gold": 1, "Farbe": 2 },
       "nachfrage": 40,
@@ -487,7 +487,7 @@
     },
     "Reliquiar": {
       "typ": "Fertigprodukt",
-      "grundpreis": 289,
+      "grundpreis": 303,
       "zeit": 80,
       "zutaten": { "Silber": 2, "Gold": 1, "Holzzapfen": 1 },
       "nachfrage": 50,
@@ -1148,7 +1148,7 @@
     "anziehungJeStufe": [ 1, 1.5, 2 ],
     "anziehungJeAnsehen": 0.0125,
     "anziehungJeRhetorik": 0.1,
-    "ablass": { "grundpreis": 250, "anteilTat": 0.5 },
+    "ablass": { "grundpreis": 80, "anteilTat": 0.15 },
     "beichte": { "chance": 0.25, "betrag": 200 },
     "lehrschrift": "Lehrschrift",
     "lehrschriftBis": 3,
@@ -1194,7 +1194,7 @@
     "beruf": "Dieb",
     "ansehen": 3,
     "auftraegeJeStufe": [ 1, 2, 3 ],
-    "taschendiebstahl": { "beuteJeMinute": 1.16, "beuteJeStufe": [ 1, 1.2, 1.4 ], "fangJeStunde": 0.03, "fangJeStufe": [ 1, 0.33, 0.2 ] },
+    "taschendiebstahl": { "beuteJeMinute": 1.12, "beuteJeStufe": [ 1, 1.2, 1.4 ], "fangJeStunde": 0.03, "fangJeStufe": [ 1, 0.33, 0.2 ] },
     "einbruch": { "abStufe": 1, "chanceBonus": 0.1, "stueckJeStufe": 6, "zeugenFaktor": 0.75 },
     "auskundschaften": { "abStufe": 1, "chance": 0.4 },
     "schutzgeld": { "abStufe": 2, "sabotageBonus": 0.1 },
@@ -1606,7 +1606,7 @@
         "name": "Bürgermeister",
         "stufe": 4,
         "vorgesetzt": null,
-        "einkommen": 800,
+        "einkommen": 600,
         "mindestStand": "Patrizier",
         "befugnis": "Leitet den Rat, entscheidet bei Stimmengleichheit und stellt einmal im Jahr einen Antrag ohne Aktionspunkte."
       },
@@ -1614,7 +1614,7 @@
         "name": "Stadtrichter",
         "stufe": 3,
         "vorgesetzt": "Bürgermeister",
-        "einkommen": 500,
+        "einkommen": 375,
         "mindestStand": "Patrizier",
         "befugnis": "Führt den Vorsitz im Gericht und setzt die Buße um bis zu 25 % hinauf oder herab."
       },
@@ -1622,7 +1622,7 @@
         "name": "Kämmerer",
         "stufe": 3,
         "vorgesetzt": "Bürgermeister",
-        "einkommen": 500,
+        "einkommen": 375,
         "mindestStand": "Patrizier",
         "befugnis": "Verwaltet die Stadtkasse: sieht den Haushalt und beantragt den Steuersatz ohne Aktionspunkte."
       },
@@ -1630,7 +1630,7 @@
         "name": "Stadthauptmann",
         "stufe": 2,
         "vorgesetzt": "Stadtrichter",
-        "einkommen": 300,
+        "einkommen": 225,
         "mindestStand": "Bürger",
         "befugnis": "Befehligt die Stadtwache: verlegt die Streife in ein Viertel, dort schützt sie doppelt."
       },
@@ -1638,7 +1638,7 @@
         "name": "Marktmeister",
         "stufe": 2,
         "vorgesetzt": "Kämmerer",
-        "einkommen": 300,
+        "einkommen": 225,
         "mindestStand": "Bürger",
         "befugnis": "Wacht über den Markt: sieht die Preise der nächsten Stunde und zahlt auf eigene Marktverkäufe nur die halbe Steuer."
       },
@@ -1646,7 +1646,7 @@
         "name": "Gefängniswärter",
         "stufe": 1,
         "vorgesetzt": "Stadthauptmann",
-        "einkommen": 150,
+        "einkommen": 112,
         "mindestStand": "Bürger",
         "befugnis": "Verwahrt die Gefangenen und lässt sie gegen Kaution vorzeitig frei (die Kaution behält er)."
       },
@@ -1654,7 +1654,7 @@
         "name": "Zöllner",
         "stufe": 1,
         "vorgesetzt": "Marktmeister",
-        "einkommen": 150,
+        "einkommen": 112,
         "mindestStand": "Bürger",
         "befugnis": "Erhebt den Zoll der Stadt am Hafen – und handelt dort selbst zollfrei."
       }

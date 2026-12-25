@@ -16,6 +16,9 @@ static class WuerfelModellTests
             }
     }
 
+    /// <summary>Breite durch Höhe des Bildes: 5:4, 4:3, 16:10, 16:9, 21:9, 32:9.</summary>
+    private static readonly float[] Bildformate = { 1.25f, 4 / 3f, 1.6f, 16 / 9f, 2560 / 1080f, 32 / 9f };
+
     private static (Vector3, Quaternion) Liegt(float x, float y, Quaternion? d = null) => (new Vector3(x, y, 0), d ?? Quaternion.Identity);
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
@@ -85,6 +88,80 @@ static class WuerfelModellTests
                 Pruefe.Wahr(MathF.Abs(p.Y) / (d - p.Z) <= hoch * anteil + 1e-4f, "in der Höhe im Bild");
             }
             Pruefe.Wahr(punkte.Any(p => MathF.Abs(p.X) / (d - 0.05f - p.Z) > breit * anteil || MathF.Abs(p.Y) / (d - 0.05f - p.Z) > hoch * anteil), "nicht weiter weg als nötig");
+        }),
+
+        ("Würfel: Das Brett liegt in jedem Bildformat genau in der Mitte, Becher und Kerze sind ganz zu sehen", () =>
+        {
+            foreach (var format in Bildformate)
+            {
+                var (abstand, tiefe) = WuerfelModell.RuhigerBlick(format);
+                Vector2 Bild(Vector3 p) => WuerfelModell.ImBild(p, new(0, 0, tiefe), abstand, WuerfelModell.Neigung, format);
+                var ecken = WuerfelModell.Brettecken().Select(Bild).ToList();
+                Pruefe.Wahr(MathF.Abs(ecken.Max(e => e.Y) + ecken.Min(e => e.Y)) < 2e-3f, $"{format:0.00}: oben und unten gleich viel Tisch");
+                Pruefe.Wahr(MathF.Abs(ecken.Max(e => e.X) + ecken.Min(e => e.X)) < 2e-3f, $"{format:0.00}: links und rechts gleich viel Tisch");
+                var hoch = (ecken.Max(e => e.Y) - ecken.Min(e => e.Y)) / 2;
+                Pruefe.Wahr(hoch <= WuerfelModell.BrettAnteil + 2e-3f && hoch > 0.42f, $"{format:0.00}: das Brett füllt {hoch:P0} der Bildhöhe");
+                if (format > 1.55f) Pruefe.Wahr(hoch > WuerfelModell.BrettAnteil - 2e-3f, $"{format:0.00}: volle Größe, nur schmale Bilder brauchen Abstand");
+                foreach (var p in WuerfelModell.Randpunkte().Select(Bild))
+                    Pruefe.Wahr(MathF.Max(MathF.Abs(p.X), MathF.Abs(p.Y)) <= WuerfelModell.RandAnteil + 2e-3f, $"{format:0.00}: Becher oder Kerze ragt aus dem Bild ({p})");
+            }
+        }),
+
+        ("Würfel: Der Tisch füllt in jedem Bildformat das ganze Bild, auch aus der Nähe", () =>
+        {
+            void BisZumRand(float format, Vector3 blick, float abstand, float neigung)
+            {
+                var (sin, cos) = MathF.SinCos(neigung * MathF.PI / 180);
+                var kamera = blick + new Vector3(0, sin, cos) * abstand;
+                var tan = MathF.Tan(WuerfelModell.Bildwinkel * MathF.PI / 360);
+                foreach (var (x, y) in new[] { (-1, -1), (-1, 1), (1, -1), (1, 1) })
+                {
+                    // Strahl durch die Bildecke bis zur Tischplatte
+                    var strahl = new Vector3(x * tan * format, y * tan * cos - sin, -y * tan * sin - cos);
+                    Pruefe.Wahr(strahl.Y < 0, $"{format:0.00}: die Kamera sieht über den Tisch hinaus");
+                    var punkt = kamera + strahl * ((-WuerfelModell.TischTiefe - kamera.Y) / strahl.Y);
+                    Pruefe.Wahr(MathF.Abs(punkt.X) < WuerfelModell.TischBreite / 2 && MathF.Abs(punkt.Z) < WuerfelModell.TischLaenge / 2, $"{format:0.00}, Neigung {neigung}: der Tisch endet im Bild ({punkt})");
+                }
+            }
+            foreach (var format in Bildformate)
+            {
+                var (abstand, tiefe) = WuerfelModell.RuhigerBlick(format);
+                BisZumRand(format, new(0, 0, tiefe), abstand, WuerfelModell.Neigung);
+                foreach (var x in new[] { -1, 1 })
+                    foreach (var z in new[] { -1, 1 }) // herangefahren an Würfel in einer Ecke des Bretts, auch auf halbem Weg
+                    {
+                        var ecke = new Vector3(x * WuerfelModell.BrettBreite / 2, 0, z * WuerfelModell.BrettTiefe / 2);
+                        BisZumRand(format, ecke, WuerfelModell.Nahabstand, WuerfelModell.NeigungNah);
+                        BisZumRand(format, ecke, abstand, WuerfelModell.NeigungNah);
+                        BisZumRand(format, ecke, abstand, WuerfelModell.Neigung);
+                    }
+            }
+        }),
+
+        ("Würfel: Kerze und Becher stehen frei neben dem Brett", () =>
+        {
+            const float rand = WuerfelModell.BrettBreite / 2 + WuerfelModell.RandBreite;
+            Pruefe.Wahr(WuerfelModell.Kerzenplatz.X + WuerfelModell.KerzeRadius < -rand - 0.1f, "die Kerze steht links neben dem Brett");
+            Pruefe.Wahr(WuerfelModell.Becherplatz.X - WuerfelModell.BecherAussen > rand, "der Becher steht rechts neben dem Brett");
+            Pruefe.Wahr(-WuerfelModell.TischTiefe + WuerfelModell.KerzeHoehe + WuerfelModell.FlammeHoehe < WuerfelModell.Nahabstand * 0.9f, "die Kamera bleibt über der Flamme");
+        }),
+
+        ("Würfel: Die Kerze flackert ruhig – sichtbar, aber ohne Sprünge in Helligkeit und Licht", () =>
+        {
+            const float schritt = 1 / 60f;
+            var vorher = WuerfelModell.Flamme(0);
+            var (dunkel, hell, weit) = (vorher.Helle, vorher.Helle, 0f);
+            for (var i = 1; i < 60 * 600; i++) // zehn Minuten in Bildern zu 1/60 s
+            {
+                var f = WuerfelModell.Flamme(i * schritt);
+                Pruefe.Wahr(MathF.Abs(f.Helle - vorher.Helle) < 0.0065f, $"Sekunde {i * schritt:0.0}: Helligkeit springt um {f.Helle - vorher.Helle:P1}");
+                Pruefe.Wahr(new Vector2(f.X - vorher.X, f.Z - vorher.Z).Length() < 0.35f * schritt, $"Sekunde {i * schritt:0.0}: die Flamme zuckt");
+                Pruefe.Wahr(f.Hoehe is > 0.75f and < 1.1f, $"Sekunde {i * schritt:0.0}: Höhe {f.Hoehe}");
+                (dunkel, hell, weit) = (MathF.Min(dunkel, f.Helle), MathF.Max(hell, f.Helle), MathF.Max(weit, new Vector2(f.X, f.Z).Length()));
+                vorher = f;
+            }
+            Pruefe.Wahr(dunkel is > 0.85f and < 0.93f && hell is > 1.03f and < 1.06f, $"Helligkeit zwischen {dunkel} und {hell}");
+            Pruefe.Wahr(weit is > 0.08f and < 0.14f, $"die Spitze neigt sich bis {weit}, sichtbar und in ihrem Kasten (WuerfelFormen.Flamme)");
         }),
 
         ("Würfel: Vom Rand aus wird der Winkel zum Brett hin begrenzt", () =>

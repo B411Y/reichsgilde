@@ -54,7 +54,7 @@ public partial class Stadtansicht
         // Das brennende Haus: das jüngste Feuer mit diesem Namen, das nicht selbst übergesprungen ist (übergesprungene Feuer springen nicht weiter)
         var quelle = w.Blitz.Einschlaege.LastOrDefault(e => !e.IstUebersprung && e.Ziel.Name == sprung.Von && e.Minute <= sprung.Minute);
         if (quelle is null) return null;
-        var (quellModell, zielModell) = (ModellBei((float)quelle.Ziel.X, (float)quelle.Ziel.Z), ModellBei((float)sprung.Ziel.X, (float)sprung.Ziel.Z));
+        var (quellModell, zielModell) = (ModellBei(quelle.Ziel), ModellBei(sprung.Ziel));
         var (qMitte, _, _, _) = Rahmen(quelle.Ziel, quellModell);
         var (zMitte, _, _, _) = Rahmen(sprung.Ziel, zielModell);
         var richtung = new Vector3(zMitte.X - qMitte.X, 0f, zMitte.Z - qMitte.Z);

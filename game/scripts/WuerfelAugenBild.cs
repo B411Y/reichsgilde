@@ -2,17 +2,17 @@ using Godot;
 
 namespace Reichsgilde;
 
-/// <summary>Ein kleiner Würfel mit seinen Punkten für die Ergebnistafel. Farben und Größe aus dem Thema der Fenster (<c>WuerfelFarben</c>, <c>WuerfelMasse</c>).</summary>
+/// <summary>Ein kleiner Würfel mit seinen Punkten für das Fenster „Die Reihenfolge“. Farben und Größe aus dem Thema der Fenster (<c>WuerfelFarben</c>, <c>WuerfelMasse</c>).</summary>
 public sealed partial class WuerfelAugenBild : Control
 {
     private readonly int _augen;
 
     public WuerfelAugenBild() { }
 
-    public WuerfelAugenBild(int augen, bool eng = false)
+    public WuerfelAugenBild(int augen)
     {
         _augen = augen;
-        var kante = FensterStil.Mass(eng ? "wuerfel_eng" : "wuerfel", "WuerfelMasse");
+        var kante = FensterStil.Mass("wuerfel", "WuerfelMasse");
         CustomMinimumSize = new Vector2(kante, kante);
         SizeFlagsVertical = SizeFlags.ShrinkCenter;
         MouseFilter = MouseFilterEnum.Ignore;

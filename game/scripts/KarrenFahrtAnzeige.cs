@@ -21,6 +21,8 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
     private bool _hafen;   // Ziel ist der Hafen (K4)
     private string? _eskorte; // null: die Stufe des ersten gewählten Karrens
     private bool _imBild;
+    private readonly Frachtmerker _merker = new(); // „Karren schicken“: vorgeschlagene Ladung, wird beim Losschicken geladen
+    private (string Schluessel, string? Ware, int Menge)? _fracht { get => _merker.Fracht; set => _merker.Fracht = value; }
     private (Geleitwahl Liste, List<Eintrag> Wahl)? _geleit;
 
     /// <summary>Die Wahl des Ziels im Bild beginnt (true) oder endet (false) – für die Stadtansicht.</summary>
@@ -42,6 +44,28 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
 
     /// <summary>Die Wahl im Bild endete ohne Ziel (Esc, nicht möglich): der Knopf zeigt wieder „Ziel im Bild wählen“.</summary>
     public void ImBildAbgebrochen() => _imBild = false;
+
+    /// <summary>
+    /// „Karren schicken“ aus dem Werkstattfenster: Ziel Markt, dieser Karren angekreuzt. Bei voller Ware ist die Ladung vorgeschlagen (geladen wird
+    /// erst beim Losschicken); ohne <paramref name="ware"/> fährt er, wie er ist, um Fehlendes einzukaufen. Ziel und Ladung bleiben änderbar.
+    /// </summary>
+    public void Vorbereiten(Betrieb b, int nr, string? ware = null, int menge = 0)
+    {
+        var schluessel = $"{b.Name}#{nr}";
+        _gewaehlt.Clear();
+        _gewaehlt.Add(schluessel);
+        (_ziel, _hafen) = (null, false);
+        _merker.Vorbereiten(schluessel, ware, menge);
+    }
+
+    /// <summary>Nach „Ziel im Bild wählen“ geht die Tafel drinnen gleich wieder auf: die vorgeschlagene Ladung bleibt.</summary>
+    public void NachBildwahlOeffnen() => _merker.Behalten();
+
+    public override void Oeffnen(Betrieb betrieb)
+    {
+        _merker.Oeffnen(); // ohne „Karren schicken“ gilt keine alte Ladung (beim Schließen bleibt sie, sonst verlöre die Bildwahl sie)
+        base.Oeffnen(betrieb);
+    }
 
     public override void Hide()
     {
@@ -69,6 +93,7 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
         if (_ziel is not null || !w.Schiffahrt.KarrenZumHafen) _hafen = false;
 
         Vorwahl = HeutigerSchluessel(w, Vorwahl);
+        if (_fracht is { } f) _fracht = (HeutigerSchluessel(w, f.Schluessel)!, f.Ware, f.Menge);
         var karren = _gewaehlt.Select(k => HeutigerSchluessel(w, k)!).ToList();
         _gewaehlt.Clear();
         _gewaehlt.UnionWith(karren);
@@ -78,7 +103,7 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
     {
         var karren = Karren(w, b);
         var ziele = string.Join(",", w.Betriebe.Where(x => x.Konto == Spieler && x.InDerStadt).Select(x => x.Name));
-        return $"{string.Join(";", karren.Select(e => $"{e.Schluessel}:{e.Karren.ZustandText(Sim!.Zeit)}:{LadungStand(e.Karren)}:{e.Karren.Eskorte}"))}|{ziele}|{string.Join(",", _gewaehlt.OrderBy(x => x))}|{_ziel}|{_hafen}|{w.Schiffahrt.KarrenZumHafen}|{w.Schiffahrt.HafenOffen}|{_eskorte}|{_imBild}|{w.HausFaehrtAutomatisch(Spieler!)}|{string.Join(",", w.Daten.Logistik.Eskorten.Keys.Where(w.Wache.EskorteVerfuegbar))}";
+        return $"{string.Join(";", karren.Select(e => $"{e.Schluessel}:{e.Karren.ZustandText(Sim!.Zeit)}:{LadungStand(e.Karren)}:{e.Karren.Eskorte}"))}|{ziele}|{string.Join(",", _gewaehlt.OrderBy(x => x))}|{_ziel}|{_hafen}|{w.Schiffahrt.KarrenZumHafen}|{w.Schiffahrt.HafenOffen}|{_eskorte}|{_imBild}|{FrachtStand(w, karren)}|{w.HausFaehrtAutomatisch(Spieler!)}|{string.Join(",", w.Daten.Logistik.Eskorten.Keys.Where(w.Wache.EskorteVerfuegbar))}";
     }
 
     protected override void Aufbauen(Stadtwirtschaft w, Betrieb b)
@@ -124,6 +149,7 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
         Inhalt.AddChild(new HSeparator());
         var wahl = _gewaehlt.Select(s => karren.First(e => e.Schluessel == s)).ToList();
         ZielZeile(w, b);
+        FrachtZeile(w, wahl);
         EskorteZeile(w, wahl);
         Knoepfe(w, wahl);
     }
@@ -156,6 +182,47 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
             _imBild = !_imBild;
             ZielWahlImBild?.Invoke(_imBild);
         });
+    }
+
+    /// <summary>Der angekreuzte Karren, für den die Fracht gedacht ist, mit dem Lager, an dem er steht – oder null.</summary>
+    private (Eintrag Karren, Betrieb Lager)? FrachtKarren(Stadtwirtschaft w, List<Eintrag> karren) =>
+        _fracht is { } f && _gewaehlt.Contains(f.Schluessel) && karren.FirstOrDefault(e => e.Schluessel == f.Schluessel) is { Karren.Zustand: KarrenZustand.AmBetrieb } e
+        && e.Karren.StandortVon(w) is { } lager ? (e, lager) : null;
+
+    private string FrachtStand(Stadtwirtschaft w, List<Eintrag> karren) =>
+        FrachtKarren(w, karren) is { } f ? $"{_fracht!.Value.Ware}:{_fracht.Value.Menge}:{string.Join(",", f.Lager.Lager.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => $"{x.Key}={x.Value}"))}" : "";
+
+    /// <summary>Wie viel von der vorgeschlagenen Ware jetzt wirklich geladen würde: nicht mehr als im Lager liegt und auf den Karren passt.</summary>
+    private int FrachtMenge((Eintrag Karren, Betrieb Lager) f) =>
+        _fracht is { Ware: { } ware, Menge: var menge } ? Math.Max(0, Math.Min(menge, Math.Min(f.Lager.ImLager(ware), Marktrechnung.Platz(f.Karren.Karren, ware)))) : 0;
+
+    private void FrachtZeile(Stadtwirtschaft w, List<Eintrag> wahl)
+    {
+        if (FrachtKarren(w, wahl) is not { } f) return;
+        var (schluessel, ware, _) = _fracht!.Value;
+        var zeile = new HBoxContainer();
+        zeile.AddThemeConstantOverride("separation", 10);
+        Inhalt.AddChild(zeile);
+        Zeile(zeile, "Laden:", Schrift);
+        var liste = new OptionButton { FocusMode = Control.FocusModeEnum.None, CustomMinimumSize = new Vector2(Masz("auswahl"), 0) };
+        var waren = f.Lager.Lager.Where(x => x.Value > 0).Select(x => x.Key).OrderBy(x => x, StringComparer.Ordinal).ToList();
+        liste.AddItem("nichts");
+        foreach (var x in waren) liste.AddItem(x);
+        liste.Select(ware is null ? 0 : waren.IndexOf(ware) + 1);
+        liste.ItemSelected += i =>
+        {
+            var neu = i == 0 ? null : waren[(int)i - 1];
+            _fracht = (schluessel, neu, neu is null ? 0 : Math.Min(f.Lager.ImLager(neu), Marktrechnung.Platz(f.Karren.Karren, neu)));
+        };
+        zeile.AddChild(liste);
+        if (ware is null) return;
+        var menge = FrachtMenge(f);
+        var weniger = Hauptmenue.Knopf(zeile, "−", () => _fracht = (schluessel, ware, Math.Max(1, FrachtMenge(f) - 1)));
+        weniger.Disabled = menge <= 1;
+        Zeile(zeile, $"{Zahlenformat.Ganz(menge)} Stück", Schrift);
+        var mehr = Hauptmenue.Knopf(zeile, "+", () => _fracht = (schluessel, ware, FrachtMenge(f) + 1));
+        mehr.Disabled = menge >= Math.Min(f.Lager.ImLager(ware), Marktrechnung.Platz(f.Karren.Karren, ware));
+        foreach (var knopf in new[] { weniger, mehr }) knopf.CustomMinimumSize = new Vector2(Masz("schritt"), knopf.CustomMinimumSize.Y);
     }
 
     private void EskorteZeile(Stadtwirtschaft w, List<Eintrag> wahl)
@@ -201,7 +268,16 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
         var ziel = _ziel is null ? (_hafen ? "zum Hafen" : "zum Markt") : $"zu {_ziel}";
         Knopf(zeile, "Losschicken", "", () =>
         {
-            foreach (var g in gruppen) Befehlen(new KarrenLosschicken(g.Key.Name, g.Select(e => e.Nr).ToList(), _ziel, eskorte, _hafen));
+            var fahrten = gruppen.Select(g => new KarrenLosschicken(g.Key.Name, g.Select(e => e.Nr).ToList(), _ziel, eskorte, _hafen)).ToList();
+            void Los() { foreach (var fahrt in fahrten) Befehlen(fahrt); }
+            // Erst laden, dann losfahren; wird das Laden abgelehnt, bleibt der Karren stehen
+            if (FrachtKarren(w, wahl) is { } f && FrachtMenge(f) is > 0 and var menge)
+                UiHilfe.Befehlen(Sim, Spieler, new KarrenBeladen(f.Karren.Heimat.Name, f.Karren.Nr, new Dictionary<string, int> { [_fracht!.Value.Ware!] = menge }), Tafel, e =>
+                {
+                    Melden(UiHilfe.MeldungText(e));
+                    if (e.Erfolg) Los();
+                });
+            else Los();
             _gewaehlt.Clear();
         }, losGrund);
         var zurueckGrund = Grund(g => w.KarrenLosschickenVerboten(Spieler!, g.Key, g.Select(e => e.Nr).ToList(), g.Key.Name, eskorte));

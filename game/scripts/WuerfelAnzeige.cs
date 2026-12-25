@@ -6,32 +6,28 @@ using Reichsgilde.Core.Wirtschaft;
 namespace Reichsgilde;
 
 /// <summary>
-/// Das Fenster „Um die Reihenfolge“ (Würfeln um die Startplätze), aus den Bausteinen des Marktfensters: Steinrand um dunkles Holz, in der Mitte der
-/// Würfeltisch (<see cref="WuerfelTisch"/>), die Liste auf Pergament, „Weiter“ aus blauem Stahl. Erklärt wird im Hinweis am „?“. Nach dem eigenen Wurf
-/// bleiben die Würfel kurz liegen, erst dann springt die Tafel um – die Liste steht neben dem Brett, nie darüber. Größe und Platz folgen dem Bild
-/// (<see cref="Wuerfeltafel.Fassung"/>): Bei großer Oberfläche legt sich das Fenster über Zeitleiste und Lade, statt zu rollen. Maße im Fenster-Thema
-/// (<c>WuerfelMasse</c>). Wann es offen ist, entscheidet <c>Hauptszene.Wuerfeln.cs</c>; es liest den Kern nur und wirft über <see cref="StartWerfen"/>.
+/// Das Würfeln um die Startplätze als eigene Ansicht (Nutzer 25.12.2026): Der Würfeltisch (<see cref="WuerfelTisch"/>) füllt das ganze Bild und deckt Stadt und Leisten
+/// ab, das Brett liegt genau in der Mitte. Auf dem Tisch stehen nur ein Titel, eine Zeile und das „?“; wer gegen wen sticht, sagt die Zeile. Steht die Reihenfolge fest,
+/// liegt darüber das Fenster „Die Reihenfolge“ aus den Bausteinen des Marktfensters: alle Häuser mit ihren Würfen und „Weiter“. Passt es nicht ins Bild (große
+/// Oberfläche), wird es als Ganzes kleiner, nichts rollt. Maße und Schrift im Fenster-Thema (<c>WuerfelMasse</c>, <c>WuerfelTitel</c>, <c>WuerfelZeile</c>). Wann die
+/// Ansicht offen ist, entscheidet <c>Hauptszene.Wuerfeln.cs</c>; sie liest den Kern nur und wirft über <see cref="StartWerfen"/>.
 /// </summary>
-public partial class WuerfelAnzeige : PanelContainer
+public partial class WuerfelAnzeige : Control
 {
-    private SteinRahmen _rahmen = null!;
-    private Fensterrahmen _fenster = null!;
-    private Control _kopf = null!;
     private Label _titel = null!, _zeile = null!;
-    private HBoxContainer _leib = null!;
-    private VBoxContainer _buehne = null!;
-    private PergamentBlatt _blatt = null!;
+    private Button _hilfe = null!;
+    private SteinRahmen _ergebnis = null!;
     private GridContainer _liste = null!;
-    private Button _weiter = null!;
-    private WuerfelTisch? _tisch; // nur in Partien, die würfeln (die Bühne lädt Modelle und rechnet Würfe vor)
+    private WuerfelTisch? _tisch; // nur solange die Ansicht gebraucht wird (die Bühne lädt Modelle und rechnet Würfe vor)
     private Simulation? _simulation;
     private Konto? _spieler;
     private string _plan = "";
-    /// <summary>Sekunden, die der eigene Wurf noch liegen bleibt, bevor die Tafel umspringt.</summary>
+    /// <summary>Sekunden, die der eigene Wurf noch liegen bleibt, bevor es weitergeht.</summary>
     private double _liegen;
     private bool _ungueltig;
+    private bool _mausNeu;
 
-    /// <summary>„Weiter“ auf der Ergebnistafel: Jetzt wird gesetzt.</summary>
+    /// <summary>„Weiter“ im Fenster „Die Reihenfolge“: Jetzt wird gesetzt.</summary>
     public event Action? Weiter;
 
     /// <summary>Meldungen des Kerns zum Wurf (Protokoll).</summary>
@@ -42,6 +38,9 @@ public partial class WuerfelAnzeige : PanelContainer
 
     /// <summary>Nur solche Bahnen (Klicktest <c>--wurfbahn=</c>).</summary>
     public Wurflage? NurLage { get; set; }
+
+    /// <summary>Über dem Tisch steht ein Menü: Der Becher bleibt stehen.</summary>
+    public bool Gesperrt { get; set; }
 
     /// <summary>Liegen die Würfel noch (dann drückt der Klicktest nicht „Weiter“)?</summary>
     public bool Liegen => _liegen > 0;
@@ -54,47 +53,40 @@ public partial class WuerfelAnzeige : PanelContainer
     public override void _Ready()
     {
         Theme = FensterStil.Thema;
-        ThemeTypeVariation = "TischTafel";
-        _rahmen = new SteinRahmen();
-        AddChild(_rahmen);
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        MouseFilter = MouseFilterEnum.Stop; // die Stadt darunter bekommt keine Klicks
+        _titel = new Label { Text = "Um die Reihenfolge", ThemeTypeVariation = "WuerfelTitel", HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(_titel);
+        _zeile = new Label { HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        AddChild(_zeile);
+        _hilfe = Tisch.NurTastenfokus(Tisch.QuadratKnopf("?",
+            "Becher halten, schütteln, loslassen (oder Leertaste).\nMeier (2 und 1) schlägt alles, dann die Pasche. Wer besser wirft, setzt zuerst."));
+        AddChild(_hilfe);
+        ErgebnisBauen();
+        Hide();
+    }
+
+    private void ErgebnisBauen()
+    {
+        _ergebnis = new SteinRahmen { Visible = false };
+        AddChild(_ergebnis);
         var spalte = new VBoxContainer();
         spalte.AddThemeConstantOverride("separation", Mass("abstand"));
-        _rahmen.AddChild(spalte);
-
-        var kopf = new HBoxContainer { ThemeTypeVariation = "TischKopfReihe" };
-        _kopf = kopf;
-        spalte.AddChild(kopf);
-        _titel = new Label { ThemeTypeVariation = "TischTitel", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        kopf.AddChild(_titel);
-        var hilfe = Tisch.NurTastenfokus(Tisch.QuadratKnopf("?",
-            "Becher halten, schütteln, loslassen (oder Leertaste).\nMeier (2 und 1) schlägt alles, dann die Pasche. Wer besser wirft, setzt zuerst."));
-        kopf.AddChild(hilfe);
-        Tooltips.Unter(hilfe, kopf);
-
-        _leib = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        _leib.AddThemeConstantOverride("separation", Mass("abstand"));
-        spalte.AddChild(_leib);
-        _buehne = new VBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        _leib.AddChild(_buehne);
-        _zeile = new Label { HorizontalAlignment = HorizontalAlignment.Center, ThemeTypeVariation = "TischDunkelWort" };
-        _buehne.AddChild(_zeile);
-
-        _blatt = new PergamentBlatt { SizeFlagsVertical = SizeFlags.ShrinkCenter, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _leib.AddChild(_blatt);
-        _liste = new GridContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter }; // mittig auf dem Blatt, nicht am linken Rand
-        _blatt.AddChild(_liste);
-
-        _weiter = Tisch.NurTastenfokus(Tisch.Knopf("Weiter", haupt: true));
-        _weiter.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-        _weiter.CustomMinimumSize = new Vector2(Mass("knopf_breite"), 0);
-        _weiter.Pressed += () => Weiter?.Invoke();
-        spalte.AddChild(_weiter);
-
-        Rollbereich.Einhuellen(this);
-        _fenster = Fensterrahmen.Anmelden(this, "Wuerfel", schliessbar: false, eigenesKleid: true);
-        _fenster.FuerEsc = false;
-        _fenster.GriffOben = Mass("kopf") + Mass("abstand") + FensterStil.Mass("breite", "TischRahmen");
-        Hide();
+        _ergebnis.AddChild(spalte);
+        spalte.AddChild(new Label { Text = "Die Reihenfolge", ThemeTypeVariation = "TischTitel" });
+        var blatt = new PergamentBlatt();
+        blatt.SeitenAbstand(Mass("blatt"));
+        foreach (var seite in new[] { "margin_top", "margin_bottom" }) blatt.AddThemeConstantOverride(seite, Mass("blatt"));
+        spalte.AddChild(blatt);
+        _liste = new GridContainer { SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        _liste.AddThemeConstantOverride("h_separation", Mass("spalten_abstand"));
+        _liste.AddThemeConstantOverride("v_separation", Mass("zeilen_abstand"));
+        blatt.AddChild(_liste);
+        var weiter = Tisch.NurTastenfokus(Tisch.Knopf("Weiter", haupt: true));
+        weiter.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        weiter.CustomMinimumSize = new Vector2(Mass("knopf_breite"), 0);
+        weiter.Pressed += WeiterGehen;
+        spalte.AddChild(weiter);
     }
 
     public void Verbinden(Simulation simulation, Konto spieler)
@@ -102,99 +94,115 @@ public partial class WuerfelAnzeige : PanelContainer
         (_simulation, _spieler) = (simulation, spieler);
         _plan = "";
         _liegen = 0;
-        _ungueltig = false;
-        Hide();
-        TischWegraeumen();
-        if (simulation.Wirtschaft?.Startreihenfolge is { Phase: Startphase.Wuerfeln }) TischAnlegen();
+        _ungueltig = _mausNeu = false;
+        Schliessen();
     }
 
-    private void TischAnlegen()
+    /// <summary>Der Tisch blendet weg wie der Ladebildschirm; darunter ist schon die Stadt gezeichnet.</summary>
+    public void Ausblenden(Action danach)
     {
-        if (_tisch is not null) return;
-        _tisch = new WuerfelTisch { Name = "Tisch", SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        MouseFilter = MouseFilterEnum.Ignore;
+        var blende = CreateTween();
+        blende.TweenProperty(this, "modulate:a", 0f, 0.25);
+        blende.TweenCallback(Callable.From(danach));
+    }
+
+    /// <summary>Die Ansicht geht: Der Tisch gibt den Handschuh frei, stellt den Physiktakt zurück und rechnet nichts mehr.</summary>
+    public void Schliessen()
+    {
+        Hide();
+        (Modulate, MouseFilter) = (Colors.White, MouseFilterEnum.Stop);
+        _tisch?.QueueFree();
+        _tisch = null;
+    }
+
+    private WuerfelTisch TischAnlegen()
+    {
+        if (_tisch is not null) return _tisch;
+        _tisch = new WuerfelTisch { Name = "Tisch" };
         _tisch.Augen = () => _liegen > 0 || _spieler is null ? null : _simulation?.Wirtschaft?.Startreihenfolge?.VorgemerkteAugen(_spieler);
         _tisch.Gewuerfelt += Werfen;
-        _tisch.Ungueltig += () =>
-        {
-            _ungueltig = true;
-            _plan = ""; // die Zeile unter dem Brett sagt es
-        };
-        _buehne.AddChild(_tisch);
-        _buehne.MoveChild(_tisch, 0);
-    }
-
-    /// <summary>Nach dem Würfeln geht der Tisch ganz: Er gibt dabei den Handschuh frei, stellt den Physiktakt zurück und rechnet nichts mehr.</summary>
-    private void TischWegraeumen()
-    {
-        if (_tisch is null) return;
-        _tisch.Visible = false;
-        _tisch.QueueFree();
-        _tisch = null;
+        _tisch.Ungueltig += () => _ungueltig = true; // die Zeile sagt es …
+        _tisch.Genommen += () => _ungueltig = false; // … bis zum nächsten Griff zum Becher
+        AddChild(_tisch);
+        MoveChild(_tisch, 0);
+        _tisch.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        return _tisch;
     }
 
     /// <summary>Hinter dem Ladebild: die ersten Würfe vorrechnen.</summary>
     public void Vorbereiten()
     {
-        if (_tisch is null) return;
-        _tisch.Buehne.Vorrat.NurLage = NurLage;
-        _tisch.Buehne.Vorbereiten();
+        var buehne = TischAnlegen().Buehne;
+        buehne.Vorrat.NurLage = NurLage;
+        buehne.Vorbereiten();
     }
 
-    /// <summary>Jedes Bild, solange das Fenster offen sein soll. Neu gebaut wird nur die Liste und nur bei Änderungen (sonst gingen Klicks verloren).</summary>
+    /// <summary>Jedes Bild, solange die Ansicht offen ist. Texte und Liste entstehen nur bei Änderungen neu; während die Würfel liegen, bleibt alles stehen.</summary>
     public void Aktualisieren(double delta)
     {
         if (_simulation?.Wirtschaft?.Startreihenfolge is not { } s || _spieler is null) return;
+        var tisch = TischAnlegen();
+        (tisch.Selbst, tisch.Gesperrt) = (Selbst, Gesperrt);
+        // Bis zur ersten Mausbewegung hielte Godot die Maus sonst noch für über der Stadt, und die Hand zeigte die Türklinke des Hauses darunter
+        if (!_mausNeu && Ladebildschirm.Aktuell is null)
+        {
+            _mausNeu = true;
+            GetViewport().UpdateMouseCursorState();
+        }
         if (_liegen > 0)
         {
-            if (_tisch?.Buehne.Abgekuerzt == true) _liegen = Math.Min(_liegen, Mass("liegen_kurz_ms") / 1000.0); // Kamerafahrt abgekürzt: noch kurz ansehen
+            if (tisch.Buehne.Abgekuerzt) _liegen = Math.Min(_liegen, Mass("liegen_kurz_ms") / 1000.0); // Kamerafahrt abgekürzt: noch kurz ansehen
             _liegen -= delta;
-            if (_tisch?.Buehne.FahrtLaeuft == true) _liegen = Math.Max(_liegen, 0.001); // erst wenn die Kamera zurück ist
-            if (_liegen <= 0 && s.MussWerfen(_spieler)) _tisch?.NaechsterWurf(); // Stechen: dieselbe Bühne
+            if (tisch.Buehne.FahrtLaeuft) _liegen = Math.Max(_liegen, 0.001); // erst wenn die Kamera zurück ist
         }
         var liegt = _liegen > 0;
-        // Während die Würfel liegen, bleibt alles stehen; nur die Größe folgt dem Fenster
-        var wuerfelt = liegt ? _tisch is not null : s.Phase == Startphase.Wuerfeln;
-        var fassung = Anpassen(s, wuerfelt);
-        if (liegt) return;
-        var plan = $"{s.Phase}|{s.Runde}|{s.FertigeRunden}|{s.MussWerfen(_spieler)}|{_ungueltig}|{fassung.Eng}|{fassung.ListeDaneben}";
-        if (plan == _plan) return;
-        _plan = plan;
-        if (wuerfelt) TischAnlegen();
-        else TischWegraeumen();
-        Aufbauen(s, fassung);
-    }
-
-    /// <summary>Größe des Bretts und Platz des Fensters nach dem Bild.</summary>
-    private WuerfelFassung Anpassen(Startreihenfolge s, bool wuerfelt)
-    {
-        var bild = GetViewportRect().Size;
-        var leisten = Rollbereich.KopfHoehe + Rollbereich.LeistenHoehe + Rollbereich.EckeHoehe;
-        var masse = new WuerfelMasse(Mass("tisch_breite"), Mass("tisch_hoehe"), Mass("drumherum"), Mass("drumherum_eng"), Mass("seitlich"), Mass("rand"),
-            Mass("rand_eng"), Mass("eng_hoehe"), Mass("eng_breite"));
-        // Liste beim Werfen: erst ab der ersten fertigen Runde (im Stechen)
-        var listenBreite = wuerfelt && s.FertigeRunden > 0 ? Mass("liste_basis") + (s.FertigeRunden + 1) * Mass("liste_spalte") : 0;
-        var fassung = Wuerfeltafel.Fassung(bild.X, bild.Y, leisten, listenBreite, masse);
-
-        if (wuerfelt && _tisch is not null)
+        // Stechen auf demselben Tisch. In jedem Bild geprüft: Werfen mehrere Menschen, endet die Runde oft erst, wenn die eigenen Würfel längst liegen
+        if (!liegt && tisch.Buehne is { Lage: Buehnenlage.Liegt, WurfGilt: true } && s.MussWerfen(_spieler)) tisch.NaechsterWurf();
+        var plan = $"{s.Phase}|{s.Runde}|{s.MussWerfen(_spieler)}|{_ungueltig}";
+        if (!liegt && plan != _plan)
         {
-            var groesse = new Vector2(fassung.TischBreite, fassung.TischHoehe);
-            if (_tisch.CustomMinimumSize != groesse) _tisch.CustomMinimumSize = groesse;
-            // Der Fensterrahmen hängt die Tafel um, dabei hält der Wurfvorrat an: wieder anstoßen (läuft er schon, geschieht nichts)
-            _tisch.Selbst = Selbst;
-            if (!_tisch.Buehne.Bereit) Vorbereiten();
+            _plan = plan;
+            Beschriften(s);
         }
-
-        // Passt das Fenster nicht zwischen Zeitleiste und Lade, legt es sich darüber
-        var rolle = GetNode<Rollbereich>("Rollbereich");
-        var ueber = _rahmen.GetCombinedMinimumSize().Y > bild.Y - leisten;
-        rolle.Abstand = (ueber || fassung.Eng ? Mass("rand_eng") : Mass("rand")) / 2f;
-        rolle.ObenFrei = ueber ? 0 : Rollbereich.KopfHoehe - rolle.Abstand;
-        rolle.UntenFrei = ueber ? 0 : Rollbereich.LeistenHoehe - rolle.Abstand;
-        return fassung;
+        // Solange die Würfel rollen und die Kamera an ihnen steht, liegt keine Schrift im Bild
+        var schrift = _ungueltig || (!liegt && (tisch.Buehne.Lage is Buehnenlage.Ruht or Buehnenlage.InDerHand || !s.MussWerfen(_spieler)));
+        _titel.Modulate = _zeile.Modulate = new Color(1, 1, 1, Mathf.MoveToward(_zeile.Modulate.A, schrift ? 1 : 0, (float)delta / 0.2f));
+        Anordnen(tisch.Buehne.BrettHoehe);
     }
 
-    /// <summary>Nur für den Klicktest (<c>--wurfauto=1</c>).</summary>
-    public void SelbstWeiter() => Weiter?.Invoke();
+    /// <summary>Titel und Zeile stehen mittig über und unter dem Brett, das Fenster „Die Reihenfolge“ mittig im Bild.</summary>
+    private void Anordnen(float brett)
+    {
+        var bild = Size;
+        var streifen = bild.Y * (1 - brett) / 2; // so viel Tisch ist über und unter dem Brett zu sehen
+        void Mittig(Control wer, float y, float breite)
+        {
+            var groesse = new Vector2(breite, wer.GetCombinedMinimumSize().Y);
+            var passt = Math.Min(1f, streifen / groesse.Y); // zwei Zeilen im niedrigsten Bild
+            wer.Size = groesse;
+            wer.Scale = new Vector2(passt, passt);
+            wer.Position = new Vector2((bild.X - groesse.X * passt) / 2, y - groesse.Y * passt / 2).Round();
+        }
+        Mittig(_titel, streifen / 2, _titel.GetCombinedMinimumSize().X);
+        Mittig(_zeile, bild.Y - streifen / 2, bild.X - 2 * Mass("rand"));
+        _hilfe.Position = new Vector2(bild.X - _hilfe.Size.X - Mass("rand"), Mass("rand"));
+
+        if (!_ergebnis.Visible) return;
+        var fenster = _ergebnis.GetCombinedMinimumSize();
+        var k = Wuerfeltafel.Verkleinerung(fenster.X, fenster.Y, bild.X, bild.Y, Mass("rand") + _hilfe.Size.X + Mass("abstand"), Mass("rand"));
+        _ergebnis.Size = fenster;
+        _ergebnis.Scale = new Vector2(k, k);
+        _ergebnis.Position = ((bild - fenster * k) / 2).Round();
+    }
+
+    /// <summary>„Weiter“ gedrückt (oder von selbst im Klicktest, <c>--wurfauto=1</c>): Das Fenster geht sofort, der leere Tisch bleibt, bis die Stadt gezeichnet ist.</summary>
+    public void WeiterGehen()
+    {
+        Tooltips.VerweilteSchliessen(); // der Hinweis am „?“ kommt nicht mit in die Stadt
+        _ergebnis.Hide();
+        Weiter?.Invoke();
+    }
 
     private void Werfen()
     {
@@ -203,86 +211,57 @@ public partial class WuerfelAnzeige : PanelContainer
         UiHilfe.Befehlen(_simulation, _spieler, new StartWerfen(), this, e => Gemeldet?.Invoke(UiHilfe.MeldungText(e)));
     }
 
-    private void Aufbauen(Startreihenfolge s, WuerfelFassung fassung)
+    private void Beschriften(Startreihenfolge s)
     {
         var wuerfelt = s.Phase == Startphase.Wuerfeln;
-        var eng = fassung.Eng;
-        _titel.Text = wuerfelt ? "Um die Reihenfolge" : "Die Reihenfolge";
-        _titel.ThemeTypeVariation = eng ? "TischDunkelText" : "TischTitel";
-        _kopf.CustomMinimumSize = new Vector2(0, Mass(eng ? "kopf_eng" : "kopf"));
-        var rand = FensterStil.Mass("breite", "TischRahmen") + (eng ? 2 : FensterStil.Mass("abstand", "TischRahmen"));
-        foreach (var seite in new[] { "margin_left", "margin_top", "margin_right", "margin_bottom" }) _rahmen.AddThemeConstantOverride(seite, rand);
-
-        _buehne.Visible = wuerfelt;
-        _weiter.Visible = !wuerfelt;
-        if (wuerfelt)
+        (_titel.Visible, _zeile.Visible, _ergebnis.Visible) = (wuerfelt, wuerfelt, !wuerfelt);
+        if (!wuerfelt)
         {
-            var muss = s.MussWerfen(_spieler!);
-            var stechen = s.Runde > 1
-                ? "Stechen: " + string.Join(", ", s.Haeuser.Where(h => s.MussWerfen(h) || s.EigenerWurf(h, s.Runde) is not null).Select(h => h == _spieler ? "Ihr" : h.Inhaber))
-                : null;
-            _zeile.Text = _ungueltig ? "Der Wurf gilt nicht." : !muss ? "Die anderen würfeln noch." : stechen ?? "Becher halten, schütteln, loslassen.";
-            _zeile.ThemeTypeVariation = _ungueltig || (muss && stechen is not null) ? "TischBetragWarnung" : "TischDunkelWort";
-            _zeile.CustomMinimumSize = new Vector2(fassung.TischBreite, 0);
-            _zeile.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            _zeile.ClipText = true;
+            if (_tisch is { Buehne.Lage: Buehnenlage.Liegt } tisch) tisch.NaechsterWurf(); // zurück in den Becher: Sonst lugten sie unter dem Fenster hervor
+            ListeFuellen(s);
+            return;
         }
-
-        _blatt.Visible = !wuerfelt || fassung.ListeDaneben;
-        if (!_blatt.Visible) return;
-        var innen = Mass(eng ? "blatt_eng" : "blatt");
-        foreach (var seite in new[] { "margin_top", "margin_bottom" }) _blatt.AddThemeConstantOverride(seite, innen);
-        _blatt.SeitenAbstand(innen);
-        ListeFuellen(s, eng);
+        var muss = s.MussWerfen(_spieler!);
+        var stechen = s.Runde > 1
+            ? "Stechen: " + string.Join(", ", s.Haeuser.Where(h => s.MussWerfen(h) || s.EigenerWurf(h, s.Runde) is not null).Select(h => h == _spieler ? "ihr" : h.Inhaber)) + ". Noch einmal."
+            : null;
+        _zeile.Text = _ungueltig ? "Der Wurf gilt nicht. Noch einmal." : !muss ? "Die anderen würfeln noch." : stechen ?? "Becher halten, schütteln, loslassen.";
+        _zeile.ThemeTypeVariation = _ungueltig || (muss && stechen is not null) ? "WuerfelZeileWarnung" : "WuerfelZeile";
     }
 
-    private void ListeFuellen(Startreihenfolge s, bool eng)
+    /// <summary>Alle Häuser in ihrer Reihenfolge: Platz, Wappen und Name, je Runde die beiden Würfel.</summary>
+    private void ListeFuellen(Startreihenfolge s)
     {
         UiHilfe.KinderEntfernen(_liste);
-        var zusatz = eng ? "_eng" : "";
-        var zeilen = Wuerfeltafel.Zeilen(s);
         var runden = s.FertigeRunden;
-        var laeuft = s.Phase == Startphase.Wuerfeln; // die laufende Runde hat eine eigene Spalte, fremde Würfe bleiben verdeckt
-        _liste.Columns = 2 + runden + (laeuft ? 1 : 0);
-        _liste.AddThemeConstantOverride("h_separation", Mass("spalten_abstand" + zusatz));
-        _liste.AddThemeConstantOverride("v_separation", Mass("zeilen_abstand" + zusatz));
-
-        Feld("", "TischSpalte", eng);
-        Feld("Haus", "TischSpalte", eng);
-        for (var r = 1; r <= runden + (laeuft ? 1 : 0); r++) Feld(r == 1 ? "Wurf" : $"Stechen {r - 1}", "TischSpalte", eng);
-
-        foreach (var zeile in zeilen)
+        _liste.Columns = 2 + runden;
+        Feld("", "TischSpalte");
+        Feld("Haus", "TischSpalte");
+        for (var r = 1; r <= runden; r++) Feld(r == 1 ? "Wurf" : $"Stechen {r - 1}", "TischSpalte");
+        foreach (var zeile in Wuerfeltafel.Zeilen(s))
         {
             var eigen = zeile.Haus == _spieler;
-            Feld(zeile.Platz > 0 ? zeile.Platz + "." : "", "TischZahlLeise", eng);
+            Feld(zeile.Platz + ".", "TischZahlLeise");
             var haus = new HBoxContainer();
             _liste.AddChild(haus);
-            var wappen = WappenBild.Neu(zeile.Haus.Wappen, Mass("wappen" + zusatz));
-            haus.AddChild(wappen);
-            Feld(eigen ? zeile.Haus.Inhaber + " (ihr)" : zeile.Haus.Inhaber, eigen ? "TischName" : "TischZahl", eng, haus);
-            for (var r = 0; r < runden; r++) Zelle(zeile.Wuerfe[r], eng);
-            if (!laeuft) continue;
-            if (eigen && s.EigenerWurf(zeile.Haus, s.Runde) is { } wurf) Zelle(wurf.Augen, eng);
-            else Feld(s.MussWerfen(zeile.Haus) || s.EigenerWurf(zeile.Haus, s.Runde) is not null ? "würfelt" : "", "TischZahlLeise", eng);
+            haus.AddChild(WappenBild.Neu(zeile.Haus.Wappen, Mass("wappen")));
+            Feld(eigen ? zeile.Haus.Inhaber + " (ihr)" : zeile.Haus.Inhaber, eigen ? "TischName" : "TischZahl", haus);
+            foreach (var augen in zeile.Wuerfe) Zelle(augen);
         }
     }
 
-    private void Feld(string text, string typ, bool eng, Container? eltern = null)
-    {
-        var feld = new Label { Text = text, ThemeTypeVariation = typ, VerticalAlignment = VerticalAlignment.Center };
-        if (eng) feld.AddThemeFontSizeOverride("font_size", Mass("schrift_eng"));
-        (eltern ?? _liste).AddChild(feld);
-    }
+    private void Feld(string text, string typ, Container? eltern = null) =>
+        (eltern ?? _liste).AddChild(new Label { Text = text, ThemeTypeVariation = typ, VerticalAlignment = VerticalAlignment.Center });
 
     /// <summary>Die beiden Würfel; ein Wort nur bei Meier und Pasch.</summary>
-    private void Zelle(Augen? augen, bool eng)
+    private void Zelle(Augen? augen)
     {
         var zelle = new HBoxContainer();
         _liste.AddChild(zelle);
         if (augen is not { } a) return;
         zelle.AddThemeConstantOverride("separation", Mass("wuerfel_abstand"));
-        zelle.AddChild(new WuerfelAugenBild(a.Hoch, eng));
-        zelle.AddChild(new WuerfelAugenBild(a.Tief, eng));
-        if (a.IstMeier || a.IstPasch) Feld(Wuerfeltafel.Benennung(a), "TischName", eng, zelle);
+        zelle.AddChild(new WuerfelAugenBild(a.Hoch));
+        zelle.AddChild(new WuerfelAugenBild(a.Tief));
+        if (a.IstMeier || a.IstPasch) Feld(Wuerfeltafel.Benennung(a), "TischName", zelle);
     }
 }

@@ -6,7 +6,7 @@ namespace Reichsgilde;
 public enum Buehnenlage { Ruht, InDerHand, Kippt, Rollt, Liegt, Einsammeln }
 
 /// <summary>
-/// Die Würfelbühne: Brett, Becher und zwei Würfel in einem SubViewport (<c>scenes/wuerfel_buehne.tscn</c>). Ein Wurf ist eine echte, vorher aufgezeichnete
+/// Die Würfelbühne: Brett, Becher, zwei Würfel und eine Kerze auf einem Holztisch, der das ganze Bild füllt, in einem SubViewport (<c>scenes/wuerfel_buehne.tscn</c>). Ein Wurf ist eine echte, vorher aufgezeichnete
 /// Bahn aus dem <see cref="WuerfelVorrat"/>; die Drehung der Würfel im Becher wird so gewählt, dass sie auf die Augen fallen, die der Kern schon kennt.
 /// Vom Kern kennt die Bühne nur den Typ <see cref="Augen"/>; wer wann wirft und was danach geschieht, entscheidet der Aufrufer.
 /// Ablauf: <see cref="Vorbereiten"/> (hinter dem Ladebild) → <see cref="Bereit"/> → <see cref="BecherNehmen"/>, <see cref="BecherFuehren"/> →
@@ -32,14 +32,21 @@ public sealed partial class WuerfelBuehne : Node
 
     private const float Fahrzeit = 0.6f, Nahzeit = 1f, KurzeRueckfahrt = 0.2f;
 
-    private const float Kameraabstand = 5.3f, HalbeBreite = WuerfelModell.BrettBreite / 2, HalbeTiefe = WuerfelModell.BrettTiefe / 2;
+    private const float HalbeBreite = WuerfelModell.BrettBreite / 2, HalbeTiefe = WuerfelModell.BrettTiefe / 2;
 
-    /// <summary>Hier steht der Becher: rechts neben dem Brett auf dem Tisch.</summary>
-    private static readonly Vector3 Ruheplatz = new(HalbeBreite + WuerfelModell.RandBreite + WuerfelModell.BecherAussen + 0.1f, -WuerfelModell.TischTiefe, HalbeTiefe * 0.45f);
+    private static readonly Vector3 Ruheplatz = God(WuerfelModell.Becherplatz);
+    private static Vector3 God(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
 
     private SubViewport? _bild;
     private Camera3D _kamera = null!;
     private Node3D _becher = null!;
+    private readonly List<ShaderMaterial> _imKerzenlicht = new(); // Tisch, Brett, Becher, Würfel: Sie rechnen ihre Schatten selbst (kerzenschatten.gdshaderinc)
+    private OmniLight3D _kerzenlicht = null!;
+    private float _kerzenkraft; // Helligkeit aus der Szene, um die das Flackern schwankt
+    private ShaderMaterial _flamme = null!, _leuchter = null!;
+    private Vector3 _docht;
+    private double _brennt; // Sekunden
+    private (float Verhaeltnis, float Abstand, float Tiefe) _ruhig; // ruhiger Blick zum Seitenverhältnis (WuerfelModell.RuhigerBlick)
     private readonly Node3D[] _wuerfel = new Node3D[2];
     private readonly WuerfelVorrat _vorrat = new(Startwert ?? System.Environment.TickCount) { Name = "Vorrat" };
     private readonly Random _zufall = Startwert is { } saat ? new Random(saat) : new Random(); // nur Darstellung
@@ -99,18 +106,64 @@ public sealed partial class WuerfelBuehne : Node
         AddChild(_bild);
         _kamera = _bild.GetNode<Camera3D>("Kamera");
         var dinge = _bild.GetNode<Node3D>("Dinge");
-        dinge.AddChild(WuerfelFormen.Tisch());
-        dinge.AddChild(WuerfelFormen.Brett());
-        dinge.AddChild(_becher = WuerfelFormen.Becher());
+        dinge.AddChild(WuerfelFormen.Tisch(_imKerzenlicht));
+        dinge.AddChild(WuerfelFormen.Brett(_imKerzenlicht));
+        dinge.AddChild(_becher = WuerfelFormen.Becher(_imKerzenlicht));
         for (var i = 0; i < 2; i++)
         {
-            dinge.AddChild(_wuerfel[i] = WuerfelFormen.Wuerfel());
+            dinge.AddChild(_wuerfel[i] = WuerfelFormen.Wuerfel(i, _imKerzenlicht));
             _imDrehung[i] = new Quaternion(Vector3.Up, i * 0.7f + 0.3f);
         }
         KameraSetzen();
         BecherZeigen();
         WuerfelImBecherZeigen();
+        KerzeAufstellen(dinge);
     }
+
+    /// <summary>
+    /// Die Kerze neben dem Brett, die einzige sichtbare Lichtquelle. Die Flamme steht am Knoten „Anker_Kerze“ des Leuchters; ein anderer Leuchter braucht nur diesen Knoten am
+    /// Docht und seine Maße in <see cref="WuerfelModell"/>.
+    /// </summary>
+    private void KerzeAufstellen(Node3D dinge)
+    {
+        var leuchter = WuerfelFormen.Kerze(out _leuchter);
+        leuchter.Position = God(WuerfelModell.Kerzenplatz);
+        dinge.AddChild(leuchter);
+        _docht = (leuchter.FindChild("Anker_Kerze", true, false) as Node3D)?.GlobalPosition ?? leuchter.Position + Vector3.Up * WuerfelModell.KerzeHoehe;
+        var flamme = WuerfelFormen.Flamme(out _flamme);
+        flamme.Position = _docht;
+        dinge.AddChild(flamme);
+        _kerzenlicht = _bild!.GetNode<OmniLight3D>("Kerzenlicht");
+        _kerzenkraft = _kerzenlicht.LightEnergy;
+        KerzeBrennen(0);
+    }
+
+    /// <summary>
+    /// Flackern, am Ende jedes Bildes: Flamme, Licht, Schatten und Wachs folgen einem gemeinsamen Stand (<see cref="WuerfelModell.Flamme"/>), darum wandern die Schatten mit der
+    /// Flamme. Die Stoffe bekommen dazu, wo Würfel und Becher gerade sind, die ihnen im Licht stehen.
+    /// </summary>
+    private void KerzeBrennen(double delta)
+    {
+        var f = WuerfelModell.Flamme(_brennt += delta);
+        // Das Licht sitzt in ihrer Mitte und wandert fast so weit wie die Spitze, damit man den Schatten die Bewegung ansieht
+        var mitte = _docht + new Vector3(f.X * 0.9f, WuerfelModell.FlammeHoehe * 0.57f * f.Hoehe, f.Z * 0.9f);
+        (_kerzenlicht.Position, _kerzenlicht.LightEnergy) = (mitte, _kerzenkraft * f.Helle);
+        _flamme.SetShaderParameter("neigung", new Vector2(f.X, f.Z));
+        _flamme.SetShaderParameter("hoehe", WuerfelModell.FlammeHoehe * f.Hoehe);
+        _flamme.SetShaderParameter("helle", f.Helle);
+        _leuchter.SetShaderParameter("flamme", mitte);
+        _leuchter.SetShaderParameter("helle", f.Helle);
+        var (eins, zwei, becher) = (_wuerfel[0].Transform.AffineInverse(), _wuerfel[1].Transform.AffineInverse(), _becher.Transform.AffineInverse());
+        foreach (var stoff in _imKerzenlicht)
+        {
+            stoff.SetShaderParameter(ParamLicht, mitte);
+            stoff.SetShaderParameter(ParamWuerfel1, eins);
+            stoff.SetShaderParameter(ParamWuerfel2, zwei);
+            stoff.SetShaderParameter(ParamBecher, becher);
+        }
+    }
+
+    private static readonly StringName ParamLicht = "licht", ParamWuerfel1 = "wuerfel_1", ParamWuerfel2 = "wuerfel_2", ParamBecher = "becher";
 
     /// <summary>Bildgröße in echten Pixeln; (0, 0) hält das Zeichnen an.</summary>
     public void Groesse(Vector2I pixel)
@@ -118,7 +171,9 @@ public sealed partial class WuerfelBuehne : Node
         if (_bild is null) return;
         var an = pixel.X > 1 && pixel.Y > 1;
         _bild.RenderTargetUpdateMode = an ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
-        if (an && _bild.Size != pixel) _bild.Size = pixel;
+        if (!an || _bild.Size == pixel) return;
+        _bild.Size = pixel;
+        _bild.Msaa3D = pixel.X * pixel.Y > 5_000_000 ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Msaa4X; // in 4K genügt die halbe Glättung, sie spart dort rund 300 MB Grafikspeicher (gemessen)
     }
 
     // ── Becher ───────────────────────────────────────────────────────────────
@@ -134,9 +189,17 @@ public sealed partial class WuerfelBuehne : Node
     }
 
     /// <summary>Wo im Bild (0 bis 1) die Fingerspitze der Hand steht, damit die Faust vorn am Becher liegt (sie hängt unter der Fingerspitze).</summary>
-    public Vector2 Griff => ImBild(_becherOrt + _becherDrehung * new Vector3(0.12f, 0.5f, 0.3f)) - new Vector2(0.01f, 0.2f);
+    public Vector2 Griff => ImBild(_becherOrt + _becherDrehung * new Vector3(0.12f, 0.5f, 0.3f)) - new Vector2(0.02f / Verhaeltnis, 0.235f) * BrettHoehe;
 
     private Vector2 ImBild(Vector3 ort) => _kamera.UnprojectPosition(ort) / _bild!.Size;
+
+    private float Verhaeltnis => _bild!.Size.X / (float)_bild.Size.Y;
+
+    /// <summary>So viel der Bildhöhe füllt das Brett im ruhigen Blick (0 bis 1): das Maß für Hand und Handbewegung, gleich in jedem Bild.</summary>
+    public float BrettHoehe { get; private set; } = WuerfelModell.BrettAnteil;
+
+    /// <summary>Die Stelle im Bild (0 bis 1), an der die Hand den Becher über diese Stelle der Bühne hält (X rechts, Z zum Betrachter).</summary>
+    public Vector2 StelleUeber(float x, float z) => ImBild(new Vector3(x, Haltehoehe + 0.45f, z));
 
     public bool BecherNehmen()
     {
@@ -252,6 +315,7 @@ public sealed partial class WuerfelBuehne : Node
         _naehe = Mathf.MoveToward(_naehe, FaehrtHeran ? 1 : 0, dt / (Abgekuerzt ? KurzeRueckfahrt : Fahrzeit));
         KameraSetzen();
         BecherZeigen();
+        KerzeBrennen(dt);
     }
 
     /// <summary>Gehört die Kamera gerade an die Würfel? Nur nach einem gültigen Wurf, bei jedem Stechen wieder.</summary>
@@ -433,27 +497,37 @@ public sealed partial class WuerfelBuehne : Node
     /// <summary>Nur Testszene: Blick frei drehen (Grad seitlich, Grad Neigung) und näher heran oder weiter weg (Faktor).</summary>
     public (float Seite, float Neigung, float Weite) Ansicht { get; set; } = (0, 0, 1);
 
-    /// <summary>Fester Blick: Brett und Becher füllen das Bild, die Augen der liegenden Würfel sind ohne Heranfahren zu lesen. In schmalen Fenstern (4:3) etwas weiter weg.</summary>
+    /// <summary>
+    /// Ruhiger Blick: das Brett genau in der Bildmitte, ringsum nur Tisch (<see cref="WuerfelModell.RuhigerBlick"/>). Nach einem gültigen Wurf fährt die Kamera an beide
+    /// Würfel heran, so weit, dass sie ganz im Bild sind, nie näher als die Flamme hoch steht.
+    /// </summary>
     private void KameraSetzen()
     {
-        const float neigung = 62f, neigungNah = 80f, rechts = WuerfelModell.BrettBreite / 2 + WuerfelModell.RandBreite;
-        var blick = new Vector3((Ruheplatz.X + WuerfelModell.BecherAussen - rechts) / 2, 0, 0.12f); // Mitte zwischen linkem Rand und Becher
-        var schmal = Mathf.Max(1f, 1.65f * _bild!.Size.Y / _bild.Size.X);
+        var verhaeltnis = Verhaeltnis;
+        if (_ruhig.Verhaeltnis != verhaeltnis)
+        {
+            var (a, t) = WuerfelModell.RuhigerBlick(verhaeltnis);
+            _ruhig = (verhaeltnis, a, t);
+            var hoehen = WuerfelModell.Brettecken().Select(e => WuerfelModell.ImBild(e, new(0, 0, t), a, WuerfelModell.Neigung, verhaeltnis).Y).ToList();
+            BrettHoehe = (hoehen.Max() - hoehen.Min()) / 2;
+        }
+        _kamera.Fov = WuerfelModell.Bildwinkel;
+        var blick = new Vector3(0, 0, _ruhig.Tiefe);
+        var abstand = _ruhig.Abstand;
         var weg = Mathf.SmoothStep(0, 1, _naehe);
         // Von nahem steiler: Sonst verdeckt der vordere Rand einen Würfel, der an ihm liegt
-        var w = Mathf.DegToRad(Mathf.Clamp(Mathf.Lerp(neigung, neigungNah, weg) + Ansicht.Neigung, 5, 89));
+        var w = Mathf.DegToRad(Mathf.Clamp(Mathf.Lerp(WuerfelModell.Neigung, WuerfelModell.NeigungNah, weg) + Ansicht.Neigung, 5, 89));
         var basis = new Basis(Vector3.Up, Mathf.DegToRad(Ansicht.Seite)) * new Basis(Vector3.Right, -w);
-        var abstand = Kameraabstand * schmal;
         if (_naehe > 0)
         {
             // Beide Würfel ganz im Bild: der Abstand richtet sich nach ihren Ecken, auch wenn sie weit auseinander liegen (nie weiter weg als der ruhige Blick)
             var mitte = (_wuerfel[0].Position + _wuerfel[1].Position) / 2;
             var ecken = _wuerfel.SelectMany(x => Enumerable.Range(0, 8).Select(k =>
                 basis.Inverse() * (x.Transform * (new Vector3(k & 1, (k >> 1) & 1, k >> 2) * WuerfelModell.Kante - Vector3.One * (WuerfelModell.Kante / 2)) - mitte)));
-            var hoch = Mathf.Tan(Mathf.DegToRad(_kamera.Fov / 2));
-            var noetig = WuerfelModell.AbstandFuer(ecken.Select(WuerfelVorrat.Num), hoch * _bild.Size.X / _bild.Size.Y, hoch, 0.7f);
-            blick = blick.Lerp(mitte, weg);
-            abstand = Mathf.Lerp(abstand, Mathf.Clamp(noetig, 1.9f, abstand), weg);
+            var hoch = Mathf.Tan(Mathf.DegToRad(WuerfelModell.Bildwinkel / 2));
+            var noetig = WuerfelModell.AbstandFuer(ecken.Select(WuerfelVorrat.Num), hoch * verhaeltnis, hoch, WuerfelModell.NahAnteil);
+            blick = blick.Lerp(mitte, Mathf.SmoothStep(0, 1, Mathf.Min(1, _naehe * 1.5f))); // erst schwenken, dann ganz heran: Die Mitte der Würfel ist früh in der Bildmitte
+            abstand = Mathf.Lerp(abstand, Mathf.Clamp(noetig, WuerfelModell.Nahabstand, abstand), weg);
         }
         _kamera.Transform = new Transform3D(basis, blick + basis.Z * abstand * Ansicht.Weite);
     }

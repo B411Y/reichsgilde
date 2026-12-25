@@ -5,6 +5,7 @@
 > [Archiv vom 20.12.2026](archiv/darstellung.md#entscheidungen-gemergt-verschoben-20122026) – Aufräumen: die Entscheidungen von „Wasser W1–W5“ bis „Kölner Rathaus 1414“ standen schon wörtlich im Archiv vom 15.12.2026 und sind hier entfernt; „Füllhäuser in den Häuserzeilen“ (mit Stand 15.12.2026, Runde 4) ist neu dort.
 > [Archiv vom 22.12.2026](archiv/darstellung.md#entscheidungen-gemergt-verschoben-22122026) – Entscheidungen von „Wasser W1–W5“ bis „Frisuren nach Volk und Ansicht“ wörtlich verschoben; „Offen“ und die jüngsten Entscheidungen (ab Kleidungssystem) bleiben hier.
 > [Archiv vom 23.12.2026](archiv/darstellung.md#entscheidungen-gemergt-verschoben-23122026) – gemergte Entscheidungen (PR #674, #676, #678, #682, #683, #693, #694) wörtlich verschoben.
+> [Archiv vom 24.12.2026](archiv/darstellung.md#entscheidungen-verschoben-24122026) – alle bis dahin hier stehenden Entscheidungen (21. bis 24.12.2026) wörtlich verschoben; neue kommen wieder unten unter „Entscheidungen“.
 
 **Nur der Darstellungs-Chat schreibt hier.** Ausnahme: Ein anderer Bereich darf unter „Offen“ eine Zeile mit „(von …)“ anhängen, wenn er hier etwas braucht.
 
@@ -402,6 +403,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Versehrungen VS-1, Ausbau) Hinkgang: Die gebackene Stufe (VAT) des Arbeitsmodells zeigt noch den gesunden Gang; andere Völker, Frauen und Kinder hinken noch nicht (Rechnung und Test gelten schon für alle zehn Arten). Krücke nur nach neuem Auftrag (VS-3).
 - (Versehrungen VS-1, Ausbau) Augenklappe: Elben, Zwerge, Halblinge, Orks und Oger (Porträtköpfe, gemalte Bilder), Frauen und andere Völker als Figur. Mit TressFX-Haar (veröffentlichtes Spiel) ist die Klappe der Innenfigur noch nicht im Bild geprüft. Beinverband: andere Körper und das Gewand `rock` bzw. `kutte` (Wade verdeckt, dort kein Verband). Fernstufen (VAT) zeigen Verband und Klappe nicht. Hand-Binde (VS-5) nur vorgesehen.
 - (von Modelle, Halslänge 22.12.2026) In `figuren/koerper/z_w1.glb` und `h_w1.glb` sitzt der Kopf 18,5 mm bzw. 25,6 mm tiefer (Branch modelle/koepfe-textur). Die Haarsitze in `Stadtansicht.Frisuren.cs` (`HaarSitze`, Nah-Y) sind dort mitgezogen: `zwerg_w1` 1,1344 → 1,1159, `halbling_w1` 0,9268 → 0,9012 (kleine Änderung von Modelle; im Spiel gesehen: Haar sitzt). Offen für Darstellung: `Koerperarten` in `Stadtansicht.Koerper.cs` nennt als Höhe noch 1,283 und 1,046 (jetzt 1,264 und 1,021): Bleiben die Zahlen, steht die Figur um den gekürzten Hals niedriger (Empfehlung: so lassen, sonst wird der ganze Körper um etwa 1,5 bis 2,5 % größer gerechnet). Beim selben Klicktest gesehen (Köln, `--passantenvolk=Zwerg` bzw. `Halbling` mit `--passantenfrau=1`, Ego-Ansicht): Bekleidete Zwerginnen und Halblingsfrauen mit Haube auf dem alten Probemodell zeigen von vorn zwei Köpfe übereinander (oben Kopf mit Haar, darunter der Kopf des Probemodells, die Haube quer dazwischen). Betrifft weder die Körperdateien noch den Nah-Sitz; ob es auf `main` ohne diesen Branch genauso ist, ist nicht gegengeprüft. Bilder: `/home/claude/archiv/hals_naht_2112/runde6/spiel/nah_2.png`.
+- (Schmied Stufe 2 und 3) Feine Inneneinrichtung als eigener Schritt (Nutzer 22.12.2026): Requisiten, Bücher am Lese- und Schreibpult (`SchreibpultPlaetze`, `InnenBuecherAnlegen` für `schmied_s2` und `schmied_s3`), Ersatz der Platzhalter „grüne Säule“ und „oranger Block“, falls sie im Raum vorkommen.
+- (Schmied Stufe 3, Reste) Ladentheke von keinem Blickpunkt gut zu sehen; Klick aufs Lagerregal und Schadensbild nach dem Löschen nicht geprüft; Bildzeit unter Vulkan nicht gemessen.
+- (Goldschmiede, Winter) Auf dem Schieferdach liegt im Winter kein Schnee, auf den Nachbardächern schon (gesehen am 25.12.2026, auch ohne das Schnitzwerk; Ursache nicht gesucht).
 - (Schmied Stufe 2) Feine Inneneinrichtung als eigener Schritt (Nutzer 22.12.2026): Requisiten, Bücher am Lese- und Schreibpult (`SchreibpultPlaetze`, `InnenBuecherAnlegen` für `schmied_s2`), Ersatz der Platzhalter „grüne Säule“ und „oranger Block“, falls sie im Raum vorkommen.
 - (API-Befunde 22.12.2026) **Klicktest am PC steht aus**, alles bisher nur im Code belegt und gebaut:
   - Innenansicht: `--innen=wohnhaus --vermoegen=30000 --entwickler=1 --entwicklerfenster=2`, in der Wohnstube „Hausbrand“ drücken und das Haus brennen lassen. Die Kamera bleibt in der Stube (jetzt im neu gebauten Haus), Klicks auf Gegenstände wirken, Rechtsklick führt hinaus, Doppelklick wieder hinein. Dasselbe von außen: erst hineingehen, hinausgehen, das Wohnhaus ausbauen (Wohnhaus-Tafel, Reiter Haus), über Nacht vorspulen, wieder hineingehen. Im Log kein `ObjectDisposedException`. Ist das Hinterzimmer gebaut, dort wiederholen: Das Schwarze Buch öffnet sich danach noch.
@@ -422,7 +426,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
   - Mahnung: in der Werkstatt mit `--tafel=laden` (ebenso Personal, Lager) im Mahnungsbrief „Kredit aufnehmen“ wählen: Nur das Wohnhaus, Reiter Geld, ist offen, die Werkstatt-Tafel ist zu, geladene Ware bleibt. Bei „Betrieb verkaufen“ ebenso nur die Betriebsübersicht.
   - Hafen, Reiter Schiffe: in ein Frachtfeld 3 tippen und ohne Enter „Auftrag erteilen“ klicken: ein Klick, Auftrag mit 3 Stück (auch wenn der Knopf vorher mangels Fracht gesperrt war).
   - Gras: `--karte=koeln --vermoegen=30000 --ladezeit=dauer`, einen Bauplatz bebauen. Die Zeile „Grasteppich: … Kacheln“ kommt nur beim Laden, nicht beim Bauen; unter dem neuen Haus kein Gras, daneben keine Lücke.
-  - Flammen: **exportiertes** Spiel mit `--brand=haus --startstunde=21`. Im Log weder „[feuer] Flipbook fenster fehlt“ noch „dach fehlt“, die Flammen sehen aus wie im Editor. Steht dort „[feuer] Kennwerte fehlen“, fehlen die `flamme_*.json` im Export (dann `include_filter` ergänzen, siehe unten).
+  - Flammen: **exportiertes** Spiel mit `--brand=haus --startstunde=21` ansehen, die Flammen sehen aus wie im Editor. (Log und geladene Kennwerte sind am 25.12.2026 im Linux-Export ohne Bild geprüft: nichts fehlt.)
   - Spielmenü: laufende Partie, zweimal auf den Knopf Menü klicken, dann schließen: Die Zeit läuft weiter. Leertaste und Zifferntasten hinter Menü und Einstellungen bewirken nichts. Ebenso die Knöpfe oben in der Zeitleiste: bei offenem Spielmenü erst Pause („Weiter“), dann 4× klicken, danach dasselbe bei offenen Einstellungen (Menü → Einstellungen oder `--einstellungen=1`). Die Uhr steht, kein Klang, keine Zeile „Weiter geht's.“ im Verlauf. Nach dem Schließen läuft die Zeit im alten Tempo, beide Knöpfe wirken wieder; war vor dem Menü Pause, bleibt Pause. Dazu `--tempo=4`: Die Partie startet mit 4×.
   - Domprediger: `--beruf=Prediger --innen=1`, Kirchenstube einige Sekunden ansehen: Der Knopf „Als Domprediger bewerben“ behält seine Länge.
   - Markttafel: `--karrenselbst=0 --markt=1`, bei offener Tafel den letzten Karren verkaufen: Es steht „Ihr habt keinen Betrieb mit Karren.“, kein Fehler im Log. Mit zwei eigenen Betrieben mit Karren (`--vermoegen=30000`, einen zweiten erwerben): einen wählen, Waren zum Verkaufen und Kaufen auf den Auftrag setzen, dann dessen letzten Karren verkaufen. Die Tafel zeigt den anderen Betrieb und „Auftrag: noch leer.“
@@ -430,244 +434,24 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
   - Ratssitzung: `--sitzung=1 --aufsteigen=1 --vermoegen=30000 --startstunde=6`, nach „Fertig“ kurz vor 23 Uhr per Doppelklick ein Haus betreten, sodass der Jahreswechsel in die Schwarzblende fällt: Danach zeigt das Bild den Ratssaal.
   - Nachtlichter und Kaminrauch: kein sichtbarer Unterschied; nach langem Vorspulen und mehrfachem Laden wie gewohnt Licht bei Nacht und bewegter Rauch.
   - Kartenwerkstatt: `--kartenwerkstatt=koeln`, Gelände malen und gleich danach in den Einstellungen die Bodenqualität wechseln: Die Halme passen überall zum neuen Boden.
-- (API-Befunde) Umzug des Spielers: Die alten Räume unter der Stadt (Kontor) werden nur einmal um die alte Hausmitte gebaut, `RaumZeigen` rechnet aber mit der neuen `Mitte`. Nach einem Umzug schaut die Kamera im Kontor daneben (nur im Code gesehen). Vorschlag: den Ort der Räume von der Hausmitte trennen.
-- (API-Befunde) `flamme_*.json` stehen nicht im `include_filter` der `export_presets.cfg`; ob `all_resources` sie mitnimmt, ist ungeklärt. Im exportierten Spiel prüfen.
 - (API-Befunde) Ergrauen: Der Vergleichstext der Raumfiguren (`Stadtansicht.Neubau.cs` in `NeubauInnenBeleben`, `Stadtansicht.Raeume.cs` Wohnstube und Kontor) enthält nicht, ob jemand grau ist (`FigurenBaukasten.GrauAb`); die Figur ergraut erst beim nächsten Neuaufbau. Nach dem Merge von `darstellung/versehrung` dort ergänzen (dieselben Zeilen).
 - (API-Befunde) Verdacht, nicht nachgestellt: Die Trittflächen abgerissener oder anders großer Häuser bleiben in `_fundamente` (`Stadtansicht.Gelaende.cs`, `FundamentMerken`); Lagerplätze je Ware werden nie frei (`Stadtansicht.Innenmodell.cs`).
 - (Verstärkte Eichentür) Noch ohne Bild: Dieb und Wirt (1,054 in der Breite gestreckt), Schmied Stufe 2. Symbol der Einrichtungskarte zeigt noch die Eisentür.
-- (Bogentor, ET-5) Schmied Stufe 3 (altes Außenmodell `gebaeude/schmied.glb`): Das große Tor steckt im Netz `Haus` (Stoffe Hausfarbe, Sandstein), es gibt keinen Knoten `Haustuer`; die Stufe-3-Schmiede behält ihr altes Tor und braucht ein neues Außenmodell, bevor es wechseln kann. Dasselbe gilt für das Nebentor (`Bedienung_Karren_Hoftor`) aller drei Stufen: Es bleibt das alte Holztor mit Bändern, bis der Nutzer es auch will. Innen hat kein Blickpunkt des Schmieds Stufe 2 das Bogentor im Bild (nur `L2` der Stufe 1 streift es, Rechnung im Bericht); wer es innen zeigen will, braucht einen Blickpunkt `Blick_Werk_*` mit Blick zur Straßenwand (Modellarbeit).
+- (Bogentor, ET-5) Das Nebentor (`Bedienung_Karren_Hoftor`) bleibt auf allen drei Stufen das alte Holztor mit Bändern, bis der Nutzer es auch will. Innen hat kein Blickpunkt des Schmieds Stufe 2 das Bogentor im Bild (nur `L2` der Stufe 1 streift es, Rechnung im Bericht); wer es innen zeigen will, braucht einen Blickpunkt `Blick_Werk_*` mit Blick zur Straßenwand (Modellarbeit).
 - (Verstärkte Eichentür, Symbol) `einrichtung_eisentuer.png` zeigt noch die alte Eisentür und muss eine verstärkte Eichentür zeigen (Oberfläche, Holzschnitt); die Skizze steht im Austausch unter `n4/tuer_eiche/entwurf_1/bilder_3/symbol2/`.
 - (Fehlersuche Anzeige, 23.12.2026) 22 Befunde in `docs/entwuerfe/fehlersuche-anzeige-2312.md`. Offen sind dort noch: Kleidung wird im Spiel gebacken (2), Pausen der Speicherbereinigung (10, Vermutung). Die Behebungen sind im Spielbild ungesehen; die Messliste steht dort.
 - (Hänger, 23.12.2026) Die Behebungen aus `docs/entwuerfe/fehlersuche-anzeige-2312.md` (Vögel, Tiere, Strömungsfeld, Gärten, Traufen, Schattenrisse) sind nur gebaut und getestet, nicht im Spiel gesehen; dort steht die „Messliste der zweiten Runde“. Den vier neuen Skripten und `Suchraster.cs` fehlen die `.uid`-Dateien, Godot legt sie beim ersten Öffnen an.
+- (von Oberfläche) Lange Bilder beim Setzen der Startplätze, die jedes neue Gebäude betreffen (`--ladezeit=dauer`, Probestadt, NAS unter hoher Last, dort mehrfach so lang wie sonst): Eine Sekunde nach jedem Gebäude tauscht `BaulandNachfuehren` Gärten aus und backt ihre Zellen in einem Bild (1 bis 3 s); beim ersten Betrieb entstehen Karren (1 s) und Passanten (2 bis 3 s); steht das eigene Wohnhaus, kommen im selben Bild einmal seine Räume dazu (`WohnhausRaeumeAnlegen`, 0,3 bis 0,9 s). Besser über Bilder verteilen.
 - (Würfelbühne) Klang fehlt: Die Ereignisse `Aufschlag(staerke, rand)` und `Klappern(staerke)` der `WuerfelBuehne` sind da, es hört noch niemand darauf (Sound).
-- (Würfelbühne) Noch nicht im Partiestart: Hauptmenü auf `Wuerfeln: true`, `WuerfelTisch` nach dem Ladebild, Ergebnistafel und Platzwahl macht Oberfläche (Aufrufe im Kopf von `WuerfelTisch.cs`). Dann kommt auch das Kapitel im Spielbuch. Controller nur nach Code geprüft, kein Gerät am Rechner.
-- (von Oberfläche) Würfelbühne: `WuerfelVorrat._ExitTree` gibt die Physikwelt frei und `_Ready` läuft beim Wiedereinhängen nicht noch einmal. Der Fensterrahmen hängt Fenster um, dann blieb der Vorrat leer und der Becher warf nie. Die Oberfläche stößt ihn jetzt selbst wieder an (`WuerfelAnzeige.Aktualisieren`); besser füllt die Bühne beim Wiedereinhängen selbst nach.
+- (Meldungen, 25.12.2026) Der Knopf „Zum Wohnhaus von …“ in einem Brief über ein Haus eines Rivalen bewegt die Kamera nicht (gemessen: 95,2 m vorher und nachher): `Stadtansicht.Hinfahren` kennt nur Gebäude, die man betreten kann, und ein fremdes Wohnhaus gehört nicht dazu. Vorschlag: den Ort eines Wohnhauses dort beim Kern erfragen, wie `StadtortVon` es für das eigene tut.
+- (Zeilenbrand) Auf den dicken Strohdächern der Zeilen fehlt nach dem Brand der Ruß, die Wände darunter sind schwarz: Die Rußhülle (`HuelleNetz` in `Stadtansicht.Brandhuelle.cs`) liegt auf der gerechneten Dachebene, das Stroh steht 0,3 bis 0,9 m darüber und verdeckt sie. Das war schon vorher so. Vorschlag: statt der ebenen Fläche das Strohnetz des Abschnitts über dem Haus ausschneiden und leicht angehoben mit der Rußschicht zeichnen, auch für die Fernfassung.
+- (Zeilenbrand) Weitere Lücken beim Ruß, alle schon vorher so: An der Straßenseite der übrigen Häuser wird nur das Erdgeschoss schwarz. Die Wände der Füllhäuser bleiben sauber, weil ihr Stoff (`Fuellhaus_…`) in `Stadtansicht.Brandschaden.cs` nicht vorgesehen ist. In 8 von 49 Füllhäusern in Köln liegen zwei oder drei Ziele des Kerns: Brennen zwei davon, sind Fenster und Lichter doppelt und der Ruß beginnt wieder bei null. Wird der Abschnitt im Brand neu gebaut, bleibt das Feuer, aber das Füllhaus hat bis zum Jahreswechsel keinen Ruß mehr. Ab etwa Zoom 60 sieht ein abgebranntes Füllhaus wieder sauber aus: Den Ruß bekommt nur das Nahmodell (`Stadtansicht.Brandhuelle.cs`, `BrandschadenSetzen`), die Fernfassungen nicht.
+- (S2, Baugerüst) Ohne Gerüst bleibt an der hinausgerückten Linie (S2-24) nur noch der Stadthof der Elben (S5 g1). Wo am Platz etwas im Weg ist, gilt die Linie von vorher; dort haben 15 von 71 baubaren Häusern keines: `buergerhaus`, `wirt`, Elben S1 g1 bis g4 und S5 g1, Halblinge S1 g1 bis g4, Menschen S1 g2 und g4, Zwerge S1 g4 und S4 g1. Mit Reetdach ist das fertige Haus schmaler als der Rohbau: Beim Umbau des Halblingshauses S1 g1 fehlt darum links das Gerüst, das der Neubau hat. Am Zwergenhaus S1 g1 fehlt an der hinausgerückten Linie links die obere Lage, dort passt unter der Dachkante keine Leiter hinauf. Beide Listen stehen fest in `BauGeruestPlanTests.cs`; ändern sie sich, schlägt der Test an.
+- (S2, Baugerüst) Am Hang enden die äußeren Pfosten links an der Sockelkante, 15 bis 120 cm über dem Gelände, bei Steinmetz Stufe 3 und Kirche Stufe 2 bis 10 cm frei davor (Köln: 78 von 1314 gerechneten Bauten; das alte Gerüst endete genauso). Ganz gelöst wäre es erst mit Pfosten, die bis auf den Boden reichen.
+- (S2, Baugerüst) Beginnt neben einem schon eingerüsteten Haus ein Neubau auf freiem Land, rückt dessen Gerüst erst beim nächsten Laden zurück (4 von 1222 gerechneten Baustellen, nur Optik).
+- (S2, Baugerüst) `game/assets/modelle/requisiten/s2_geruest.glb` wird nicht mehr benutzt und kann nach der Abnahme weg.
 
 ## Entscheidungen
-
-### Kleidungssystem
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Freigabe KS-10 | Menschliche Passanten tragen draußen beim Gehen, Stehen und Reden ohne Rückenlast die beiden neuen Garnituren auch ohne Startoption. Bei Arbeit, Lasten und in Innenräumen bleiben die vorhandenen Modelle im Einsatz. | 19.12.2026 |
-| Fernfassung (#664) | Für beide menschlichen Stadtgewänder teilen Körper und fünf Plätze eine VAT-Fläche je Schnitt. Das Fernnetz hält Randpunkte an Nähten fest. Die Hysterese bei 29 und 27 berücksichtigt den Abstand zur Bildmitte, damit bei Zoom 25 die nächsten Figuren ihre Stofffeder behalten. Die allgemeine Passantenstufe wechselt weiterhin bei Zoom 43 oder nach dem Passantendeckel. | 19.12.2026 |
-| Schnitt und Farben | Der Stoff liegt am Gürtel glatt an. Das kürzere Hemd bleibt unter dem Außenstoff. Die fünf Teile haben je fünf Töne, die je Figur auch über den Wechsel zur gebackenen Bewegung erhalten bleiben. | 19.12.2026 |
-| Umfang | Die Darstellung verändert weder die Simulation noch den Spielstand. Die dunklen Achseln werden getrennt bearbeitet. | 19.12.2026 |
-
-### Frisuren-Umbau
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Einzelkopf | `--frisurentest=1` verwendet die Vorschau des Editors in der Haartestszene. Fremde Formen verwenden den Skalp des Zielkopfs. Fehlende UV-Flächen an Elbenohren werden am nächstgelegenen Rand gebunden. Die Bartfreigabe kommt aus `Bartkatalog`. Ohne eigene Simulation erscheinen Werkstattsträhnen bzw. die beiden Zopfnetze in Ruhe. | 21.12.2026 |
-| FR-5 Scheitel | Das Porträt legt den Ansatz auf das Hautmaterial. Die Spielmodelle mit abweichenden UV tragen dieselbe flache Fasertextur auf dem vorhandenen Skalpnetz am Kopfknochen. Mittel- und Fernstufe übernehmen dieselbe Kopfpose und Haarfarbe. Die Gugel verdeckt das Haar weiterhin. | 21.12.2026 |
-| FR-5 Formen | Sculta formt Oberkopf und Scheitel bei den Elben und variiert Kontur, Pony, Wirbel, Knoten und Längen der Halblinge. Der Topfschnitt kommt nur noch von den Menschen. ZM07 bleibt kurz geschoren, ZM08 trägt einen niedrigen, breiten Kamm und ZM09 fällt als lockerer Page in den Nacken. Nur der Page bewegt die Spitzen. Blender bindet die Formen an die unveränderten Kopfnetze. | 21.12.2026 |
-| Form | Die 79 Frisuren für Menschen, Elben, Halblinge und Zwerge teilen sich je Gruppe vier Kopfnetze. Offene Längen folgen Nacken und Schultern. Knoten und Flechtkränze bleiben fest. Orks und Oger bleiben kahl. | 20.12.2026 |
-| Bewegung | Sieben Kapseln je Kopf beschreiben Schädel, Hinterkopf, Hals, Nacken, Schulter, Rücken und Brust. Nach der UV-Anpassung muss die Ruheform mindestens 1 mm Abstand halten. Jeder freie Kopfzopf hat ein Gelenk am Ansatz. Der Kleiderkatalog ergänzt die Kollision am Kragen. | 20.12.2026 |
-| Kopfbedeckung | Unter der Gugel bleibt das Haar nach Kopfplan B2 vollständig verdeckt. Für Hüte und Leinenhauben entstehen die Randhaare und heraushängenden Enden aus der jeweiligen Kartenform. | 20.12.2026 |
-| Entfernung | Nah am Skelett bleiben alle Karten. Mittel und fern verwenden ausgedünnte Karten mit denselben Kopfposen wie die gebackene Bewegung. Die Spitzen laufen gestaffelt aus. Nachschwingen der Karten und Wind bleiben aus. | 20.12.2026 |
-| Bart | Auf Stufe 20 tragen die drei Netzbärte des Zwergenmanns über dem Kern zwei Lagen abwärts gerichteter Strähnen. Die Bartwahl, die Sperre für Haut-Decals und die abgenommenen Kopfnetze bleiben erhalten. | 20.12.2026 |
-### Kopfbedeckungen der Menschen (KP-1)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Menschen | Stadtgugel und Leinenkappe liegen am Scheitel rund 4 bzw. 5 mm über der Haut. Die Arbeitskleidung hat eigene Schnitte. Unter der Gugel bleibt das Kopfhaar ausgeblendet. Die Leinenkappe hat einen flacheren Stirnrand und 12 mm breite Bänder. | 21.12.2026 |
-| Bewegung | Zwölf gemeinsame Kanten verbinden Hinterkopf und fallenden Zipfel. Die Stadtgugel nutzt zwei Gelenke mit Nachlauf, die Arbeitsgugel geht von Kopf zu Hals und Brust über. Die Spitze übernimmt die Gewichte des letzten Rings. Walk_M bleibt unverändert. | 21.12.2026 |
-| Barett | Beim Stadtmann wählt die Tracht den neuen Stufe-20-Schnitt. Die gebackene Bewegung erhält je Gang getrennte Daten für Gugel und Barett. SI-3 entfernt den Zubehörplatz aus allen zehn Arbeitsmodellen und das Barett aus den vier alten Figuren. Nur männliche Stadtmenschen tragen den Schnitt; seit 23.12.2026 abgeschaltet, bis das neue Barett da ist (N2-13). | 21.12.2026 |
-| Bau und Prüfung | Sculta 0.4.7 formt die Kopfbedeckungen mit `tools/modelle/kp1.sculta` und `kp1_bauen.py`. Blender übernimmt Bindungen und GLB-Export. `kp1_kontakt.py` prüft die Menschenmodelle auf der CPU einschließlich Kopfgesten und VAT-Zwischenbildern. Weitere Völker bleiben unverändert. | 21.12.2026 |
-| Öffnung | Der 3,6 mm starke Wollsaum läuft über vier gerundete Abschnitte nach innen. Der Stirnrand verläuft im Profil nahezu gerade. Sculta glättet die angrenzende Stoffbahn bei festgehaltenem Rand. Erst unter dem Kiefer zieht sich der Rand zur Mitte. | 21.12.2026 |
-| Bewegung | Zwölf gemeinsame Kanten verbinden Hinterkopf und Zipfel. Der ovale Stoffschlauch biegt am Hinterkopf um. Seine Tiefe nimmt von 22 mm am Knick über 8,4 mm am oberen Nacken auf 5,6 mm am Schulterkragen ab. Die Breite am oberen Nacken beträgt 58 mm. Bei Stadtgugel, Arbeitsgugel und Kutte tragen Kopf, Hals und obere Brust die Ruheform für Fernnetz und VAT. Nah berechnet `GugelFeder` drei gekoppelte Glieder mit Schwerkraft, Trägheit, Dämpfung und beweglichen Kontaktebenen am Nacken und Rücken. Die Auslenkung ist je Glied auf 12, 23 und 34 mm begrenzt. Auf dem steileren Kragen von Arbeitsgugel und Kutte werden 45 % davon auf das Netz übertragen. `GugelKette` überträgt sie auf das Skelett. Walk_M bleibt unverändert. | 21.12.2026 |
-| Barett | Beim Stadtmann wählt die Tracht den neuen Stufe-20-Schnitt. Die gebackene Bewegung erhält je Gang getrennte Daten für Gugel und Barett. Die menschliche Arbeitsfigur trägt bei entsprechender Tracht ein neu geformtes Barett im vorhandenen Zubehörplatz. | 21.12.2026 |
-| Bau und Prüfung | Sculta 0.4.7 formt die Kopfbedeckungen mit `tools/modelle/kp1.sculta` und `kp1_bauen.py`. Auf dem Ergebnis der zweiten Runde bauen `kp1_gugel.sculta` und `kp1_gugel.py` die beiden Männergugeln auf. Blender übernimmt Bindungen, Normalen und GLB-Export. `kp1_kontakt.py` prüft die Menschenmodelle auf der CPU einschließlich Kopfgesten und VAT-Zwischenbildern. Weitere Völker bleiben unverändert. | 21.12.2026 |
-
-### Später Abmarsch nach erschöpftem Planungsbudget (Branch darstellung/passanten-planung)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Sprung am Kölner Domportal | Muss ein neuer Weg auf freies Planungsbudget warten (2 ms je Bild) und ist der alte Weg schon zu Ende, geht eine sichtbar dastehende Figur jetzt los und braucht so lange wie geplant (`Gehtempo.AbmarschAbJetzt`). Vorher holte der erste Schritt die verstrichene Zeit auf einmal nach (bis 24 m Sprung). Die Ankunft verschiebt sich um die Wartezeit; der Kern bleibt unverändert. | 19.12.2026 |
-### Gangarten der Passanten
-
-Im freien Gehen wählt die Einwohnernummer dauerhaft einen von drei Gängen für jeden der zehn Körper. Mensch, Zwerg, Elb und Halbling haben je zwei Körper, Ork und Oger je einen. Beim Anhalten, Anlaufen und Wechsel der Entfernung bleibt die Wahl erhalten. Arbeit, Last und Innenräume haben eigene Bewegungen.
-
-| Gang | Bewegung |
-|---|---|
-| Bestand | Männergang 16 und Frauengang 17 auf Stufe 20 im Original. Ork und Oger setzen mit ihrem längsten Schritt auf. Die Wurzel hält den Ballen fest, die Winkel stammen aus dem bisherigen Gang. |
-| Gemächlich bzw. wiegend | Kurzer Schritt, ruhige Arme und 63 % Stützzeit. Außer bei Menschen richtet sich der Oberkörper auf, der Kopf hebt sich und das Becken schwingt weiter zur belasteten Seite. Besonders ausgeprägt bei Ork und Oger. |
-| Zügig | Mehr Vorlage und Armgegenschwung, kräftigerer Abstoß, 56,5 % Stützzeit. Ork und Oger gehen mit etwas kürzeren Schritten als im Bestand und höherer Kadenz. Bei den übrigen Körpern ist dies der längste Schritt. |
-
-Wie bei der Betrachtung einer Muybridge-Bildfolge sind Aufsetzen, Gewichtsübernahme, Abrollen und freier Schwung getrennt zu beurteilen. Beide Füße tragen zweimal pro Umlauf gemeinsam. Bei den neuen Gängen kippt das Becken mit der Belastung. Die Beinlösung führt den Standfuß zurück und berücksichtigt die jeweilige Sohlenhöhe. Schrittlänge mal Schritte pro Sekunde ergibt das Tempo. Die Wegstrecke bestimmt die abgespielte Phase auch beim Ausweichen.
-
-Die Stofffedern der menschlichen Garnituren und die daraus gebackenen Bilder folgen dem jeweiligen Gang. Die anderen Körper nutzen ihre vorhandenen Kleidungsstufen. Offenes Elbenhaar kommt aus der Haarzone des zugehörigen Nahmodells. In der Ferne laufen die sichtbaren Teile mit den gebackenen Körpern.
-
-Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpunkten je Umlauf den größten horizontalen Abstand zwischen zwei Positionen desselben belasteten Ballens messen. Das Standfenster reicht von 13 bis 44 % auf Stufe 20 und von 13 bis 49 % beim Arbeitsmodell, jeweils um einen halben Umlauf versetzt. Grenze unter 0,1 cm je Gang und Stufe. Die Rechnung der Fernstufe interpoliert die auf halbe Genauigkeit gerundeten Gelenkpositionen im Bildtakt der Textur. Abrollen und Stufenwechsel zusätzlich im Bild prüfen. Für den Vergleich bei gleicher Phase die mittlere Neigung der Strecke vom Becken zum Kopf, den Winkelbereich des Oberarms und die seitliche Spannweite des Beckens messen. Menschen behalten ihre Profile einschließlich der geringeren Unterschiede im Seitwiegen.
-
-### Stadttracht nach Körpermaß (G-1, Schritt 3b, 22.12.2026)
-
-| Thema | Entscheidung |
-|---|---|
-| Netze | Elben und Halblinge bekommen keine eigenen Kleidermodelle. Die Laufzeitnetze der Menschen lesen ihre Maße aus `kleidmass_<Körper>.json`. Die Menschen bleiben dabei Zahl für Zahl gleich. |
-| Schnitt | Halblingin mit mehr Weite an Bauch und Gesäß und Saum auf 75 mm, Elb mit langem schmalem Rock. Vom Gesäß an fällt die Bahn gerade oder leicht weiter. |
-| Stand | Maße für `h_w1` und `e_m1` liegen vor, sind im Spiel aber nicht freigeschaltet. |
-
-### Stadttracht für alle Völker (G-1, Schritt 3c, 22.12.2026)
-
-| Thema | Entscheidung |
-|---|---|
-| Körper | Maße für `e_w1`, `h_m1`, `z_m1` und `z_w1` ergänzt, `h_w1` und `e_m1` nachgearbeitet. Grundlage sind die Körper mit den geglätteten Hälsen (HN-6). |
-| Achsel | Das Oberteil der neuen Körper wird rund um das Schultergelenk geglättet. Bei den Menschen bleibt es unverändert. |
-| Kopfbedeckung | Haube und Gugel der Halblingin folgen den abgenommenen Schnitten der Menschen mit gleichem Abstand zur Haut. |
-| Hohe Stände (N2-8) | Elben, Halblinge und Zwerge hohen Standes tragen kein Barett. Der Mann geht mit freiem Kopf, die Frau mit Haube. Den Stand zeigen Farbe, Rock und gegebenenfalls die Amtskette. |
-| Zwerge in Sonderrollen (N2-7) | Zwerge bekommen die neue Kleidung auch in den Sonderrollen, jede Rolle wird einzeln abgenommen. |
-| Rückfall (N2-6) | Kein Rückfall auf die alte Kleidung, die Wäsche bleibt bis zur Freischaltung sichtbar. |
-
-### Stadttracht, Nacharbeit (G-1, Schritt 3d, 22.12.2026)
-
-| Thema | Entscheidung |
-|---|---|
-| Kragen | Bei Elben, Halblingen und Zwergen reicht der Kragen über die Halsnaht auf das Kopfnetz. Bei Halblingen und Zwergen zählt auch die Tiefe zum Halsabstand. Menschen unverändert. |
-| Schuhe | Die Kappe rundet sich ohne Kerbe, die Sohle bleibt fast so breit wie der Rand. |
-| Leistung | Das fertige Oberteil liegt je Körper im Vorrat, weitere Figuren teilen Netz und Bindung. |
-
-### Stadttracht, Kragenlinie (G-1, Schritt 3e, 22.12.2026)
-
-| Thema | Entscheidung |
-|---|---|
-| Kragen | Alle acht Körper haben eine feste Innenlinie. Leinen und Borte folgen dem Weg über die Stofffläche, nicht mehr der Höhe. Der Kragen der Menschen ändert sich dabei mit. |
-| Gugel der Halblingin | Die anliegende Form aus Schritt 3d gilt. Hinten links folgt sie dem Oberteil darunter. |
-| Strumpf der Elbin | Das Ende liegt 8 mm unter dem geneigten Schaftrand und geht mit dem Fuß. |
-
-### Stadttracht, Kragendateien und neue Haube (G-1, Schritt 3f, 22.12.2026)
-
-| Thema | Entscheidung |
-|---|---|
-| Kragendateien | Die Wege am Kragen liegen je Körper vorab gerechnet in `game/daten/kragen_<Körper>.json`, mit Prüfsumme über Körpernetz und Maße. Fehlt die Datei oder passt sie nicht, rechnet das Spiel selbst und meldet es einmal. |
-| Pflicht nach Änderungen | Wer ein Körpermodell oder die Kragenmaße ändert, schreibt die Datei mit `tools/modelle/g1_kragendatei.py` neu. `KleiderKragenplanTests` schlägt sonst an. |
-| Haube der Halblingin | Eigene Form mit 744 Dreiecken statt der übertragenen Menschenhaube. Die vier Netze liegen in `tools/modelle/g1_haube_h_w1/`, umgewandelt mit `g1_haube_umwandeln.py`. |
-| Strumpf der Elbin | Längerer Übergang der Bindung (60 statt 20 mm) verhindert die umgeklappten Dreiecke, knickt aber den Knöchel sichtbar. Verworfen, es bleibt beim Stand aus 3e. |
-
-### Stadttracht, ruhiger Kragen in Bewegung (G-1, Schritt 3g, 22.12.2026)
-
-| Thema | Entscheidung |
-|---|---|
-| Kragen | Leinen, Borte und 8 mm Wolle dahinter bewegen sich starr mit der oberen Brust. Der Übergang läuft zum Hals über 25 mm, zur Schulter vorn über 60 mm und hinten über 30 mm. Kürzer klappen vorn bei `m_w1` lange Dreiecke um, hinten klafft bei längerem Übergang die Achselfalte. |
-| Fertige Netze | Oberteil und Kopfnetz liegen je Körper fertig in `game/daten` (zusammen rund 4,3 MB). Der erste Auftritt eines Körpers kostet damit 5 bis 8 ms statt 11 bis 27 ms. |
-| Pflicht nach Änderungen | Wer Körper, Maßdatei oder den Bau des Oberteils ändert, schreibt alle Dateien mit `tools/modelle/g1_kragendatei.py` neu. Beim Bau zusätzlich `KleiderKragenplan.Fassung` erhöhen. |
-| Gugel der Menschen | Schnitt unverändert, sie folgt an der Schulter dem starren Kragen über `kopfbindung_m_m1.json`. |
-
-### Stadttracht, Achsel der Menschen (G-1, Schritt 3h, 22.12.2026)
-
-| Thema | Entscheidung |
-|---|---|
-| Ursache | Die schwarze Tasche am Ärmelansatz war kein Loch: Ärmel und Rumpf der Menschen durchdrangen sich bei hängendem Arm in einer tiefen Falte, weil nur ihr Oberteil ungeglättet blieb. |
-| Glättung | `m_w1` 12 Runden im Umkreis 14 cm, `m_m1` 20 Runden im Umkreis 16 cm. Ersetzt „bei den Menschen bleibt es unverändert“ aus Schritt 3c. |
-| Kragen | `AchselKragenFrei` nimmt Kragen samt 30 mm dahinter von der Glättung aus. Die anderen sechs Körper bleiben unverändert. |
-
-### Stadttracht, Elb und Halblingin im Spiel (G-1, Schritt 4, 22.12.2026)
-
-| Thema | Entscheidung |
-|---|---|
-| Freigabe | `e_m1` und `h_w1` tragen die Stadttracht nah, mittel und fern. Nur einfache Rollen (Tagelöhner, Familie, Gast, Messfiguren), Sonderrollen, Schürze und Last bleiben am Arbeitsmodell (`FigurenBaukasten.StadtkoerperErlaubt`). |
-| Elb | Nur freier Kopf in Cotte oder Rock, Frisuren `em01`, `em02`, `em04`, `em05`, `em06`, `em08`, `em10`. |
-| Halblingin | Freier Kopf mit allen Frisuren, Haube nur mit `hw02`, `hw05`, `hw07`: Ihre Nackenkarten liegen ganz unter der Haube (Test). |
-| Haarkapseln | Die Kragenkapsel wandert mit der Kragenlinie vom Menschen gleichen Schnitts auf den Körper (`KleiderHaarkapseln.cs`), Menschen unverändert. Die Kapsel der Leinenhaube hängt am Kopf und bleibt. |
-| Fernfassung | Beide haben eigene Kartennetze (`_Stadt`) mit diesen Kapseln, ohne den Zopfabstand zum Arbeitsrock. So sehen `em08` nah und fern gleich aus. |
-
-### Passanten an den Toren und Zoomstufe 50 (W-2; Branch darstellung/kollision-tore)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Tore | Wege, die an einem Tor beginnen und schräg weiterführen, gehen im Gassennetz erst 5,5 m gerade durch den Bogen (Greybox-Westtor, Köln Venloer und Bonner Straße). Die Karten bleiben unverändert, weil ein anderer Kartenweg Bauzonen, Kapazität und Fahrzeiten des Kerns verschoben hätte. | 19.12.2026 |
-| Platz am Tor | Wer „am Tor“ wartet, steht ganz vor der Torburg (5,5–9,5 m vor der Mauer, 3–5 m neben der Straße) und geht erst gerade hinaus, dann seitlich. | 19.12.2026 |
-| Zoomstufe 50 | Die Schätzung zwischen zwei vollen Bildern gilt nicht nahe an Wänden, Knicken und dem Wegende; dort rechnet die Figur jedes Bild voll. | 19.12.2026 |
-
-### Wachsende Neubauten (S2, A6)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Neubauten mit Gerüst (S2, S2-8, S2-12 bis S2-15) | Der Nutzer will keine mitwachsende Arbeitsplatte sehen. **Neubau** (alle Wohnhäuser, Werkstätten und Kirchen): Das Haus wächst bis 86 % zum fertigen Dach, ab 90 % wird das Gerüst von oben abgebaut. **S2-12:** nachts und außerhalb der Arbeitszeit (8 bis 20 Uhr) kein Staub, offener Rohbau ohne Platte und ohne Zwischendecken, mit dunklem Boden nur unter dem Haus (nie unter dem Hof) und einzelnen Balken. **S2-13:** gilt auf jeder Grafikstufe, unter Hoch mit weniger, größeren Wolken. **S2-14:** Dämmerung ändert nur die Farbe des Staubs, nie seine Deckkraft. **S2-15:** Beim Umbau eines stehenden Hauses bleibt das Haus sichtbar, mit einzelnen Staubwolken am Gerüst. **Gerüst:** Eine Lage steht nur dort, wo das Haus dahinter hoch genug ist, und immer mit ihren Pfosten. Lagen kommen und gehen Feld für Feld. Technik in `docs/architektur/darstellung.md`. | 22.12.2026 |
-| Lockerer Staub (S2-16, seit S2-21 nur noch beim Umbau) | Nutzer: „das sieht schon echt gut aus, aber, der ist viel zu dicht und der kann meiner Meinung nach auch 'n bisschen transparenter und 'n bisschen weniger Staub beziehungsweise, Partikel haben. Ja, der kann 'n bisschen zufallsgeneriert sein. So sieht es jetzt aus wie so 'n Viereck, der sich halt aufbaut.“ Beim Umbau eines stehenden Hauses entsteht der Staub an ein bis zwei Stellen auf dem Gerüst (Niedrig eine), die alle 9 bis 15 s wechseln, die zweite gegenüber der ersten. Jede Wolke deckt höchstens 40 bis 52 %, der Umriss läuft weich aus, der Wind treibt sie ab. Beim Neubau ersetzt ihn die Staubhülle (S2-19 bis S2-21). Zufall nur in der Darstellung. | 22.12.2026 |
-| Etwas mehr Staub (S2-18, seit S2-21 nur noch beim Umbau) | Nutzer: „Etwas mehr, größer und weicher“. Die Wolken leben 3,6 bis 7 s, sind am Ende 1,9 bis 4,2 m im Halbmesser (an kleinen Häusern kleiner, `BauStaub.Mass`) und starten gestreut um die Arbeitsstelle. Die damals gemessenen Anteile der Hausansicht galten für den lockeren Staub am Neubau und entfallen mit ihm. | 23.12.2026 |
-| Staubhülle am Neubau (S2-19 bis S2-21) | S2-19: drei Stärken (0,32 / 0,42 / 0,58) zur Wahl gegen die dichte Fassung davor. S2-20, Nutzer: „ich würde Stärke 1 nehmen. Und was mir auch noch nicht so gefällt, ist, dass das mit dem Rauch so weit weg ist von der Baustelle. Also teilweise ist das ja auch über den Weg und so. Es soll sich halt der Rauch auf den Bereich begrenzen von dem Gebäude, so dass man teilweise vielleicht das Gerüst komplett sieht und dass das nicht in Rauch gehüllt ist. Vielleicht nur zum Teil.“ S2-21: vom Nutzer abgenommen (Film `Baustaub_am_Haus`); das Aussehen bleibt seitdem unverändert. Die Hülle (`BauHuelle`, Stärke 0,32) folgt Grundriss und Bauhöhe des Hauses, flache Wolken vor den Wänden, runde im offenen Rohbau, dazu Schwaden vor stehenden Gerüstfeldern höchstens 0,5 m über die Gerüstlinie; wandernde Lichtungen geben den Rohbau frei. Zwischen 86 und 90 % verfliegt sie von oben nach unten. Das Gerüst wird getrennt neu gebaut. | 23.12.2026 |
-| Rohbau ohne Staub (S2-16) | Weil der Rohbau jetzt immer zu sehen ist: Balken liegen auf Wänden, Bauholz auf dem Boden, Werkstätten und Kirchen tragen schon im Bau ihre Texturen, und auch flach geneigte Dächer (Schuppen der Werkstatt) wachsen mit der Bauhöhe statt am Ende aufzuspringen. Schornsteine beginnen in den meisten Modellen erst unter dem Dach und schwebten im offenen Bau; jetzt wächst darunter ein gemauerter Schacht vom Boden mit. Die verdeckten Oberseiten der Ecksteine sind im offenen Turm auf jeder Höhe ausgeblendet. | 22.12.2026 |
-| Nichts schwebt (S2-16) | Was im fertigen Haus nur von oben gehalten wird (Schild, Laterne, Kräuterbündel, Seil am Lastenaufzug, Rauchfang des alten Schmieds), fehlt im offenen Rohbau und kommt mit dem fertigen Dach dazu. Regel `BauRohbau.Haengendes`: Kleine Teile, die mehr als 30 cm unter ihrem Halt beginnen; das Ergebnis wird je Modell einmal gerechnet. `BauHaltTests` prüft alle 70 baubaren Modelle unabhängig davon in jedem Baufortschritt (höchstens 50 cm ohne Halt; ausgenommen ist nur das Strohdach des alten Fachwerkhauses). | 23.12.2026 |
-| Gießerei auf der Baustelle (S2-16) | Der Neubau wächst mit dem Modell, das am Ende dasteht (`schmied_s1_flach` über `Schmiedmodell.Aussen`), nicht mehr mit dem alten `gebaeude/schmied`. Ferndach, Bedienziele, Einrichtung, Schild und Fahne bleiben im Rohbau aus. | 23.12.2026 |
-| Bäume im Hof (S2-16) | Eine Baumkrone wird im Rohbau nicht aufgeschnitten: Sie erscheint ganz, sobald der Stamm hineinreicht, im Winter als kahle Äste. Die Linde im Stadthof der Elben steckt als Blattkarten im Hausnetz; sie kommt genauso und bleibt wie am fertigen Haus auch im Winter belaubt. Efeu erscheint erst mit dem fertigen Dach. Blattkarten stehen dafür in eigenen Knoten mit dem Stoff des fertigen Hauses. | 23.12.2026 |
-
-### Schmied, Gießerei Stufe 1 (21.12.2026)
-
-| Thema | Entscheidung |
-|---|---|
-| Modell | Spielstandard ist `schmied_s1_flach.glb` (flacher Torbogen, vom Nutzer abgenommen); `schmied_s1.glb` (Korbbogen) und `schmied_s1_gerade.glb` bleiben als Dateien, werden nicht geladen. Eine Szene für Stadt und Räume. Gleiche Grundstücksgröße und Anker für Tor und Karren. Nur Stufe 1 wechselt, `--schmiedalt=1` zeigt den Vorgänger. |
-| Bau | Verzahnte Eckquader mit 12 mm Vorsprung und bündige Fenstergewände (9 cm). Die Kämpfer tragen zwei gerundete Schultern mit je 24 Abschnitten. Darüber folgt der Entlastungsbogen mit 13 einzelnen Keilsteinen und 65 Abschnitten. Die Fugen sind 9 mm breit. Quader, Gewände und Sockel übernehmen den warmen mittleren Farbton der Fassade mit 46 % der linearen Helligkeit. Das Fachwerk kragt ringsum 20 cm vor und ruht auf Balkenköpfen und Knaggen. Der Kragbalken sitzt über dem rechten Pfosten der Luke. Lastseil und Rückleine aus Hanf (30 mm) hängen im Lot. An der Straßenecke hängt das Schild an zwei Ringen. Das Tor bleibt frei. Gedämpftes Ziegeldach, Ladeluke zur Straße mit Kragbalken, Rolle und Seil. Werkraum und Lager ohne feste Möbel. Die beiden Arbeitsplätze richten sich auf die Ecken der steinernen Essplatte. Die Werkstücke liegen mit der Unterseite auf 82,9 cm über dem Fußbodenniveau. Treppe an der Westwand. |
-| Steinrelief | `schmied_s1_relief.png` bündelt Höhe (Rot) und AO (Grün) der Sandsteinschicht. Außen und innen teilen ein StandardMaterial3D mit AO und bis zu 16 mm Parallax-Displacement wie beim Kölner Dom. 4–8 Schichten in Hoch und 8–16 in Ultra, im Pixel-Look bleibt die Höhenverschiebung aus. |
-| Besitzer | Das Kontowappen nutzt Teilung, Figur und Tinkturen aus `WappenFormen` und `WappenBild`. Beide Seiten des Schilds verwenden dieselbe Textur je Wappen, Läden und Fahne die Hausfarbe. |
-| Wind | Der schmiedeeiserne Ausleger bleibt fest. Nur der Knoten `Wappen` pendelt um die Achse durch beide Ringe. `NasenschilderBewegen` nutzt den dargestellten Wetterwind, die Bildzeit und die Hausposition. Die Winkelregel steht in `Schildpendel.cs` (ohne Godot, `SchildpendelTests.cs`): bis Wind 0,2 ruhig, bei 0,5 (windig, Regen) ±4°, bei 1,0 (Sturm) ±8°, dazwischen linear. Keine Änderung der Simulation. |
-| Licht und Feuer | `Anker_Schornstein` über dem Zug, `Glut` auf dem flachen Bett, `Fenster` für die Nachtgruppe. Die Stoffe mit Präfix `Schmied_` sind je nach Bauteil Dach, Wand oder Holz zugeordnet. |
-| Fernstufe | Bei 25 m Nahdetails, bei 50 m Fernfassung. Ein gemeinsamer Satz mit 19 eingebetteten Texturen und einer separaten Reliefkarte à 256 × 256. Beide Stufen nutzen dasselbe Modell und dieselben Materialien. Vulkan-Einzelmessung ohne Schatten auf einer RTX 4080 mit 21.816 bzw. 11.324 Dreiecken, 69 bzw. 48 Zeichenaufrufen. Das kombinierte Modell belegt zusätzlich 6,07 MiB, davon 5 MiB für Texturen. Der Vorgänger außen belegt 0,35 MiB zusätzlich. |
-### Schmied, Schmiede Stufe 2 (22.12.2026)
-
-| Thema | Entscheidung |
-|---|---|
-| Modell | `schmied_s2.glb` (Wahl A: eingeschossiger Ostflügel aus Bruchstein, Quergiebel zur Straße, Gaube; Nutzer N1-1 bis N1-7). Eine Szene für Stadt und Räume wie Stufe 1. Modellwahl in `Schmiedmodell.cs` (ohne Godot, `SchmiedmodellTests.cs`): Stufe 1 `schmied_s1_flach`, Stufe 2 `schmied_s2`, Stufe 3 weiter das alte Außenmodell mit `innen/schmied_innen`. `--schmiedalt=1` wirkt nur auf Stufe 1. |
-| Ausbau | Beim Stufenwechsel vergleicht die Stadt die aufgelösten Modellpfade (`Schmiedmodell.Wechselt`); der frühere Vergleich „Neubau ja/nein“ übersah 1 → 2. Der Neubau des Betriebs samt Wiedereintritt in den Raum bleibt wie bei Stufe 1. |
-| Ausblendregel Stadt | Nah und fern aus: alle `Bedienung_*` außer `Bedienung_Karren_Hoftor` (Nebentorflügel), `Grundausstattung`, die sieben `Einrichtung_*`. `Schleifbock` nur nah (wie die Nahteile), `FernDach` nur fern, `Geruest` (nur am Ostflügel) und `Leerstand` nach Zustand. Im Raum aus: `FernDach`, `Wappen`, `Fahne`, `Geruest`, `Leerstand`. |
-| Innenraum | Nur die grobe Einrichtung aus dem Modell (Nutzer 22.12.2026: „die Inneneinrichtung machen wir nachher“): keine festen Requisiten und keine Bücher aus dem Code (`FestePropsAnlegen`, `InnenBuecherAnlegen` wie bei Stufe 1 aus). Platz 3 (`Arbeit_3_Schleifen`, `stufe=2`) am Schleifbock im Flügel. |
-| Anbindung | Glut, Rauch (genau ein `Anker_Schornstein`), Fenster (19 Scheiben, Mechanismus wie SM-8), Brand und Brandschaden, Nasenschild mit Pendel, Fahne und Hausfarbe laufen über dieselben Zweige wie Stufe 1 (`Schmiedmodell.IstNeubau`). |
-| Kaufzustände | Die sieben `Einrichtung_*` schalten nach dem Kauf je Haus (genau eine Eisentür bzw. ein Blasebalg, nach Neuladen gleich); die Eisentür blendet die `Holztuer` aus. Hat ein Modell keine `Einrichtung_Eisentuer` (Gießerei Stufe 1), bleibt die Holztür auch nach dem Kauf stehen (vorher war die Öffnung leer). Bildnachweis: `Austausch/n4/schmied_s2/einbau2/`. |
-| Fernstufe | Bei 25 m Nahfassung, bei 50 m Fernfassung, Schwelle der Zeilendächer. Vulkan-Einzelmessung ohne Schatten (RTX 4080, je dreimal gleich): nah 25.438 Dreiecke und 77 Zeichenaufrufe (Ziel 27.000/82), fern 13.110 und 51 (Ziel 14.000/56), zusätzlich 6,07 MiB, davon 4,75 MiB Texturen; Stufe 1 in derselben Messung 22.958/70 und 12.066/49. Stehen Stufe 1 und 2 zugleich in der Stadt, belegen die eingebetteten Texturen beider Dateien je eigenen Speicher (zusammen 9,5 MiB). |
-
-### Morgen- und Abenddunst (S5, A6)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Station 7 | Runde 2 verwendet den Uferabstand und die Geländehöhe gegenüber dem 20-m-Ring. Auf ebenem Boden klingt der Zusatzdunst bis 9 m vom Ufer ab, in feuchten Senken bis 20 m. Kuppen bleiben frei. Die Schwaden ziehen mit dem Wind. Gedrehte Rauschfelder und höchstens 30 % Deckkraft je Schicht vor Gewichtung (zuerst 22 %; Nutzer S5-2: kräftiger) lassen das Wasser durchscheinen. Der Wetternebel bleibt unverändert. | 21.12.2026 |
-### Glühwürmchen und Fensterstaub (S4, A6)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Station 6 | Stadtansicht.S4 setzt MultiMeshes in feste Uferzellen außerhalb der Mauern und an die Innenscheiben der Neubauten. Station 6 animiert die Punkte im Shader. Hoch zeigt 64 Punkte je Uferzelle, Ultra 128. | 21.12.2026 |
-### Räume hinter den Scheiben (S3, A6)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Station 5 | Stadtansicht.S3 bindet die Projektion der Station 5 an Wohnfenster. UV2 trägt die stabile Raumwahl und in Häuserzeilen den Stil. Auf Hoch sind die Wände vereinfacht, Ultra liest den Materialatlas für Holz und Mauerwerk. | 21.12.2026 |
-| S3 am Kölner Dom | Auf Hoch und Ultra zeigen die Außenfenster hinter farbigem Bleiglas ein angedeutetes Kirchenschiff. Der Schalter `--s3=aus` gilt auch hier. | 21.12.2026 |
-### Volles Haar drinnen, Barett folgt neu (N2-11, N2-13, 23.12.2026)
-
-| Thema | Entscheidung |
-|---|---|
-| Fehler | Männer mit Barett in der Tracht (Oberhaupt, Ratsherr, Schreiber, Gäste) galten in Räumen und am Arbeitsmodell als bedeckt. Dort gibt es kein Barett, übrig blieben nur Randsträhnen. |
-| Regel | Als bedeckt zählt nur, wer wirklich etwas auf dem Kopf trägt. Mit Barett in der Tracht zeigt das Arbeitsmodell das volle Haar der ererbten Frisur (`FigurenBaukasten.KopfFrei`). |
-| Barett (N2-11, Nutzer) | Ratsherr, Bürgersohn und Oberhaupt (Menschen) sollen draußen am Stadtkörper ein Barett tragen. Das bisherige ist nicht abgenommen (Nutzer, 23.12.2026: „noch ein bisschen leblos […] einfach wirklich nur das 3D-Modell mit einem Farbton“). Bis das neue da ist, gehen sie mit freiem Kopf und vollem Haar (`FigurenBaukasten.BarettFertig`); Haarschnitt und gebackene Daten für das Barett sind vorbereitet. |
-| Freigabe (N2-13, Nutzer 23.12.2026) | Stadttracht (Menschen, Elb `e_m1` mit freiem Kopf, Halblingin `h_w1`) und Frisuren sind nach Bildern abgenommen, das Barett nicht. |
-| Haar unter dem Barett | Eigener Schnitt `HaarRuhe.Schnitt.Barett`: Die Haarkarten enden oben am Rand des Baretts, darunter bleiben Seiten und Hinterkopf voll. Langes Haar hängt heraus. |
-| Kopf in Räumen | Die Kugel unter dem Haar (`Hinterkopf`) trägt beim Menschenmann in Räumen die Hautfarbe; mit der Haarfarbe stand an Schläfe und Nacken eine glatte Fläche. Bei den anderen Körpern verdeckt sie behaarte Kopfhaut und bleibt haarfarben. |
-| Haaransatz am Stadtkopf | Die gemalte Schicht liegt nur knapp über der Haut (rund 1 mm, bei den Elben wegen der anderen Kopfform bis 3,5 mm) und hat jetzt einen eigenen Sitz (`HaarAnsatzSitz`). Neu eingepasst sind `m_m1`, `e_m1` und `e_w1` (Werkzeug `tools/modelle/haar_ansatz_sitz.py`): Mit dem Sitz der Haarkarten lag sie dort an Scheitel und Hinterkopf zu 29, 59 und 55 % unter der Haut (harte Kante im Nacken unter dem Barett, helle Flecken im Haar). Die übrigen fünf Köpfe und alle Haarkarten sind unverändert. |
-### Befunde der Code-Prüfung (PR #…)
-### Befunde der Code-Prüfung (PR #696)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Innenraum im eigenen Haus | Wird das Wohnhaus neu gebaut (Ausbau, Brand, Umzug), trägt `HausInnenAustragen` Klickflächen, Flammen, Figuren, Raumzustände und das Schwarze Buch des alten Innenraums aus. Steht der Spieler drinnen, bleibt er im selben Raum des neuen Hauses; gibt es ihn dort nicht, in der Wohnstube. | 22.12.2026 |
-| Gras | Ein verschwundenes Grundstück rechnet nur seine Kacheln neu. Rechnet die Werkstatt alles neu, verfallen angefangene Läufe. | 22.12.2026 |
-| Spielmenü | Pause und Tempo wirken hinter Spielmenü und Einstellungen nicht, weder über Leertaste und Zifferntasten noch über die Knöpfe der Zeitleiste (dort „bleibt das Spiel pausiert“). Die Sperre steht in `ZeitGesperrt` (`Hauptszene.cs`). | 22.12.2026 |
-| Mahnung | Entscheidung des Nutzers, 22.12.2026: „Kredit aufnehmen“ öffnet das Wohnhaus, Reiter Geld. Der Text dazu: „Öffnet im Wohnhaus den Reiter Geld: Ein Kredit bringt Bargeld, kostet aber Zinsen.“ (Ersetzt die Banktafel vom 10.11.2026: sie ist seit der Aufteilung das Geschäft des Geldleihers, leihen kann man dort nicht.) | 22.12.2026 |
-| Ratssitzung | Die Szene beginnt erst, wenn eine laufende Schwarzblende zu Ende ist. | 22.12.2026 |
-### Verstärkte Eichentür, Bogentor des Schmieds (ET-5, 22.12.2026)
-
-| Thema | Entscheidung |
-|---|---|
-| Nutzer | ET-4 „ja, für alle Gewerke“ (Eichentür), ET-5 „ja, auch das große Schmiedetor“ (22.12.2026): Mit dem Kauf der „Verstärkten Eichentür“ wechselt beim Schmied (Stufe 1 und 2) auch das große Bogentor der Straßenwand auf die beschlagene Fassung. Die Mauer und der Bogen bleiben stehen, nur die Flügel wechseln. |
-| Datei | `game/assets/modelle/gebaeude/neubau/bauteile/bogentor.glb` (Knoten `Tor_Nah` 922 Dreiecke, `Tor_Fern` 110 Dreiecke), 2,22 × 2,71 m, Tiefe 0,2 m, Ursprung unten in der Mitte, Schauseite (Bänder, Ringe, Schloss) nach +Z zur Straße, innen Riegel und Eichenleisten. Dieselbe Textur und dieselben Stoffe wie `eichentuer.glb` (Pixel gleich, kein neuer Farbton). Geometrie `bau_tor_1.py` (Sculta 0.4.7, `tor()` aus `bau_tuer_2.py` unverändert, dazu `tor_fern()`), UV und GLB `material_tor_1.py` (Blender 5.2.5, `-b`). Protokollzeilen in `docs/assets/protokoll.csv`. |
-| Einbau | `Stadtansicht.Eichentuer.cs`, `BogentorEinsetzen`: Das Netz `Haustuer` (Raum_Werk, Stufe 1 und 2) wird einmal geteilt in Mauer (Stoffe `Schmied_Sand`, `Moertel`, bleibt, die Sandstein-Überschreibung der Stadt wird mitgenommen) und altes Torblatt (`Schmied_Torholz`, `Schmied_Eiche`, `Eisen`, `Messing`). Das alte Blatt (`Haustuer_Blatt`) und seine 1120 Messingnägel aus dem Sammelteil `Nahdetails` (`Haustuer_Details`, dieselbe Trennung wie bei der kleinen Tür, jetzt je Hülle gemerkt) hängen an die `Holztuer` und gehen mit ihr. Das neue Tor (`Bogentor`, außen auch `Bogentor_Fern`, Zoomschwelle der Zeilendächer) hängt an die `Einrichtung_Eisentuer` und kommt mit dem Kauf. Genau ein Tor vor und nach dem Kauf; im Raum und in der Stadt dieselbe Regel (`Eichentuer.Sicht`). |
-| Maß | Hülle des alten Blatts 2,22 × 2,72 m gegen Tor 2,22 × 2,71 m: Streckung 1,000 × 1,006 (`Eichentuer.TorSkala`, Grenzen wie bei der kleinen Tür 0,94 bis 1,08, sonst bleibt das alte Tor). Der Bogen ist derselbe Segmentbogen (Stich 0,1 m). Die Tiefe 0,2 m liegt in der 0,49 m tiefen Mauer. |
-| Klickfläche | Die Einrichtungs-Klickfläche der Eisentür im Raum bleibt die der kleinen Tür: `LokalerUmriss` überspringt Kinder namens `Bogentor…` (sonst würde die Fläche vom Tor zur Hintertür quer durch den Raum reichen). Das Tor selbst hat keine Klickfläche und keine Öffnungsbewegung (auch das alte nicht). |
-| Prüfung | `EichentuerTests.cs`: Maße und Fernfassung der Datei, Tor passt in die Öffnung beider Stufen (Streckung, Tiefe in der Mauer, keine Mauerfläche im Blattraum), 1120 Nägel ziehen mit, nichts anderes aus `Nahdetails`, genau ein Tor je Zustand. Bilder (Blender, CPU) vor und nach dem Kauf innen und außen: Austausch `n4/tuer_eiche/tor_1/`. |
-
-### Unbenutzte Reste gelöscht, Bauvorlagen nicht mehr exportiert (PR #…)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Reste | Nutzer „ja“ (AL-1): gelöscht `verkohlt.gdshader` (ersetzt durch `verkohlt_schicht`), die Flipbooks `flamme_fenster_leicht` und `flamme_wild_leicht` (`tools/feuer/flammen_sim.py` kann sie neu rechnen) und die Szene `scenes/feuer/Feuer.tscn`. Die drei Shader mit Tests bleiben. | 23.12.2026 |
 
 ### Würfelbühne und Jolt (PR #…)
 
@@ -679,67 +463,112 @@ Zur Prüfung beide Ballen getrennt in Weltkoordinaten verfolgen. Bei 240 Zeitpun
 | Ungültig | Nutzer: schräg oder aufeinander wird neu gewürfelt. Solche Bahnen bleiben im Vorrat, die Auswahl kennt die Gültigkeit nicht; sie zeigen beliebige Augen, damit niemand sein Ergebnis vorher sieht. | 23.12.2026 |
 | Tempo | Die Bahn läuft mit 0,7-fachem Tempo ab: 16-mm-Würfel liegen in echt nach einer halben Sekunde, groß im Bild wirkt das gehetzt. Eine Zahl (`Abspieltempo`). | 23.12.2026 |
 | Tempo bestätigt | Nutzer, WU-12 „ja“: 0,7 bleibt. | 23.12.2026 |
-| Kamera | Nutzer, WU-14 „heranfahren“ (nach zwei Vergleichsfilmen): Nach jedem gültigen Wurf, auch beim Stechen, fährt die Kamera an beide Würfel heran und zurück. Ein ungültiger Wurf bleibt im ruhigen Blick und wird gleich eingesammelt. Klick oder Leertaste kürzt ab, die Würfel bleiben noch eine Sekunde liegen (`liegen_kurz_ms`). Eine Einstellung für weniger Bewegung gibt es im Spiel nicht, es wurde keine gebaut. `--wurfkamera=ruhig` nur zum Prüfen. | 24.12.2026 |
+| Kamera | Nutzer, WU-14 „heranfahren“ (nach zwei Vergleichsfilmen): Nach jedem gültigen Wurf, auch beim Stechen, fährt die Kamera an beide Würfel heran und zurück. Ein ungültiger Wurf bleibt im ruhigen Blick und wird gleich eingesammelt. Klick oder Leertaste kürzt ab, die Würfel bleiben noch 0,6 Sekunden liegen (`liegen_kurz_ms`). Eine Einstellung für weniger Bewegung gibt es im Spiel nicht, es wurde keine gebaut. `--wurfkamera=ruhig` nur zum Prüfen. | 24.12.2026 |
 | Lederbrett | Nutzer, WU-15: Brett aus Eiche mit Spielfläche aus Leder. Modelle vom PC (`bau_3`: Brett, Becher, Würfel, je Farbe, Rauheit, Normale) ersetzen die Platzhalter; Maße und Augenlage passen ohne Änderung an der Tabelle `Achsen`. | 24.12.2026 |
-| Brett kleiner | Nutzer, WU-13 „ja“: innen 300 × 215 mm statt 480 × 340, damit die Augen besser zu sehen sind; Becher und Würfel gleich groß. Die Kamera steht näher (Heranfahren: siehe Kamera). Abwurf etwas sanfter (0,6 bis 1,4 m/s), weil die Wand näher ist. | 23.12.2026 |
+| Brett kleiner | Nutzer, WU-13 „ja“: innen 300 × 215 mm statt 480 × 340, damit die Augen besser zu sehen sind; Becher und Würfel gleich groß (Heranfahren: siehe Kamera). Abwurf etwas sanfter (0,6 bis 1,4 m/s), weil die Wand näher ist. | 23.12.2026 |
+| Vollansicht | Nutzer: Der Holztisch füllt den ganzen Bildschirm, das Brett liegt in der Mitte. Das Brett füllt 62 % der Bildhöhe, oben und unten, links und rechts gleich viel Tisch (gerechnet, `WuerfelModell.RuhigerBlick`). Die Tischplatte bekam dafür eine eigene Textur (gerechnete Eichenbohlen mit Normale, 4096 × 2048): Die alte war für den schmalen Streifen um das Brett gemacht und im ganzen Bild unscharf. | 25.12.2026 |
+| Kerze | Nutzer, WU-17: eine Kerze auf dem Tisch als Lichtquelle, sonst nichts. WU-19 „ja“: der eigens gebaute runde Leuchter (`kerzenleuchter.glb`, ein Viertel seiner Größe, Quellen in `tools/modelle/wuerfel/kerzenleuchter/`) statt des achteckigen Altarleuchters der Dome. Die Flamme steht am Knoten `Anker_Kerze` und hat eine eigene Form nur für diesen Tisch (`kerzenflamme.gdshader`); die Kerzenflamme der Stadt und der Räume ist unverändert, `Feuer.cs` weiß nichts vom Tisch. | 25.12.2026 |
+| Licht am Tisch | Nutzer, WU-21 und WU-22 „ja“ auf die Frage, ob sich Licht und Schatten „realistischer und immersiver“ darstellen lassen: Die Flamme flackert leicht, die Schatten wandern mit (ruhig, ohne Sprünge); Schatten nah am Gegenstand scharf, weiter weg weich; das Wachs leuchtet oben von innen; Leder und Holz glänzen; zum Bildrand versinkt der Tisch im Dunkeln; ganz schwaches, kühles Mondlicht nur in den Schatten. Die Kerze bleibt die einzige sichtbare Lichtquelle. Abgenommen, WU-23: „ja, das gefällt mir sehr gut mit dem Licht.“ | 25.12.2026 |
+| Schatten gerechnet | Keine Schattenkarte: Bewegt sich das Licht, rastert Godot sie jedes Bild neu, und die Schattenkanten sprangen um 1 bis 2 Bildpunkte (im Film gemessen, mit 4096er Karte und zwei Lichtern). Tisch, Brett, Becher und Würfel rechnen ihre Schatten aus den Formen selbst (`kerzenschatten.gdshaderinc`): Zittern 0,05 Bildpunkte, auf jeder Grafikstufe gleich und billiger als vorher. Gegen ausgezählte Strahlen geprüft (240.000 Punkte): im Mittel 0,3 % daneben. | 25.12.2026 |
+| Licht, gemessen | Augen an denselben 15 Stellen mit demselben Werkzeug: Kontrast mindestens 3,9 : 1 (vorher 3,1), auf Niedrig, Hoch und Ultra gleich. Flackern im Film (10 s, 30 Bilder je Sekunde): Helligkeit des Bildes schwankt zwischen −8 und +6 %, von Bild zu Bild höchstens um 0,8 %; die Schattenkanten wandern bis zu 10 Bildpunkte, je Bild weniger als einen. Rechenzeit der Grafikkarte, alte und neue Fassung im selben Bild (NAS, RTX 2000 Ada): 1600 × 900 vorher 1,9 ms, nachher 1,6 ms; 4K vorher 7,1 ms, nachher 5,9 ms. Prozessor vorher 0,5 ms, nachher 0,2 ms. | 25.12.2026 |
 | Messung | `--wurfmessung=1000` auf dem kleinen Brett: kein Würfel verließ das Brett, im Mittel 0,8 s, längstens 1,2 s bis zur Ruhe (samt 0,35 s Ruhezeit), 47.472 gezeigte Augen geprüft, 0 falsch, ungültig 0,4 % (2 schräg, 2 gestapelt), 0,7 % Bahnen verworfen, weil ein Würfel beim Aufprall kurz zu tief in die Wand kam. | 23.12.2026 |
 | Jolt gegen alte Physik | Gleiche Klickstrahlen in beiden Läufen verglichen (Testkarte, Köln, Werkstatt innen, Rathaus innen). Von rund 48.000 Treffern weichen 20 ab, alle genau auf Kanten der Klickflächen; Rathaus (119 Körper, 93 Ziele, auch abgeschaltete) ganz gleich. | 23.12.2026 |
-### Fehler beim Speichern, Laden und je Bild (PR #…)
-### Fehler beim Speichern, Laden und je Bild (PR #700)
+
+### Begleiter am Karren (W-3 Paket 1, PR #…)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Speichern | Der alte Stand wird erst ersetzt, wenn der neue vollständig geschrieben ist; jeder Fehler wird gemeldet, das Spiel läuft weiter. | 23.12.2026 |
-| Laden | Scheitert der Aufbau, geht es mit einer Meldung zurück ins Hauptmenü. | 23.12.2026 |
-| Fehler je Bild | Die Stadtansicht fängt ihre Gruppen einzeln. Ein Fehler in der Simulation hält die Zeit an und stoppt das automatische Speichern. | 23.12.2026 |
+| Bild statt Kapsel | Neben dem beladenen Karren laufen Begleiter statt der grauen Kapsel: „Normal“ ein Knecht mit Gambeson und Spieß, „Stadtwache“ ein Wachmann wie die Torwache (Stadtrot, Eisenhut, Hellebarde), „Schwer“ zwei Söldner mit Eisenhut und Kettenhemd. Leer, „Keine“ oder eine Stadtwache ohne Geleitstube: niemand. Nachts am stehenden Karren niemand. | 20.12.2026 |
+| Ableitung | Nur Darstellung (`Begleitschutzbild.cs` ohne Godot, `Stadtansicht.Begleitschutz.cs`): Anzahl und Tracht aus Eskortenname und Kennzeichen `wache`, Aussehen aus einem eigenen festen Schlüssel aus Betriebs- und Karrenname. Volk wie das Haus (Ork und Oger ersatzweise Mensch), Männer. Kein Kern, keine Datenversion. | 20.12.2026 |
+| Name | Den Namen zeigt der Mauszeiger; beim Wachmann nur, wenn der Wachplan (`AnwesenheitJetzt`) diesen Karren nennt, sonst namenlos. | 20.12.2026 |
+| Leistung | Höchstens zwei Figuren je Karren, bei Passanten-Stufe bis 50 höchstens eine, über Zoom 75 keine. Draußen nur Haarkarten. Köln ohne Fremdlast, drei Karren mit je zwei Söldnern gegen ohne (A/B, drei Paare, Median): GPU +0,17 ms bei Zoom 25, +0,14 ms bei Zoom 50, rund 50 Zeichenaufrufe mehr; die Bildrate streut stärker als der Unterschied. | 20.12.2026 |
+| Modelle | `game/assets/modelle/figuren/geleit/` aus `tools/modelle/begleitschutz.py` (aus den Passanten-Netzen, Bindung unverändert). Kopfbedeckung bleibt der vorhandene Eisenhut, bis die engen Kopfbedeckungen (KP-1) kommen. | 20.12.2026 |
+| Mitgehen | Bildprüfungen 21.12.2026 (Holm, Stand, Gleiten, Rangieren; danach Holm beim Nachhängen, Stehenbleiben in der Kurve, Temposprung, Umdrehen beim Rangieren): Der Platz liegt neben der Deichsel, in Kurven bis 0,45 m weiter außen je nach Einschlag des Zugtiers, und rückt aus Ständen, Bänken und Brunnen (`Marktflaeche.HerausSchieben`). Jeder Begleiter geht selbst hin (`Geleitfolge.cs`, `GeleitfolgeTests`): Anfahren und Bremsen mit 2,5 m/s², Blick und Gangtakt nach dem eigenen Weg, neben den Holmen immer mindestens 1 m von der Deichselachse. Setzt der Karren zurück, bleiben die Begleiter stehen und schauen nach vorn. | 21.12.2026 |
 
-### Sauberes Beenden während des Ladens (PR #700)
-
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Beenden beim Laden | Der Wunsch wird vorgemerkt („Wird beendet …“) und hinter dem Aufbau ausgeführt, höchstens nach 15 s. Ob das den Absturz unter Windows behebt, ist offen (Messung am PC). | 23.12.2026 |
-
-### Würfelbühne und Jolt (PR #…)
+### Karren blenden am Ziel aus und ein (Branch darstellung/karren-wende)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Wurf | Nutzer: Das Ergebnis steht im Kern fest, Geschick ändert es nicht, der Wurf soll physikalisch echt sein. Umsetzung: Vorrat aufgezeichneter echter Würfe, beim Loslassen läuft der passendste ab; die Startdrehung (eine von 24) bringt die ausgelosten Augen nach oben. Feste Bahnen (Notweg) waren nicht nötig. | 23.12.2026 |
-| Physik | Jolt fürs ganze Projekt (vorher alte Godot-Physik). Betroffen sind nur Strahlen auf feste Klickflächen. Eindringtiefe und Vorausschau sind auf die kleinen Würfel eingestellt. | 23.12.2026 |
-| Würfel | Zwei sechsseitige, Gegenseiten ergeben 7; Zuordnung Augen zu Achse nur in `WuerfelModell.Achsen`. | 23.12.2026 |
-| Ungültig | Nutzer: schräg oder aufeinander wird neu gewürfelt. Solche Bahnen bleiben im Vorrat, die Auswahl kennt die Gültigkeit nicht; sie zeigen beliebige Augen, damit niemand sein Ergebnis vorher sieht. | 23.12.2026 |
-| Tempo | Die Bahn läuft mit 0,7-fachem Tempo ab: 16-mm-Würfel liegen in echt nach einer halben Sekunde, groß im Bild wirkt das gehetzt. Eine Zahl (`Abspieltempo`). | 23.12.2026 |
-| Messung | `--wurfmessung=1000`: kein Würfel verließ das Brett, längster Wurf 1,1 s bis zur Ruhe (samt 0,35 s Ruhezeit), 47.616 gezeigte Augen geprüft, 0 falsch, ungültig 0,2 % (gestapelt; in anderen Läufen auch schräg), 0,6 % Bahnen verworfen, weil ein Würfel beim Aufprall kurz zu tief in die Wand kam. | 23.12.2026 |
-| Jolt gegen alte Physik | Gleiche Klickstrahlen in beiden Läufen verglichen (Testkarte, Köln, Werkstatt innen, Rathaus innen). Von rund 48.000 Treffern weichen 20 ab, alle genau auf Kanten der Klickflächen; Rathaus (119 Körper, 93 Ziele, auch abgeschaltete) ganz gleich. | 23.12.2026 |
-### Nachlese Speichern, Laden, Beenden (PR #…)
+| Blende statt Wende (KW-14) | Nutzer: „Die Wagen fahren bis zum Gebäude, dann Ausblendung. Wenn sie wieder losfahren, Einblendung, eine Art Spawning, dann fahren sie los zum Ziel.“ Die Wagen fahren nur vorwärts den Weg entlang (`Karrenblende`): hin vom Heck am Hofanker bis zum Halt, heim bis der Kopf des Zugtiers am Anker ist. Dort blenden Wagen, Tiere, Fahrer, Begleiter und Schatten in 1 s aus bzw. ein. Eine frei gerechnete Wende (KW-1 bis KW-13) wurde erprobt und verworfen. | 22.12.2026 |
+| Raster | Bayer 4×4 in Bildschirmpunkten, auch im Schatten (`Ditherblende`, `blende.gdshaderinc`). Durchsichtigkeit wirkte milchig-weiß und warf unter 50 % keinen Schatten. Nur die Materialkopien während der Blende verwerfen Punkte, sonst zeichnet jeder Wagen wie immer. | 22.12.2026 |
+| Reihenfolge | Hin blendet die höchste Nummer zuerst ein, heim die niedrigste. Wer losfährt, wartet verborgen, bis sein Vordermann eingeblendet ist und kein Entgegenkommender am selben Fleck steht. | 22.12.2026 |
+| Gemeinsamer Halt (KW-16) | Nutzer: „die sollen bis zum Haus fahren und dort dann verschwinden.“ Alle Wagen eines Betriebs fahren nacheinander bis an denselben Halt, jeder mit dem Kopf am Wegende (`Karrenblende.Halt`), und blenden erst dort aus; heim blendet jeder am Halt ein, auch wenn der Kern schon weiter ist. Jede Fahrt des Kerns ist genau einmal zu sehen: Das Bild führt je Wagen einen Zustand und die Nummer der Fahrt (`Karrenblende.Fahren`, `Karrenphase`), auch bei gemischten Karrenarten und versetztem Start. | 22.12.2026 |
+| Punktmuster (KW-15) | Das Raster der Blende bleibt im Pixel-Look, wie es ist. | 22.12.2026 |
+| Bild hinkt dem Kern nach | Ein sichtbarer Wagen springt nie, er holt im Tempo der Fahrt auf (`Vorwaerts`) und fährt seine Richtung zu Ende. Seine Ladung ist die der gezeigten Fahrt (`Ladung`), und das Geleit geht mit, auch nachts. Ist der Kern um ganze Fahrten voraus, fallen ganze Fahrten aus, nie eine halbe. In der Pause fährt keiner los; wer gerade blendet, blendet zu Ende. Wartet er außerhalb des Bildes und springt dann auf seinen Kernplatz im Bild, blendet er dort ein (`Bildschritt`). | 22.12.2026 |
+| Enge Ecken | Nutzer (KW-1): Der Drehpunkt liegt an der Radachse. `Wegbogen.Ausholen` ersetzt enge Ecken durch weitere Bögen, wenn der Streifen frei ist, zwei dicht folgende gemeinsam. Am Hof macht das `Hofbogen` (nächste Zeile). `KursAnDeichsel` hält den Blick des Tiers unter dem größten Knick. Querdrift in der Fahrprobe (`KarrenFahrtTests`, alle Halte auf vier Karten, 1 bis 3 Wagen je Art) höchstens 0,06 mm je 5 cm. | 22.12.2026 |
+| Heimfahrt bis zum Haus (KW-16c) | Nutzer: „nee, die sollen nicht schon vorher verschwinden, die sollen bis zum Haus fahren und dort dann verschwinden.“ Der Kopf fährt bis an den Hofanker, erst dort blendet der Wagen aus; hin beginnt er am Anker. Dafür ersetzt ein Kreisbogen den doppelten Knick am Hof (`Wegbogen.Hofbogen`, höchstens 2,0 m neben dem alten Weg). Heim nicht am Anker, Großer Pferdekarren, vier Karten ohne Hindernisse gerechnet: vorher 413 von 452 Höfen, nachher 11 (6 enden davor, bei 5 liegt der Hof so dicht am Markt, dass keine Fahrt zu sehen ist). Im Zeitraffer bis 32× gehen die Begleiter in derselben gerafften Zeit wie der Wagen, höchstens 0,9 m zurück (`Geleitfolge.Hoechst` nach dem Weg des Zugpunkts), und stehen beim Einblenden gleich an ihrem Platz. | 22.12.2026 |
+| Sonderfahrt | Selbst gefahrene Karren blenden am Start ein und am Ziel aus und stehen am anderen Betrieb verborgen, wie am eigenen Hof. | 22.12.2026 |
+| Verkauf unterwegs | Ein verkaufter Wagen fährt seine sichtbare Fahrt mit laufenden Pferden zu Ende und blendet aus. Läuft er auf einen langsameren Wagen auf oder ist die Klappbrücke offen, blendet er schon dort aus, statt hindurchzufahren (`Karrenblende.Abschied`). Die anderen halten Abstand zu ihm, auch an der Hofausfahrt. | 22.12.2026 |
 
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Beschädigter Spielstand | Fehlt etwas (Wirtschaft, Spieler, Kopf), steht er als „Beschädigt“ in der Liste: nicht ladbar, mit zweitem Klick löschbar. Scheitert das Laden, geht es ins Hauptmenü, nie still in eine neue Partie. | 23.12.2026 |
-| Grenze beim Beenden | Die 15 s bleiben ungefähr: Ein laufender Ladeschritt lässt sich nicht unterbrechen, geprüft wird einmal je Bild, danach folgen zwei Bilder. | 23.12.2026 |
+| Parken am Marktrand, Pilot (KW-18) | Nutzer: „wenn sie am Marktplatz stehen, können die an der Seite fahren und dort parken, damit der Weg frei ist.“ · „Die Karren sollen da nicht verschwinden.“ Pilot: Handkarren am Alten Markt in Köln, Zufahrt aus Norden, vier Plätze hintereinander am Rheinufer (x 56,9). Sie fahren vorwärts hinein, stehen sichtbar und fahren vorwärts heim; geblendet wird dort nicht mehr. Alle anderen Märkte und Karrenarten halten wie bisher. | 23.12.2026 |
+| Platzvergabe (KW-19) | Nur nach der Ankunft im Kern, bei Gleichstand nach dem Namen, für alle Häuser gleich (`Marktvergabe`); Kamera, Bildrate und Tempo ändern nichts. Es rangiert immer nur einer; einer wartet am Abzweig, alle anderen stehen vor der Ecke hintereinander, auch Wagen verschiedener Häuser (`Marktsteuerung`, ohne Godot). Steht vorn ein Wagen ohne Platz und der freie gehört einem hinter ihm, tauschen sie. Bleiben alle vier Plätze besetzt und der Kern schickt einen Wartenden fort, blendet er in der Schlange aus und auf der Gegenspur wieder ein. Verkauf, Tod oder ein anderes Ziel geben den Platz frei; nach dem Laden wird neu vergeben. Sieht keiner hin, gilt der Kern. | 23.12.2026 |
+| Halt und Rangieren (KW-20) | Der Halt im Bild dauert mindestens so lange wie im Kern (`logistik.verweilenMinuten`, 20 Spielminuten = 15,8 s bei Tempo 1 und 15-Minuten-Runde). Rangiert wird mit höchstens 2 m/s bei Tempo 1 (Obergrenze des Auftrags 4 m/s). | 23.12.2026 |
+| Raum (KW-21) | Leere Bauplätze gelten als bebaut. Der Spurwechsel vor dem Markt liegt 60 bis 50 m davor, damit die Schlange auf der rechten Spur steht. Fahrten zum Hafen oder auf die andere Seite des Platzes blenden erst 10 m hinter der Zufahrt ein. Kleinster Abstand auf der ganzen Fahrt 0,17 m, bei besetzten Nachbarn und wartenden Wagen (`MarktparkTests`, 2-cm-Schritte). | 23.12.2026 |
+| Pferdekarren in der Schlange (KW-23) | Beide Pferdekarren stehen in derselben Schlange wie die Handkarren, mit Abstand nach ihren eigenen Maßen (`Marktsteuerung`). Einen Stellplatz haben sie nicht: Sie halten sichtbar am Abzweig, mindestens so lange wie im Kern, blenden dort aus und auf der Gegenspur ein: auf freier Straße gleich vor dem Abzweig; steht um die Ecke am Kunibertswall eine Schlange, neben ihr (Zugpunkt 44 m vor dem Ende, Großer 48 m), und wo das zu eng ist, hinter ihrem letzten Wagen, höchstens 55 m vor dem Ende. Passt auch das nicht, wartet er verborgen, bis die Schlange aufrückt. Lässt der Spieler einen stehen und ein anderer will durch, macht er Platz und blendet an derselben Stelle wieder ein, sobald auf den letzten 100 m keiner mehr kommt. Nach der Ecke fährt der Pferdekarren an den Spurrand; nur der Große fährt dort in der Wegmitte (heim; er hält schon davor, siehe „Halt des Großen“), solange fährt neben ihm keiner aus. | 23.12.2026 |
+| Mehrere Betriebe auf einer Straße (KW-24) | Querfahrten (Hafen, anderer Betrieb) und Heimkehrer halten Abstand zu Wagen anderer Betriebe, auch nach dem Laden und nach einem Kameraschwenk (`Karrenkolonne`). Es wartet immer der Hintere; wer am Start keinen Platz hat, wartet verborgen. Die Geduldregel (danach fährt er trotzdem los) gilt nur für Querfahrten, nicht für Heimkehrer. | 23.12.2026 |
+| Fahrt über den Platz (KW-25) | Streift das Gespann auf der rechten Spur Stände, Planen, Bänke oder Kreuz, fährt es dort in der Wegmitte (`Platzspur`, Wechsel auf 7 m, Schwelle 0,1 m, je Karrenart, Weg und Richtung einmal gerechnet; ist auch die Mitte eng, bis 0,5 m daneben). Gegenverkehr wartet vor dem Platz (`Platzvorfahrt`), aber höchstens 20 s; danach fährt er trotzdem los. Zwischen Markt und fremdem Betrieb führt der Weg des Kerns um den Brunnen (`KarrenSonderWeg`). | 23.12.2026 |
+| Gemischter Betrieb, Weiterschicken (KW-26) | Die Bahn vor den Stellplätzen gilt je Weg, Karrenart und Spur (`Anfahrtspeicher`). Vorher fuhr der Handkarren eines Betriebs mit Pferdekarren auf deren Bahn und drehte beim Einparken in einem Bild um 180 Grad. Schickt der Kern einen Wagen eines fremden Betriebs aus der Schlange weiter und es gibt keinen Platz, blendet er am Wartepunkt aus, und seine Fahrt endet dort; ein Pferdekarren zeigt vorher seinen Halt. Weite Schritte je Bild siehe „Weite Schritte“. | 23.12.2026 |
+| Weite Schritte je Bild | Bei Tempo 4 fährt ein Wagen je Bild 0,2 bis 0,6 m. Über 0,3 m (`Gespannlauf.Schnapp`) lief das Tier dem Weg im eigenen Bogen nach, verfehlte ihn in Ecken und drehte Kreise (Köln: 234 von 1110 Fahrten). `Karrenblende.Ziehen` fährt jeden Schritt über 0,24 m in Stücken von 10 cm auf dem Weg, das Tier dreht je Bild höchstens 9,5 Grad. | 24.12.2026 |
+| Ankunft bei einem anderen Betrieb | Findet sich am Zielhof kein Bogen, der hin und zurück frei ist, genügt einer für die Ankunft (`Wegbogen.AnkunftFrei`, geprüft ab der Abweichung vom alten Weg). Vorher drückten die Pferde den Wagen an der Neusser Straße 2,4 m rückwärts in den Torturm. | 24.12.2026 |
+| Hof hinter dem Stadttor | An der Neusser Straße stand das Heck beim Ausblenden, beim Losfahren das ganze Gespann im Eigelsteintor. Der Weg endet und beginnt dort jetzt auf der Straße vor dem Haus, die ganze Wagenlänge und 2 m Luft hinter dem Tor (`Wegbogen.VorDemTor`, gilt für jeden Hof mit einem Tor im Rücken). Für beide Richtungen zusammen ist kein Weg ganz frei (Tor 5 m breit, die Hausecke ragt davor): höchstens 0,1 m am Haus, 0,47 m an der Torseite (vorher 0,54 m). Die Suche nach dieser Lage (bis 0,5 s) wird je Tor gemerkt (`Wegbogen.Tormerker`); nach Bau oder Abriss wird neu gesucht, wo nichts passte. | 24.12.2026 |
+| Karrenwege vorab | An Höfen ohne passenden Bogen (Bauernhof an der Mühle, Klosterhof am Osthang) ruckte die erste Fahrt 0,05 bis 0,15 s. `KarrenwegeVorrechnen` holt jetzt alle Wege eines Hauses vorab aus: beim Laden in einem Zug, danach 1 ms je Bild in kurzen Schritten. Bis ein Weg fertig ist, gilt der bisherige, bei einem neuen Betrieb der ungerundete des Kerns. | 24.12.2026 |
+| Losfahren vom Markt zum Hafen | Der Wagen erscheint gerade gestreckt; mit einer Ecke im Rücken stand das Heck am Deutzer Markt 2,3 m im Nachbarhaus. Er beginnt jetzt hinter der Ecke (`Karrenblende.Gestreckt`). | 24.12.2026 |
+| Halt des Großen am Kunibertswall | Führt der Weg zum Alten Markt um die Ecke, hält der Große Pferdekarren schon davor am rechten Spurrand (Zugpunkt 32 m vor dem Ende, 17,5/−136,4; 0,18 m Luft), statt dahinter in der Wegmitte. Handkarren kommen an ihm vorbei (0,16 m), auch Ausparkende. Näher an der Ecke streift er ein Haus. | 24.12.2026 |
+| Figuren weichen Wagen aus | Vorher trat jede Figur 1 m nach rechts, bei gleicher Richtung also in die Wagenspur. Jetzt schaut sie 9 m ihres Weges voraus und geht rechtzeitig zur freien Seite; erst 1 m hinter dem Wagen geht sie zurück (`Karrenausweichen`, Test `KarrenausweichenTests`). Alles in Metern Weg, damit es bei Tempo 1 und 4 gleich aussieht. Passt keine Seite, bremst sie weich und wartet 0,3 m vor dem Streifen. Um einen stehenden Wagen quer vor ihr geht sie herum; was ein fahrender tut, prüft die nächste Zeile. Muss sie im Stehen zur Seite, dreht sie sich und macht Schritte. Steht er länger als 10 s im Weg, geht sie durch; wer noch unsichtbar im Haus wartet, bleibt drin, bis er weg ist oder der Kern den nächsten Weg beginnt. Wer in den Gassen steht, tritt kurz zur Seite. Wer neu erscheint, steht gleich auf der freien Seite oder erst, wenn der Wagen vorbei ist. | 24./25.12.2026 |
+| Wagen rechnen ihre Fahrt voraus | Der Streifen, nach dem die Figur entscheidet, ist gerade; der Kasten schwenkt beim Abbiegen aber bis 1,8 m daneben, heimwärts bis 3 m. So überfuhr der Pferdekarren an der Ecke am Kunibertswall in jedem langen Lauf jemanden. Jeder Wagen rechnet jetzt seine nächsten 26 m voraus (`Karrenvorlauf`, dieselbe Schleppkurve), und die Figur spielt ihre Entscheidung daran durch (`Karrenvorschau`). Nur wenn er sie träfe, nimmt sie den besten von sechs Plänen: rechts, links oder hier, gehend oder stehend. Vier Sonderregeln fielen dafür weg (Vortritt beim Queren, Seitenwechsel vor dem Wagen, abgebrochener Schritt zur Seite, Halt vor dem Körper). Kosten: 0,05 ms je Bild. Tests `KarrenvorlaufTests`, `KarrenvorschauTests`. | 25.12.2026 |
 
-### Neubau ohne Standbild (PR #…)
+**Offen (Parken am Markt):**
+- Heumarkt, Neumarkt, Greybox und die übrigen Zufahrten des Alten Markts haben noch keine Stellplätze, Pferdekarren auch nicht.
+- Figuren und Wagen, Sonderfahrt am Alten Markt (vom Markt zum Hafen oder zu einem anderen Betrieb): Der Karren blendet mitten zwischen den Leuten ein und fährt auch bei Tempo 1 durch ein bis zwei von ihnen (31 bis 38/−99 bis −114, je 3 bis 4 s, bis 85 cm; vorher öfter). Wer am Markt steht, tritt nicht beiseite, und `Karrenvorschau` nimmt an, dass jemand, den andere aufhalten, sofort weitergeht. Eigener Auftrag: Stehende am Markt zur Seite treten lassen, ohne in Stände, Bänke, Brunnen oder andere Leute.
+- Figuren und Wagen, Gasse: Wer in der Gasse steht (`GasseStehen`), tritt beiseite, aber ohne die Vorausrechnung. Nach der Rechnung trifft der Pferdekarren an der Ecke 37/−136 noch an 18 von 108 Stellen jemanden; im Spiel stand in keinem Lauf jemand dort.
+- Figuren und Wagen, Warten: An der Einfahrt wechselt eine Wartende bis zu 14-mal in 5 s zwischen Gehen und Stehen, am Alten Markt drehen sich Wartende hin und her. Abhilfe: von einem Gehplan nur auf einen Stehplan mit mehr als `Frei` Luft wechseln, beim Stehen erst ab etwa 10 cm Restweg drehen.
+- Figuren und Wagen, langsame Rechner: Schaltet der Spieler von Tempo 1 auf 4, während jemand noch im Haus wartet, tritt sie vor den Wagen (nachgestellt bei 15 Bildern/s, bei 60 nicht). Bei 26/−139,6 zuckt eine Ausweichende kurz. Andere Straßen und Märkte als die am Alten Markt sind nicht geprüft.
+- Wer 10 s vor einem stehenden Wagen gewartet hat, geht durch ihn hindurch (`Karrenausweichen.Geduld`), auch wenn er gerade erst ausblendet; Abhilfe wäre, bis zum Ausblenden zu warten.
+- Am Eigelsteintor ragt die Sperrfläche „Mauerstück“ (−24,1/−142,1) bis zur Mitte in die Durchfahrt: Jeder Wagen streift sie rechnerisch um 0,6 m, im Bild steht dort keine Mauer (Karte bzw. Mauerbau).
+- Ein- und Ausparken dauert länger als der Halt im Kern: Das Bild läuft dem Kern je Fahrt weiter nach; kommen drei Wagen zugleich an, verlässt der letzte den Markt im Bild rund 170 Spielminuten später als im Kern.
+- Vor weiteren Märkten: Maße je Gespann und Geometrie je Zufahrt vorgeben, statt der festen Handkarrenwerte; die Punkte dazu stehen in der Gegenprüfung `Austausch/n4/karren_wende/GEGENPRUEFUNG_PARKEN.md`, Abschnitt „Vor weiteren Märkten“ (nicht im Repo).
+- Der Große Pferdekarren kommt von der Süd- zur Nordstraße (Alter Markt, Heumarkt, Neumarkt) auch in der Wegmitte nur mit 0 bis 3 cm an den Ständen vorbei.
+- Zwei breite Karren, die sich auf einer Straße begegnen, ragen auf den beiden 0,9-m-Spuren wie bisher bis 0,6 m ineinander; nur auf dem Marktplatz wartet einer.
+- `Karrenkolonne` erkennt dieselbe Straße nur vom Start oder vom Ziel her. Teilen zwei Fahrten allein ein Stück in der Mitte, sehen sie einander nicht.
+- Sind nach einem Kameraschwenk zwei Entgegenkommende schon auf dem Marktplatz, fahren sie durcheinander.
+- Am Abzweig ist nur Platz für einen Pferdekarren. Lässt der Spieler zwei am Markt stehen, ist einer davon verborgen; eigene Stellplätze kommen mit weiteren Märkten.
+- Alter Markt–Hafen: Der Handkarren hat neben dem Brunnen (36,2/−103,4) einen kleinen Haken in der Bahn, zwei Bilder lang 5 cm zur Seite und bis 26 Grad Drehung je Bild (Tempo 4, 15 Bilder/s).
 
-| Thema | Entscheidung | Datum |
-|---|---|---|
-| Aufbau der Baustelle | Über mehrere Bilder, sichtbar erst vollständig (bis dahin ist die Stelle leer). | 24.12.2026 |
-| Ausbau der Gießerei | Das alte Gebäude steht, bis die neuen Modelle geladen sind; dann Wechsel in einem Bild. | 24.12.2026 |
-| Kantendaten | Die fernen Gesamtnetze der Füllung bekommen keine (Bildvergleich am PC: kein für Spieler sichtbarer Unterschied). | 24.12.2026 |
-| Offen | Beim Beauftragen werden zwei Häuserzeilen-Abschnitte in einem Bild neu gebaut (NAS rund 180 ms). | 24.12.2026 |
-### Neue Passanten einkleiden ohne Hänger (23.12.2026)
+**Offen (Karren-Blende):**
+- Höfe wenige Meter vor dem Halt am Markt (unter 12 m Luftlinie, je Karte 1 bis 7) behalten den alten Beginn bzw. das alte Ende der Blende oder zeigen die Fahrt nicht.
+- Im Umland teilen sich beide Richtungen eine Spur: Beim Losfahren und Laden stehen Wagen nicht ineinander, unterwegs fahren zwei Entgegenkommende weiter durcheinander hindurch.
+- Kommen zwei Wagen mit verschiedenen Zielen (Markt und Hafen) gleichzeitig heim, können sie sich am Anker überdecken.
+- Der Hofbogen übergeht Sperrflächen, die schon der bisherige Weg streift (enge Gassen); im Bild ansehen.
+- Zoom 60 mit Pixel-Look ist nicht im Bild geprüft.
+### Goldschmiede: geschnitztes Holz (PR offen)
 
 | Thema | Entscheidung |
 |---|---|
-| Laden | Die gesunden Gänge der Menschen backen hinter dem Ladebild, ein Kleidersatz je Schritt. Mit Barett nur, wenn die Stadt eines trägt. Hinkende, Elben und Halblinginnen backen weiter bei der ersten Figur, höchstens ein Satz je Bild. |
-| Fern | Ferne Figuren sind eine Instanz der gebackenen Fassung mit eigener Uhr (`Fernkoerper`). Skelett und Kleider entstehen erst für die nahe Ansicht. |
-| Schlange | Höchstens ein Nahkörper je Bild, der nächste zur Blickachse zuerst. Bis dahin steht die gebackene Fassung an derselben Stelle. Ist sie nicht möglich, zeigt sich kurz das Arbeitsmodell. Drei Meter vor der Grenze entsteht der Nahkörper schon auf Vorrat. |
-| Offen | Kleiderteile je Körper teilen und Hinkende in Scheiben backen, wenn die fertigen Kleiderdateien vom PC da sind. |
-
-### Ruckler 3 (PR #…)
+| Zier | Entwurf B (Nutzer): Stufe 3 bekommt nur geschnitztes Holz, keinen Steingiebel: Band unter den Obergeschossfenstern rundum, Kerben in Streben, Ortgang und Eckständern, helle Stirnbretter und Raute an beiden Gauben. Stufe 1 und 2, Räume, Schlot, Tor und Stein unverändert. |
+| Eckenfarbe | `COLOR_0` nur an `Schmied_Honig` der Stufe 3 (`tools/modelle/schmied_s3/zier_farbe.py`); `Stadtansicht.SchmiedHolzHell` (Stadt und Räume) rechnet diese Flächen mit `Schmiedmodell.HolzFaktor` = 3,5 hoch. Bisheriges Holz steht als 1/3,5 in der Eckenfarbe. Stufe 1 und 2 haben keine und bleiben beim alten Stoff. |
+| Faktor 3,5 | Statt 4,0 aus dem Plan: Bei 4,0 laufen 5,9 % der Bildpunkte über (golden, fleckig), bei 3,5 sind es 1,3 %. |
+| Nahflächen | Band und Kerben baut `zier_netz.py` statt Sculta (Sculta 106 bis 165 Dreiecke je Motiv, nah 34.279 statt höchstens 30.000). |
+| Zahlen | Dreiecke, Zeichenaufrufe, Stoffe: nah 28.815 / 79 / 19, fern 14.436 / 55 / 16, innen 30.795 / 120 / 19. Geänderte Hauspunkte gegen die alte Stufe 3: 5,3 bis 6,6 % (Zoom 25 bis 100, vier Blickrichtungen). |
+### Brand an Häusern der Zeilen (PR #…)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Baustelle früher | Unabhängige Teile der Rechnung laufen gleichzeitig; das Modell wird schon bei offener Rückfrage geladen. Die Zeile `[bau]` nennt, worauf gewartet wurde. | 24.12.2026 |
-| Kantendaten | Netze eines Bildes werden auf allen Kernen gerechnet, Ergebnis gleich. | 24.12.2026 |
-| Offen | Reicht die Zeit am PC nicht: Die modelleigenen Teile der Rechnung schon bei offener Rückfrage rechnen. | 24.12.2026 |
-| Jahreswechsel | Der Speicherweg wird hinter dem Ladebild einmal vorgewärmt (ohne Spielstand anzulegen); die Zeile `[jahreswechsel]` nennt Kern-Takt und automatisches Speichern getrennt. | 24.12.2026 |
-| (Vorschlag) Jahreswechsel | Den Spielstand im Nebenfaden schreiben (braucht eine Kernabfrage). Nicht umgesetzt. | 24.12.2026 |
+| Füllhäuser | Springt das Feuer auf ein Füllhaus über, kommen die hellen Fenster und die Flammen aus seinem eigenen Modell. Vorher waren sie aus der Höhe im Kern geschätzt und schwebten im Dach oder neben dem Haus. | 24.12.2026 |
+| Übrige Häuser der Zeilen | Auch hier brennen jetzt die echten Fenster, gelesen aus dem gemeinsamen Netz der Zeile. Flammen und Glut auf dem Dach sitzen auf der echten Dachhöhe. | 24.12.2026 |
+| Welches Haus brennt | Ob ein Füllhaus getroffen ist, wird in dessen gedrehtem Raum gemessen. In Stadtrichtung gemessen reichte sein Kasten an schrägen Straßen bis über den Nachbarn, und dessen Ruß kam ans Füllhaus. Am L-förmigen Eckhaus hängt das Feuer nicht mehr am Nahmodell, sonst verschwand es beim Herauszoomen. | 25.12.2026 |
+
+### Baugerüst mit zwei Pfostenreihen (S2-22 bis S2-24, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Baugerüst mit zwei Pfostenreihen (S2-22, S2-23) | Nutzer: „S2-22 ja, S2-23 ja“. Vorn und links steht ein Holzgerüst um 1480: gewachsene Stämme auf Schwellen, Stangen, Querhölzer, Bohlen, Hanfstricke, Streben, Leitern und Rückbindungen. **Rechts und hinten steht keines.** Wo vor dem Haus kein Platz ist, fehlt das Feld. Die Grenze (45 cm über dem Modellmaß) verschiebt nur S2-24. Aufbau und Abbau Feld für Feld, nichts schwebt. | 24.12.2026 |
+| Gerüst 20 cm weiter hinaus (S2-24) | Nutzer: Ja (über den Teamleiter). Wo Nachbar, Weg und Garten am Platz frei sind, steht die Gerüstlinie 20 cm weiter vom Haus, vorn und links je für sich; ist etwas im Weg, bleibt die Linie von vorher. Dort gibt es zusätzlich Beläge von 41 cm (zwei Bohlen), wo kein breiterer passt. Ein einzelnes Feld mit weniger als 1 m Belag wird nicht gebaut, ebenso kein Belag, auf den keine Leiter führt. | 24.12.2026 |
+| Staub beim Umbau | Nutzer: „auf den Bereich begrenzen von dem Gebäude“. Die Wolken bleiben zwischen Hauswand und Gerüstlinie und enden an den Hausecken; der Wind trägt sie nur noch 15 cm. Farbe, Dichte und Takt aus S2-21 sind unverändert. Schwaden des Neubaus ziehen nur noch dort, wo wirklich Gerüst steht. | 24.12.2026 |
+
+### Eigenes Wohnhaus betreten (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Nach der Platzwahl | Wohnstube und Kontor entstehen, sobald das Haus des Spielers in der Stadt steht. Vorher geschah das nur beim Aufbau der Stadt, und bei der Platzwahl steht das Haus da noch nicht. Bis zum Speichern und Laden fehlte die Innenansicht, und die Räume standen ersatzweise in der Werkstatt. Andere Räume und Tafeln fragen den Kern laufend und waren nicht betroffen. | 25.12.2026 |
+| Kontor | Unverändert: Das Haus der Stufe 1 ist ein einziger Raum (Nutzer, 14.11.2026), das Kontor gibt es ab dem Bürgerhaus. Wegen des Fehlers stand es bei neuen Partien in der Werkstatt. | 25.12.2026 |
+| Doppelklick | Die Tafel des eigenen Wohnhauses geht beim ersten Klick in der Bildmitte auf. Stand das Haus dort, traf der zweite Klick die Tafel, und man kam nicht hinein. Jetzt gilt der Doppelklick dem Haus. | 25.12.2026 |
