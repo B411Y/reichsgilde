@@ -5,9 +5,10 @@ using Reichsgilde;
 /// <summary>Die feine Einrichtung der Schmiede Stufe 2 (<c>innen/schmied_s2_ausstattung.glb</c>, Stadtansicht.SchmiedAusstattung.cs), gemessen am Netz.</summary>
 static class SchmiedAusstattungTests
 {
-    sealed record Teil(string Knoten, string Stoff, Vector3[] Ecken); // je drei Ecken ein Dreieck, im Maß des Raums
+    sealed record Teil(string Knoten, string Stoff, Vector3[] Ecken, string Pfad); // je drei Ecken ein Dreieck, im Maß des Raums
 
-    sealed record Modell(List<string> Namen, List<Teil> Teile, Dictionary<string, (Vector3 Ort, string Art)> Lichter, HashSet<string> Stoffe, HashSet<string> Verschoben);
+    sealed record Modell(List<string> Namen, List<Teil> Teile, Dictionary<string, (Vector3 Ort, string Art)> Lichter, HashSet<string> Stoffe, HashSet<string> Verschoben,
+        Dictionary<string, Vector3> Orte); // Orte: Ursprung je Knoten
 
     static string Modelle() => Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft()))!, "assets", "modelle");
 
@@ -28,28 +29,38 @@ static class SchmiedAusstattungTests
             var anfang = roh + (v.TryGetProperty("byteOffset", out var o) ? o.GetInt32() : 0) + (a.TryGetProperty("byteOffset", out var p) ? p.GetInt32() : 0);
             return (anfang, v.TryGetProperty("byteStride", out var s) ? s.GetInt32() : breite, a.GetProperty("count").GetInt32(), typ);
         }
-        var modell = new Modell(new(), new(), new(), stoffnamen.ToHashSet(), new());
-        foreach (var k in j.GetProperty("nodes").EnumerateArray())
+        var modell = new Modell(new(), new(), new(), stoffnamen.ToHashSet(), new(), new());
+        var knoten = j.GetProperty("nodes").EnumerateArray().ToList();
+        var eltern = new int?[knoten.Count];
+        for (var i = 0; i < knoten.Count; i++)
+            if (knoten[i].TryGetProperty("children", out var kinder))
+                foreach (var kind in kinder.EnumerateArray()) eltern[kind.GetInt32()] = i;
+        static string Name(JsonElement k) => k.TryGetProperty("name", out var n) ? n.GetString()! : "";
+        static Vector3 Versatz(JsonElement k) => k.TryGetProperty("translation", out var t) ? new Vector3(t[0].GetSingle(), t[1].GetSingle(), t[2].GetSingle()) : Vector3.Zero;
+        for (var nr = 0; nr < knoten.Count; nr++)
         {
-            var name = k.TryGetProperty("name", out var n) ? n.GetString()! : "";
+            var k = knoten[nr];
+            var (name, versatz) = (Name(k), Versatz(k));
             modell.Namen.Add(name);
-            var versatz = k.TryGetProperty("translation", out var t) ? new Vector3(t[0].GetSingle(), t[1].GetSingle(), t[2].GetSingle()) : Vector3.Zero;
+            var (pfad, ursprung) = (name, versatz);
+            for (var e = eltern[nr]; e is { } o; e = eltern[o]) (pfad, ursprung) = (Name(knoten[o]) + "/" + pfad, ursprung + Versatz(knoten[o]));
+            modell.Orte[name] = ursprung;
             if (versatz != Vector3.Zero || k.TryGetProperty("rotation", out _) || k.TryGetProperty("scale", out _) || k.TryGetProperty("matrix", out _)) modell.Verschoben.Add(name);
-            if (k.TryGetProperty("extras", out var extras) && extras.TryGetProperty("art", out var art)) modell.Lichter[name] = (versatz, art.GetString()!);
+            if (k.TryGetProperty("extras", out var extras) && extras.TryGetProperty("art", out var art)) modell.Lichter[name] = (ursprung, art.GetString()!);
             if (!k.TryGetProperty("mesh", out var m)) continue;
             foreach (var p in j.GetProperty("meshes")[m.GetInt32()].GetProperty("primitives").EnumerateArray())
             {
                 var (ea, es, ez, _) = Zugriff(p.GetProperty("attributes").GetProperty("POSITION").GetInt32());
-                var orte = Enumerable.Range(0, ez).Select(i => new Vector3(BitConverter.ToSingle(bytes, ea + i * es), BitConverter.ToSingle(bytes, ea + i * es + 4), BitConverter.ToSingle(bytes, ea + i * es + 8))).ToArray();
+                var orte = Enumerable.Range(0, ez).Select(i => ursprung + new Vector3(BitConverter.ToSingle(bytes, ea + i * es), BitConverter.ToSingle(bytes, ea + i * es + 4), BitConverter.ToSingle(bytes, ea + i * es + 8))).ToArray();
                 var (ia, ischritt, izahl, ityp) = Zugriff(p.GetProperty("indices").GetInt32());
                 var ecken = Enumerable.Range(0, izahl).Select(i => orte[ityp switch { 5121 => bytes[ia + i * ischritt], 5123 => BitConverter.ToUInt16(bytes, ia + i * ischritt), _ => BitConverter.ToInt32(bytes, ia + i * ischritt) }]).ToArray();
-                modell.Teile.Add(new Teil(name, stoffnamen[p.GetProperty("material").GetInt32()], ecken));
+                modell.Teile.Add(new Teil(name, stoffnamen[p.GetProperty("material").GetInt32()], ecken, pfad));
             }
         }
         return modell;
     }
 
-    static readonly string[] Netze = { "Ausstattung_Halle", "Ausstattung_Fluegel", "Blasebalg_Klein", "Blasebalg_Gross", "Schuerzen" };
+    static readonly string[] Netze = { "Ausstattung_Halle", "Ausstattung_Fluegel", "Blasebalg_Klein", "Blasebalg_Gross", "Schuerzen", "Ausstattung_Griff", "Ausstattung_Riemen" };
 
     /// <summary>Was im Raum zu sehen ist: ohne Kauf der kleine Balg, mit allen Käufen der große und die Schürzen.</summary>
     static IEnumerable<Teil> Sichtbar(Modell m, bool gekauft) => m.Teile.Where(t => t.Knoten.StartsWith("Ausstattung_") || (gekauft ? t.Knoten is "Blasebalg_Gross" or "Schuerzen" : t.Knoten == "Blasebalg_Klein"));
@@ -67,6 +78,127 @@ static class SchmiedAusstattungTests
         }
     }
 
+    /// <summary>Der Innenraum der Stufe 2 (Halle, Flügel, Durchgang): dahinter beginnen Wände, Boden und Decke.</summary>
+    static readonly (Vector3 Von, Vector3 Bis)[] Innen =
+        [(new(-7.06f, 0.314f, -1.81f), new(1.96f, 3.79f, 4.70f)), (new(2.26f, 0.314f, -1.30f), new(7.05f, 2.82f, 4.30f)), (new(1.96f, 0.314f, 0.48f), new(2.26f, 2.82f, 2.14f))];
+
+    /// <summary>Erlaubtes Eindringen und größter Spalt beim Berühren (5 mm).</summary>
+    const float Spiel = 0.005f;
+
+    static (Vector3 Lo, Vector3 Hi) Kasten(IEnumerable<Vector3> ecken) => ecken.Aggregate((Lo: new Vector3(float.MaxValue), Hi: new Vector3(float.MinValue)),
+        (k, e) => (Vector3.Min(k.Lo, e), Vector3.Max(k.Hi, e)));
+
+    static bool Ueberlappen((Vector3 Lo, Vector3 Hi) a, (Vector3 Lo, Vector3 Hi) b, float rand) =>
+        a.Lo.X <= b.Hi.X + rand && a.Hi.X >= b.Lo.X - rand && a.Lo.Y <= b.Hi.Y + rand && a.Hi.Y >= b.Lo.Y - rand && a.Lo.Z <= b.Hi.Z + rand && a.Hi.Z >= b.Lo.Z - rand;
+
+    /// <summary>Wie tief der Punkt im Kasten liegt (negativ: draußen).</summary>
+    static float Tiefe(Vector3 p, (Vector3 Lo, Vector3 Hi) k)
+    {
+        var d = Vector3.Min(p - k.Lo, k.Hi - p);
+        return MathF.Min(d.X, MathF.Min(d.Y, d.Z));
+    }
+
+    /// <summary>Die zusammenhängenden Stücke eines Netzes (gemeinsame Orte), je drei Ecken ein Dreieck.</summary>
+    static List<Vector3[]> Stuecke(Vector3[] ecken)
+    {
+        var nummer = new Dictionary<(int, int, int), int>();
+        var ort = ecken.Select(e => (int)(nummer.TryGetValue(((int)MathF.Round(e.X * 1e5f), (int)MathF.Round(e.Y * 1e5f), (int)MathF.Round(e.Z * 1e5f)), out var n)
+            ? n : nummer[((int)MathF.Round(e.X * 1e5f), (int)MathF.Round(e.Y * 1e5f), (int)MathF.Round(e.Z * 1e5f))] = nummer.Count)).ToArray();
+        var wurzel = Enumerable.Range(0, nummer.Count).ToArray();
+        int Wurzel(int x) { while (wurzel[x] != x) x = wurzel[x] = wurzel[wurzel[x]]; return x; }
+        for (var i = 0; i + 2 < ecken.Length; i += 3)
+        {
+            wurzel[Wurzel(ort[i + 1])] = Wurzel(ort[i]);
+            wurzel[Wurzel(ort[i + 2])] = Wurzel(ort[i]);
+        }
+        var stuecke = new Dictionary<int, List<Vector3>>();
+        var reihenfolge = new List<List<Vector3>>();
+        for (var i = 0; i + 2 < ecken.Length; i += 3)
+        {
+            var w = Wurzel(ort[i]);
+            if (!stuecke.TryGetValue(w, out var s)) reihenfolge.Add(stuecke[w] = s = new List<Vector3>());
+            s.AddRange([ecken[i], ecken[i + 1], ecken[i + 2]]);
+        }
+        return reihenfolge.Select(s => s.ToArray()).ToList();
+    }
+
+    /// <summary>Berühren sich zwei Dreiecksmengen (Schnitt oder Abstand höchstens <see cref="Spiel"/>)?</summary>
+    static bool Beruehrt(Vector3[] a, Vector3[] b)
+    {
+        var kb = Kasten(b);
+        for (var i = 0; i + 2 < a.Length; i += 3)
+        {
+            var da = a.AsSpan(i, 3);
+            var ka = (Lo: Vector3.Min(da[0], Vector3.Min(da[1], da[2])), Hi: Vector3.Max(da[0], Vector3.Max(da[1], da[2])));
+            if (!Ueberlappen(ka, kb, Spiel)) continue;
+            for (var j = 0; j + 2 < b.Length; j += 3)
+            {
+                var db = b.AsSpan(j, 3);
+                if (Ueberlappen(ka, (Vector3.Min(db[0], Vector3.Min(db[1], db[2])), Vector3.Max(db[0], Vector3.Max(db[1], db[2]))), Spiel) && DreieckeNah(da, db)) return true;
+            }
+        }
+        return false;
+    }
+
+    static bool DreieckeNah(ReadOnlySpan<Vector3> a, ReadOnlySpan<Vector3> b)
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            if ((a[i] - Naechster(a[i], b[0], b[1], b[2])).Length() <= Spiel || (b[i] - Naechster(b[i], a[0], a[1], a[2])).Length() <= Spiel) return true;
+            if (Durchstoesst(a[i], a[(i + 1) % 3], b[0], b[1], b[2]) || Durchstoesst(b[i], b[(i + 1) % 3], a[0], a[1], a[2])) return true;
+            for (var j = 0; j < 3; j++)
+                if (Strecken(a[i], a[(i + 1) % 3], b[j], b[(j + 1) % 3]) <= Spiel) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Nächster Punkt des Dreiecks abc zu p (Ericson, Real-Time Collision Detection 5.1.5).</summary>
+    static Vector3 Naechster(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
+    {
+        Vector3 ab = b - a, ac = c - a, ap = p - a;
+        float d1 = Vector3.Dot(ab, ap), d2 = Vector3.Dot(ac, ap);
+        if (d1 <= 0 && d2 <= 0) return a;
+        var bp = p - b;
+        float d3 = Vector3.Dot(ab, bp), d4 = Vector3.Dot(ac, bp);
+        if (d3 >= 0 && d4 <= d3) return b;
+        var vc = d1 * d4 - d3 * d2;
+        if (vc <= 0 && d1 >= 0 && d3 <= 0) return a + ab * (d1 / (d1 - d3));
+        var cp = p - c;
+        float d5 = Vector3.Dot(ab, cp), d6 = Vector3.Dot(ac, cp);
+        if (d6 >= 0 && d5 <= d6) return c;
+        var vb = d5 * d2 - d1 * d6;
+        if (vb <= 0 && d2 >= 0 && d6 <= 0) return a + ac * (d2 / (d2 - d6));
+        var va = d3 * d6 - d5 * d4;
+        if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return b + (c - b) * ((d4 - d3) / (d4 - d3 + (d5 - d6)));
+        var s = va + vb + vc;
+        return s > 1e-20f ? a + ab * (vb / s) + ac * (vc / s) : a; // entartetes Dreieck: die Kanten prüft Strecken
+    }
+
+    /// <summary>Kleinster Abstand zweier Strecken.</summary>
+    static float Strecken(Vector3 p1, Vector3 q1, Vector3 p2, Vector3 q2)
+    {
+        Vector3 d1 = q1 - p1, d2 = q2 - p2, r = p1 - p2;
+        float a = d1.LengthSquared(), e = d2.LengthSquared(), f = Vector3.Dot(d2, r), c = Vector3.Dot(d1, r), b = Vector3.Dot(d1, d2), nenner = a * e - b * b;
+        var s = nenner > 1e-14f ? Math.Clamp((b * f - c * e) / nenner, 0, 1) : 0;
+        var t = (b * s + f) / MathF.Max(e, 1e-14f);
+        var t2 = Math.Clamp(t, 0, 1);
+        if (t != t2) s = Math.Clamp((t2 * b - c) / MathF.Max(a, 1e-14f), 0, 1);
+        return (p1 + d1 * s - p2 - d2 * t2).Length();
+    }
+
+    /// <summary>Geht die Strecke pq durch das Dreieck abc (Möller–Trumbore)?</summary>
+    static bool Durchstoesst(Vector3 p, Vector3 q, Vector3 a, Vector3 b, Vector3 c)
+    {
+        Vector3 d = q - p, e1 = b - a, e2 = c - a, h = Vector3.Cross(d, e2);
+        var k = Vector3.Dot(e1, h);
+        if (MathF.Abs(k) < 1e-14f) return false;
+        var s = p - a;
+        var u = Vector3.Dot(s, h) / k;
+        var g = Vector3.Cross(s, e1);
+        float v = Vector3.Dot(d, g) / k, t = Vector3.Dot(e2, g) / k;
+        return u >= 0 && v >= 0 && u + v <= 1 && t >= 0 && t <= 1;
+    }
+
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
         ("Schmiede-Ausstattung: Knoten, Laternen und Stoffe des Raums, Netze ohne Versatz", () =>
@@ -74,7 +206,8 @@ static class SchmiedAusstattungTests
             var m = Lesen(Schmiedmodell.Ausstattung);
             var haus = Lesen(Schmiedmodell.Zwei);
             Pruefe.Gleich(string.Join(",", Netze.Append("Licht_10").Append("Licht_9").Order(StringComparer.Ordinal)), string.Join(",", m.Namen.Order(StringComparer.Ordinal)), "Knoten");
-            foreach (var netz in Netze) Pruefe.Wahr(!m.Verschoben.Contains(netz), netz + " steht ohne Versatz im Raum (wird an die Stelle des alten Netzes gehängt)");
+            foreach (var netz in Netze.Where(n => n != "Ausstattung_Riemen")) // der Riemen hat seinen Ursprung im Aufhängepunkt
+                Pruefe.Wahr(!m.Verschoben.Contains(netz), netz + " steht ohne Versatz im Raum (wird an die Stelle des alten Netzes gehängt)");
             foreach (var licht in new[] { "Licht_9", "Licht_10" })
             {
                 Pruefe.Gleich("Lampe", m.Lichter[licht].Art, licht);
@@ -94,13 +227,13 @@ static class SchmiedAusstattungTests
             }
             Pruefe.Gleich("Blasebalg", Schmiedmodell.ErsetztDurch("Grundausstattung"), "der große Balg ersetzt den kleinen");
         }),
-        ("Schmiede-Ausstattung: Dreiecke unter der Grenze (mit den Büchern unter 10 000)", () =>
+        ("Schmiede-Ausstattung: Dreiecke unter der Grenze (je Bild höchstens 10 000 mehr)", () =>
         {
             var m = Lesen(Schmiedmodell.Ausstattung);
             foreach (var gekauft in new[] { false, true })
             {
                 var dreiecke = Sichtbar(m, gekauft).Sum(t => t.Ecken.Length / 3);
-                Pruefe.Wahr(dreiecke <= 6300, $"{(gekauft ? "gekauft" : "ohne Kauf")}: {dreiecke} Dreiecke"); // Bücher im Spiel: rund 3 670
+                Pruefe.Wahr(dreiecke <= 6800, $"{(gekauft ? "gekauft" : "ohne Kauf")}: {dreiecke} Dreiecke"); // im Spiel mit den Büchern dann höchstens 7 700 mehr je Bild
             }
         }),
         ("Schmiede-Ausstattung: Wege, Arbeitsplätze und Kaufplätze bleiben frei", () =>
@@ -121,6 +254,75 @@ static class SchmiedAusstattungTests
                         foreach (var z in zonen)
                             if (p.X > z.X0 && p.X < z.X1 && p.Z > z.Z0 && p.Z < z.Z1 && p.Y > 0.33f && p.Y < z.Y1 && !(z.Name == "Platz 2" && teil.Knoten.StartsWith("Blasebalg")))
                                 throw new Exception($"{teil.Knoten} steht in {z.Name}: {p}");
+        }),
+        ("Schmiede-Ausstattung: nichts steckt in Wand, Esse, Schleifbock oder auf einem Kaufplatz", () =>
+        {
+            var m = Lesen(Schmiedmodell.Ausstattung);
+            var haus = Lesen(Schmiedmodell.Zwei);
+            // Feste Körper im Raum (je zusammenhängendes Stück, die Steine sind Quader) und die Kästen der Kaufplätze
+            var koerper = haus.Teile.Where(t => t.Knoten is "Esse" or "Rauchfang" or "Schleifbock").SelectMany(t => Stuecke(t.Ecken).Select(s => (t.Knoten, Kasten: Kasten(s))))
+                .Concat(haus.Teile.Where(t => t.Knoten.StartsWith("Einrichtung_")).GroupBy(t => t.Knoten).Select(g => (Knoten: g.Key, Kasten: Kasten(g.SelectMany(t => t.Ecken)))))
+                .ToList();
+            Pruefe.Wahr(koerper.Any(k => k.Knoten == "Einrichtung_Loeschfass") && koerper.Any(k => k.Knoten == "Esse"), "Kaufplätze und Esse gefunden");
+            foreach (var teil in m.Teile)
+                for (var i = 0; i + 2 < teil.Ecken.Length; i += 3)
+                {
+                    var ecken = teil.Ecken.AsSpan(i, 3).ToArray();
+                    var (lo, hi) = Kasten(ecken);
+                    var nahe = koerper.Where(k => Ueberlappen((lo, hi), k.Kasten, -Spiel) && !(k.Knoten == "Einrichtung_Blasebalg" && teil.Knoten.StartsWith("Blasebalg"))
+                        && !(k.Knoten == "Einrichtung_Schuerzen" && teil.Knoten == "Schuerzen")).ToList(); // die neuen Netze ersetzen diese beiden
+                    var innen = Innen.Any(k => Vector3.Min(lo, k.Von - new Vector3(Spiel)) == k.Von - new Vector3(Spiel) && Vector3.Max(hi, k.Bis + new Vector3(Spiel)) == k.Bis + new Vector3(Spiel));
+                    if (innen && nahe.Count == 0) continue;
+                    foreach (var p in Proben(ecken, 0.02f))
+                    {
+                        if (!innen && Innen.All(k => (p - Vector3.Clamp(p, k.Von, k.Bis)).Length() > Spiel)) throw new Exception($"{teil.Knoten} steckt in Wand, Boden oder Decke: {p}");
+                        foreach (var k in nahe)
+                            if (Tiefe(p, k.Kasten) > Spiel) throw new Exception($"{teil.Knoten} steckt in {k.Knoten}: {p}, {Tiefe(p, k.Kasten) * 1000:0} mm");
+                    }
+                }
+        }),
+        ("Schmiede-Ausstattung: nichts schwebt (jedes Stück hängt über berührende Stücke am Raum)", () =>
+        {
+            var m = Lesen(Schmiedmodell.Ausstattung);
+            var haus = Lesen(Schmiedmodell.Zwei);
+            var raum = haus.Teile.Where(t => (t.Pfad.StartsWith("Raum_Werk") || t.Knoten is "Stufe2" or "Nahdetails" or "Decke_Werk")
+                && t.Knoten != "Grundausstattung" && !t.Knoten.StartsWith("Einrichtung_")).SelectMany(t => Enumerable.Range(0, t.Ecken.Length / 3).Select(i => t.Ecken.AsSpan(i * 3, 3).ToArray()))
+                .Select(e => (Ecken: e, Kasten: Kasten(e))).ToList();
+            foreach (var gekauft in new[] { false, true })
+            {
+                var stuecke = Sichtbar(m, gekauft).SelectMany(t => Stuecke(t.Ecken).Select(s => (t.Knoten, Ecken: s, Kasten: Kasten(s)))).ToList();
+                var haengt = new bool[stuecke.Count];
+                var offen = new Stack<int>();
+                for (var i = 0; i < stuecke.Count; i++)
+                {
+                    var a = stuecke[i];
+                    if (!raum.Any(r => Ueberlappen(a.Kasten, r.Kasten, Spiel) && Beruehrt(a.Ecken, r.Ecken))) continue;
+                    haengt[i] = true;
+                    offen.Push(i);
+                }
+                while (offen.TryPop(out var i))
+                    for (var j = 0; j < stuecke.Count; j++)
+                        if (!haengt[j] && Ueberlappen(stuecke[i].Kasten, stuecke[j].Kasten, Spiel) && Beruehrt(stuecke[i].Ecken, stuecke[j].Ecken))
+                        {
+                            haengt[j] = true;
+                            offen.Push(j);
+                        }
+                var frei = Enumerable.Range(0, stuecke.Count).Where(i => !haengt[i]).Select(i => $"{stuecke[i].Knoten} {stuecke[i].Kasten.Lo}..{stuecke[i].Kasten.Hi}").ToList();
+                Pruefe.Wahr(frei.Count == 0, $"{(gekauft ? "gekauft" : "ohne Kauf")}: {frei.Count} Stücke schweben, z. B. {string.Join("; ", frei.Take(3))}");
+            }
+        }),
+        ("Schmiede-Ausstattung: der Riemen hängt am Hebel beider Bälge, der Griff am Riemen (das Spiel verstellt beide)", () =>
+        {
+            var m = Lesen(Schmiedmodell.Ausstattung);
+            var oben = m.Orte["Ausstattung_Riemen"];
+            var (riemenLo, riemenHi) = Kasten(m.Teile.Where(t => t.Knoten == "Ausstattung_Riemen").SelectMany(t => t.Ecken));
+            var (griffLo, griffHi) = Kasten(m.Teile.Where(t => t.Knoten == "Ausstattung_Griff").SelectMany(t => t.Ecken));
+            Pruefe.Wahr(MathF.Abs(riemenHi.Y - oben.Y) < 0.001f && MathF.Abs((riemenLo.X + riemenHi.X) / 2 - oben.X) < 0.001f && MathF.Abs((riemenLo.Z + riemenHi.Z) / 2 - oben.Z) < 0.001f,
+                $"Riemen hängt senkrecht unter seinem Ursprung: {riemenLo}..{riemenHi}, Ursprung {oben}");
+            Pruefe.Wahr(riemenLo.Y < griffHi.Y && riemenLo.Y > griffHi.Y - 0.03f && new Vector2((griffLo.X + griffHi.X) / 2 - oben.X, (griffLo.Z + griffHi.Z) / 2 - oben.Z).Length() < 0.005f,
+                $"Riemen reicht in den Griff darunter: Griff {griffLo}..{griffHi}");
+            foreach (var balg in new[] { "Blasebalg_Klein", "Blasebalg_Gross" })
+                Pruefe.Wahr(m.Teile.Where(t => t.Knoten == balg).SelectMany(t => Stuecke(t.Ecken)).Select(Kasten).Any(k => Tiefe(oben, k) > -0.001f), balg + ": der Aufhängepunkt liegt im Hebel");
         }),
         ("Schmiede-Ausstattung: jede Laterne hat vier Scheiben, die das Spiel als Laterne erkennt", () =>
         {

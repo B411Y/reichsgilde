@@ -1,6 +1,6 @@
 # schmied_s2_ausstattung
 
-Feine Einrichtung der Schmiede Ausbaustufe 2 (Innenraum): `game/assets/modelle/innen/schmied_s2_ausstattung.glb`, gebaut am 25.12.2026 von Claude nach dem Plan der Außenstelle. Keine neue Bild- oder Modell-KI und kein neuer Prompt.
+Feine Einrichtung der Schmiede Ausbaustufe 2 (Innenraum): `game/assets/modelle/innen/schmied_s2_ausstattung.glb`, gebaut am 25.12.2026 von Claude nach dem Plan der Außenstelle. Keine neue Bild- oder Modell-KI und kein neuer Prompt. Am selben Tag nach dem Prüfbericht nachgebessert (Nägel, mehr Brocken, Klingen, Schürzen, Zuggriff am Riemen), nur mit den Skripten unten.
 
 ## Ablauf
 

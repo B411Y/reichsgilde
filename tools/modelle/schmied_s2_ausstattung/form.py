@@ -16,10 +16,19 @@ BALG_OBEN_KLEIN, BALG_OBEN_GROSS = 1.210, 1.240   # Balgoberseite an der Zugstan
 # Karrenrad (aus karren_hand.glb, Radius 0,42 Holz, 0,45 Reif): Nabe, Neigung zur Wand, beruehrt Boden und Ostwand (7,05)
 RAD_MITTE, RAD_NEIGUNG = (6.946, 0.767, 1.18), 7.0
 # Faltenbalg (Duese am -X-Ende bei x = -0,53): Massstab und Ursprung so, dass die Duese knapp vor der Essenwand steht
-BALG = {'Blasebalg_Klein': (0.62, (-1.70 + 0.53 * 0.62, 0.90, -0.50)), 'Blasebalg_Gross': (1.10, (-1.71 + 0.53 * 1.10, 0.70, -1.49))}
-# Laternen: Netz, Mitte der Unterkante, Name des Lichts
-LATERNEN = [('Halle', (-0.51, 2.42, 3.55), 'Licht_9'), ('Fluegel', (6.84, 1.93, 2.06), 'Licht_10')]
+BALG = {'Blasebalg_Klein': (0.62, (-1.716 + 0.53 * 0.62, 0.90, -0.50)), 'Blasebalg_Gross': (1.10, (-1.71 + 0.53 * 1.10, 0.70, -1.49))}
+# Laternen: Netz, Mitte der Unterkante, Name des Lichts (Halle bei Z 4,15: bei 3,55 hing sie in R2 vor der Fensterscheibe)
+LATERNEN = [('Halle', (-0.51, 2.42, 4.15), 'Licht_9'), ('Fluegel', (6.84, 1.93, 2.06), 'Licht_10')]
+# Zug am Blasebalg: Griffachse (x, z), Oberkante des Griffs und der Punkt am Hebel, unter dem der Riemen haengt. Griff und Riemen sind eigene Netze:
+# Das Spiel rueckt sie je Volk und Geschlecht zur Hand und kippt den Riemen um diesen Punkt (Stadtansicht.SchmiedAusstattung.cs).
+GRIFF = (-1.69, -0.49)
+GRIFF_OBEN = 1.80
+RIEMEN = (GRIFF[0], 1.95, GRIFF[1])
+# Innenmass des Kohlenverschlags zwischen den Brettern (x von/bis, z von/bis): so weit duerfen die Brocken
+KISTE = (-7.02, -6.03, 0.805, 1.675)
+NAGEL_AUF = 1.208                       # Oberkante der Einlagen in den Faechern des Nagelkastens (am Netz gemessen)
 zeilen, teile = [], {}
+KOHLE_HOEHE = []                        # Oberflaeche des Haufens im Verschlag (teil_a), fuer die Brocken obenauf
 
 
 def z(x):
@@ -132,11 +141,11 @@ def abstand_strecken(p1, p2, q1, q2):
     return min(punkt_strecke(p1, q1, q2), punkt_strecke(p2, q1, q2), punkt_strecke(q1, p1, p2), punkt_strecke(q2, p1, p2))
 
 
-def vieleck(n, rx, ry, streu=0.3, dreh=0):
+def vieleck(n, rx, ry, streu=0.3, dreh=0, zufall=R):
     pts = []
     for i in range(n):
-        w = 2 * math.pi * (i + R.uniform(-0.2, 0.2)) / n + dreh
-        k = 1 + R.uniform(-streu, streu)
+        w = 2 * math.pi * (i + zufall.uniform(-0.2, 0.2)) / n + dreh
+        k = 1 + zufall.uniform(-streu, streu)
         pts.append((rx * k * math.cos(w), ry * k * math.sin(w)))
     return pts
 
@@ -146,17 +155,25 @@ def loftteil(kn, st, stufen, nach=''):
     return teil(kn, st, e + nach)
 
 
-def brocken(kn, st, mitte, laenge, dick, gier=None, nick=None):
-    """Holzkohle: unregelmaessiges Stabstueck (16 Dreiecke)."""
-    gier = R.uniform(0, 180) if gier is None else gier
-    nick = R.uniform(-25, 25) if nick is None else nick
-    stufen = [(-laenge / 2, vieleck(5, dick / 2, dick * R.uniform(0.34, 0.46), 0.25)),
-              (laenge / 2, vieleck(5, dick * R.uniform(0.36, 0.5), dick * 0.38, 0.3))]
-    nach = ' | rot(0,90,0) | rot(%s,0,0) | rot(0,%s,0) | rot(0,0,%s)' % (z(R.uniform(0, 72)), z(-nick), z(gier)) + ' | move' + tup(sc(mitte))
+def brocken(kn, st, mitte, laenge, dick, gier=None, nick=None, ecken=5, zufall=R):
+    """Holzkohle: unregelmaessiges Stabstueck (16 Dreiecke, mit vier Ecken 12)."""
+    gier = zufall.uniform(0, 180) if gier is None else gier
+    nick = zufall.uniform(-25, 25) if nick is None else nick
+    stufen = [(-laenge / 2, vieleck(ecken, dick / 2, dick * zufall.uniform(0.34, 0.46), 0.25, zufall=zufall)),
+              (laenge / 2, vieleck(ecken, dick * zufall.uniform(0.36, 0.5), dick * 0.38, 0.3, zufall=zufall))]
+    nach = ' | rot(0,90,0) | rot(%s,0,0) | rot(0,%s,0) | rot(0,0,%s)' % (z(zufall.uniform(0, 72)), z(-nick), z(gier)) + ' | move' + tup(sc(mitte))
     return loftteil(kn, st, stufen, nach)
 
 
-def haufen(kn, st, x0, x1, z0, z1, hoehe, nx=4, nz=4, unten=BODEN):
+def in_der_kiste(x, zz, laenge, dick, gier, nick):
+    """Mitte eines Brockens so verschieben, dass er nicht in die Bretter des Verschlags ragt."""
+    w, n = math.radians(gier), math.radians(nick)
+    ex = abs(math.cos(w)) * math.cos(n) * laenge / 2 + dick * 0.65
+    ez = abs(math.sin(w)) * math.cos(n) * laenge / 2 + dick * 0.65
+    return min(max(x, KISTE[0] + ex), KISTE[1] - ex), min(max(zz, KISTE[2] + ez), KISTE[3] - ez)
+
+
+def haufen(kn, st, x0, x1, z0, z1, hoehe, nx=4, nz=4, unten=BODEN, **merkmale):
     """Kohlehaufen: Querschnitte laengs X, Oberflaeche = hoehe(u, v) mit Zufall. Gibt die Hoehenfunktion zurueck."""
     gitter = [[hoehe(i / nx, j / nz) + (R.uniform(-0.035, 0.035) if 0 < j < nz else 0) for j in range(nz + 1)] for i in range(nx + 1)]
     stufen = []
@@ -167,7 +184,7 @@ def haufen(kn, st, x0, x1, z0, z1, hoehe, nx=4, nz=4, unten=BODEN):
         if flaeche(poly) < 0:
             poly = poly[::-1]
         stufen.append((x, poly))
-    loftteil(kn, st, stufen, ' | rot(0,90,0)')
+    teile[loftteil(kn, st, stufen, ' | rot(0,90,0)')].update(merkmale)
 
     def auf(x, zz):
         u = min(max((x - x0) / (x1 - x0), 0), 1) * nx
@@ -188,12 +205,16 @@ def teil_a():
         for y0 in (0.335, 0.59):
             balken(kn, 'Dielen', (-7.0, y0 + 0.115, zz), (-5.928, y0 + 0.115 + R.uniform(-0.006, 0.006), zz), 0.03, 0.228, 0.006)
     balken(kn, 'Dielen', (-6.01, 0.455, 0.80), (-6.01, 0.455, 1.68), 0.03, 0.23, 0.006)
-    h = haufen(kn, 'Kohle', -7.03, -6.025, 0.80, 1.68, lambda u, v: 0.93 - 0.42 * u ** 1.3 - 0.10 * abs(2 * v - 1) ** 2, 4, 4)
+    h = haufen(kn, 'Kohle', -7.03, -6.025, 0.80, 1.68, lambda u, v: 0.90 - 0.42 * u ** 1.3 - 0.10 * abs(2 * v - 1) ** 2, 4, 4, schotter=True)
+    KOHLE_HOEHE.append(h)
     for i in range(17):
         u, v = (i + R.uniform(0.1, 0.9)) / 17, R.uniform(0.08, 0.92)
         u, v = u ** 0.9, (v + i * 0.37) % 0.84 + 0.08
         x, zz = -7.0 + 0.95 * u, 0.83 + 0.82 * v
-        brocken(kn, 'Brocken', (x, h(x, zz) + 0.034, zz), R.uniform(0.11, 0.18), R.uniform(0.07, 0.10))
+        laenge, dick = R.uniform(0.11, 0.18), R.uniform(0.07, 0.10)
+        gier, nick = R.uniform(0, 180), R.uniform(-25, 25)
+        x, zz = in_der_kiste(x, zz, laenge, dick, gier, nick)
+        brocken(kn, 'Brocken', (x, h(x, zz) + 0.034, zz), laenge, dick, gier, nick)
     for x, zz in ((-5.84, 1.02), (-5.77, 1.47), (-5.86, 1.60)):
         brocken(kn, 'Brocken', (x, BODEN + 0.033, zz), R.uniform(0.09, 0.12), 0.07, nick=R.uniform(-6, 6))
 
@@ -257,13 +278,13 @@ def teil_c():
 def teil_d():
     kn = 'Halle'
     leiste_z, leiste_y = -0.165, 1.03
-    for a, b in ((-3.83, -3.27), (-2.44, -2.12)):
+    for a, b in ((-3.43, -2.87), (-2.44, -2.12)):   # links 40 cm oestlich: sonst schlaegt der Hammer an Platz 1 kleiner Figuren hindurch
         stab(kn, 'Eisen', (a, leiste_y, leiste_z), (b, leiste_y, leiste_z), 0.022, 0.014)
         for x in (a + 0.025, b - 0.025):
             quader(kn, 'Eisen', x - 0.012, x + 0.012, leiste_y - 0.014, leiste_y + 0.014, ESSE_FRONT_Z, leiste_z + 0.004)
     zz = leiste_z + 0.022
     for i, laenge in enumerate((0.50, 0.56, 0.45, 0.53)):
-        x = -3.745 + i * 0.128
+        x = -3.345 + i * 0.128
         oben = leiste_y + 0.016
         nietz = oben - laenge * 0.72
         for s in (-1, 1):
@@ -306,7 +327,7 @@ def teil_e():
         stab(kn, 'Eisen', (x, y, za), (x + R.uniform(-0.015, 0.015), y, zb), 0.028, 0.028, rolle=45 * (i % 2))
     for x in (1.50, 1.74):
         balken(kn, 'Eiche', (x, BODEN + 0.028, 3.22), (x, BODEN + 0.028, 4.02), 0.08, 0.056, 0.010)
-    for x, zz, k in ((1.62, 3.39, 0.29), (1.64, 3.66, 0.27), (1.61, 3.91, 0.31)):
+    for x, zz, k in ((1.62, 3.39, 0.29), (1.64, 3.66, 0.27), (1.61, 3.97, 0.31)):   # die dritte steckte 41 mm in der zweiten
         r = k / 2
         stufen = [(0.0, vieleck(7, r * 0.70, r * 0.66, 0.24)), (k * 0.24, vieleck(7, r, r * 0.92, 0.26, 0.4)),
                   (k * 0.48, vieleck(7, r * 0.84, r * 0.88, 0.30, 0.8)), (k * 0.64, vieleck(7, r * 0.40, r * 0.45, 0.35, 1.3))]
@@ -380,16 +401,27 @@ def teil_h():
     t = math.radians(neigung)
     s = (1.745 - 1.455 + 0.004 * math.sin(t)) / math.cos(t)
     fuss_x = 6.985 - 0.004 * math.cos(t) - s * math.sin(t)
-    for i in range(7):
+    # Je Klinge eine Form (M Hiebmesser, D Dolch, K kurzes Messer) und die Seite der Schneide, damit es nicht wie ein Lattenzaun wirkt
+    for i, (art, seite) in enumerate((('M', 1), ('D', 1), ('K', 1), ('M', -1), ('D', 1), ('M', 1), ('K', -1))):
         zz = 0.82 + i * 0.125 + R.uniform(-0.008, 0.008)
-        laenge = R.uniform(0.33, 0.42)
-        breit = R.uniform(0.020, 0.026)
-        umriss = [(0.0, -0.008), (0.075, -breit), (laenge - 0.06, -breit), (laenge, 0.006), (laenge - 0.035, breit), (0.075, breit * 0.9), (0.0, 0.008)]
+        zug_l = R.uniform(0.33, 0.42)
+        laenge = {'M': zug_l + 0.10, 'D': zug_l + 0.14, 'K': 0.30 + (zug_l - 0.33) * 0.4}[art]
+        b = R.uniform(0.020, 0.026)
+        a, t = 0.085, 0.0065                # schmale Angel unten (Laenge, halbe Breite): daran erkennt man eine Klinge ohne Griff
+        if art == 'M':                      # nach vorn breiter, mit Bauch an der Schneide und hochgezogener Spitze
+            v = [(0.75, -0.8), (1.0, -1.0), (0.9, 1.0), (0.72, 1.35)]
+        elif art == 'D':                    # schlank, zweischneidig
+            v = [(0.82, -0.6), (1.0, 0.0), (0.82, 0.6)]
+        else:                               # kurz, gerader Ruecken
+            v = [(0.86, -0.9), (1.0, -0.75), (0.8, 0.75)]
+        breite0 = {'M': 0.8, 'D': 0.9, 'K': 0.95}[art]
+        umriss = [(0.0, -t), (a, -t), (a + 0.004, -b * breite0)] + [(laenge * l, b * q) for l, q in v] + [(a + 0.004, b * breite0), (a, t), (0.0, t)]
+        umriss = [(u, q * seite) for u, q in umriss]
         if flaeche(umriss) < 0:
             umriss = umriss[::-1]
-        teil(kn, 'Klinge', 'extrude2d([%s],-0.004,0.004) | rot(0,-90,0) | rot(0,%s,0) | move%s' % (
-            ','.join(tup(q) for q in umriss), z(neigung), tup(sc((fuss_x, 1.455, zz)))))
-    for zz, w in ((0.98, 14), (1.22, -9), (1.46, 6)):
+        teile[teil(kn, 'Klinge', 'extrude2d([%s],-0.004,0.004) | rot(0,-90,0) | rot(0,%s,0) | move%s' % (
+            ','.join(tup(q) for q in umriss), z(neigung), tup(sc((fuss_x, 1.455, zz)))))]['schneide'] = seite
+    for zz, w in ((0.883, 14), (1.133, -9), (1.383, 6)):   # Hammerkoepfe zwischen den Angeln, damit man diese sieht
         a, b = (6.884, 1.4785, zz - 0.055), (6.884, 1.4785, zz + 0.055)
         dx = math.sin(math.radians(w)) * 0.055
         balken(kn, 'Eisen', (a[0] - dx, a[1], a[2]), (b[0] + dx, b[1], b[2]), 0.046, 0.047, 0.010)
@@ -433,7 +465,7 @@ def teil_j():
     quader('Fluegel', 'Eisen', 6.825, 7.05, 2.43, 2.455, 2.047, 2.073)
     stab('Fluegel', 'Eisen', (7.045, 2.30, 2.06), (6.93, 2.432, 2.06), 0.016, 0.016)
     laterne('Halle', LATERNEN[0][1], 3.5995)
-    quader('Halle', 'Eisen', -0.54, -0.48, 3.585, 3.5995, 3.52, 3.58)
+    quader('Halle', 'Eisen', -0.54, -0.48, 3.585, 3.5995, LATERNEN[0][1][2] - 0.03, LATERNEN[0][1][2] + 0.03)
 
 
 # ---------------------------------------------------------------- M Gestelle und Zug fuer den Blasebalg (Balg selbst kommt in Blender dazu)
@@ -446,9 +478,9 @@ def bock(kn, x, z0, z1, oben):
 
 
 def zug(kn, pfosten_x, pfosten_z, hebel_a, kette_xz, balg_oben):
-    """Pfosten mit Gabel, Schwengel zum Arbeiter, Zugstange zum Balg, Holzgriff (wo die rechte Hand greift)."""
-    griff = (-1.69, -0.49)
-    ende = (griff[0] - 0.035, 1.935, griff[1])
+    """Pfosten mit Gabel, Schwengel zum Arbeiter und Zugstange zum Balg; Riemen und Griff haengen als eigene Netze darunter (teil_griff)."""
+    # 4 cm hoeher als zuvor (sonst steckt das Ende im Handruecken der Orks), 1 cm zur Strasse (sonst streifen Schwengel und Schlaufe den Essenstein)
+    ende = (GRIFF[0] - 0.035, 1.975, GRIFF[1] + 0.01)
     richtung = (ende[0] - hebel_a[0], ende[2] - hebel_a[2])
     lg = math.hypot(*richtung)
     nx, nz = -richtung[1] / lg, richtung[0] / lg
@@ -459,16 +491,26 @@ def zug(kn, pfosten_x, pfosten_z, hebel_a, kette_xz, balg_oben):
         a = (pfosten_x + s * nx * 0.035, dreh_y - 0.05, pfosten_z + s * nz * 0.035)
         stab(kn, 'Eiche', a, (a[0], dreh_y + 0.06, a[2]), 0.02, 0.05)
     balken(kn, 'Eiche', hebel_a, ende, 0.05, 0.06, 0.012)
+    # Lederschlaufe um den Schwengel, an der der Riemen haengt
+    anteil = (GRIFF[0] - hebel_a[0]) / (ende[0] - hebel_a[0])
+    mitte = [hebel_a[i] + (ende[i] - hebel_a[i]) * anteil for i in range(3)]
+    ein = [(ende[i] - hebel_a[i]) * 0.018 / math.dist(hebel_a, ende) for i in range(3)]
+    teile[stab(kn, 'Leder', [mitte[i] - ein[i] for i in range(3)], [mitte[i] + ein[i] for i in range(3)], 0.068, 0.058)]['ton'] = 2  # helles Leder: hebt sich vom dunklen Eichengriff ab
     stab(kn, 'Eisen', (pfosten_x + nx * 0.062, dreh_y, pfosten_z + nz * 0.062), (pfosten_x - nx * 0.062, dreh_y, pfosten_z - nz * 0.062), 0.016, 0.016)
     kx, kz = kette_xz
     s = ((kx - hebel_a[0]) * richtung[0] + (kz - hebel_a[2]) * richtung[1]) / (lg * lg)
     ky = hebel_a[1] + (ende[1] - hebel_a[1]) * s - 0.03
     stab(kn, 'Eisen', (kx, balg_oben - 0.004, kz), (kx, ky + 0.004, kz), 0.012, 0.012)
     quader(kn, 'Eisen', kx - 0.022, kx + 0.022, balg_oben - 0.006, balg_oben + 0.006, kz - 0.022, kz + 0.022)
-    gx, gz = griff
-    stab(kn, 'Eisen', (gx, 1.795, gz), (gx, 1.908, gz), 0.014, 0.014)
-    teil(kn, 'Eiche', 'cyl(0.019,0.31,segs=8) | move' + tup(sc((gx, 1.645, gz))))
-    teil(kn, 'Eiche', 'cyl(0.025,0.022,segs=8) | move' + tup(sc((gx, 1.481, gz))))
+
+
+def teil_griff():
+    """Holzgriff (wo die rechte Hand greift) und der Lederriemen, an dem er unter dem Schwengel haengt, fuer beide Balge dieselben. Der Riemen
+    haengt im Modell senkrecht unter RIEMEN; das Spiel kippt ihn um diesen Punkt und rueckt den Griff (je Volk und Geschlecht der Figur)."""
+    gx, gz = GRIFF
+    teil('Griff', 'Eiche', 'cyl(0.019,0.31,segs=8) | move' + tup(sc((gx, GRIFF_OBEN - 0.155, gz))))
+    teil('Griff', 'Eiche', 'cyl(0.025,0.022,segs=8) | move' + tup(sc((gx, GRIFF_OBEN - 0.319, gz))))
+    teile[quader('Riemen', 'Leder', gx - 0.014, gx + 0.014, GRIFF_OBEN - 0.01, RIEMEN[1], gz - 0.0035, gz + 0.0035)]['ton'] = 2
 
 
 def teil_m():
@@ -481,15 +523,26 @@ def teil_m():
 
 
 # ---------------------------------------------------------------- N Drei Lederschuerzen an Holzzapfen
+def blatt(kn, punkte, dicke, ton):
+    """Lederstueck als Flaeche durch die Punktreihen (unten nach oben); ton = Lederfarbe im Sammelbild (0 dunkel, 1 mittel, 2 hell)."""
+    name = teil(kn, 'Leder', 'sheet([%s],t=%s)' % (','.join('[%s]' % ','.join(tup(sc(q)) for q in reihe) for reihe in punkte), z(dicke)))
+    teile[name]['ton'] = ton
+
+
+def band(kn, a, b, dick, breit, ton):
+    teile[stab(kn, 'Leder', a, b, dick, breit)]['ton'] = ton
+
+
 def teil_n():
+    """Drei verschiedene Schuerzen: eine lange dunkle und eine kuerzere mit Flicken (beide mit Latz), eine kurze helle Hueftschuerze."""
     kn = 'Schuerzen'
     balken(kn, 'Eiche', (1.93, 2.17, -1.46), (1.93, 2.17, -0.14), 0.04, 0.06, 0.008)
-    for i, mz in enumerate((-1.25, -0.80, -0.35)):
+    schnitte = ((-1.25, 0, (1.20, 1.42, 1.72, 1.86, 2.02), (0.215, 0.205, 0.165, 0.115, 0.095)),
+                (-0.80, 1, (1.38, 1.56, 1.74, 1.87, 2.02), (0.180, 0.170, 0.140, 0.095, 0.080)),
+                (-0.35, 2, (1.40, 1.53, 1.66, 1.78), (0.180, 0.172, 0.155, 0.150)))
+    for i, (mz, ton, hoehen, breiten) in enumerate(schnitte):
         stab(kn, 'Eiche', (1.915, 2.17, mz), (1.855, 2.182, mz), 0.024, 0.022)
-        unten = 1.30 + (0.05, -0.02, 0.02)[i]
         reihen = []
-        hoehen = [unten, unten + 0.2, 1.72, 1.86, 2.02]
-        breiten = [0.205, 0.19, 0.155, 0.11, 0.09]
         for j, (y, b) in enumerate(zip(hoehen, breiten)):
             reihe = []
             for k in range(5):
@@ -498,17 +551,61 @@ def teil_n():
                 schief = (0.012, 0.006, 0, 0, 0)[j] * math.sin(i * 2.1 + k)
                 reihe.append((1.922 - falte - 0.012 * (j < 2), y + schief, mz + u * b + R.uniform(-0.006, 0.006)))
             reihen.append(reihe)
-        teil(kn, 'Leder', 'sheet([%s],t=0.006)' % ','.join('[%s]' % ','.join(tup(sc(q)) for q in reihe) for reihe in reihen))
-        for s in (-1, 1):
-            stab(kn, 'Leder', (1.918, 2.012, mz + s * 0.082), (1.872, 2.196, mz + s * 0.008), 0.006, 0.026)
-        for s, k in ((-1, 0), (1, 4)):
-            rand = reihen[2][k]                                    # Seitenrand des Blatts auf Huefthoehe
-            stab(kn, 'Leder', (rand[0] - 0.005, rand[1] + 0.004, rand[2]), (rand[0] - 0.012, 1.50 + 0.04 * s, rand[2] + s * 0.03), 0.007, 0.024)
+        blatt(kn, reihen, 0.006, ton)
+        if i == 1:                          # aufgenaehter Flicken, liegt auf den Falten
+            def auf(s, t):                  # Punkt auf dem Blatt zwischen Reihe 1 und 2 (t) und zwischen Spalte 2 und 4 (s), knapp davor
+                p = [[reihen[1 + r][k] for k in (2, 3, 4)] for r in (0, 1)]
+                m = int(min(s * 2, 1.999))
+                f = s * 2 - m
+                unten, oben = ([p[r][m][c] * (1 - f) + p[r][m + 1][c] * f for c in range(3)] for r in (0, 1))
+                return (unten[0] * (1 - t) + oben[0] * t - 0.0075, unten[1] * (1 - t) + oben[1] * t, unten[2] * (1 - t) + oben[2] * t)
+            blatt(kn, [[auf(0.06, 0.12), auf(0.62, 0.10)], [auf(0.08, 0.66), auf(0.60, 0.70)]], 0.004, 2)
+        if i < 2:                           # Latzschuerze: Nackenband ueber den Zapfen, Bindebaender haengen seitlich
+            for s in (-1, 1):
+                band(kn, (1.918, 2.012, mz + s * breiten[-1] * 0.9), (1.872, 2.196, mz + s * 0.008), 0.006, 0.026, ton)
+            for s, k in ((-1, 0), (1, 4)):
+                rand = reihen[2][k]                                    # Seitenrand des Blatts auf Huefthoehe
+                band(kn, (rand[0] - 0.005, rand[1] + 0.004, rand[2]), (rand[0] - 0.012, 1.50 + 0.04 * s, rand[2] + s * 0.03), 0.007, 0.024, ton)
+        else:                               # Hueftschuerze: Bund, und an den zwei Bindebaendern haengt sie ueber dem Zapfen
+            a, b = reihen[-1][0], reihen[-1][4]
+            band(kn, (a[0] - 0.006, a[1], a[2] - 0.012), (b[0] - 0.006, b[1], b[2] + 0.012), 0.030, 0.010, ton)
+            for s, k in ((-1, 0), (1, 4)):
+                ecke = reihen[-1][k]
+                band(kn, (ecke[0] - 0.006, ecke[1], ecke[2]), (1.870, 2.196, mz + s * 0.008), 0.006, 0.018, ton)
+
+
+def teil_a_dazu():
+    """Noch 23 Brocken auf dem Haufen im Verschlag, damit er nach Holzkohle aussieht statt nach einer dunklen Decke. Eigener Zufall."""
+    zufall, h = random.Random(40), KOHLE_HOEHE[0]
+    for i in range(23):
+        u, v = (i % 5 + zufall.uniform(0.15, 0.85)) / 5, (i // 5 + zufall.uniform(0.15, 0.85)) / 5
+        x, zz = KISTE[0] + 0.04 + 0.92 * u, KISTE[2] + 0.02 + 0.85 * v
+        laenge, dick = zufall.uniform(0.12, 0.18), zufall.uniform(0.08, 0.11)
+        gier, nick = zufall.uniform(0, 180), zufall.uniform(-35, 35)
+        x, zz = in_der_kiste(x, zz, laenge, dick, gier, nick)
+        brocken('Halle', 'Brocken', (x, h(x, zz) + zufall.uniform(0.015, 0.04), zz), laenge, dick, gier, nick, ecken=4, zufall=zufall)
+
+
+def teil_naegel():
+    """Zehn geschmiedete Naegel obenauf in den drei Faechern (das ausgeduennte Sortierbord hat seine verloren): Vierkant zur Spitze, breiter Kopf."""
+    laenge = 0.115
+    for x, zz, w, oben in ((0.226, 4.458, 9, 0), (0.234, 4.515, -16, 0), (0.224, 4.568, 14, 0), (0.229, 4.512, 66, 1),
+                           (0.428, 4.462, -11, 0), (0.434, 4.540, 24, 0), (0.427, 4.505, -60, 1),
+                           (0.632, 4.452, 17, 0), (0.627, 4.515, -27, 0), (0.636, 4.566, 5, 0)):
+        dx, dz = math.cos(math.radians(w)) * laenge / 2, math.sin(math.radians(w)) * laenge / 2
+        kopf = (x - dx, NAGEL_AUF + 0.0122 + oben * 0.012, zz - dz)        # liegt auf Kopfrand und Spitze
+        spitze = (x + dx, NAGEL_AUF + 0.0022 + oben * 0.012, zz + dz)
+        lang, s = lage(kopf, spitze)
+        schaft = [(-lang / 2, 0.0065), (lang / 2, 0.0018)]
+        teil('Halle', 'Nagel', 'loft([%s]) | rot(0,90,0)%s' % (','.join('(%s,[%s])' % (z(h), ','.join(tup(q) for q in ((-d, -d), (d, -d), (d, d), (-d, d))))
+                                                                        for h, d in schaft), s))
+        teil('Halle', 'Nagel', 'box(0.008,0.024,0.024) | move%s%s' % (tup((-lang / 2, 0, 0)), s))
 
 
 def main():
     sculta, aus = sys.argv[1], Path(sys.argv[2])
-    for bauen in (teil_a, teil_b, teil_c, teil_d, teil_e, teil_f, teil_g, teil_h, teil_i, teil_j, teil_m, teil_n):
+    # Spaeter Ergaenztes steht am Ende, damit die uebrigen Formen (gemeinsamer Zufall) gleich bleiben
+    for bauen in (teil_a, teil_b, teil_c, teil_d, teil_e, teil_f, teil_g, teil_h, teil_i, teil_j, teil_m, teil_n, teil_a_dazu, teil_naegel, teil_griff):
         bauen()
     skript = aus / 'ausstattung.sculta'
     skript.write_text('\n'.join(zeilen) + '\n', encoding='utf-8')
@@ -522,7 +619,7 @@ def main():
         sys.exit(erg.returncode)
     offen = [n for n, p in daten['parts'].items() if not p['watertight']]
     print('Dreiecke', sum(p['tris'] for p in daten['parts'].values()), 'nicht wasserdicht', offen)
-    info = {'teile': teile, 'rad': [RAD_MITTE, RAD_NEIGUNG], 'balg': BALG, 'laternen': LATERNEN}
+    info = {'teile': teile, 'rad': [RAD_MITTE, RAD_NEIGUNG], 'balg': BALG, 'laternen': LATERNEN, 'drehpunkt': {'Riemen': RIEMEN}}
     (aus / 'teile.json').write_text(json.dumps(info), encoding='utf-8')
 
 

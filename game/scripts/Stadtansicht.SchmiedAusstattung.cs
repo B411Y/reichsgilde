@@ -56,6 +56,20 @@ public partial class Stadtansicht
         SchmiedRussAnlegen(wurzel);
     }
 
+    /// <summary>
+    /// Rückt den Holzgriff am Blasebalg um <paramref name="versatz"/> (x, z) zur Hand der Figur. Der Lederriemen, an dem er hängt, kippt dabei um
+    /// seinen Aufhängepunkt am Hebel (Ursprung seines Knotens) und wird so lang, dass er am Griff bleibt. Ohne die beiden Knoten passiert nichts.
+    /// </summary>
+    private static void SchmiedBalgGriffStellen(Node3D wurzel, Vector2 versatz)
+    {
+        if (wurzel.FindChild("Ausstattung_Griff", true, false) is not Node3D griff
+            || wurzel.FindChild("Ausstattung_Riemen", true, false) is not MeshInstance3D { Mesh: { } netz } riemen) return;
+        griff.Position = new Vector3(versatz.X, 0, versatz.Y);
+        var lang = -netz.GetAabb().Position.Y; // das Netz hängt vom Ursprung nach unten
+        var ziel = new Vector3(versatz.X, -lang, versatz.Y);
+        riemen.Basis = new Basis(new Quaternion(Vector3.Down, ziel.Normalized())) * Basis.FromScale(new Vector3(1, ziel.Length() / lang, 1));
+    }
+
     /// <summary>Asche und Ruß: weiche Decals vor Esse, Amboss und Kohlenkiste und am Rauchfang. Am Boden nur 6 cm hoch, damit nichts auf die Figuren fällt.</summary>
     private void SchmiedRussAnlegen(Node3D wurzel)
     {

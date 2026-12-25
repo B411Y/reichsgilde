@@ -1,6 +1,7 @@
 """Aus den Sculta-Formen und den Requisiten die Ausstattung bauen: UV, Stoffnamen, Laternenscheiben, Lichter, ein GLB.
 Aufruf: blender -b --factory-startup -t 4 --python-exit-code 1 -P bau.py -- <formordner> <game/assets/modelle> <ziel.glb>
-Netze: Ausstattung_Halle, Ausstattung_Fluegel (beide unter Raum_Werk), Blasebalg_Klein, Blasebalg_Gross, Schuerzen (ersetzen im Spiel die alten Netze).
+Netze: Ausstattung_Halle, Ausstattung_Fluegel, Ausstattung_Griff, Ausstattung_Riemen (alle unter Raum_Werk), Blasebalg_Klein, Blasebalg_Gross, Schuerzen
+(ersetzen im Spiel die alten Netze). Der Riemen hat seinen Ursprung im Aufhaengepunkt am Hebel (drehpunkt), damit das Spiel ihn kippen kann.
 Die Stoffe des Raums stehen hier nur als Platzhalter mit ihrem Namen; das Spiel setzt die Stoffe aus dem Raum ein."""
 import json
 import math
@@ -25,8 +26,9 @@ BILD = {'schaufel': (0, .5, .5, .5), 'sortierbord': (.5, .5, .5, .5), 'faltenbal
         'Wasser': (.625, 0, .125, .125), 'Klinge': (.75, 0, .25, .25)}
 STOFF = {'Eiche': 'Schmied_Eiche', 'Dielen': 'Schmied_Dielen', 'Eisen': 'Eisen', 'Glut': 'Glut'}
 SAMMEL = 'schmied_sammelbild'
-NETZE = ('Halle', 'Fluegel', 'BalgKlein', 'BalgGross', 'Schuerzen')
-NAMEN = {'Halle': 'Ausstattung_Halle', 'Fluegel': 'Ausstattung_Fluegel', 'BalgKlein': 'Blasebalg_Klein', 'BalgGross': 'Blasebalg_Gross', 'Schuerzen': 'Schuerzen'}
+NETZE = ('Halle', 'Fluegel', 'BalgKlein', 'BalgGross', 'Schuerzen', 'Griff', 'Riemen')
+NAMEN = {'Halle': 'Ausstattung_Halle', 'Fluegel': 'Ausstattung_Fluegel', 'BalgKlein': 'Blasebalg_Klein', 'BalgGross': 'Blasebalg_Gross', 'Schuerzen': 'Schuerzen',
+         'Griff': 'Ausstattung_Griff', 'Riemen': 'Ausstattung_Riemen'}
 
 netz = {k: [] for k in NETZE}          # je Netz: (Ecken n x 3 x 3 in Spielkoordinaten, UV n x 3 x 2, Stoffname)
 
@@ -137,6 +139,20 @@ def uv_stueck(V, F, bereich):
     return in_bereich(U, bereich)
 
 
+def uv_schotter(V, F, bereich, weite=0.4):
+    """Haufen: jede Flaeche ein eigener Ausschnitt in feinerem Massstab (weite in Metern je Bildkante), damit er koernig statt glatt wirkt."""
+    zufall = np.random.default_rng(7)
+    P, N = V[F], normalen(V, F)
+    U = np.empty((len(F), 3, 2))
+    for i, n in enumerate(N):
+        haupt = int(np.abs(n).argmax())
+        i1, i2 = [(1, 2), (0, 2), (0, 1)][haupt]
+        q = P[i][:, [i1, i2]]
+        q = (q - q.min(0)) / weite
+        U[i] = q + zufall.random(2) * np.maximum(1 - q.max(0), 0)
+    return in_bereich(U, bereich)
+
+
 def dazu(knoten, V, F, U, stoff):
     netz[knoten].append((V[F], U, stoff))
 
@@ -164,14 +180,23 @@ for nr, (name, V, F, U, M) in enumerate(sorted(laden(FORM / 'ausstattung_roh.glb
         dazu(knoten, V, F, uv_holz(V, F, 1.13, nr % 17), STOFF[stoff])
     elif stoff == 'Dielen':
         dazu(knoten, V, F, uv_holz(V, F, 1.87, nr % 13), STOFF[stoff])
+    elif stoff == 'Kohle' and t.get('schotter'):
+        dazu(knoten, V, F, uv_schotter(V, F, stoff), SAMMEL)
     elif stoff in ('Kohle', 'Brocken', 'Luppe'):
         dazu(knoten, V, F, uv_stueck(V, F, stoff), SAMMEL)
     elif stoff == 'Klinge':
+        # quer (Z) vom dunklen Ruecken zur blanken Schneide, laengs ab dem Fuss; die schmale Angel unten bleibt dunkel
         P = V[F]
-        a, quer, _ = achsen(V)
-        u = (P @ quer - (V @ quer).min()) / 0.45 + R.random() * 0.8
-        v = (P @ a - (V @ a).min()) / 0.45
-        dazu(knoten, V, F, in_bereich(np.stack((u, v), -1), 'Klinge'), SAMMEL)
+        a = achsen(V)[0]
+        a = a if a[1] > 0 else -a
+        laengs = P @ a - (V @ a).min()
+        z0, z1 = V[:, 2].min(), V[:, 2].max()
+        quer = (z1 - P[..., 2]) / (z1 - z0) if t.get('schneide', 1) > 0 else (P[..., 2] - z0) / (z1 - z0)
+        quer = np.where(laengs < 0.088, 0.1, quer)
+        dazu(knoten, V, F, in_bereich(np.stack((quer, laengs / 0.5), -1), 'Klinge'), SAMMEL)
+    elif stoff == 'Nagel':
+        P = V[F]                                                        # blank: aus dem hellen Rand des Klingenfelds
+        dazu(knoten, V, F, in_bereich(np.stack((0.9 + (P[..., 0] + P[..., 2]) % 0.01 * 5, (P[..., 0] - P[..., 2]) % 0.05 * 10), -1), 'Klinge'), SAMMEL)
     elif stoff == 'Wasser':
         P = V[F]
         dazu(knoten, V, F, in_bereich(np.stack(((P[..., 0] - V[:, 0].min()) / 1.1, (P[..., 2] - V[:, 2].min()) / 1.1), -1), 'Wasser'), SAMMEL)
@@ -179,6 +204,7 @@ for nr, (name, V, F, U, M) in enumerate(sorted(laden(FORM / 'ausstattung_roh.glb
         P = V[F]
         u = (P[..., 1] - 1.2) / 1.1 + R.random() * 0.05
         v = (P[..., 2] - P[..., 2].min()) / 0.55 + R.random() * 0.1
+        v = (t.get('ton', 1) + 0.04 + np.clip(v, 0, 1) * 0.92) / 3       # drei Lederfarben als Streifen im Sammelbild
         dazu(knoten, V, F, in_bereich(np.stack((u, v), -1), 'Leder'), SAMMEL)
     else:
         P = V[F]
@@ -303,10 +329,11 @@ def stoff(name):
 stoffe = {n: stoff(n) for n in PLATZHALTER}
 for knoten in NETZE:
     namen = [n for n in PLATZHALTER if any(s == n for _, _, s in netz[knoten])]
+    ursprung = np.array(INFO['drehpunkt'].get(knoten, (0, 0, 0)))    # der Riemen dreht um seinen Aufhaengepunkt
     ecken, flaechen, uvs, index = [], [], [], []
     for tri, uv, s in netz[knoten]:
         b = len(ecken)
-        P = tri.reshape(-1, 3)
+        P = tri.reshape(-1, 3) - ursprung
         einmal, wo = np.unique(np.round(P, 5), axis=0, return_inverse=True)
         ecken += [(p[0], -p[2], p[1]) for p in einmal]
         for i in range(len(tri)):
@@ -325,6 +352,7 @@ for knoten in NETZE:
     me.uv_layers.new(name='UVMap').data.foreach_set('uv', np.array(uvs, dtype=np.float32).ravel())
     me.update()
     o = bpy.data.objects.new(NAMEN[knoten], me)
+    o.location = (ursprung[0], -ursprung[2], ursprung[1])
     bpy.context.scene.collection.objects.link(o)
     print('NETZ %-20s %5d Dreiecke, Stoffe %s' % (NAMEN[knoten], len(me.polygons), namen))
 

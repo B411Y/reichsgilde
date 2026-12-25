@@ -60,7 +60,9 @@ def leder():
     flecke = rauschen(b, h, 12) * 0.6 + rauschen(b, h, 40) * 0.4
     falten = linien(b, h, 90, 40, 0.5, False)
     hell = 0.78 + 0.34 * flecke + 0.12 * (korn - 0.5) - 0.20 * falten
-    farbe = np.clip(np.array((104, 66, 40), np.float32) * hell[..., None], 0, 255)
+    ton = np.ones((h, 1, 1), np.float32)            # drei Streifen: unten dunkel, Mitte wie gehabt, oben hell (je Schuerze eine Farbe)
+    ton[h - h // 3:], ton[:h // 3] = 0.66, 1.42
+    farbe = np.clip(np.array((104, 66, 40), np.float32) * hell[..., None] * ton, 0, 255)
     return Image.fromarray(farbe.astype(np.uint8)), normalen(korn * 0.5 - falten * 1.0 + flecke, 1.2)
 
 
@@ -77,22 +79,24 @@ def kohle(grund, hell, aschig):
 
 
 def luppe():
-    """Rohes Renneisen: dunkler Zunder, Rost, Schlackenloecher."""
+    """Rohes Renneisen: dunkler Zunder, weich verlaufender dunkler Rost, flache Schlackenloecher (nichts, das wie Glut leuchtet)."""
     b = h = 128
-    rost = np.clip((rauschen(b, h, 10) - 0.45) * 3, 0, 1)
+    rost = np.clip((rauschen(b, h, 10) - 0.3) * 1.3, 0, 1) * 0.75
     korn = rauschen(b, h, 64)
-    loch = np.clip((rauschen(b, h, 22) - 0.68) * 5, 0, 1)
-    farbe = np.array((48, 43, 40), np.float32) * (1 - rost[..., None]) + np.array((92, 56, 36), np.float32) * rost[..., None]
-    farbe = farbe * (0.75 + 0.5 * korn[..., None]) * (1 - 0.75 * loch[..., None])
-    return Image.fromarray(np.clip(farbe, 0, 255).astype(np.uint8)), normalen(korn * 0.7 - loch * 2.0 + rost * 0.3, 2.0)
+    loch = np.clip((rauschen(b, h, 22) - 0.7) * 3, 0, 1)
+    farbe = np.array((47, 43, 41), np.float32) * (1 - rost[..., None]) + np.array((70, 48, 37), np.float32) * rost[..., None]
+    farbe = farbe * (0.82 + 0.36 * korn[..., None]) * (1 - 0.45 * loch[..., None])
+    return Image.fromarray(np.clip(farbe, 0, 255).astype(np.uint8)), normalen(korn * 0.7 - loch * 1.4 + rost * 0.2, 2.0)
 
 
 def klinge():
-    """Halbfertige Klinge: grauer Stahl mit Schmiedezunder, Schleifspuren laengs."""
+    """Halbfertige Klinge, quer (waagrecht im Bild): dunkler Ruecken mit Schmiedezunder, rechts die blank geschliffene Schneide; Schleifspuren laengs."""
     b = h = 256
     zunder = np.clip((rauschen(b, h, 16) - 0.52) * 3, 0, 1)
     spur = np.asarray(Image.fromarray((rauschen(b, h, 128) * 255).astype(np.uint8)).resize((b, h // 16), Image.BOX).resize((b, h), Image.BICUBIC), np.float32) / 255
-    ton = 118 + 50 * (spur - 0.5) - 66 * zunder + 14 * rauschen(b, h, 48)
+    korn = rauschen(b, h, 48)
+    schneide = np.clip((np.linspace(0, 1, b) - 0.58) / 0.06, 0, 1)[None, :]
+    ton = (80 + 40 * (spur - 0.5) - 36 * zunder + 12 * korn) * (1 - schneide) + (178 + 40 * (spur - 0.5) + 10 * korn) * schneide
     farbe = np.clip(np.stack((ton, ton * 0.985, ton * 0.96), -1), 0, 255)
     return Image.fromarray(farbe.astype(np.uint8)), normalen(zunder * 0.5 + spur * 0.3, 0.8)
 
