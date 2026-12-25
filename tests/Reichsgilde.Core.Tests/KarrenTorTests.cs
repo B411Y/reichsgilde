@@ -1,5 +1,6 @@
 using System.Numerics;
 using Reichsgilde;
+using Reichsgilde.Core.Bauen;
 using Rechteck = Reichsgilde.Marktflaeche.Rechteck;
 
 /// <summary>
@@ -9,8 +10,17 @@ using Rechteck = Reichsgilde.Marktflaeche.Rechteck;
 static class KarrenTorTests
 {
     static readonly Rechteck Werkstatt = new(-31.143f, -153.731f, -0.10996f, -0.99394f, 6f, 5f);
-    static readonly (string, Rechteck)[] Torseiten =
-        [("Torseite Eigelsteintor", new(-17.563f, -144.883f, -0.96608f, 0.25826f, 2.701f, 4.681f)), ("Torseite Eigelsteintor", new(-27.612f, -142.197f, -0.96608f, 0.25826f, 2.701f, 4.681f))];
+
+    // Das Eigelsteintor aus der Karte, wie das Spiel es sperrt (Stadtansicht.Ego.cs, EgoMauerMerken): zwei Torseiten neben der 5 m breiten Gasse und die Mauerstücke daneben.
+    // Maße aus stadtmauer_koeln.glb: Torburg 15,8 m breit, 3,76 m tief zur Stadt und 5,6 m zum Feld; Mauer 1 m zur Stadt und 1,16 m zum Feld.
+    static readonly Mauerplan Stadtmauer = Mauerplan.Von(Stadtkarte.AusDatei(Datenpfad.Karte("koeln")).Mauern.Single(m => m.Name == "Stadtmauer"));
+    static readonly Mauerlage Tor = Stadtmauer.Tore.Single(t => t.Name == "Eigelsteintor").Lage;
+    internal static readonly (string, Rechteck)[] Torseiten = [.. new[] { -5.201, 5.201 }.Select(entlang => ("Torseite Eigelsteintor", Flaeche(Tor, entlang, 0.921, 2.701, 4.681)))];
+    internal static readonly Rechteck[] Mauerstuecke = [.. Stadtmauer.Stuecke.Where(s => Math.Abs(s.X - Tor.X) < 15 && Math.Abs(s.Z - Tor.Z) < 15).Select(s => Flaeche(s, 0, 0.08, s.Laenge / 2, 1.08))];
+
+    /// <summary>Eine Fläche so viele Meter entlang der Mauer und zum Feld hin neben einer Lage im Mauerplan, mit halben Maßen.</summary>
+    static Rechteck Flaeche(Mauerlage l, double entlang, double feld, double halbU, double halbV) =>
+        new((float)(l.X + entlang * l.EntlangX - feld * l.EntlangZ), (float)(l.Z + entlang * l.EntlangZ + feld * l.EntlangX), (float)l.EntlangX, (float)l.EntlangZ, (float)halbU, (float)halbV);
 
     /// <summary>Der Weg des Kerns ab dem Hof: im Haken zur Straße, durchs Tor in die Stadt.</summary>
     static Vector2[] Weg()
