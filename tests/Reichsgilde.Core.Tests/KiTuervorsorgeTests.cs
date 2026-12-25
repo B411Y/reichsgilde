@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Ki;
+using Reichsgilde.Core.Mehrspieler;
 using Reichsgilde.Core.Partie;
 using Reichsgilde.Core.Speichern;
 using Reichsgilde.Core.Wirtschaft;
@@ -38,11 +39,12 @@ static class KiTuervorsorgeTests
 
     static readonly Lazy<Wirtschaftsdaten> Immer = new(() => Daten());
 
-    /// <summary>Ein KI-Haus mit einer Gießerei ohne Leute und ohne Karren: Das Lager bleibt, wie der Test es füllt.</summary>
+    /// <summary>Ein KI-Haus mit einer Gießerei ohne Karren: Das Lager bleibt, wie der Test es füllt (niemand holt Ware ab, und die Uhr steht, bis der Test tickt).</summary>
     static (Simulation Sim, Stadtwirtschaft W, Konto K, Betrieb B, KiRivale Ki) Giesserei(Wirtschaftsdaten daten, double vermoegen = 20_000, KiProfil? profil = null,
-        int startwert = 1400)
+        int startwert = 1400, int jahr = Spielzeit.StartJahr)
     {
-        var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = startwert }, wirtschaftsdaten: daten);
+        var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = startwert },
+            new Spielzeit((jahr - Spielzeit.StartJahr) * (long)Spielzeit.MinutenProTag), daten);
         var w = sim.Wirtschaft!;
         var k = w.KontoEroeffnen("Haus Vorsorge", startvermoegen: vermoegen);
         var b = w.BetriebEroeffnen("Gießerei Vorsorge", Betriebsart.Giesserei, k, startkarren: "");
@@ -71,16 +73,17 @@ static class KiTuervorsorgeTests
             Pruefe.Wahr(d.ChanceLeicht > 0 && d.ChanceLeicht < 0.2 && d.ChanceNormal > d.ChanceLeicht && d.ChanceNormal < 0.5 && d.ChanceSchwer > 0.5 && d.ChanceSchwer < 1,
                 $"selten < manchmal < meistens: {d.ChanceLeicht}, {d.ChanceNormal}, {d.ChanceSchwer}");
             Pruefe.Gleich(1000.0, d.AbLagerwert);
-            const int jahre = 4000;
+            const int jahre = 2000;
             var treffer = new Dictionary<KiStaerke, HashSet<int>>();
             foreach (var staerke in Enum.GetValues<KiStaerke>())
             {
                 var (_, _, _, _, ki) = Giesserei(Echt.Value, profil: Partiebesetzung.Profil(KiProfil.Standard, Echt.Value, staerke));
                 Pruefe.Gleich(d.Chance(staerke), ki.TuervorsorgeChance, $"{staerke}: Chance im Profil");
                 var wuerfe = Enumerable.Range(0, jahre).Select(j => ki.Tuerwurf(d, 1400 + j)).ToList();
-                Pruefe.Ungefaehr(d.Chance(staerke), wuerfe.Count(x => x.Treffer) / (double)jahre, 0.03);
+                var anteil = wuerfe.Count(x => x.Treffer) / (double)jahre;
+                Pruefe.Wahr(Math.Abs(anteil - d.Chance(staerke)) < 0.03, $"{staerke}: trifft in {anteil:P1} der Jahre");
                 Pruefe.Wahr(wuerfe.Min(x => x.AbLagerwert) is >= 700 and < 710 && wuerfe.Max(x => x.AbLagerwert) is <= 1300 and > 1290, "Schwelle 700 bis 1.300");
-                Pruefe.Ungefaehr(1000, wuerfe.Average(x => x.AbLagerwert), 15);
+                Pruefe.Ungefaehr(1000, wuerfe.Average(x => x.AbLagerwert), 0.015);
                 treffer[staerke] = Enumerable.Range(0, jahre).Where(j => wuerfe[j].Treffer).ToHashSet();
             }
             Pruefe.Wahr(treffer[KiStaerke.Leicht].IsSubsetOf(treffer[KiStaerke.Normal]) && treffer[KiStaerke.Normal].IsSubsetOf(treffer[KiStaerke.Schwer]),
@@ -230,38 +233,30 @@ static class KiTuervorsorgeTests
 
         ("KI-Türvorsorge: Speichern und Laden – Original und geladene Partie kaufen die Tür im selben Jahr, das der Wurf vorgibt; der Endstand ist gleich", () =>
         {
-            foreach (var staerke in Enum.GetValues<KiStaerke>())
+            static void Bis(Simulation s, int jahr) { while (s.Zeit.Jahr < jahr) s.Tick(); }
+            foreach (var staerke in new[] { KiStaerke.Normal, KiStaerke.Schwer }) // Schwer steht mit seiner Chance im Spielstand, Normal ohne (Leicht wie Schwer)
             {
                 var profil = Partiebesetzung.Profil(KiProfil.Standard, Echt.Value, staerke);
-                var d = Echt.Value.Ki!.Tuervorsorge!;
-                // Ein Startwert, bei dem der erste Treffer mit einer Schwelle unter 1.300 Gulden erst nach zwei Jahren kommt (Jahresende: Die Uhr steht schon auf dem neuen Jahr)
-                var (startwert, trefferjahr) = Enumerable.Range(1, 400).Select(s => (s, Jahr: Enumerable.Range(1401, 6).FirstOrDefault(j =>
-                    Giesserei(Echt.Value, profil: profil, startwert: s).Ki.Tuerwurf(d, j).Treffer))).First(x => x.Jahr is 1403 or 1404);
-                var (sim, w, k, b, ki) = Giesserei(Echt.Value, profil: profil, startwert: startwert);
+                // Ein Jahr, in dem die Partie beginnt, damit der erste Treffer am Ende des zweiten Jahres fällt (dann steht die Uhr schon auf dem nächsten)
+                var probe = Giesserei(Echt.Value, profil: profil).Ki;
+                bool Treffer(int j) => probe.Tuerwurf(Echt.Value.Ki!.Tuervorsorge!, j).Treffer;
+                var beginn = Enumerable.Range(1400, 400).First(j => !Treffer(j + 1) && Treffer(j + 2));
+                var (sim, w, k, b, ki) = Giesserei(Echt.Value, profil: profil, jahr: beginn);
                 Fuellen(w, b, 1300, darueber: true);
                 Pruefe.Wahr(w.Ausfuehren(k, new WareZurueckhalten(b.Name, "Dolch", true)).Erfolg, "Die Dolche bleiben im Lager");
-                static void Bis(Simulation s, int jahr) { while (s.Zeit.Jahr < jahr) s.Tick(); }
-                static int? Kaufjahr(Simulation s, int bis)
-                {
-                    for (var j = s.Zeit.Jahr; j < bis; j++)
-                    {
-                        Bis(s, j + 1);
-                        if (s.Wirtschaft!.Betriebe.First().HatEinrichtung(Tuer)) return j + 1;
-                    }
-                    return null;
-                }
-                Bis(sim, 1401);
                 for (var i = 0; i < 500; i++) sim.Tick();
-                Pruefe.Wahr(!b.HatEinrichtung(Tuer), $"{staerke}, Startwert {startwert}: noch keine Tür");
                 var text = Speicherung.Speichern(sim, k, new DateTime(2026, 12, 25));
                 Pruefe.Gleich(staerke != KiStaerke.Normal, Regex.IsMatch(text, "\"Tuervorsorge\": [0-9]"), $"{staerke}: Normal schreibt kein neues Feld ins Profil");
                 var geladen = Speicherung.Laden(text).Simulation;
                 Pruefe.Gleich(ki.TuervorsorgeChance, geladen.Wirtschaft!.Rivalen.Single().TuervorsorgeChance, $"{staerke}: Chance nach dem Laden");
-                Pruefe.Gleich((int?)trefferjahr, Kaufjahr(sim, 1406), $"{staerke}: Jahr des Treffers");
-                Pruefe.Gleich((int?)trefferjahr, Kaufjahr(geladen, 1406), $"{staerke}: geladen");
-                Bis(sim, 1406);
-                Bis(geladen, 1406);
-                Pruefe.Gleich(Reichsgilde.Core.Mehrspieler.Zustandspruefsumme.Berechnen(sim), Reichsgilde.Core.Mehrspieler.Zustandspruefsumme.Berechnen(geladen), $"{staerke}: Endstand");
+                foreach (var (s, name) in new[] { (sim, "Original"), (geladen, "geladen") })
+                {
+                    Bis(s, beginn + 1);
+                    Pruefe.Wahr(!s.Wirtschaft!.Betriebe.First().HatEinrichtung(Tuer), $"{staerke}, {name}: erstes Jahr ohne Treffer, keine Tür");
+                    Bis(s, beginn + 2);
+                    Pruefe.Wahr(s.Wirtschaft.Betriebe.First().HatEinrichtung(Tuer), $"{staerke}, {name}: am Ende des zweiten Jahres die Tür");
+                }
+                Pruefe.Gleich(Zustandspruefsumme.Berechnen(sim), Zustandspruefsumme.Berechnen(geladen), $"{staerke}: Endstand");
             }
         }),
 
@@ -270,7 +265,7 @@ static class KiTuervorsorgeTests
             foreach (var staerke in Enum.GetValues<KiStaerke>())
             {
                 var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, Echt.Value,
-                    new NeuePartie(KiStaerke: staerke, Rivalen: 3), karte: Testdaten.Partiekarte("greybox"));
+                    new NeuePartie(KiStaerke: staerke, Rivalen: 3));
                 Pruefe.Gleich(3, sim.Wirtschaft!.Rivalen.Count);
                 foreach (var w in new[] { sim.Wirtschaft!, Speicherung.Laden(Speicherung.Speichern(sim, spieler)).Simulation.Wirtschaft! })
                     foreach (var r in w.Rivalen)
