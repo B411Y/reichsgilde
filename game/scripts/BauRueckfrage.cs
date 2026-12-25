@@ -246,7 +246,7 @@ public partial class BauRueckfrage : PanelContainer
             Hauptmenue.Text(_inhalt, "Der Haushalt eines Einwohnerhauses, das weicht, zieht in eine Kulisse oder auf eine freie Parzelle um. Häuser von Spielern und Gilden werden nie abgerissen.",
                 12, Grau, umbruchBreite: Breite);
         if (v.Verboten is { } grund)
-            Hauptmenue.Text(_inhalt, $"✗ {grund}", 14, Rot, umbruchBreite: Breite);
+            Kreuz.Zeile(_inhalt, false, grund, 14, Rot, Breite);
     }
 
     /// <summary>Was das Abriss-Geld ausmacht: die weichenden Häuser nach Lage und die Preise (je angefangene 4 m, mal Lagefaktor).</summary>
@@ -286,7 +286,7 @@ public partial class BauRueckfrage : PanelContainer
             : "Die Werkstatt steht sofort und kostet nichts. Eure ersten Leute fangen dort an.",
             12, Grau, umbruchBreite: Breite);
         if (v.Verboten is { } grund)
-            Hauptmenue.Text(_inhalt, $"✗ {grund}", 14, Rot, umbruchBreite: Breite);
+            Kreuz.Zeile(_inhalt, false, grund, 14, Rot, Breite);
     }
 
     private void LeerstandZeigen(Stadtwirtschaft w, Leerstandsvorschau v, bool abriss, string waehrung)
@@ -319,7 +319,7 @@ public partial class BauRueckfrage : PanelContainer
             : "Nach der Sanierung zieht ihr ein. Euer altes Haus wird abgerissen und zum Bauplatz; die Anrechnung zahlt keine Auszahlung aus.",
             12, Grau, umbruchBreite: Breite);
         if ((abriss ? v.AbrissVerboten : v.KaufVerboten) is { } grund)
-            Hauptmenue.Text(_inhalt, $"✗ {grund}", 14, Rot, umbruchBreite: Breite);
+            Kreuz.Zeile(_inhalt, false, grund, 14, Rot, Breite);
     }
 
     private static string Himmelsrichtung(int drehung) => drehung switch { 0 => "Süden", 1 => "Osten", 2 => "Norden", _ => "Westen" };
