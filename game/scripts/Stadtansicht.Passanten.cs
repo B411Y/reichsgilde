@@ -789,6 +789,8 @@ public partial class Stadtansicht
                 (p.RaumLinks, p.RaumRechts) = (links - karren, rechtsRaum - karren);
                 if (wagen.Aktiv) (p.RaumLinks, p.RaumRechts) = (Mathf.Max(p.RaumLinks, wagen.Links - spurQuer - karren), Mathf.Min(p.RaumRechts, wagen.Rechts - spurQuer - karren));
                 var querJetzt = Mathf.Clamp(karren + p.Seitlich, links, rechtsRaum);
+                // An Anfang und Ende des Weges gilt der Raum genau, sonst rückt sie höchstens so schnell zur Seite, auch wenn er am Rand des Marktpflasters umschaltet
+                if (p.ImBildMerk && p.Knoten.Visible && strecke > 1.6f && laenge - strecke > 1.6f) querJetzt = Passantenspur.Gleiten(querJetzt, p.QuerZuletzt, tempo, (float)_bildSekunden);
                 p.TrittRate = _bildSekunden > 0 && p.Knoten.Visible ? (querJetzt - p.QuerZuletzt) / (float)_bildSekunden : 0f;
                 p.QuerZuletzt = querJetzt;
                 versatz += rechts * querJetzt;

@@ -185,6 +185,16 @@ public static class Passantenspur
     }
 
     /// <summary>
+    /// Die seitliche Lage im nächsten Bild: höchstens 1,5 m je Sekunde weiter (schneller, wenn sie schneller geht). Am Rand des Marktpflasters wechselt der Raum in einem Bild zwischen Platz
+    /// und Wegbreite; so rückt sie hinüber, statt zu springen.
+    /// </summary>
+    public static float Gleiten(float quer, float zuletzt, float tempo, float sekunden)
+    {
+        var weit = 1.5f * MathF.Max(1f, tempo / 1.3f) * sekunden;
+        return Math.Clamp(quer, zuletzt - weit, zuletzt + weit);
+    }
+
+    /// <summary>
     /// Der seitliche Abstand zur Mitte des Weges (Meter, nach rechts positiv) nach <paramref name="strecke"/> Metern, mit noch <paramref name="rest"/>
     /// Metern bis zum Ende. Am Anfang kommt sie von <paramref name="startseite"/> (0, wenn die Figur an einem Ort losgeht; ihr bisheriges Maß, wenn sie
     /// von einem laufenden Weg auf den neuen übergeht) und gleicht sich über <see cref="Uebergang"/> Meter an die Spur an, am Ende geht sie ebenso zurück
