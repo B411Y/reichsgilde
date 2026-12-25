@@ -48,7 +48,7 @@ static class LangsameTests
         ("FuellhausplanTests", "Füllhäuser über zehn Jahre", 1),                            // 3,4 s, zehn Jahre Köln mit allen KI-Häusern
         ("GesundheitTests", "Etwa 15 % der Familienmitglieder erkranken", 1),               // 5,5 s, Erkrankungen über 60 Startwerte
         ("GleichheitTests", "Startwert", 4),                                                // 4,8–7,4 s, je drei Läufe mit Ländereinstellung und Ladepunkten
-        ("GleichheitTests", "Würfeln um die Startplätze", 1),                               // 20 s (25.12.2026), drei Läufe mit je zwei Partien, einer mit Laden nach jedem Zug
+        ("GleichheitTests", "Würfeln um die Startplätze", 1),                               // 24 s (25.12.2026, im ganzen Lauf), drei Läufe mit je zwei Partien, einer mit Laden nach jedem Zug
         // Einzeln gemessen am 23.12.2026 bei voller NAS (Last 17–25, Median aus drei Starts samt Kartenladen; frei etwa ein Drittel davon)
         ("DauertestFundeTests", "Fund Brand", 1),                                           // 20,8 s
         ("DauertestFundeTests", "Fund Entwicklertod", 1),                                   // 15,8 s
