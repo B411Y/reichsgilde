@@ -80,6 +80,8 @@ static class KartenformatTests
             fehlen.RemoveAll(d => d.StartsWith("zeiger/"));
             // Ohne Katalog: Modelle der Oberfläche (oberflaeche/, z. B. die Schriftrolle der Meldungen); die Oberfläche setzt sie, nicht die Karte.
             fehlen.RemoveAll(d => d.StartsWith("oberflaeche/"));
+            // Ohne Katalog: Brett, Becher und Würfel der Würfelbühne (wuerfel/, WuerfelFormen.cs); sie stehen auf dem Tisch beim Partiestart, nicht in der Stadt.
+            fehlen.RemoveAll(d => d.StartsWith("wuerfel/"));
             // Ohne Katalog: die Baukästen der Restflächen-Füllung (props/fuellung_*, props_fuellung_kit); sie stellt die Stadtansicht nach restflaechen.json, nicht die Karte.
             fehlen.RemoveAll(d => d.StartsWith("props/fuellung_") || d == "props/props_fuellung_kit");
             // Ohne Katalog: die Probe zum Neubau der Gebäude (gebaeude/neubau/); sie steht nur mit Startoption (--neubauprobe, Stadtansicht.Neubau.cs), bis der Nutzer den Tausch freigibt.

@@ -352,7 +352,6 @@ public partial class BetriebsVerwaltung : VBoxContainer
     public void Aktualisieren()
     {
         if (!Visible || _betrieb is not { } b || _simulation?.Wirtschaft is not { } w) return;
-        var waehrung = w.Daten.Allgemein.Waehrung;
 
         var bauplan = $"{w.Statut}|{string.Join(",", b.Karren.Select(k => k.Name))}|{string.Join(",", b.Belegung.Keys.OrderBy(k => k))}";
         if (bauplan != _bauplan)
@@ -378,7 +377,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
         {
             ProdukteAngleichen(b);
             for (var i = 0; i < _produkte.Count; i++)
-                _produktWahl.SetItemText(i, $"{_produkte[i]} · {Zahlenformat.Kommazahl(Kalkulation.GewinnJeArbeitsminute(w, _produkte[i]))} {waehrung}/Min.");
+                _produktWahl.SetItemText(i, BetriebsKnoepfe.WarenText(w, b, _produkte[i]));
             _produktWahl.Select(_produkte.IndexOf(b.Produkt));
         }
 

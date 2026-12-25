@@ -24,6 +24,8 @@
     <!-- Wertigkeit der Waren für das Marktfenster (ohne Godot) – WarenwertigkeitTests.cs -->
     <Compile Include="..\..\game\scripts\Warenwertigkeit.cs" Link="Ansagen\Warenwertigkeit.cs" />
     <Compile Include="..\..\game\scripts\Marktrechnung.cs" Link="Ansagen\Marktrechnung.cs" />
+    <Compile Include="..\..\game\scripts\Werkstattrechnung.cs" Link="Ansagen\Werkstattrechnung.cs" />
+    <Compile Include="..\..\game\scripts\Frachtmerker.cs" Link="Ansagen\Frachtmerker.cs" />
     <Compile Include="..\..\game\scripts\Schmiedekante.cs" Link="Ansagen\Schmiedekante.cs" />
     <Compile Include="..\..\game\scripts\TooltipSchliessRegel.cs" Link="Ansagen\TooltipSchliessRegel.cs" />
     <Compile Include="..\..\game\scripts\Arbeitertracht.cs" Link="Arbeitertracht\Arbeitertracht.cs" />
@@ -63,6 +65,8 @@
     <Compile Include="..\..\game\scripts\ArbeitsTritt.cs" Link="Arbeitertracht\ArbeitsTritt.cs" />
     <!-- Die festen Geschwindigkeiten von Figuren und Karren (Gehtempo, Karrentempo, Fahrprofil, Karrenzug) – GehtempoTests.cs -->
     <Compile Include="..\..\game\scripts\Gehtempo.cs" Link="Gehtempo\Gehtempo.cs" />
+    <Compile Include="..\..\game\scripts\Wuerfeltafel.cs" Link="Oberflaeche\Wuerfeltafel.cs" />
+    <Compile Include="..\..\game\scripts\Startprobe.cs" Link="Oberflaeche\Startprobe.cs" />
     <Compile Include="..\..\game\scripts\TafelRegel.cs" Link="Oberflaeche\TafelRegel.cs" />
     <Compile Include="..\..\game\scripts\Gelaendebild.cs" Link="Gehtempo\Gelaendebild.cs" />
     <Compile Include="..\..\game\scripts\Hauslage.cs" Link="Neubau\Hauslage.cs" />
@@ -140,6 +144,8 @@
     <Compile Include="..\..\game\scripts\MusikModell.cs" Link="Musik\MusikModell.cs" />
     <!-- Ablauf, Hysterese und Neigung des 3D-Handschuh-Zeigers (Haltungen, Clip-Reihenfolge, FPS-Rückfall) kennen kein Godot – HandschuhModellTests.cs -->
     <Compile Include="..\..\game\scripts\HandschuhModell.cs" Link="Handschuh\HandschuhModell.cs" />
+    <!-- Augenlage, Startdrehung und Gültigkeit der Würfelbühne kennen kein Godot – WuerfelModellTests.cs -->
+    <Compile Include="..\..\game\scripts\WuerfelModell.cs" Link="Wuerfel\WuerfelModell.cs" />
     <Compile Include="..\..\game\scripts\InnenPropKatalog.cs" Link="Innenraum\InnenPropKatalog.cs" />
     <!-- Zustandsautomat der Schwarzblende beim Betreten und Verlassen von Innenräumen – InnenraumUebergangTests.cs -->
     <Compile Include="..\..\game\scripts\InnenraumUebergang.cs" Link="Handschuh\InnenraumUebergang.cs" />

@@ -73,8 +73,10 @@ public sealed class Befehlsbote
     /// <summary>Die laufende Nummer des nächsten Befehls (nach dem Laden: hinter dem höchsten Befehl der Schlange, sonst 0).</summary>
     public long NaechsteNummer { get; private set; }
 
-    /// <summary>Steht die Zeit (Pause, laufende Ratssitzung – nur während der Jahresabrechnung –, Partie vorbei)? Dann kommt kein Tick, der einen Befehl ausführen könnte.</summary>
-    public bool ZeitSteht => _simulation.Takt.IstPausiert || _simulation.Ratssitzung is not null || _simulation.IstBeendet;
+    /// <summary>Steht die Zeit (Pause, laufende Ratssitzung – nur während der Jahresabrechnung –, Partie vorbei, Würfeln und Setzen der Startplätze)? Dann kommt kein Tick, der einen Befehl
+    /// ausführen könnte – außer beim Würfeln und Setzen (<see cref="TickOhneZeit"/>).</summary>
+    public bool ZeitSteht => _simulation.Takt.IstPausiert || _simulation.Ratssitzung is not null || _simulation.IstBeendet
+        || _simulation.Wirtschaft is { StartreihenfolgeOffen: true };
 
     /// <summary>Läuft gerade ein Tick (auch seine Ereignisse und die Rückrufe an seinem Anfang)?</summary>
     public bool ImTick => _tickMinute is not null;
@@ -92,7 +94,8 @@ public sealed class Befehlsbote
     public event Action<EingereihterBefehl, Befehlsergebnis>? Ausgefuehrt;
 
     /// <summary>
-    /// Reiht einen Befehl ein. Er wirkt am Anfang des Ticks <see cref="FruehesterTick"/> + <see cref="Verzoegerung"/> – oder sofort
+    /// Reiht einen Befehl ein. Er wirkt am Anfang des Ticks <see cref="FruehesterTick"/> + <see cref="Verzoegerung"/> (beim Würfeln und Setzen der
+    /// Startplätze ohne Verzögerung: Es vergeht keine Zeit, ein späterer Ziel-Tick käme nie) – oder sofort
     /// (<see cref="WirktSofort"/>); dann ist der Rückruf schon vor der Rückkehr gelaufen (kam der Befehl, während ein anderer wirkt: gleich
     /// nach diesem). Der Rückruf bekommt das Ergebnis genau einmal – bei Spielende ein abgelehntes, wenn der Befehl nicht mehr wirkte.
     /// </summary>
@@ -104,7 +107,8 @@ public sealed class Befehlsbote
         var konto = KontoNummer(absender);
         var sofort = WirktSofort;
         if (!sofort || _aufgezeichnet is not null) befehl = Kopie(befehl); // er wirkt (oder wird abgespielt) erst später
-        var eintrag = new EingereihterBefehl(FruehesterTick + (sofort ? 0 : Verzoegerung), konto, NaechsteNummer, befehl, sofort);
+        var verzoegerung = sofort || _simulation.Wirtschaft is { StartreihenfolgeOffen: true } ? 0 : Verzoegerung;
+        var eintrag = new EingereihterBefehl(FruehesterTick + verzoegerung, konto, NaechsteNummer, befehl, sofort);
         NaechsteNummer++;
         _aufgezeichnet?.Add(eintrag);
         if (rueckruf is not null) _rueckrufe[(eintrag.Konto, eintrag.Nummer)] = rueckruf;
@@ -173,7 +177,22 @@ public sealed class Befehlsbote
     /// <summary>Am Ende eines Ticks (auch wenn er abbricht).</summary>
     internal void TickEndet() => _tickMinute = null;
 
-    /// <summary>Alle Befehle mit Ziel-Tick bis <paramref name="tick"/> ausführen (nur die sofortigen: am Ende des Abspielens).</summary>
+    /// <summary>
+    /// Ein Tick, solange die Häuser um ihre Startplätze würfeln oder setzen: Die Minute bleibt, nur die wartenden Befehle wirken. Das braucht der
+    /// Gleichschritt, sonst wirken sie schon beim Einreihen. Im Protokoll stehen sie danach als sofortige in der Reihenfolge ihrer Wirkung, denn am
+    /// Ziel-Tick lässt sich nicht ablesen, welcher zuerst kam und welcher am Ende noch wartet.
+    /// </summary>
+    internal void TickOhneZeit()
+    {
+        var jetzt = _simulation.Zeit.VergangeneMinuten;
+        if (_aufgezeichnet is not null)
+            foreach (var eintrag in _warteschlange.Where(e => e.ZielTick <= jetzt))
+                if (_aufgezeichnet.Remove(eintrag)) _aufgezeichnet.Add(eintrag with { Sofort = true });
+                else LueckeMelden("Beim Würfeln oder Setzen der Startplätze wirkte ein Befehl, der schon vor der Aufzeichnung wartete.");
+        FaelligeAusfuehren(jetzt);
+    }
+
+    /// <summary>Alle Befehle mit Ziel-Tick bis <paramref name="tick"/> ausführen (nur die sofortigen: beim Abspielen, wenn keine Zeit vergeht).</summary>
     internal void FaelligeAusfuehren(long tick, bool nurSofortige = false)
     {
         var faellig = new List<EingereihterBefehl>();

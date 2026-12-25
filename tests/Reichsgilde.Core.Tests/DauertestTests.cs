@@ -9,8 +9,8 @@ using Reichsgilde.Core.Wirtschaft;
 /// </summary>
 static class DauertestTests
 {
-    /// <summary>Startzahl, Karte, Jahre, Menschen – ausgesucht: Startwahl und schnelle Welt, Verwalter und selbst gefahren, mit und ohne Karte, drei Häuser von Menschen; zusammen unter 25 s.</summary>
-    static readonly (int Startzahl, string Karte, int Jahre, int Menschen)[] Auswahl = { (29, "greybox", 1, 1), (26, "greybox", 1, 1), (54, "", 1, 1), (47, "greybox", 1, 3) };
+    /// <summary>Startzahl, Karte, Jahre, Menschen – ausgesucht: Startwahl und schnelle Welt, Verwalter und selbst gefahren, mit und ohne Karte, drei Häuser von Menschen, Würfeln um die Startplätze (Startzahl durch 5 teilbar); zusammen unter 30 s.</summary>
+    static readonly (int Startzahl, string Karte, int Jahre, int Menschen)[] Auswahl = { (29, "greybox", 1, 1), (26, "greybox", 1, 1), (54, "", 1, 1), (47, "greybox", 1, 3), (35, "greybox", 1, 3) };
 
     const int BefehleImJahr = 250;
 
