@@ -90,7 +90,7 @@ public sealed partial class WuerfelTisch : Control
             _ => (Halter.Niemand, false),
         };
         if (halter == Halter.Niemand || (Gesperrt && unten)) return;
-        if (unten && halter == Halter.Tastatur && GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit) return; // das Leerzeichen gehört ins Textfeld (Lexikon)
+        if (unten && (Fensterrahmen.IrgendeinesOffen || GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit)) return; // die Taste gehört dem Fenster, das über dem Tisch offen ist (Lexikon, Markt)
         if (unten && Buehne.FahrtAbkuerzen()) { }
         else if (unten && Darf)
         {

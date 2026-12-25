@@ -2,6 +2,7 @@ using Reichsgilde;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Partie;
+using Reichsgilde.Core.Speichern;
 using Reichsgilde.Core.Wirtschaft;
 
 /// <summary>Die Logik hinter der Anzeige des Würfelns (game/scripts/Wuerfeltafel.cs): Tafel, Leiste, Benennung, Tempo der Rivalen.</summary>
@@ -92,8 +93,54 @@ static class WuerfeltafelTests
         Pruefe.Gleich(1f, Wuerfeltafel.Verkleinerung(breite, hoehe, 1920, 1080, seite, rand));
     }
 
+    /// <summary>
+    /// Speichern, laden und zu Ende setzen, wie es Hauptszene tut: Das Spiel hält die Zeit während der Platzwahl mit einem Haltegrund an, die Leertaste wirkt nicht. Danach muss die
+    /// Zeit von selbst laufen, sonst wartet der Einzug der Bürger auf einen Takt, der nie kommt. Geprüft vor dem Würfeln, bei den Ergebnissen, mitten im Setzen und ohne Würfeln.
+    /// </summary>
+    static void NachDemLadenInDerPlatzwahlLaeuftDieZeitWeiter()
+    {
+        const string platzwahl = "die Platzwahl";
+        var einstellungen = Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 3 };
+        foreach (var (wo, wuerfeln, schritte) in new[] { ("vor dem Würfeln", true, 0), ("bei den Ergebnissen", true, -1), ("mitten im Setzen", true, 3), ("ohne Würfeln", false, 0) })
+        {
+            var (sim, spieler) = Partieaufbau.Erstellen(einstellungen, Daten.Value, new NeuePartie(Rivalen: 3, Startwahl: !wuerfeln, Wuerfeln: wuerfeln), karte: Karte.Value);
+            bool Offen() => sim.Wirtschaft!.StartreihenfolgeOffen || sim.Wirtschaft.Bauen.StartwahlVon(spieler) is not null;
+            void Schritt()
+            {
+                var w = sim.Wirtschaft!;
+                Befehl befehl = w.Startreihenfolge is { Phase: Startphase.Wuerfeln } ? new StartWerfen() : w.Startreihenfolge is { WirdGesetzt: true } ? new RivalSetzen() : w.Bauen.Startorte(spieler)[0];
+                var e = sim.Bote.SofortAusfuehren(spieler, befehl);
+                Pruefe.Wahr(e.Erfolg, $"{wo}: {e.Meldung}");
+            }
+            while (schritte < 0 && sim.Wirtschaft!.Startreihenfolge!.Phase == Startphase.Wuerfeln) Schritt();
+            for (var i = 0; i < schritte; i++) Schritt();
+            Pruefe.Wahr(Offen(), $"{wo}: die Platzwahl läuft noch");
+
+            var (geladen, konto) = Speicherung.Laden(Speicherung.Speichern(sim, spieler));
+            (sim, spieler) = (geladen, konto!);
+            Wuerfeltafel.PauseNachDemLaden(sim, spieler);
+            sim.Takt.Anhalten(platzwahl);
+            for (var i = 0; Offen(); i++)
+            {
+                Pruefe.Wahr(i < 40, $"{wo}: das Setzen endet nicht");
+                Schritt();
+                Pruefe.Gleich(0, sim.Aktualisieren(1), $"{wo}: während der Platzwahl vergeht keine Zeit");
+            }
+            Pruefe.Gleich(0, sim.Wirtschaft!.Einwohnerschaft.Wohnhaeuser.Count, $"{wo}: noch ist niemand eingezogen");
+            sim.Takt.Freigeben(platzwahl);
+            Pruefe.Wahr(sim.Aktualisieren(5) > 0, $"{wo}: die Zeit läuft ohne Leertaste weiter");
+            Pruefe.Wahr(sim.Wirtschaft.Einwohnerschaft.Wohnhaeuser.Count > 0, $"{wo}: die Bürger ziehen ein");
+
+            // Sonst bleibt es dabei: Nach dem Laden steht die Partie, bis der Spieler sie laufen lässt
+            var (spaeter, wer) = Speicherung.Laden(Speicherung.Speichern(sim, spieler));
+            Wuerfeltafel.PauseNachDemLaden(spaeter, wer!);
+            Pruefe.Wahr(spaeter.Takt.Spielerpause && spaeter.Aktualisieren(5) == 0, $"{wo}: nach der Platzwahl geladen wartet die Partie auf den Spieler");
+        }
+    }
+
     public static IEnumerable<(string, Action)> Alle()
     {
+        yield return ("Würfeltafel: Mitten in der Platzwahl geladen, läuft die Zeit nach dem letzten Gebäude von selbst und die Bürger ziehen ein", NachDemLadenInDerPlatzwahlLaeuftDieZeitWeiter);
         yield return ("Würfeltafel: Die Ergebnisse passen in jedes Bild", ErgebnisPasstInsBild);
         yield return ("Würfeltafel: Meier, Pasch, Augen", Benennung);
         yield return ("Würfeltafel: Würfe erst, wenn die Reihenfolge feststeht; Plätze und Augen wie der Kern", ZeilenErstWennDieReihenfolgeFeststeht);

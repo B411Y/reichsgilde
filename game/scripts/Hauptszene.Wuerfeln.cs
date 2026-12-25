@@ -72,13 +72,14 @@ public partial class Hauptszene
     }
 
     /// <summary>
-    /// Hinter dem Ladebildschirm: Der Tisch steht schon darunter (mindestens drei Bilder, damit danach nie die Stadt zu sehen ist), und die ersten Würfe werden
-    /// vorgerechnet, damit der Becher gleich bereit ist (höchstens 10 s).
+    /// Hinter dem Ladebildschirm: Der Tisch steht schon darunter (mindestens drei Bilder, damit danach nie die Stadt zu sehen ist), und solange noch gewürfelt wird, werden
+    /// die ersten Würfe vorgerechnet, damit der Becher gleich bereit ist (höchstens 10 s).
     /// </summary>
     private async Task WuerfeVorbereiten(Ladebildschirm lade)
     {
         if (!WuerfeltafelOffen) return;
-        if (Reihenfolge is { Phase: Startphase.Wuerfeln })
+        var wuerfelt = Reihenfolge is { Phase: Startphase.Wuerfeln }; // sonst liegen nur noch die Ergebnisse auf dem Tisch
+        if (wuerfelt)
         {
             // Nur für den Klicktest: --wurfbahn=schraeg|stapel zeigt den ungültigen Wurf
             _wuerfeln.NurLage = _startOptionen?.GetValueOrDefault("wurfbahn") switch { "gueltig" => Wurflage.Gueltig, "schraeg" => Wurflage.Schraeg, "stapel" => Wurflage.Gestapelt, _ => null };
@@ -86,7 +87,7 @@ public partial class Hauptszene
             lade.Fortschritt(0.99f, "Die Würfel werden gerichtet …");
         }
         var anfang = Time.GetTicksMsec();
-        for (var bild = 0; bild < 3 || (!_wuerfeln.Bereit && Time.GetTicksMsec() - anfang < 10000); bild++)
+        for (var bild = 0; bild < 3 || (wuerfelt && !_wuerfeln.Bereit && Time.GetTicksMsec() - anfang < 10000); bild++)
         {
             await Ladebildschirm.Bild(GetTree());
             if (Verlassen) return;

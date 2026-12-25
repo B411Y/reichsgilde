@@ -1,3 +1,4 @@
+using Reichsgilde.Core;
 using Reichsgilde.Core.Partie;
 using Reichsgilde.Core.Wirtschaft;
 
@@ -25,6 +26,15 @@ public static class Wuerfeltafel
     /// <param name="rand">Abstand oben und unten.</param>
     public static float Verkleinerung(float breite, float hoehe, float bildBreite, float bildHoehe, float seite, float rand) =>
         Math.Min(1f, Math.Min((bildBreite - 2 * seite) / breite, (bildHoehe - 2 * rand) / hoehe));
+
+    /// <summary>
+    /// Eine geladene Partie steht in der Pause des Spielers. Mitten in der Platzwahl geht die Pause hier gleich weg: Dort hält das Spiel die Zeit selbst an, und Leertaste und
+    /// Pausenknopf wirken nicht. Bliebe sie, stünde die Zeit auch nach dem letzten Gebäude, und die Bürger, die mit dem ersten Takt einziehen, kämen nie.
+    /// </summary>
+    public static void PauseNachDemLaden(Simulation simulation, Konto spieler)
+    {
+        if (simulation.Wirtschaft is { } w && (w.StartreihenfolgeOffen || w.Bauen.StartwahlVon(spieler) is not null)) simulation.Takt.IstPausiert = false;
+    }
 
     /// <summary>Alle Häuser in ihrer Reihenfolge mit allen Würfen; leer, solange gewürfelt wird.</summary>
     public static IReadOnlyList<WuerfelZeile> Zeilen(Startreihenfolge s) =>

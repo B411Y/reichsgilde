@@ -1160,7 +1160,8 @@ public partial class Hauptszene : Node
             var (geladen, spielerKonto) = Spielstaende.Laden(ladePfad);
             Ladezeit.Marke("Kern: Spielstand lesen");
             SimulationVerbinden(geladen, spielerKonto);
-            Protokollieren($"Geladen: {geladen.Zeit.DatumText}, {geladen.Zeit.UhrzeitText}. Pause – Leertaste.");
+            Wuerfeltafel.PauseNachDemLaden(geladen, spielerKonto);
+            Protokollieren($"Geladen: {geladen.Zeit.DatumText}, {geladen.Zeit.UhrzeitText}.{(geladen.Takt.Spielerpause ? " Pause – Leertaste." : "")}");
             return geladen;
         }
 
