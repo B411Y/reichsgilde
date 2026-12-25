@@ -27,6 +27,8 @@
     <Compile Include="..\..\game\scripts\Schmiedekante.cs" Link="Ansagen\Schmiedekante.cs" />
     <Compile Include="..\..\game\scripts\TooltipSchliessRegel.cs" Link="Ansagen\TooltipSchliessRegel.cs" />
     <Compile Include="..\..\game\scripts\Arbeitertracht.cs" Link="Arbeitertracht\Arbeitertracht.cs" />
+    <!-- Begleiter am Karren: Platz neben der Deichsel, eigener Weg (Bildprüfung 21.12.2026) – GeleitfolgeTests.cs -->
+    <Compile Include="..\..\game\scripts\Geleitfolge.cs" Link="Begleitschutz\Geleitfolge.cs" />
     <Compile Include="..\..\game\scripts\EditorWahl.cs" Link="Charaktereditor\EditorWahl.cs" />
     <Compile Include="..\..\game\scripts\Haarpalette.cs" Link="Charaktereditor\Haarpalette.cs" />
     <Compile Include="..\..\game\scripts\HaarAnpassung.cs" Link="Charaktereditor\HaarAnpassung.cs" />
@@ -90,11 +92,29 @@
     <Compile Include="..\..\game\scripts\Marktrunde.cs" Link="Gehtempo\Marktrunde.cs" />
     <!-- Die Spuren der Passanten (Rechtsverkehr, Schwanken, weiche Übergänge) – PassantenspurTests.cs -->
     <Compile Include="..\..\game\scripts\Passantenspur.cs" Link="Gehtempo\Passantenspur.cs" />
+    <!-- Reihenabstand, Markise und Marktmöbel der Karren – KarrenFahrtTests.cs -->
+    <Compile Include="..\..\game\scripts\Karrenabstand.cs" Link="Gehtempo\Karrenabstand.cs" />
+    <!-- Aus- und Einblenden der Karren am Ziel bzw. Start (KW-14) – KarrenblendeTests.cs, KarrenFahrtTests.cs -->
+    <Compile Include="..\..\game\scripts\Karrenblende.cs" Link="Gehtempo\Karrenblende.cs" />
     <Compile Include="..\..\game\scripts\Kettenabstand.cs" Link="Gehtempo\Kettenabstand.cs" />
     <!-- Schleppkurve der Karren (Traktrix, Drehschemel) – GespannlaufTests.cs -->
     <Compile Include="..\..\game\scripts\Gespannlauf.cs" Link="Gehtempo\Gespannlauf.cs" />
+    <!-- Ausholen an engen Straßenecken – WegbogenTests.cs -->
+    <Compile Include="..\..\game\scripts\Wegbogen.cs" Link="Gehtempo\Wegbogen.cs" />
+    <!-- Karren parken am Marktrand: Bahnen, Raumprüfung, Vergabe – MarktparkTests.cs -->
+    <Compile Include="..\..\game\scripts\Marktparkraum.cs" Link="Gehtempo\Marktparkraum.cs" />
+    <Compile Include="..\..\game\scripts\Marktparkplaetze.cs" Link="Gehtempo\Marktparkplaetze.cs" />
+    <Compile Include="..\..\game\scripts\Marktparken.cs" Link="Gehtempo\Marktparken.cs" />
+    <Compile Include="..\..\game\scripts\Marktsteuerung.cs" Link="Gehtempo\Marktsteuerung.cs" />
+    <!-- Karren verschiedener Betriebe auf derselben Straße und die Fahrt über den Marktplatz (KarrenkolonneTests.cs) -->
+    <Compile Include="..\..\game\scripts\Karrenkolonne.cs" Link="Gehtempo\Karrenkolonne.cs" />
+    <Compile Include="..\..\game\scripts\Platzspur.cs" Link="Gehtempo\Platzspur.cs" />
+    <Compile Include="..\..\game\scripts\Marktschlange.cs" Link="Gehtempo\Marktschlange.cs" />
     <!-- Ausweichen der Passanten (Schicht 4) und ihr Einstieg auf das nächste Wegstück – PassantenausweichenTests.cs, PassantenwegeTests.cs -->
     <Compile Include="..\..\game\scripts\Passantenausweichen.cs" Link="Gehtempo\Passantenausweichen.cs" />
+    <Compile Include="..\..\game\scripts\Karrenausweichen.cs" Link="Gehtempo\Karrenausweichen.cs" />
+    <Compile Include="..\..\game\scripts\Karrenvorlauf.cs" Link="Gehtempo\Karrenvorlauf.cs" />
+    <Compile Include="..\..\game\scripts\Karrenvorschau.cs" Link="Gehtempo\Karrenvorschau.cs" />
     <Compile Include="..\..\game\scripts\Wegeinstieg.cs" Link="Gehtempo\Wegeinstieg.cs" />
     <!-- Sperrflächen der Passanten (Wandabstand, Zusammenrücken) – BegehbarkeitTests.cs -->
     <Compile Include="..\..\game\scripts\Begehbarkeit.cs" Link="Gehtempo\Begehbarkeit.cs" />
@@ -171,7 +191,9 @@
     <Compile Include="..\..\game\scripts\Brandfolge.cs" Link="Feuer\Brandfolge.cs" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\..\game\scripts\BauFreiraum.cs" Link="Darstellung\BauFreiraum.cs" />
     <Compile Include="..\..\game\scripts\BauGeruest.cs" Link="Darstellung\BauGeruest.cs" />
+    <Compile Include="..\..\game\scripts\BauGeruestPlan.cs" Link="Darstellung\BauGeruestPlan.cs" />
     <Compile Include="..\..\game\scripts\BauHoehe.cs" Link="Darstellung\BauHoehe.cs" />
     <Compile Include="..\..\game\scripts\BauRohbau.cs" Link="Darstellung\BauRohbau.cs" />
     <Compile Include="..\..\game\scripts\BauStellen.cs" Link="Darstellung\BauStellen.cs" />

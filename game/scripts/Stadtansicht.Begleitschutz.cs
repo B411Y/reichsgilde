@@ -7,7 +7,11 @@ namespace Reichsgilde;
 
 public partial class Stadtansicht
 {
-    private sealed record Begleiter(Node3D Halter, Figur Figur, string Name, Label3D Schild);
+    private sealed record Begleiter(Node3D Halter, Figur Figur, string Name, Label3D Schild)
+    {
+        /// <summary>Wo er gerade geht (Geleitfolge.cs); null = beim nächsten Bild gleich auf seinen Platz.</summary>
+        public Geleitfolge.Stand? Lage { get; set; }
+    }
 
     // Nur die Netze aus der Lieferung lesen. Die Haut und die Knochen gehören der vorhandenen Passantenfigur.
     private readonly Dictionary<Volk, Dictionary<string, Mesh>> _geleitNetze = new();
@@ -91,7 +95,7 @@ public partial class Stadtansicht
     }
 
     private void GeleitBewegen(Karren karren, KarrenAnsicht bild, bool imBild, bool beladen, bool faehrt, bool rollt,
-        float tempo, double delta)
+        double delta)
     {
         var w = _wirtschaft;
         var sim = _simulation!;
@@ -105,12 +109,14 @@ public partial class Stadtansicht
         {
             dienst = Begleitschutzbild.Art(karren.Eskorte, daten.Wache);
             anzahl = Begleitschutzbild.Anzahl(karren.Eskorte, daten.Wache, w.Wache.EskorteVerfuegbar(karren.Eskorte),
-                beladen, Fenster.PassantenMenge, MusikModell.IstNacht(sim.Zeit.UhrzeitInMinuten), rollt || (faehrt && sim.Takt.IstPausiert));
+                beladen, Fenster.PassantenMenge, MusikModell.IstNacht(sim.Zeit.UhrzeitInMinuten), rollt || (faehrt && sim.Takt.IstPausiert)
+                || bild.Deckkraft > 0f); // sie gehen erst mit dem Wagen aus dem Bild (Blende), auch nachts
         }
         if (anzahl == 0 || w is null)
         {
             foreach (var b in bild.Geleit)
                 if (b.Halter.Visible) b.Halter.Visible = false;
+            (bild.GeleitZugVorher, bild.GeleitHalten) = (null, 0);
             return;
         }
 
@@ -129,24 +135,76 @@ public partial class Stadtansicht
             bild.Geleit.Add(neu);
         }
 
-        // Der Kasten schwenkt in Kurven aus. Beide Plätze folgen wie der Zieher dem Zugpunkt.
+        // Die Plätze liegen neben der Deichsel, weiter außen, je mehr das Zugtier einschlägt; neben den Holmen halten die Begleiter immer den Seitenabstand.
+        // Jeder Begleiter geht selbst dorthin: Anfahren und Bremsen, Blick und Gangtakt nach seinem eigenen Weg, um Marktstände herum (Geleitfolge.cs).
         var lauf = bild.Lauf;
-        var zug = lauf is null ? bild.Wurzel.Position : new Vector3((float)lauf.ZugX, 0, (float)lauf.ZugZ);
-        var kurs = lauf is null ? bild.Wurzel.Basis.Z : GespannKurs(bild, lauf);
-        var basis = new Basis(Vector3.Up, Mathf.Atan2(kurs.X, kurs.Z));
+        // Dieselbe Bahn wie das Gespann in diesem Bild (KarrenGespannSetzen); mit dem Wagen blenden auch die Begleiter aus und ein (sie hängen an seiner Wurzel)
+        var zug = bild.GespannZug ?? (lauf is null ? bild.Wurzel.Position : new Vector3((float)lauf.ZugX, 0, (float)lauf.ZugZ));
+        var kurs = bild.GespannZug is not null ? bild.GespannRichtung : lauf is null ? bild.Wurzel.Basis.Z : GespannKurs(bild, lauf);
+        var deichsel = bild.GespannZug is not null ? bild.GespannDeichsel : kurs;
         var seitlich = bild.Tiere.Length > 1 ? 1.52f : 1.08f;
         var laengs = (bild.Tiere.Length == 0 ? 0f : bild.Tiere[0].ZugVersatz.Z) - 0.70f;
+        var holm = lauf is null ? 2.5f : (float)lauf.Deichsel + 0.6f; // Holme vom Zugpunkt bis zum Wagenkasten, etwas Luft
+        var sekunden = sim.Takt.IstPausiert ? 0f : (float)delta;
+        var raffer = Math.Max(1f, (float)sim.Takt.Tempo); // im Zeitraffer gehen sie in derselben gerafften Zeit wie der Karren
+        // Setzt der Karren zurück (Zugpunkt bewegt sich gegen die Deichsel), bleiben die Begleiter stehen und schauen nach vorn – noch 0,8 s nach dem letzten Rückwärtsstück.
+        var gefahren = 0f; // Meter des Zugpunkts in diesem Bild
+        if (bild.GeleitZugVorher is { } vorher && sekunden > 0)
+        {
+            gefahren = new Vector2(zug.X - vorher.X, zug.Z - vorher.Z).Length();
+            var bewegt = (zug - vorher).Dot(deichsel.Normalized());
+            bild.GeleitHalten = bewegt < -0.002f ? 0.8f : Math.Max(0f, bild.GeleitHalten - sekunden * raffer);
+        }
+        bild.GeleitZugVorher = zug;
+        var halten = bild.GeleitHalten > 0;
+        var ruheBlick = Mathf.Atan2(deichsel.X, deichsel.Z);
+        var hoechst = Geleitfolge.Hoechst(gefahren, sekunden, raffer);
         for (var i = 0; i < bild.Geleit.Count; i++)
         {
             var b = bild.Geleit[i];
-            if (i >= anzahl) { b.Halter.Visible = false; continue; }
-            var ort = AufFuss(zug + basis * new Vector3(i == 0 ? seitlich : -seitlich, 0, laengs), waten: false);
-            b.Halter.GlobalTransform = GlobalTransform * new Transform3D(basis, ort);
+            if (i >= anzahl) { b.Halter.Visible = false; b.Lage = null; continue; }
+            var seite = i == 0 ? 1 : -1;
+            var (px, pz) = Geleitfolge.Platz(zug.X, zug.Z, deichsel.X, deichsel.Z, kurs.X, kurs.Z, seite, seitlich, laengs);
+            (px, pz) = GeleitFrei(px, pz);
+            var lage = b.Lage is { } l && b.Halter.Visible
+                ? Geleitfolge.Schritt(l, px, pz, ruheBlick, hoechst, sekunden, halten, raffer)
+                : new Geleitfolge.Stand(px, pz, ruheBlick, false, 0);
+            // auch der wirkliche Weg (nicht nur der Platz) bleibt aus den Ständen – er kürzt sonst Ecken ab (Prüfung Runde 3) –, danach der Holmabstand
+            var (sx, sz) = GeleitFrei(lage.X, lage.Z);
+            var (fx, fz) = Geleitfolge.Freihalten(sx, sz, zug.X, zug.Z, deichsel.X, deichsel.Z, seite, seitlich - 0.08f, -holm, 0.6f);
+            if (b.Lage is { } vor && b.Halter.Visible && sekunden > 0)
+            {
+                // Blick und Gangtakt nach dem wirklich gegangenen Weg, auch wenn Stand oder Holm ihn seitlich verschoben haben (sonst gleitet der Fuß)
+                var (wx, wz) = (fx - vor.X, fz - vor.Z);
+                var weg = MathF.Sqrt(wx * wx + wz * wz);
+                if (lage.Geht && weg > 0.002f)
+                    lage = lage with { Blick = Geleitfolge.Drehen(vor.Blick, MathF.Atan2(wx, wz), sekunden * raffer), Tempo = weg / sekunden };
+            }
+            lage = lage with { X = fx, Z = fz };
+            b.Lage = lage;
+            var ort = AufFuss(new Vector3(lage.X, 0, lage.Z), waten: false);
+            b.Halter.GlobalTransform = GlobalTransform * new Transform3D(new Basis(Vector3.Up, lage.Blick), ort);
             if (!b.Halter.Visible) { b.Halter.Visible = true; b.Figur.Neu = true; }
             if (!sim.Takt.IstPausiert || b.Figur.Neu)
-                BewegungSetzen(b.Figur, rollt ? "Gehen" : "Stehen", rollt ? tempo / (GehenTempo * b.Figur.Beinfaktor) : 1f);
+                BewegungSetzen(b.Figur, lage.Geht && lage.Tempo > 0.05f ? "Gehen" : "Stehen",
+                    lage.Geht && lage.Tempo > 0.05f ? lage.Tempo / (GehenTempo * b.Figur.Beinfaktor) : 1f);
             FigurImBildBewegen(b.Figur, ort, sim.Takt.IstPausiert ? 0 : delta);
             GeleitName(b, w, karren, dienst);
         }
+    }
+
+    /// <summary>Der Karren wird neu aufgestellt (Start am Hof oder am Halt, anderer Weg): Die Begleiter stehen gleich auf ihren neuen Plätzen, statt vom alten Ort herüberzulaufen.</summary>
+    private static void GeleitNeuAufstellen(KarrenAnsicht bild)
+    {
+        foreach (var b in bild.Geleit) b.Lage = null;
+        (bild.GeleitZugVorher, bild.GeleitHalten) = (null, 0);
+    }
+
+    /// <summary>Schiebt einen Begleiterplatz aus Marktständen, Bänken, Brunnen und Kreuz (genaue Umrisse des Platzes, Marktflaeche.cs) heraus.</summary>
+    private (float X, float Z) GeleitFrei(float x, float z)
+    {
+        foreach (var platz in _maerkte)
+            if (platz.Flaeche is { } f && f.Auf(x, z, 2f)) return f.HerausSchieben(x, z, Geleitfolge.Koerper);
+        return (x, z);
     }
 }

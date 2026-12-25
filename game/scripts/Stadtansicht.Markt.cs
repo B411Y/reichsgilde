@@ -57,6 +57,8 @@ public partial class Stadtansicht
         /// <summary>Mitte (x, z) und Halbmesser des Brunnenbeckens (Meter).</summary>
         public Vector3 Brunnen { get; set; }
         public float BrunnenRadius { get; set; } = BrunnenStandradius;
+        /// <summary>Brunnen, Marktkreuz und Bänke als Kreise (für die Fahrt der Karren über den Platz, Stadtansicht.Karrenkolonne.cs).</summary>
+        public List<(System.Numerics.Vector2 Ort, float Radius)> Moebel { get; } = new();
 
         /// <summary>Wegpunkte des Rundgangs und ihr Abstand vom ersten (Meter, entlang des Weges).</summary>
         public Vector3[] Rundgang { get; set; } = Array.Empty<Vector3>();
@@ -112,9 +114,6 @@ public partial class Stadtansicht
 
     /// <summary>Die acht Auslagen des Baukastens, je ein Handwerk (die Rohstoffe aus dem Umland zusammen).</summary>
     private static readonly string[] AuslagenNamen = { "Eisen", "Holz", "Stein", "Tinktur", "Bier", "Kerzen", "Duft", "Rohstoffe" };
-
-    /// <summary>Standform je Stellplatz: meist Tisch mit Plane, dazwischen offener Bock und Handkarren.</summary>
-    private static readonly string[] StandFormen = { "Stand_Plane", "Stand_Bock", "Stand_Plane", "Stand_Karren", "Stand_Plane", "Stand_Plane", "Stand_Bock" };
 
     private static readonly Color[] Planenfarben =
     {
@@ -196,7 +195,7 @@ public partial class Stadtansicht
         if (ModellEinsetzen("gebaeude/marktstaende", this, lage.Origin, new ModellZustand()) is not { } modell) return;
         modell.Wurzel.Basis = lage.Basis;
         var stand = new StandAnsicht { Wurzel = modell.Wurzel, Platz = platz };
-        var form = StandFormen[nummer % StandFormen.Length];
+        var form = Standmarkise.Form(nummer); // Standform je Stellplatz (Karrenabstand.cs, auch für die Markisen der Karren)
         // Hindernis: Tisch 2,8 × 1,4 m samt Pfosten und Plane als drei Kreise längs des Tisches; der Handkarren hat hinten eine Deichsel
         foreach (var dx in new[] { -1f, 0f, 1f })
             _marktHindernisse.Add((lage * new Vector3(dx, 0, 0), 0.95f));
@@ -372,14 +371,13 @@ public partial class Stadtansicht
     {
         platz.Brunnen = platz.Mitte;
         platz.BrunnenRadius = BrunnenStandradius * platz.Lage.Basis.X.Length();
-        _marktHindernisse.Add((platz.Mitte, platz.BrunnenRadius));
-        _marktHindernisse.Add((platz.Lage * new Vector3(-10.4f, 0, 10.4f), 1.0f)); // das Marktkreuz (Lage im Modell)
-        for (var n = 1; anker.TryGetValue($"Anker_Sitz{2 * n - 1}", out var a) && anker.TryGetValue($"Anker_Sitz{2 * n}", out var b); n++)
+        // Brunnen, Marktkreuz und Bänke aus derselben Quelle wie die Fahrprobe der Karren (Marktmoebel in Karrenabstand.cs, KW-8)
+        foreach (var (ort, radius) in Marktmoebel.Hindernisse(new(platz.Mitte.X, platz.Mitte.Z), platz.Lage.Basis.X.Length(),
+                     p => { var w = platz.Lage * new Vector3(p.X, 0, p.Y); return new(w.X, w.Z); },
+                     n => anker.TryGetValue($"Anker_Sitz{n}", out var a) ? new System.Numerics.Vector2(a.Origin.X, a.Origin.Z) : null))
         {
-            var mitte = (a.Origin + b.Origin) / 2;
-            var achse = (b.Origin - a.Origin).Normalized();
-            foreach (var d in new[] { -0.9f, 0f, 0.9f })
-                _marktHindernisse.Add((new Vector3(mitte.X, 0, mitte.Z) + achse * d, 0.6f));
+            _marktHindernisse.Add((new Vector3(ort.X, 0, ort.Y), radius));
+            platz.Moebel.Add((ort, radius));
         }
     }
 

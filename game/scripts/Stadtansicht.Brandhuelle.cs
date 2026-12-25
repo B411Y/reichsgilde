@@ -41,22 +41,32 @@ public partial class Stadtansicht
         return kante - richtung * einwaerts + Vector3.Up * ueber;
     }
 
-    /// <summary>Das Füllhaus (<see cref="Fuellhaus"/>, eigenes Modell im Abschnitt einer Zeile), das zur Mitte des Ziels gehört: dessen Umriss sie höchstens 1 m verfehlt; sonst null.</summary>
+    /// <summary>
+    /// Das Füllhaus (<see cref="Fuellhaus"/>, eigenes Modell im Abschnitt einer Zeile), das zur Mitte des Ziels gehört: dessen Umriss sie höchstens 1 m verfehlt; sonst null.
+    /// Gemessen im gedrehten Raum des Modells: An einer schrägen Straße reichte der Kasten in Stadtrichtung bis über den Nachbarn.
+    /// </summary>
     private Fuellhaus? FuellhausBei(Blitzziel ziel)
     {
         Fuellhaus? bestes = null;
         var beste = 1f;
-        var (x, z) = ((float)ziel.X, (float)ziel.Z);
+        var stadt = GlobalTransform.AffineInverse();
         foreach (var f in _fuellhaeuser.Values.SelectMany(l => l))
         {
             if (!IsInstanceValid(f.Stufe0)) continue;
-            var (min, max) = WeltUmriss(f.Stufe0);
+            var (min, max) = BlitzUmriss(f.Stufe0);
             if (min.X > max.X) continue;
-            var (dx, dz) = (Mathf.Max(Mathf.Max(min.X - x, x - max.X), 0f), Mathf.Max(Mathf.Max(min.Z - z, z - max.Z), 0f));
+            var lage = stadt * f.Stufe0.GlobalTransform; // Modell → Stadt
+            var p = lage.AffineInverse() * new Vector3((float)ziel.X, lage.Origin.Y, (float)ziel.Z);
+            var dx = Mathf.Max(Mathf.Max(min.X - p.X, p.X - max.X), 0f) * lage.Basis.X.Length();
+            var dz = Mathf.Max(Mathf.Max(min.Z - p.Z, p.Z - max.Z), 0f) * lage.Basis.Z.Length();
             if (dx * dx + dz * dz <= beste) (bestes, beste) = (f, dx * dx + dz * dz);
         }
         return bestes;
     }
+
+    /// <summary>Das Nahmodell des Füllhauses am Ziel (<see cref="FuellhausBei"/>), sonst null.</summary>
+    private ModellInstanz? FuellmodellBei(Blitzziel ziel) =>
+        FuellhausBei(ziel) is { } fuell ? _alleModelle.FirstOrDefault(m => m.Wurzel == fuell.Stufe0) : null;
 
     /// <summary>
     /// Die Dachkante eines Modells zur Seite <paramref name="richtung"/>: unter den Ecken der Netze (ohne Gerüst, Fahne, Wappen, unsichtbare Teile; nur die oberen 60 % der Höhe, nicht der Anleger am Boden) die äußersten in dieser Richtung
@@ -98,7 +108,7 @@ public partial class Stadtansicht
         if (!IsInstanceValid(wurzel) || wurzel.HasMeta(merke)) return null;
         wurzel.SetMeta(merke, true);
         var brennt = _braende.Values.Any(b => IsInstanceValid(b.Wurzel) && b.Wurzel.GetParent() == wurzel);
-        if (FuellhausBei(ziel) is { } fuell && _alleModelle.FirstOrDefault(m => m.Wurzel == fuell.Stufe0) is { } fuellModell)
+        if (FuellmodellBei(ziel) is { } fuellModell)
         {
             // Ein Füllhaus ist ein eigenes Modell: Es bekommt die Schichten der Einzelhäuser (BrandschadenSetzen), und sein Brandgrad folgt dem Feuer am Träger
             BrandschadenSetzen(fuellModell, true);

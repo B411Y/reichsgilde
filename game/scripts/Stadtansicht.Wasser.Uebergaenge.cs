@@ -523,6 +523,7 @@ public partial class Stadtansicht
             var quer = new Vector2(-f.Richtung.Y, f.Richtung.X);
             foreach (var k in _karren.Values)
             {
+                if (!k.Wurzel.Visible) continue; // ausgeblendet am Hof oder Halt
                 var rel = new Vector2(k.Wurzel.Position.X, k.Wurzel.Position.Z) - f.Von;
                 var u = rel.Dot(f.Richtung);
                 if (u < -2 || u > f.Laenge + 2 || Mathf.Abs(rel.Dot(quer)) > 3f) continue;

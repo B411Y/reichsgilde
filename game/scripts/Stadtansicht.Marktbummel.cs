@@ -299,14 +299,14 @@ public partial class Stadtansicht
     /// einem Hindernis näher als ihr Körper und etwas Luft zu kommen (höchstens 2,5 m) – null, wenn sie mehr als 3 m vor dem Pflaster ist (dann gilt nur die Breite
     /// des Weges). <c>Auf</c>: auf dem Pflaster (dort gilt nur dieser Raum, davor zusätzlich die Wegbreite).
     /// </summary>
-    private (float Links, float Rechts, bool Auf)? FlaechenRaum(Passant p, Vector3 ort, Vector3 rechts)
+    private (float Links, float Rechts, bool Auf)? FlaechenRaum(float radius, Vector3 ort, Vector3 rechts)
     {
         if (MarktV2) return null;
         foreach (var platz in _maerkte)
         {
             // schon 3 m vor dem Pflaster: Wer auf breiter Straße weit rechts geht, ist beim Eintreten schon so weit eingerückt, dass er keinen Stand streift
             if (platz.Flaeche is not { } f || f.Innen(ort.X, ort.Z) is var innen && innen < -3f) continue;
-            var (links, rechtsRaum) = f.Seitlich(ort.X, ort.Z, rechts.X, rechts.Z, p.Radius + 0.1f, 2.5f, mitKante: innen >= 0);
+            var (links, rechtsRaum) = f.Seitlich(ort.X, ort.Z, rechts.X, rechts.Z, radius + 0.1f, 2.5f, mitKante: innen >= 0);
             return (links, rechtsRaum, innen >= 0);
         }
         return null;
@@ -482,6 +482,8 @@ public partial class Stadtansicht
         p.Mitte = null;
         p.VersatzStart = Vector3.Zero;
         (p.Ausweichen, p.Seitlich, p.Seite, p.Rueckstand, p.SeitRate, p.Haltezeit, p.Bremse) = (0, 0, 0, 0, 0, 0, 1);
+        (p.KarrenSeite, p.KarrenBremse, p.KarrenWarten, p.KarrenDurch) = (0, 1f, 0f, false);
+        p.KarrenPlan?.Vergessen();
         var sekundenJeMinute = _simulation!.Takt.RundenDauerSekunden / Reichsgilde.Core.Zeit.Spielzeit.MinutenProTag;
         var tempo = p.Gehtempo * Marktbummel.Tempoanteil(p.Nummer, zaehler, p.BummelAnkunft);
         (p.LaufStart, p.LaufEnde) = (minuteGenau, minuteGenau + p.Gehstrecke / Math.Max(tempo * sekundenJeMinute, 1e-3));

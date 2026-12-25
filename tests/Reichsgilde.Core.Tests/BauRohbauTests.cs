@@ -41,7 +41,7 @@ static class BauRohbauTests
     // Arbeitsstellen aller Bauten wie im Spiel, mit den Gerüstfeldern des Modells.
     internal static readonly Lazy<(Bau Bau, Arbeitsstelle[] Stellen)[]> Stellen = new(() => Bauten.Value.Select(b => (b, StellenLesen(b, true))).ToArray());
 
-    internal static Arbeitsstelle[] StellenLesen(Bau b, bool neubau)
+    internal static Arbeitsstelle[] StellenLesen(Bau b, bool neubau, IReadOnlyList<Belag>? belaege = null)
     {
         var boden = BauRohbau.Boden(b.Dreiecke, b.Feld, b.Breite, b.Tiefe, b.Lagen[0]);
         var holz = BauRohbau.Bauholz(b.Dreiecke, boden, 1, BauRohbau.Bodenhoehe(b.Dreiecke, b.Feld, b.Lagen[0]));
@@ -51,7 +51,7 @@ static class BauRohbauTests
             var ort = BauStellen.Nach[i] * ((i % 2 == 0 ? b.Tiefe : b.Breite) / 2) + Vector3.Cross(Vector3.UnitY, BauStellen.Nach[i]) * lang;
             return BauStaub.RandHoehe(b.Feld, ort.X, ort.Z);
         })).ToArray();
-        return BauStellen.Lesen(b.Dreiecke, b.Feld, b.Breite, b.Tiefe, b.Hoehe, b.Lagen, seiten, neubau ? holz : new(), neubau);
+        return BauStellen.Lesen(b.Dreiecke, b.Feld, b.Breite, b.Tiefe, b.Hoehe, b.Lagen, seiten, neubau ? holz : new(), neubau, belaege);
     }
 
     static float Hoch(Bau b, float x, float z) => b.Feld.Spitze(x, z, 0.01f).Hoehe;

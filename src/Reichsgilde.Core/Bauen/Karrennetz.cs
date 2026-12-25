@@ -133,7 +133,20 @@ public sealed class Karrennetz
     /// des Weges (<see cref="Wegkosten"/>). Die Stadtwirtschaft nimmt beides nur mit der Fahrzeit nach Weglänge (Datenversion 65) – ein alter
     /// Spielstand mit seinen alten Daten behält das Netz, mit dem er gespeichert wurde.
     /// </summary>
-    public static Karrennetz Von(Stadtkarte karte, bool marktlinien = true, bool alleWege = false) => new(Netzlinien(karte, marktlinien, alleWege), karte.Gelaendeform);
+    public static Karrennetz Von(Stadtkarte karte, bool marktlinien = true, bool alleWege = false)
+    {
+        var netz = new Karrennetz(Netzlinien(karte, marktlinien, alleWege), karte.Gelaendeform);
+        netz.MaerkteUmfahren(karte, alleWege);
+        return netz;
+    }
+
+    /// <summary>
+    /// Die Marktplätze, deren Brunnen eine Fahrt mit Verlauf umfährt (<see cref="Marktumfahrt"/>, KW-22), und das Gelände dazu – nur im Netz aller Wege;
+    /// die Wahl des Weges ändert sich dadurch nicht.
+    /// </summary>
+    private (IReadOnlyList<Kartengebaeude> Maerkte, Gelaendeform Gelaende)? _umfahren;
+
+    private void MaerkteUmfahren(Stadtkarte karte, bool alleWege) => _umfahren = alleWege ? (karte.Marktplaetze, karte.Gelaendeform) : null;
 
     /// <summary>
     /// Dasselbe Netz wie <see cref="Von"/>, in Häppchen gebaut (für einen Hintergrund-Lauf: die Startwege der Kartenprüfung, Kartenentwurf.StartwegSchritte):
@@ -146,6 +159,7 @@ public sealed class Karrennetz
         yield return 0;
         var netz = new Karrennetz();
         foreach (var _ in netz.Aufbauen(linien, karte.Gelaendeform)) yield return 0;
+        netz.MaerkteUmfahren(karte, alleWege);
         fertig(netz);
     }
 
@@ -448,7 +462,8 @@ public sealed class Karrennetz
     /// <summary>
     /// Wie <see cref="Fahrt"/>, dazu der Verlauf (die Punkte zwischen den Stücken, vom Anschluss bei <paramref name="von"/> bis zum Anschluss bei
     /// <paramref name="nach"/>). <paramref name="von"/> hängt nur an einem Weg der Karte, nicht an einer Linie über einen Marktplatz
-    /// (<see cref="Netzlinie.Anschluss"/>) – so wie die Darstellung einen Hof an den nächsten Weg hängt.
+    /// (<see cref="Netzlinie.Anschluss"/>) – so wie die Darstellung einen Hof an den nächsten Weg hängt. Im Netz aller Wege führt die Fahrt um den Brunnen
+    /// jedes Marktplatzes herum, über den sie geht (<see cref="Marktumfahrt"/>).
     /// </summary>
     public Netzfahrt FahrtMitVerlauf(Kartenort von, Kartenort nach) => Suchen(von, nach, true);
 
@@ -479,6 +494,15 @@ public sealed class Karrennetz
 
     /// <summary>Die Suche von <see cref="Suchen"/> ohne Speicher (für den Vergleich im Test auch direkt).</summary>
     internal Netzfahrt SuchenOhneSpeicher(Kartenort von, Kartenort nach, bool vonNurAnschluss)
+    {
+        var fahrt = KuerzesteFahrt(von, nach, vonNurAnschluss);
+        if (vonNurAnschluss && _umfahren is var (maerkte, gelaende))
+            foreach (var m in maerkte) fahrt = Marktumfahrt.Um(fahrt, m, gelaende);
+        return fahrt;
+    }
+
+    /// <summary>Der kürzeste Weg über das Netz, auch durch die Mitte eines Marktplatzes (ohne <see cref="Marktumfahrt"/>).</summary>
+    internal Netzfahrt KuerzesteFahrt(Kartenort von, Kartenort nach, bool vonNurAnschluss)
     {
         if (Anhaengen(von, vonNurAnschluss) is not { } start || Anhaengen(nach) is not { } ziel) return Netzfahrt.Leer;
         var (s, z) = (_kanten[start.Kante], _kanten[ziel.Kante]);
