@@ -76,7 +76,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Marktfenster „Verkaufstisch“: eingebaut, das alte Fenster ist entfernt, der Klicktest am PC ist bestanden.
 
 - (Würfeln um die Startplätze) Mehrspieler: `StartplatzVerfallen` mit den Fristen zählt die Oberfläche noch nicht. Würfelcontroller nur nach Code geprüft.
-- (Bautafel) Bei 200 % auf 1280 × 800 rollt die Tafel „Euer Platz in der Stadt“ stark (alter Stil, nicht Teil des Würfelfensters).
+- (Bautafel) Bei 200 % auf 1280 × 800 rollt die Tafel „Euer Platz in der Stadt“ stark (alter Stil, nicht Teil des Würfelns).
 
 ## Entscheidungen
 
@@ -275,7 +275,7 @@ Dazu: Liste rollen und warten (Stelle bleibt), Rad am Listenende (Stadt zoomt ni
 | Liste | Nutzer, WU-16: erst zum Schluss, als Fenster über dem Tisch. Solange gewürfelt wird, gibt es keine; bei Gleichstand nennt eine Zeile auf dem Tisch, wer sticht. Titel und Zeile verschwinden, solange die Würfel rollen und die Kamera an ihnen steht | 25.12.2026 |
 | Stil | Ergebnisfenster und Leiste aus den Bausteinen des Marktfensters: Steinrand, dunkles Holz, Pergament nur für die Liste, Knopf aus blauem Stahl; Erklärung nur am „?“. Titel und Zeile stehen ohne Kasten auf dem Holztisch, hell mit dunkler Kante | 25.12.2026 |
 | Bildformate | Der Tisch endet nirgends, von 5:4 bis 32:9 (Test). In schmalen Bildern geht die Kamera so weit zurück, dass Becher und Kerze ganz zu sehen sind. Passt das Ergebnisfenster nicht, wird es als Ganzes kleiner gezeichnet, nichts rollt (acht Häuser mit dreimal Stechen bei 200 % auf 1280 × 800: 77 %, ohne Größe nach Fensterhöhe 58 %). Die Leiste beim Setzen nennt auf sehr niedrigen Bildern nur das Haus am Zug beim Namen und liegt auf der Zeitleiste | 25.12.2026 |
-| Ohne Rivalen | Es gibt keine Reihenfolge zu zeigen: Die Ergebnistafel entfällt, der Spieler setzt gleich. Gegen Rivalen bleibt es beim Würfeln ohne Überspringen | 24.12.2026 |
+| Ohne Rivalen | Es gibt keine Reihenfolge zu zeigen: Tisch und Ergebnisse entfallen, der Spieler setzt gleich. Gegen Rivalen bleibt es beim Würfeln ohne Überspringen | 24.12.2026 |
 | Ungültiger Wurf | „Der Wurf gilt nicht. Noch einmal.“ steht auf dem Tisch, bis die Hand wieder nach dem Becher greift | 24.12.2026 |
 | Stadt unter dem Tisch | Sie wird nicht gezeichnet, solange der Tisch zu sehen ist. Er steht schon unter dem Ladebildschirm; nach „Weiter“ zeichnet die Stadt ihre ersten Bilder noch unter ihm, dann blendet er in 0,25 s weg. Gemessen (Probestadt, Vulkan, NAS): drei bis vier Bilder unter dem Tisch, etwa eine Sekunde, danach keines länger als die übrigen | 25.12.2026 |
 | Leertaste | Wirft nicht, solange ein Textfeld den Fokus hat (Suche im Lexikon). Bewirkt sie am Tisch gerade nichts (die Würfel rollen noch), schaltet sie auch nicht ungesehen die Pause um | 25.12.2026 |

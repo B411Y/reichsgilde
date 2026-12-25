@@ -2,7 +2,7 @@ using Godot;
 
 namespace Reichsgilde;
 
-/// <summary>Ein kleiner Würfel mit seinen Punkten für die Ergebnistafel. Farben und Größe aus dem Thema der Fenster (<c>WuerfelFarben</c>, <c>WuerfelMasse</c>).</summary>
+/// <summary>Ein kleiner Würfel mit seinen Punkten für das Fenster „Die Reihenfolge“. Farben und Größe aus dem Thema der Fenster (<c>WuerfelFarben</c>, <c>WuerfelMasse</c>).</summary>
 public sealed partial class WuerfelAugenBild : Control
 {
     private readonly int _augen;
