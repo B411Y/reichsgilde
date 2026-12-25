@@ -172,10 +172,10 @@ def fass(n, st, fuss, r, h):
         rohr(n, st, (x, y, z + h * t - 0.025), (x, y, z + h * t + 0.025), r * f + 0.012, r * f + 0.012, "Eisen", seiten=8, kappen=(False, False))
 
 
-def ladung(art, i, st, maße):
-    """Ladung einer Sorte: ein Abschnitt des Wagenbetts. Sorte 0 Kisten, 1 Säcke, 2 Fässer."""
+def ladung(art, i, st, maße, sorten=None):
+    """Ladung einer Sorte: ein Abschnitt des Wagenbetts. Sorte 0 Kisten, 1 Säcke, 2 Fässer. sorten: Zahl der Abschnitte (sonst die der Art)."""
     halb, y0, y1, zf, hw = maße
-    abschnitt = (y1 - y0) / ARTEN_SORTEN[art]
+    abschnitt = (y1 - y0) / (sorten or ARTEN_SORTEN[art])
     ya, yb = y0 + abschnitt * i + 0.1, y0 + abschnitt * (i + 1) - 0.1
     ym, br = (ya + yb) / 2, halb - 0.06
     n = bs.Netz(f"Ladung{i + 1}")
@@ -310,6 +310,13 @@ def unter(kind, eltern):
     return kind
 
 
+# Maße am Pferd (wie karren_neu_entwurf.py; fehlten hier, das Skript brach ab, KW-6 22.12.2026)
+KRUPPE_ZU_RING = 1.64       # Kruppe liegt 1,64 m hinter der Ringmitte des Kummets
+WAAG_ABSTAND = 0.45         # Waagscheit bzw. nächstes Wagenteil 0,45 m hinter der Kruppe
+SPRITZ_ABSTAND = 0.35       # Spritzbrett 0,35 m hinter dem Waagscheit
+RING_Z = 1.279              # Zugpunkt der Pferde im Ziehen (Ringmitte des Kummets)
+HAKEN = 0.347               # Zughaken am Kummet seitlich der Ringmitte
+
 STRAENGE = True            # False nur für die Messung (karren_neu_pruefen.py): Abstand der Wagenteile zum Pferd ohne die Zugstränge, die absichtlich am Kummet enden
 
 
@@ -406,7 +413,7 @@ def pferd_gross(st):
     objekte = [n.objekt()]
     objekte += [rad_objekt(st, "Rad_HL", r_h, 0.11, (spur_h, 0, r_h), 0), rad_objekt(st, "Rad_HR", r_h, 0.11, (-spur_h, 0, r_h), 1)]
     for i in range(ARTEN_SORTEN["pferd_gross"]):
-        objekte.append(ladung("pferd", i, st, maße))
+        objekte.append(ladung("pferd", i, st, maße, sorten=ARTEN_SORTEN["pferd_gross"]))   # drei Abschnitte auf dem Kasten (vorher zwei: Ladung3 hing hinter dem Kasten, KW-6)
     objekte.append(plane("pferd", st, maße, 1.15))
     objekte.append(wimpel(st, (halb + 0.045 + 0.012, y1 + 0.045, zf + hw + 0.06 + 1.0 + 0.012), 0.0))
     dn = bs.Netz("Decke")
