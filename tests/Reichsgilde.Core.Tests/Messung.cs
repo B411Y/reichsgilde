@@ -83,6 +83,9 @@ static class Messung
         // Karren selbst fahren (Paket M, 24.11.2026): … -- messen selbstfahrer [Jahre] [Startwerte] [--karten=…] – siehe Selbstfahrermessung.cs
         if (args.Length > 0 && args[0] == "selbstfahrer")
             return Selbstfahrermessung.Erstellen(args[1..]);
+        // Vorsorge der KI-Häuser gegen Diebe (Eichentür, 25.12.2026): … -- messen tuer [Jahre] [Startwerte] [--ohne] … – siehe Tuermessung.cs
+        if (args.Length > 0 && args[0] == "tuer")
+            return Tuermessung.Erstellen(args[1..]);
         // Rechenzeit einer Partie (14.11.2026): … -- messen tempo [Jahre] [Startwerte] [--karte=koeln] – siehe Tempomessung.cs
         if (args.Length > 0 && args[0] == "tempo")
             return Tempomessung.Erstellen(args[1..]);
