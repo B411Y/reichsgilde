@@ -442,6 +442,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Verstärkte Eichentür, Symbol) `einrichtung_eisentuer.png` zeigt noch die alte Eisentür und muss eine verstärkte Eichentür zeigen (Oberfläche, Holzschnitt); die Skizze steht im Austausch unter `n4/tuer_eiche/entwurf_1/bilder_3/symbol2/`.
 - (Fehlersuche Anzeige, 23.12.2026) 22 Befunde in `docs/entwuerfe/fehlersuche-anzeige-2312.md`. Offen sind dort noch: Kleidung wird im Spiel gebacken (2), Pausen der Speicherbereinigung (10, Vermutung). Die Behebungen sind im Spielbild ungesehen; die Messliste steht dort.
 - (Hänger, 23.12.2026) Die Behebungen aus `docs/entwuerfe/fehlersuche-anzeige-2312.md` (Vögel, Tiere, Strömungsfeld, Gärten, Traufen, Schattenrisse) sind nur gebaut und getestet, nicht im Spiel gesehen; dort steht die „Messliste der zweiten Runde“. Den vier neuen Skripten und `Suchraster.cs` fehlen die `.uid`-Dateien, Godot legt sie beim ersten Öffnen an.
+- (Kleiderdatei, Fernfassung) Beim Mann bleibt hinten rechts in der fernen Borte eine Stufe von 5 mm (Leinenkante) und 7 mm (Außenrand), in der Stadt unter einem Bildpunkt. Ursache ist die Schutzgrenze in `KleiderVat.cs` (Leinenkante + 12 mm). Versuch vom 25.12.2026 mit 50 mm: Stufe 0,0 mm, aber auch die sechs anderen Körper bekämen ein anderes Fernnetz (25 bis 213 andere Dreiecke), darum nicht übernommen. Nachgerechnet, nicht gebaut: Schützt man statt eines festen Bands nur die Ecken der Dreiecke, durch die Leinenkante oder Borte laufen, ist die Stufe ebenfalls weg, und die sechs anderen Körper bleiben Dreieck für Dreieck gleich.
+- (Kleiderdatei, Charaktereditor) Das breite Band am Hals endet 17 bis 18,5 mm hinter der Leinenkante, geglättet ist der Kragenweg nur bis 6 mm. Bei der Frau bleibt hinten links eine Stufe von 3,2 bis 3,6 mm, beim Mann hinten rechts 2,5 mm. Das löst der PC bei Gelegenheit in seinem Bauskript.
+- (Kleiderdatei, Sitzen) In einer Sitzhaltung verdeckt das Hemd den Riemen (Mann vorn 8,9 mm, Frau hinten 9,3 mm). Das gehört an einen Sitzrock; heute sitzt in der Stadt niemand in dieser Kleidung.
 
 ## Entscheidungen
 
@@ -454,8 +457,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Halsbindung | Aus dem Knoten `Hals` kommen nur die Gewichte, zugeordnet über die Lage der Punkte. Mimik, Bild und Augen bleiben die des Körpers. |
 | Körper der Menschen | `m_m1` und `m_w1` in der abgenommenen Fassung (KO-6, KO-7) mit Kleiderdatei. Körper, Kleiderdatei und Vorrat gehören zusammen, beim Mann auch `kopfbindung_m_m1.json`; ihr SHA-256 steht jetzt in `kragen_m_m1.json`. |
 | Weite am Bund | Das Hemd darf am Gürtel nicht weiter sein als der Rock (`RockBreite`, `RockTiefe`). Das Spiel warnt, `KleiderausweisTests` lehnt die Datei ab. |
+| Taille (KO-9, Nutzer, 25.12.2026) | „Neu“: Das Hemd zieht sich am Gürtel ein, Gürtel und Rock bleiben wie im Spiel. Am Bund hat es 97,4 % der Weite von Rock und Gürtel, bei Mann und Frau. |
 | Neue Datei einbauen | Mit `.import` (benannte Bindungen, keine Komprimierung, keine LOD) und Protokollzeile ablegen. `KleiderausweisTests` vergleicht Prüfsumme, Knoten und Importeinstellungen. |
-| Vorrat | Fassung 3g-4 mit vier Zahlen in `CUSTOM0`, alle acht Körper neu geschrieben, übrige Daten bytegleich. |
+| Vorrat | Fassung 3g-4 mit vier Zahlen in `CUSTOM0`, alle acht Körper neu geschrieben, übrige Daten bytegleich. Er hängt nur am Körper und seinen Maßen und ist der Rückfall ohne Kleiderdatei. Ein neues Hemd ändert ihn nicht (mit der dritten Lieferung nachgerechnet, für `m_m1` und `m_w1` inhaltlich gleich). |
 
 ### Ganze Figur im Charaktereditor (CE-2, CE-4, CE-6, 23.12.2026)
 
