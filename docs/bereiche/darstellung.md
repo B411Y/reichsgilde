@@ -448,7 +448,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (S2, Baugerüst) Am Hang enden die äußeren Pfosten links an der Sockelkante, 15 bis 120 cm über dem Gelände, bei Steinmetz Stufe 3 und Kirche Stufe 2 bis 10 cm frei davor (Köln: 78 von 1314 gerechneten Bauten; das alte Gerüst endete genauso). Ganz gelöst wäre es erst mit Pfosten, die bis auf den Boden reichen.
 - (S2, Baugerüst) Beginnt neben einem schon eingerüsteten Haus ein Neubau auf freiem Land, rückt dessen Gerüst erst beim nächsten Laden zurück (4 von 1222 gerechneten Baustellen, nur Optik).
 - (S2, Baugerüst) `game/assets/modelle/requisiten/s2_geruest.glb` wird nicht mehr benutzt und kann nach der Abnahme weg.
-- (Schmiede Stufe 2, Teamleiter, 25.12.2026) Blasebalg, Hebel und Griff sollen sich mit der Figur mitbewegen (heute stehen sie still, die Hand gleitet daran auf und ab); wichtig, sobald im Raum jeder Balgzug klingt.
+- (Schmiede Stufe 2, Teamleiter, 25.12.2026) Blasebalg, Hebel und Griff sollen sich mit der Figur mitbewegen (heute stehen sie still, die Hand gleitet daran auf und ab); wichtig, sobald im Raum jeder Balgzug klingt. Dabei die Hand schließen: Heute bleibt sie offen, beim Zwerg geht der Griff nah gesehen durch Handteller und Finger.
 - (Schmiede Stufe 2, Prüfer, 25.12.2026) Beim Ausholen geht der Hammer von Elb, Elbin und Ork durch die Kante des Rauchfangs (Platz 1; alter Stand, nicht Teil der feinen Einrichtung).
 
 ## Entscheidungen
