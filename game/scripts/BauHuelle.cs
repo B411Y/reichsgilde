@@ -45,7 +45,7 @@ internal static class BauHuelle
     // Weiter als so viel ragt auch eine Schwade nicht über das Gerüst.
     public const float Ueberstand = 0.5f;
     // Stärke der flachen Wolken vor der Wand, halb.
-    private const float Flach = 0.55f;
+    internal const float Flach = 0.55f;
 
     // Niedrigeres ist Hofmauer, Zaun oder Beet, kein Haus.
     private static float Hausgrenze(float hoehe) => Math.Min(1.9f, 0.5f * hoehe);
@@ -156,7 +156,7 @@ internal static class BauHuelle
     }
 
     // Alle sichtbaren Wolken zu dieser Zeit.
-    // breite und tiefe: Umriss des Gerüsts. seiten: seine Felder je Seite (BauGeruest.Seite).
+    // breite und tiefe: Umriss des Gerüsts. seiten: Stücke gleicher Länge je Seite mit der Höhe des Gerüsts dort (BauGeruestPlan.Zellen).
     public static void Lebende(List<Staubwolken.Wolke> liste, Quelle[] quellen, GeruestFeld[][] seiten, uint schluessel, float schnitt, float anteil, float breite, float tiefe, float hoehe,
         double sekunden)
     {
@@ -208,10 +208,23 @@ internal static class BauHuelle
     private static float Innen(float x, float von, float ende) => ende - von < 1 ? (von + ende) / 2 : Math.Clamp(x, von + 0.5f, ende - 0.5f);
 
     // Verschiebung längs der Seite, damit der sichtbare Teil einer Wolke (rund acht Zehntel) höchstens 0,3 m über die Hausecke ragt.
-    private static float AnEcke(float s, float halb, float von, float ende)
+    internal static float AnEcke(float s, float halb, float von, float ende)
     {
         float mitte = (von + ende) / 2, platz = Math.Max(0, (ende - von) / 2 + 0.3f - 0.8f * halb);
         return Math.Clamp(s, mitte - platz, mitte + platz) - s;
+    }
+
+    // Halbe Breite einer Wolke, deren sichtbarer Teil zwischen von und ende passt (auf jeder Seite 0,3 m mehr).
+    internal static float Schmal(float halb, float von, float ende) => Math.Min(halb, ((ende - von) / 2 + 0.3f) / 0.8f);
+
+    // Wand hinter einer Stelle der Seite: Abstand von der Gerüstlinie und die Strecke, auf der dort das Haus steht. Unendlich: nichts dahinter.
+    internal static (float Abstand, float Von, float Ende) Hauswand(BauStaub.Hoehenfeld feld, int seite, float breite, float tiefe, float hoehe, float s, float y)
+    {
+        V aussen = BauStellen.Nach[seite], laengs = new(aussen.Z, 0, -aussen.X);
+        float lang = seite % 2 == 0 ? breite : tiefe, tief = (seite % 2 == 0 ? tiefe : breite) / 2, niedrig = Hausgrenze(hoehe), d = Wand(feld, aussen, laengs, tief, s, y, niedrig);
+        if (float.IsPositiveInfinity(d)) return (d, 0, 0);
+        var (von, ende) = Spanne(q => Math.Abs(q) < lang / 2 && Wand(feld, aussen, laengs, tief, q, y, niedrig) < d + 1.2f, s, lang / 2);
+        return (d, von, ende);
     }
 
     // Einzelne Schwaden, die vor dem Gerüst entlangziehen: je 3 m Umfang ein Platz, jeder ein Drittel der Zeit leer und danach an anderer Stelle.
@@ -243,7 +256,9 @@ internal static class BauHuelle
             while (von > 0 && felder[von - 1].Traegt > 0) von--;
             while (bis < felder.Length - 1 && felder[bis + 1].Traegt > 0) bis++;
             s += (w.Wurf() < 0.5f ? -1 : 1) * 2.2f * (t - 0.5f);
-            s += AnEcke(s, 1.25f * r, lang * ((float)von / felder.Length - 0.5f), lang * ((bis + 1f) / felder.Length - 0.5f));
+            // Vor einem schmalen Gerüst ist auch die Schwade schmal.
+            float anfang = lang * ((float)von / felder.Length - 0.5f), ende = lang * ((bis + 1f) / felder.Length - 0.5f), halb = Schmal(1.25f * r, anfang, ende);
+            s += AnEcke(s, halb, anfang, ende);
             var ort = aussen * (tief + Ueberstand - dick) + laengs * s;
             // Nur so hoch, wie das Gerüst dahinter reicht.
             float oben = schnitt;
@@ -253,7 +268,7 @@ internal static class BauHuelle
             float deckung = Weich(0, 0.3f, t) * (1 - Weich(0.55f, 1, t)) * Verfliegen(y, anteil, hoehe, hoehe), saat = w.Wurf();
             float spitze = Deckkraft * (1.7f + 0.6f * w.Wurf());
             if (deckung * spitze < 0.004f) continue;
-            liste.Add(new(ort, new V(1.25f * r, 0.6f * r, dick), MathF.Atan2(aussen.X, aussen.Z), new(t, 0, 0, 0, r, deckung, spitze, 0.05f * w.Beidseitig(), saat)));
+            liste.Add(new(ort, new V(halb, 0.6f * r, dick), MathF.Atan2(aussen.X, aussen.Z), new(t, 0, 0, 0, r, deckung, spitze, 0.05f * w.Beidseitig(), saat)));
         }
     }
 }
