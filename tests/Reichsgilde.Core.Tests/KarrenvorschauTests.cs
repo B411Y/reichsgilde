@@ -177,6 +177,47 @@ static class KarrenvorschauTests
             void Dazu((int Figuren, int Tief, string Wo) u) => (figuren, tief, wo) = (figuren + u.Figuren, tief + u.Tief, u.Tief > 0 ? $"{wo} {u.Wo};" : wo);
         });
 
+        yield return ("Karrenvorschau: Vor einem Wagen weicht sie nicht in einen anderen aus, ob er fährt oder steht, und nicht in eine Hauswand", () =>
+        {
+            // Auf einer 6 m breiten Straße kommt ihr in ihrer Spur ein Handkarren entgegen, und sie wollte geradeaus weiter. Auf einer Seite ist kein Platz: Dort kommt noch einer, dort
+            // steht einer, oder ein Haus ragt bis nahe an die Mitte vor
+            var frei = Math.Sign(Ziel(null, null, false));
+            Pruefe.Wahr(frei != 0, "ohne Hindernis geht sie zur Seite");
+            foreach (var seite in new[] { frei, -frei })
+            {
+                foreach (var zuerst in new[] { true, false })
+                {
+                    Pruefe.Gleich(-seite, Math.Sign(Ziel(Wagen(2f * seite, 30f, faehrt: true), null, zuerst)), $"Seite, ein zweiter kommt auf Seite {seite} (zuerst in der Liste: {zuerst})");
+                    Pruefe.Gleich(-seite, Math.Sign(Ziel(Wagen(2f * seite, 40f, faehrt: false), null, zuerst)), $"Seite, ein zweiter steht auf Seite {seite} (zuerst in der Liste: {zuerst})");
+                }
+                var haus = new Begehbarkeit();
+                haus.Hinzu(3f * seite, 40f, 0f, 1f, 1f, 0f, 8f, 2f); // seine Wand steht 1 m neben der Wegmitte
+                Pruefe.Gleich(-seite, Math.Sign(Ziel(null, haus, false)), $"Seite, ein Haus ragt auf Seite {seite} vor");
+            }
+
+            static Karrenausweichen.Streifen Wagen(float x, float meter, bool faehrt)
+            {
+                var (f, s) = (new Vorlauffahrt("Handkarren", [new(x, 0f), new(x, 80f)], meter, 0.83f, 1f), new Karrenausweichen.Streifen());
+                for (var i = 0; i < 10; i++) { f.Zeigen(s, 1f / 30); if (faehrt) f.Weiter(1f / 30); }
+                f.Zeigen(s, 1f / 30);
+                return s;
+            }
+
+            // Wohin sie geht (Meter rechts der Wegmitte), 0: Sie bleibt bei ihrer Entscheidung oder in ihrer Spur
+            static float Ziel(Karrenausweichen.Streifen? anderer, Begehbarkeit? stadt, bool zuerst)
+            {
+                var weg = new Passantenspur.Polylinie([(0f, 60f), (0f, 0f)], [3f]);
+                const int nummer = 6; // ihre Spur liegt nahe an der Wegmitte
+                const float strecke = 20f;
+                var spur = Passantenspur.Gehen(weg, nummer, weg.Laenge, strecke, (0f, 0f), false).Versatz.X;
+                var proben = Enumerable.Range(-1, Karrenausweichen.Sicht + 2).Select(k => new Karrenausweichen.Probe(0f, 60f - strecke - k, 1f, 0f)).ToArray();
+                var wagen = new List<Karrenausweichen.Streifen> { Wagen(spur, 30f, faehrt: true) };
+                if (anderer is not null) wagen.Insert(zuerst ? 0 : 1, anderer);
+                var e = Karrenvorschau.Pruefen(new(), new(weg, weg.Laenge, strecke, nummer, (0f, 0f), 0.24f, spur, 1f, 1f, 0f, false), new(spur, 0, false, false, float.MinValue, float.MaxValue), wagen, proben, stadt);
+                return e.Aktiv && Math.Abs(e.Ziel) > 0.9f ? e.Ziel : 0f;
+            }
+        });
+
         yield return ("Karrenvorschau: Auf dem Markt rechnet sie mit dem Raum bis zu den Ständen, nicht mit der Breite ihres Weges", () =>
         {
             // Eine Sonderfahrt beginnt auf dem Markt: Dicht vor ihr erscheint ein Handkarren und fährt geradeaus; sie kommt schräg und biegt ab. Ihr Weg ist nur 2 m breit, der Platz lässt ihr

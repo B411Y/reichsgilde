@@ -87,6 +87,19 @@ static class KarrenvorlaufTests
             Pruefe.Wahr(Vergleichen(f, 30).Ort <= 0.05f, "danach stimmt sie wieder");
         });
 
+        yield return ("Karrenvorlauf: Steht er im Bild mehr als 15 cm neben der vorausgerechneten Lage, beginnt sie dort neu, bei weniger nicht", () =>
+        {
+            foreach (var (daneben, neu) in new[] { (0.1f, false), (0.2f, true), (1.5f, true) })
+            {
+                var f = new Vorlauffahrt("Handkarren", [new(0, 0), new(0, 80)], 20f, 0.83f, 1f);
+                for (var i = 0; i < 10; i++) { f.Vorausrechnen(1f / 30); f.Weiter(1f / 30); }
+                f.Lauf.Setzen(f.Lauf.ZugX + daneben, f.Lauf.ZugZ, f.Lauf.KursX, f.Lauf.KursZ);
+                f.Vorausrechnen(1f / 30);
+                Pruefe.Gleich(neu ? 21 : Karrenvorlauf.Lagen, f.Vorlauf.Zahl, $"{daneben} m daneben: Lagen im nächsten Bild");
+                if (neu) Pruefe.Wahr(Math.Abs(f.Vorlauf.Kasten(0).X - daneben) < 0.01f, $"{daneben} m daneben: Sie beginnt bei {f.Vorlauf.Kasten(0).X:0.00}");
+            }
+        });
+
         yield return ("Karrenvorlauf: Außerhalb des Bildes steht er gestreckt auf der Straße, und sie beginnt in der Ecke nicht jedes Bild neu", () =>
         {
             var f = new Vorlauffahrt("Großer Pferdekarren", hin: true, platz: -1, spiel: 4f);
