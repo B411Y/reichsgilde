@@ -103,7 +103,7 @@ public partial class Stadtansicht
             if (!_blitze.TryGetValue(e, out var a))
             {
                 var hier = e.Ziel.Betrieb is null && e.Ziel.Bewohner is null;
-                _blitze[e] = a = new Blitzansicht { Einschlag = e, Alarmminute = w.Blitz.Alarmminute(e), Hier = hier, Modell = ModellBei((float)e.Ziel.X, (float)e.Ziel.Z) };
+                _blitze[e] = a = new Blitzansicht { Einschlag = e, Alarmminute = w.Blitz.Alarmminute(e), Hier = hier, Modell = ModellBei(e.Ziel) };
                 var bildMinuten = _simulation is { } sim ? (long)Math.Ceiling(delta * sim.Takt.TicksProSekunde) : 0; // so viele Spielminuten kann ein Bild dauern (hohes Tempo, wenige Bilder je Sekunde, Bildfolge mit --fixed-fps)
                 var frisch = _blitzeGesehen && jetzt - e.Minute <= 2 + bildMinuten;
                 GD.Print($"[blitz] Einschlag {e.Ziel.Kennung} ({e.Ziel.Name}) bei {e.Ziel.X:0.#},{e.Ziel.Z:0.#} um Spielminute {e.Minute}, brennt bis {e.BrandEnde}, Modell {(a.Modell is null ? "nicht gefunden" : a.Modell.Wurzel.Name)}{(frisch ? "" : " (nach dem Laden)")}");
@@ -134,7 +134,7 @@ public partial class Stadtansicht
             }
             if (a.Hier && a.Modell is null && e.Ziel.Kennung.StartsWith("zeile:", StringComparison.Ordinal) && a.Zeile is null && _zeilenSperren.Count > 0)
             {
-                // Ein Haus der Zeilen ist Teil eines Abschnittsnetzes: Das Feuer sitzt an einem leeren Knoten mit Ankern aus der Grundfläche und Höhe des Kerns
+                // Ein Haus der Zeilen ist Teil eines Abschnittsnetzes: Das Feuer sitzt an einem leeren Knoten, seine Fenster und Dachstellen kommen aus dem Netz der Zeile bzw. dem Füllhaus (ZeilenAnker)
                 a.Anker = ZeilenAnker(e.Ziel);
                 a.Zeile = new ModellInstanz(new Node3D { Name = "Zeilenbrand_" + e.Ziel.Kennung.Replace(':', '_') }, Array.Empty<StandardMaterial3D>(), 0f, Array.Empty<(MeshInstance3D, int)>());
                 AddChild(a.Zeile.Wurzel);
@@ -237,14 +237,20 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Die Anker für Flammen an einem Haus der Zeilen (Stadt-Koordinaten): Die Häuser des Platzes sind die Körper der Zeilen (<see cref="_zeilenKoerper"/>, mit der echten Lage jedes Moduls), deren Mitte im Rahmen des
-    /// Ziels liegt; ohne Treffer ein Körper aus dem Rahmen. Fenster in zwei Stockwerken an allen vier Wänden, Dachpunkte am First (längere Seite) und auf beiden Hälften;
-    /// Traufe bei 62 % der Höhe des Kerns. Die Auswahl wird aus der Kennung gewürfelt (neun Fenster, zehn Dachstellen wie bei einem Blitzbrand).
+    /// Ziels liegt; ohne Treffer ein Körper aus dem Rahmen. Die Fenster stammen aus dem Netz des Abschnitts (<see cref="ZeilenFenster"/>), Dachpunkte liegen am First und auf beiden Hälften,
+    /// Traufe und First wie bei der Rußhülle (<see cref="ZeilenMass"/>). Fehlen Netz oder Maße, wird geschätzt: zwei Stockwerke an allen vier Wänden, First entlang der längeren Seite, Traufe bei 62 % der
+    /// Höhe des Kerns. Die Auswahl wird aus der Kennung gewürfelt (neun Fenster, zehn Dachstellen wie bei einem Blitzbrand). Ein Füllhaus hat ein eigenes Modell: <see cref="FuellhausAnker"/>.
     /// </summary>
     private (List<FensterAnker>, List<DachAnker>) ZeilenAnker(Blitzziel ziel)
     {
         var (hx, hz) = ((float)Math.Max(ziel.HalbX, 1.5), (float)Math.Max(ziel.HalbZ, 1.5));
-        var koerper = ZeilenKoerperFuer(ziel);
         var saat = ziel.Kennung.Aggregate(17, (h, c) => h * 31 + c);
+        if (FuellmodellBei(ziel) is { } fuell)
+        {
+            GD.Print($"[blitz] Zeilenanker {ziel.Kennung}: Füllhaus {fuell.Wurzel.Name}, Fenster und Dach aus dem Modell");
+            return FuellhausAnker(fuell, saat);
+        }
+        var koerper = ZeilenKoerperFuer(ziel);
         var hoehe = (float)Math.Max(ziel.Hoehe, 4);
         var fenster = new List<FensterAnker>();
         var dach = new List<DachAnker>();
@@ -255,15 +261,20 @@ public partial class Stadtansicht
             foreach (var (abschnitt, liste) in _zeilenKoerper.OrderBy(x => x.Key, StringComparer.Ordinal))
                 foreach (var (l, h, _) in liste)
                     GD.Print($"[zeilenliste] {abschnitt}: {l.Origin.X:0.#},{l.Origin.Z:0.#} Achse {l.Basis.X.X:0.##},{l.Basis.X.Z:0.##} halb {h.X:0.#} x {h.Y:0.#}");
-        foreach (var (lage, halb, _) in koerper)
+        foreach (var (lage, halb, mass) in koerper)
         {
             var (u, v) = (lage.Basis.X.Normalized(), lage.Basis.Z.Normalized()); // Breite und Tiefe des Hauses in der Stadt
             var boden = lage.Origin.Y;
-            var traufe = boden + hoehe * 0.62f;
-            var first = boden + hoehe - 0.3f;
+            var traufe = boden + (mass?.Traufe ?? hoehe * 0.62f);
+            var first = boden + (mass?.First ?? hoehe - 0.3f);
+            var stroh = mass?.Stroh ?? 0f;
             var m = new Vector3(lage.Origin.X, 0, lage.Origin.Z);
+            var echte = ZeilenFenster(lage, halb);
+            fenster.AddRange(echte);
+            GD.Print($"[blitz] Zeilenanker {ziel.Kennung}: {echte.Count} Fenster im Netz{(echte.Count > 0 ? "" : ", geschätzt")}, Traufe {traufe - boden:0.0}, First {first - boden:0.0}");
             foreach (var (normale, tangente, laenge, tiefe) in new[] { (v, u, halb.X, halb.Y), (-v, u, halb.X, halb.Y), (u, v, halb.Y, halb.X), (-u, v, halb.Y, halb.X) })
             {
+                if (echte.Count > 0) break;
                 var anzahl = Math.Max(1, (int)(laenge / 1.3f));
                 for (var i = 0; i < anzahl; i++)
                     foreach (var stock in new[] { 0.32f, 0.72f })
@@ -273,16 +284,16 @@ public partial class Stadtansicht
                         fenster.Add(new FensterAnker(new Vector3(p.X, boden + (traufe - boden) * stock + 0.4f, p.Z), normale, 0.9f, 1.3f));
                     }
             }
-            var (lang, quer, laengeFirst) = halb.X >= halb.Y ? (u, v, halb.X) : (v, u, halb.Y);
+            var (lang, quer, laengeFirst, breite) = (mass?.Giebel ?? halb.X < halb.Y) ? (v, u, halb.Y, halb.X) : (u, v, halb.X, halb.Y);
             var punkte = Math.Max(1, (int)(laengeFirst * 2f / 2.8f));
             for (var i = 0; i < punkte; i++)
             {
                 var p = m + lang * ((i + 0.5f) / punkte * 2f * laengeFirst - laengeFirst);
-                dach.Add(new DachAnker(new Vector3(p.X, first, p.Z), Vector3.Up, 1.2f));
+                dach.Add(new DachAnker(new Vector3(p.X, first + stroh, p.Z), Vector3.Up, 1.2f));
                 foreach (var seite in new[] { 1f, -1f })
                 {
-                    var q = p + quer * seite * Mathf.Min(halb.X, halb.Y) * 0.5f;
-                    dach.Add(new DachAnker(new Vector3(q.X, (first + traufe) / 2f, q.Z), (Vector3.Up * 0.8f + quer * seite * 0.6f).Normalized(), 1.0f));
+                    var q = p + quer * seite * breite * 0.5f;
+                    dach.Add(new DachAnker(new Vector3(q.X, (first + traufe) / 2f + stroh, q.Z), (Vector3.Up * breite + quer * seite * (first - traufe)).Normalized(), 1.0f));
                 }
             }
         }
@@ -291,14 +302,49 @@ public partial class Stadtansicht
     }
 
     /// <summary>
-    /// Das Modell, das an der Stelle (x, z) der Karte steht: unter den Modellen, deren Grundfläche (im eigenen, gedrehten Raum des Modells) den Punkt
+    /// Die Fenster eines Hauses der Zeilen (Stadt-Koordinaten): die Scheiben im Netz seines Abschnitts, die an seinem Körper sitzen und aus ihm hinausschauen. Vorn und hinten reicht der Rand weiter
+    /// (das Obergeschoss kragt aus), an den Seiten nur knapp (dort steht der Nachbar).
+    /// </summary>
+    private List<FensterAnker> ZeilenFenster(Transform3D lage, Vector2 halb)
+    {
+        var fenster = new List<FensterAnker>();
+        var abschnitt = _zeilenKoerper.FirstOrDefault(a => a.Value.Any(k => k.Lage == lage)).Key;
+        if (abschnitt is null || !_zeilenAbschnitte.TryGetValue(abschnitt, out var bau) || bau.Knoten.GetNodeOrNull<MeshInstance3D>("Netz")?.Mesh is not { } netz) return fenster;
+        for (var i = 0; i < netz.GetSurfaceCount(); i++)
+        {
+            if (netz.SurfaceGetMaterial(i)?.ResourceName != "Fenster") continue;
+            foreach (var f in Bauteile(netz, i, lage.AffineInverse()).Select(AlsFenster).OfType<FensterAnker>())
+                if (Mathf.Abs(f.Mitte.X) < halb.X + 0.3f && Mathf.Abs(f.Mitte.Z) < halb.Y + 0.6f && f.Normale.Dot(f.Mitte) > 0)
+                    fenster.Add(f with { Mitte = lage * f.Mitte, Normale = lage.Basis * f.Normale });
+        }
+        return fenster;
+    }
+
+    /// <summary>
+    /// Fenster und Dachstellen eines Füllhauses aus seinem Nahmodell, gesucht wie bei einem Einzelhaus (Stadtansicht.Gebaeudebrand.cs) und in Stadt-Koordinaten umgerechnet:
+    /// Das Feuer hängt am leeren Knoten der Zeile. Das Modell ist auf den Platz gestreckt, darum eigene Umrechnung für Normalen und Fenstermaße.
+    /// </summary>
+    private (List<FensterAnker>, List<DachAnker>) FuellhausAnker(ModellInstanz modell, int saat)
+    {
+        var lage = GlobalTransform.AffineInverse() * modell.Wurzel.GlobalTransform;
+        var normalen = lage.Basis.Inverse().Transposed();
+        return (FensterAnkerSuchen(modell, 9, saat).ConvertAll(f => new FensterAnker(lage * f.Mitte, (normalen * f.Normale).Normalized(),
+                    f.Breite * (lage.Basis * Vector3.Up.Cross(f.Normale)).Length(), f.Hoehe * lage.Basis.Y.Length())),
+                DachAnkerSuchen(modell, 10, saat, 1.35f, true).ConvertAll(d => new DachAnker(lage * d.Punkt, (normalen * d.Normale).Normalized(), d.Groesse)));
+    }
+
+    /// <summary>
+    /// Das Modell, das an der Stelle des Ziels steht: unter den Modellen, deren Grundfläche (im eigenen, gedrehten Raum des Modells) den Punkt
     /// enthält und 20–2.500 m² groß ist (kein Baum, keine Kiste, keine Mauer, kein Berg), das kleinste – sonst das nächste in 12 m. Null, wenn dort nichts steht.
     /// Die lokalen Umrisse werden je Modell gemerkt (<see cref="_umrisse"/>).
     /// </summary>
-    private ModellInstanz? ModellBei(float x, float z)
+    private ModellInstanz? ModellBei(Blitzziel ziel)
     {
         // Ein Haus der Häuserzeilen ist Teil eines Abschnittsnetzes und kein eigenes Modell: Dann nicht das nächste Einzelhaus in 12 m nehmen (es brennte statt seiner);
-        // der Einschlag zeigt sich ohne Modell am Boden plus Höhe aus dem Kern (Dachspitze), der Brand am Netz folgt noch.
+        // der Einschlag zeigt sich ohne Modell am Boden plus Höhe aus dem Kern (Dachspitze), der Brand sitzt am leeren Knoten der Zeile (ZeilenAnker).
+        // Die Kennung geht vor: Am L-Eckhaus liegt ein Ziel im Hofwinkel, außerhalb aller Sperrflächen. Am Nahmodell hängend verschwände das Feuer beim Herauszoomen.
+        if (_zeilenSperren.Count > 0 && ziel.Kennung.StartsWith("zeile:", StringComparison.Ordinal)) return null;
+        float x = (float)ziel.X, z = (float)ziel.Z;
         foreach (var sperren in _zeilenSperren.Values)
             foreach (var (mitte, drehung, halb) in sperren)
             {
