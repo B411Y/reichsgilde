@@ -164,6 +164,7 @@ public partial class Stadtansicht
         var orte = _wegorte;
         var bis = 0;
         for (var k = 0; k <= Karrenausweichen.Sicht + 2 && strecke + k - 1 <= laenge; k++, bis++) orte[k] = mitte.Bei(Math.Max(0f, strecke + k - 1));
+        var (linksHier, rechtsHier) = (links, rechts);
         var anzahl = 0;
         for (var k = -1; k <= Karrenausweichen.Sicht; k++)
         {
@@ -205,7 +206,7 @@ public partial class Stadtansicht
         var stehHalt = Karrenvorschau.HaltVorStehenden(e, proben, _wagenNah, p.Radius, spur, jetzt, links, rechts, p.KarrenSeite, _wegraum.AsSpan(0, anzahl));
         // Sie steht schon eine Weile, weil andere sie aufhalten (nicht die Wagen); am Ende ihres Weges bleibt sie draußen stehen (beim Schlendern immer)
         var geher = new Karrenvorschau.Geher(mitte, laenge, strecke, p.Nummer, (p.VersatzStart.X, p.VersatzStart.Z), p.Radius, jetzt, tempo, p.Bremse, p.Ausweichwinkel, !p.ImBildMerk,
-            (float)(_bildSekunden * _simulation!.Takt.Tempo), p.Bremse < 0.2f && p.KarrenBremse > 0.9f, p.ImBummel || p.FuerWeg is { } w && Draussen(w.Nach), (float)_simulation.Takt.Tempo);
+            (float)(_bildSekunden * _simulation!.Takt.Tempo), p.Bremse < 0.2f && p.KarrenBremse > 0.9f, p.ImBummel || p.FuerWeg is { } w && Draussen(w.Nach), (float)_simulation.Takt.Tempo, linksHier, rechtsHier);
         // Führt die Entscheidung auch an den Wagen vorbei, so wie sie wirklich fahren? Sonst ein besserer Plan
         return Karrenvorschau.Pruefen(p.KarrenPlan ??= new(), geher, e, _wagenNah, proben, KollisionsFix ? _begehbar : null,
             _marktraum ??= (x, z, rx, rz, radius) => FlaechenRaum(radius, new(x, 0, z), new(rx, 0, rz)), stehHalt);

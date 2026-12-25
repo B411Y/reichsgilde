@@ -22,6 +22,9 @@ internal static class Karrenvorschau
     /// <summary>Rechenschritt: so viele Meter weit kommt der Schnellste dabei höchstens; näher als <see cref="Fein"/> Meter am Wagen ein Drittel davon.</summary>
     const float Schritt = 0.5f, Fein = 1.2f;
 
+    /// <summary>So viele Meter Weg hinter ihrer Stelle gilt noch der Raum wie im Bild (<see cref="Geher.LinksHier"/>).</summary>
+    const float Nahe = 0.5f;
+
     /// <summary>Weniger Luft (Meter) zählt als Berührung, weniger als <see cref="LuftGut"/> kostet ein wenig; ihren Plan gibt sie erst ab <see cref="Frei"/> auf.</summary>
     const float Rand = 0.05f, LuftGut = 0.2f, Frei = 0.15f;
 
@@ -85,10 +88,11 @@ internal static class Karrenvorschau
     /// Eine Figur auf ihrem Weg: Mittellinie und Länge, wie weit sie ist, ihre Nummer (für ihre Spur) und der Versatz am Anfang; dazu Körper, seitliche Lage, geplantes Gehtempo,
     /// Bremse und Ausweichdrehung. <paramref name="Ungesehen"/>: Sie ist noch nicht im Bild und steht darum gleich an ihrem Ziel, statt hinüberzugehen.
     /// <paramref name="Sekunden"/>: dieses Bild in Sekunden bei Spieltempo 1; <paramref name="Aufgehalten"/>: Andere (nicht die Wagen) halten sie auf;
-    /// <paramref name="ZielDraussen"/>: Am Ende ihres Weges bleibt sie im Freien stehen, statt in einem Haus zu verschwinden; <paramref name="Spiel"/>: das Spieltempo.
+    /// <paramref name="ZielDraussen"/>: Am Ende ihres Weges bleibt sie im Freien stehen, statt in einem Haus zu verschwinden; <paramref name="Spiel"/>: das Spieltempo;
+    /// <paramref name="LinksHier"/> und <paramref name="RechtsHier"/>: wie weit sie an ihrer Stelle jetzt wirklich zur Seite kann (Meter rechts der Wegmitte, wie im Bild).
     /// </summary>
     internal readonly record struct Geher(Passantenspur.IMittellinie Weg, float Laenge, float Strecke, int Nummer, (float X, float Z) Start, float Radius, float Quer, float Tempo, float Bremse, float Winkel, bool Ungesehen,
-        float Sekunden = 0f, bool Aufgehalten = false, bool ZielDraussen = false, float Spiel = 1f);
+        float Sekunden = 0f, bool Aufgehalten = false, bool ZielDraussen = false, float Spiel = 1f, float LinksHier = float.NegativeInfinity, float RechtsHier = float.PositiveInfinity);
 
     /// <summary>Die Entscheidung <paramref name="e"/> mit dem Halt nach der Ruhe-Regel, wenn dabei kein Wagen die Figur berührt, sonst der beste Plan.</summary>
     /// <param name="weg">Orte auf ihrem Weg wie für <see cref="Karrenausweichen.Rechnen"/>.</param>
@@ -354,6 +358,8 @@ internal static class Karrenvorschau
             aus = neu;
             winkel = Passantenspur.Drehen(winkel, tempo > 0.05f && Math.Abs(rate) > 0.01f ? Passantenspur.Ausweichwinkel(tempo, rate) : 0f, dt * Math.Max(1f, tempo / 1.3f));
             var (a, quer) = (Anteil(merk, g, s), raum.Quer(aus));
+            // An ihrer Stelle gilt der Raum wie im Bild: Die gemerkte Linie hat nur ganze Meter und rechnet am Rand des Marktpflasters mit Platz, den sie dort nicht hat
+            if (s - anfang < Nahe) quer = MathF.Max(g.LinksHier, MathF.Min(quer, g.RechtsHier));
             ref readonly var p = ref linie[k];
             ref readonly var n = ref linie[k + 1];
             var (x, z) = (Zwischen(p.X, n.X, a) + Zwischen(p.Rx, n.Rx, a) * quer, Zwischen(p.Z, n.Z, a) + Zwischen(p.Rz, n.Rz, a) * quer);

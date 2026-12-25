@@ -7,8 +7,10 @@ using KA = Reichsgilde.Karrenausweichen;
 /// </summary>
 /// <param name="kehrtUm">Sie ist schon zu sehen und bekommt hier einen neuen Weg; so weit steht sie dabei neben ihm.</param>
 /// <param name="draussen">Am Ende ihres Weges bleibt sie im Freien stehen (Karrenvorschau.Geher.ZielDraussen).</param>
+/// <param name="enge">So weit nur kann sie im Bild zur Seite (Meter rechts der Wegmitte), auch wenn die Vorschau mehr Platz kennt.</param>
 sealed class Strassengaenger(Passantenspur.Polylinie weg, Begehbarkeit stadt, int nummer, float start, float geht, float spiel, bool vorschau, float radius = 0.24f, float neben = 0f,
-    Karrenvorschau.Marktraum? markt = null, (float X, float Z)? kehrtUm = null, bool draussen = false)
+    Karrenvorschau.Marktraum? markt = null, (float X, float Z)? kehrtUm = null, bool draussen = false,
+    (float Links, float Rechts)? enge = null)
 {
     readonly (float X, float Z) _versatz = kehrtUm ?? (0f, 0f);
     readonly Karrenvorschau.Merkzettel _merk = new();
@@ -63,6 +65,7 @@ sealed class Strassengaenger(Passantenspur.Polylinie weg, Begehbarkeit stadt, in
         // und er ändert sich höchstens 1,5 m je Sekunde
         if (stand is { } r) _grenze = _grenze is { } alt ? (Math.Clamp(r.Links, alt.Links - 1.5f * dt, alt.Links + 1.5f * dt), Math.Clamp(r.Rechts, alt.Rechts - 1.5f * dt, alt.Rechts + 1.5f * dt), r.Auf) : r;
         if (_grenze is { Auf: true } f) (links, rechts) = Passantenspur.Platz(_strecke, weg.Laenge, spur, f.Links, f.Rechts, pflaster: true, unterwegs: _versatz != (0f, 0f));
+        if (enge is { } n) (links, rechts) = (Math.Min(0f, Math.Max(links, n.Links - spur)), Math.Max(0f, Math.Min(rechts, n.Rechts - spur)));
         _dt = dt;
         var e = Entscheiden(wagen, x, z, rx, rz, spur, spur + links, spur + rechts);
         _seite = e.Seite;
@@ -111,6 +114,7 @@ sealed class Strassengaenger(Passantenspur.Polylinie weg, Begehbarkeit stadt, in
             if (MathF.Sqrt((w.X - x) * (w.X - x) + (w.Z - z) * (w.Z - z)) < w.Umkreis + KA.Sicht) _nah.Add(w);
         if (_nah.Count == 0) { _merk.Vergessen(); return new(spur, 0, false, false, float.MinValue, float.MaxValue); }
 
+        var (linksHier, rechtsHier) = (links, rechts);
         var anzahl = 0;
         for (var k = -1; k <= KA.Sicht && _strecke + k <= weg.Laenge; k++)
         {
@@ -143,6 +147,6 @@ sealed class Strassengaenger(Passantenspur.Polylinie weg, Begehbarkeit stadt, in
         if (!vorschau) return e;
         if (_bremse < 0.2f && !_tritt && Math.Abs(e.Ziel - jetzt) < KA.TrittAb) e = e with { Ziel = jetzt };
         var stehHalt = Karrenvorschau.HaltVorStehenden(e, proben, _nah, radius, spur, jetzt, links, rechts, _seite, raum);
-        return Karrenvorschau.Pruefen(_merk, new(weg, weg.Laenge, _strecke, nummer, _versatz, radius, jetzt, _tempo, _bremse, _winkel, !Sichtbar, _dt * spiel, _bremse < 0.2f && _karrenBremse > 0.9f, draussen, spiel), e, _nah, proben, stadt, markt, stehHalt);
+        return Karrenvorschau.Pruefen(_merk, new(weg, weg.Laenge, _strecke, nummer, _versatz, radius, jetzt, _tempo, _bremse, _winkel, !Sichtbar, _dt * spiel, _bremse < 0.2f && _karrenBremse > 0.9f, draussen, spiel, linksHier, rechtsHier), e, _nah, proben, stadt, markt, stehHalt);
     }
 }

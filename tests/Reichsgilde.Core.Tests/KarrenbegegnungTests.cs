@@ -103,6 +103,26 @@ static class KarrenbegegnungTests
             Pruefe.Wahr(beruehrt == 0, $"{beruehrt} von {faelle} berühren den Wagen; {wo}");
         });
 
+        yield return ("Karrenbegegnung: Sie plant nur mit dem Platz, den sie im Bild an ihrer Stelle hat", () =>
+        {
+            // Am Rand des Marktpflasters kennt die gemerkte Linie (ganze Meter) mehr Platz, als an ihrer Stelle gilt. Ohne die Regel wich sie in Gedanken dorthin aus,
+            // trat im Bild nur bis zur Grenze und stand im Wagen
+            var (tief, faelle, wo) = (0, 0, "");
+            foreach (var seite in new[] { -0.55f, -0.4f, -0.25f })
+                foreach (var abstand in new[] { 6f, 6.5f, 7f })
+                    foreach (var neben in new[] { -0.45f, -0.25f })
+                        foreach (var nummer in new[] { 3, 7, 11 })
+                        {
+                            float Lauf(bool vorschau) => Gehen(new(new([(0f, 10f), (0f, -20f)], [1f]), new Begehbarkeit(), nummer, 6f, 1.15f, 1f, vorschau, neben: neben,
+                                markt: (_, _, _, _, _) => (-2.5f, 2.5f, true), enge: (-0.75f, 0.75f)) { Gehalten = true },
+                                new("Handkarren", [new(seite, -30f), new(seite, 40f)], 34f - abstand, 0.9f, 1f), 1f, 20f);
+                            var t = Lauf(true);
+                            faelle++;
+                            if (t > 0.1f) (tief, wo) = (tief + 1, $"Wagen {seite} m neben der Mitte, {abstand} m vor ihr, sie {neben} m neben ihrer Spur, Figur {nummer}: {t * 100:0} cm");
+                        }
+            Pruefe.Wahr(tief == 0, $"{tief} von {faelle} tiefer als 10 cm im Wagen; {wo}");
+        });
+
         yield return ("Karrenbegegnung: Wer vor dem Wagen wartet und frei steht, tritt nicht hin und her", () =>
         {
             // Der Wagen biegt vor ihr ab, der Rand seiner Sperre wandert. Ohne die Regel tritt sie ihm nach, zusammen 11 und 20 m
