@@ -7,7 +7,8 @@ internal enum Stellenart { Material, Wand, Bohle, Dach }
 // Eine feste Stelle, an der gearbeitet wird (Raum der Baustelle, Ursprung in der Mitte des Gerüsts).
 // Seite: 0 vorn (+Z), 1 rechts, 2 hinten, 3 links wie beim Gerüst, 4 innen. Laengs und Aussen: waagrechte Richtungen am Werkstück entlang und davon weg.
 // Ab und Bis: Schnitthöhen, zwischen denen dort gearbeitet werden kann. Die Stellen wandern nie mit dem Bau.
-internal readonly record struct Arbeitsstelle(Stellenart Art, int Seite, V Ort, V Laengs, V Aussen, float Ab, float Bis)
+// Von und Ende: So weit reicht das Haus dort längs der Seite; weiter zieht auch der Staub nicht.
+internal readonly record struct Arbeitsstelle(Stellenart Art, int Seite, V Ort, V Laengs, V Aussen, float Ab, float Bis, float Von = -1000, float Ende = 1000)
 {
     public bool Offen(float schnitt) => schnitt >= Ab && schnitt < Bis;
 }
@@ -16,15 +17,16 @@ internal readonly record struct Arbeitsstelle(Stellenart Art, int Seite, V Ort, 
 internal static class BauStellen
 {
     public static readonly V[] Nach = { new(0, 0, 1), new(1, 0, 0), new(0, 0, -1), new(-1, 0, 0) };
-    // Oberkante der Bohlen als Anteil einer Gerüstlage (s2_geruest.glb: 1,8135 von 2,329 m) und ihre Mitte vor der Gerüstlinie nach innen.
+    // Oberkante der Bohlen als Anteil einer Gerüstlage und ihre Mitte vor der Gerüstlinie nach innen; nur noch für die Stellen am Neubau. Die Beläge beim Umbau kommen aus dem BauGeruestPlan.
     public const float Bohlenhoehe = 1.8135f / 2.329f, Bohlenmitte = 0.26f;
     private const float Reichweite = 2.2f; // so weit reicht ein Maurer von der Bohle nach oben und zur Wand
 
-    // seiten: Gerüstfelder je Seite (BauGeruest.Seite). neubau: Ein Umbau hat nur Stellen auf dem Gerüst.
+    // seiten: Gerüstfelder je Seite (BauGeruest.Seite). neubau: Ein Umbau hat Stellen auf den Belägen des Gerüsts, und wo keines steht, an der Hauswand.
     public static Arbeitsstelle[] Lesen(IReadOnlyList<BauRohbau.Dreieck> dreiecke, BauStaub.Hoehenfeld feld, float breite, float tiefe, float hoehe,
-        float[] lagen, GeruestFeld[][] seiten, IReadOnlyList<BauRohbau.Holz> bauholz, bool neubau)
+        float[] lagen, GeruestFeld[][] seiten, IReadOnlyList<BauRohbau.Holz> bauholz, bool neubau, IReadOnlyList<Belag>? belaege = null)
     {
         var liste = new List<Arbeitsstelle>();
+        if (!neubau) return Umbau(feld, breite, tiefe, hoehe, lagen, seiten, belaege ?? Array.Empty<Belag>());
         // Mitte eines Gerüstfelds auf der Gerüstlinie.
         V Feldmitte(int seite, int f)
         {
@@ -37,12 +39,11 @@ internal static class BauStellen
             for (int f = 0; f < 4; f++)
                 for (int stock = 0; stock < lagen.Length; stock++)
                 {
-                    if (lagen[stock] > (neubau ? seiten[seite][f].Traegt : seiten[seite][f].Ende) + 0.001f) continue;
+                    if (lagen[stock] > seiten[seite][f].Traegt + 0.001f) continue;
                     var ort = Feldmitte(seite, f) - Nach[seite] * Bohlenmitte + V.UnitY * Bohle(lagen, stock);
                     liste.Add(new(Stellenart.Bohle, seite, ort, Laengs(seite), Nach[seite],
-                        neubau ? BauHoehe.LageFertig(stock, hoehe, lagen) : 0, float.PositiveInfinity));
+                        BauHoehe.LageFertig(stock, hoehe, lagen), float.PositiveInfinity));
                 }
-        if (!neubau) return liste.ToArray();
 
         // Wände: an acht Stellen je Seite alle 40 cm Höhe die Außenwand dahinter, wenn sie vom Boden, innen vom Geschoss darunter oder
         // außen von einer stehenden Bohle aus erreichbar ist. Dazu der Platz am Fuß der Wand (Mörtel, Steine), solange gebaut wird.
@@ -128,6 +129,34 @@ internal static class BauStellen
         foreach (var h in bauholz)
             if (h.Mass.X > 1.3f && h.Mitte.Y > 0.4f && !liste.Any(s => s.Art == Stellenart.Material && s.Seite == 4 && V.Distance(s.Ort, h.Mitte) < 1))
                 liste.Add(new(Stellenart.Material, 4, h.Mitte + V.UnitY * h.Mass.Y / 2, V.UnitX, V.UnitZ, 0, lagen[0] + 0.5f));
+        return liste.ToArray();
+    }
+
+    // Beim Umbau staubt es zwischen Wand und Gerüst, nicht davor auf der Straße.
+    private static Arbeitsstelle[] Umbau(BauStaub.Hoehenfeld feld, float breite, float tiefe, float hoehe, float[] lagen, GeruestFeld[][] seiten, IReadOnlyList<Belag> belaege)
+    {
+        var liste = new List<Arbeitsstelle>();
+        void Dazu(int seite, float s, float aussen, float y, float von, float ende) => liste.Add(new(Stellenart.Bohle, seite,
+            Nach[seite] * aussen + Laengs(seite) * s + V.UnitY * y, Laengs(seite), Nach[seite], 0, float.PositiveInfinity, von, ende));
+        foreach (var b in belaege)
+        {
+            float mitte = (b.S0 + b.S1) / 2, weg = Math.Min((b.S1 - b.S0) / 2 - 0.2f, 0.75f);
+            foreach (float s in new[] { mitte - weg, mitte + weg })
+            {
+                var (d, von, ende) = BauHuelle.Hauswand(feld, b.Seite, breite, tiefe, hoehe, s, b.Oben);
+                if (float.IsPositiveInfinity(d)) (von, ende) = (b.S0, b.S1);
+                Dazu(b.Seite, s, (b.Innen + b.Aussen) / 2 - 0.15f, b.Oben, Math.Min(von, b.S0), Math.Max(ende, b.S1));
+            }
+        }
+        for (int seite = 0; seite < 4; seite++)
+            for (int f = 0; f < 4; f++)
+                for (int stock = 0; stock < lagen.Length; stock++)
+                {
+                    float lang = seite % 2 == 0 ? breite : tiefe, linie = (seite % 2 == 0 ? tiefe : breite) / 2, s = (-3 + 2 * f) * lang / 8, y = Bohle(lagen, stock);
+                    if (lagen[stock] > seiten[seite][f].Ende + 0.001f || belaege.Any(b => b.Seite == seite && b.S1 > s - lang / 8 && b.S0 < s + lang / 8)) continue;
+                    var (d, von, ende) = BauHuelle.Hauswand(feld, seite, breite, tiefe, hoehe, s, y);
+                    if (!float.IsPositiveInfinity(d)) Dazu(seite, s, linie - Math.Max(d - 0.25f, BauHuelle.Frei + 0.8f * BauHuelle.Flach), y, von, ende);
+                }
         return liste.ToArray();
     }
 
