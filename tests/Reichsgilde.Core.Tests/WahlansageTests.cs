@@ -76,5 +76,21 @@ static class WahlansageTests
             var abgewaehlt = Jahresende(amtsinhaber: "Ohne Geschenk");
             Pruefe.Gleich(KlangAnsagenErkennung.Id.WahlVerloren, Ansagen(abgewaehlt.Punkte, abgewaehlt.Ohne));
         }),
+
+        // Die Verdrahtung steht in der Hauptszene, und Godot läuft in den Tests nicht: Geprüft wird ihr Quelltext
+        ("Wahlansage: Die Hauptszene sagt das Ergebnis in der Wiedergabe am Jahresende an (nicht in einer laufenden Sitzung, die es nie gibt) und schweigt in einer Probepartie", () =>
+        {
+            var ansagen = UmzugKameraTests.Skript("Hauptszene.Ansagen.cs");
+            var ergebnis = UmzugKameraTests.Methode(ansagen, "private void SitzungErgebnisAnsagen(Sitzungspunkt punkt)");
+            var bedingung = ergebnis.Split('\n').TakeWhile(z => !z.Contains("KlangAnsagen.Wahlergebnis(")).Last();
+            Pruefe.Wahr(bedingung.Contains("_wiedergabeJahresende") && !bedingung.Contains(".Ratssitzung"), "Bedingung der Ansage: " + bedingung.Trim());
+            foreach (var kopf in new[] { "SitzungAnsagen(Ratssitzung sitzung)", "SitzungErgebnisAnsagen(Sitzungspunkt punkt)" })
+                Pruefe.Wahr(UmzugKameraTests.Methode(ansagen, "private void " + kopf).Contains("if (!_probepartie && "), kopf + ": still in einer Probepartie");
+            var sitzung = UmzugKameraTests.Skript("Hauptszene.Ratssitzung.cs");
+            Pruefe.Wahr(UmzugKameraTests.Methode(sitzung, "private void RatssitzungBauen()").Contains("SitzungErgebnisAnsagen(punkt);"), "das gezeigte Ergebnis löst die Ansage aus");
+            var pruefen = UmzugKameraTests.Methode(sitzung, "private void RatssitzungPruefen()");
+            var (merkt, zeigt) = (pruefen.IndexOf("_wiedergabeJahresende = true;"), pruefen.IndexOf("WiederholungZeigen(gezeigt, gerade: true)"));
+            Pruefe.Wahr(merkt >= 0 && zeigt > merkt, "die Wiedergabe am Jahresende ist gemerkt, bevor sie beginnt");
+        }),
     };
 }

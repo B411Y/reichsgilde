@@ -31,7 +31,7 @@ public partial class Hauptszene
     /// <summary>Die Ratssitzung beginnt auf dem Bildschirm: Ansage, wenn sie das eigene Haus betrifft (Sitz, Antrag oder Kandidatur).</summary>
     private void SitzungAnsagen(Ratssitzung sitzung)
     {
-        if (_spieler is not null && _simulation.Wirtschaft is { } w && SitzungBetrifft(sitzung, _spieler))
+        if (!_probepartie && _spieler is not null && _simulation.Wirtschaft is { } w && SitzungBetrifft(sitzung, _spieler))
             KlangAnsagen.Ereignis(KlangAnsagenErkennung.Id.Ratssitzung, w, _spieler);
     }
 
@@ -41,7 +41,7 @@ public partial class Hauptszene
     /// </summary>
     private void SitzungErgebnisAnsagen(Sitzungspunkt punkt)
     {
-        if (_spieler is not null && _wiedergabeJahresende && _simulation.Wirtschaft is { } w)
+        if (!_probepartie && _wiedergabeJahresende && _spieler is not null && _simulation.Wirtschaft is { } w)
             KlangAnsagen.Wahlergebnis(punkt, w, _spieler);
         if (_spieler is not null) MusikWahlErgebnis(punkt, _spieler);
     }
