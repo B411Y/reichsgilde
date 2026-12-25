@@ -114,6 +114,7 @@ public partial class Stadtansicht
                 if (modell is not null) modell.Visible = true;
                 GrasGrundstueck(grundriss); // der Grasteppich weicht dem Haus (Stadtansicht.Gras.cs)
                 if (drinnenDort) InnenNachNeubau();
+                WohnhausRaeumeAnlegen(); // einmal: Bei der Platzwahl am Start steht das Haus des Spielers erst nach dem Aufbau der Stadt (Stadtansicht.Wohnhaus.cs)
             }, wurzel => (dieses.Neu, dieses.NeuStand) = (wurzel, neuerStand));
             Ladezeit.Dazu("Neubau: Grundstück neu (GrundstueckModell)", uhr);
         }

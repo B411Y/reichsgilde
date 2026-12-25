@@ -24,13 +24,14 @@ public partial class Stadtansicht
     private int _wohnhausFesteZustaende;
 
     /// <summary>
-    /// Legt die Räume im Wohnhaus des Spielers an (einmal, beim Verbinden mit der Simulation).
+    /// Legt die Räume im Wohnhaus des Spielers an, einmal: beim Aufbau der Stadt (<see cref="Aufbauen"/>) oder, wenn er seinen Platz erst wählt (Platzwahl am
+    /// Start), sobald das Haus steht (<see cref="GrundstueckeAktualisieren"/>).
     /// Der Platz kommt vom Kern (<c>w.Bauen.Wohnhaus</c>); zieht der Spieler um, bleiben die Räume und ihre Kamera hier (<see cref="InnenAnsicht.Mitte"/>).
     /// </summary>
     private void WohnhausRaeumeAnlegen()
     {
         if (_wohnhausAnsicht is not null || _spielerKonto is not { } konto || _simulation?.Wirtschaft is not { } w || !w.Wohnen.IstAktiv) return;
-        if (w.Bauen.Wohnhaus(konto) is not { } platz) return; // ohne Karte kein Wohnhaus – dann fehlen auch die Räume
+        if (w.Bauen.Wohnhaus(konto) is not { } platz) return; // noch kein Platz gewählt, oder ohne Karte kein Wohnhaus – dann fehlen auch die Räume
 
         var kennung = WohnhausKennung(konto);
         var innen = new Node3D { Name = "Innen_Wohnhaus", Visible = false, Position = new Vector3(0, RaumTiefe, 0) };
