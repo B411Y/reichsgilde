@@ -23,15 +23,13 @@ public static class WuerfelFormen
     /// <summary>Der Kerzenleuchter ohne Flamme. Das Wachs leuchtet von innen (<c>kerzenleuchter.gdshader</c>); <paramref name="stoff"/> nimmt Ort und Helligkeit der Flamme an.</summary>
     public static Node3D Kerze(out ShaderMaterial stoff)
     {
-        var modell = GD.Load<PackedScene>(Ordner + "kerzenleuchter.glb").Instantiate<Node3D>();
+        using var szene = GD.Load<PackedScene>(Ordner + "kerzenleuchter.glb");
+        var modell = szene.Instantiate<Node3D>();
         modell.Scale = Vector3.One * WuerfelModell.Massstab * WuerfelModell.KerzeMassstab;
         stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/kerzenleuchter.gdshader") };
         foreach (var teil in modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
         {
-            var geliefert = (BaseMaterial3D)teil.GetActiveMaterial(0);
-            stoff.SetShaderParameter("farbe", geliefert.AlbedoTexture);
-            stoff.SetShaderParameter("normale", geliefert.NormalTexture);
-            stoff.SetShaderParameter("rauheit", geliefert.RoughnessTexture);
+            BilderUebernehmen(teil, stoff);
             teil.MaterialOverride = stoff;
             teil.Layers = LeuchterEbene;
             teil.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
@@ -101,21 +99,36 @@ public static class WuerfelFormen
     private static Node3D? Datei(string name, int ding, float rauheit, float glanz, List<ShaderMaterial> stoffe)
     {
         var pfad = $"{Ordner}{name}.glb";
-        if (!ResourceLoader.Exists(pfad) || GD.Load<PackedScene>(pfad)?.InstantiateOrNull<Node3D>() is not { } modell) return null;
+        if (!ResourceLoader.Exists(pfad)) return null;
+        using var szene = GD.Load<PackedScene>(pfad);
+        if (szene?.InstantiateOrNull<Node3D>() is not { } modell) return null;
         modell.Scale = Vector3.One * WuerfelModell.Massstab;
         foreach (var teil in modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
-            if (teil.GetActiveMaterial(0) is BaseMaterial3D geliefert)
+            if (teil.GetActiveMaterial(0) is BaseMaterial3D)
             {
                 var stoff = ImKerzenlicht("wuerfelding", ding, glanz, stoffe);
-                stoff.SetShaderParameter("farbe", geliefert.AlbedoTexture);
-                stoff.SetShaderParameter("normale", geliefert.NormalTexture);
-                stoff.SetShaderParameter("rauheit", geliefert.RoughnessTexture);
+                BilderUebernehmen(teil, stoff);
                 stoff.SetShaderParameter("rauheit_mal", rauheit);
                 teil.MaterialOverride = stoff;
             }
         var huelle = new Node3D();
         huelle.AddChild(modell);
         return huelle;
+    }
+
+    /// <summary>
+    /// Die drei Bilder des gelieferten Stoffs. C# gibt hier alles gleich wieder her (<c>using</c>), wie die Bühne am Ende ihre Stoffe: Sonst lägen rund 150 MB noch auf der
+    /// Grafikkarte, wenn der Tisch längst fort ist, bis .NET mehrmals ganz aufgeräumt hat.
+    /// </summary>
+    private static void BilderUebernehmen(MeshInstance3D teil, ShaderMaterial stoff)
+    {
+        using var geliefert = (BaseMaterial3D)teil.GetActiveMaterial(0);
+        using var farbe = geliefert.AlbedoTexture;
+        using var normale = geliefert.NormalTexture;
+        using var rauheit = geliefert.RoughnessTexture;
+        stoff.SetShaderParameter("farbe", farbe);
+        stoff.SetShaderParameter("normale", normale);
+        stoff.SetShaderParameter("rauheit", rauheit);
     }
 
     // ── Gemalte Flächen ──────────────────────────────────────────────────────
@@ -438,8 +451,10 @@ public static class WuerfelFormen
     public static Node3D Tisch(List<ShaderMaterial> stoffe)
     {
         var stoff = ImKerzenlicht("wuerfeltisch", 0, 0.45f, stoffe);
-        stoff.SetShaderParameter("farbe", GD.Load<Texture2D>("res://assets/texturen/wuerfel/tisch_farbe.webp"));
-        stoff.SetShaderParameter("normale", GD.Load<Texture2D>("res://assets/texturen/wuerfel/tisch_normale.webp"));
+        using var farbe = GD.Load<Texture2D>("res://assets/texturen/wuerfel/tisch_farbe.webp");
+        using var normale = GD.Load<Texture2D>("res://assets/texturen/wuerfel/tisch_normale.webp");
+        stoff.SetShaderParameter("farbe", farbe);
+        stoff.SetShaderParameter("normale", normale);
         stoff.SetShaderParameter("kachel", new Vector2(WuerfelModell.TischBreite / 14, WuerfelModell.TischLaenge / 7));
         stoff.SetShaderParameter("plan", Planlage.AffineInverse());
         stoff.SetShaderParameter("plan_halb", new Vector2(WuerfelModell.PlanBreite, WuerfelModell.PlanTiefe) / 2);

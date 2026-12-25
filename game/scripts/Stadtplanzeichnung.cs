@@ -218,6 +218,9 @@ public sealed class Stadtplanzeichnung
         return _blatt.Rgb();
     }
 
+    /// <summary>Gibt den Arbeitsspeicher der fertigen Zeichnung frei; <see cref="Stelle"/> gilt weiter.</summary>
+    public void Freigeben() => _blatt.Freigeben();
+
     /// <summary>Wie viel des Blattes Tinte trägt (Tests).</summary>
     public double Tintenanteil => _blatt.Tintenanteil;
 

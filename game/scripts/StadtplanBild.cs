@@ -16,10 +16,8 @@ public sealed class StadtplanBild
     private const int Schriftgroesse = 96;
 
     private readonly Stadtplanzeichnung _zeichnung;
-    private readonly System.Threading.Tasks.Task<byte[]> _arbeit;
+    private System.Threading.Tasks.Task<byte[]>? _arbeit; // null: abgeholt
     private readonly System.Diagnostics.Stopwatch _uhr = System.Diagnostics.Stopwatch.StartNew();
-    private Texture2D? _textur;
-    private bool _gescheitert;
 
     public StadtplanBild(Stadtkarte karte)
     {
@@ -35,7 +33,7 @@ public sealed class StadtplanBild
     }
 
     /// <summary>Ist die Zeichnung fertig (oder nicht gelungen: Dann bleibt das Blatt leer)?</summary>
-    public bool Fertig => _arbeit.IsCompleted;
+    public bool Fertig => _arbeit?.IsCompleted ?? true;
 
     /// <summary>Wo ein Ort der Karte auf dem Blatt liegt, 0 bis 1.</summary>
     public Vector2 Stelle(double x, double z)
@@ -44,19 +42,20 @@ public sealed class StadtplanBild
         return new Vector2(s.X, s.Y);
     }
 
-    /// <summary>Die Zeichnung zum Malnehmen; null, solange sie nicht fertig ist. Nur im Hauptfaden.</summary>
-    public Texture2D? Textur()
+    /// <summary>Die fertige Zeichnung zum Malnehmen, einmal; null: noch nicht fertig, schon abgeholt oder nicht gelungen. Nur im Hauptfaden.</summary>
+    public Texture2D? Abholen()
     {
-        if (_textur is not null || _gescheitert || !_arbeit.IsCompleted) return _textur;
-        if (_arbeit.Exception is { } fehler)
+        if (_arbeit is not { IsCompleted: true } arbeit) return null;
+        _arbeit = null;
+        _zeichnung.Freigeben();
+        if (arbeit.Exception is { } fehler)
         {
-            _gescheitert = true;
             GD.PushWarning($"Stadtplan: {fehler.InnerException?.Message ?? fehler.Message}");
             return null;
         }
-        using var bild = Image.CreateFromData(Breite, Hoehe, false, Image.Format.Rgb8, _arbeit.Result);
+        using var bild = Image.CreateFromData(Breite, Hoehe, false, Image.Format.Rgb8, arbeit.Result);
         bild.GenerateMipmaps();
-        return _textur = ImageTexture.CreateFromImage(bild);
+        return ImageTexture.CreateFromImage(bild);
     }
 
     /// <summary>Die Umrisse der Buchstaben in Bildpunkten, der erste beginnt links auf der Grundlinie.</summary>

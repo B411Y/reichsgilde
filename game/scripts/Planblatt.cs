@@ -20,8 +20,8 @@ public sealed class Planblatt
     /// <summary>Wie weit die Hand zittert: 1 wie gezeichnet, 0 mit dem Lineal.</summary>
     public float Zittern { get; set; } = 1;
 
-    private readonly byte[] _tinte;
-    private readonly byte[] _farbe; // je Punkt drei
+    private byte[] _tinte;
+    private byte[] _farbe; // je Punkt drei
     private float[] _maske = new float[1 << 16];
 
     public Planblatt(int breite, int hoehe)
@@ -31,6 +31,9 @@ public sealed class Planblatt
         _farbe = new byte[breite * hoehe * 3];
         Array.Fill(_farbe, (byte)255);
     }
+
+    /// <summary>Gibt die Bildpunkte frei; gemalt werden kann danach nicht mehr.</summary>
+    public void Freigeben() => (_tinte, _farbe, _maske) = (Array.Empty<byte>(), Array.Empty<byte>(), Array.Empty<float>());
 
     // ── Streuwerte ───────────────────────────────────────────────────────────
 

@@ -47,6 +47,7 @@ public sealed partial class WuerfelBuehne : Node
     private (float Kerze, float Reichweite, float Umgebung) _kraft; // Helligkeiten aus der Szene, um die das Flackern schwankt
     private ShaderMaterial _flamme = null!, _leuchter = null!, _tropfen = null!, _plan = null!;
     private float _seitZuendung = float.PositiveInfinity; // Sekunden; +∞: Sie brennt schon immer, −∞: Sie ist aus
+    private bool _planLiegt;   // Der Stoff hat die Zeichnung
     private float _gezeichnet; // Zeichnung auf dem Plan: 0 noch leer, 1 ganz zu sehen
     private float _planfahrt = -1; // Sekunden seit dem Aufbruch zum Plan, −1: keine Fahrt
     private Vector3 _planziel;
@@ -138,6 +139,13 @@ public sealed partial class WuerfelBuehne : Node
         KerzeAufstellen(dinge);
     }
 
+    /// <summary>Gibt Stoffe und Bilder gleich frei (<c>WuerfelFormen.BilderUebernehmen</c>).</summary>
+    public override void _ExitTree()
+    {
+        foreach (var stoff in _imKerzenlicht.Append(_leuchter).Append(_flamme).Append(_tropfen)) stoff.Dispose();
+        _imKerzenlicht.Clear();
+    }
+
     /// <summary>
     /// Die Kerze neben dem Brett, die einzige sichtbare Lichtquelle. Die Flamme steht am Knoten „Anker_Kerze“ des Leuchters; ein anderer Leuchter braucht nur diesen Knoten am
     /// Docht und seine Maße in <see cref="WuerfelModell"/>.
@@ -214,10 +222,12 @@ public sealed partial class WuerfelBuehne : Node
     private void PlanZeigen(float dt)
     {
         if (_gezeichnet >= 1 || Stadtplan is null) return;
-        if (_gezeichnet <= 0)
+        if (!_planLiegt)
         {
-            if (Stadtplan.Textur() is not { } bild) return;
+            using var bild = Stadtplan.Abholen();
+            if (bild is null) return;
             _plan.SetShaderParameter("zeichnung", bild);
+            _planLiegt = true;
         }
         _gezeichnet = _brennt < 0.3 ? 1 : Mathf.Min(1, _gezeichnet + dt / 0.6f);
         _plan.SetShaderParameter("gezeichnet", _gezeichnet);
