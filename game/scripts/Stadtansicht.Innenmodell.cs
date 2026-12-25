@@ -1341,7 +1341,7 @@ public partial class Stadtansicht
                     "Produktion" => "Klick: Waren herstellen und Arbeiter zuteilen",
                     "Lager" when teile[2] == "Waffen" => "Klick: Waffenkammer und ihre Wirkung auf den Sold",
                     "Lager" when teile[2] == "Tresor" => "Klick: Tresor – Kasse und was sie schützt",
-                    "Lager" => "Klick: Bestand und Zurückhalten",
+                    "Lager" => a.Betrieb.IstWerkstatt ? "Klick: Lager der Werkstatt" : "Klick: Bestand und Zurückhalten",
                     "Karren" => "Klick: Karren des Hauses",
                     "Einrichten" => "Klick: Einrichtung kaufen",
                     _ => "",

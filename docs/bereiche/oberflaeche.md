@@ -58,8 +58,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (3D-Briefe) Ein Brief, der das Blatt ganz streckt (ab etwa sieben Zeilen-Blöcken), ist bei 1600 × 900 rund 860 Pixel hoch und überdeckt dann den Zeitstrahl oben und die Betriebsleiste unten, bis er weggelegt ist; kurze Briefe (601 Pixel) lassen beide frei. Falls das stört: Tafel schmaler (`brief_gross_breite`) oder die Höhe früher begrenzen und rollen. Das Siegel des großen Briefs bricht sofort (Clip des Modells: Zeichen weg nach 0,07 s), sein Zeichen ist darum kaum zu sehen. Der Film mit `--write-movie` lief auf der vollen NAS nur mit 6 % der Echtzeit (Klicks ließen sich nicht takten); die Filme sind deshalb Bildschirmaufnahmen in Echtzeit.
 - (Hinterzimmer) Schritt 2: Buchmodell auf dem Kartentisch bzw. vorhandene Buchschau (`BuchAblauf`); die Zeichen sind die schlichten Strichzeichen des Entwurfs; gemalte, plastische Zeichen und das Bildnis im Steckbrief brauchen die lokale Bild-KI. Auswahlliste und Zahlfeld auf den Seiten tragen noch den dunklen Standardstil.
 - (Hinterzimmer) Briefe an euch stehen weiter doppelt (Kapitel „Wachen, Briefe“ mit „Zahlen“/„Ablehnen“ und Entscheidungsbrief). Der Entwurf empfiehlt, im Buch nur noch zu verweisen; nicht entschieden, darum blieb die Antwort im Buch erhalten.
-- (Zunftlade, Teil 3) Aus dem Entwurf der Lade-Fenster nicht umgesetzt, weil das Spiel es nicht kennt (nicht erfunden): Markt „Festmarkt bis 16 Uhr“ als Zeile und die Befehle „Verkaufen“/„Einkaufen“ (ein Befehl „Markt öffnen“); Betriebe „Eisen nachkaufen“ (dafür: hineingehen zur passenden Tafel); Bauen „Freie Plätze: 3“ (seit „nur noch Bauzonen“ gibt es keine Plätze, gezeigt wird die Zahl der Bauzonen) und die Befehle „Lager bauen“, „Zweite Werkstatt“ mit Preis (ein Befehl „Gebäude bauen“ öffnet die Bautafel mit Preisen und Sperrgründen); Rat „Antrag stellen · 2 AP“ mit Sperrgrund (der Reiter „Anträge“ nennt ihn); Lexikon „Zuletzt gelesen“ und „Oft gesucht“ (wird nicht gemerkt); Personal „Befördern“ (im Personalbuch); Produktion „noch 2 Std. · Stück 1 von 3“ und „Danach“ (keine Warteschlange); Lager „Platz: 12 von 40“ als Summe (das Lager zählt je Ware); Karren „zurück 11:30“ und „Ochsenkarren kaufen“ (im Karrenhof). Wer davon etwas will: Abfrage bzw. Regel über den Teamleiter an kern.
-- (Zunftlade, Teil 3) Kein Lade-Fenster haben „Hinterzimmer“ (öffnet seine Tafel direkt, Auftrag: getrennt gebaut) und „Menü“ (bleibt das Spielmenü mit Spielständen und Pause, im neuen Stoff; selbst entschieden).
+- (Zunftlade, Teil 3) Aus dem Entwurf der Lade-Fenster nicht umgesetzt, weil das Spiel es nicht kennt (nicht erfunden): Markt „Festmarkt bis 16 Uhr“ als Zeile und die Befehle „Verkaufen“/„Einkaufen“ (ein Befehl „Markt öffnen“); Betriebe „Eisen nachkaufen“ (dafür: hineingehen zur passenden Tafel); Bauen „Freie Plätze: 3“ (seit „nur noch Bauzonen“ gibt es keine Plätze, gezeigt wird die Zahl der Bauzonen) und die Befehle „Lager bauen“, „Zweite Werkstatt“ mit Preis (ein Befehl „Gebäude bauen“ öffnet die Bautafel mit Preisen und Sperrgründen); Rat „Antrag stellen · 2 AP“ mit Sperrgrund (der Reiter „Anträge“ nennt ihn); Lexikon „Zuletzt gelesen“ und „Oft gesucht“ (wird nicht gemerkt); Personal „Befördern“ (im Personalbuch); Karren „zurück 11:30“ und „Ochsenkarren kaufen“ (im Karrenhof). Wer davon etwas will: Abfrage bzw. Regel über den Teamleiter an kern.
+- (Zunftlade, Teil 3) Kein Lade-Fenster haben „Produktion“ und „Lager“ (öffnen gleich das große Fenster), „Hinterzimmer“ (öffnet seine Tafel direkt, Auftrag: getrennt gebaut) und „Menü“ (bleibt das Spielmenü mit Spielständen und Pause, im neuen Stoff; selbst entschieden).
 - (Zunftlade, Teil 1) Nicht aus dem Entwurf umgesetzt, weil es im Spiel fehlt: Tasten-Kürzel an den kleinen Knöpfen, Wetter als ein Wort mit Zeichen (heute Zeichen mit Aussicht), Meldungen als Schriftrollen (bleiben Faltbriefe, Nutzer).
 - (Zunftlade, Teil 4) Aus dem Entwurf der Charakterseite und des Briefs nicht umgesetzt (nicht erfunden): der Balken „Ansehen 34 von 50“ bis zum nächsten Stand (der Stand hängt am Reinvermögen, nicht am Ansehen; der Tooltip nennt den Weg), die AP als einzelne Punkte, „neue AP um 04:00“ (AP kommen zum Jahreswechsel), beim Brief „Meinung −35“ des Absenders, Kosten je Wahl als eigene Angabe und gesperrte Wahlen mit Grund (der Kern nennt je Wahl nur einen Text der Folgen), der Hinweis „die Zeit steht, solange der Brief offen ist“ steht in der Fristzeile. Die Charakterseite gibt es nur für das eigene Oberhaupt; Ehepartner, Erbe und Fremde behalten das Charakterfenster (selbst entschieden: der Entwurf zeigt nur das Oberhaupt).
 - (Zunftlade, Teil 1) Die Lade verdeckt unten 210 Einheiten des Bildes, auch in der Innenansicht (früher 84 bzw. dort keine Leiste). Darstellung prüft, ob Kamera und Raumausschnitt nachrücken sollen (an Darstellung über den Teamleiter).
@@ -74,6 +74,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Texte, 22.12.2026) Bei Ratsfrauen steht in den Meinungsgründen noch „ihn“ („Hat ihn verklagt“, „Stimmte im Rat gegen ihn“). Die Sätze stehen in Spielständen und Tests. Auch schreiben Charakterfenster und Bautafel teils „Ihr/Euch“ groß, die übrigen Tafeln klein.
 - (Texte, 22.12.2026) Die Ansage „Das Diebesgut ist fort.“ ist vertont und blieb deshalb unverändert.
 - Marktfenster „Verkaufstisch“: eingebaut, das alte Fenster ist entfernt, der Klicktest am PC ist bestanden.
+- (Lagerfenster, LA-5, vom Nutzer mit ja entschieden) Tresor und Waffenkammer mit Bildern zeigen und die Einrichtung dort kaufen; eigener Schritt, noch nicht gebaut.
 
 ## Entscheidungen
 
@@ -267,3 +268,33 @@ Dazu: Liste rollen und warten (Stelle bleibt), Rad am Listenende (Stadt zoomt ni
 |---|---|
 | Feste Zahlen | Werte aus `wirtschaft.json` als `{wert:…}`; für Spieler unwichtige Zahlen gestrichen |
 | Fehlende Begriffe | Kurze Einträge (höchstens drei Sätze); „Bauplatz“ entfällt, dafür „Bauzone“ |
+
+### Lagerfenster im Stil des Marktfensters (PR #…)
+
+| Frage | Entscheidung des Nutzers (23.12.2026) |
+|---|---|
+| Lager und Produktion | getrennte Fenster (FE-2 nein) |
+| Ein Klick | öffnet gleich das große Fenster (FE-1) |
+| LA-1 bis LA-4 | rechte Seite wie im Entwurf; Regale in der Kopfzeile; „Karren schicken“ bei voller hergestellter Ware; Stern nur Anzeige |
+
+### Werkstattfenster: Produktion und Lager in einem (PR #…)
+
+| Frage | Entscheidung des Nutzers (23.–25.12.2026) |
+|---|---|
+| PF-6 | Entwurf A: je Ware ein Kasten mit Bild, Zutaten, Bestand, Gewinn, Stern und Fortschritt, die Arbeiter darunter |
+| PF-11 | Keine Tischbeine („das sieht auch echt komisch aus“): nur die Kästen je Ware, darunter die Arbeiter als Porträts |
+| PF-8 | Der Knopf „Lager“ öffnet bei Werkstätten dasselbe Fenster (ersetzt FE-2 „getrennte Fenster“) |
+| PF-9 | Zurückhalten als kleines Schloss an der Ware, nur mit Verwalter |
+| PF-10, PF-3 | „Karren schicken“ auch mit leerem Karren, um fehlende Zutaten zu kaufen; der passende Knopf steht neben der Warnung |
+| PF-2 | Arbeiter wie in „Die Gilde 1“ zuteilen: erst den Arbeiter anklicken, dann die Ware |
+| PF-1 | keine Jahresschätzung |
+| PF-4 | Geldleiher und Wache behalten ihr Lagerfenster und bekommen kein Produktionsfenster; „Produktion“ ist dort ausgeblendet |
+| Lager (LA-1 bis LA-4) | Regale im Fenster kaufen (Knopf weg, wenn nichts zu kaufen), „Karren schicken“ bei voller Ware, der Stern zeigt die Hauptware |
+| Farbe | Rot nur für „steht“ oder „fehlt“; eine Zutat, die vielen Waren fehlt, färbt nicht das ganze Fenster |
+
+Nach dem Prüfbericht (Teamleiter, 25.12.2026): Die Lade zählt bei „Lager N Stück“ das ganze Lager; der Raum-Hinweis am Lagerregal einer Werkstatt
+heißt „Klick: Lager der Werkstatt“; der Ladetipp zum Marktfenster nennt die Spalte „Lager“. Bei 1366×768 mit 200 % wird die Lagerleiste flach.
+
+Die Entwürfe B bis H und die alte Produktionstafel sind entfernt. Zu malen wären (bisher im Code gezeichnet, keine neuen Bilder erzeugt):
+der Kasten je Ware (gemaltes Holz statt getönter Eichenfläche), Lagerbrett als Regal, ein gemaltes Schloss (heute das Strichzeichen
+`symbole/schloss.svg`) und ein gemalter Stern (gefüllt und leer).
