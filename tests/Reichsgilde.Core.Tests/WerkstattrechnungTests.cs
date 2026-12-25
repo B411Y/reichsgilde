@@ -138,16 +138,17 @@ public static class WerkstattrechnungTests
         yield return ("Werkstattfenster: „Karren schicken“ nimmt den leeren Karren, sonst nennt es den Grund", () =>
         {
             var (sim, w, k, haus) = Giesserei();
-            Pruefe.Wahr(Marktrechnung.FreierKarren(w, k, haus, out var grund) is null && grund.Contains("keinen Karren"), grund);
+            int? Frei(out string grund) => Marktrechnung.FreierKarren(w, k, haus, "Silber", out grund, out _);
+            Pruefe.Wahr(Frei(out var grund) is null && grund.Contains("keinen Karren"), grund);
             Ok(w.Ausfuehren(k, new KarrenKaufen(haus.Name, "Handkarren")));
             Ok(w.Ausfuehren(k, new KarrenKaufen(haus.Name, "Handkarren")));
             haus.Einlagern("Eisen", 3);
             Ok(w.Ausfuehren(k, new KarrenBeladen(haus.Name, 0, new Dictionary<string, int> { ["Eisen"] = 3 })));
-            Pruefe.Gleich(1, Marktrechnung.FreierKarren(w, k, haus, out grund)!.Value);
+            Pruefe.Gleich(1, Frei(out grund)!.Value);
             Ok(w.Ausfuehren(k, new KarrenLosschicken(haus.Name, new[] { 0, 1 }, null))); // auch leer
-            Pruefe.Wahr(Marktrechnung.FreierKarren(w, k, haus, out grund) is null, "beide unterwegs");
+            Pruefe.Wahr(Frei(out grund) is null, "beide unterwegs");
             while (haus.Karren.Any(x => x.Zustand != KarrenZustand.AmMarkt)) sim.Tick();
-            Pruefe.Wahr(Marktrechnung.FreierKarren(w, k, haus, out grund) is null && grund == "Ein Karren steht schon am Markt.", grund);
+            Pruefe.Wahr(Frei(out grund) is null && grund == "Ein Karren steht schon am Markt.", grund);
         });
 
         yield return ("Werkstattfenster: Fehlt eine Zutat, die auf einem Karren hier liegt, heißt es „liegt auf“ und Abladen holt sie ins Lager", () =>
@@ -276,6 +277,82 @@ public static class WerkstattrechnungTests
             Pruefe.Wahr(!w.Werkstaetten.WarenInArbeit(haus).Any(x => x.Ware == "Beschlag"), "niemand mehr am Beschlag");
             var stand = Werkstattrechnung.Balkenstand(haus.FortschrittVon("Beschlag"), haus.MinutenJeStueck("Beschlag"));
             Pruefe.Wahr(stand is > 0 and < 1, $"Balken {stand}");
+        });
+
+        yield return ("Werkstattfenster: Eine Zutat, die schon auf einem Karren liegt, geht vor der fehlenden und der vollen Ware vor", () =>
+        {
+            const string karren = "Handkarren 1";
+            Werkstattrechnung.Warnung Aufladen(string ware, string zutat) => new(Werkstattrechnung.Warnart.AufKarren, ware, zutat, karren);
+            // a: Die Hauptware braucht Eisen, das Silber für die zweite Ware liegt auf dem Karren
+            var a = new[] { Stand("Beschlag", 1, "Eisen"), new Werkstattrechnung.Warenstand("Silberring", 1, "Silber", false, karren) };
+            Pruefe.Gleich(Aufladen("Silberring", "Silber"), Werkstattrechnung.Wichtigste(a, 2, "Beschlag", true)!);
+            // b: Die volle Hauptware, das Silber der zweiten liegt auf dem einzigen Karren
+            var b = new[] { Stand("Beschlag", 1, voll: true), new Werkstattrechnung.Warenstand("Silberring", 1, "Silber", false, karren) };
+            Pruefe.Gleich(Aufladen("Silberring", "Silber"), Werkstattrechnung.Wichtigste(b, 2, "Beschlag", true)!);
+            // c: Der Hauptware Dolch fehlt inzwischen Beschlag, dessen Eisen auf dem Karren liegt
+            var c = new[] { new Werkstattrechnung.Warenstand("Beschlag", 1, "Eisen", false, karren), Stand("Dolch", 1, "Beschlag") };
+            Pruefe.Gleich(Aufladen("Beschlag", "Eisen"), Werkstattrechnung.Wichtigste(c, 2, "Dolch", true)!);
+            // Ohne Arbeiter wartet niemand auf die Zutat
+            var d = new[] { Stand("Beschlag", 1, "Eisen"), new Werkstattrechnung.Warenstand("Silberring", 0, "Silber", false, karren) };
+            Pruefe.Gleich(Werkstattrechnung.Warnart.Fehlt, Werkstattrechnung.Wichtigste(d, 1, "Beschlag", true)!.Art);
+        });
+
+        yield return ("Werkstattfenster: „Karren schicken“ für eine Zutat nur mit Platz dafür, sonst ein Grund", () =>
+        {
+            var (_, w, k, haus) = Giesserei();
+            Ok(w.Ausfuehren(k, new KarrenKaufen(haus.Name, "Handkarren")));
+            Ok(w.Ausfuehren(k, new KarrenKaufen(haus.Name, "Handkarren")));
+            void Laden(int nr, string ware)
+            {
+                haus.Einlagern(ware, 15);
+                Ok(w.Ausfuehren(k, new KarrenBeladen(haus.Name, nr, new Dictionary<string, int> { [ware] = 15 })));
+            }
+            Laden(0, "Eisen");
+            Pruefe.Gleich(1, Marktrechnung.FreierKarren(w, k, haus, "Silber", out _, out _)!.Value);
+            Laden(1, "Beschlag");
+            Pruefe.Wahr(Marktrechnung.FreierKarren(w, k, haus, "Silber", out var grund, out var ohnePlatz) is null && ohnePlatz
+                        && grund == "Auf den Karren hier ist kein Platz für Silber.", grund);
+            Pruefe.Wahr(Marktrechnung.FreierKarren(w, k, haus, "Eisen", out _, out _) is null, "voll mit Eisen: auch für Eisen kein Platz");
+        });
+
+        yield return ("Werkstattfenster: Abladen nur vom Karren, der hier steht, und vom größten zuerst", () =>
+        {
+            var (_, w, k, haus) = Giesserei();
+            var zweite = w.BetriebEroeffnen("Gießerei am Tor", Betriebsart.Giesserei, k, startkarren: "Handkarren");
+            zweite.Einlagern("Silber", 9);
+            Ok(w.Ausfuehren(k, new KarrenBeladen(zweite.Name, 0, new Dictionary<string, int> { ["Silber"] = 9 })));
+            Pruefe.Wahr(Marktrechnung.KarrenMit(w, k, haus, "Silber", 1) is null, "der Karren steht am anderen Betrieb");
+            Ok(w.Ausfuehren(k, new KarrenKaufen(haus.Name, "Handkarren")));
+            Ok(w.Ausfuehren(k, new KarrenKaufen(haus.Name, "Handkarren")));
+            foreach (var (nr, menge) in new[] { (0, 3), (1, 8) })
+            {
+                haus.Einlagern("Silber", menge);
+                Ok(w.Ausfuehren(k, new KarrenBeladen(haus.Name, nr, new Dictionary<string, int> { ["Silber"] = menge })));
+            }
+            Pruefe.Wahr(Marktrechnung.KarrenMit(w, k, haus, "Silber", 1) is { Nr: 1 } x && x.Heimat == haus, "der größere Karren");
+        });
+
+        yield return ("Werkstattfenster: Abladen holt nur, was fehlt, und Selbsthergestelltes nur, wenn die Warnung es nennt", () =>
+        {
+            var (_, w, k, haus) = Giesserei();
+            Ok(w.Ausfuehren(k, new KarrenKaufen(haus.Name, "Pferdekarren")));
+            haus.Einlagern("Eisen", 25);
+            haus.Einlagern("Silber", 5);
+            Ok(w.Ausfuehren(k, new KarrenBeladen(haus.Name, 0, new Dictionary<string, int> { ["Eisen"] = 5, ["Silber"] = 5 })));
+            var liste = Marktrechnung.Abladeliste(haus, haus.Karren[0], w.Daten.Waren["Silberring"].Zutaten);
+            Pruefe.Gleich("Silber", string.Join(",", liste.Keys));
+
+            var waren = new[] { "Dolch", "Beschlag" };
+            string Zutaten(string genannt) => string.Join(",", Marktrechnung.Abladezutaten(waren, x => w.Daten.Waren[x].Zutaten, genannt)
+                .Select(z => z.Key).Distinct().OrderBy(z => z, StringComparer.Ordinal));
+            Pruefe.Gleich("Eisen", Zutaten("Eisen"));
+            Pruefe.Gleich("Beschlag,Eisen", Zutaten("Beschlag"));
+        });
+
+        yield return ("Werkstattfenster: Karrennamen nach „auf“ und „von“", () =>
+        {
+            Pruefe.Gleich("Großem Pferdekarren 1", Werkstattrechnung.KarrenNachAufUndVon("Großer Pferdekarren 1"));
+            Pruefe.Gleich("Handkarren 2 (Gießerei am Tor)", Werkstattrechnung.KarrenNachAufUndVon("Handkarren 2 (Gießerei am Tor)"));
         });
     }
 }

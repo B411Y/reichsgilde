@@ -68,7 +68,9 @@ public partial class WerkstattTischAnzeige
         return tafel;
     }
 
-    /// <summary>Die letzte Ablehnung steht anstelle der Kacheln (bis zum nächsten gelungenen Befehl): So ist sie auf jedem Bild ganz lesbar.</summary>
+    /// <summary>
+    /// Die letzte Ablehnung steht einige Sekunden anstelle der Kacheln (kürzer, wenn vorher ein Befehl gelingt): So ist sie auf jedem Bild ganz lesbar.
+    /// </summary>
     private void LagerMeldung()
     {
         MeldungSetzen(_meldungsFeld, _meldung);

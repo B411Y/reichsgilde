@@ -24,7 +24,9 @@ public partial class WerkstattTischAnzeige : TischFenster
     private double _seit;
     private Vector2 _groesse; // Fenstergröße, für die der Leib gebaut ist
     private string _struktur = "";
-    private string _meldung = ""; // Ergebnis des letzten Befehls, steht in der Lagerleiste (WerkstattTischAnzeige.Lager.cs)
+    private string _meldung = ""; // letzte Ablehnung, steht einige Sekunden in der Lagerleiste (WerkstattTischAnzeige.Lager.cs)
+    private double _meldungRest;
+    private const double MeldungSekunden = 8;
     private readonly HashSet<int> _gewaehlt = new();
     private Zuordnung.Warnung? _warnung;
 
@@ -128,6 +130,11 @@ public partial class WerkstattTischAnzeige : TischFenster
     public override void _Process(double delta)
     {
         if (!Visible || !_gebaut) return;
+        if (_meldung.Length > 0 && (_meldungRest -= delta) <= 0)
+        {
+            _meldung = "";
+            LagerMeldung(); // die Kacheln kommen wieder
+        }
         Anpassen();
         ZielNachziehen();
         _seit += delta;
@@ -156,7 +163,8 @@ public partial class WerkstattTischAnzeige : TischFenster
             var (zutat, karren) = Zuordnung.Fehlend(w.Daten.Waren[ware].Zutaten, b.ImLager,
                 imHaus: z => arbeiter.Any(a => a.Ware == z && a.FaelltAusBis is null),
                 steht: inArbeit.Any(x => x.Ware == ware && x.Stillstand is not null),
-                karrenMit: (z, noetig) => Marktrechnung.KarrenMit(w, _spieler!, b, z, noetig) is { } k ? k.Heimat.Karren[k.Nr].Name : null);
+                karrenMit: (z, noetig) => Marktrechnung.KarrenMit(w, _spieler!, b, z, noetig) is not { } k ? null
+                    : k.Heimat == b ? k.Heimat.Karren[k.Nr].Name : $"{k.Heimat.Karren[k.Nr].Name} ({k.Heimat.Name})"); // wie in der Karrenfahrt
             return new Zuordnung.Warenstand(ware, arbeiter.Count(a => a.Ware == ware), zutat, b.ImLager(ware) >= b.LagerKapazitaetJeWare, karren,
                 b.HaeltZurueck(ware));
         }).ToList();
@@ -190,8 +198,9 @@ public partial class WerkstattTischAnzeige : TischFenster
             Zuordnung.Warnart.Niemand => ("Niemand arbeitet hier", "Ohne Arbeiter entsteht nichts."),
             Zuordnung.Warnart.Umbau => ($"Umbau{trenner}Arbeit ruht", $"Während des Umbaus ruht die Arbeit, noch etwa {Stunden(b.UmbauMinuten)}."),
             Zuordnung.Warnart.Reparatur => ($"Reparatur{trenner}Arbeit ruht", $"Nach dem Brand wird repariert, noch etwa {Stunden(b.SabotageMinuten)}."),
-            Zuordnung.Warnart.AufKarren => ($"{warnung.Zutat} liegt auf{(_schmal ? "\n" : " ")}{warnung.Karren}",
-                $"Ohne {warnung.Zutat} ruht die Arbeit an {warnung.Ware}."),
+            // Ein Gastkarren nennt seinen Heimatbetrieb in einer eigenen Zeile, sonst würde die Kopfzeile zu breit
+            Zuordnung.Warnart.AufKarren => ($"{warnung.Zutat} liegt auf{(_schmal && !warnung.Karren.Contains(" (") ? "\n" : " ")}"
+                + Zuordnung.KarrenNachAufUndVon(warnung.Karren).Replace(" (", "\n("), $"Ohne {warnung.Zutat} ruht die Arbeit an {warnung.Ware}."),
             Zuordnung.Warnart.Fehlt => ($"Es fehlt {warnung.Zutat}{trenner}{warnung.Ware}", $"Ohne {warnung.Zutat} ruht die Arbeit an {warnung.Ware}."),
             _ => ($"Lager voll{trenner}{warnung.Ware}", verwalter && b.HaeltZurueck(warnung.Ware)
                 ? $"{warnung.Ware} ist zurückgehalten, der Verwalter bringt sie nicht fort. Das Schloss an der Ware gibt sie frei."
@@ -214,17 +223,23 @@ public partial class WerkstattTischAnzeige : TischFenster
                 (knopf, grund, hinweis) = ("Personalbuch", "", ""); // sagt selbst, was er tut
                 break;
             case Zuordnung.Warnart.AufKarren:
-                (knopf, grund, hinweis) = ("Abladen", "", $"Lädt die fehlenden Zutaten vom {warnung.Karren} ins Lager.");
+                (knopf, grund, hinweis) = ("Abladen", "", $"Lädt die fehlenden Zutaten von {Zuordnung.KarrenNachAufUndVon(warnung.Karren)} ins Lager.");
                 break;
             case Zuordnung.Warnart.Fehlt:
-                Marktrechnung.FreierKarren(w, _spieler!, b, out grund);
+                Marktrechnung.FreierKarren(w, _spieler!, b, warnung.Zutat, out grund, out var ohnePlatz);
+                if (ohnePlatz)
+                {
+                    _warnKnopf.Visible = false; // ein Knopf könnte den Kauf am Markt nicht einlösen
+                    _warnReihe.TooltipText = $"{tipp}\n{grund}";
+                    return;
+                }
                 (knopf, hinweis) = ("Karren schicken", $"Karrenfahrt zum Markt vorbereiten, um {warnung.Zutat} zu kaufen.");
                 break;
             default:
                 var fracht = Marktrechnung.Fracht(w, _spieler!, b, warnung.Ware, out grund);
                 knopf = "Karren schicken";
                 hinweis = fracht is not { } f ? "" : f.Menge > 0 ? $"Karrenfahrt zum Markt mit {Zahlenformat.Ganz(f.Menge)} × {f.Ware} vorbereiten."
-                    : $"Karrenfahrt zum Markt mit dem beladenen {b.Karren[f.Nr].Name} vorbereiten.";
+                    : $"Karrenfahrt zum Markt vorbereiten: {b.Karren[f.Nr].Name}, so wie er beladen ist.";
                 break;
         }
         if (_warnKnopf.Text != knopf) _warnKnopf.Text = knopf;
@@ -239,29 +254,25 @@ public partial class WerkstattTischAnzeige : TischFenster
         else if (warnung.Art == Zuordnung.Warnart.AufKarren) Abladen(w, s, b, warnung);
         else if (warnung.Art == Zuordnung.Warnart.Fehlt)
         {
-            if (Marktrechnung.FreierKarren(w, s, b, out _) is { } nr) KarrenSchickenGewuenscht?.Invoke(b, nr, null, 0);
+            if (Marktrechnung.FreierKarren(w, s, b, warnung.Zutat, out _, out _) is { } nr) KarrenSchickenGewuenscht?.Invoke(b, nr, null, 0);
         }
         else if (warnung.Art == Zuordnung.Warnart.Voll && Marktrechnung.Fracht(w, s, b, warnung.Ware, out _) is { } f)
             KarrenSchickenGewuenscht?.Invoke(b, f.Nr, f.Menge > 0 ? f.Ware : null, f.Menge); // Menge 0: der beladene Karren fährt, wie er ist
     }
 
-    /// <summary>
-    /// Vom Karren mit der Zutat abladen, was Waren mit Arbeitern fehlt – selbst Hergestelltes nur, wenn die Warnung es nennt (sonst ginge eine für den
-    /// Markt geladene Ladung ins Lager zurück).
-    /// </summary>
+    /// <summary>Vom Karren mit der Zutat abladen, was Waren mit Arbeitern fehlt (Auswahl: <see cref="Marktrechnung.Abladezutaten"/>).</summary>
     private void Abladen(Stadtwirtschaft w, Konto s, Betrieb b, Zuordnung.Warnung warnung)
     {
         if (!w.Daten.Waren[warnung.Ware].Zutaten.TryGetValue(warnung.Zutat, out var noetig)
             || Marktrechnung.KarrenMit(w, s, b, warnung.Zutat, noetig) is not { } k) return;
-        var arbeiter = w.Werkstaetten.Arbeiterliste(b);
-        var zutaten = arbeiter.Select(a => a.Ware).Distinct().SelectMany(ware => w.Daten.Waren[ware].Zutaten)
-            .Where(z => z.Key == warnung.Zutat || !arbeiter.Any(a => a.Ware == z.Key));
+        var waren = w.Werkstaetten.Arbeiterliste(b).Select(a => a.Ware).ToList();
+        var zutaten = Marktrechnung.Abladezutaten(waren, ware => w.Daten.Waren[ware].Zutaten, warnung.Zutat);
         Befehlen(new KarrenAbladen(k.Heimat.Name, k.Nr, Marktrechnung.Abladeliste(b, k.Heimat.Karren[k.Nr], zutaten)));
     }
 
     private void Befehlen(Befehl befehl) => UiHilfe.Befehlen(_simulation, _spieler, befehl, this, e =>
     {
-        _meldung = e.Erfolg ? "" : e.Meldung; // Erfolge sieht man am Fenster selbst; ohne „✗“, das kennt die Schrift nicht
+        (_meldung, _meldungRest) = (e.Erfolg ? "" : e.Meldung, MeldungSekunden); // Erfolge sieht man am Fenster selbst; ohne „✗“, das kennt die Schrift nicht
         LagerMeldung();
         Gemeldet?.Invoke(UiHilfe.MeldungText(e));
         _sofort = true;

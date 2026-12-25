@@ -135,12 +135,13 @@ public static class Marktrechnung
     }
 
     /// <summary>
-    /// „Karren schicken“ bei fehlender Zutat: ein Karren dieses Betriebs, der hier steht, möglichst leer und sonst mit den wenigsten beladenen
-    /// Flächen (er fährt auch leer zum Markt und kauft dort ein). Null mit <paramref name="grund"/>, wenn keiner bereitsteht.
+    /// „Karren schicken“ bei fehlender Zutat: ein Karren dieses Betriebs, der hier steht und noch Platz für die Zutat hat, möglichst leer (er fährt
+    /// auch leer zum Markt und kauft dort ein). Null mit <paramref name="grund"/>, wenn keiner bereitsteht; <paramref name="ohnePlatz"/>: Karren
+    /// stehen hier, aber auf keinen passt die Zutat – der Markt gäbe nichts her.
     /// </summary>
-    public static int? FreierKarren(Stadtwirtschaft w, Konto konto, Betrieb b, out string grund)
+    public static int? FreierKarren(Stadtwirtschaft w, Konto konto, Betrieb b, string zutat, out string grund, out bool ohnePlatz)
     {
-        grund = "";
+        (grund, ohnePlatz) = ("", false);
         if (b.Karren.Count == 0) { grund = KeinKarren; return null; }
         var hier = KarrenHier(w, konto, b);
         if (hier.Count == 0)
@@ -148,7 +149,13 @@ public static class Marktrechnung
             grund = b.Karren.Any(k => k.Zustand == KarrenZustand.AmMarkt) ? "Ein Karren steht schon am Markt." : KeinFreierKarren;
             return null;
         }
-        return hier.OrderBy(i => b.Karren[i].Ladung.Count).ThenByDescending(i => (long)b.Karren[i].Daten.Sorten * b.Karren[i].Daten.KapazitaetJeSorte).First();
+        var passend = hier.Where(i => Platz(b.Karren[i], zutat) > 0).ToList();
+        if (passend.Count == 0)
+        {
+            (grund, ohnePlatz) = ($"Auf den Karren hier ist kein Platz für {zutat}.", true);
+            return null;
+        }
+        return passend.OrderBy(i => b.Karren[i].Ladung.Count).ThenByDescending(i => Platz(b.Karren[i], zutat)).First();
     }
 
     /// <summary>
@@ -171,6 +178,14 @@ public static class Marktrechnung
             }
         return bester;
     }
+
+    /// <summary>
+    /// Die Zutaten, um die es beim „Abladen“ geht: was die Waren mit Arbeitern brauchen, selbst Hergestelltes nur, wenn die Warnung es nennt
+    /// (<paramref name="genannt"/>) – sonst ginge eine für den Markt geladene Ladung ins Lager zurück.
+    /// </summary>
+    public static IReadOnlyList<KeyValuePair<string, int>> Abladezutaten(IReadOnlyList<string> arbeiterWaren,
+        Func<string, IEnumerable<KeyValuePair<string, int>>> rezept, string genannt) =>
+        arbeiterWaren.Distinct().SelectMany(rezept).Where(z => z.Key == genannt || !arbeiterWaren.Contains(z.Key)).ToList();
 
     /// <summary>Was „Abladen“ holt: alle Zutaten aus <paramref name="zutaten"/>, die <paramref name="b"/> fehlen und auf diesem Karren liegen.</summary>
     public static Dictionary<string, int> Abladeliste(Betrieb b, Karren karren, IEnumerable<KeyValuePair<string, int>> zutaten) =>

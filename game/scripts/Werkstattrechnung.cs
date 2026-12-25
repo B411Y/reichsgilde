@@ -190,22 +190,28 @@ public static class Werkstattrechnung
     }
 
     /// <summary>
-    /// Die eine Warnung der Kopfzeile, die wichtigste zuerst: niemand da; Umbau oder Reparatur (<paramref name="ruht"/>); dann Waren mit Arbeitern
-    /// (Hauptware zuerst), erst volles Lager, dann fehlende Zutat (liegt sie auf einem Karren hier, sagt die Warnung das); zuletzt eine volle Ware
-    /// ohne Arbeiter. Fährt ein Verwalter die Karren, holt er volle Ware selbst – außer sie ist zurückgehalten; nur die meldet er als „Lager voll“.
+    /// Die eine Warnung der Kopfzeile, die wichtigste zuerst: niemand da; Umbau oder Reparatur (<paramref name="ruht"/>); eine fehlende Zutat, die
+    /// schon auf einem Karren hier liegt (sonst schickte „Karren schicken“ für eine andere Ware genau diesen Karren fort); dann Waren mit Arbeitern
+    /// (Hauptware zuerst), erst volles Lager, dann fehlende Zutat; zuletzt eine volle Ware ohne Arbeiter. Fährt ein Verwalter die Karren, holt er volle Ware selbst – außer sie ist zurückgehalten; nur die meldet er als „Lager voll“.
     /// </summary>
     public static Warnung? Wichtigste(IReadOnlyList<Warenstand> waren, int arbeiter, string hauptware, bool faehrtSelbst, Warnart? ruht = null)
     {
         if (arbeiter == 0) return new Warnung(Warnart.Niemand);
         if (ruht is { } grund) return new Warnung(grund);
-        foreach (var w in waren.Where(x => x.Arbeiter > 0).OrderByDescending(x => x.Ware == hauptware))
+        var mitLeuten = waren.Where(x => x.Arbeiter > 0).OrderByDescending(x => x.Ware == hauptware).ToList();
+        if (mitLeuten.FirstOrDefault(x => x is { Voll: false, Fehlt: not null, Karren: not null }) is { } nah)
+            return new Warnung(Warnart.AufKarren, nah.Ware, nah.Fehlt!, nah.Karren!);
+        foreach (var w in mitLeuten)
         {
             if (w.Voll && (faehrtSelbst || w.Zurueckgehalten)) return new Warnung(Warnart.Voll, w.Ware);
-            if (w.Fehlt is { } zutat && !w.Voll)
-                return w.Karren is { } karren ? new Warnung(Warnart.AufKarren, w.Ware, zutat, karren) : new Warnung(Warnart.Fehlt, w.Ware, zutat);
+            if (w.Fehlt is { } zutat && !w.Voll) return new Warnung(Warnart.Fehlt, w.Ware, zutat);
         }
         return waren.FirstOrDefault(x => x.Voll && (faehrtSelbst || x.Zurueckgehalten)) is { } volle ? new Warnung(Warnart.Voll, volle.Ware) : null;
     }
+
+    /// <summary>Der Karrenname nach „auf“ und „von“: „Großer Pferdekarren 1“ wird zu „Großem Pferdekarren 1“, die anderen bleiben.</summary>
+    public static string KarrenNachAufUndVon(string karren) =>
+        karren.StartsWith("Großer ", StringComparison.Ordinal) ? "Großem " + karren["Großer ".Length..] : karren;
 
     /// <summary>Stand des Fortschrittsbalkens: das angefangene Stück (der Kern behält es, auch wenn gerade niemand daran arbeitet), 0 bis 1.</summary>
     public static double Balkenstand(double fortschritt, double minutenJeStueck) =>
