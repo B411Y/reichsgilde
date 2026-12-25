@@ -315,6 +315,7 @@ public partial class Stadtansicht
         var dauerfeuer = wurzel.FindChild("AnimationPlayer", true, false) is AnimationPlayer { } feuerspieler && feuerspieler.HasAnimation("Feuer"); // ein Kamin, der immer brennt (Empfang der Geldleihe)
         var altFlammen = KegelflammenErsetzen(wurzel); // die alten Kegel der Kamine und Kerzen fallen weg, echtes Feuer kommt in InnenFlammenAnlegen (Stadtansicht.Feuer.cs)
         InnenModellStoffe(md, wurzel, dauerfeuer);
+        if (schmiedNeu) SchmiedHolzHell(wurzel); // wie außen (Stadtansicht.Modelle.cs)
         foreach (var knoten in wurzel.FindChildren("*", nameof(Node3D), true, false).OfType<Node3D>())
             InnenModellKnoten(a, md, knoten);
         if (wurzel.FindChild("AnimationPlayer", true, false) is AnimationPlayer spieler && spieler.HasAnimation("Arbeit"))

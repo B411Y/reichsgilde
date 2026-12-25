@@ -52,6 +52,18 @@ public static class Schmiedmodell
     public static bool IstNeubau(string datei) => datei is Eins or Zwei or Drei;
 
     /// <summary>
+    /// Faktor des hellen Holzstoffs der Goldschmiede (linear). Muss zu <c>ZIER_F</c> in <c>tools/modelle/schmied_s3/zier_farbe.py</c> passen:
+    /// Dort steht das bisherige Holz mit 1/Faktor in der Eckenfarbe, das Schnitzwerk höher.
+    /// </summary>
+    public const float HolzFaktor = 3.5f;
+
+    /// <summary>
+    /// Bekommt diese Fläche den hellen Holzstoff? Nur Honigholz mit Eckenfarbe (Goldschmiede). Stufe 1 und 2 haben keine Eckenfarbe und
+    /// bleiben beim Stoff aus der Datei.
+    /// </summary>
+    public static bool HellesHolz(string material, bool eckenfarbe) => eckenfarbe && material == "Schmied_Honig";
+
+    /// <summary>
     /// Muss das Haus beim Stufenwechsel neu gebaut werden? Nur wenn sich die Datei ändert: Der Vergleich der aufgelösten Pfade erkennt
     /// auch den Wechsel zwischen zwei Neubauten.
     /// </summary>
