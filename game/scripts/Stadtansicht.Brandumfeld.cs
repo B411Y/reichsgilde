@@ -296,7 +296,7 @@ public partial class Stadtansicht
         // der Kette würde hier sonst nur die Figur nachziehen.
         if (h.LetzterBlick is { } alt)
             h.Knoten.Basis = alt.Slerp(h.Knoten.Basis, 1 - Mathf.Exp(-15 * (float)dt));
-        h.LetzterBlick = h.Knoten.Basis;
+        h.LetzterBlick = h.Knoten.Basis.Orthonormalized(); // sonst sammeln sich Rundungsfehler, bis Slerp die Drehung ablehnt
         Einzelgriff(k, h);
 
         void Laufen(Vector3[] weg, float laenge, float anteil, int richtung)
