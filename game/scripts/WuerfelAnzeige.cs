@@ -114,7 +114,11 @@ public partial class WuerfelAnzeige : Control
     }
 
     /// <summary>Zeichnet den Plan der Stadt im Hintergrund; er liegt unter dem Brett, sobald er fertig ist.</summary>
-    public void PlanZeichnen(Stadtkarte karte) => _stadtplan = new StadtplanBild(karte);
+    public void PlanZeichnen(Stadtkarte karte)
+    {
+        try { _stadtplan = new StadtplanBild(karte); }
+        catch (Exception fehler) { GD.PushWarning($"Stadtplan: {fehler.Message}"); } // eine eigene Karte, mit der er nicht zurechtkommt: Das Blatt bleibt leer, gespielt wird trotzdem
+    }
 
     /// <summary>
     /// Nach „Weiter“: Die Hand schiebt das Brett weg, die Kamera fährt auf den Stadtplan, dorthin, wo gleich die Stadt zu sehen ist (<paramref name="x"/>, <paramref name="z"/>:

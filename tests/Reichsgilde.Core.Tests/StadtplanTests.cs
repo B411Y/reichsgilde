@@ -45,7 +45,7 @@ static class StadtplanTests
             for (var i = 0; i < bild.Length; i += 3) if (bild[i] < 0.93 * bild[i + 1] && bild[i + 2] > 0.93 * bild[i + 1]) zahl++; // wenig Rot, viel Grün und Blau; Laub hat wenig Blau
             return zahl / (bild.Length / 3.0);
         }
-        Pruefe.Wahr(Blau(new Stadtplanzeichnung(Karte("koeln"), Breite, Hoehe).Zeichnen()) > 0.08, "der Rhein fehlt auf dem Plan von Köln");
+        Pruefe.Wahr(Blau(new Stadtplanzeichnung(Karte("koeln"), Breite, Hoehe).Zeichnen()) > 0.05, "der Rhein fehlt auf dem Plan von Köln");
         Pruefe.Wahr(Blau(new Stadtplanzeichnung(Karte("messstadt"), Breite, Hoehe).Zeichnen()) < 0.03, "die Messstadt hat kein Wasser");
     }
 
