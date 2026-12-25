@@ -78,13 +78,7 @@ static class KarrenZugpunktTests
 
     // Hof der Gießerei an der Neusser Straße in Köln, wie das Spiel ihn sperrt: die Werkstatt, die Stadtmauer und die beiden Seiten des Eigelsteintors
     static readonly Rechteck Werkstatt = new(-31.143f, -153.731f, -0.10996f, -0.99394f, 6f, 5f);
-    static readonly Rechteck[] NeusserSperren =
-    [
-        Werkstatt,
-        new(-12.914f, -145.255f, -0.96608f, 0.25826f, 2.0185f, 1.08f), new(-24.054f, -142.084f, -0.93408f, 0.35706f, 1.9586f, 1.08f),
-        new(-27.721f, -140.682f, -0.93408f, 0.35706f, 1.9587f, 1.08f), new(-31.392f, -139.279f, -0.93408f, 0.35706f, 1.9589f, 1.08f),
-        new(-17.563f, -144.883f, -0.96608f, 0.25826f, 2.701f, 4.681f), new(-27.612f, -142.197f, -0.96608f, 0.25826f, 2.701f, 4.681f),
-    ];
+    static readonly Rechteck[] NeusserSperren = [Werkstatt, .. KarrenTorTests.Mauerstuecke, .. KarrenTorTests.Torseiten.Select(t => t.Item2)];
 
     /// <summary>Kasten und Zug bei der Ausfahrt mit dem gewohnten Kurs, alle 0,25 m, in der Reihenfolge von <see cref="Wegbogen.Hoffahrt"/>.</summary>
     static IEnumerable<Rechteck> Gewohnt(Vector2[] weg, string typ)

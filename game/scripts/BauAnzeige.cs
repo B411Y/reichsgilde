@@ -352,14 +352,8 @@ public partial class BauAnzeige : PanelContainer
             $"Kosten {Zahlenformat.Ganz(vorschau.Kosten)} {waehrung}", 14, Grau, umbruchBreite: Breite)
             .MitTipp("Fläche mit 2 m Vorplatz. Auf einem Wohnhausplatz passt sich ein Wohnhaus ein.");
 
-        // Zustand des Umrisses: grün oder rot mit Grund
-        if (_stadt!.BauAuftrag is null)
-            Hauptmenue.Text(_inhalt, "Maus über die Stadt bewegen.", 15, Grau, umbruchBreite: Breite);
-        else if (_stadt.BauGrund is { } grund)
-            Kreuz.Zeile(_inhalt, false, grund, 15, Rot, Breite);
-        else
-            Kreuz.Zeile(_inhalt, true, "Klick baut hier.", 15, Gruen, Breite);
-        if (_stadt.BauAuftrag?.Front is not null)
+        ZustandZeigen("Klick baut hier.");
+        if (_stadt!.BauAuftrag?.Front is not null)
             Kreuz.Zeile(_inhalt, true, "An der Front", 13, Grau, Breite)
                 .MitTipp("An der Front der Zeile rastet das Gebäude ein; die Straße bestimmt die Drehung.");
         if (_stadt.BauAuftrag is { } auftrag && w.Bauen.Vorschau(_spieler!, auftrag) is { Weichen.Count: > 0 } hier)
@@ -395,6 +389,17 @@ public partial class BauAnzeige : PanelContainer
             14, reicht ? Gruen : Rot, umbruchBreite: Breite);
     }
 
+    /// <summary>Zustand des Umrisses: grün oder rot mit Grund.</summary>
+    private void ZustandZeigen(string erlaubt)
+    {
+        if (_stadt!.BauAuftrag is null)
+            Hauptmenue.Text(_inhalt, "Maus über die Stadt bewegen.", 15, Grau, umbruchBreite: Breite);
+        else if (_stadt.BauGrund is { } grund)
+            Kreuz.Zeile(_inhalt, false, grund, 15, Rot, Breite);
+        else
+            Kreuz.Zeile(_inhalt, true, erlaubt, 15, Gruen, Breite);
+    }
+
     /// <summary>
     /// Die Platzwahl am Start (<see cref="Bauwesen.StartwahlVon"/>): Schritt 1 das Wohnhaus, Schritt 2 die Werkstatt des Berufs. Kein Preis,
     /// keine Bauzeit (die Startform steht sofort und kostet nichts) und kein „Zurück“ – sonst wie die Platzwahl eines Neubaus.
@@ -412,14 +417,8 @@ public partial class BauAnzeige : PanelContainer
             .MitTipp("Fläche mit 2 m Vorplatz.");
         LagenLegende(w);
 
-        // Zustand des Umrisses: grün oder rot mit Grund
-        if (_stadt!.BauAuftrag is null)
-            Hauptmenue.Text(_inhalt, "Maus über die Stadt bewegen.", 15, Grau, umbruchBreite: Breite);
-        else if (_stadt.BauGrund is { } grund)
-            Kreuz.Zeile(_inhalt, false, grund, 15, Rot, Breite);
-        else
-            Kreuz.Zeile(_inhalt, true, "Klick wählt den Platz.", 15, Gruen, Breite);
-        if (_stadt.BauGrund is null && _stadt.BauzoneUnterMaus is { NurWerkstaetten: true }) // rot nennt der Grund es schon
+        ZustandZeigen("Klick wählt den Platz.");
+        if (_stadt!.BauGrund is null && _stadt.BauzoneUnterMaus is { NurWerkstaetten: true }) // rot nennt der Grund es schon
             Hauptmenue.Text(_inhalt, "Nur Werkstätten.", 13, Grau, umbruchBreite: Breite).MitTipp(WerkstattTippText);
         FahrwegZeigen(g.Beispiel);
         Hauptmenue.Text(_inhalt, "R drehen · Q/E Kamera", 13, Grau, umbruchBreite: Breite).MitTipp("R dreht nur ohne Häuserzeile; an der Front stellt die Straße das Gebäude.");

@@ -63,6 +63,10 @@ namespace Reichsgilde;
 ///   --hafen=1          die Hafentafel des ersten Hafens öffnen (=<Kennung> eines Hafens der Karte, =staedte: auf dem Reiter „Ferne Städte“)
 ///   --vermoegen=12000  Startvermögen des Spielers setzen (zum Ausprobieren des Aufstiegs)
 ///   --beruf=Steinmetz  Startberuf der Testpartie (Schmied, Tischler, Steinmetz, Alchimist, Wirt, Prediger, Dieb, Gardist, Geldleiher)
+///   --wuerfeln=1       die Partie beginnt wie aus dem Menü mit dem Würfeln um die Reihenfolge (--wuerfeln=0 mit --neuepartie=1: Menü ohne Würfeln)
+///   --wurfauto=1       Klicktest: der Spieler würfelt und drückt „Weiter“ von selbst
+///   --wurfbahn=schraeg Klicktest: nur schräge (bzw. stapel, gueltig) Würfelbahnen, für den Hinweis beim ungültigen Wurf
+///   --rivalen=7        ohne Menü: so viele Rivalen statt drei, höchstens so viele, wie die Karte fasst
 ///   --startwahl=1      die Partie beginnt mit der Platzwahl wie aus dem Menü: erst das Wohnhaus, dann die Werkstatt in eine Bauzone setzen
 ///                      (ohne Angabe: gelost wie die KI-Häuser; mit --bauen=1 --bauort=x,z,drehung --bauklick=1|2 sitzt der Umriss gleich dort)
 ///                      --bauort2=x,z,drehung setzt den Umriss des zweiten Schritts (Werkstatt), bis die Maus bewegt wird
@@ -284,6 +288,7 @@ public partial class Hauptszene : Node
         LeerstandKnoepfeBauen();
 
         Ladezeit.Marke("Oberfläche: Tafeln bauen");
+        WuerfelnBauen(); // vor der Partie, die sich mit den Tafeln verbindet (Hauptszene.Wuerfeln.cs)
         RatssitzungBauen(); // die Tafel der sichtbaren Ratssitzung (Hauptszene.Ratssitzung.cs) – vor der Partie, die sich mit ihr verbindet
         var optionen = Startoptionen();
         if (optionen.GetValueOrDefault("lexikon-pruefen") == "1")
@@ -340,18 +345,21 @@ public partial class Hauptszene : Node
         if (Verlassen) return;
         Ladezeit.Marke("ErsteBilderAbwarten (Shader, Gras, Wetterprobe)");
         SetProcess(true);
-        if (EinzugOffen && !StartwahlOffen) // ohne Platzwahl: der erste Takt vergibt die Häuser, der Ladebildschirm wartet auf sie (Hauptszene.Einzug.cs)
+        if (EinzugOffen && !PlatzwahlLaeuft) // ohne Platzwahl: der erste Takt vergibt die Häuser, der Ladebildschirm wartet auf sie (Hauptszene.Einzug.cs)
         {
             await EinzugAbwarten(lade, 0.99f);
             if (Verlassen) return;
             Ladezeit.Marke("Einzug der Bürger (Häuser vergeben und gebaut)");
             _einzugHaelt = false;
         }
-        Spielstaende.Aufwaermen(_simulation, _spieler); // sonst kostet das erste automatische Speichern beim Jahreswechsel ein Vielfaches
+        await WuerfeVorbereiten(lade);
+        if (Verlassen) return;
+        var abbild = Spielstaende.Aufwaermen(_simulation, _spieler); // sonst kostet das erste automatische Speichern beim Jahreswechsel ein Vielfaches
         SetProcessUnhandledInput(true);
-        _stadt.Ruhen(false);
+        _stadt.Ruhen(_stadtSteht); // unter dem Würfeltisch ruht sie weiter (Hauptszene.Wuerfeln.cs)
         Ladezeit.Marke("Ladebild weg");
         lade.Schliessen();
+        KiVorwaermen(abbild); // während am Tisch gewürfelt wird (Hauptszene.Wuerfeln.cs)
         _umgebungBereit = true;
         if (_einschlagNach is { } einschlagSekunden) GetTree().CreateTimer(einschlagSekunden).Timeout += () => _stadt.BlitzEinschlag(_stadt.KlangMarktMitte + new Godot.Vector3(8, 0, 6));
         BlitzschlagVorgeben(); // --blitzschlag darf mehrfach vorkommen (Hauptszene.Blitz.cs)
@@ -392,6 +400,7 @@ public partial class Hauptszene : Node
         }
         _stadt.WetterProbe(null);
         _stadt.BaustelleVorwaermen(false);
+        _stadt.StartmodelleAbraeumen();
     }
 
     /// <summary>Was die Oberfläche beim Jahreswechsel tut (mitten im Takt des Kerns, Ereignis <c>JahrBeendet</c>).</summary>
@@ -813,7 +822,10 @@ public partial class Hauptszene : Node
         if (optionen.TryGetValue("meldungen", out var meldungenWahl)) MeldungenVorfuehren(meldungenWahl); // Siegel und Briefe zum Ansehen (Hauptszene.Meldungen.cs)
         // Die Hilfe: auf Wunsch (--hilfe=1) und beim allerersten Spiel einmal von selbst – nicht bei Startoptionen (Klicktests sollen gleiche Bilder liefern).
         if (optionen.GetValueOrDefault("hilfe") == "1" || (!Fenster.HilfeGesehen && OS.GetCmdlineUserArgs().Length == 0))
-            HilfeOeffnen();
+        {
+            if (WuerfeltafelOffen) _hilfeNachWuerfeln = true; // nicht über dem Würfeln
+            else HilfeOeffnen();
+        }
         if (!optionen.ContainsKey("blick")) KameraAufEigenenHof(); // neue Partie: der Blick beginnt über der eigenen Hofstelle
         _startOptionen = optionen; // nach der Platzwahl am Start folgt der Hinweis (Hauptszene.Startwahl.cs)
         StartHinweisZeigen(optionen); // einmaliger Hinweis zum Personalbuch (Hauptszene.Starthinweis.cs)
@@ -1177,7 +1189,8 @@ public partial class Hauptszene : Node
             var (geladen, spielerKonto) = Spielstaende.Laden(ladePfad);
             Ladezeit.Marke("Kern: Spielstand lesen");
             SimulationVerbinden(geladen, spielerKonto);
-            Protokollieren($"Geladen: {geladen.Zeit.DatumText}, {geladen.Zeit.UhrzeitText}. Pause – Leertaste.");
+            Wuerfeltafel.PauseNachDemLaden(geladen, spielerKonto);
+            Protokollieren($"Geladen: {geladen.Zeit.DatumText}, {geladen.Zeit.UhrzeitText}.{(geladen.Takt.Spielerpause ? " Pause – Leertaste." : "")}");
             return geladen;
         }
 
@@ -1201,8 +1214,9 @@ public partial class Hauptszene : Node
         var haeuser = Partiebesetzung.HoechstensKi(karte, neu?.Aufstellung ?? Aufstellungsart.Gelost, daten);
         neu ??= new NeuePartie(Startvermoegen: startvermoegen, Beruf: optionen.GetValueOrDefault("beruf", "Schmied"),
             Glaube: optionen.TryGetValue("glaube", out var g) && Enum.TryParse<Reichsgilde.Core.Glaube.Konfession>(g, true, out var konfession) ? konfession : null,
-            Rivalen: Math.Min(3, haeuser),
-            Startwahl: optionen.GetValueOrDefault("startwahl") == "1"); // --startwahl=1: der Spieler setzt Wohnhaus und Werkstatt selbst (Hauptszene.Startwahl.cs)
+            Rivalen: Math.Min(optionen.TryGetValue("rivalen", out var rivalenText) && int.TryParse(rivalenText, out var rivalen) ? Math.Max(0, rivalen) : 3, haeuser), // --rivalen=7: nur ohne Menü
+            Startwahl: optionen.GetValueOrDefault("startwahl") == "1", // --startwahl=1: der Spieler setzt Wohnhaus und Werkstatt selbst (Hauptszene.Startwahl.cs)
+            Wuerfeln: optionen.GetValueOrDefault("wuerfeln") == "1"); // --wuerfeln=1: wie aus dem Menü um die Reihenfolge würfeln (Hauptszene.Wuerfeln.cs)
         if (neu.Rivalen > haeuser) neu = neu with { Rivalen = haeuser };
         einstellungen ??= Partieeinstellungen.Standard with { KarrenSelbstFahren = optionen.GetValueOrDefault("karrenselbst") != "0" }; // --karrenselbst=0: die Karren fahren von selbst wie bisher
         if (optionen.TryGetValue("schwierigkeit", out var stufe) && Enum.TryParse<Schwierigkeit>(stufe, true, out var schwierigkeit))
@@ -1372,6 +1386,7 @@ public partial class Hauptszene : Node
         _uebersicht.Verbinden(simulation, spieler, _stadt.HatInnenansicht);
         _bauFrage.Verbinden(simulation, spieler);
         _bau.Verbinden(simulation, spieler, _stadt);
+        WuerfelnVerbinden(simulation, spieler);
         _wegTafel.Verbinden(simulation, spieler, _stadt);
         Ladezeit.Marke("Kern: Partie aufstellen, Oberfläche verbinden");
         // Die Stadtansicht zeichnet die Karte der Partie, stellt jeden Betrieb an seinen Platz und zeigt die freien Plätze.
@@ -1417,6 +1432,7 @@ public partial class Hauptszene : Node
     public override void _Process(double delta)
     {
         Ladezeit.PhaseStart(); // --ladezeit=1|dauer: Abschnitte des Bildes (Ladezeit.cs)
+        WuerfelnPflegen(delta); // Würfeln um die Startplätze (Hauptszene.Wuerfeln.cs)
         StartwahlPflegen(); // Platzwahl am Start: vor dem ersten Tick anhalten, Tafel offen halten (Hauptszene.Startwahl.cs)
         Ladezeit.Phase("Hauptszene: Platzwahl");
         _jahrAnzeigeMs = -1;
@@ -1900,6 +1916,7 @@ public partial class Hauptszene : Node
             Protokollieren("✗ In dieser Stadt wird nicht gebaut (keine Karte geladen).");
             return;
         }
+        if (ReihenfolgeOffen && !SpielerDarfSetzen) return; // beim Würfeln und solange andere setzen, wird nicht gebaut
         TafelnSchliessen(bauBleibt: true);
         _lexikon.Schliessen(); // das Lexikon läge sonst über dem Baumenü
         _berichtTafel.Hide(); // rechts steht jetzt die Bautafel; die Auswahl wartet (RechtsFrei)

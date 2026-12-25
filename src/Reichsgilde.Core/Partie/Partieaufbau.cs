@@ -44,6 +44,9 @@ namespace Reichsgilde.Core.Partie;
 /// <param name="Bart">Charaktereditor: Bart des Oberhaupts (<see cref="Bartform.Kennung"/> oder <see cref="Bartkatalog.KeinBart"/>, Regel
 /// <see cref="Bartkatalog.Verboten"/>); null = aus den Genen wie bisher. Nur am Oberhaupt, wird nicht vererbt.</param>
 /// <param name="Bartfarbe">Charaktereditor: Bartfarbe des Oberhaupts im Rahmen der Haargene seines Volkes; null = aus den Haargenen.</param>
+/// <param name="Wuerfeln">Alle Häuser würfeln um die Reihenfolge und setzen Wohnhaus und Werkstatt nacheinander (23.12.2026,
+/// <see cref="Startreihenfolge"/>): Die Partie beginnt für alle ohne beides, die Zeit steht, bis das letzte Haus steht. Geht vor
+/// <paramref name="Startwahl"/>. Falsch: Tests, Messungen, Probepartie. Ohne Bauwesen (keine Karte) ohne Wirkung.</param>
 public sealed record NeuePartie(
     string Familienname = "Hammerschmid",
     double? Startvermoegen = null,
@@ -66,7 +69,8 @@ public sealed record NeuePartie(
     IReadOnlyList<Genwert>? Gene = null,
     Hautfarbe? Hautfarbe = null,
     string? Bart = null,
-    Bartfarbe? Bartfarbe = null);
+    Bartfarbe? Bartfarbe = null,
+    bool Wuerfeln = false);
 
 /// <summary>Wie der KI-Rivale spielt – im Menü als Schwierigkeit wählbar.</summary>
 public enum KiCharakter
@@ -173,7 +177,9 @@ public static class Partieaufbau
         var bauzonen = Startortlos.IstAktiv(urkarte, daten); // ohne Bauwesen (keine Karte, alte Daten) bleibt alles wie früher
         if (neu.Startorte is { } fest && fest.Count != 1 + haeuser.Count)
             throw new ArgumentException($"Feste Startorte: {fest.Count} genannt, es beginnen {1 + haeuser.Count} Häuser.");
-        var orte = !bauzonen ? null : neu.Startorte ?? Startortlos.Losen(urkarte!, daten, einstellungen.Zufallsstartwert, 1 + haeuser.Count);
+        var wuerfeln = neu.Wuerfeln && bauzonen;
+        if (wuerfeln && neu.Startorte is not null) throw new ArgumentException("Feste Startorte und Würfeln um die Startplätze schließen sich aus.");
+        var orte = !bauzonen || wuerfeln ? null : neu.Startorte ?? Startortlos.Losen(urkarte!, daten, einstellungen.Zufallsstartwert, 1 + haeuser.Count);
         if (bauzonen) karte = karte!.OhneStadtplaetze();
 
         var simulation = new Simulation(einstellungen, startzeit, daten);
@@ -195,17 +201,18 @@ public static class Partieaufbau
         spieler.Wappen = wappen;
         // Der Spieler: mit Startwahl ohne Wohnhaus und Werkstatt (er setzt beides selbst, der Betrieb entsteht mit der Werkstatt), sonst am
         // gelosten Ort – die Werkstatt heißt dann nach ihrer Straße wie ein Neubau. Ohne Bauwesen wie früher nach der Startbelegung.
-        var startwahl = neu.Startwahl && bauzonen;
+        var startwahl = neu.Startwahl && bauzonen && !wuerfeln;
         Betrieb? werkstatt = null;
         var alterName = start.Spieler.WerkstattFuer(neu.Beruf).NameFuer(daten.Art(startArt).Name);
+        var teilnehmer = wuerfeln ? new List<Startteilnehmer> { new(spieler, startArt) } : null; // beginnt das Würfeln am Ende des Aufbaus
         if (startwahl) w.Bauen.StartwahlEroeffnen(spieler, startArt);
-        else if (bauzonen)
+        else if (bauzonen && !wuerfeln)
         {
             w.Bauen.StartwohnhausSetzen(spieler, orte![0].Wohnhaus, orte[0].WohnhausOrt);
             werkstatt = w.BetriebEroeffnen(w.Bauen.Startwerkstattname(startArt, orte[0].Werkstatt), startArt, spieler);
             w.Bauen.StartwerkstattSetzen(werkstatt.Name, startArt, orte[0].Werkstatt, orte[0].WerkstattOrt);
         }
-        else werkstatt = w.BetriebEroeffnen(alterName, startArt, spieler);
+        else if (!bauzonen) werkstatt = w.BetriebEroeffnen(alterName, startArt, spieler);
 
         // Orks nur, wenn das Startstatut sie im Umland erlaubt (Statut B oder C) – sonst Bergleute (bzw. die Kraft des Umlandbetriebs).
         var orks = daten.Arbeitskraefte.TryGetValue("Ork", out var ork) && ork.IstErlaubt(w.Statut, Arbeitsort.Umland);
@@ -234,12 +241,14 @@ public static class Partieaufbau
             w.Einstellen(werkstatt, w.Personal.AnfaengerFuer(startArt, "Geselle"), w.Personal.StartAnzahl(startArt, 2));
         for (var i = 0; i < haeuser.Count; i++)
             HausAufstellen(w, daten, namenskarte, haeuser[i], KontoVon(haeuser[i]), orks ? "Ork" : null, neu.Rivale, einstellungen.Schwierigkeit, neu.KiStaerke,
-                bauzonen, orte?[i + 1]);
+                bauzonen, orte?[i + 1], teilnehmer);
         // Umland-Startplätze, die bei der Aufstellung niemand bekommen hat, stehen frei zur Pacht (wie bei „Normal“ der Umlandbetrieb eines KI-Hauses)
         foreach (var (frei, art) in freiesUmland)
             w.StartbetriebFreigeben(frei, art);
         if (aufstellungsmeldung is not null) w.Melden(aufstellungsmeldung);
         if (bauzonen) w.StartbetriebeEinordnen(); // eine weitere Stadtwerkstatt eines Hauses (alte Karten, „Schwer“): die erste freie Stelle der Bauzonen
+        if (teilnehmer is not null)
+            Startreihenfolge.Eroeffnen(w, einstellungen.Zufallsstartwert, teilnehmer, Startortlos.DichteOrte(urkarte!, daten, teilnehmer.Count));
         w.EinwohnerZaehlen(); // die Nachfrage der Stadt nach ihren Häusern – schon vor der ersten Minute
         return (simulation, spieler);
     }
@@ -260,13 +269,18 @@ public static class Partieaufbau
     /// <param name="karte">Die Karte der Aufstellung – nur für die Namen der Betriebe an ihren Plätzen.</param>
     /// <param name="bauzonen">Stehen die Häuser auf Grundstücken (Bauwesen aktiv)?</param>
     /// <param name="ort">Der geloste Startort (null: keiner): das Wohnhaus und die Stelle der ersten Werkstatt in der Stadt.</param>
+    /// <param name="teilnehmer">Würfeln um die Startplätze: Das Haus kommt in diese Liste; seine Betriebe und die KI beginnen erst, wenn es gesetzt hat.</param>
     private static void HausAufstellen(Stadtwirtschaft w, Wirtschaftsdaten daten, Stadtkarte? karte, Starthaus h, Konto konto, string? umlandKraft,
-        KiCharakter charakter, Schwierigkeit schwierigkeit, KiStaerke staerke, bool bauzonen, Startort? ort)
+        KiCharakter charakter, Schwierigkeit schwierigkeit, KiStaerke staerke, bool bauzonen, Startort? ort,
+        List<Startteilnehmer>? teilnehmer = null)
     {
         if (w.Familien.IstAktiv)
             w.Familien.Gruenden(konto, h.Volk, h.Geschlecht, glaube: h.Glaube);
         if (bauzonen && ort is not null) w.Bauen.StartwohnhausSetzen(konto, ort.Wohnhaus, ort.WohnhausOrt);
+        var profil = Partiebesetzung.Profil(ProfilFuer(charakter), daten, staerke);
         var werkstattGesetzt = false;
+        (string Name, Startbetrieb Betrieb)? werkstatt = null;
+        var zugaben = new List<Startzugabe>();
         var startbetriebe = h.Betriebe;
         // Bei „Normal“ nur die erste Werkstatt (hat ein Haus keine in der Stadt: seinen ersten Betrieb).
         var erste = startbetriebe.FirstOrDefault(b => daten.Art(b.Art).InDerStadt) ?? startbetriebe.FirstOrDefault();
@@ -279,6 +293,14 @@ public static class Partieaufbau
                 w.StartbetriebFreigeben(name, b.Art);
                 continue;
             }
+            var (kraft, anzahl) = art.InDerStadt ? (w.Personal.AnfaengerFuer(b.Art, "Geselle"), w.Personal.StartAnzahl(b.Art, 2))
+                : (umlandKraft ?? w.Personal.AnfaengerFuer(b.Art, "Altknecht"), w.Personal.StartAnzahl(b.Art, 3));
+            if (teilnehmer is not null)
+            {
+                if (art.InDerStadt && werkstatt is null) werkstatt = (name, b);
+                else zugaben.Add(new Startzugabe(name, b.Art, b.Produkt, kraft, anzahl));
+                continue;
+            }
             var betrieb = w.BetriebEroeffnen(name, b.Art, konto);
             if (bauzonen && ort is not null && art.InDerStadt && !werkstattGesetzt)
             {
@@ -286,11 +308,11 @@ public static class Partieaufbau
                 werkstattGesetzt = true;
             }
             if (b.Produkt is { } produkt) betrieb.Produkt = produkt;
-            if (art.InDerStadt)
-                w.Einstellen(betrieb, w.Personal.AnfaengerFuer(b.Art, "Geselle"), w.Personal.StartAnzahl(b.Art, 2));
-            else
-                w.Einstellen(betrieb, umlandKraft ?? w.Personal.AnfaengerFuer(b.Art, "Altknecht"), w.Personal.StartAnzahl(b.Art, 3));
+            w.Einstellen(betrieb, kraft, anzahl);
         }
-        w.KiAnmelden(konto, Partiebesetzung.Profil(ProfilFuer(charakter), daten, staerke));
+        if (teilnehmer is null) w.KiAnmelden(konto, profil);
+        else if (werkstatt is var (werkstattname, wb))
+            teilnehmer.Add(new Startteilnehmer(konto, wb.Art, profil, werkstattname, wb.Produkt, zugaben.Count == 0 ? null : zugaben));
+        else throw new ArgumentException($"{h.Name} hat keine Werkstatt in der Stadt – um die Startplätze lässt sich so nicht würfeln.");
     }
 }

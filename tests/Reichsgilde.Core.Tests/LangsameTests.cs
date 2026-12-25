@@ -53,7 +53,7 @@ static class LangsameTests
         ("DauertestFundeTests", "Fund Entwicklertod", 1),                                   // 15,8 s
         ("DauertestFundeTests", "Fund KI-Gedächtnis", 1),                                   // 17,2 s
         ("DoppelteStartnamenTests", "Startwert", 2),                                        // 20,5 und 21,1 s, Köln über ein Jahr, zweimal gerechnet
-        ("DauertestTests", "Startzahl", 4),                                                  // je 2–7 s, zusammen 16 s (Cloud, 4 Kerne): Partien mit Zufallsbefehlen, zweimal gerechnet
+        ("DauertestTests", "Startzahl", 5),                                                  // je 2–7 s, zusammen 16 s (Cloud, 4 Kerne): Partien mit Zufallsbefehlen, zweimal gerechnet
         ("DauertestTests", "auf die nötigen Schritte gekürzt", 1),                           // 5 s, ein halbes Dutzend kurze Partien
         ("MehrspielerGleichheitTests", "unter jeder Ländereinstellung", 1),                  // 4,2 s, dieselbe Partie mit Zufallsbefehlen unter fünf Ländereinstellungen
         ("GreyboxTests", "Bauorte – genau die gültigen Rasterstellen", 1),                  // 3,9 s, alle Rasterstellen gegen die vollständige Bauortsuche
@@ -79,6 +79,13 @@ static class LangsameTests
         ("PruefungInkrementellTests", "ein halbes Netz der Startwege", 1),                  // 2,9 s, Teilnetz nach Boden- und Wegänderungen
         ("PruefungInkrementellTests", "Startwege in Häppchen Zahl für Zahl", 1),            // 5,6 s, Kölner Startwege je Runde zweimal rechnen
         ("PruefungInkrementellTests", "zufälligen Änderungen (auch mitten im Lauf)", 1),    // 28,0 s, volle Prüfung nach jeder zufälligen Änderung
+        ("StartreihenfolgeTests", "Speichern und Laden nach jedem Schritt", 1),              // 18 s, zwei Partien mit Laden nach jedem Zug
+        ("StartreihenfolgeTests", "Die Partie beginnt ohne Häuser", 1),                      // 12 s, zwölf Kölner Partien
+        ("StartreihenfolgeTests", "Gleichstand – nur die Gleichen", 1),                      // 10 s, 80 Aufstellungen
+        ("StartreihenfolgeTests", "Platz für alle", 1),                                      // 5 s, volle Häuserzahl auf vier Karten
+        ("StartreihenfolgeBoteTests", "Aufgezeichnet vor dem ersten Wurf", 1),               // 6 s (unter Last bis 17 s), Aufzeichnen und Abspielen ab zwei Stellen
+        ("StartreihenfolgeBoteTests", "Mit Verzögerung wirkt ein Befehl", 1),                // 3 s (unter Last bis 8 s), zwei Rechner im Gleichschritt
+        ("StartprobeTests", "Eine Kopie spielt", 1),                                         // 12 s (unter Last bis 60 s), die Partie je Schritt speichern, laden und durchspielen
         ("StartwegpruefungTests", "ein Gebäude ohne Startplatz", 1),                        // 7,8 s einzeln, mehrfache Netzberechnung bei Ladefehlern
         ("WappenEindeutigTests", "gewürfelte Häuser tragen nie dasselbe Wappen", 1),        // 117,8 s, vier Karten mit je 200 Starts
         ("WappenKiZufallTests", "Greybox und Köln, 1 bis höchste KI-Zahl", 1),              // 66,2 s, jedes Spielerwappen bei jeder KI-Zahl auf zwei Karten
