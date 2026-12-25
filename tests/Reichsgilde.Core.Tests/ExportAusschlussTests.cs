@@ -12,14 +12,17 @@ static class ExportAusschlussTests
 {
     static string Spiel() => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Datenpfad.Wirtschaft())!, ".."));
 
-    /// <summary>Die Muster unter <c>assets/texturen/</c>; beide Vorlagen müssen dieselben nennen.</summary>
-    static List<string> Muster()
+    /// <summary>Alle Ausschlussmuster; beide Vorlagen müssen dieselben nennen. Godot schneidet Leerzeichen um das Komma ab.</summary>
+    static List<string> AlleMuster()
     {
         var zeilen = File.ReadLines(Path.Combine(Spiel(), "export_presets.cfg")).Where(z => z.StartsWith("exclude_filter=")).ToList();
         Pruefe.Gleich(2, zeilen.Count, "Export-Vorlagen");
         Pruefe.Gleich(zeilen[0], zeilen[1], "Windows und Linux schließen dasselbe aus");
-        return zeilen[0].Split('"')[1].Split(',').Where(m => m.StartsWith("assets/texturen/")).ToList();
+        return zeilen[0].Split('"')[1].Split(',').Select(m => m.Trim()).Where(m => m != "").ToList();
     }
+
+    /// <summary>Die Muster unter <c>assets/texturen/</c> (Bauvorlagen).</summary>
+    static List<string> Muster() => AlleMuster().Where(m => m.StartsWith("assets/texturen/")).ToList();
 
     /// <summary>Wie Godots <c>matchn</c>: <c>*</c> passt auf alles, auch auf <c>/</c>; Groß und klein egal.</summary>
     static Regex Als(string muster) => new("^" + Regex.Escape(muster).Replace("\\*", ".*").Replace("\\?", ".") + "$", RegexOptions.IgnoreCase);
@@ -98,6 +101,23 @@ static class ExportAusschlussTests
                 var pfad = $"assets/texturen/neubau/{name}.png";
                 Pruefe.Wahr(File.Exists(Path.Combine(Spiel(), pfad)), "fehlt: " + pfad);
                 Pruefe.Wahr(!weg.Contains(pfad), "ausgeschlossen: " + pfad);
+            }
+        });
+
+        // Raster, Bildrate und Größe der Flammen (Feuer.cs, SimKennwerte): Fehlen sie, zeigt das fertige Spiel die Flammen in falscher Teilung.
+        // Sie stehen nicht im include_filter; mit kommen sie, weil JSON für Godot eine Ressource ist (voller Export geprüft am 25.12.2026).
+        yield return ("Export: die Kennwerte der Flammen kommen ins fertige Spiel", () =>
+        {
+            var filter = File.ReadLines(Path.Combine(Spiel(), "export_presets.cfg")).Where(z => z.StartsWith("export_filter=")).ToList();
+            Pruefe.Gleich(2, filter.Count, "Export-Vorlagen");
+            Pruefe.Wahr(filter.All(z => z == "export_filter=\"all_resources\""), "beide Vorlagen nehmen alle Ressourcen mit");
+            var muster = AlleMuster().Select(Als).ToList(); // auch „*.json“ oder „assets/*“ nähme sie weg
+            var bilder = Dateien().Where(d => Regex.IsMatch(d, "^assets/texturen/feuer/flamme_[a-z0-9_]+[.]png$")).ToList();
+            Pruefe.Wahr(bilder.Count >= 4, "ruhig, wild, fenster und dach");
+            foreach (var werte in bilder.Select(b => Path.ChangeExtension(b, ".json")))
+            {
+                Pruefe.Wahr(File.Exists(Path.Combine(Spiel(), werte)), "fehlt: " + werte);
+                Pruefe.Wahr(!muster.Any(m => m.IsMatch(werte) || m.IsMatch("res://" + werte)), "ausgeschlossen: " + werte); // Godot vergleicht mit und ohne res://
             }
         });
     }

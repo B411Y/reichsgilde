@@ -439,7 +439,7 @@ public partial class Fensterrahmen : Node
     }
 }
 
-/// <summary>Kleine Knöpfe mit selbst gezeichnetem Zeichen (✕, Nadel): Sie brauchen keine Schrift, die das Zeichen kennt.</summary>
+/// <summary>Selbst gezeichnete Zeichen (✕ und Nadel als kleine Knöpfe, Haken und Kreuz vor einer Textzeile): Sie brauchen keine Schrift, die das Zeichen kennt.</summary>
 public static class Kreuz
 {
     public enum Art { Kreuz, Nadel }
@@ -491,5 +491,33 @@ public static class Kreuz
         knopf.MouseEntered += knopf.QueueRedraw;
         knopf.MouseExited += knopf.QueueRedraw;
         return knopf;
+    }
+
+    /// <summary>
+    /// Eine Textzeile mit gezeichnetem Haken (<paramref name="ja"/>) oder Kreuz davor, in der Farbe ihrer Schrift. Als „✔“ und „✗“ im Text geht es
+    /// nicht: Die Schriften des Spiels haben die Zeichen nicht und zeigen leere Kästchen. Zurück kommt die Beschriftung (für den Tooltip).
+    /// </summary>
+    internal static Label Zeile(Container eltern, bool ja, string text, int groesse, Color farbe, int breite)
+    {
+        const int platz = 16, abstand = 6;
+        var reihe = new HBoxContainer();
+        reihe.AddThemeConstantOverride("separation", abstand);
+        eltern.AddChild(reihe);
+        var zeichen = new Control { CustomMinimumSize = new Vector2(platz, 0), MouseFilter = Control.MouseFilterEnum.Ignore };
+        reihe.AddChild(zeichen);
+        var label = Hauptmenue.Text(reihe, text, groesse, farbe, umbruchBreite: breite - platz - abstand);
+        zeichen.Draw += () =>
+        {
+            var m = new Vector2(platz, label.GetLineHeight()) / 2; // neben der ersten Zeile
+            var strich = label.GetThemeColor("font_color");
+            if (ja) zeichen.DrawPolyline(new[] { m + new Vector2(-6, 0), m + new Vector2(-2, 4.5f), m + new Vector2(6, -5) }, strich, 2.5f, true);
+            else
+            {
+                zeichen.DrawLine(m + new Vector2(-4.5f, -4.5f), m + new Vector2(4.5f, 4.5f), strich, 2.5f, true);
+                zeichen.DrawLine(m + new Vector2(-4.5f, 4.5f), m + new Vector2(4.5f, -4.5f), strich, 2.5f, true);
+            }
+        };
+        label.ThemeChanged += zeichen.QueueRedraw; // auf Pergament wird die Schrift nachträglich zu Tinte (FensterStil)
+        return label;
     }
 }
