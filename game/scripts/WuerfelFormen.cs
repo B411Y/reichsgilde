@@ -10,44 +10,81 @@ namespace Reichsgilde;
 public static class WuerfelFormen
 {
     private const string Ordner = "res://assets/modelle/wuerfel/";
-    private const string Leuchter = "res://assets/modelle/gebaeude/neubau/kirchenmoebel/leuchter_klein.glb";
 
-    public static Node3D Brett() => Datei("brett") ?? BrettAusCode();
-    public static Node3D Becher() => Datei("becher") ?? BecherAusCode();
-    public static Node3D Wuerfel() => Datei("wuerfel") ?? WuerfelAusCode();
+    // „stoffe“ sammelt, was im gerechneten Kerzenlicht steht: Die Bühne gibt diesen Stoffen jedes Bild den Ort der Flamme und die Lage von Würfeln und Becher.
+    // Glanz: Leder und Eiche blank gerieben, die Würfel matt, damit kein Schimmer über den Augen liegt
+    public static Node3D Brett(List<ShaderMaterial> stoffe) => Datei("brett", 1, 0.92f, 0.5f, stoffe) ?? BrettAusCode();
+    public static Node3D Becher(List<ShaderMaterial> stoffe) => Datei("becher", 2, 1, 0.5f, stoffe) ?? BecherAusCode();
+    public static Node3D Wuerfel(int nummer, List<ShaderMaterial> stoffe) => Datei("wuerfel", 3 + nummer, 1, 0.2f, stoffe) ?? WuerfelAusCode();
 
-    /// <summary>Die Kerze, die den Tisch beleuchtet: der kleine Altarleuchter der Dome, auf Stubengröße verkleinert. Die Flamme setzt die Bühne darauf (<see cref="Feuer"/>).</summary>
-    public static Node3D Kerze()
+    /// <summary>Das Kerzenlicht trifft diese Ebene nicht (<c>light_cull_mask</c> in der Szene): Der Leuchter steht zu nah an ihm und rechnet sein Licht selbst.</summary>
+    private const uint LeuchterEbene = 2;
+
+    /// <summary>Der Kerzenleuchter ohne Flamme. Das Wachs leuchtet von innen (<c>kerzenleuchter.gdshader</c>); <paramref name="stoff"/> nimmt Ort und Helligkeit der Flamme an.</summary>
+    public static Node3D Kerze(out ShaderMaterial stoff)
     {
-        var modell = GD.Load<PackedScene>(Leuchter).Instantiate<Node3D>();
+        var modell = GD.Load<PackedScene>(Ordner + "kerzenleuchter.glb").Instantiate<Node3D>();
         modell.Scale = Vector3.One * WuerfelModell.Massstab * WuerfelModell.KerzeMassstab;
+        stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/kerzenleuchter.gdshader") };
         foreach (var teil in modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
         {
-            teil.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off; // das Licht steht auf ihm
-            if (teil.GetActiveMaterial(0)?.Duplicate() is not StandardMaterial3D stoff) continue;
-            stoff.AlbedoColor = new Color(0.78f, 0.7f, 0.64f); // so nah an der Flamme überstrahlte das Messing sonst
+            var geliefert = (BaseMaterial3D)teil.GetActiveMaterial(0);
+            stoff.SetShaderParameter("farbe", geliefert.AlbedoTexture);
+            stoff.SetShaderParameter("normale", geliefert.NormalTexture);
+            stoff.SetShaderParameter("rauheit", geliefert.RoughnessTexture);
             teil.MaterialOverride = stoff;
+            teil.Layers = LeuchterEbene;
+            teil.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         }
         return modell;
     }
 
-    private static FeuerArt? _kerzenflamme;
-
-    /// <summary>Die Kerzenflamme des Spiels in Metern der Bühne: Aus der Nähe zeigt sie nur ihre ruhigen Bilder und bewegt sich langsamer.</summary>
-    public static FeuerArt Kerzenflamme()
+    /// <summary>Die Flamme (<c>kerzenflamme.gdshader</c>): ein Kasten, dessen Ursprung am Docht sitzt, mit Platz für Neigung und Höhe.</summary>
+    public static MeshInstance3D Flamme(out ShaderMaterial stoff)
     {
-        if (_kerzenflamme is not null) return _kerzenflamme;
-        _kerzenflamme = (FeuerArt)FeuerArt.Neu(FeuerVorgabe.Kerze).Duplicate();
-        (_kerzenflamme.Hoehe, _kerzenflamme.Breite) = (WuerfelModell.FlammeHoehe * 1.3f, WuerfelModell.FlammeHoehe * 0.36f); // die ruhigen Bilder sind etwa ein Viertel niedriger als das Mittel
-        (_kerzenflamme.Tempo, _kerzenflamme.Ausschnitt) = (0.3f, new Vector2I(80, 9));
-        return _kerzenflamme;
+        stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/kerzenflamme.gdshader") };
+        const float unten = 0.04f, hoch = unten + WuerfelModell.FlammeHoehe * 1.15f;
+        var kasten = new ArrayMesh();
+        var flaechen = new BoxMesh { Size = new Vector3(0.6f, hoch, 0.6f) }.GetMeshArrays();
+        flaechen[(int)Mesh.ArrayType.Vertex] = flaechen[(int)Mesh.ArrayType.Vertex].AsVector3Array().Select(p => p + Vector3.Up * (hoch / 2 - unten)).ToArray();
+        kasten.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, flaechen);
+        return new MeshInstance3D { Name = "Flamme", Mesh = kasten, MaterialOverride = stoff, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     }
 
-    private static Node3D? Datei(string name)
+    /// <summary>
+    /// Ein Stoff im gerechneten Licht der Kerze (<c>kerzenschatten.gdshaderinc</c>). <paramref name="ding"/>: 0 Tisch, 1 Brett, 2 Becher, 3 und 4 die Würfel;
+    /// <paramref name="glanz"/>: Stärke des Glanzflecks. Die Maße der Schattenformen sind die der Bühne.
+    /// </summary>
+    private static ShaderMaterial ImKerzenlicht(string shader, int ding, float glanz, List<ShaderMaterial> stoffe)
+    {
+        var stoff = new ShaderMaterial { Shader = GD.Load<Shader>($"res://assets/shader/{shader}.gdshader") };
+        stoff.SetShaderParameter("ding", ding);
+        stoff.SetShaderParameter("glanz", glanz);
+        stoff.SetShaderParameter("brett_innen", new Vector2(WuerfelModell.BrettBreite, WuerfelModell.BrettTiefe) / 2);
+        stoff.SetShaderParameter("brett_rand", WuerfelModell.RandBreite);
+        stoff.SetShaderParameter("brett_hoch", new Vector2(-WuerfelModell.TischTiefe, WuerfelModell.RandHoehe));
+        stoff.SetShaderParameter("kante", WuerfelModell.Kante);
+        stoff.SetShaderParameter("becher_hoch", WuerfelModell.BecherHoehe);
+        stoffe.Add(stoff);
+        return stoff;
+    }
+
+    /// <summary>Das gelieferte Modell in Bühnengröße mit seinen Texturen. <paramref name="rauheit"/>: Faktor für das Rauheitsbild (kleiner: blanker).</summary>
+    private static Node3D? Datei(string name, int ding, float rauheit, float glanz, List<ShaderMaterial> stoffe)
     {
         var pfad = $"{Ordner}{name}.glb";
         if (!ResourceLoader.Exists(pfad) || GD.Load<PackedScene>(pfad)?.InstantiateOrNull<Node3D>() is not { } modell) return null;
         modell.Scale = Vector3.One * WuerfelModell.Massstab;
+        foreach (var teil in modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+            if (teil.GetActiveMaterial(0) is BaseMaterial3D geliefert)
+            {
+                var stoff = ImKerzenlicht("wuerfelding", ding, glanz, stoffe);
+                stoff.SetShaderParameter("farbe", geliefert.AlbedoTexture);
+                stoff.SetShaderParameter("normale", geliefert.NormalTexture);
+                stoff.SetShaderParameter("rauheit", geliefert.RoughnessTexture);
+                stoff.SetShaderParameter("rauheit_mal", rauheit);
+                teil.MaterialOverride = stoff;
+            }
         var huelle = new Node3D();
         huelle.AddChild(modell);
         return huelle;
@@ -368,16 +405,16 @@ public static class WuerfelFormen
         }
     }
 
-    /// <summary>Die Tischplatte unter dem Brett: dunkle Eichenbohlen (<c>tools/oberflaeche/wuerfeltisch.py</c>; das Bild zeigt 14 × 7 Einheiten und kachelt).</summary>
-    public static Node3D Tisch()
+    /// <summary>Die Tischplatte unter dem Brett: dunkle Eichenbohlen (<c>tools/oberflaeche/wuerfeltisch.py</c>; das Bild zeigt 14 × 7 Einheiten und kachelt), Licht und Dunkel in
+    /// <c>wuerfeltisch.gdshader</c>.</summary>
+    public static Node3D Tisch(List<ShaderMaterial> stoffe)
     {
-        var stoff = new StandardMaterial3D
-        {
-            AlbedoTexture = GD.Load<Texture2D>("res://assets/texturen/wuerfel/tisch_farbe.webp"), AlbedoColor = new Color(0.78f, 0.78f, 0.8f), // dunkler als das Brett, damit es sich abhebt
-            NormalEnabled = true, NormalTexture = GD.Load<Texture2D>("res://assets/texturen/wuerfel/tisch_normale.webp"),
-            Roughness = 0.7f, MetallicSpecular = 0.35f, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
-            Uv1Scale = new Vector3(WuerfelModell.TischBreite / 14, WuerfelModell.TischLaenge / 7, 1),
-        };
+        var stoff = ImKerzenlicht("wuerfeltisch", 0, 0.45f, stoffe);
+        stoff.SetShaderParameter("farbe", GD.Load<Texture2D>("res://assets/texturen/wuerfel/tisch_farbe.webp"));
+        stoff.SetShaderParameter("normale", GD.Load<Texture2D>("res://assets/texturen/wuerfel/tisch_normale.webp"));
+        stoff.SetShaderParameter("kachel", new Vector2(WuerfelModell.TischBreite / 14, WuerfelModell.TischLaenge / 7));
+        stoff.SetShaderParameter("leuchter", new Vector2(WuerfelModell.Kerzenplatz.X, WuerfelModell.Kerzenplatz.Z));
+        stoff.SetShaderParameter("leuchter_radius", WuerfelModell.KerzeRadius);
         return Teil(new PlaneMesh { Size = new Vector2(WuerfelModell.TischBreite, WuerfelModell.TischLaenge) }, stoff, new Vector3(0, -WuerfelModell.TischTiefe, 0));
     }
 }

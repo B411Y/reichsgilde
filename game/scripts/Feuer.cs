@@ -307,7 +307,6 @@ public partial class Feuer : Node3D
         foreach (var s in _saaten)
         {
             var bild = lauf + Hash(s, 23u, 0u, 0u) * _sim.Bilder;
-            if (Art.Ausschnitt is { Y: > 0 } a) bild = a.X + MathF.Abs(bild % (2 * a.Y) - a.Y);
             var b0 = (int)MathF.Floor(bild);
             var w = bild - b0;
             var hell = Mathf.Lerp(_sim.Helligkeit[b0 % _sim.Bilder], _sim.Helligkeit[(b0 + 1) % _sim.Bilder], w);
@@ -404,7 +403,6 @@ public partial class Feuer : Node3D
         m.SetShaderParameter("raster", new Vector2(kenn.Spalten, kenn.Zeilen));
         m.SetShaderParameter("bilder", (float)kenn.Bilder);
         m.SetShaderParameter("bildrate", kenn.Bildrate * art.Tempo);
-        m.SetShaderParameter("ausschnitt", (Vector2)art.Ausschnitt);
         m.SetShaderParameter("bild_pixel", kenn.BildPixel);
         m.SetShaderParameter("billboard", AusrichtungsWert(ausrichtung));
         m.SetShaderParameter("helligkeit", art.Helligkeit);

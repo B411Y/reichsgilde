@@ -1,17 +1,18 @@
 [gd_scene load_steps=2 format=3]
 
 ; Die Würfelbühne: ein SubViewport mit eigener Welt, darin Tisch, Brett, Becher und zwei Würfel (WuerfelFormen.cs).
-; Licht und Umgebung stehen NUR hier, Ablauf in WuerfelBuehne.cs, Eingabe in WuerfelTisch.cs. Der Code kennt die Knoten Kamera und Dinge.
+; Licht und Umgebung stehen NUR hier, Ablauf in WuerfelBuehne.cs, Eingabe in WuerfelTisch.cs. Der Code kennt die Knoten Kamera, Kerzenlicht und Dinge.
 ; 1 Einheit = 10 cm. Kamera: Lage und Blick setzt der Code (Brett bzw. näher heran, wenn die Würfel liegen).
-; Einzige Lichtquelle ist die Kerze neben dem Brett (Nutzer, WU-17); ihren Platz setzt der Code (WuerfelModell.Kerzenplatz). Das schwache Umgebungslicht
-; hält die Augen auch auf der abgewandten Seite lesbar.
+; Kerzenlicht: die einzige sichtbare Lichtquelle (Nutzer, WU-17). Der Code stellt es in die Flamme und bewegt es mit ihr. Schatten wirft es hier keine: Die rechnen die Shader
+; des Tisches selbst (assets/shader/kerzenschatten.gdshaderinc, dort steht auch warum; WU-21). Den Leuchter trifft es nicht (Ebene 2), so nah am Licht überstrahlte er.
+; Mondlicht: ganz schwach und kühl von rechts vorn, also genau in die Schatten der Kerze, damit sie nicht schwarz werden (WU-22). Es wirft selbst keine.
 
 [sub_resource type="Environment" id="Umgebung"]
 background_mode = 1
-background_color = Color(0.05, 0.035, 0.025, 1)
+background_color = Color(0.01, 0.008, 0.007, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.82, 0.71, 0.58, 1)
-ambient_light_energy = 0.5
+ambient_light_color = Color(0.75, 0.62, 0.55, 1)
+ambient_light_energy = 0.2
 tonemap_mode = 0
 ssao_enabled = true
 ssao_radius = 0.25
@@ -21,9 +22,10 @@ ssao_intensity = 1.6
 own_world_3d = true
 handle_input_locally = false
 msaa_3d = 2
+use_debanding = true
+texture_mipmap_bias = -0.5
 gui_disable_input = true
-positional_shadow_atlas_size = 2048
-positional_shadow_atlas_quad_0 = 1
+positional_shadow_atlas_size = 0
 size = Vector2i(96, 96)
 render_target_update_mode = 0
 
@@ -36,15 +38,17 @@ near = 0.2
 far = 40.0
 
 [node name="Kerzenlicht" type="OmniLight3D" parent="."]
-light_color = Color(1, 0.8, 0.57, 1)
-light_energy = 4.2
-light_size = 0.12
-light_specular = 0.35
-shadow_enabled = true
-shadow_bias = 0.03
-shadow_normal_bias = 1.2
-shadow_blur = 1.6
+light_color = Color(1, 0.77, 0.51, 1)
+light_energy = 8.0
+light_specular = 0.9
+light_cull_mask = 4294967293
 omni_range = 16.0
-omni_attenuation = 0.6
+omni_attenuation = 1.25
+
+[node name="Mondlicht" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.5391, -0.5427, 0.6443, 0, 0.765, 0.6443, -0.8423, -0.3474, 0.4124, 0, 0, 0)
+light_color = Color(0.55, 0.7, 1, 1)
+light_energy = 0.45
+light_specular = 0.3
 
 [node name="Dinge" type="Node3D" parent="."]

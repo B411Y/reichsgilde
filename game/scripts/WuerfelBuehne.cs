@@ -40,9 +40,12 @@ public sealed partial class WuerfelBuehne : Node
     private SubViewport? _bild;
     private Camera3D _kamera = null!;
     private Node3D _becher = null!;
+    private readonly List<ShaderMaterial> _imKerzenlicht = new(); // Tisch, Brett, Becher, Würfel: Sie rechnen ihre Schatten selbst (kerzenschatten.gdshaderinc)
     private OmniLight3D _kerzenlicht = null!;
-    private Feuer _flamme = null!;
     private float _kerzenkraft; // Helligkeit aus der Szene, um die das Flackern schwankt
+    private ShaderMaterial _flamme = null!, _leuchter = null!;
+    private Vector3 _docht;
+    private double _brennt; // Sekunden
     private (float Verhaeltnis, float Abstand, float Tiefe) _ruhig; // ruhiger Blick zum Seitenverhältnis (WuerfelModell.RuhigerBlick)
     private readonly Node3D[] _wuerfel = new Node3D[2];
     private readonly WuerfelVorrat _vorrat = new(Startwert ?? System.Environment.TickCount) { Name = "Vorrat" };
@@ -103,38 +106,64 @@ public sealed partial class WuerfelBuehne : Node
         AddChild(_bild);
         _kamera = _bild.GetNode<Camera3D>("Kamera");
         var dinge = _bild.GetNode<Node3D>("Dinge");
-        dinge.AddChild(WuerfelFormen.Tisch());
-        dinge.AddChild(WuerfelFormen.Brett());
-        dinge.AddChild(_becher = WuerfelFormen.Becher());
+        dinge.AddChild(WuerfelFormen.Tisch(_imKerzenlicht));
+        dinge.AddChild(WuerfelFormen.Brett(_imKerzenlicht));
+        dinge.AddChild(_becher = WuerfelFormen.Becher(_imKerzenlicht));
         for (var i = 0; i < 2; i++)
         {
-            dinge.AddChild(_wuerfel[i] = WuerfelFormen.Wuerfel());
+            dinge.AddChild(_wuerfel[i] = WuerfelFormen.Wuerfel(i, _imKerzenlicht));
             _imDrehung[i] = new Quaternion(Vector3.Up, i * 0.7f + 0.3f);
         }
-        KerzeAufstellen(dinge);
         KameraSetzen();
         BecherZeigen();
         WuerfelImBecherZeigen();
+        KerzeAufstellen(dinge);
     }
 
     /// <summary>
-    /// Die einzige Lichtquelle, neben dem Brett: Leuchter und Flamme gibt es im Spiel schon, das Licht mit seinen Schatten steht in der Szene. Flamme und Licht
-    /// sitzen am Knoten „Anker_Kerze“ des Modells; ein anderer Leuchter braucht nur diesen Knoten am Docht und seine Maße in <see cref="WuerfelModell"/>.
+    /// Die Kerze neben dem Brett, die einzige sichtbare Lichtquelle. Die Flamme steht am Knoten „Anker_Kerze“ des Leuchters; ein anderer Leuchter braucht nur diesen Knoten am
+    /// Docht und seine Maße in <see cref="WuerfelModell"/>.
     /// </summary>
     private void KerzeAufstellen(Node3D dinge)
     {
-        var leuchter = WuerfelFormen.Kerze();
+        var leuchter = WuerfelFormen.Kerze(out _leuchter);
         leuchter.Position = God(WuerfelModell.Kerzenplatz);
         dinge.AddChild(leuchter);
-        var docht = (leuchter.FindChild("Anker_Kerze", true, false) as Node3D)?.GlobalPosition ?? leuchter.Position + Vector3.Up * WuerfelModell.KerzeHoehe;
-        _flamme = Feuer.Neu(FeuerVorgabe.Kerze, mitLicht: false, phase: 0.3f);
-        _flamme.Art = WuerfelFormen.Kerzenflamme();
-        _flamme.Position = docht;
-        dinge.AddChild(_flamme);
+        _docht = (leuchter.FindChild("Anker_Kerze", true, false) as Node3D)?.GlobalPosition ?? leuchter.Position + Vector3.Up * WuerfelModell.KerzeHoehe;
+        var flamme = WuerfelFormen.Flamme(out _flamme);
+        flamme.Position = _docht;
+        dinge.AddChild(flamme);
         _kerzenlicht = _bild!.GetNode<OmniLight3D>("Kerzenlicht");
-        _kerzenlicht.Position = docht + Vector3.Up * WuerfelModell.LichtHoehe;
         _kerzenkraft = _kerzenlicht.LightEnergy;
+        KerzeBrennen(0);
     }
+
+    /// <summary>
+    /// Flackern, am Ende jedes Bildes: Flamme, Licht, Schatten und Wachs folgen einem gemeinsamen Stand (<see cref="WuerfelModell.Flamme"/>), darum wandern die Schatten mit der
+    /// Flamme. Die Stoffe bekommen dazu, wo Würfel und Becher gerade sind, die ihnen im Licht stehen.
+    /// </summary>
+    private void KerzeBrennen(double delta)
+    {
+        var f = WuerfelModell.Flamme(_brennt += delta);
+        // Ihre Mitte leuchtet am hellsten und neigt sich gut halb so weit wie die Spitze
+        var mitte = _docht + new Vector3(f.X * 0.6f, WuerfelModell.FlammeHoehe * 0.57f * f.Hoehe, f.Z * 0.6f);
+        (_kerzenlicht.Position, _kerzenlicht.LightEnergy) = (mitte, _kerzenkraft * f.Helle);
+        _flamme.SetShaderParameter("neigung", new Vector2(f.X, f.Z));
+        _flamme.SetShaderParameter("hoehe", WuerfelModell.FlammeHoehe * f.Hoehe);
+        _flamme.SetShaderParameter("helle", f.Helle);
+        _leuchter.SetShaderParameter("flamme", mitte);
+        _leuchter.SetShaderParameter("helle", f.Helle);
+        var (eins, zwei, becher) = (_wuerfel[0].Transform.AffineInverse(), _wuerfel[1].Transform.AffineInverse(), _becher.Transform.AffineInverse());
+        foreach (var stoff in _imKerzenlicht)
+        {
+            stoff.SetShaderParameter(ParamLicht, mitte);
+            stoff.SetShaderParameter(ParamWuerfel1, eins);
+            stoff.SetShaderParameter(ParamWuerfel2, zwei);
+            stoff.SetShaderParameter(ParamBecher, becher);
+        }
+    }
+
+    private static readonly StringName ParamLicht = "licht", ParamWuerfel1 = "wuerfel_1", ParamWuerfel2 = "wuerfel_2", ParamBecher = "becher";
 
     /// <summary>Bildgröße in echten Pixeln; (0, 0) hält das Zeichnen an.</summary>
     public void Groesse(Vector2I pixel)
@@ -283,11 +312,10 @@ public sealed partial class WuerfelBuehne : Node
                 Sammeln();
                 break;
         }
-        Feuer.UhrStellen(delta);
-        _kerzenlicht.LightEnergy = _kerzenkraft * (1 + 0.12f * (_flamme.Lichtwert() - 0.5f)); // ruhige Flamme: kaum merkliches Atmen
         _naehe = Mathf.MoveToward(_naehe, FaehrtHeran ? 1 : 0, dt / (Abgekuerzt ? KurzeRueckfahrt : Fahrzeit));
         KameraSetzen();
         BecherZeigen();
+        KerzeBrennen(dt);
     }
 
     /// <summary>Gehört die Kamera gerade an die Würfel? Nur nach einem gültigen Wurf, bei jedem Stechen wieder.</summary>

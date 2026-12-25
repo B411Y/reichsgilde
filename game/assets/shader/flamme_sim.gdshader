@@ -25,8 +25,6 @@ uniform float zeit = 0.0;
 uniform vec2 raster = vec2(16.0, 8.0);
 uniform float bilder = 128.0;
 uniform float bildrate = 30.0;
-// Nur diese Bilder, hin und zurück (erstes Bild, Anzahl); Anzahl 0 = die ganze Folge (FeuerArt.Ausschnitt)
-uniform vec2 ausschnitt = vec2(0.0);
 // Bildpunkte eines Bildes (für den Rand, damit kein Nachbarbild durchscheint)
 uniform vec2 bild_pixel = vec2(128.0, 256.0);
 // 2 = ganz zur Kamera, 1 = senkrecht zur Kamera, 0 = fest
@@ -103,12 +101,6 @@ void fragment() {
 	float b0 = mod(floor(lauf), bilder);
 	float b1 = mod(b0 + 1.0, bilder);
 	float w = fract(lauf);
-	if (ausschnitt.y > 0.0) {
-		float weg = abs(mod(lauf, 2.0 * ausschnitt.y) - ausschnitt.y);
-		b0 = ausschnitt.x + floor(weg);
-		b1 = b0 + 1.0;
-		w = fract(weg);
-	}
 	vec4 c = mix(bild_lesen(b0, uv), bild_lesen(b1, uv), w);
 
 	vec3 rgb = c.rgb * toenung * helligkeit * mix(1.0, tag_helligkeit, clamp(umgebung, 0.0, 1.0));

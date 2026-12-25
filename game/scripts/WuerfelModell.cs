@@ -30,12 +30,10 @@ public static class WuerfelModell
     /// <summary>Hier steht der Becher: rechts neben dem Brett auf dem Tisch.</summary>
     public static readonly Vector3 Becherplatz = new(BrettBreite / 2 + RandBreite + BecherAussen + 0.1f, -TischTiefe, BrettTiefe / 2 * 0.45f);
 
-    /// <summary>Hier steht die Kerze: links hinter dem Brett, weg von Wurf und Becher. Der kleine Altarleuchter des Spiels (584 mm) in einem Viertel seiner Größe, 146 mm hoch.</summary>
+    /// <summary>Hier steht die Kerze: links hinter dem Brett, weg von Wurf und Becher. Der Leuchter (<c>kerzenleuchter.glb</c>, 584 mm bis zum Docht) steht in einem Viertel seiner
+    /// Größe da, also 146 mm hoch; die Flamme ist 44 mm hoch.</summary>
     public static readonly Vector3 Kerzenplatz = new(-BrettBreite / 2 - RandBreite - 0.72f, -TischTiefe, -BrettTiefe / 2 * 0.66f);
-    public const float KerzeMassstab = 0.25f, KerzeHoehe = 0.584f * Massstab * KerzeMassstab, KerzeRadius = 0.113f * Massstab * KerzeMassstab, FlammeHoehe = 0.36f;
-
-    /// <summary>So hoch über dem Docht steht das Licht: etwas über der Flamme, damit der Rand des Bretts keine langen Schatten auf das Leder wirft.</summary>
-    public const float LichtHoehe = 1f;
+    public const float KerzeMassstab = 0.25f, KerzeHoehe = 0.584f * Massstab * KerzeMassstab, KerzeRadius = 0.132f * Massstab * KerzeMassstab, FlammeHoehe = 0.44f;
 
     /// <summary>Tischplatte: größer als alles, was die Kamera sieht, auch in sehr breiten Bildern (Test).</summary>
     public const float TischBreite = 32f, TischLaenge = 16f;
@@ -167,6 +165,32 @@ public static class WuerfelModell
         }
         return (abstand, tiefe);
     }
+
+    /// <summary>Wie die Kerze in einem Augenblick brennt: Helligkeit und Höhe um 1; X und Z: so weit steht die Spitze der Flamme neben dem Docht (Bühneneinheiten).</summary>
+    public readonly record struct Flammenstand(float Helle, float Hoehe, float X, float Z);
+
+    /// <summary>
+    /// Das Flackern der Kerze nach <paramref name="zeit"/> Sekunden. Sie atmet langsam, und alle paar Sekunden neigt ein leichter Luftzug die Flamme zur Seite; dann wird sie
+    /// niedriger und dunkler und richtet sich wieder auf. Ruhig, ohne Sprünge (Nutzer, WU-21; Test). Flamme, Licht, Schatten und Wachs folgen alle diesem einen Stand.
+    /// </summary>
+    public static Flammenstand Flamme(double zeit)
+    {
+        // Drei langsame Wellen, deren Takte nie zusammenfallen
+        float Welle(double tempo, double versatz)
+        {
+            var t = zeit * tempo + versatz;
+            return (float)(0.5 * Math.Sin(t * 1.7) + 0.3 * Math.Sin(t * 3.9 + 1.1) + 0.2 * Math.Sin(t * 8.3 + 2.3));
+        }
+        var nummer = Math.Floor(zeit / Luftzugabstand);
+        float Streu(double a) { var x = Math.Sin(nummer * 12.9898 + a) * 43758.5453; return (float)(x - Math.Floor(x)); }
+        var seit = (float)(zeit - nummer * Luftzugabstand) - 0.5f - Streu(0.3) * (Luftzugabstand - 4.5f);
+        var zug = seit <= 0 ? 0 : seit / 0.8f * MathF.Exp(1 - seit / 0.8f); // steigt in 0,8 s an, klingt in gut zwei Sekunden ab
+        zug *= zug * (0.5f + 0.5f * Streu(1.7));
+        var (seite, tiefe) = MathF.SinCos(Streu(2.9) * 2 * MathF.PI);
+        return new(1 + 0.05f * Welle(1.15, 2.6) - 0.08f * zug, 1 + 0.06f * Welle(0.8, 5.2) - 0.12f * zug, 0.035f * Welle(1, 0) + 0.17f * seite * zug, 0.03f * Welle(0.93, 4) + 0.17f * tiefe * zug);
+    }
+
+    private const float Luftzugabstand = 7f;
 
     /// <summary>
     /// Wie weit die Kamera mindestens vom Blickpunkt weg sein muss, damit alle Punkte im Bild liegen. Punkte in Achsen der Kamera, vom Blickpunkt aus (Z zur Kamera hin);
