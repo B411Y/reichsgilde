@@ -3,7 +3,8 @@ Aufruf: python -I -B pruefen_s3.py <roh S3> <s3.glb> <s2.glb> <neue Ausgabedatei
 Züge: je 49 Strahlen senkrecht (GLB, nah und fern). Fenster: je 18 Strahlen quer durch die Rohöffnung (Rohteile, ohne die
 eigene Füllung). Netze: offene Kanten und entartete Flächen je Körper. Neue und geänderte Körper zusätzlich gegen alle anderen:
 gleichgerichtete deckungsgleiche Flächen und echte Durchdringungen (Kante durchstößt Dreieck, beide Enden über 1 mm von der Ebene, Durchstoßpunkt über 0,5 mm vom Dreiecksrand:
-reine Berührung zählt nicht)."""
+reine Berührung zählt nicht). Geschnitztes Holz (zier_netz.py, nicht in den Rohteilen): Fensterstrahlen und Durchdringungen
+gegen die Sculta-Teile. Eckenfarbe: COLOR_0 nur an Schmied_Honig der Stufe 3."""
 from pathlib import Path
 from collections import Counter,defaultdict
 import json,sys
@@ -227,5 +228,38 @@ erg['sicht']={'L3_Glut_von_9':sum(sicht('Blick_Werk_L3',p) for p in punkte),'L3_
  'Lager_Pritsche':{n:sicht(n,(1.55,4.60,-.35)) for n in A if n.startswith('Blick_Lager')},
  'Lager_Bretterwand':{n:sicht(n,(.23,4.9,.2)) for n in A if n.startswith('Blick_Lager')}}
 c=np.array([-1.4,-3.4,1.6]);erg['gegenprobe_treffer']['Hallenwand neben Fenster']=sum(bool(strahl(K[k],c-[0,.35,0],np.array([0,.7,0])).any()) for k in echt)
+# ── Geschnitztes Holz aus zier_netz.py (nicht in den Rohteilen) ────────────
+if (roh/'zier.json').exists():
+ import zier_netz
+ formen=json.loads((roh/'zier.json').read_text())['formen'];stuecke=[];entartet_z=0;dreiecke_z=defaultdict(int)
+ for (a,g,l),netze_ in zier_netz.bauen(formen):
+  for m,P,N,F,C in zier_netz.felder(netze_):
+   T=P[F];fl=np.linalg.norm(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]),axis=1);entartet_z+=int((fl<1e-9).sum())
+   stuecke.append((g,l,T));dreiecke_z[f'{g}/{m}/l{l}']+=len(F)
+ nah=[(g,T) for g,l,T in stuecke if l!=2]
+ TZ=np.vstack([T for g,l,T in stuecke])
+ # Fenster: keine Flaeche der Zier in einer Rohoeffnung.
+ treffer=[]
+ for art,x,y,z,dreh,b,h,tiefe in fe:
+  a=np.radians(dreh);u=np.array([np.cos(a),np.sin(a),0]);v=np.array([-np.sin(a),np.cos(a),0]);c=np.array([x,y,z])
+  n_=sum(bool(strahl(TZ,c+s*u+[0,0,w]-v*.35,v*.70).any()) for s in np.linspace(-b/2+.12,b/2-.12,6) for w in np.linspace(-h/2+.12,h/2-.12,3))
+  if n_:treffer.append([art,round(x-2.55,2),round(z+.3,2),round(1.45-y,2),n_])
+ # Durchdringungen nah: je Stueck gegen alle sichtbaren Sculta-Teile.
+ durch=defaultdict(lambda:[0,0.])
+ for g,T in nah:
+  u=T.reshape(-1,3).min(0);o=T.reshape(-1,3).max(0)
+  for k in echt:
+   if teile[k][3]==2 or (lo[k]>o).any() or (hi[k]<u).any():continue
+   t=max(tiefe_schnitt(K[k],T),tiefe_schnitt(T,K[k]))
+   if t>.002:
+    n_=f'{g} x {"/".join(teile[k][1:3])}';durch[n_][0]+=1;durch[n_][1]=max(durch[n_][1],t)
+ erg['zier']={'dreiecke':dict(sorted(dreiecke_z.items())),'entartete_flaechen':entartet_z,'fenster_mit_treffern':treffer,
+  'durchdringungen_anzahl_tiefe_m':{k:[v[0],round(v[1],3)] for k,v in sorted(durch.items())}}
+# ── Eckenfarbe (Stadtansicht.Modelle.cs, SchmiedHolzHell) ──────────────────────────────
+def eckenfarbe(pfad):
+ """[Holzflaechen mit COLOR_0, Holzflaechen ohne, andere Flaechen mit COLOR_0]"""
+ d,_=Q.lesen(pfad);p=[(d['materials'][q['material']]['name'],'COLOR_0' in q['attributes']) for m_ in d['meshes'] for q in m_['primitives']]
+ return [sum(n=='Schmied_Honig' and c for n,c in p),sum(n=='Schmied_Honig' and not c for n,c in p),sum(n!='Schmied_Honig' and c for n,c in p)]
+erg['eckenfarbe']={'S3':eckenfarbe(glb3),'S2':eckenfarbe(glb2),'S1':eckenfarbe(glb2.with_name('schmied_s1_flach.glb'))}
 ziel.write_text(json.dumps(erg,indent=1,ensure_ascii=False),encoding='utf8')
 print('ok')

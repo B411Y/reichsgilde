@@ -173,6 +173,18 @@ public static class Passantenspur
     }
 
     /// <summary>
+    /// Der Platz zur Seite nach <paramref name="strecke"/> Metern eines Weges von <paramref name="laenge"/> Metern: wie weit sie von ihrer Spur (Meter rechts der Mitte) nach links (negativ)
+    /// und rechts kann, wenn die Ränder bei <paramref name="links"/> und <paramref name="rechts"/> liegen. An Anfang und Ende des Weges (Tür, Platz, oder wo sie umkehrt) schrumpft er auf
+    /// null, dort geht sie genau auf ihren Punkt. Das Spiel und die Vorschau vor den Wagen (Karrenvorschau.cs) rechnen beide hiermit.
+    /// </summary>
+    public static (float Links, float Rechts) Platz(float strecke, float laenge, float spur, float links, float rechts, bool pflaster = false)
+    {
+        var ende = pflaster ? 0.6f : 1.5f; // auf dem Pflaster eines Marktes ist um die Stelle herum Raum
+        var offen = MathF.Min(Rampe(strecke, ende), Rampe(laenge - strecke, ende));
+        return (MathF.Min(0, (links - spur) * offen), MathF.Max(0, (rechts - spur) * offen));
+    }
+
+    /// <summary>
     /// Der seitliche Abstand zur Mitte des Weges (Meter, nach rechts positiv) nach <paramref name="strecke"/> Metern, mit noch <paramref name="rest"/>
     /// Metern bis zum Ende. Am Anfang kommt sie von <paramref name="startseite"/> (0, wenn die Figur an einem Ort losgeht; ihr bisheriges Maß, wenn sie
     /// von einem laufenden Weg auf den neuen übergeht) und gleicht sich über <see cref="Uebergang"/> Meter an die Spur an, am Ende geht sie ebenso zurück

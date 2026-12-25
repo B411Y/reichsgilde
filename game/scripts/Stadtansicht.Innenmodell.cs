@@ -314,6 +314,7 @@ public partial class Stadtansicht
         var dauerfeuer = wurzel.FindChild("AnimationPlayer", true, false) is AnimationPlayer { } feuerspieler && feuerspieler.HasAnimation("Feuer"); // ein Kamin, der immer brennt (Empfang der Geldleihe)
         var altFlammen = KegelflammenErsetzen(wurzel); // die alten Kegel der Kamine und Kerzen fallen weg, echtes Feuer kommt in InnenFlammenAnlegen (Stadtansicht.Feuer.cs)
         InnenModellStoffe(md, wurzel, dauerfeuer);
+        if (schmiedNeu) SchmiedHolzHell(wurzel); // wie außen (Stadtansicht.Modelle.cs)
         foreach (var knoten in wurzel.FindChildren("*", nameof(Node3D), true, false).OfType<Node3D>())
             InnenModellKnoten(a, md, knoten);
         if (wurzel.FindChild("AnimationPlayer", true, false) is AnimationPlayer spieler && spieler.HasAnimation("Arbeit"))
@@ -1340,7 +1341,7 @@ public partial class Stadtansicht
                     "Produktion" => "Klick: Waren herstellen und Arbeiter zuteilen",
                     "Lager" when teile[2] == "Waffen" => "Klick: Waffenkammer und ihre Wirkung auf den Sold",
                     "Lager" when teile[2] == "Tresor" => "Klick: Tresor – Kasse und was sie schützt",
-                    "Lager" => "Klick: Bestand und Zurückhalten",
+                    "Lager" => a.Betrieb.IstWerkstatt ? "Klick: Lager der Werkstatt" : "Klick: Bestand und Zurückhalten",
                     "Karren" => "Klick: Karren des Hauses",
                     "Einrichten" => "Klick: Einrichtung kaufen",
                     _ => "",

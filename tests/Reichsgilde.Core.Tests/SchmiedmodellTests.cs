@@ -132,5 +132,52 @@ static class SchmiedmodellTests
             foreach (var name in new[] { "Schleifbock", "Grundausstattung", "Nahdetails", "Stufe2", "Raum_Werk", "Einrichtung_Blasebalg" })
                 Pruefe.Wahr(!Schmiedmodell.InnenAus(name), name);
         }),
+        ("Schmiedmodell: helles Holz nur für Honigholz mit Eckenfarbe", () =>
+        {
+            Pruefe.Wahr(Schmiedmodell.HellesHolz("Schmied_Honig", eckenfarbe: true), "Goldschmiede");
+            Pruefe.Wahr(!Schmiedmodell.HellesHolz("Schmied_Honig", eckenfarbe: false), "ohne Eckenfarbe der Stoff aus der Datei (Stufe 1 und 2)");
+            Pruefe.Wahr(!Schmiedmodell.HellesHolz("Schmied_Eiche", eckenfarbe: true) && !Schmiedmodell.HellesHolz("Schmied_Sand", eckenfarbe: true), "sonst nichts");
+        }),
+        ("Schmiedmodell: Eckenfarbe nur am Honigholz der Goldschmiede, bisheriges Holz steht mit 1/Faktor", () =>
+        {
+            foreach (var datei in new[] { Schmiedmodell.Eins, Schmiedmodell.Zwei })
+                Pruefe.Wahr(Eckenfarben(datei).All(f => f.Grau is null), $"{datei}: keine Eckenfarbe, sonst ändert sich Stufe 1 oder 2");
+            var drei = Eckenfarben(Schmiedmodell.Drei);
+            Pruefe.Wahr(drei.All(f => (f.Grau is not null) == (f.Material == "Schmied_Honig")), "Eckenfarbe genau an den Honigholzflächen");
+            var haeufigster = drei.SelectMany(f => f.Grau ?? Array.Empty<ushort>()).GroupBy(g => g).MaxBy(g => g.Count())!.Key;
+            Pruefe.Wahr(Math.Abs(haeufigster / 65535f - 1 / Schmiedmodell.HolzFaktor) < .001f, "Faktor im Code passt zum Modell (ZIER_F in zier_farbe.py)");
+        }),
     };
+
+    /// <summary>Je Fläche der .glb: Material und Rotwerte der Eckenfarbe (null ohne COLOR_0; 16 Bit normiert, wie der Export sie schreibt).</summary>
+    static List<(string Material, ushort[]? Grau)> Eckenfarben(string datei)
+    {
+        var daten = File.ReadAllBytes(Path.Combine(Spielordner(), "assets", "modelle", datei + ".glb"));
+        var laenge = BitConverter.ToInt32(daten, 12);
+        using var dok = JsonDocument.Parse(new ReadOnlyMemory<byte>(daten, 20, laenge));
+        var w = dok.RootElement;
+        var stoffe = w.GetProperty("materials").EnumerateArray().Select(m => m.GetProperty("name").GetString()!).ToArray();
+        var ergebnis = new List<(string, ushort[]?)>();
+        foreach (var netz in w.GetProperty("meshes").EnumerateArray())
+            foreach (var flaeche in netz.GetProperty("primitives").EnumerateArray())
+            {
+                var stoff = stoffe[flaeche.GetProperty("material").GetInt32()];
+                if (!flaeche.GetProperty("attributes").TryGetProperty("COLOR_0", out var nummer))
+                {
+                    ergebnis.Add((stoff, null));
+                    continue;
+                }
+                var zugriff = w.GetProperty("accessors")[nummer.GetInt32()];
+                var sicht = w.GetProperty("bufferViews")[zugriff.GetProperty("bufferView").GetInt32()];
+                Pruefe.Gleich(5123, zugriff.GetProperty("componentType").GetInt32(), $"{datei}: Eckenfarbe in 16 Bit");
+                var schritt = zugriff.GetProperty("type").GetString() == "VEC4" ? 8 : 6;
+                var anfang = 20 + laenge + 8 + Versatz(sicht) + Versatz(zugriff);
+                var grau = new ushort[zugriff.GetProperty("count").GetInt32()];
+                for (var k = 0; k < grau.Length; k++) grau[k] = BitConverter.ToUInt16(daten, anfang + k * schritt);
+                ergebnis.Add((stoff, grau));
+            }
+        return ergebnis;
+
+        static int Versatz(JsonElement e) => e.TryGetProperty("byteOffset", out var v) ? v.GetInt32() : 0;
+    }
 }

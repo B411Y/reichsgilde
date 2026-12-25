@@ -108,10 +108,12 @@ public static class Tisch
 /// </summary>
 public partial class SteinRahmen : MarginContainer
 {
-    private const string Typ = "TischRahmen";
+    private readonly string Typ;
 
-    public SteinRahmen()
+    /// <param name="typ">Typ im Thema: „TischRahmen“ oder die schmale Fassung „TischRahmenSchmal“ (Leiste beim Setzen).</param>
+    public SteinRahmen(string typ = "TischRahmen")
     {
+        Typ = typ;
         Theme = FensterStil.Thema;
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
         TextureRepeat = TextureRepeatEnum.Enabled;

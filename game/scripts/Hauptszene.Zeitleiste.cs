@@ -92,7 +92,7 @@ public partial class Hauptszene
         var gesperrt = takt.IstAngehalten;
         _pauseKnopf.Disabled = _simulation.IstBeendet || gesperrt;
         var tipp = _simulation.IstBeendet ? "Die Partie ist beendet."
-            : gesperrt && takt.Haltegruende.All(g => g == HaltegrundPlatzwahl) ? "Pause, bis Wohnhaus und Werkstatt stehen."
+            : gesperrt && takt.Haltegruende.All(g => g == HaltegrundPlatzwahl) ? _simulation.Wirtschaft?.StartreihenfolgeOffen == true ? "Pause, bis alle Häuser stehen." : "Pause, bis Wohnhaus und Werkstatt stehen."
             : gesperrt ? $"Die Zeit ruht, bis {string.Join(" und ", takt.Haltegruende)} {(takt.Haltegruende.Count > 1 ? "geschlossen sind" : "geschlossen ist")}." : "";
         if (_pauseKnopf.TooltipText != tipp) _pauseKnopf.TooltipText = tipp;
         for (var i = 0; i < _tempoKnoepfe.Count; i++)

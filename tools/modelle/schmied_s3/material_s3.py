@@ -8,6 +8,8 @@ s2=hier.parent/'schmied_s2'/'material_s2.py'
 sys.path[:0]=[str(hier),str(s2.parent)]
 import masse_s3 as S
 import moselschiefer
+import zier_farbe
+zier_farbe.laden(sys.argv[-2])
 X,Y,Z=S.ANKER_SCHORNSTEIN2
 text=s2.read_text(encoding='utf8')
 for alt,neu,n in [
@@ -26,9 +28,16 @@ for alt,neu,n in [
  ("p={'Licht_1':","p={'Arbeit_4_Feinarbeit':(*S.ARBEITER4,.014),'Werkstueck_4':S.WERKSTUECK4,'Licht_2':S.LICHT2,'Licht_1':",1),
  ("  ob.parent=obs['Raum_Lager' if 'Lager' in k","  if k=='Arbeit_4_Feinarbeit':ob.rotation_quaternion=Quaternion((1,0,0,0))\n  if k in ('Arbeit_4_Feinarbeit','Werkstueck_4','Licht_2'):ob['stufe']=3\n  ob.parent=obs['Raum_Lager' if 'Lager' in k",1),
  (" speichern('schmied_s3'"," ob=anker('Blick_Werk_L3',off+S.BLICK3[0],{'blick':True});ob.rotation_mode='QUATERNION';ob.rotation_quaternion=(Vector(S.BLICK3[1])-Vector(S.BLICK3[0])).to_track_quat('Y','Z');ob.parent=obs['Raum_Werk']\n ob=anker('Blick_Lager_L2',off+S.BLICK_STUBE[0],{'blick':True});ob.rotation_mode='QUATERNION';ob.rotation_quaternion=(Vector(S.BLICK_STUBE[1])-Vector(S.BLICK_STUBE[0])).to_track_quat('Y','Z');ob.parent=obs['Raum_Lager']\n speichern('schmied_s3'",1),
+ # Geschnitztes Holz (zier_farbe.py): Sculta-Marken, Nahflächen und Eckenfarbe an Schmied_Honig.
+ ("  sam[a,g,l].append((P+off,F,netz.uv(P,N,m,g,muster(name)),m))\n","  zier_farbe.anhaengen(sam[a,g,l],name,p.with_suffix('.glb'),P+off,F,netz.uv(P,N,m,g,muster(name)),m)\n",1),
+ ("assert zahl==len(teile)\n","assert zahl==len(teile)\nzier_farbe.formen_anhaengen(sam,netz.uv,off)\n",1),
+ ("[(p-pivot,f,u,m) for p,f,u,m in arr]","[(p-pivot,*r) for p,*r in arr]",1),
+ ("export_tangents=True,export_yup=True)","export_tangents=True,export_yup=True,export_vertex_color='ACTIVE',export_all_vertex_colors=False)",1),
  # Paket 04: die Lehrlingsstube gehört zum Lager.
  ("'Einrichtung_Regale') else 'Raum_Werk'","'Einrichtung_Regale','Einrichtung_Lehrlingsstube') else 'Raum_Werk'",1)]:
  assert text.count(alt)==n,(alt,text.count(alt))
  text=text.replace(alt,neu)
 assert S.GAUBE2_X==-S.M.GAUBE[0]
-exec(compile(text,str(s2),'exec'),{'__name__':'material_s3','__file__':str(s2),'S':S,'moselschiefer':moselschiefer})
+welt={'__name__':'material_s3','__file__':str(s2),'S':S,'moselschiefer':moselschiefer,'zier_farbe':zier_farbe}
+exec(compile(text,str(s2),'exec'),welt)
+zier_farbe.aufraeumen(welt['aus']/'schmied_s3.glb')

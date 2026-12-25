@@ -229,6 +229,57 @@ public sealed record WirtschaftStand
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public EntscheidungenStand? Entscheidungen { get; init; }
+
+    /// <summary>Würfeln um die Startplätze und Setzen reihum, solange es läuft (null: fertig oder ohne Würfeln begonnen).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public StartreihenfolgeStand? Startreihenfolge { get; init; }
+}
+
+/// <summary>Das laufende Würfeln und Setzen (siehe <see cref="Partie.Startreihenfolge"/>); Häuser als Nummer in <see cref="WirtschaftStand.Konten"/>.</summary>
+public sealed record StartreihenfolgeStand
+{
+    public int Startwert { get; init; }
+    public Partie.Startphase Phase { get; init; }
+    public int Runde { get; init; } = 1;
+    public List<StartteilnehmerStand> Teilnehmer { get; init; } = new();
+    public List<List<int>> Gruppen { get; init; } = new();
+    public List<int> Verfallen { get; init; } = new();
+    public List<StartwurfStand> Wuerfe { get; init; } = new();
+    public List<StartsetzungStand> Setzungen { get; init; } = new();
+
+    /// <summary>Die Stellen, die für die noch fehlenden Gebäude freigehalten werden (Bauwesen.Startreserve.cs).</summary>
+    public List<StartreserveStand> Reserve { get; init; } = new();
+}
+
+/// <summary>Ein Haus der Reihenfolge; ohne Profil führt es ein Mensch.</summary>
+public sealed record StartteilnehmerStand
+{
+    public int Konto { get; init; }
+    public Betriebsart Werkstatt { get; init; }
+    public KiProfil? Profil { get; init; }
+    public string? Werkstattname { get; init; }
+    public string? Produkt { get; init; }
+    public List<Partie.Startzugabe>? Zugaben { get; init; }
+}
+
+public sealed record StartwurfStand
+{
+    public int Konto { get; init; }
+    public int Runde { get; init; }
+    public int Hoch { get; init; }
+    public int Tief { get; init; }
+}
+
+public sealed record StartsetzungStand
+{
+    public int Konto { get; init; }
+    public int Grundstueck { get; init; }
+}
+
+public sealed record StartreserveStand
+{
+    public int Konto { get; init; }
+    public Befehl Ort { get; init; } = null!;
 }
 
 /// <summary>Die offenen Entscheidungen (siehe <see cref="Reichsgilde.Core.Entscheidungen.Entscheidungswesen"/>).</summary>

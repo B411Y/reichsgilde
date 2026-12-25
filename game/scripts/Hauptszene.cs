@@ -63,6 +63,10 @@ namespace Reichsgilde;
 ///   --hafen=1          die Hafentafel des ersten Hafens öffnen (=<Kennung> eines Hafens der Karte, =staedte: auf dem Reiter „Ferne Städte“)
 ///   --vermoegen=12000  Startvermögen des Spielers setzen (zum Ausprobieren des Aufstiegs)
 ///   --beruf=Steinmetz  Startberuf der Testpartie (Schmied, Tischler, Steinmetz, Alchimist, Wirt, Prediger, Dieb, Gardist, Geldleiher)
+///   --wuerfeln=1       die Partie beginnt wie aus dem Menü mit dem Würfeln um die Reihenfolge (--wuerfeln=0 mit --neuepartie=1: Menü ohne Würfeln)
+///   --wurfauto=1       Klicktest: der Spieler würfelt und drückt „Weiter“ von selbst
+///   --wurfbahn=schraeg Klicktest: nur schräge (bzw. stapel, gueltig) Würfelbahnen, für den Hinweis beim ungültigen Wurf
+///   --rivalen=7        ohne Menü: so viele Rivalen statt drei, höchstens so viele, wie die Karte fasst
 ///   --startwahl=1      die Partie beginnt mit der Platzwahl wie aus dem Menü: erst das Wohnhaus, dann die Werkstatt in eine Bauzone setzen
 ///                      (ohne Angabe: gelost wie die KI-Häuser; mit --bauen=1 --bauort=x,z,drehung --bauklick=1|2 sitzt der Umriss gleich dort)
 ///                      --bauort2=x,z,drehung setzt den Umriss des zweiten Schritts (Werkstatt), bis die Maus bewegt wird
@@ -139,9 +143,9 @@ public partial class Hauptszene : Node
     private GerichtAnzeige _gerichtssaal = null!;
     private GaunerAnzeige _hinterzimmer = null!;
     private MarktTischAnzeige _markt = null!;
+    private LagerTischAnzeige _lager = null!; // Tresor, Waffenkammer, Lager der Diebe
+    private WerkstattTischAnzeige _werkstatt = null!; // Produktion und Lager einer Werkstatt
     private PersonalAnzeige _personalTafel = null!;
-    private ProduktionAnzeige _produktionTafel = null!;
-    private LagerAnzeige _lagerTafel = null!;
     private KarrenAnzeige _karrenTafel = null!;
     private KarrenFahrtAnzeige _fahrtTafel = null!;
     private KarrenLadeAnzeige _ladeTafel = null!;
@@ -230,6 +234,10 @@ public partial class Hauptszene : Node
         ratMitte.AddChild(_hinterzimmer);
         _markt = new MarktTischAnzeige();
         ratMitte.AddChild(_markt);
+        _lager = new LagerTischAnzeige();
+        ratMitte.AddChild(_lager);
+        _werkstatt = new WerkstattTischAnzeige();
+        ratMitte.AddChild(_werkstatt);
         _verkauf = new VerkaufAnzeige();
         ratMitte.AddChild(_verkauf);
         InnenTafelnBauen();
@@ -280,6 +288,7 @@ public partial class Hauptszene : Node
         LeerstandKnoepfeBauen();
 
         Ladezeit.Marke("Oberfläche: Tafeln bauen");
+        WuerfelnBauen(); // vor der Partie, die sich mit den Tafeln verbindet (Hauptszene.Wuerfeln.cs)
         RatssitzungBauen(); // die Tafel der sichtbaren Ratssitzung (Hauptszene.Ratssitzung.cs) – vor der Partie, die sich mit ihr verbindet
         var optionen = Startoptionen();
         if (optionen.GetValueOrDefault("lexikon-pruefen") == "1")
@@ -336,18 +345,21 @@ public partial class Hauptszene : Node
         if (Verlassen) return;
         Ladezeit.Marke("ErsteBilderAbwarten (Shader, Gras, Wetterprobe)");
         SetProcess(true);
-        if (EinzugOffen && !StartwahlOffen) // ohne Platzwahl: der erste Takt vergibt die Häuser, der Ladebildschirm wartet auf sie (Hauptszene.Einzug.cs)
+        if (EinzugOffen && !PlatzwahlLaeuft) // ohne Platzwahl: der erste Takt vergibt die Häuser, der Ladebildschirm wartet auf sie (Hauptszene.Einzug.cs)
         {
             await EinzugAbwarten(lade, 0.99f);
             if (Verlassen) return;
             Ladezeit.Marke("Einzug der Bürger (Häuser vergeben und gebaut)");
             _einzugHaelt = false;
         }
-        Spielstaende.Aufwaermen(_simulation, _spieler); // sonst kostet das erste automatische Speichern beim Jahreswechsel ein Vielfaches
+        await WuerfeVorbereiten(lade);
+        if (Verlassen) return;
+        var abbild = Spielstaende.Aufwaermen(_simulation, _spieler); // sonst kostet das erste automatische Speichern beim Jahreswechsel ein Vielfaches
         SetProcessUnhandledInput(true);
-        _stadt.Ruhen(false);
+        _stadt.Ruhen(_stadtSteht); // unter dem Würfeltisch ruht sie weiter (Hauptszene.Wuerfeln.cs)
         Ladezeit.Marke("Ladebild weg");
         lade.Schliessen();
+        KiVorwaermen(abbild); // während am Tisch gewürfelt wird (Hauptszene.Wuerfeln.cs)
         _umgebungBereit = true;
         if (_einschlagNach is { } einschlagSekunden) GetTree().CreateTimer(einschlagSekunden).Timeout += () => _stadt.BlitzEinschlag(_stadt.KlangMarktMitte + new Godot.Vector3(8, 0, 6));
         BlitzschlagVorgeben(); // --blitzschlag darf mehrfach vorkommen (Hauptszene.Blitz.cs)
@@ -387,6 +399,7 @@ public partial class Hauptszene : Node
         }
         _stadt.WetterProbe(null);
         _stadt.BaustelleVorwaermen(false);
+        _stadt.StartmodelleAbraeumen();
     }
 
     /// <summary>Was die Oberfläche beim Jahreswechsel tut (mitten im Takt des Kerns, Ereignis <c>JahrBeendet</c>).</summary>
@@ -551,6 +564,8 @@ public partial class Hauptszene : Node
             _rathausAushang = false;
             RaumleisteAufbauen();
             foreach (var tafel in _innenTafeln) tafel.Hide(); // ein anderer Raum, eine andere Bedienung
+            _lager.Hide();
+            _werkstatt.Hide();
         };
         _stadt.InnenRaeumeGeaendert += RaumleisteAufbauen; // z. B. die Sägehalle nach dem Ausbau zum Sägewerk
         _innenKnopf.Pressed += InnenKnopfGedrueckt;
@@ -583,6 +598,7 @@ public partial class Hauptszene : Node
                 if (drinnen is null) { if (gewaehlt) _fahrtTafel.ZielSetzen(ziel, hafen); else _fahrtTafel.ImBildAbgebrochen(); return; }
                 if (gewaehlt) _fahrtTafel.ZielVorgeben(ziel, hafen);
                 _fahrtTafel.ImBildAbgebrochen();
+                _fahrtTafel.NachBildwahlOeffnen(); // die vorgeschlagene Ladung bleibt
                 BetriebBetreten(drinnen, "fahrt");
             }
             if (_spieler is null || !_stadt.KarrenZielWaehlen(_spieler, (z, hafen) => Zurueck(z, true, hafen), Protokollieren, () => Zurueck(null, false)))
@@ -601,6 +617,10 @@ public partial class Hauptszene : Node
         _wohnhaus.EinrichtungGewuenscht += () => { TafelnSchliessen(); _wohnhausBaum.Oeffnen(); };
         _wohnhausBaum.Gemeldet += Protokollieren;
         _markt.Gemeldet += Protokollieren;
+        _lager.Gemeldet += Protokollieren;
+        _werkstatt.Gemeldet += Protokollieren;
+        _werkstatt.KarrenSchickenGewuenscht += (b, nr, ware, menge) => { TafelnSchliessen(); _fahrtTafel.Vorbereiten(b, nr, ware, menge); _fahrtTafel.Oeffnen(b); };
+        _werkstatt.PersonalGewuenscht += () => InnenTafelOeffnen("personal");
         _markt.KarrenSchickenGewuenscht += b => { TafelnSchliessen(); _fahrtTafel.ZielVorgeben(null); _fahrtTafel.Oeffnen(b); };
         _uebersicht.VerkaufGewuenscht += b => { TafelnSchliessen(); _verkauf.Oeffnen(b); };
         _verkauf.Gemeldet += Protokollieren;
@@ -801,7 +821,10 @@ public partial class Hauptszene : Node
         if (optionen.TryGetValue("meldungen", out var meldungenWahl)) MeldungenVorfuehren(meldungenWahl); // Siegel und Briefe zum Ansehen (Hauptszene.Meldungen.cs)
         // Die Hilfe: auf Wunsch (--hilfe=1) und beim allerersten Spiel einmal von selbst – nicht bei Startoptionen (Klicktests sollen gleiche Bilder liefern).
         if (optionen.GetValueOrDefault("hilfe") == "1" || (!Fenster.HilfeGesehen && OS.GetCmdlineUserArgs().Length == 0))
-            HilfeOeffnen();
+        {
+            if (WuerfeltafelOffen) _hilfeNachWuerfeln = true; // nicht über dem Würfeln
+            else HilfeOeffnen();
+        }
         if (!optionen.ContainsKey("blick")) KameraAufEigenenHof(); // neue Partie: der Blick beginnt über der eigenen Hofstelle
         _startOptionen = optionen; // nach der Platzwahl am Start folgt der Hinweis (Hauptszene.Startwahl.cs)
         StartHinweisZeigen(optionen); // einmaliger Hinweis zum Personalbuch (Hauptszene.Starthinweis.cs)
@@ -842,7 +865,7 @@ public partial class Hauptszene : Node
     {
         if (!bauBleibt) BauWeichen(); // vor der Rückfrage „Neubau“ unten: ist sie offen, bleibt das Baumenü
         // Festgehaltene Fenster (Fensterrahmen) bleiben offen – so lassen sich mehrere Tafeln nebeneinander benutzen
-        foreach (var tafel in new Control[] { _ratskammer, _familientafel, _charakter, _gerichtssaal, _hinterzimmer, _markt, _verkauf })
+        foreach (var tafel in new Control[] { _ratskammer, _familientafel, _charakter, _gerichtssaal, _hinterzimmer, _markt, _lager, _werkstatt, _verkauf })
             Fensterrahmen.SchliessenFallsLose(tafel, auchFeste);
         if (_ladeFenster.Visible) _ladeFenster.Schliessen();
         _wegTafel.Schliessen();
@@ -861,6 +884,12 @@ public partial class Hauptszene : Node
         if (_bau.Aktiv && !_bau.Startwahl) _bau.Schliessen();
         Tooltips.AlleSchliessen();
     }
+
+    /// <summary>
+    /// Solange die Rückfrage „Neubau“ offen ist, bleibt sie vorn: Tasten und Leiste öffnen kein großes Fenster (Esc und „Zurück“ gehen wie bisher).
+    /// Nicht bei der Platzwahl am Start.
+    /// </summary>
+    private bool RueckfrageSperrt => _bauFrage.NeubauOffen && !_bau.Startwahl;
 
     /// <summary>Rechts steht immer nur eine Tafel: Auswahl, Wohnhaus, Bericht, Hafen, Bautafel oder Wegtafel. Schließt alle (der Baumodus endet dabei nicht).</summary>
     private void RechtsSchliessen(bool auchFeste = false)
@@ -905,7 +934,7 @@ public partial class Hauptszene : Node
     /// <summary>Öffnet die Ratskammer, auf Wunsch gleich auf einem Reiter (Knöpfe der Rathaus-Kurzübersicht).</summary>
     private void RatOeffnen(RatAnzeige.Reiter? reiter)
     {
-        if (_simulation.Wirtschaft?.Rat.IstAktiv != true) return;
+        if (RueckfrageSperrt || _simulation.Wirtschaft?.Rat.IstAktiv != true) return;
         TafelnSchliessen();
         if (reiter == RatAnzeige.Reiter.Aemter && _spieler is not null && _simulation.Wirtschaft?.Rat.AmtVon(_spieler) is { } eigenes)
             _ratskammer.AmtWaehlen(eigenes.Name); // „Euer Amt ansehen“ der Kurzübersicht: der eigene Knoten im Ratsbaum
@@ -914,13 +943,14 @@ public partial class Hauptszene : Node
 
     private void FamilieOeffnen()
     {
+        if (RueckfrageSperrt) return;
         TafelnSchliessen();
         _familientafel.Oeffnen();
     }
 
     private void HinterzimmerOeffnen()
     {
-        if (Stadtansicht.NeubauOhneHinterzimmer(_spieler)) return; // Neubau-Probe: das Haus der Stufe 1 hat kein Hinterzimmer
+        if (RueckfrageSperrt || Stadtansicht.NeubauOhneHinterzimmer(_spieler)) return; // Neubau-Probe: das Haus der Stufe 1 hat kein Hinterzimmer
         TafelnSchliessen();
         _hinterzimmer.Oeffnen();
     }
@@ -931,8 +961,6 @@ public partial class Hauptszene : Node
     private void InnenTafelnBauen()
     {
         _personalTafel = new PersonalAnzeige();
-        _produktionTafel = new ProduktionAnzeige();
-        _lagerTafel = new LagerAnzeige();
         _karrenTafel = new KarrenAnzeige();
         _einrichtenTafel = new EinrichtenAnzeige();
         _wohnhausBaum = new WohnhausBaumAnzeige();
@@ -940,7 +968,7 @@ public partial class Hauptszene : Node
         _bankTafel = new BankAnzeige();
         _fahrtTafel = new KarrenFahrtAnzeige();
         _ladeTafel = new KarrenLadeAnzeige();
-        _innenTafeln = new InnenTafel[] { _personalTafel, _produktionTafel, _lagerTafel, _karrenTafel, _einrichtenTafel, _wachplanTafel, _bankTafel, _fahrtTafel, _ladeTafel };
+        _innenTafeln = new InnenTafel[] { _personalTafel, _karrenTafel, _einrichtenTafel, _wachplanTafel, _bankTafel, _fahrtTafel, _ladeTafel };
         var rand = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         rand.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         rand.AddThemeConstantOverride("margin_left", 16);
@@ -984,11 +1012,22 @@ public partial class Hauptszene : Node
             _markt.Oeffnen(betrieb, null);
             return;
         }
-        InnenTafel? ziel = tafel.ToLowerInvariant() switch
+        var fach = tafel.ToLowerInvariant();
+        if (fach is "produktion" or "lager" && betrieb.IstWerkstatt) // ein Fenster für beides
+        {
+            TafelnSchliessen();
+            _werkstatt.Oeffnen(betrieb, fach, _stadt.GewaehlteArbeiter);
+            return;
+        }
+        if (fach == "lager") // Tresor, Waffenkammer, Lager der Diebe: großes Fenster wie der Markt
+        {
+            TafelnSchliessen();
+            _lager.Oeffnen(betrieb);
+            return;
+        }
+        InnenTafel? ziel = fach switch
         {
             "personal" => _personalTafel,
-            "produktion" => _produktionTafel,
-            "lager" => _lagerTafel,
             "karren" => _karrenTafel,
             "fahrt" => _fahrtTafel, // Karren selbst fahren: Transportmenü, Ladefenster
             "laden" => _ladeTafel,
@@ -1116,6 +1155,7 @@ public partial class Hauptszene : Node
 
     private void MarktOeffnen()
     {
+        if (RueckfrageSperrt) return;
         TafelnSchliessen();
         _markt.Oeffnen();
     }
@@ -1148,7 +1188,8 @@ public partial class Hauptszene : Node
             var (geladen, spielerKonto) = Spielstaende.Laden(ladePfad);
             Ladezeit.Marke("Kern: Spielstand lesen");
             SimulationVerbinden(geladen, spielerKonto);
-            Protokollieren($"Geladen: {geladen.Zeit.DatumText}, {geladen.Zeit.UhrzeitText}. Pause – Leertaste.");
+            Wuerfeltafel.PauseNachDemLaden(geladen, spielerKonto);
+            Protokollieren($"Geladen: {geladen.Zeit.DatumText}, {geladen.Zeit.UhrzeitText}.{(geladen.Takt.Spielerpause ? " Pause – Leertaste." : "")}");
             return geladen;
         }
 
@@ -1172,8 +1213,9 @@ public partial class Hauptszene : Node
         var haeuser = Partiebesetzung.HoechstensKi(karte, neu?.Aufstellung ?? Aufstellungsart.Gelost, daten);
         neu ??= new NeuePartie(Startvermoegen: startvermoegen, Beruf: optionen.GetValueOrDefault("beruf", "Schmied"),
             Glaube: optionen.TryGetValue("glaube", out var g) && Enum.TryParse<Reichsgilde.Core.Glaube.Konfession>(g, true, out var konfession) ? konfession : null,
-            Rivalen: Math.Min(3, haeuser),
-            Startwahl: optionen.GetValueOrDefault("startwahl") == "1"); // --startwahl=1: der Spieler setzt Wohnhaus und Werkstatt selbst (Hauptszene.Startwahl.cs)
+            Rivalen: Math.Min(optionen.TryGetValue("rivalen", out var rivalenText) && int.TryParse(rivalenText, out var rivalen) ? Math.Max(0, rivalen) : 3, haeuser), // --rivalen=7: nur ohne Menü
+            Startwahl: optionen.GetValueOrDefault("startwahl") == "1", // --startwahl=1: der Spieler setzt Wohnhaus und Werkstatt selbst (Hauptszene.Startwahl.cs)
+            Wuerfeln: optionen.GetValueOrDefault("wuerfeln") == "1"); // --wuerfeln=1: wie aus dem Menü um die Reihenfolge würfeln (Hauptszene.Wuerfeln.cs)
         if (neu.Rivalen > haeuser) neu = neu with { Rivalen = haeuser };
         einstellungen ??= Partieeinstellungen.Standard with { KarrenSelbstFahren = optionen.GetValueOrDefault("karrenselbst") != "0" }; // --karrenselbst=0: die Karren fahren von selbst wie bisher
         if (optionen.TryGetValue("schwierigkeit", out var stufe) && Enum.TryParse<Schwierigkeit>(stufe, true, out var schwierigkeit))
@@ -1333,6 +1375,8 @@ public partial class Hauptszene : Node
         _gerichtssaal.Verbinden(simulation, spieler);
         _hinterzimmer.Verbinden(simulation, spieler);
         _markt.Verbinden(simulation, spieler);
+        _lager.Verbinden(simulation, spieler);
+        _werkstatt.Verbinden(simulation, spieler);
         _verkauf.Verbinden(simulation, spieler);
         foreach (var tafel in _innenTafeln) tafel.Verbinden(simulation, spieler);
         _wohnhausBaum.Verbinden(simulation, spieler);
@@ -1341,6 +1385,7 @@ public partial class Hauptszene : Node
         _uebersicht.Verbinden(simulation, spieler, _stadt.HatInnenansicht);
         _bauFrage.Verbinden(simulation, spieler);
         _bau.Verbinden(simulation, spieler, _stadt);
+        WuerfelnVerbinden(simulation, spieler);
         _wegTafel.Verbinden(simulation, spieler, _stadt);
         Ladezeit.Marke("Kern: Partie aufstellen, Oberfläche verbinden");
         // Die Stadtansicht zeichnet die Karte der Partie, stellt jeden Betrieb an seinen Platz und zeigt die freien Plätze.
@@ -1386,6 +1431,7 @@ public partial class Hauptszene : Node
     public override void _Process(double delta)
     {
         Ladezeit.PhaseStart(); // --ladezeit=1|dauer: Abschnitte des Bildes (Ladezeit.cs)
+        WuerfelnPflegen(delta); // Würfeln um die Startplätze (Hauptszene.Wuerfeln.cs)
         StartwahlPflegen(); // Platzwahl am Start: vor dem ersten Tick anhalten, Tafel offen halten (Hauptszene.Startwahl.cs)
         Ladezeit.Phase("Hauptszene: Platzwahl");
         _jahrAnzeigeMs = -1;
@@ -1561,7 +1607,7 @@ public partial class Hauptszene : Node
                 break;
             case Key.L when ohneZusatz && imSpiel:
                 if (_lexikon.Offen) _lexikon.Schliessen();
-                else _lexikon.Oeffnen();
+                else if (!RueckfrageSperrt) _lexikon.Oeffnen();
                 break;
             case Key.F12 when imSpiel && _entwickler is not null: // Entwicklerfenster, nur mit dem Haken „Entwickler-Optionen“
                 _entwickler.Umschalten();
@@ -1869,6 +1915,7 @@ public partial class Hauptszene : Node
             Protokollieren("✗ In dieser Stadt wird nicht gebaut (keine Karte geladen).");
             return;
         }
+        if (ReihenfolgeOffen && !SpielerDarfSetzen) return; // beim Würfeln und solange andere setzen, wird nicht gebaut
         TafelnSchliessen(bauBleibt: true);
         _lexikon.Schliessen(); // das Lexikon läge sonst über dem Baumenü
         _berichtTafel.Hide(); // rechts steht jetzt die Bautafel; die Auswahl wartet (RechtsFrei)
