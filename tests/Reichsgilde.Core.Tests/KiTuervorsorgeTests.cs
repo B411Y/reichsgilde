@@ -145,8 +145,9 @@ static class KiTuervorsorgeTests
                 var reserve = Immer.Value.Ki!.Einrichtung!.ReserveFaktor * profil.Reserve;
                 foreach (var fehlt in new[] { 1, 0 })
                 {
-                    var (_, w, k, b, ki) = Giesserei(Immer.Value, vermoegen: reserve + 150 - fehlt, profil: profil);
+                    var (_, w, k, b, ki) = Giesserei(Immer.Value, profil: profil);
                     Fuellen(w, b, 1300, darueber: true);
+                    k.Entwicklerhilfe(reserve + 150 - fehlt - k.Vermoegen); // genau so viel Geld (die KI hat schon Leute eingestellt)
                     ki.Jahresende();
                     Pruefe.Gleich(fehlt == 0, b.HatEinrichtung(Tuer), $"{staerke}: {k.Vermoegen:0} Gulden, Reserve {reserve:0}");
                     Pruefe.Wahr(k.Vermoegen >= reserve - 1e-6, "Reserve gehalten");
@@ -158,11 +159,9 @@ static class KiTuervorsorgeTests
         {
             foreach (var (geld, tuer) in new[] { (3_300.0 + 149, false), (3_300.0 + 150, true) })
             {
-                var (_, w, k, b, ki) = Giesserei(Daten(nurTuer: false), vermoegen: geld);
-                b.Produkt = "Dolch";
+                var (_, w, k, b, ki) = Giesserei(Daten(nurTuer: false));
+                Pruefe.Wahr(b.Belegt > 0, "die KI hat Leute eingestellt – das Werkzeug spart Zeit");
                 Fuellen(w, b, 1300, darueber: true);
-                // Zwei Gesellen stehen schon da (ohne Handgeld eingestellt), damit das Werkzeug Zeit spart
-                w.Einstellen(b, "Geselle", 2);
                 k.Entwicklerhilfe(geld - k.Vermoegen);
                 ki.Jahresende();
                 Pruefe.Wahr(b.HatEinrichtung("Werkzeug1"), "zuerst das Werkzeug (300 Gulden)");
@@ -170,7 +169,31 @@ static class KiTuervorsorgeTests
             }
         }),
 
-        ("KI-Türvorsorge: In Not nicht, mit Chance 0 nicht, ohne den Abschnitt nicht – und der Wurf verschiebt keinen anderen", () =>
+        ("KI-Türvorsorge: Vom Kämmerer gemahnt nicht, und die Vorsichtige nicht, solange sie auf den Stand spart – wie bei jeder Einrichtung", () =>
+        {
+            foreach (var gemahnt in new[] { true, false })
+            {
+                var (_, w, k, b, ki) = Giesserei(Immer.Value);
+                Fuellen(w, b, 1300, darueber: true);
+                k.KreditErhalten(20_000); // genug Bargeld, aber geliehen
+                k.Entwicklerhilfe((gemahnt ? -500 : 500) - k.Reinvermoegen);
+                k.JahrAbschliessen(1401);
+                Pruefe.Gleich(gemahnt ? 1 : 0, k.Schuldenjahre);
+                ki.Jahresende();
+                Pruefe.Gleich(!gemahnt, b.HatEinrichtung(Tuer), $"Reinvermögen {k.Reinvermoegen:0}, Bargeld {k.Vermoegen:0}");
+            }
+            foreach (var charakter in new[] { KiCharakter.Vorsichtig, KiCharakter.Ausgewogen })
+            {
+                var (_, w, k, b, ki) = Giesserei(Immer.Value, profil: Partieaufbau.ProfilFuer(charakter));
+                Fuellen(w, b, 1300, darueber: true);
+                k.Entwicklerhilfe(9_000 - k.Reinvermoegen); // Bürger ab 10.000: ab 8.000 in Sichtweite
+                Pruefe.Wahr(ki.Spart, "spart auf den Stand");
+                ki.Jahresende();
+                Pruefe.Gleich(charakter == KiCharakter.Ausgewogen, b.HatEinrichtung(Tuer), charakter.ToString());
+            }
+        }),
+
+        ("KI-Türvorsorge: Mit Chance 0 nicht, ohne den Abschnitt nicht – und der Wurf verschiebt keinen anderen", () =>
         {
             var aus = Giesserei(Daten(0, 0, 0));
             Fuellen(aus.W, aus.B, 1300, darueber: true);
@@ -205,29 +228,53 @@ static class KiTuervorsorgeTests
             Pruefe.Gleich(5, new[] { 1, 2, 3, 1400, 4711 }.Select(Tueren).Distinct().Count(), "fünf Startwerte, fünf Verläufe");
         }),
 
-        ("KI-Türvorsorge: Speichern und Laden – die Stärke bleibt, die geladene Partie kauft dieselben Türen im selben Jahr; Normal schreibt kein neues Feld", () =>
+        ("KI-Türvorsorge: Speichern und Laden – Original und geladene Partie kaufen die Tür im selben Jahr, das der Wurf vorgibt; der Endstand ist gleich", () =>
         {
-            static List<string> Tueren(Simulation sim, int jahre)
+            foreach (var staerke in Enum.GetValues<KiStaerke>())
             {
-                var liste = new List<string>();
-                sim.Wirtschaft!.Meldung += m => { if (m.Contains("vorsorglich")) liste.Add($"{sim.Zeit.Jahr}: {m}"); };
-                for (var i = 0; i < jahre * Spielzeit.MinutenProTag; i++) sim.Tick();
-                return liste;
-            }
-            // Schwelle 100 Gulden: In den ersten Jahren liegt selten Ware für 1.000 Gulden im Lager
-            var daten = Wirtschaftsdaten.AusJson(Testdaten.WirtschaftJson.Replace("\"tuervorsorge\": { \"abLagerwert\": 1000,", "\"tuervorsorge\": { \"abLagerwert\": 100,"));
-            foreach (var staerke in new[] { KiStaerke.Schwer, KiStaerke.Normal })
-            {
-                var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 4711 }, daten,
-                    new NeuePartie(KiStaerke: staerke, Rivalen: 3), karte: Testdaten.Partiekarte("greybox"));
-                for (var i = 0; i < Spielzeit.MinutenProTag + 300; i++) sim.Tick();
-                var text = Speicherung.Speichern(sim, spieler);
-                Pruefe.Gleich(staerke == KiStaerke.Schwer, text.Contains("\"Tuervorsorge\""), $"{staerke}: Feld im Spielstand");
+                var profil = Partiebesetzung.Profil(KiProfil.Standard, Echt.Value, staerke);
+                var d = Echt.Value.Ki!.Tuervorsorge!;
+                // Ein Startwert, bei dem der erste Treffer mit einer Schwelle unter 1.300 Gulden erst nach zwei Jahren kommt (Jahresende: Die Uhr steht schon auf dem neuen Jahr)
+                var (startwert, trefferjahr) = Enumerable.Range(1, 400).Select(s => (s, Jahr: Enumerable.Range(1401, 6).FirstOrDefault(j =>
+                    Giesserei(Echt.Value, profil: profil, startwert: s).Ki.Tuerwurf(d, j).Treffer))).First(x => x.Jahr is 1403 or 1404);
+                var (sim, w, k, b, ki) = Giesserei(Echt.Value, profil: profil, startwert: startwert);
+                Fuellen(w, b, 1300, darueber: true);
+                Pruefe.Wahr(w.Ausfuehren(k, new WareZurueckhalten(b.Name, "Dolch", true)).Erfolg, "Die Dolche bleiben im Lager");
+                static void Bis(Simulation s, int jahr) { while (s.Zeit.Jahr < jahr) s.Tick(); }
+                static int? Kaufjahr(Simulation s, int bis)
+                {
+                    for (var j = s.Zeit.Jahr; j < bis; j++)
+                    {
+                        Bis(s, j + 1);
+                        if (s.Wirtschaft!.Betriebe.First().HatEinrichtung(Tuer)) return j + 1;
+                    }
+                    return null;
+                }
+                Bis(sim, 1401);
+                for (var i = 0; i < 500; i++) sim.Tick();
+                Pruefe.Wahr(!b.HatEinrichtung(Tuer), $"{staerke}, Startwert {startwert}: noch keine Tür");
+                var text = Speicherung.Speichern(sim, k, new DateTime(2026, 12, 25));
+                Pruefe.Gleich(staerke != KiStaerke.Normal, Regex.IsMatch(text, "\"Tuervorsorge\": [0-9]"), $"{staerke}: Normal schreibt kein neues Feld ins Profil");
                 var geladen = Speicherung.Laden(text).Simulation;
-                Pruefe.Gleich(string.Join("|", sim.Wirtschaft!.Rivalen.Select(r => r.Profil)), string.Join("|", geladen.Wirtschaft!.Rivalen.Select(r => r.Profil)));
-                var (a, b) = (Tueren(sim, 4), Tueren(geladen, 4));
-                Pruefe.Gleich(string.Join("\n", a), string.Join("\n", b));
-                if (staerke == KiStaerke.Schwer) Pruefe.Wahr(a.Count > 0, "in vier Jahren kauft auf Schwer mindestens ein Haus vorsorglich");
+                Pruefe.Gleich(ki.TuervorsorgeChance, geladen.Wirtschaft!.Rivalen.Single().TuervorsorgeChance, $"{staerke}: Chance nach dem Laden");
+                Pruefe.Gleich((int?)trefferjahr, Kaufjahr(sim, 1406), $"{staerke}: Jahr des Treffers");
+                Pruefe.Gleich((int?)trefferjahr, Kaufjahr(geladen, 1406), $"{staerke}: geladen");
+                Bis(sim, 1406);
+                Bis(geladen, 1406);
+                Pruefe.Gleich(Reichsgilde.Core.Mehrspieler.Zustandspruefsumme.Berechnen(sim), Reichsgilde.Core.Mehrspieler.Zustandspruefsumme.Berechnen(geladen), $"{staerke}: Endstand");
+            }
+        }),
+
+        ("KI-Türvorsorge: In der Partie trägt jeder Rivale die Chance seiner Stärke, auch nach dem Laden", () =>
+        {
+            foreach (var staerke in Enum.GetValues<KiStaerke>())
+            {
+                var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, Echt.Value,
+                    new NeuePartie(KiStaerke: staerke, Rivalen: 3), karte: Testdaten.Partiekarte("greybox"));
+                Pruefe.Gleich(3, sim.Wirtschaft!.Rivalen.Count);
+                foreach (var w in new[] { sim.Wirtschaft!, Speicherung.Laden(Speicherung.Speichern(sim, spieler)).Simulation.Wirtschaft! })
+                    foreach (var r in w.Rivalen)
+                        Pruefe.Gleich(Echt.Value.Ki!.Tuervorsorge!.Chance(staerke), r.TuervorsorgeChance, $"{staerke}: {r.Konto.Inhaber}");
             }
         }),
 
