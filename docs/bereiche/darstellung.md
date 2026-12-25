@@ -405,6 +405,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (von Modelle, Halslänge 22.12.2026) In `figuren/koerper/z_w1.glb` und `h_w1.glb` sitzt der Kopf 18,5 mm bzw. 25,6 mm tiefer (Branch modelle/koepfe-textur). Die Haarsitze in `Stadtansicht.Frisuren.cs` (`HaarSitze`, Nah-Y) sind dort mitgezogen: `zwerg_w1` 1,1344 → 1,1159, `halbling_w1` 0,9268 → 0,9012 (kleine Änderung von Modelle; im Spiel gesehen: Haar sitzt). Offen für Darstellung: `Koerperarten` in `Stadtansicht.Koerper.cs` nennt als Höhe noch 1,283 und 1,046 (jetzt 1,264 und 1,021): Bleiben die Zahlen, steht die Figur um den gekürzten Hals niedriger (Empfehlung: so lassen, sonst wird der ganze Körper um etwa 1,5 bis 2,5 % größer gerechnet). Beim selben Klicktest gesehen (Köln, `--passantenvolk=Zwerg` bzw. `Halbling` mit `--passantenfrau=1`, Ego-Ansicht): Bekleidete Zwerginnen und Halblingsfrauen mit Haube auf dem alten Probemodell zeigen von vorn zwei Köpfe übereinander (oben Kopf mit Haar, darunter der Kopf des Probemodells, die Haube quer dazwischen). Betrifft weder die Körperdateien noch den Nah-Sitz; ob es auf `main` ohne diesen Branch genauso ist, ist nicht gegengeprüft. Bilder: `/home/claude/archiv/hals_naht_2112/runde6/spiel/nah_2.png`.
 - (Schmied Stufe 2 und 3) Feine Inneneinrichtung als eigener Schritt (Nutzer 22.12.2026): Requisiten, Bücher am Lese- und Schreibpult (`SchreibpultPlaetze`, `InnenBuecherAnlegen` für `schmied_s2` und `schmied_s3`), Ersatz der Platzhalter „grüne Säule“ und „oranger Block“, falls sie im Raum vorkommen.
 - (Schmied Stufe 3, Reste) Ladentheke von keinem Blickpunkt gut zu sehen; Klick aufs Lagerregal und Schadensbild nach dem Löschen nicht geprüft; Bildzeit unter Vulkan nicht gemessen.
+- (Goldschmiede, Winter) Auf dem Schieferdach liegt im Winter kein Schnee, auf den Nachbardächern schon (gesehen am 25.12.2026, auch ohne das Schnitzwerk; Ursache nicht gesucht).
 - (Schmied Stufe 2) Feine Inneneinrichtung als eigener Schritt (Nutzer 22.12.2026): Requisiten, Bücher am Lese- und Schreibpult (`SchreibpultPlaetze`, `InnenBuecherAnlegen` für `schmied_s2`), Ersatz der Platzhalter „grüne Säule“ und „oranger Block“, falls sie im Raum vorkommen.
 - (API-Befunde 22.12.2026) **Klicktest am PC steht aus**, alles bisher nur im Code belegt und gebaut:
   - Innenansicht: `--innen=wohnhaus --vermoegen=30000 --entwickler=1 --entwicklerfenster=2`, in der Wohnstube „Hausbrand“ drücken und das Haus brennen lassen. Die Kamera bleibt in der Stube (jetzt im neu gebauten Haus), Klicks auf Gegenstände wirken, Rechtsklick führt hinaus, Doppelklick wieder hinein. Dasselbe von außen: erst hineingehen, hinausgehen, das Wohnhaus ausbauen (Wohnhaus-Tafel, Reiter Haus), über Nacht vorspulen, wieder hineingehen. Im Log kein `ObjectDisposedException`. Ist das Hinterzimmer gebaut, dort wiederholen: Das Schwarze Buch öffnet sich danach noch.
@@ -453,6 +454,15 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Entscheidungen
 
+### Goldschmiede: geschnitztes Holz (PR offen)
+
+| Thema | Entscheidung |
+|---|---|
+| Zier | Entwurf B (Nutzer): Stufe 3 bekommt nur geschnitztes Holz, keinen Steingiebel: Band unter den Obergeschossfenstern rundum, Kerben in Streben, Ortgang und Eckständern, helle Stirnbretter und Raute an beiden Gauben. Stufe 1 und 2, Räume, Schlot, Tor und Stein unverändert. |
+| Eckenfarbe | `COLOR_0` nur an `Schmied_Honig` der Stufe 3 (`tools/modelle/schmied_s3/zier_farbe.py`); `Stadtansicht.SchmiedHolzHell` (Stadt und Räume) rechnet diese Flächen mit `Schmiedmodell.HolzFaktor` = 3,5 hoch. Bisheriges Holz steht als 1/3,5 in der Eckenfarbe. Stufe 1 und 2 haben keine und bleiben beim alten Stoff. |
+| Faktor 3,5 | Statt 4,0 aus dem Plan: Bei 4,0 laufen 5,9 % der Bildpunkte über (golden, fleckig), bei 3,5 sind es 1,3 %. |
+| Nahflächen | Band und Kerben baut `zier_netz.py` statt Sculta (Sculta 106 bis 165 Dreiecke je Motiv, nah 34.279 statt höchstens 30.000). |
+| Zahlen | Dreiecke, Zeichenaufrufe, Stoffe: nah 28.815 / 79 / 19, fern 14.436 / 55 / 16, innen 30.795 / 120 / 19. Geänderte Hauspunkte gegen die alte Stufe 3: 5,3 bis 6,6 % (Zoom 25 bis 100, vier Blickrichtungen). |
 ### Brand an Häusern der Zeilen (PR #…)
 
 | Thema | Entscheidung | Datum |
