@@ -173,3 +173,13 @@ Die Kartenregeln selbst stehen in `docs/LEVELDESIGN.md`.
 |---|---|---|
 | Domweg | In Probe- und Messstadt bleibt der evangelische Dom quer mit Portal nach Westen. Der zwei Meter breite gepflasterte Fußweg verbindet den Eingang mit der Ringstraße. Das Raster teilt die südliche Bauzone am Weg. Köln und Greybox behalten ihre Kartendaten. | 15.12.2026 |
 | Kontrolle | Für jede mitgelieferte Stadt prüft `HauslageTests` die Baugruppen einschließlich Dach und die Straßenfront in der Partie und der Kartenansicht ohne Startgrundstücke. | 15.12.2026 |
+
+### Köln: freie Stadttore (Branch `leveldesign/koeln-tore`)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Befund | Eigelstein-, Ehren-, Hahnen-, Weyer- und Severinstor standen auf einer Ecke des Mauerhalbkreises. Der `Mauerplan` kürzt dort nur eine der beiden Strecken; das erste Mauerstück der anderen stand in der Durchfahrt (Eigelsteintor: −24,2 \| −142,0). Wagen und Passanten liefen hindurch, der Eimerkette war die Mitte des Tores versperrt. Kunibert- und Bayentor, Deutz, Greybox, Probestadt und Messstadt haben den Fehler nicht. | 25.12.2026 |
+| Abhilfe | `Koeln.TorstreckenAnlegen`: statt der Ecke im Tor zwei Ecken, 7,6 m links und rechts davon, quer zum Halbmesser. Tor und Straßen bleiben genau an ihrem Ort, die Mauer rückt nur neben den Toren, höchstens 0,4 m nach außen. Der Schritt läuft nach den Bauzonen. In `koeln.json` ist nur die Linie der Mauer anders (33 → 38 Punkte), daraus werden 104 statt 114 Mauerstücke. | 25.12.2026 |
+| Unverändert | 55 Bauzonen (10.681 Felder), 23 Restflächen, 351 Parzellen, 40 Wege, Karrennetz, die Wege aller 32 Gebäude zu den drei Märkten, Natur und Brücken: gezählt und Zeile für Zeile verglichen. Zwei Partien über vier Jahre (Startwerte 1400 und 1405) laufen auf alter und neuer Mauerlinie gleich. Der Boden neben Eigelstein- und Severinstor liegt am Hang bis 12 cm tiefer, in den Tormitten gleich. | 25.12.2026 |
+| Verworfen | Alle Ecken um 3° verschieben (3°, 9°, 15° …). Gebaut und gemessen: Die Tore rücken 0,2 m von den Wegenden weg, dann folgt in der Kartenwerkstatt kein Weg mehr seinem Tor; sechs Bauzonen ändern sich; am Ehren- und Weyertor bleiben Kerben bis 27 cm zwischen Torburg und Mauer (jetzt 2 cm). | 25.12.2026 |
+| Prüfung | `TordurchfahrtTests`: auf jeder Karte steht in keinem Tor ein Mauerstück oder Turm, und neben jedem Tor geht die Mauer weiter; keine Ausnahmen. Regel in `docs/LEVELDESIGN.md` §5. | 25.12.2026 |
