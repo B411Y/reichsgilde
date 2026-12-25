@@ -24,6 +24,7 @@ public partial class WerkstattTischAnzeige : TischFenster
     private double _seit;
     private Vector2 _groesse; // Fenstergröße, für die der Leib gebaut ist
     private string _struktur = "";
+    private string _meldung = ""; // Ergebnis des letzten Befehls, steht in der Lagerleiste (WerkstattTischAnzeige.Lager.cs)
     private readonly HashSet<int> _gewaehlt = new();
     private Zuordnung.Warnung? _warnung;
 
@@ -75,7 +76,7 @@ public partial class WerkstattTischAnzeige : TischFenster
             _gewaehlt.Clear();
             _gewaehlt.UnionWith(vorwahl);
         }
-        (_betrieb, Fach, _struktur) = (betrieb, fach, "");
+        (_betrieb, Fach, _struktur, _meldung) = (betrieb, fach, "", "");
         if (!_gebaut) Bauen();
         Show();
         Anpassen();
@@ -112,7 +113,7 @@ public partial class WerkstattTischAnzeige : TischFenster
         _warnKnopf.Pressed += WarnKnopfGedrueckt;
         warnung.AddChild(_warnKnopf);
 
-        KopfKnoepfe(kopf, "Arbeiter anklicken, dann eine Ware. Stern: Hauptware, daran arbeitet, wem nichts zugeteilt ist.\nRot: Die Arbeit steht oder etwas fehlt.", "produktion");
+        KopfKnoepfe(kopf, "Arbeiter anklicken, dann eine Ware. Stern: Hauptware, daran arbeitet, wem nichts zugeteilt ist.\nRot: Die Arbeit steht, etwas fehlt oder das Lager ist voll.", "produktion");
         Tooltips.Unter(_warnReihe, kopf);
         _gebaut = true;
     }
@@ -137,6 +138,8 @@ public partial class WerkstattTischAnzeige : TischFenster
     {
         (_seit, _sofort) = (0, false);
         if (!_gebaut || !Visible || _simulation?.Wirtschaft is not { } w || _betrieb is not { } b || _spieler is null) return;
+        // Ein Klick läuft: Knöpfe und Kästen dürfen nicht unter der Maus ersetzt werden (Drücken und Loslassen gehören zum selben Knopf, wie InnenTafel)
+        if (_struktur.Length > 0 && Input.IsMouseButtonPressed(MouseButton.Left)) return;
         if (b.Konto != _spieler || !w.Betriebe.Contains(b))
         {
             Hide(); // verkauft, vererbt oder abgerissen
@@ -147,9 +150,16 @@ public partial class WerkstattTischAnzeige : TischFenster
         _gewaehlt.IntersectWith(arbeiter.Select(z => z.Nummer)); // entlassen oder gekündigt
         var (zutaten, sonst) = Zuordnung.Lagerkacheln(b.Artdaten.Produkte, ware => w.Daten.Waren[ware].Zutaten.Keys, b.Lager);
         var verwalter = w.VerwalterhandelVerboten(_spieler) is null;
-        var stand = b.Artdaten.Produkte.Select(ware => new Zuordnung.Warenstand(ware, arbeiter.Count(z => z.Ware == ware),
-            w.Daten.Waren[ware].Zutaten.Where(z => b.ImLager(z.Key) < z.Value).Select(z => z.Key).FirstOrDefault(),
-            b.ImLager(ware) >= b.LagerKapazitaetJeWare)).ToList();
+        var inArbeit = w.Werkstaetten.WarenInArbeit(b);
+        var stand = b.Artdaten.Produkte.Select(ware =>
+        {
+            var (zutat, karren) = Zuordnung.Fehlend(w.Daten.Waren[ware].Zutaten, b.ImLager,
+                imHaus: z => arbeiter.Any(a => a.Ware == z && a.FaelltAusBis is null),
+                steht: inArbeit.Any(x => x.Ware == ware && x.Stillstand is not null),
+                karrenMit: (z, noetig) => Marktrechnung.KarrenMit(w, _spieler!, b, z, noetig) is { } k ? k.Heimat.Karren[k.Nr].Name : null);
+            return new Zuordnung.Warenstand(ware, arbeiter.Count(a => a.Ware == ware), zutat, b.ImLager(ware) >= b.LagerKapazitaetJeWare, karren,
+                b.HaeltZurueck(ware));
+        }).ToList();
         KopfAktualisieren(w, b, arbeiter.Count, stand, verwalter); // vor dem Leib: Die Warnung bestimmt die Höhe der Kopfzeile
         var struktur = $"{b.Name}|{string.Join(",", b.Artdaten.Produkte)}|{string.Join(",", zutaten)}|{string.Join(",", sonst)}|{verwalter}|{_groesse}|{_schmal}|"
             + $"{_kopf.GetCombinedMinimumSize().Y}|" + string.Join(";", arbeiter.Select(z => $"{z.Nummer}:{z.Ware}:{z.Name}:{z.Arbeitskraft}"));
@@ -166,7 +176,7 @@ public partial class WerkstattTischAnzeige : TischFenster
     {
         Setzen(_ort, b.Name);
         _titel.ThemeTypeVariation = _schmal ? "WerkstattTitelEng" : "TischTitel";
-        _warnung = Zuordnung.Wichtigste(stand, anzahl, b.Produkt, !verwalter);
+        _warnung = Zuordnung.Wichtigste(stand, anzahl, b.Produkt, !verwalter, Zuordnung.Ruht(b.UmbauMinuten, b.SabotageMinuten));
         _warnReihe.Visible = _warnung is not null;
         // Schmal: Der Name weicht der Warnung, die dann auf zwei Zeilen steht
         _ort.Visible = !(_schmal && _warnung is not null);
@@ -178,19 +188,33 @@ public partial class WerkstattTischAnzeige : TischFenster
         var (text, tipp) = warnung.Art switch
         {
             Zuordnung.Warnart.Niemand => ("Niemand arbeitet hier", "Ohne Arbeiter entsteht nichts."),
+            Zuordnung.Warnart.Umbau => ($"Umbau{trenner}Arbeit ruht", $"Während des Umbaus ruht die Arbeit, noch etwa {Stunden(b.UmbauMinuten)}."),
+            Zuordnung.Warnart.Reparatur => ($"Reparatur{trenner}Arbeit ruht", $"Nach dem Brand wird repariert, noch etwa {Stunden(b.SabotageMinuten)}."),
+            Zuordnung.Warnart.AufKarren => ($"{warnung.Zutat} liegt auf{(_schmal ? "\n" : " ")}{warnung.Karren}",
+                $"Ohne {warnung.Zutat} ruht die Arbeit an {warnung.Ware}."),
             Zuordnung.Warnart.Fehlt => ($"Es fehlt {warnung.Zutat}{trenner}{warnung.Ware}", $"Ohne {warnung.Zutat} ruht die Arbeit an {warnung.Ware}."),
-            _ => ($"Lager voll{trenner}{warnung.Ware}", "An einer vollen Ware ruht die Arbeit, bis der Karren etwas fortbringt."),
+            _ => ($"Lager voll{trenner}{warnung.Ware}", verwalter && b.HaeltZurueck(warnung.Ware)
+                ? $"{warnung.Ware} ist zurückgehalten, der Verwalter bringt sie nicht fort. Das Schloss an der Ware gibt sie frei."
+                : "An einer vollen Ware ruht die Arbeit, bis der Karren etwas fortbringt."),
         };
         Setzen(_warnText, text);
         _warnReihe.TooltipText = tipp;
 
-        _warnKnopf.Visible = warnung.Art == Zuordnung.Warnart.Niemand || !verwalter; // fährt ein Verwalter, gibt es nichts zu schicken
+        _warnKnopf.Visible = warnung.Art switch
+        {
+            Zuordnung.Warnart.Niemand => true,
+            Zuordnung.Warnart.Umbau or Zuordnung.Warnart.Reparatur => false, // nur warten
+            _ => !verwalter, // fährt ein Verwalter, gibt es nichts zu schicken oder abzuladen
+        };
         if (!_warnKnopf.Visible) return;
         string knopf, grund, hinweis;
         switch (warnung.Art)
         {
             case Zuordnung.Warnart.Niemand:
                 (knopf, grund, hinweis) = ("Personalbuch", "", ""); // sagt selbst, was er tut
+                break;
+            case Zuordnung.Warnart.AufKarren:
+                (knopf, grund, hinweis) = ("Abladen", "", $"Lädt {warnung.Zutat} vom {warnung.Karren} ins Lager.");
                 break;
             case Zuordnung.Warnart.Fehlt:
                 Marktrechnung.FreierKarren(w, _spieler!, b, out grund);
@@ -199,7 +223,8 @@ public partial class WerkstattTischAnzeige : TischFenster
             default:
                 var fracht = Marktrechnung.Fracht(w, _spieler!, b, warnung.Ware, out grund);
                 knopf = "Karren schicken";
-                hinweis = fracht is { } f ? $"Karrenfahrt zum Markt mit {Zahlenformat.Ganz(f.Menge)} × {f.Ware} vorbereiten." : "";
+                hinweis = fracht is not { } f ? "" : f.Menge > 0 ? $"Karrenfahrt zum Markt mit {Zahlenformat.Ganz(f.Menge)} × {f.Ware} vorbereiten."
+                    : $"Karrenfahrt zum Markt mit dem beladenen {b.Karren[f.Nr].Name} vorbereiten.";
                 break;
         }
         if (_warnKnopf.Text != knopf) _warnKnopf.Text = knopf;
@@ -211,15 +236,33 @@ public partial class WerkstattTischAnzeige : TischFenster
     {
         if (_warnung is not { } warnung || _simulation?.Wirtschaft is not { } w || _spieler is not { } s || _betrieb is not { } b) return;
         if (warnung.Art == Zuordnung.Warnart.Niemand) PersonalGewuenscht?.Invoke();
+        else if (warnung.Art == Zuordnung.Warnart.AufKarren) Abladen(w, s, b, warnung);
         else if (warnung.Art == Zuordnung.Warnart.Fehlt)
         {
             if (Marktrechnung.FreierKarren(w, s, b, out _) is { } nr) KarrenSchickenGewuenscht?.Invoke(b, nr, null, 0);
         }
-        else if (Marktrechnung.Fracht(w, s, b, warnung.Ware, out _) is { } f) KarrenSchickenGewuenscht?.Invoke(b, f.Nr, f.Ware, f.Menge);
+        else if (warnung.Art == Zuordnung.Warnart.Voll && Marktrechnung.Fracht(w, s, b, warnung.Ware, out _) is { } f)
+            KarrenSchickenGewuenscht?.Invoke(b, f.Nr, f.Menge > 0 ? f.Ware : null, f.Menge); // Menge 0: der beladene Karren fährt, wie er ist
+    }
+
+    /// <summary>
+    /// Vom Karren mit der Zutat abladen, was Waren mit Arbeitern fehlt – selbst Hergestelltes nur, wenn die Warnung es nennt (sonst ginge eine für den
+    /// Markt geladene Ladung ins Lager zurück).
+    /// </summary>
+    private void Abladen(Stadtwirtschaft w, Konto s, Betrieb b, Zuordnung.Warnung warnung)
+    {
+        if (!w.Daten.Waren[warnung.Ware].Zutaten.TryGetValue(warnung.Zutat, out var noetig)
+            || Marktrechnung.KarrenMit(w, s, b, warnung.Zutat, noetig) is not { } k) return;
+        var arbeiter = w.Werkstaetten.Arbeiterliste(b);
+        var zutaten = arbeiter.Select(a => a.Ware).Distinct().SelectMany(ware => w.Daten.Waren[ware].Zutaten)
+            .Where(z => z.Key == warnung.Zutat || !arbeiter.Any(a => a.Ware == z.Key));
+        Befehlen(new KarrenAbladen(k.Heimat.Name, k.Nr, Marktrechnung.Abladeliste(b, k.Heimat.Karren[k.Nr], zutaten)));
     }
 
     private void Befehlen(Befehl befehl) => UiHilfe.Befehlen(_simulation, _spieler, befehl, this, e =>
     {
+        _meldung = e.Erfolg ? "" : UiHilfe.MeldungText(e); // Erfolge sieht man am Fenster selbst
+        MeldungSetzen(_meldungsFeld, _meldung);
         Gemeldet?.Invoke(UiHilfe.MeldungText(e));
         _sofort = true;
     });
@@ -231,6 +274,9 @@ public partial class WerkstattTischAnzeige : TischFenster
         var text = InnenTafel.WarenTipp(w, b, ware);
         return text[(text.IndexOf('\n') + 1)..];
     }
+
+    /// <summary>„eine Arbeitsstunde“ oder „9 Arbeitsstunden“ (Umbau und Reparatur zählen nur während der Arbeitszeit).</summary>
+    private static string Stunden(int minuten) => minuten <= 60 ? "eine Arbeitsstunde" : $"{Zahlenformat.Ganz(Math.Ceiling(minuten / 60.0))} Arbeitsstunden";
 
     private static void Setzen(Label feld, string text)
     {

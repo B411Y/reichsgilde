@@ -56,6 +56,23 @@ public abstract partial class TischFenster : PanelContainer
 
     protected static Control Luecke(string mass) => new() { CustomMinimumSize = new Vector2(Mass(mass), 0), MouseFilter = MouseFilterEnum.Ignore };
 
+    /// <summary>
+    /// Platz für die Meldung eines abgelehnten Befehls im Fenster (wie im Marktfenster): Die Meldungsecke liegt sonst hinter dem Fenster. Leer
+    /// nimmt er keinen Platz.
+    /// </summary>
+    protected static Label Meldungsfeld() => new()
+    {
+        ThemeTypeVariation = "TischBetrag", AutowrapMode = TextServer.AutowrapMode.WordSmart, ClipText = true, MaxLinesVisible = 2,
+        CustomMinimumSize = new Vector2(160, 0), VerticalAlignment = VerticalAlignment.Center, Visible = false, MouseFilter = MouseFilterEnum.Pass,
+    };
+
+    protected static void MeldungSetzen(Label? feld, string text)
+    {
+        if (feld is null || !IsInstanceValid(feld)) return;
+        feld.Visible = text.Length > 0;
+        if (feld.Text != text) feld.Text = feld.TooltipText = text;
+    }
+
     /// <summary>Nadel, Hilfe und Schließen am rechten Ende der Kopfzeile.</summary>
     protected void KopfKnoepfe(HBoxContainer kopf, string hilfeText, string lexikon)
     {

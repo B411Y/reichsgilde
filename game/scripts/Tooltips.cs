@@ -191,7 +191,6 @@ public partial class Tooltips : Node
     /// <summary>Esc: schließt den obersten festen Tooltip. false, wenn keiner offen ist.</summary>
     public static bool ObersteFesteSchliessen() => _instanz?.ObersteFeste() ?? false;
 
-    /// <summary>Schließt alle Tooltips, auch die festen (Taste X).</summary>
     /// <summary>
     /// Alle Hinweise schließen, auch festgeheftete, deren Quelle unter <paramref name="wurzel"/> liegt: Zeigt der Bereich etwas anderes (andere
     /// Ware), gelten sie nicht mehr.
@@ -203,6 +202,7 @@ public partial class Tooltips : Node
             _instanz.Entfernen(t, auchFeste: true);
     }
 
+    /// <summary>Schließt alle Tooltips, auch die festen (Taste X).</summary>
     public static void AlleSchliessen()
     {
         if (_instanz is null) return;

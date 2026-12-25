@@ -111,7 +111,8 @@ public static class Marktrechnung
 
     /// <summary>
     /// Was „Karren schicken“ bei voller Ware vorschlägt: eine volle hergestellte Ware (die gewählte, sonst die vollste) und ein Karren dieses Betriebs,
-    /// der dort steht und noch Platz hat (ein leerer zuerst). Null mit <paramref name="grund"/>, wenn es nichts vorzuschlagen gibt.
+    /// der dort steht und noch Platz hat (ein leerer zuerst). Hat keiner mehr Platz, ein schon mit der Ware beladener, so wie er ist (Menge 0).
+    /// Null mit <paramref name="grund"/>, wenn es nichts vorzuschlagen gibt.
     /// </summary>
     public static (int Nr, string Ware, int Menge)? Fracht(Stadtwirtschaft w, Konto konto, Betrieb b, string? gewaehlt, out string grund)
     {
@@ -123,7 +124,13 @@ public static class Marktrechnung
         var hier = KarrenHier(w, konto, b);
         if (hier.Count == 0) { grund = KeinFreierKarren; return null; }
         var passend = hier.Where(i => Platz(b.Karren[i], ware) > 0).OrderBy(i => b.Karren[i].Ladung.Count).ThenByDescending(i => Platz(b.Karren[i], ware)).ToList();
-        if (passend.Count == 0) { grund = $"Auf die Karren hier passt keine Ware „{ware}“ mehr."; return null; }
+        if (passend.Count == 0)
+        {
+            var beladen = hier.Where(i => b.Karren[i].Ladung.GetValueOrDefault(ware) > 0).OrderByDescending(i => b.Karren[i].Ladung.GetValueOrDefault(ware)).ToList();
+            if (beladen.Count > 0) return (beladen[0], ware, 0);
+            grund = $"Auf die Karren hier passt keine Ware „{ware}“ mehr.";
+            return null;
+        }
         return (passend[0], ware, Math.Min(b.ImLager(ware), Platz(b.Karren[passend[0]], ware)));
     }
 
@@ -143,6 +150,40 @@ public static class Marktrechnung
         }
         return hier.OrderBy(i => b.Karren[i].Ladung.Count).ThenByDescending(i => (long)b.Karren[i].Daten.Sorten * b.Karren[i].Daten.KapazitaetJeSorte).First();
     }
+
+    /// <summary>
+    /// Ein Karren des Hauses, der hier an <paramref name="b"/> steht, abladen darf und <paramref name="ware"/> geladen hat – zusammen mit dem Lager
+    /// genug für ein Stück (<paramref name="noetig"/>). Auch ein Karren eines anderen eigenen Betriebs, der gerade hier hält; der mit der größten
+    /// Ladung zuerst. Null: keiner.
+    /// </summary>
+    public static (Betrieb Heimat, int Nr)? KarrenMit(Stadtwirtschaft w, Konto konto, Betrieb b, string ware, int noetig)
+    {
+        (Betrieb Heimat, int Nr)? bester = null;
+        var meiste = 0;
+        foreach (var heimat in w.Betriebe.Where(x => x.Konto == konto))
+            for (var i = 0; i < heimat.Karren.Count; i++)
+            {
+                var karren = heimat.Karren[i];
+                var geladen = karren.Ladung.GetValueOrDefault(ware);
+                if (geladen <= meiste || b.ImLager(ware) + geladen < noetig || karren.StandortVon(w) != b) continue;
+                if (w.KarrenAbladenVerboten(konto, heimat, i) is not null) continue;
+                (bester, meiste) = ((heimat, i), geladen);
+            }
+        return bester;
+    }
+
+    /// <summary>Was „Abladen“ holt: alle Zutaten aus <paramref name="zutaten"/>, die <paramref name="b"/> fehlen und auf diesem Karren liegen.</summary>
+    public static Dictionary<string, int> Abladeliste(Betrieb b, Karren karren, IEnumerable<KeyValuePair<string, int>> zutaten) =>
+        zutaten.Where(z => b.ImLager(z.Key) < z.Value && karren.Ladung.GetValueOrDefault(z.Key) > 0)
+            .Select(z => z.Key).Distinct().OrderBy(x => x, StringComparer.Ordinal).ToDictionary(x => x, x => karren.Ladung[x]);
+
+    /// <summary>
+    /// Das Stück „Regale“, solange es zu kaufen ist (Knopf im Werkstatt- und im Lagerfenster, auch bei leerem Lager); Geldleihe und Wache zeigen
+    /// ihre Stücke dort nur als Text.
+    /// </summary>
+    public static BaumStueck? RegaleZuKaufen(Stadtwirtschaft w, Betrieb b) =>
+        w.Bank.IstBankbetrieb(b) || w.Wache.IstWachbetrieb(b) ? null
+            : w.Werkstaetten.Baum(b).Stuecke.FirstOrDefault(e => e.Kennung == "Regale" && e.Zustand != Baumzustand.Gekauft);
 
     private const string KeinKarren = "Dieser Betrieb hat keinen Karren.";
     private const string KeinFreierKarren = "Kein freier Karren: Keiner dieses Betriebs steht hier bereit.";

@@ -73,7 +73,7 @@ public abstract class InnenTafel
     }
 
     /// <summary>Öffnet die Tafel für diesen Betrieb.</summary>
-    public void Oeffnen(Betrieb betrieb)
+    public virtual void Oeffnen(Betrieb betrieb)
     {
         Betrieb = betrieb;
         _stand = "";

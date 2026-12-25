@@ -33,6 +33,8 @@ public partial class LagerTischAnzeige : TischFenster
     private PergamentBlatt _blatt = null!;
     private Control? _mulde; // rechte Seite; ihre Hinweise gehören zur gewählten Ware
     private BoxContainer _detailKopf = null!;
+    private Label? _meldungsFeld;
+    private string _meldung = ""; // letzte Ablehnung, steht im Fenster
 
     public event Action<string>? Gemeldet;
 
@@ -53,7 +55,7 @@ public partial class LagerTischAnzeige : TischFenster
     {
         if (_simulation?.Wirtschaft is not { } w) return;
         if (betrieb != _betrieb) _ware = null;
-        _betrieb = betrieb;
+        (_betrieb, _meldung) = (betrieb, "");
         Bauen(w);
         Show();
         Anpassen();
@@ -68,6 +70,7 @@ public partial class LagerTischAnzeige : TischFenster
         _zeilen.Clear();
         _gebaut = true;
         _hoehe = 0;
+        _meldungsFeld = null;
         var b = _betrieb!;
         _stand = Stand(w, b);
         _sonder = w.Bank.IstBankbetrieb(b) || w.Wache.IstWachbetrieb(b) || Waren(b).Count == 0;
@@ -132,7 +135,13 @@ public partial class LagerTischAnzeige : TischFenster
             Zeile("Hellebarden, Rüstungen und Schilde stellt die Stadt – hier lagert keine Ware.");
             Stueck("Regale", "an der Waffenwand");
         }
-        else Zeile("Das Lager ist leer.");
+        else
+        {
+            Zeile("Das Lager ist leer.");
+            _meldungsFeld = Meldungsfeld(); // Regale kauft man auch bei leerem Lager
+            MeldungSetzen(_meldungsFeld, _meldung);
+            spalte.AddChild(_meldungsFeld);
+        }
         return mulde;
     }
 
@@ -262,13 +271,18 @@ public partial class LagerTischAnzeige : TischFenster
             if (_betrieb is { } b) Befehlen(new WareZurueckhalten(b.Name, _ware!, an));
         };
         spalte.AddChild(_halten);
+        _meldungsFeld = Meldungsfeld();
+        MeldungSetzen(_meldungsFeld, _meldung);
+        spalte.AddChild(_meldungsFeld);
         return mulde;
     }
 
     private void Befehlen(Befehl befehl) => UiHilfe.Befehlen(_simulation, _spieler, befehl, this, e =>
     {
+        _meldung = e.Erfolg ? "" : UiHilfe.MeldungText(e); // Erfolge sieht man am Fenster selbst
         Gemeldet?.Invoke(UiHilfe.MeldungText(e));
         Aktualisieren();
+        MeldungSetzen(_meldungsFeld, _meldung);
     });
 
     private string Tooltip(string ware)
@@ -348,18 +362,17 @@ public partial class LagerTischAnzeige : TischFenster
         }
         NadelNachziehen();
         Setzen(_ort, b.Name);
-        if (_sonder || _ware is not { } ware) return;
-        var grenze = b.LagerKapazitaetJeWare;
-        Setzen(_jeWare, Zahlenformat.Ganz(grenze));
-        var regale = w.Werkstaetten.Baum(b).Stuecke.FirstOrDefault(e => e.Kennung == "Regale");
-        var kaufbar = regale is not null && regale.Zustand != Baumzustand.Gekauft;
-        _regale.Visible = kaufbar;
-        if (kaufbar)
+        var regale = Marktrechnung.RegaleZuKaufen(w, b); // auch bei leerem Lager (Diebe)
+        _regale.Visible = regale is not null;
+        if (regale is not null)
         {
-            Setzen(_regalePreis, Zahlenformat.Ganz(regale!.Preis));
+            Setzen(_regalePreis, Zahlenformat.Ganz(regale.Preis));
             _regale.Disabled = regale.Verboten is not null;
             _regale.TooltipText = regale.Verboten is { } grund ? $"Gesperrt: {grund}" : $"{regale.Name}: {regale.Wirkung}";
         }
+        if (_sonder || _ware is not { } ware) return;
+        var grenze = b.LagerKapazitaetJeWare;
+        Setzen(_jeWare, Zahlenformat.Ganz(grenze));
         foreach (var (name, z) in _zeilen)
         {
             var menge = b.ImLager(name);

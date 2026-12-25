@@ -12,6 +12,7 @@ public partial class WerkstattTischAnzeige
     private readonly List<Kachel> _kacheln = new();
     private Button _regale = null!;
     private Label _regalePreis = null!;
+    private Label? _meldungsFeld;
 
     private Control LagerBauen(Stadtwirtschaft w, IReadOnlyList<string> zutaten, IReadOnlyList<string> sonst, int hoehe, bool hoch, bool verwalter, float innen)
     {
@@ -29,6 +30,10 @@ public partial class WerkstattTischAnzeige
         var kacheln = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         kacheln.AddThemeConstantOverride("separation", 8);
         rolle.AddChild(kacheln);
+
+        _meldungsFeld = Meldungsfeld();
+        MeldungSetzen(_meldungsFeld, _meldung); // ein Neuaufbau behält die letzte Ablehnung
+        zeile.AddChild(_meldungsFeld);
 
         _regale = Tisch.NurTastenfokus(Tisch.Knopf(""));
         _regale.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -99,11 +104,10 @@ public partial class WerkstattTischAnzeige
             Art(kachel.Bestand, (wartet ? "WerkbankZahlVoll" : menge == 0 ? "WerkbankZahlLeise" : "WerkbankZahl") + eng);
             if (kachel.Schloss is { } schloss) SchlossZeigen(schloss, kachel.Ware, b.HaeltZurueck(kachel.Ware));
         }
-        var regale = w.Werkstaetten.Baum(b).Stuecke.FirstOrDefault(e => e.Kennung == "Regale");
-        var kaufbar = regale is not null && regale.Zustand != Baumzustand.Gekauft;
-        _regale.Visible = kaufbar;
-        if (!kaufbar) return;
-        Setzen(_regalePreis, Zahlenformat.Ganz(regale!.Preis));
+        var regale = Marktrechnung.RegaleZuKaufen(w, b);
+        _regale.Visible = regale is not null;
+        if (regale is null) return;
+        Setzen(_regalePreis, Zahlenformat.Ganz(regale.Preis));
         _regale.Disabled = regale.Verboten is not null;
         var hinweis = regale.Verboten is { } grund ? $"Gesperrt: {grund}" : $"{regale.Name}: {regale.Wirkung}";
         if (_regale.TooltipText != hinweis) _regale.TooltipText = hinweis;

@@ -337,7 +337,7 @@ public partial class Hauptszene
         FachZustand(_fachPersonal, $"{b.Belegt} von {b.Plaetze}", b.Belegt == 0);
         var waren = b.Zutaten.Keys.Concat(b.Artdaten.Produkte).Append(b.Produkt).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
         var voll = waren.Any(x => b.ImLager(x) >= b.LagerKapazitaetJeWare);
-        FachZustand(_fachLager, voll ? "Lager voll" : $"{waren.Sum(b.ImLager)} Stück", voll);
+        FachZustand(_fachLager, voll ? "Lager voll" : $"{b.Lager.Values.Sum()} Stück", voll); // alles im Lager, wie das Fenster
         var unterwegs = b.Karren.Count(k => k.Zustand != KarrenZustand.AmBetrieb);
         FachZustand(_fachKarren, b.Karren.Count == 0 ? "kein Karren" : unterwegs > 0 ? "unterwegs" : "am Betrieb", false);
         TalentbaumZustand(w.Werkstaetten.Baum(b));

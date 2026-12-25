@@ -1,3 +1,6 @@
+using Reichsgilde.Core;
+using Reichsgilde.Core.Wirtschaft;
+
 namespace Reichsgilde;
 
 /// <summary>
@@ -144,30 +147,68 @@ public static class Werkstattrechnung
     {
         /// <summary>Es arbeitet niemand im Betrieb.</summary>
         Niemand,
+        /// <summary>Umbau zur neuen Stufe: Die Arbeit ruht.</summary>
+        Umbau,
+        /// <summary>Reparatur nach einem Brand: Die Arbeit ruht.</summary>
+        Reparatur,
+        /// <summary>Die fehlende Zutat liegt auf einem Karren, der hier steht.</summary>
+        AufKarren,
         /// <summary>Eine Zutat fehlt einer Ware, an der jemand arbeitet.</summary>
         Fehlt,
         /// <summary>Das Lager einer hergestellten Ware ist voll.</summary>
         Voll,
     }
 
-    public sealed record Warnung(Warnart Art, string Ware = "", string Zutat = "");
-
-    /// <summary>Stand einer Ware für die Warnung: Arbeiter daran, erste fehlende Zutat (null: alle da), Lager voll.</summary>
-    public sealed record Warenstand(string Ware, int Arbeiter, string? Fehlt, bool Voll);
+    public sealed record Warnung(Warnart Art, string Ware = "", string Zutat = "", string Karren = "");
 
     /// <summary>
-    /// Die eine Warnung der Kopfzeile, die wichtigste zuerst: niemand da; dann Waren mit Arbeitern (Hauptware zuerst), erst volles Lager, dann
-    /// fehlende Zutat; zuletzt eine volle Ware ohne Arbeiter. Fährt ein Verwalter die Karren, holt er volle Ware selbst – dann meldet
-    /// „Lager voll“ sich nicht (wie im Lagerfenster).
+    /// Stand einer Ware für die Warnung: Arbeiter daran, fehlende Zutat (null: alle da) und der Karren hier, auf dem sie liegt (null: keiner),
+    /// Lager voll, zurückgehalten.
     /// </summary>
-    public static Warnung? Wichtigste(IReadOnlyList<Warenstand> waren, int arbeiter, string hauptware, bool faehrtSelbst)
+    public sealed record Warenstand(string Ware, int Arbeiter, string? Fehlt, bool Voll, string? Karren = null, bool Zurueckgehalten = false);
+
+    /// <summary>Warum die Werkstatt ganz ruht: Umbau vor Reparatur (wie im Kern), sonst null.</summary>
+    public static Warnart? Ruht(int umbauMinuten, int reparaturMinuten) =>
+        umbauMinuten > 0 ? Warnart.Umbau : reparaturMinuten > 0 ? Warnart.Reparatur : null;
+
+    /// <summary>
+    /// Die fehlende Zutat einer Ware für die Warnung: zuerst eine, die auf einem Karren hier liegt (<paramref name="karrenMit"/> nennt ihn), sonst
+    /// die erste fehlende. Was jemand im Haus herstellt (<paramref name="imHaus"/>), fehlt erst, wenn die Arbeit daran wirklich steht
+    /// (<paramref name="steht"/>) – sonst flackerte die Meldung zwischen zwei Stücken.
+    /// </summary>
+    public static (string? Zutat, string? Karren) Fehlend(IEnumerable<KeyValuePair<string, int>> zutaten, Func<string, int> lager,
+        Func<string, bool> imHaus, bool steht, Func<string, int, string?> karrenMit)
+    {
+        var fehlen = zutaten.Where(z => lager(z.Key) < z.Value && (steht || !imHaus(z.Key))).ToList();
+        foreach (var (zutat, menge) in fehlen)
+            if (karrenMit(zutat, menge) is { } karren) return (zutat, karren);
+        return (fehlen.Select(z => z.Key).FirstOrDefault(), null);
+    }
+
+    /// <summary>
+    /// Die eine Warnung der Kopfzeile, die wichtigste zuerst: niemand da; Umbau oder Reparatur (<paramref name="ruht"/>); dann Waren mit Arbeitern
+    /// (Hauptware zuerst), erst volles Lager, dann fehlende Zutat (liegt sie auf einem Karren hier, sagt die Warnung das); zuletzt eine volle Ware
+    /// ohne Arbeiter. Fährt ein Verwalter die Karren, holt er volle Ware selbst – außer sie ist zurückgehalten; nur dann meldet er „Lager voll“.
+    /// </summary>
+    public static Warnung? Wichtigste(IReadOnlyList<Warenstand> waren, int arbeiter, string hauptware, bool faehrtSelbst, Warnart? ruht = null)
     {
         if (arbeiter == 0) return new Warnung(Warnart.Niemand);
+        if (ruht is { } grund) return new Warnung(grund);
         foreach (var w in waren.Where(x => x.Arbeiter > 0).OrderByDescending(x => x.Ware == hauptware))
         {
-            if (w.Voll && faehrtSelbst) return new Warnung(Warnart.Voll, w.Ware);
-            if (w.Fehlt is { } zutat && !w.Voll) return new Warnung(Warnart.Fehlt, w.Ware, zutat);
+            if (w.Voll && (faehrtSelbst || w.Zurueckgehalten)) return new Warnung(Warnart.Voll, w.Ware);
+            if (w.Fehlt is { } zutat && !w.Voll)
+                return w.Karren is { } karren ? new Warnung(Warnart.AufKarren, w.Ware, zutat, karren) : new Warnung(Warnart.Fehlt, w.Ware, zutat);
         }
         return faehrtSelbst && waren.FirstOrDefault(x => x.Voll) is { } volle ? new Warnung(Warnart.Voll, volle.Ware) : null;
     }
+
+    /// <summary>Stand des Fortschrittsbalkens: das angefangene Stück (der Kern behält es, auch wenn gerade niemand daran arbeitet), 0 bis 1.</summary>
+    public static double Balkenstand(double fortschritt, double minutenJeStueck) =>
+        minutenJeStueck > 0 ? Math.Clamp(fortschritt / minutenJeStueck, 0, 1) : 0;
+
+    /// <summary>Der Hinweis am Gesicht eines Arbeiters; wird laufend nachgezogen (Laune und Tempo ändern sich).</summary>
+    public static string FigurHinweis(ArbeiterZeile z) =>
+        $"{(z.Name.Length > 0 ? z.Name : z.Arbeitskraft)}, {z.Arbeitskraft}\nArbeitet an: {z.Ware}\n"
+        + $"Laune {Zahlenformat.Ganz(z.Laune)} · Tempo {Zahlenformat.Ganz(z.TempoFaktor * 100)} %" + (z.FaelltAusBis is null ? "" : "\nFällt aus");
 }

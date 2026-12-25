@@ -589,6 +589,7 @@ public partial class Hauptszene : Node
                 if (drinnen is null) { if (gewaehlt) _fahrtTafel.ZielSetzen(ziel, hafen); else _fahrtTafel.ImBildAbgebrochen(); return; }
                 if (gewaehlt) _fahrtTafel.ZielVorgeben(ziel, hafen);
                 _fahrtTafel.ImBildAbgebrochen();
+                _fahrtTafel.NachBildwahlOeffnen(); // die vorgeschlagene Ladung bleibt
                 BetriebBetreten(drinnen, "fahrt");
             }
             if (_spieler is null || !_stadt.KarrenZielWaehlen(_spieler, (z, hafen) => Zurueck(z, true, hafen), Protokollieren, () => Zurueck(null, false)))

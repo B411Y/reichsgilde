@@ -17,11 +17,12 @@ public static class WerkstattrechnungTests
         return int.Parse(treffer.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    /// <summary>Bildgrößen in Einheiten der Oberfläche (Größe nach Fensterhöhe): 1920×1080 und 1280×800, je 100, 150 und 200 %.</summary>
+    /// <summary>Bildgrößen in Einheiten der Oberfläche (Größe nach Fensterhöhe): 1920×1080, 1366×768 und 1280×800, je 100, 150 und 200 %.</summary>
     static readonly (string Name, float Breite, float Hoehe)[] Bilder =
     {
         ("1920×1080, 100 %", 1920, 1080), ("1920×1080, 150 %", 1280, 720), ("1920×1080, 200 %", 960, 540),
         ("1280×800, 100 %", 1600, 1000), ("1280×800, 150 %", 1066.7f, 666.7f), ("1280×800, 200 %", 800, 500),
+        ("1366×768, 100 %", 1707.5f, 960), ("1366×768, 150 %", 1138.3f, 640), ("1366×768, 200 %", 853.75f, 480),
     };
 
     /// <summary>Die Kästen wie im Fenster: Fenstergröße aus dem Thema, dann Raster und Maße.</summary>
@@ -140,6 +141,132 @@ public static class WerkstattrechnungTests
             Pruefe.Wahr(Marktrechnung.FreierKarren(w, k, haus, out grund) is null, "beide unterwegs");
             while (haus.Karren.Any(x => x.Zustand != KarrenZustand.AmMarkt)) sim.Tick();
             Pruefe.Wahr(Marktrechnung.FreierKarren(w, k, haus, out grund) is null && grund == "Ein Karren steht schon am Markt.", grund);
+        });
+
+        yield return ("Werkstattfenster: Fehlt eine Zutat, die auf einem Karren hier liegt, heißt es „liegt auf“ und Abladen holt sie ins Lager", () =>
+        {
+            var (sim, w, k, haus) = Giesserei();
+            Ok(w.Ausfuehren(k, new KarrenKaufen(haus.Name, "Handkarren")));
+            haus.Einlagern("Eisen", 5);
+            haus.Einlagern("Silber", 5);
+            Ok(w.Ausfuehren(k, new KarrenBeladen(haus.Name, 0, new Dictionary<string, int> { ["Silber"] = 5 })));
+            string? Karren(string ware, int noetig) => Marktrechnung.KarrenMit(w, k, haus, ware, noetig) is { } x ? x.Heimat.Karren[x.Nr].Name : null;
+            var rezept = w.Daten.Waren["Silberring"].Zutaten;
+            var (zutat, karren) = Werkstattrechnung.Fehlend(rezept, haus.ImLager, _ => false, false, Karren);
+            Pruefe.Gleich("Silber", zutat);
+            Pruefe.Gleich("Handkarren 1", karren);
+            var warnung = Werkstattrechnung.Wichtigste(new[] { new Werkstattrechnung.Warenstand("Silberring", 1, zutat, false, karren) }, 1, "Silberring", true)!;
+            Pruefe.Gleich(new Werkstattrechnung.Warnung(Werkstattrechnung.Warnart.AufKarren, "Silberring", "Silber", "Handkarren 1"), warnung);
+            var liste = Marktrechnung.Abladeliste(haus, haus.Karren[0], rezept);
+            Pruefe.Gleich("Silber:5", string.Join(",", liste.Select(x => $"{x.Key}:{x.Value}")));
+            Ok(w.Ausfuehren(k, new KarrenAbladen(haus.Name, 0, liste)));
+            Pruefe.Gleich(5, haus.ImLager("Silber"));
+            Pruefe.Wahr(Karren("Silber", 1) is null, "abgeladen");
+
+            // Auch ein Karren eines anderen eigenen Betriebs, der gerade hier hält
+            var zweite = w.BetriebEroeffnen("Gießerei am Tor", Betriebsart.Giesserei, k, startkarren: "Handkarren");
+            zweite.Einlagern("Silber", 3);
+            Ok(w.Ausfuehren(k, new KarrenBeladen(zweite.Name, 0, new Dictionary<string, int> { ["Silber"] = 3 })));
+            Ok(w.Ausfuehren(k, new KarrenLosschicken(zweite.Name, new[] { 0 }, haus.Name)));
+            Pruefe.Wahr(Marktrechnung.KarrenMit(w, k, haus, "Silber", 8) is null, "noch unterwegs");
+            for (var i = 0; i < 1000 && zweite.Karren[0].StandortVon(w) != haus; i++) sim.Tick();
+            Pruefe.Wahr(Marktrechnung.KarrenMit(w, k, haus, "Silber", 8) is { Nr: 0 } x && x.Heimat == zweite, "der Karren aus der zweiten Gießerei");
+        });
+
+        yield return ("Werkstattfenster: Bei voller Ware fährt ein schon voll beladener Karren, wie er ist", () =>
+        {
+            var (_, w, k, haus) = Giesserei();
+            Ok(w.Ausfuehren(k, new KarrenKaufen(haus.Name, "Handkarren")));
+            haus.Einlagern("Beschlag", haus.LagerKapazitaetJeWare);
+            var platz = Marktrechnung.Platz(haus.Karren[0], "Beschlag");
+            Ok(w.Ausfuehren(k, new KarrenBeladen(haus.Name, 0, new Dictionary<string, int> { ["Beschlag"] = platz })));
+            haus.Einlagern("Beschlag", platz);
+            Pruefe.Gleich(0, Marktrechnung.Platz(haus.Karren[0], "Beschlag"));
+            var fracht = Marktrechnung.Fracht(w, k, haus, "Beschlag", out var grund);
+            Pruefe.Wahr(fracht is { Nr: 0, Ware: "Beschlag", Menge: 0 } && grund == "", $"{fracht} {grund}");
+        });
+
+        yield return ("Werkstattfenster: Umbau und Reparatur melden sich vor fehlender und voller Ware", () =>
+        {
+            Pruefe.Gleich(Werkstattrechnung.Warnart.Umbau, Werkstattrechnung.Ruht(5, 0)!.Value);
+            Pruefe.Gleich(Werkstattrechnung.Warnart.Umbau, Werkstattrechnung.Ruht(5, 5)!.Value);
+            Pruefe.Gleich(Werkstattrechnung.Warnart.Reparatur, Werkstattrechnung.Ruht(0, 5)!.Value);
+            Pruefe.Wahr(Werkstattrechnung.Ruht(0, 0) is null, "nichts ruht");
+            var waren = new[] { Stand("Beschlag", 1, "Eisen"), Stand("Dolch", 1, voll: true) };
+            Pruefe.Gleich(Werkstattrechnung.Warnart.Umbau, Werkstattrechnung.Wichtigste(waren, 2, "Beschlag", true, Werkstattrechnung.Warnart.Umbau)!.Art);
+            Pruefe.Gleich(Werkstattrechnung.Warnart.Reparatur, Werkstattrechnung.Wichtigste(waren, 2, "Dolch", true, Werkstattrechnung.Warnart.Reparatur)!.Art);
+            Pruefe.Gleich(Werkstattrechnung.Warnart.Niemand, Werkstattrechnung.Wichtigste(waren, 0, "Dolch", true, Werkstattrechnung.Warnart.Umbau)!.Art);
+        });
+
+        yield return ("Werkstattfenster: Die vorgeschlagene Ladung übersteht die Wahl im Bild, ein anderes Öffnen verwirft sie", () =>
+        {
+            var merker = new Frachtmerker();
+            merker.Vorbereiten("Gießerei#0", "Beschlag", 15);
+            merker.Oeffnen(); // „Karren schicken“
+            Pruefe.Wahr(merker.Fracht is { Menge: 15 }, "vorgeschlagen");
+            merker.Behalten();
+            merker.Oeffnen(); // „Ziel im Bild wählen“: zu und drinnen wieder auf
+            Pruefe.Wahr(merker.Fracht is { Ware: "Beschlag", Menge: 15 }, "bleibt");
+            merker.Oeffnen(); // z. B. über „Karren fahren“
+            Pruefe.Wahr(merker.Fracht is null, "verworfen");
+            merker.Vorbereiten("Gießerei#0", "Beschlag", 15);
+            merker.Vorbereiten("Gießerei#0", null, 0);
+            merker.Oeffnen();
+            Pruefe.Wahr(merker.Fracht is null, "leer geschickt");
+        });
+
+        yield return ("Werkstattfenster: Was im Haus entsteht, fehlt erst beim echten Stillstand", () =>
+        {
+            var rezept = new Dictionary<string, int> { ["Eisen"] = 1, ["Beschlag"] = 1 };
+            int Lager(string ware) => ware == "Eisen" ? 5 : 0;
+            string? Keiner(string ware, int noetig) => null;
+            Pruefe.Wahr(Werkstattrechnung.Fehlend(rezept, Lager, z => z == "Beschlag", false, Keiner).Zutat is null, "wird gerade gemacht");
+            Pruefe.Gleich("Beschlag", Werkstattrechnung.Fehlend(rezept, Lager, z => z == "Beschlag", true, Keiner).Zutat);
+            Pruefe.Gleich("Beschlag", Werkstattrechnung.Fehlend(rezept, Lager, _ => false, false, Keiner).Zutat);
+        });
+
+        yield return ("Werkstattfenster: Der Hinweis am Gesicht zeigt Laune, Tempo und Ausfall von jetzt", () =>
+        {
+            var (_, w, k, haus) = Giesserei();
+            Ok(w.Ausfuehren(k, new ArbeiterEinstellen(haus.Name, "Lehrling")));
+            var zeile = w.Werkstaetten.Arbeiterliste(haus)[0];
+            var vorher = Werkstattrechnung.FigurHinweis(zeile);
+            var nachher = Werkstattrechnung.FigurHinweis(zeile with { Laune = 29, TempoFaktor = 0.92, FaelltAusBis = 100 });
+            Pruefe.Wahr(vorher != nachher && nachher.Contains("Laune 29 · Tempo 92 %") && nachher.EndsWith("Fällt aus", StringComparison.Ordinal), nachher);
+        });
+
+        yield return ("Werkstattfenster: Regale auch bei leerem Diebeslager, nicht in Geldleihe und Wache", () =>
+        {
+            var (_, w, k, _) = Giesserei();
+            var diebe = w.BetriebEroeffnen("Diebesgilde", Betriebsart.Diebesgilde, k, startkarren: "");
+            Pruefe.Gleich(0, diebe.Lager.Count);
+            var regale = Marktrechnung.RegaleZuKaufen(w, diebe);
+            Pruefe.Wahr(regale is { Verboten: null }, regale?.Verboten ?? "keine Regale");
+            Ok(w.Ausfuehren(k, new EinrichtungKaufen(diebe.Name, "Regale")));
+            Pruefe.Wahr(Marktrechnung.RegaleZuKaufen(w, diebe) is null, "gekauft");
+            foreach (var art in new[] { Betriebsart.Wechselstube, Betriebsart.Wachhaus })
+                Pruefe.Wahr(Marktrechnung.RegaleZuKaufen(w, w.BetriebEroeffnen(art.ToString(), art, k, startkarren: "")) is null, art.ToString());
+        });
+
+        yield return ("Werkstattfenster: Mit Verwalter meldet sich „Lager voll“ nur für zurückgehaltene Ware", () =>
+        {
+            var voll = new[] { Stand("Beschlag", 1, voll: true) };
+            Pruefe.Wahr(Werkstattrechnung.Wichtigste(voll, 1, "Beschlag", faehrtSelbst: false) is null, "Verwalter holt sie");
+            var gehalten = new[] { new Werkstattrechnung.Warenstand("Beschlag", 1, null, true, Zurueckgehalten: true) };
+            Pruefe.Gleich(new Werkstattrechnung.Warnung(Werkstattrechnung.Warnart.Voll, "Beschlag"), Werkstattrechnung.Wichtigste(gehalten, 1, "Beschlag", false)!);
+        });
+
+        yield return ("Werkstattfenster: Der Balken zeigt das angefangene Stück auch ohne Arbeiter", () =>
+        {
+            var (sim, w, k, haus) = Giesserei();
+            Ok(w.Ausfuehren(k, new ArbeiterEinstellen(haus.Name, "Lehrling")));
+            Ok(w.Ausfuehren(k, new ProduktWaehlen(haus.Name, "Beschlag")));
+            haus.Einlagern("Eisen", 20);
+            for (var i = 0; i < 10; i++) sim.Tick();
+            Ok(w.Ausfuehren(k, new ProduktWaehlen(haus.Name, "Silberring")));
+            Pruefe.Wahr(!w.Werkstaetten.WarenInArbeit(haus).Any(x => x.Ware == "Beschlag"), "niemand mehr am Beschlag");
+            var stand = Werkstattrechnung.Balkenstand(haus.FortschrittVon("Beschlag"), haus.MinutenJeStueck("Beschlag"));
+            Pruefe.Wahr(stand is > 0 and < 1, $"Balken {stand}");
         });
     }
 }

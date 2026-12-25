@@ -116,14 +116,14 @@ public partial class WerkstattTischAnzeige
         {
             var kopfZeile = Reihe(spalte, m.Abstand);
             kopfZeile.AddChild(bank.Stern);
-            kopfZeile.AddChild(NameFeld(ware, breite - m.Kopf - 80 - (verwalter ? m.Kopf : 0), expand: true));
+            kopfZeile.AddChild(NameFeld(ware, breite - m.Kopf - 80 - 2 * m.Abstand, expand: true));
             kopfZeile.AddChild(gewinn);
-            if (bank.Schloss is not null) kopfZeile.AddChild(bank.Schloss);
             var mitte = Reihe(spalte, 6, mitte: true);
             mitte.SizeFlagsVertical = SizeFlags.Expand | SizeFlags.ShrinkCenter; // übrige Höhe: die Mitte bleibt in der Mitte
             if (w.Daten.Waren[ware].Zutaten.Count > 0) mitte.AddChild(Zutatenraster(w, bank, ware, m));
             mitte.AddChild(bild);
             mitte.AddChild(bank.Bestand);
+            if (bank.Schloss is not null) mitte.AddChild(bank.Schloss); // neben dem Bestand: In der Namenszeile bliebe dem Namen kein Platz
         }
         else
         {
@@ -194,20 +194,28 @@ public partial class WerkstattTischAnzeige
         return reihe;
     }
 
-    /// <summary>Der Warenname; passt er nicht, erst kleiner, dann noch eine Stufe kleiner, erst zuletzt mit „…“.</summary>
+    /// <summary>
+    /// Der Warenname; passt er nicht, erst kleiner, dann noch eine Stufe kleiner, erst zuletzt mit „…“. Nach dem Aufbau zählt die wirklich freie
+    /// Breite (<paramref name="platz"/> ist nur die Schätzung davor).
+    /// </summary>
     private static Label NameFeld(string ware, float platz, bool expand, bool klein = false)
     {
-        var art = klein ? "WerkbankNameEng" : "WerkbankName";
         var name = new Label
         {
             Text = ware, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill,
         };
         float Breite(string typ, int groesse) => FensterStil.Thema.GetFont("font", typ).GetStringSize(ware, HorizontalAlignment.Left, -1, groesse).X;
-        if (Breite(art, FensterStil.Thema.GetFontSize("font_size", art)) > platz) art = "WerkbankNameEng";
-        name.ThemeTypeVariation = art;
-        var groesse = FensterStil.Thema.GetFontSize("font_size", art);
-        if (Breite(art, groesse) > platz) name.AddThemeFontSizeOverride("font_size", Math.Max(Schriften.MindestGroesse, groesse - 1));
+        void Einpassen(float frei)
+        {
+            var art = klein || Breite("WerkbankName", FensterStil.Thema.GetFontSize("font_size", "WerkbankName")) > frei ? "WerkbankNameEng" : "WerkbankName";
+            var groesse = FensterStil.Thema.GetFontSize("font_size", art);
+            if (Breite(art, groesse) > frei) groesse = Math.Max(Schriften.MindestGroesse, groesse - 1);
+            if (name.ThemeTypeVariation != art) name.ThemeTypeVariation = art;
+            if (!name.HasThemeFontSizeOverride("font_size") || name.GetThemeFontSize("font_size") != groesse) name.AddThemeFontSizeOverride("font_size", groesse);
+        }
+        Einpassen(platz);
+        name.Resized += () => Einpassen(name.Size.X);
         if (!expand) name.CustomMinimumSize = new Vector2(platz, 0);
         return name;
     }
@@ -302,8 +310,7 @@ public partial class WerkstattTischAnzeige
         knopf.SetPressedNoSignal(_gewaehlt.Contains(z.Nummer));
         knopf.CustomMinimumSize = new Vector2(mitName ? Zuordnung.BreiteMitName : gesicht + Zuordnung.FigurRand,
             gesicht + Zuordnung.FigurRand + (mitName ? Zuordnung.NameHoehe : 0));
-        knopf.TooltipText = $"{(z.Name.Length > 0 ? z.Name : z.Arbeitskraft)}, {z.Arbeitskraft}\nArbeitet an: {z.Ware}\n"
-            + $"Laune {Zahlenformat.Ganz(z.Laune)} · Tempo {Zahlenformat.Ganz(z.TempoFaktor * 100)} %" + (z.FaelltAusBis is null ? "" : "\nFällt aus");
+        knopf.TooltipText = Zuordnung.FigurHinweis(z);
         var spalte = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
         spalte.AddThemeConstantOverride("separation", 0);
         spalte.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -374,7 +381,7 @@ public partial class WerkstattTischAnzeige
                 (bank.Besetzt, bank.Steht) = (besetzt, steht);
                 bank.Platte.QueueRedraw();
             }
-            bank.Balken.Value = arbeit?.Fortschritt ?? 0;
+            bank.Balken.Value = Zuordnung.Balkenstand(b.FortschrittVon(bank.Ware), b.MinutenJeStueck(bank.Ware));
             Art(bank.Balken, steht ? "TischBalkenVoll" : "TischBalken");
             var eng = bank.Breit ? "" : "Eng";
             Setzen(bank.Bestand, $"{Zahlenformat.Ganz(b.ImLager(bank.Ware))}/{Zahlenformat.Ganz(grenze)}");
@@ -404,6 +411,8 @@ public partial class WerkstattTischAnzeige
             else bank.Knopf.SetMeta(Mauszeiger.NurLesen, true);
             foreach (var (nummer, figur, rahmen) in bank.Figuren)
             {
+                // Laune, Tempo und „Fällt aus“ ändern sich, ohne dass neu gebaut wird
+                if (arbeiter.FirstOrDefault(a => a.Nummer == nummer) is { } z && Zuordnung.FigurHinweis(z) is var text && figur.TooltipText != text) figur.TooltipText = text;
                 if (figur.ButtonPressed == _gewaehlt.Contains(nummer)) continue;
                 figur.SetPressedNoSignal(!figur.ButtonPressed);
                 rahmen.QueueRedraw();

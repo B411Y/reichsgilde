@@ -21,7 +21,8 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
     private bool _hafen;   // Ziel ist der Hafen (K4)
     private string? _eskorte; // null: die Stufe des ersten gewählten Karrens
     private bool _imBild;
-    private (string Schluessel, string? Ware, int Menge)? _fracht; // „Karren schicken“ aus dem Lager: wird beim Losschicken geladen
+    private readonly Frachtmerker _merker = new(); // „Karren schicken“: vorgeschlagene Ladung, wird beim Losschicken geladen
+    private (string Schluessel, string? Ware, int Menge)? _fracht { get => _merker.Fracht; set => _merker.Fracht = value; }
     private (Geleitwahl Liste, List<Eintrag> Wahl)? _geleit;
 
     /// <summary>Die Wahl des Ziels im Bild beginnt (true) oder endet (false) – für die Stadtansicht.</summary>
@@ -54,12 +55,20 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
         _gewaehlt.Clear();
         _gewaehlt.Add(schluessel);
         (_ziel, _hafen) = (null, false);
-        _fracht = ware is null ? null : (schluessel, ware, menge);
+        _merker.Vorbereiten(schluessel, ware, menge);
+    }
+
+    /// <summary>Nach „Ziel im Bild wählen“ geht die Tafel drinnen gleich wieder auf: die vorgeschlagene Ladung bleibt.</summary>
+    public void NachBildwahlOeffnen() => _merker.Behalten();
+
+    public override void Oeffnen(Betrieb betrieb)
+    {
+        _merker.Oeffnen(); // ohne „Karren schicken“ gilt keine alte Ladung (beim Schließen bleibt sie, sonst verlöre die Bildwahl sie)
+        base.Oeffnen(betrieb);
     }
 
     public override void Hide()
     {
-        if (!_imBild) _fracht = null; // bei „Ziel im Bild wählen“ geht die Tafel nur kurz zu
         ImBildBeenden();
         base.Hide();
     }
