@@ -5,7 +5,7 @@ namespace Reichsgilde;
 
 /// <summary>
 /// Der gezeichnete Stadtplan als Textur für den Würfeltisch. Die Karte wird gleich gelesen (sie gehört der laufenden Partie), gezeichnet wird in einem eigenen Faden
-/// (<see cref="Stadtplanzeichnung"/>, ein bis drei Sekunden), während hinter dem Ladebildschirm ohnehin gewartet wird. Der Name der Stadt kommt als Umriss aus der
+/// (<see cref="Stadtplanzeichnung"/>, einige Sekunden), während hinter dem Ladebildschirm ohnehin gewartet wird. Der Name der Stadt kommt als Umriss aus der
 /// Überschriftenschrift dazu.
 /// </summary>
 public sealed class StadtplanBild

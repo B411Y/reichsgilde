@@ -74,7 +74,7 @@ public partial class Hauptszene
 
     /// <summary>
     /// Hinter dem Ladebildschirm: Der Tisch steht schon darunter (mindestens drei Bilder, damit danach nie die Stadt zu sehen ist), und solange noch gewürfelt wird, werden
-    /// die ersten Würfe vorgerechnet, damit der Becher gleich bereit ist (höchstens 10 s). Auch der Stadtplan soll dann schon auf dem Tisch liegen.
+    /// die ersten Würfe vorgerechnet, damit der Becher gleich bereit ist (höchstens 10 s). Auch der Stadtplan soll dann schon auf dem Tisch liegen. Danach ruht die Stadt.
     /// </summary>
     private async Task WuerfeVorbereiten(Ladebildschirm lade)
     {
@@ -92,6 +92,7 @@ public partial class Hauptszene
         {
             await Ladebildschirm.Bild(GetTree());
             if (Verlassen) return;
+            _stadt.SetProcess(true); // zeichnen soll sie nicht, aber fertig rechnen (Füllung der Restflächen): Sonst holte sie es nach, wenn sie nach dem Schwarzen zu sehen ist
         }
     }
 
