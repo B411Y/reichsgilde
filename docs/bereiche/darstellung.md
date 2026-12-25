@@ -446,6 +446,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Kleiderdatei, Charaktereditor) Das breite Band am Hals endet 17 bis 18,5 mm hinter der Leinenkante, geglättet ist der Kragenweg nur bis 6 mm. Bei der Frau bleibt hinten links eine Stufe von 3,2 bis 3,6 mm, beim Mann hinten rechts 2,5 mm. Dazu hat die Frau hinten in der Mitte über dem Gürtel eine kleine Delle von rund 3 cm (vorher schwächer). Beides sieht man nur nah im Editor. Das löst der PC bei Gelegenheit in seinem Bauskript.
 - (Kleiderdatei, Sitzen) In einer Sitzhaltung verdeckt das Hemd den Riemen (Mann vorn 8,9 mm, Frau hinten 9,3 mm). Das gehört an einen Sitzrock; heute sitzt in der Stadt niemand in dieser Kleidung.
 - (Arbeitsmodell, Tragen, 25.12.2026) Beim Tragen folgt der lange Rock des alten Arbeitsmodells den Beinen nicht: Beim Mann schwebt ein Fuß hinter dem Rock, bei der Frau ragt vorn ein Unterschenkel heraus. Mit der freien Kamera aus 2,3 m gesehen, mit alten und neuen Körpern gleich, kommt also nicht aus der Kleiderdatei. Entfällt, sobald auch Arbeit und Lasten die neuen Körper bekommen.
+- (Porträthaar, 25.12.2026) Im Porträt der unteren Leiste hängt langes Haar (Frisur m07, Startwert 7) in dünnen Strähnen bis auf die Brust und ragt unter dem Hals heraus. Gesehen auf der NAS bei 10 bis 16 Bildern je Sekunde, mit `main` (32ebb6d80) genauso. Am PC bei voller Bildrate gegenprüfen.
 
 ## Entscheidungen
 
