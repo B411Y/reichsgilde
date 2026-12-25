@@ -158,8 +158,11 @@ public partial class Stadtansicht : Node3D
     /// </summary>
     private abstract class InnenAnsicht
     {
-        /// <summary>Mitte des Gebäudes (Ziel der Kamera beim Betreten). Das Wohnhaus des Spielers wandert beim Umzug.</summary>
-        public required Vector3 Mitte { get; set; }
+        /// <summary>
+        /// Mitte des Gebäudes (Ziel der Kamera beim Betreten); um sie sind auch die Räume unter der Stadt gebaut, darum steht sie fest. Zieht der Spieler
+        /// um, bleiben Kontor und Wohnstube des Wohnhauses hier. Wo sein Haus jetzt in der Stadt steht, sagt <see cref="StadtortVon"/>.
+        /// </summary>
+        public required Vector3 Mitte { get; init; }
         /// <summary>Kennung wie beim Anklicken („betrieb:…", „Rathaus", „Dom").</summary>
         public abstract string Kennung { get; }
         public abstract string Name { get; }
@@ -1180,7 +1183,7 @@ public partial class Stadtansicht : Node3D
     /// </summary>
     public bool KameraAufHofstelle(string werkstattKennung, string wohnhausKennung)
     {
-        var mitten = new[] { werkstattKennung, wohnhausKennung }.Select(k => AnsichtZu(k)?.Mitte).OfType<Vector3>().ToList();
+        var mitten = new[] { werkstattKennung, wohnhausKennung }.Select(AnsichtZu).OfType<InnenAnsicht>().Select(StadtortVon).ToList();
         if (mitten.Count == 0) return false;
         var summe = mitten.Aggregate(Vector3.Zero, (a, m) => a + m);
         KameraSetzen(summe.X / mitten.Count, summe.Z / mitten.Count);
@@ -1190,10 +1193,17 @@ public partial class Stadtansicht : Node3D
     /// <summary>Fährt die Kamera sanft zu einem Gebäude (Betriebsleiste der Oberfläche, PR #197), einem Hafen oder Schiff (PR #199), der Zoom bleibt. False, wenn es die Kennung nicht gibt oder man drinnen ist.</summary>
     public bool Hinfahren(string kennung)
     {
-        if (_innen is not null || (AnsichtZu(kennung)?.Mitte ?? HafenOderSchiffMitte(kennung)) is not { } mitte) return false;
+        if (_innen is not null || (AnsichtZu(kennung) is { } a ? StadtortVon(a) : HafenOderSchiffMitte(kennung)) is not { } mitte) return false;
         Kamerafahrt(mitte, _kamera.Size);
         return true;
     }
+
+    /// <summary>
+    /// Wo dieses Gebäude jetzt in der Stadt steht – das Ziel jeder Fahrt der Stadtkamera. Umziehen kann nur das Wohnhaus des Spielers: Seinen Platz sagt
+    /// der Kern, denn die Ansicht behält die Mitte, um die ihre Räume zuerst gebaut wurden (<see cref="InnenAnsicht.Mitte"/>).
+    /// </summary>
+    private Vector3 StadtortVon(InnenAnsicht a) =>
+        a == _wohnhausAnsicht && _spielerKonto is { } k && _simulation?.Wirtschaft?.Bauen.Wohnhaus(k) is { } haus ? Mitte3(haus.Grundriss) : a.Mitte;
 
     /// <summary>Fährt die Kamera zu einem Punkt der Karte (Meter), etwa zum Ort einer Meldung (Blitzschlag). Drinnen nicht.</summary>
     public bool HinfahrenZu(double x, double z)
@@ -1328,6 +1338,25 @@ public partial class Stadtansicht : Node3D
     /// </summary>
     public bool MausUeberOberflaeche => UnterTafel || GetViewport().GuiGetHoveredControl() is not null;
 
+    /// <summary>Das Gebäude, dessen Tafel der letzte Linksklick geöffnet hat; null, wenn er etwas anderem galt.</summary>
+    private string? _ersterKlick;
+
+    /// <summary>
+    /// Ein Doppelklick aufs Haus gilt auch dann, wenn die Tafel des ersten Klicks schon unter der Maus liegt. Die des eigenen Wohnhauses geht in der Bildmitte
+    /// auf; der zweite Klick träfe sonst sie (und womöglich einen Knopf darin). Dass er schnell genug und an derselben Stelle kam, sagt Godot (<c>DoubleClick</c>).
+    /// Läuft in <c>_Input</c> (Stadtansicht.Innenkamera.cs), also bevor die Oberfläche den Klick bekommt.
+    /// </summary>
+    private void DoppelklickUnterTafel(InputEvent eingabe)
+    {
+        if (eingabe is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } klick) return;
+        var kennung = _ersterKlick;
+        _ersterKlick = null;
+        if (_raum is not null) return; // seit dem ersten Klick geht es schon in einem Raum weiter, etwa im Ratssaal
+        if (!klick.DoubleClick || kennung is null || KlickRegel.Entscheide(true, HatInnenansicht(kennung), UebergangLaeuft) != KlickFolge.TafelSchliessenUndBetreten) return;
+        DoppelklickAufs(kennung);
+        GetViewport().SetInputAsHandled();
+    }
+
     public override void _UnhandledInput(InputEvent eingabe)
     {
         if (UebergangLaeuft) return; // Schwarzblende läuft: keine Eingabe in die Stadt (Stadtansicht.Uebergang.cs)
@@ -1457,13 +1486,20 @@ public partial class Stadtansicht : Node3D
         switch (KlickRegel.Entscheide(doppelklick, AnsichtZu(kennung) is { HatInnenraum: true }, UebergangLaeuft))
         {
             case KlickFolge.TafelZeigen:
+                _ersterKlick = kennung;
                 GebaeudeAngeklickt?.Invoke(kennung); // der erste Klick öffnet sofort die Kurzübersicht
                 break;
             case KlickFolge.TafelSchliessenUndBetreten:
-                GebaeudeDoppelklick?.Invoke(kennung); // der Doppelklick schließt sie wieder (Hauptszene), dann Klinke und Blende
-                InnenansichtBetretenMitBlende(kennung);
+                DoppelklickAufs(kennung);
                 break;
         }
+    }
+
+    /// <summary>Der Doppelklick schließt die Tafel des ersten Klicks wieder (Hauptszene), dann Klinke und Blende.</summary>
+    private void DoppelklickAufs(string kennung)
+    {
+        GebaeudeDoppelklick?.Invoke(kennung);
+        InnenansichtBetretenMitBlende(kennung);
     }
 
     // ═════════════════════════════════════════════════════════════════════════

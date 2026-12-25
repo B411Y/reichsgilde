@@ -205,6 +205,7 @@ public partial class Stadtansicht
     public override void _Input(InputEvent eingabe)
     {
         if (eingabe is InputEventMouseMotion) _mausBewegt = true; // vorher kennt der Rand die Mausstelle nicht (Fenster ohne Maus, Klicktest)
+        DoppelklickUnterTafel(eingabe); // Stadtansicht.cs
     }
 
     /// <summary>Bleibt die Maus am Bildrand, schwenkt die Kamera zum nächsten Blickpunkt in dieser Richtung.</summary>

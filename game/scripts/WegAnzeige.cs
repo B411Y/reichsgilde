@@ -127,10 +127,10 @@ public partial class WegAnzeige : PanelContainer
     {
         UiHilfe.Befehlen(_simulation, _spieler, befehl, this, ergebnis =>
         {
-            _meldung = UiHilfe.MeldungText(ergebnis);
+            _meldung = ergebnis.Meldung;
             _meldungErfolg = ergebnis.Erfolg;
             if (ergebnis.Erfolg) Mauszeiger.BauSchlag(); else Mauszeiger.BauPasstNicht(); // der Bauhammer, wie beim Haus
-            Gemeldet?.Invoke(_meldung);
+            Gemeldet?.Invoke(UiHilfe.MeldungText(ergebnis));
             Aufbauen();
         });
     }
@@ -214,7 +214,7 @@ public partial class WegAnzeige : PanelContainer
             var s = stufe;
             knopf.Pressed += () => Befehlen(new WegAusbauen(_weg, _von, _bis, s));
             _unten.AddChild(knopf);
-            if (v.Verboten is not null) Hauptmenue.Text(_unten, "✗ " + v.Verboten, 12, Rot, umbruchBreite: Breite);
+            if (v.Verboten is not null) Kreuz.Zeile(_unten, false, v.Verboten, 12, Rot, Breite);
         }
 
         // ── Ratsantrag ──
@@ -244,7 +244,8 @@ public partial class WegAnzeige : PanelContainer
         else
             Hauptmenue.Text(_unten, "Nur für Mitglieder des Rates.", 13, Grau);
 
-        if (_meldung != "") Hauptmenue.Text(_unten, _meldung, 13, _meldungErfolg ? Gruen : Rot, umbruchBreite: Breite);
+        if (_meldung != "" && _meldungErfolg) Hauptmenue.Text(_unten, _meldung, 13, Gruen, umbruchBreite: Breite);
+        else if (_meldung != "") Kreuz.Zeile(_unten, false, _meldung, 13, Rot, Breite);
         _stand = Stand(w);
     }
 }
