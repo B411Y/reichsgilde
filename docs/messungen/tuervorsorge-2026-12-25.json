@@ -1298,6 +1298,208 @@
    }
   }
  },
+ "raubNachSpieler": {
+  "Leicht": {
+   "nie": {
+    "partien": 292,
+    "vorher": 42.324,
+    "nachher": 39.975,
+    "prozent": -5.549,
+    "von": -8.748,
+    "bis": -2.237,
+    "rivalenMitVorratstuerProzent": 17.0,
+    "reinvermoegenJ20": {
+     "vorher": 53180.748,
+     "nachher": 53166.981,
+     "prozent": -0.026,
+     "von": -0.456,
+     "bis": 0.406
+    }
+   },
+   "selbst": {
+    "partien": 116,
+    "vorher": 148.215,
+    "nachher": 146.265,
+    "prozent": -1.315,
+    "von": -2.738,
+    "bis": 0.129,
+    "rivalenMitVorratstuerProzent": 9.1,
+    "reinvermoegenJ20": {
+     "vorher": 44711.105,
+     "nachher": 44719.605,
+     "prozent": 0.019,
+     "von": -0.37,
+     "bis": 0.409
+    }
+   },
+   "alle": {
+    "partien": 408,
+    "vorher": 76.226,
+    "nachher": 73.997,
+    "prozent": -2.923,
+    "von": -4.415,
+    "bis": -1.409,
+    "rivalenMitVorratstuerProzent": 14.5,
+    "reinvermoegenJ20": {
+     "vorher": 50489.842,
+     "nachher": 50484.757,
+     "prozent": -0.01,
+     "von": -0.351,
+     "bis": 0.332
+    }
+   }
+  },
+  "Normal": {
+   "nie": {
+    "partien": 292,
+    "vorher": 43.442,
+    "nachher": 39.056,
+    "prozent": -10.097,
+    "von": -17.187,
+    "bis": -2.4,
+    "rivalenMitVorratstuerProzent": 42.1,
+    "reinvermoegenJ20": {
+     "vorher": 59729.75,
+     "nachher": 59510.758,
+     "prozent": -0.367,
+     "von": -0.886,
+     "bis": 0.155
+    }
+   },
+   "selbst": {
+    "partien": 116,
+    "vorher": 145.506,
+    "nachher": 145.497,
+    "prozent": -0.006,
+    "von": -3.716,
+    "bis": 3.847,
+    "rivalenMitVorratstuerProzent": 18.4,
+    "reinvermoegenJ20": {
+     "vorher": 51641.851,
+     "nachher": 51162.325,
+     "prozent": -0.929,
+     "von": -1.942,
+     "bis": 0.095
+    }
+   },
+   "alle": {
+    "partien": 408,
+    "vorher": 76.404,
+    "nachher": 73.398,
+    "prozent": -3.934,
+    "von": -7.44,
+    "bis": -0.296,
+    "rivalenMitVorratstuerProzent": 34.4,
+    "reinvermoegenJ20": {
+     "vorher": 57151.161,
+     "nachher": 56851.762,
+     "prozent": -0.524,
+     "von": -0.97,
+     "bis": -0.076
+    }
+   }
+  },
+  "Schwer": {
+   "nie": {
+    "partien": 292,
+    "vorher": 45.431,
+    "nachher": 29.615,
+    "prozent": -34.812,
+    "von": -41.56,
+    "bis": -27.285,
+    "rivalenMitVorratstuerProzent": 63.9,
+    "reinvermoegenJ20": {
+     "vorher": 64368.853,
+     "nachher": 64281.302,
+     "prozent": -0.136,
+     "von": -0.93,
+     "bis": 0.665
+    }
+   },
+   "selbst": {
+    "partien": 116,
+    "vorher": 141.504,
+    "nachher": 134.057,
+    "prozent": -5.263,
+    "von": -9.603,
+    "bis": -0.714,
+    "rivalenMitVorratstuerProzent": 35.3,
+    "reinvermoegenJ20": {
+     "vorher": 56180.114,
+     "nachher": 56056.452,
+     "prozent": -0.22,
+     "von": -1.053,
+     "bis": 0.62
+    }
+   },
+   "alle": {
+    "partien": 408,
+    "vorher": 76.357,
+    "nachher": 63.225,
+    "prozent": -17.198,
+    "von": -21.165,
+    "bis": -13.032,
+    "rivalenMitVorratstuerProzent": 54.8,
+    "reinvermoegenJ20": {
+     "vorher": 61763.486,
+     "nachher": 61655.168,
+     "prozent": -0.175,
+     "von": -0.776,
+     "bis": 0.429
+    }
+   }
+  },
+  "alle Stärken": {
+   "nie": {
+    "partien": 876,
+    "vorher": 43.732,
+    "nachher": 36.216,
+    "prozent": -17.188,
+    "von": -20.52,
+    "bis": -13.716,
+    "rivalenMitVorratstuerProzent": 41.0,
+    "reinvermoegenJ20": {
+     "vorher": 59093.117,
+     "nachher": 58986.347,
+     "prozent": -0.181,
+     "von": -0.543,
+     "bis": 0.183
+    }
+   },
+   "selbst": {
+    "partien": 348,
+    "vorher": 145.075,
+    "nachher": 141.94,
+    "prozent": -2.161,
+    "von": -4.165,
+    "bis": -0.115,
+    "rivalenMitVorratstuerProzent": 20.9,
+    "reinvermoegenJ20": {
+     "vorher": 50844.357,
+     "nachher": 50646.127,
+     "prozent": -0.39,
+     "von": -0.87,
+     "bis": 0.093
+    }
+   },
+   "alle": {
+    "partien": 1224,
+    "vorher": 76.329,
+    "nachher": 70.207,
+    "prozent": -8.021,
+    "von": -9.849,
+    "bis": -6.155,
+    "rivalenMitVorratstuerProzent": 34.6,
+    "reinvermoegenJ20": {
+     "vorher": 56468.163,
+     "nachher": 56330.562,
+     "prozent": -0.244,
+     "von": -0.505,
+     "bis": 0.019
+    }
+   }
+  }
+ },
  "gegenprobeImmerGreyboxNormal": {
   "partienJeStand": 80,
   "startwerte": 40,
@@ -1309,14 +1511,151 @@
  },
  "tuerenAufVorratInDenErstenFuenfJahren": {
   "tueren": {
-   "Leicht": 13,
-   "Normal": 80,
-   "Schwer": 346
+   "Leicht": 11,
+   "Normal": 65,
+   "Schwer": 292
   },
-  "partien": {
-   "Leicht": 408,
-   "Normal": 408,
-   "Schwer": 408
+  "partienJeStaerke": 292,
+  "spieler": "bricht nie selbst ein"
+ },
+ "bankrotte": [
+  {
+   "stand": "vorher",
+   "haeuser": [
+    {
+     "karte": "greybox",
+     "startwert": 4141,
+     "beruf": "Parfumeur",
+     "staerke": "Normal",
+     "spielerBrichtNieEin": false,
+     "faelle": 1,
+     "jahre": [
+      4
+     ]
+    },
+    {
+     "karte": "koeln",
+     "startwert": 202,
+     "beruf": "Alchimist",
+     "staerke": "Leicht",
+     "spielerBrichtNieEin": true,
+     "faelle": 10,
+     "jahre": [
+      15,
+      15,
+      16,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      19
+     ]
+    },
+    {
+     "karte": "koeln",
+     "startwert": 1515,
+     "beruf": "Wirt",
+     "staerke": "Leicht",
+     "spielerBrichtNieEin": true,
+     "faelle": 1,
+     "jahre": [
+      18
+     ]
+    },
+    {
+     "karte": "koeln",
+     "startwert": 1717,
+     "beruf": "Tischler",
+     "staerke": "Leicht",
+     "spielerBrichtNieEin": false,
+     "faelle": 1,
+     "jahre": [
+      19
+     ]
+    },
+    {
+     "karte": "koeln",
+     "startwert": 3232,
+     "beruf": "Tischler",
+     "staerke": "Leicht",
+     "spielerBrichtNieEin": false,
+     "faelle": 1,
+     "jahre": [
+      14
+     ]
+    }
+   ]
+  },
+  {
+   "stand": "nachher",
+   "haeuser": [
+    {
+     "karte": "greybox",
+     "startwert": 4141,
+     "beruf": "Parfumeur",
+     "staerke": "Normal",
+     "spielerBrichtNieEin": false,
+     "faelle": 1,
+     "jahre": [
+      4
+     ]
+    },
+    {
+     "karte": "koeln",
+     "startwert": 202,
+     "beruf": "Alchimist",
+     "staerke": "Leicht",
+     "spielerBrichtNieEin": true,
+     "faelle": 10,
+     "jahre": [
+      15,
+      15,
+      16,
+      17,
+      17,
+      17,
+      17,
+      17,
+      17,
+      19
+     ]
+    },
+    {
+     "karte": "koeln",
+     "startwert": 1515,
+     "beruf": "Wirt",
+     "staerke": "Leicht",
+     "spielerBrichtNieEin": true,
+     "faelle": 1,
+     "jahre": [
+      18
+     ]
+    },
+    {
+     "karte": "koeln",
+     "startwert": 1717,
+     "beruf": "Tischler",
+     "staerke": "Leicht",
+     "spielerBrichtNieEin": false,
+     "faelle": 1,
+     "jahre": [
+      19
+     ]
+    },
+    {
+     "karte": "koeln",
+     "startwert": 3232,
+     "beruf": "Tischler",
+     "staerke": "Leicht",
+     "spielerBrichtNieEin": false,
+     "faelle": 1,
+     "jahre": [
+      14
+     ]
+    }
+   ]
   }
- }
+ ]
 }

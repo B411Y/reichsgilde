@@ -172,6 +172,25 @@ static class KiTuervorsorgeTests
             }
         }),
 
+        ("KI-Türvorsorge: Mehrere Betriebe – die wertvollsten Lager zuerst, bis das Geld nicht mehr reicht; ein Umlandbetrieb mit teurer Ware hält nichts auf", () =>
+        {
+            var (_, w, k, a, ki) = Giesserei(Immer.Value);
+            // Eröffnet und benannt in anderer Reihenfolge als nach Wert: zehn, zwölf und elf Dolche, dazu die Grube mit der teuersten Ware (dort gibt es keine Tür)
+            var b = w.BetriebEroeffnen("Gießerei Zwei", Betriebsart.Giesserei, k, startkarren: "");
+            var c = w.BetriebEroeffnen("Gießerei Drei", Betriebsart.Giesserei, k, startkarren: "");
+            var grube = w.BetriebEroeffnen("Grube Vorsorge", Betriebsart.Mine, k, startkarren: "");
+            foreach (var (betrieb, stueck) in new[] { (a, 10), (b, 12), (c, 11) }) betrieb.Einlagern("Dolch", stueck);
+            grube.Einlagern("Giftdolch", 12);
+            var werte = new[] { grube, b, c, a }.Select(x => Beute(w, x)).ToList();
+            Pruefe.Wahr(werte[0] > werte[1] && werte[1] > werte[2] && werte[2] > werte[3] && werte[3] >= 1300, $"Grube, Zwei, Drei, Vorsorge: {string.Join(" > ", werte.Select(x => x.ToString("0")))}");
+            var reserve = Immer.Value.Ki!.Einrichtung!.ReserveFaktor * ki.Profil.Reserve;
+            k.Entwicklerhilfe(reserve + 2 * 150 + 149 - k.Vermoegen); // zwei Türen, für die dritte fehlt ein Gulden
+            ki.Jahresende();
+            Pruefe.Gleich("Gießerei Drei, Gießerei Zwei", string.Join(", ", w.Betriebe.Where(x => x.HatEinrichtung(Tuer)).Select(x => x.Name).Order(StringComparer.Ordinal)));
+            Pruefe.Ungefaehr(reserve + 149, k.Vermoegen, 1e-9);
+            Pruefe.Wahr(ki.Entscheidungen[1].Contains("für Gießerei Zwei:") && ki.Entscheidungen[0].Contains("für Gießerei Drei:"), "erst das wertvollere Lager: " + string.Join(" | ", ki.Entscheidungen.Take(2)));
+        }),
+
         ("KI-Türvorsorge: Vom Kämmerer gemahnt nicht, und die Vorsichtige nicht, solange sie auf den Stand spart – wie bei jeder Einrichtung", () =>
         {
             foreach (var gemahnt in new[] { true, false })
