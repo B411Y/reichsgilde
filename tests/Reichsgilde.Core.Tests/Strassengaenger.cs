@@ -145,7 +145,7 @@ sealed class Strassengaenger(Passantenspur.Polylinie weg, Begehbarkeit stadt, in
             e = KA.Rechnen(proben, _nah, radius, spur, jetzt, links, rechts, _seite, raum, nochmal: true);
         }
         if (!vorschau) return e;
-        if (_bremse < 0.2f && !_tritt && Math.Abs(e.Ziel - jetzt) < KA.TrittAb) e = e with { Ziel = jetzt };
+        if (e.Aktiv && _bremse < 0.2f && !_tritt && Math.Abs(e.Ziel - jetzt) < KA.TrittAb) e = e with { Ziel = jetzt };
         var stehHalt = Karrenvorschau.HaltVorStehenden(e, proben, _nah, radius, spur, jetzt, links, rechts, _seite, raum);
         return Karrenvorschau.Pruefen(_merk, new(weg, weg.Laenge, _strecke, nummer, _versatz, radius, jetzt, _tempo, _bremse, _winkel, !Sichtbar, _dt * spiel, _bremse < 0.2f && _karrenBremse > 0.9f, draussen, spiel, linksHier, rechtsHier), e, _nah, proben, stadt, markt, stehHalt);
     }

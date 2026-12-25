@@ -201,7 +201,7 @@ public partial class Stadtansicht
         }
         if (!ImBild(hier, KarrenWartenRand)) { p.KarrenPlan?.Vergessen(); return e; }
         // Dieselbe Schwelle wie beim Seitschritt im Stehen (Laufen): So rechnet die Vorschau, wie sie wirklich steht
-        if (p.Bremse < 0.2f && !p.TrittLaeuft && Math.Abs(e.Ziel - jetzt) < Karrenausweichen.TrittAb) e = e with { Ziel = jetzt };
+        if (e.Aktiv && p.Bremse < 0.2f && !p.TrittLaeuft && Math.Abs(e.Ziel - jetzt) < Karrenausweichen.TrittAb) e = e with { Ziel = jetzt };
         var proben = _wegproben.AsSpan(0, anzahl);
         var stehHalt = Karrenvorschau.HaltVorStehenden(e, proben, _wagenNah, p.Radius, spur, jetzt, links, rechts, p.KarrenSeite, _wegraum.AsSpan(0, anzahl));
         // Sie steht schon eine Weile, weil andere sie aufhalten (nicht die Wagen); am Ende ihres Weges bleibt sie draußen stehen (beim Schlendern immer)
@@ -285,13 +285,22 @@ public partial class Stadtansicht
         }
         else if (ging)
         {
-            // Danach am Markt wieder schauen und tun wie vorher (AmMarktStellen), in der Gasse stehen
+            // Danach stehen, am Markt dreht sie sich zurück und tut wie vorher (AmMarktStellen; kommt das wegen eines neuen Wegs nicht mehr dran, steht sie wenigstens)
+            BewegungSetzen(figur, "Stehen");
             if (markt) p.Drehen = true;
-            else BewegungSetzen(figur, "Stehen");
         }
         var hier = p.Knoten.Position;
         if (!gesehen && Karrenausweichen.ImWagen(_wagenNah, hier.X, hier.Z, p.Radius, 5)) (p.Knoten.Visible, p.VorWagenVerborgen) = (false, true);
         else if (p.VorWagenVerborgen) (p.Knoten.Visible, p.VorWagenVerborgen) = (true, false);
+    }
+
+    /// <summary><see cref="LeuteImUmriss"/>, mit <c>--passantenprofil=1</c> in der Stoppuhr „Ausweichen“ mitgezählt.</summary>
+    private bool LeuteImUmrissGemessen(string typ, (System.Numerics.Vector2 Zug, System.Numerics.Vector2 Kurs) ort, Karrenvorlauf? fahrt)
+    {
+        var uhr = ProfilMessen ? Stopwatch.GetTimestamp() : 0;
+        var ja = LeuteImUmriss(typ, ort, fahrt);
+        if (ProfilMessen) _ausweichTicks += Stopwatch.GetTimestamp() - uhr;
+        return ja;
     }
 
     // Steht oder geht jemand dort, wo ein Wagen an dieser Stelle seiner Bahn stünde, oder liefe sie hinein, wenn er jetzt losfährt?

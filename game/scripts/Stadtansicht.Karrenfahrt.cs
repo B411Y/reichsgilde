@@ -218,7 +218,7 @@ public partial class Stadtansicht
         var bahn = KarrenBahn(weg, laenge, karren.Typ, true, deichsel, KarrenSpur, anfahrt, abfahrt);
         // Steht oder geht jemand, wo er gleich erscheint, wartet er darauf (höchstens SonderGeduld; das zählt nicht als versperrt): Stehende treten davor beiseite (StehenVorWagen)
         if (startFrei && imBild && gezeigt.Deckkraft <= 0f && vorherMeter <= bereich.Von + 0.05f && bereich.Bis > bereich.Von && (!faehrt || gezeigt.SonderMeter > bereich.Von)
-            && gezeigt.LeuteGewartet < Karrenblende.SonderGeduld && LeuteImUmriss(karren.Typ, bahn(bereich.Von), gezeigt.Vorlauf))
+            && gezeigt.LeuteGewartet < Karrenblende.SonderGeduld && LeuteImUmrissGemessen(karren.Typ, bahn(bereich.Von), gezeigt.Vorlauf))
         {
             startFrei = false;
             if (!sim.Takt.IstPausiert) gezeigt.LeuteGewartet += (float)delta;

@@ -815,7 +815,7 @@ public partial class Stadtansicht
                 // Wer steht und zur Seite tritt, dreht sich dorthin und geht (unten), statt zu gleiten; danach dreht sie sich zurück. Schieben andere sie weit genug, ebenso
                 var rueckt = Mathf.Min(Mathf.Abs(p.SeitRate), Mathf.Abs(p.TrittRate)) > 0.2f * Karrenausweichen.Seittempo(wagen, wirklich, tempo);
                 p.Schub = Karrenausweichen.SchubSchritte(p.Schub, ref p.SchubVon, querJetzt, rueckt, !wartet || p.TrittLaeuft);
-                var tritt = p.TrittLaeuft || p.Schub;
+                var tritt = p.TrittLaeuft && Mathf.Abs(p.TrittRate) > 0.05f || p.Schub; // heben sich ihr Schritt und der Schub anderer auf, steht sie
                 p.TrittWinkel = Mathf.Lerp(p.TrittWinkel, tritt ? Mathf.Sign(p.TrittLaeuft ? rest : p.TrittRate) * Mathf.Pi / 2 : 0f, Mathf.Min(1f, 8f * (float)_bildSekunden));
                 (p.Tritt, p.TrittNoch) = (tritt || p.TrittNoch, tritt); // ein Bild Nachlauf, damit sie nicht zwischen Stehen und Gehen flackert
                 if (vorwaerts.LengthSquared() > 1e-6f) drehung = Mathf.Atan2(vorwaerts.X, vorwaerts.Z) - p.Ausweichwinkel - p.TrittWinkel;
