@@ -88,6 +88,9 @@ public partial class BauRueckfrage : PanelContainer
         _spieler = spieler;
     }
 
+    /// <summary>Ist die Rückfrage zum Neubau gerade offen? Dann geht kein großes Fenster darüber auf.</summary>
+    public bool NeubauOffen => Visible && _art == Art.Neubau;
+
     /// <summary>Rückfrage zum Neubau an der gewählten Stelle.</summary>
     public void OeffnenNeubau(BauBefehl befehl)
     {

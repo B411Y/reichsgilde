@@ -21,15 +21,11 @@ public partial class MarktTischAnzeige
     {
         _zeilen.Clear();
         _spalten.Clear();
-        var blatt = new PergamentBlatt { SizeFlagsVertical = SizeFlags.ExpandFill };
+        var liste = TischListe.Neu();
+        var blatt = liste.Blatt;
         _liste = blatt;
-        var spalte = new VBoxContainer();
         _blatt = blatt;
-        blatt.AddChild(spalte);
-
-        // Spaltenköpfe über den Zahlen, außerhalb des Rollbereichs
-        var kopf = new HBoxContainer();
-        spalte.AddChild(kopf);
+        var kopf = liste.Kopf;
         var bildSpalte = new Control { CustomMinimumSize = new Vector2(FensterStil.Mass("klein", "Warenbild") + Mass("zeile_rand"), 0) };
         kopf.AddChild(bildSpalte);
         kopf.AddChild(new Label { Text = "Ware", ThemeTypeVariation = "TischSpalte", SizeFlagsHorizontal = SizeFlags.ExpandFill });
@@ -37,42 +33,12 @@ public partial class MarktTischAnzeige
         kopf.AddChild(Spalte("TischSpalte", "Lager", "spalte_lager"));
         kopf.AddChild(new Control { CustomMinimumSize = new Vector2(Mass("rollbalken"), 0) });
 
-        var rolle = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true, SizeFlagsVertical = SizeFlags.ExpandFill };
-        var feld = new Control { SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true };
-        spalte.AddChild(feld);
-        rolle.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        feld.AddChild(rolle);
-        var auslauf = new PergamentAuslauf(blatt);
-        feld.AddChild(auslauf); // unten läuft die Liste weich ins Pergament aus, statt eine Zeile hart zu schneiden
-        var zeilen = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        zeilen.AddThemeConstantOverride("separation", 0);
-        rolle.AddChild(zeilen);
-
-        // Die Zwischenzeilen rollen mit; ein Klick klappt ihre Gruppe zu und auf
         foreach (var (gruppe, waren) in Marktrechnung.Liste(w.Daten))
         {
-            var kopfzeile = Tisch.NurTastenfokus(new Button { ThemeTypeVariation = "TischGruppenZeile", Alignment = HorizontalAlignment.Left });
-            kopfzeile.AddToGroup("rg_pfeiltasten");
-            zeilen.AddChild(kopfzeile);
-            var inhalt = new VBoxContainer();
-            inhalt.AddThemeConstantOverride("separation", 0);
-            zeilen.AddChild(inhalt);
-            void Zeigen()
-            {
-                var zu = _zugeklappt.Contains(gruppe);
-                inhalt.Visible = !zu;
-                kopfzeile.Text = $"{(zu ? "▶" : "▼")}  {gruppe.ToUpperInvariant()}";
-            }
-            kopfzeile.Pressed += () =>
-            {
-                if (!_zugeklappt.Remove(gruppe)) _zugeklappt.Add(gruppe);
-                Zeigen();
-            };
-            Zeigen();
+            var inhalt = TischListe.Gruppe(liste, gruppe, _zugeklappt);
             foreach (var ware in waren) inhalt.AddChild(WarenZeile(w, ware));
         }
-        // Am Ende der Liste steht die letzte Zeile frei über dem Auslauf
-        zeilen.AddChild(new Control { CustomMinimumSize = new Vector2(0, auslauf.Hoehe), MouseFilter = MouseFilterEnum.Ignore });
+        TischListe.Abschliessen(liste);
         return blatt;
     }
 
@@ -141,6 +107,7 @@ public partial class MarktTischAnzeige
     {
         if (!_zeilen.TryGetValue(ware, out var neu)) return;
         if (_ware is not null && _zeilen.TryGetValue(_ware, out var alt)) alt.Knopf.ThemeTypeVariation = "TischZeile";
+        if (_ware != ware && _mulde is not null) Tooltips.SchliessenAus(_mulde); // Hinweise der alten Ware
         _ware = ware;
         neu.Knopf.ThemeTypeVariation = "TischZeileWahl";
         Aktualisieren();
