@@ -224,8 +224,11 @@ internal sealed class Staubwolken(Arbeitsstelle[] stellen, uint schluessel, floa
                     gemerkt = (nummer, BauStaub.Belegung(schluessel, stellen, schnitt, BauStaub.Beginn(schluessel, platz, nummer, stufe), plaetze)[platz]);
                 if (gemerkt.Stelle < 0 || f.Deckung < 0.01f) continue;
                 ref readonly var s = ref stellen[gemerkt.Stelle];
-                Lebende.Add(new(s.Ort + s.Laengs * f.Laengs + s.Aussen * f.Aussen + V.UnitY * f.Hoch,
-                    new V(1.15f, 0.7f + 0.25f * f.Saat, 0.85f) * f.Radius, f.Saat * MathF.Tau, f));
+                // Flach zwischen Wand und Gerüst (wie die Hülle des Neubaus) und seitlich nicht über das Haus hinaus: Vor dem Gerüst bleibt die Straße frei.
+                float halb = BauHuelle.Schmal(1.15f * f.Radius, s.Von, s.Ende), weg = f.Laengs;
+                weg += BauHuelle.AnEcke(V.Dot(s.Ort, s.Laengs) + weg, halb, s.Von, s.Ende);
+                Lebende.Add(new(s.Ort + s.Laengs * weg + V.UnitY * f.Hoch,
+                    new V(halb, (0.7f + 0.25f * f.Saat) * f.Radius, Math.Min(0.85f * f.Radius, BauHuelle.Flach)), MathF.Atan2(s.Aussen.X, s.Aussen.Z), f));
             }
         }
     }

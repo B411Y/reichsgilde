@@ -8,7 +8,7 @@ namespace Reichsgilde;
 public partial class Stadtansicht
 {
     private const string ZiehbrunnenDatei = "gebaeude/ziehbrunnen";
-    private const float BrunnenStandradius = 1.0f;
+    private const float BrunnenStandradius = Marktmoebel.Brunnenradius; // auch für die Karren (KW-8)
     private readonly List<Node3D> _brunnen = new(); // nur Marktbrunnen für den Ego-Block
     private readonly List<(MeshInstance3D Teil, Mesh Nah)> _ziehbrunnen = new();
     private ShaderMaterial? _ziehbrunnenStoff;

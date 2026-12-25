@@ -255,6 +255,30 @@ static class BauStaubTests
             var quellen = Quellen(h, 2, Schluessel[0]);
             Pruefe.Gleich(true, Wolken(h, quellen, Schluessel[0], 0.5f, 12.5).SequenceEqual(Wolken(h, quellen, Schluessel[0], 0.5f, BauStaub.Uhr(12.5, 0.5, true))));
         });
+        yield return ("Baustaub: beim Umbau bleibt der Staub zwischen Wand und Gerüstlinie und seitlich am Haus, nichts zieht auf die Straße", () =>
+        {
+            foreach (var datei in new[] { "gebaeude/schmied", "gebaeude/prediger", "gebaeude/neubau/wohnhaus_halbling_s1_g1" })
+            {
+                var b = BauRohbauTests.Lesen(datei);
+                var plan = BauGeruestPlanTests.Lesen(datei).Plan;
+                var stellen = BauRohbauTests.StellenLesen(b, false, plan.Belaege);
+                Pruefe.Wahr(plan.Belaege.All(q => stellen.Any(s => s.Seite == q.Seite && s.Ort.Y == q.Oben)), datei);
+                Pruefe.Wahr(stellen.Select(s => s.Seite).Distinct().Count() >= 3, datei); // auch ohne Gerüst staubt es an den übrigen Wänden
+                int wolken = 0;
+                foreach (uint k in Schluessel)
+                    for (double s = 0; s < 240; s += 0.7)
+                        foreach (var w in Leben(b, stellen, k, s, 2))
+                        {
+                            wolken++;
+                            int seite = Enumerable.Range(0, 4).First(i => MathF.Abs(MathF.Atan2(BauStellen.Nach[i].X, BauStellen.Nach[i].Z) - w.Winkel) < 0.01f);
+                            // Der sichtbare Teil einer Wolke reicht rund acht Zehntel weit; der Wind trägt sie höchstens 15 cm.
+                            float vor = Vector3.Dot(w.Ort, BauStellen.Nach[seite]) + 0.8f * w.Mass.Z, laengs = MathF.Abs(Vector3.Dot(w.Ort, Vector3.Cross(Vector3.UnitY, BauStellen.Nach[seite]))) + 0.8f * w.Mass.X;
+                            Pruefe.Wahr(vor < (seite % 2 == 0 ? b.Tiefe : b.Breite) / 2, $"{datei}: Wolke reicht {vor:0.00} m weit vor die Seite {seite}");
+                            Pruefe.Wahr(laengs < (seite % 2 == 0 ? b.Breite : b.Tiefe) / 2 + 0.35f, $"{datei}: Wolke reicht {laengs:0.00} m weit zur Seite {seite}");
+                        }
+                Pruefe.Wahr(wolken > 1000, $"{datei}: {wolken} Wolken");
+            }
+        });
         yield return ("Baustaub S2-21: beim Umbau gleicher Schlüssel, gleicher Verlauf; ein Wechsel der Stufe lässt den ersten Platz stehen", () =>
         {
             var (b, stellen) = Umbauten.Value[0];

@@ -76,6 +76,14 @@ public sealed class Gespannlauf
         Bereit = true;
     }
 
+    /// <summary>Stellt dieses Gespann genau so hin wie ein anderes derselben Bauart (<see cref="Karrenvorlauf"/>).</summary>
+    public void Uebernehmen(Gespannlauf von)
+    {
+        (ZugX, ZugZ, KursX, KursZ) = (von.ZugX, von.ZugZ, von.KursX, von.KursZ);
+        (VorneX, VorneZ, HintenX, HintenZ) = (von.VorneX, von.VorneZ, von.HintenX, von.HintenZ);
+        (DeichselX, DeichselZ, WagenX, WagenZ, Bereit) = (von.DeichselX, von.DeichselZ, von.WagenX, von.WagenZ, von.Bereit);
+    }
+
     /// <summary>
     /// Ein Bild: Das Zugtier soll zum Ziel (Ort und Blickrichtung des Weges). <paramref name="aufholMeter"/>: so weit darf das Tier außerhalb des Folgens laufen (Tempo mal Bildzeit mal Eile).
     /// Nahe am Ziel (<see cref="Schnapp"/>) folgt der Zugpunkt dem Weg Schritt für Schritt (höchstens <see cref="Schritt"/> je Rechenschritt); sonst läuft das Tier im Bogen hin.

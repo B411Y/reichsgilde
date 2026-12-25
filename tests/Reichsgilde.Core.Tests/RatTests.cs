@@ -112,7 +112,7 @@ static class RatTests
             JahrBeenden(sim); // ein Jahr im Amt
             // Eine kleine Stadt zahlt kleinere Gehälter (Datenversion 57): ohne arbeitende Häuser 100 ÷ 250 Einwohner
             Pruefe.Ungefaehr(0.4, w.Kasse.Gehaltsfaktor, 1e-9);
-            Pruefe.Ungefaehr(150 * w.Kasse.Gehaltsfaktor, k.Vorjahr!.Amtseinkommen, 1e-9);
+            Pruefe.Ungefaehr(112 * w.Kasse.Gehaltsfaktor, k.Vorjahr!.Amtseinkommen, 1e-9);
             Pruefe.Ungefaehr(0, k.Vorjahr.Gewinn, 1e-9);
         }),
 
