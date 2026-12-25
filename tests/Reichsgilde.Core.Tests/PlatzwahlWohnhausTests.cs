@@ -1,5 +1,5 @@
 /// <summary>
-/// Das eigene Wohnhaus nach der Platzwahl am Start: Die Stadt wird aufgebaut, bevor der Spieler seinen Platz gewählt hat, und findet dabei noch kein
+/// Das eigene Wohnhaus betreten, auch nach der Platzwahl am Start: Die Stadt wird aufgebaut, bevor der Spieler seinen Platz gewählt hat, und findet dabei noch kein
 /// Wohnhaus (der Kern: <see cref="StartortlosTests"/>). Wohnstube und Kontor müssen darum entstehen, sobald das Haus in der Stadt steht
 /// (<c>Stadtansicht.WohnhausRaeumeAnlegen</c>). Godot läuft in den Tests nicht, gelesen wird der Quelltext.
 /// </summary>
@@ -23,6 +23,16 @@ static class PlatzwahlWohnhausTests
         {
             Pruefe.Wahr(Methode("Stadtansicht.cs", "public IEnumerable<Ladeschritt> Aufbauen()").Contains(" WohnhausRaeumeAnlegen();"), "beim Aufbau");
             Pruefe.Wahr(Methode("Stadtansicht.Wohnhaus.cs", "private void WohnhausRaeumeAnlegen()").Split('\n')[2].Contains("if (_wohnhausAnsicht is not null ||"), "nur einmal");
+        }),
+
+        ("Doppelklick aufs Haus: Er gilt auch, wenn die Tafel des ersten Klicks schon unter der Maus liegt (eigenes Wohnhaus in der Bildmitte)", () =>
+        {
+            Pruefe.Wahr(Methode("Stadtansicht.cs", "private void Auswaehlen(").Contains("_ersterKlick = kennung;"), "der erste Klick merkt sich das Haus");
+            Pruefe.Wahr(Methode("Stadtansicht.Innenkamera.cs", "public override void _Input(InputEvent eingabe)").Contains("DoppelklickUnterTafel(eingabe);"), "der zweite kommt an, bevor die Tafel ihn bekommt");
+            var zweiter = Methode("Stadtansicht.cs", "private void DoppelklickUnterTafel(InputEvent eingabe)");
+            Pruefe.Wahr(zweiter.Contains("!klick.DoubleClick") && zweiter.Contains("KlickRegel.Entscheide(true, HatInnenansicht(kennung)"), "nur ein Doppelklick auf ein betretbares Haus");
+            var (hinein, verbraucht) = (zweiter.IndexOf("DoppelklickAufs(kennung);"), zweiter.IndexOf("SetInputAsHandled();"));
+            Pruefe.Wahr(hinein >= 0 && verbraucht > hinein, "hinein, und kein Knopf der Tafel bekommt den Klick");
         }),
     };
 }

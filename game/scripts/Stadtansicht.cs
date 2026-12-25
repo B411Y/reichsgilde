@@ -1336,6 +1336,24 @@ public partial class Stadtansicht : Node3D
     /// </summary>
     public bool MausUeberOberflaeche => UnterTafel || GetViewport().GuiGetHoveredControl() is not null;
 
+    /// <summary>Das Gebäude, dessen Tafel der letzte Linksklick geöffnet hat; null, wenn er etwas anderem galt.</summary>
+    private string? _ersterKlick;
+
+    /// <summary>
+    /// Ein Doppelklick aufs Haus gilt auch dann, wenn die Tafel des ersten Klicks schon unter der Maus liegt. Die des eigenen Wohnhauses geht in der Bildmitte
+    /// auf; der zweite Klick träfe sonst sie (und womöglich einen Knopf darin). Dass er schnell genug und an derselben Stelle kam, sagt Godot (<c>DoubleClick</c>).
+    /// Läuft in <c>_Input</c> (Stadtansicht.Innenkamera.cs), also bevor die Oberfläche den Klick bekommt.
+    /// </summary>
+    private void DoppelklickUnterTafel(InputEvent eingabe)
+    {
+        if (eingabe is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } klick) return;
+        var kennung = _ersterKlick;
+        _ersterKlick = null;
+        if (!klick.DoubleClick || kennung is null || KlickRegel.Entscheide(true, HatInnenansicht(kennung), UebergangLaeuft) != KlickFolge.TafelSchliessenUndBetreten) return;
+        DoppelklickAufs(kennung);
+        GetViewport().SetInputAsHandled();
+    }
+
     public override void _UnhandledInput(InputEvent eingabe)
     {
         if (UebergangLaeuft) return; // Schwarzblende läuft: keine Eingabe in die Stadt (Stadtansicht.Uebergang.cs)
@@ -1465,13 +1483,20 @@ public partial class Stadtansicht : Node3D
         switch (KlickRegel.Entscheide(doppelklick, AnsichtZu(kennung) is { HatInnenraum: true }, UebergangLaeuft))
         {
             case KlickFolge.TafelZeigen:
+                _ersterKlick = kennung;
                 GebaeudeAngeklickt?.Invoke(kennung); // der erste Klick öffnet sofort die Kurzübersicht
                 break;
             case KlickFolge.TafelSchliessenUndBetreten:
-                GebaeudeDoppelklick?.Invoke(kennung); // der Doppelklick schließt sie wieder (Hauptszene), dann Klinke und Blende
-                InnenansichtBetretenMitBlende(kennung);
+                DoppelklickAufs(kennung);
                 break;
         }
+    }
+
+    /// <summary>Der Doppelklick schließt die Tafel des ersten Klicks wieder (Hauptszene), dann Klinke und Blende.</summary>
+    private void DoppelklickAufs(string kennung)
+    {
+        GebaeudeDoppelklick?.Invoke(kennung);
+        InnenansichtBetretenMitBlende(kennung);
     }
 
     // ═════════════════════════════════════════════════════════════════════════
