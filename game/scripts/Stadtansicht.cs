@@ -228,8 +228,6 @@ public partial class Stadtansicht : Node3D
         public required Betrieb Betrieb { get; init; }
         /// <summary>Wo Karren losfahren und halten: bei Werkstätten mit Modell dessen „Anker_Karren“ (<see cref="KarrenAnker"/>), sonst der Hof vor dem Tor.</summary>
         public required Vector3 Hof { get; set; }
-        /// <summary>Lage der Hofreihe je Weg und Karrenarten (Stadtansicht.KarrenHof.cs): Querlagen, Versatz auf dem Weg, Fahrtrichtung am Hof.</summary>
-        public Dictionary<(Vector3[] Weg, string Typen), (float[] Quer, float Versatz, Vector3 Achse)> KarrenHofLagen { get; } = new();
         /// <summary>
         /// Der Weg der Karren zum Marktplatz ihres Betriebs. Mit Datenversion 65 der Weg des Kerns (<see cref="Stadtwirtschaft.Karrenverlauf"/>: vom Halteplatz
         /// am Modell über Hof und Zubringer bis zum Halt 3,5 m vor dem Pflaster, <see cref="WegVomKern"/>); sonst über das Gassennetz vom Hof bis zur Mitte
@@ -615,11 +613,13 @@ public partial class Stadtansicht : Node3D
     }
 
     /// <summary>Karren, die zu keinem Betrieb mehr gehören: mit dem Betrieb verkauft oder einzeln verkauft (PR #205).</summary>
-    private void KarrenOhneBetriebEntfernen()
+    private void KarrenOhneBetriebEntfernen(bool verkauft = false)
     {
         foreach (var karren in _karren.Keys.Where(k => !_betriebe.Keys.Any(b => b.Karren.Contains(k))).ToList())
         {
-            _karren[karren].Wurzel.QueueFree();
+            // Einzeln verkauft, während das Bild ihn noch heimfahren sieht: Er fährt zu Ende und blendet aus (KarrenAbschiedBewegen)
+            if (verkauft && _karren[karren] is { Deckkraft: > 0f } a) _karrenAbschied.Add((karren, a));
+            else _karren[karren].Wurzel.QueueFree();
             _karren.Remove(karren);
         }
     }
@@ -902,6 +902,8 @@ public partial class Stadtansicht : Node3D
     {
         if (!_simulation!.Takt.IstPausiert) _animationszeit += delta;
 
+        if (_karren.Keys.Any(k => !k.Heimat.Karren.Contains(k))) KarrenOhneBetriebEntfernen(verkauft: true); // ein Karren ist verkauft: vor den anderen, damit sie ihn gleich beachten
+        MarktplaetzeVergeben(w, zeit.VergangeneMinuten + bruchteil); // Stellplätze am Marktrand nach der Ankunft im Kern (Stadtansicht.Marktparken.cs)
         List<Betrieb>? modellwechsel = null;
         foreach (var (betrieb, ansicht) in _betriebe)
         {
@@ -962,7 +964,7 @@ public partial class Stadtansicht : Node3D
                 else if (betrieb.Konto == _spielerKonto && _betriebe.TryGetValue(betrieb, out var neu)) InnenNachholen(neu);
             }
         Ladezeit.Phase("im Bild: Betriebe und Karren");
-        if (_karren.Keys.Any(k => !k.Heimat.Karren.Contains(k))) KarrenOhneBetriebEntfernen(); // ein Karren ist verkauft
+        KarrenAbschiedBewegen(delta);
         KarrenKlangAbgleichen(delta); // Hufe fahrender Pferdekarren nach Untergrund (Stadtansicht.KarrenKlang.cs)
         var messe = _messeVorgegeben || (w.Kirchenwesen.IstAktiv && zeit.UhrzeitInMinuten / 60 == w.Kirchenwesen.Daten.MesseUm);
         foreach (var kirche in _kirchenFenster) // Dom und Kirchen mit Modell (Köln): schwacher Schein, zur Messe heller

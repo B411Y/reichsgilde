@@ -63,7 +63,7 @@ static class StreifeMarktrundeTests
     }
 
     static IReadOnlyList<(float X, float Z)> Weg(Karrennetz netz, (float X, float Z) a, (float X, float Z) b) =>
-        netz.FahrtMitVerlauf(new Kartenort(a.X, a.Z), new Kartenort(b.X, b.Z)).Punkte.Select(p => ((float)p.X, (float)p.Z)).ToList();
+        netz.KuerzesteFahrt(new Kartenort(a.X, a.Z), new Kartenort(b.X, b.Z), true).Punkte.Select(p => ((float)p.X, (float)p.Z)).ToList();
 
     /// <summary>Der Markt, dessen Pflaster dem Punkt am nächsten liegt (wie <c>NaechsterMarkt</c> der Darstellung).</summary>
     static ((float X, float Z) Mitte, float Halb) NaechsterMarkt(List<((float X, float Z) Mitte, float Halb)> maerkte, (float X, float Z) p) =>
