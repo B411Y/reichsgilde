@@ -1351,6 +1351,7 @@ public partial class Stadtansicht : Node3D
         if (eingabe is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } klick) return;
         var kennung = _ersterKlick;
         _ersterKlick = null;
+        if (_raum is not null) return; // seit dem ersten Klick geht es schon in einem Raum weiter, etwa im Ratssaal
         if (!klick.DoubleClick || kennung is null || KlickRegel.Entscheide(true, HatInnenansicht(kennung), UebergangLaeuft) != KlickFolge.TafelSchliessenUndBetreten) return;
         DoppelklickAufs(kennung);
         GetViewport().SetInputAsHandled();

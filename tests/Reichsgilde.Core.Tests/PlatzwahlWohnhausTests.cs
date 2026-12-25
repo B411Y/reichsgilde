@@ -33,6 +33,8 @@ static class PlatzwahlWohnhausTests
             Pruefe.Wahr(zweiter.Contains("!klick.DoubleClick") && zweiter.Contains("KlickRegel.Entscheide(true, HatInnenansicht(kennung)"), "nur ein Doppelklick auf ein betretbares Haus");
             var (hinein, verbraucht) = (zweiter.IndexOf("DoppelklickAufs(kennung);"), zweiter.IndexOf("SetInputAsHandled();"));
             Pruefe.Wahr(hinein >= 0 && verbraucht > hinein, "hinein, und kein Knopf der Tafel bekommt den Klick");
+            var imRaum = zweiter.IndexOf("if (_raum is not null) return;");
+            Pruefe.Wahr(imRaum >= 0 && imRaum < hinein, "nicht mehr, wenn dazwischen die Ratssitzung begonnen hat");
         }),
     };
 }
