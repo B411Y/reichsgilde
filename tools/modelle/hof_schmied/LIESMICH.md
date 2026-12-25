@@ -2,7 +2,7 @@
 
 Eigenes Modell mit den Stücken der drei Höfe (Stufe 1 bis 3), dem Zauntor und der Torstufe. Jedes Stück ist ein Knoten `<Name>`,
 die Fernfassung `<Name>_Fern` (bei `Scheite` gibt es keine). Dazu drei Bodenbilder `texturen/bodenflecke/hof_schmied_1..3.png`.
-Ins Spiel eingebaut wird das erst mit Schritt 2 (Daten und Aufstellen).
+Im Spiel seit Schritt 2 (Daten und Aufstellen), das Tor seit Schritt 3.
 
 ## Dateien
 
@@ -40,3 +40,5 @@ Zweimal gebaut kommt dieselbe Datei heraus (Byte für Byte), auch bei den Bilder
 - Boden: 19,2 × 17 m, Mitte (0, 0), `AlbedoMix` 0,95; bis 20 cm Höhe färbt der Fleck alles, darum ist er über Platten und
   Pflaster fast durchsichtig.
 - Die Fernfassung des Tors ist zwei Pfosten und ein Blatt; der Zaun selbst ist im Hausmodell (auch in der Ferne derselbe).
+- Das Tor (`hoefe.json`, „tor“, Stufe 2 und 3) stellt `Stadtansicht.Hoefe.cs` je Haus: am Hang mit `Torstufe` (Regel in `Hofplan.Torstufen`), gar nicht,
+  wenn der Streifen dahinter verstellt ist oder mehr als sechs Stufen nötig wären. Maße des Tors prüft `HofplanTests.cs` an den Hausmodellen.

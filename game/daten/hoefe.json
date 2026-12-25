@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Höfe hinter den Werkstätten, je Beruf und Gebäudestufe (Stadtansicht.Hoefe.cs, Hofplan.cs; Bauplan 25.12.2026). Lagen in Metern des Hausmodells: x quer, z zur Straße, dreh in Grad. Passt „haus“ nicht zum gezeigten Modell, steht kein Hof. „tor“ liest erst Schritt 3.",
+  "_hinweis": "Höfe hinter den Werkstätten, je Beruf und Gebäudestufe (Stadtansicht.Hoefe.cs, Hofplan.cs; Bauplan 25.12.2026). Lagen in Metern des Hausmodells: x quer, z zur Straße, dreh in Grad. Passt „haus“ nicht zum gezeigten Modell, steht kein Hof. „tor“: Zauntor und Torstufe aus „datei“, Lage im Zaun, „kante“ = Sockelkante hinter dem Haus; es steht nur, wenn der Streifen dahinter frei ist und höchstens 6 Stufen reichen.",
   "hoefe": {
     "Schmied": {
       "1": {

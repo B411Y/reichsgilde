@@ -667,6 +667,41 @@ public partial class Stadtansicht
     {
         const float nah = 40;
         var mitte = new Vector2(lage.Origin.X, lage.Origin.Z);
+        var hindernisse = BauHindernisse(mitte, nah);
+        // Gärten und Höfe der Restflächen. Auf Bauland weichen sie dem Haus (Stadtansicht.Bauland.cs), auch wenn das gleich erst geschieht.
+        // Weicht einer nur, solange nebenan gebaut wird, zählt er mit: Danach kommt er wieder, und nach dem Laden steht er noch da.
+        var belegt = BaulandSperren(false);
+        belegt.Add(new(mitte.X, mitte.Y, lage.Basis.GetEuler().Y, x / 2, z / 2));
+        var geraeumt = new List<Rect2>();
+        foreach (var (kennung, kaesten) in _fuellFlaechen)
+            foreach (var (kasten, teile) in kaesten)
+            {
+                var (kx, kz) = ((float)kasten.Mitte.X, (float)kasten.Mitte.Z);
+                if (teile.Count == 0 || new Vector2(kx, kz).DistanceTo(mitte) > nah) continue;
+                var halb = new Vector2(kasten.Breite, kasten.Tiefe) * (float)Restflaechenfuellung.Raster / 2;
+                if (kennung.StartsWith("BL_", StringComparison.Ordinal) && Baulandbelegung.Belegt(kasten, belegt)) geraeumt.Add(new Rect2(new Vector2(kx, kz) - halb, halb * 2));
+                else if (_fuellFrei is not { } frei || !Restflaechenfuellung.Bebaut(kasten, frei)) hindernisse.Add(("Garten", BauFreiraum.Um(kx, kz, 1, 0, 0, 1, halb.X, halb.Y)));
+            }
+        // Bäume, Zäune, Stände: dieselben kleinen Hindernisse wie für die Passanten
+        if (_egoKleineZahl == 0) EgoKleineLesen();
+        foreach (var h in _egoGitter.Values.SelectMany(l => l).Concat(_egoGross))
+            if (!geraeumt.Any(g => g.HasPoint(h.Mitte))) HindernisDazu(hindernisse, "Hindernis", h, mitte, nah);
+
+        string? ImWeg(int seite)
+        {
+            var streifen = BauFreiraum.Streifen(seite, (mitte.X, mitte.Y), (lage.Basis.X.X, lage.Basis.X.Z), (lage.Basis.Z.X, lage.Basis.Z.Z), x, z, BauGeruestPlan.Weiter);
+            return BauFreiraum.ImWeg(streifen, (mitte.X, mitte.Y), hindernisse.Where(h => seite == 3 || h.Art != "Nachbargerüst"))
+                ?? (BauFreiraum.AmHang(streifen, lage.Origin.Y, (px, pz) => FussHoehe((float)px, (float)pz, false)) ? "Hang" : null);
+        }
+        var (vorn, links) = (ImWeg(0), ImWeg(3));
+        GD.Print($"[bau] {datei}: Gerüst vorn {vorn ?? "weiter"}, links {links ?? "weiter"}");
+        return (vorn is null, links is null);
+    }
+
+    // Was um eine Stelle im Weg stehen kann – Nachbarn, Nachbargerüste, Kartenbauten, Wege und Fluss, Mauern –, für das Gerüst (GeruestWeiter)
+    // und das Tor im Hofzaun (Stadtansicht.Hoefe.cs); nah: so weit um mitte wird gesucht.
+    private List<(string Art, KernRechteck Flaeche)> BauHindernisse(Vector2 mitte, float nah)
+    {
         var hindernisse = new List<(string Art, KernRechteck Flaeche)>();
         void Haus(Vector2 ort, float drehung, Vector2 halb, string art = "Nachbar")
         {
@@ -692,39 +727,13 @@ public partial class Stadtansicht
                     if (Geometry2D.GetClosestPointToSegment(mitte, a, b).DistanceTo(mitte) < nah) hindernisse.Add(("Weg", BauFreiraum.Strecke(a.X, a.Y, b.X, b.Y, breite / 2)));
                 }
         }
-        foreach (var m in _egoMauern) Kiste("Mauer", m);
-        // Gärten und Höfe der Restflächen. Auf Bauland weichen sie dem Haus (Stadtansicht.Bauland.cs), auch wenn das gleich erst geschieht.
-        // Weicht einer nur, solange nebenan gebaut wird, zählt er mit: Danach kommt er wieder, und nach dem Laden steht er noch da.
-        var belegt = BaulandSperren(false);
-        belegt.Add(new(mitte.X, mitte.Y, lage.Basis.GetEuler().Y, x / 2, z / 2));
-        var geraeumt = new List<Rect2>();
-        foreach (var (kennung, kaesten) in _fuellFlaechen)
-            foreach (var (kasten, teile) in kaesten)
-            {
-                var (kx, kz) = ((float)kasten.Mitte.X, (float)kasten.Mitte.Z);
-                if (teile.Count == 0 || new Vector2(kx, kz).DistanceTo(mitte) > nah) continue;
-                var halb = new Vector2(kasten.Breite, kasten.Tiefe) * (float)Restflaechenfuellung.Raster / 2;
-                if (kennung.StartsWith("BL_", StringComparison.Ordinal) && Baulandbelegung.Belegt(kasten, belegt)) geraeumt.Add(new Rect2(new Vector2(kx, kz) - halb, halb * 2));
-                else if (_fuellFrei is not { } frei || !Restflaechenfuellung.Bebaut(kasten, frei)) hindernisse.Add(("Garten", BauFreiraum.Um(kx, kz, 1, 0, 0, 1, halb.X, halb.Y)));
-            }
-        // Bäume, Zäune, Stände: dieselben kleinen Hindernisse wie für die Passanten
-        if (_egoKleineZahl == 0) EgoKleineLesen();
-        foreach (var h in _egoGitter.Values.SelectMany(l => l).Concat(_egoGross))
-            if (!geraeumt.Any(g => g.HasPoint(h.Mitte))) Kiste("Hindernis", h);
-        void Kiste(string art, EgoHindernis h)
-        {
-            if (h.Mitte.DistanceTo(mitte) < nah + Mathf.Max(h.Hx, h.Hz)) hindernisse.Add((art, BauFreiraum.Um(h.Mitte.X, h.Mitte.Y, h.AchseX.X, h.AchseX.Y, h.AchseZ.X, h.AchseZ.Y, h.Hx, h.Hz)));
-        }
+        foreach (var m in _egoMauern) HindernisDazu(hindernisse, "Mauer", m, mitte, nah);
+        return hindernisse;
+    }
 
-        string? ImWeg(int seite)
-        {
-            var streifen = BauFreiraum.Streifen(seite, (mitte.X, mitte.Y), (lage.Basis.X.X, lage.Basis.X.Z), (lage.Basis.Z.X, lage.Basis.Z.Z), x, z, BauGeruestPlan.Weiter);
-            return BauFreiraum.ImWeg(streifen, (mitte.X, mitte.Y), hindernisse.Where(h => seite == 3 || h.Art != "Nachbargerüst"))
-                ?? (BauFreiraum.AmHang(streifen, lage.Origin.Y, (px, pz) => FussHoehe((float)px, (float)pz, false)) ? "Hang" : null);
-        }
-        var (vorn, links) = (ImWeg(0), ImWeg(3));
-        GD.Print($"[bau] {datei}: Gerüst vorn {vorn ?? "weiter"}, links {links ?? "weiter"}");
-        return (vorn is null, links is null);
+    private static void HindernisDazu(List<(string Art, KernRechteck Flaeche)> liste, string art, EgoHindernis h, Vector2 mitte, float nah)
+    {
+        if (h.Mitte.DistanceTo(mitte) < nah + Mathf.Max(h.Hx, h.Hz)) liste.Add((art, BauFreiraum.Um(h.Mitte.X, h.Mitte.Y, h.AchseX.X, h.AchseX.Y, h.AchseZ.X, h.AchseZ.Y, h.Hx, h.Hz)));
     }
 
     private (ulong Feld, ulong Rechnung) _bauWarten; // wie lange der letzte Aufbau auf den Nebenfaden gewartet hat

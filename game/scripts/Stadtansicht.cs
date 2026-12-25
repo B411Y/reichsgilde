@@ -472,7 +472,7 @@ public partial class Stadtansicht : Node3D
         Ladezeit.Marke("Szene: Kleidung der Passanten gebacken");
         if (_wirtschaft is not { } w) yield break;
         yield return new Ladeschritt(0.89f, "Werkstätten öffnen ihre Läden …");
-        Ladezeit.Teil("Höfe backen", HoefeLaden); // die Netze der Höfe hinter den Werkstätten, einmal je Beruf (Stadtansicht.Hoefe.cs)
+        HoefeLaden(); // die Netze der Höfe hinter den Werkstätten, einmal je Beruf (Stadtansicht.Hoefe.cs)
         foreach (var betrieb in w.Betriebe)
             Ladezeit.Teil("Betrieb hinzufügen", () => BetriebHinzufuegen(betrieb));
         Ladezeit.Marke("Szene: Betriebe (Werkstätten, Umland)");

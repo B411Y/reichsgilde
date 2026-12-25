@@ -5,11 +5,14 @@ using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Wirtschaft;
 
 // Höfe hinter den Werkstätten (game/daten/hoefe.json, Hofplan.cs): Jeder Eintrag passt zu Beruf, Stufe und Haus. Seine Stücke stehen in den Modellen,
-// im Zaun, nicht im Haus, nicht ineinander und nicht in der Luft; Dreiecke und Stoffe bleiben in den Grenzen des Bauplans, kein Stoff trägt ein Bild.
+// im Zaun, nicht im Haus, nicht ineinander, nicht in der Luft und nicht versunken, der Weg zur Hintertür bleibt frei; das Tor steht zwischen den
+// Zaunpfosten und umschließt die Riegel, die Stufenregel rechnet richtig; Dreiecke und Stoffe bleiben in den Grenzen des Bauplans, kein Stoff trägt ein Bild.
 // Die Gegenproben zeigen, dass jede Prüfung anschlägt. Gemessen wird an den GLB-Dateien selbst (Meter des Hausmodells, Straße = +z, der Hof hinten).
 static class HofplanTests
 {
     const float Raster = 0.05f;
+    /// <summary>Der Weg von der Hintertür zum Zaun (Bauplan, um das Tor bei x −5,095): dort steht in keiner Stufe etwas.</summary>
+    const float WegLinks = -5.70f, WegRechts = -4.45f;
     const int DreieckeNah = 5500, DreieckeFern = 1200, StoffeNah = 4, StoffeFern = 3;
     static readonly HashSet<string> Erlaubt = new() { "Farben", "Pflaster", "Glut", "Pfuetze", "Laub hell" };
 
@@ -94,8 +97,81 @@ static class HofplanTests
         return m.Netz[knoten].Select((d, i) => ((Vector3.Transform(d.A, lage), Vector3.Transform(d.B, lage), Vector3.Transform(d.C, lage)), m.Stoffe[knoten][i])).ToList();
     }
 
-    /// <summary>Alle Mängel eines Hofes gegen die Modelle; leer heißt in Ordnung.</summary>
-    static List<string> Maengel(Hofplan.Hof hof, Func<string, HashSet<string>>? mitBild = null, int grenzeNah = DreieckeNah, int grenzeFern = DreieckeFern)
+    /// <summary>Wie weit von <paramref name="o"/> in Richtung <paramref name="d"/> bis zum Dreieck (Möller–Trumbore), null ohne Treffer.</summary>
+    static float? Strahl(Vector3 o, Vector3 d, (Vector3 A, Vector3 B, Vector3 C) t)
+    {
+        var (e1, e2) = (t.B - t.A, t.C - t.A);
+        var p = Vector3.Cross(d, e2);
+        var det = Vector3.Dot(e1, p);
+        if (MathF.Abs(det) < 1e-9f) return null;
+        var s = o - t.A;
+        var u = Vector3.Dot(s, p) / det;
+        if (u < -1e-4f || u > 1 + 1e-4f) return null;
+        var q = Vector3.Cross(s, e1);
+        var v = Vector3.Dot(d, q) / det;
+        if (v < -1e-4f || u + v > 1 + 1e-4f) return null;
+        var w = Vector3.Dot(e2, q) / det;
+        return w >= 0 ? w : null;
+    }
+
+    /// <summary>
+    /// Das Tor an seinem Platz: Knoten nah und fern vorhanden, Stoffe wie bei den Stücken, zwischen den Zaunpfosten, die drei Riegel ganz im Torflügel
+    /// (vorn und hinten mindestens 1,5 cm darüber hinaus), die Sockelkante hinter dem Tor, die Stufe so tief wie ein Auftritt, breit wie der Streifen
+    /// und oben bündig.
+    /// </summary>
+    static List<string> TorMaengel(Hofplan.Hof hof, Hofplan.Torlage tor, Func<string, HashSet<string>> mitBild)
+    {
+        if (hof.Datei is null || !File.Exists(Glb(hof.Datei))) return new() { "Tor: keine Datei" };
+        var m = Modell(hof.Datei);
+        var knoten = new[] { tor.Stueck, tor.Stueck + "_Fern", tor.Stufe ?? "keine Stufe", tor.Stufe + "_Fern" };
+        var fehlt = knoten.Where(k => !m.Netz.ContainsKey(k)).ToList();
+        if (fehlt.Count > 0) return new() { $"Tor: {hof.Datei}.glb hat keinen Knoten {string.Join(", ", fehlt)}" };
+        var aus = knoten.SelectMany(k => m.Stoffe[k]).Distinct().Where(st => !Erlaubt.Contains(st) || mitBild(hof.Datei).Contains(st)).Select(st => $"Tor: Stoff „{st}“").ToList();
+
+        var tuer = Gestellt(m, tor.Stueck, new Hofplan.Teil(tor.Stueck, tor.X, tor.Z, 0f, null)).Select(d => d.T).ToList();
+        var punkte = tuer.SelectMany(d => new[] { d.A, d.B, d.C }).ToList();
+        float links = punkte.Min(p => p.X), rechts = punkte.Max(p => p.X);
+        var haus = Modell(hof.Haus);
+        var riegel = new List<(Vector3 A, Vector3 B, Vector3 C)>();
+        foreach (var (name, dreiecke) in haus.Netz)
+            for (var i = 0; i < dreiecke.Count; i++)
+            {
+                var (a, b, c) = dreiecke[i];
+                if (haus.Stoffe[name][i] is not ("Schmied_Eiche" or "Schmied_Honig") || MathF.Max(a.Y, MathF.Max(b.Y, c.Y)) >= 1.35f) continue;
+                float x0 = MathF.Min(a.X, MathF.Min(b.X, c.X)), x1 = MathF.Max(a.X, MathF.Max(b.X, c.X));
+                if (MathF.Max(a.Z, MathF.Max(b.Z, c.Z)) > -6f || x1 < links - 0.3f || x0 > rechts + 0.3f) continue; // nur der hintere Zaun am Tor
+                if (x1 - x0 >= 0.3f) riegel.Add((a, b, c));
+                else if (x1 > links && x0 < rechts) aus.Add($"Torpfosten im Zaunpfosten bei x {x0:0.00}..{x1:0.00}");
+            }
+        var hoehen = new List<(float Unten, float Oben)>();
+        foreach (var t in riegel.Where(t => MathF.Abs(Vector3.Normalize(Vector3.Cross(t.B - t.A, t.C - t.A)).Z) > 0.9f)
+                     .Select(t => (Unten: MathF.Min(t.A.Y, MathF.Min(t.B.Y, t.C.Y)), Oben: MathF.Max(t.A.Y, MathF.Max(t.B.Y, t.C.Y)))).OrderBy(t => t.Unten))
+            if (hoehen.Count > 0 && t.Unten <= hoehen[^1].Oben + 0.001f) hoehen[^1] = (hoehen[^1].Unten, MathF.Max(hoehen[^1].Oben, t.Oben));
+            else hoehen.Add(t);
+        if (hoehen.Count != 3) aus.Add($"Tor: {hoehen.Count} statt 3 Riegel hinter dem Tor");
+        else
+        {
+            var alle = riegel.SelectMany(d => new[] { d.A, d.B, d.C }).ToList();
+            var luft = float.MaxValue;
+            foreach (var (unten, oben) in hoehen)
+                foreach (var y in new[] { unten + 0.01f, (unten + oben) / 2, oben - 0.01f })
+                    for (var x = tor.X - 0.57f; x < tor.X + 0.571f; x += 0.05f)
+                        foreach (var (z, richtung) in new[] { (alle.Max(p => p.Z), 1f), (alle.Min(p => p.Z), -1f) })
+                            luft = MathF.Min(luft, tuer.Max(t => Strahl(new Vector3(x, y, z), new Vector3(0, 0, richtung), t)) ?? -1f);
+            if (luft < 0.015f) aus.Add($"Riegel schaut aus dem Tor oder liegt zu nah darin ({luft * 100:0.0} cm Luft)");
+        }
+
+        if (tor.Kante > punkte.Min(p => p.Z) || tor.Kante < -7.0f) aus.Add($"Sockelkante {tor.Kante:0.00} nicht knapp hinter dem Tor");
+        var stufe = Gestellt(m, tor.Stufe!, new Hofplan.Teil(tor.Stufe!, 0, 0, 0f, null)).SelectMany(d => new[] { d.T.A, d.T.B, d.T.C }).ToList();
+        if (MathF.Abs(stufe.Max(p => p.Y)) > 0.001f || MathF.Abs(stufe.Max(p => p.Z) - stufe.Min(p => p.Z) - Hofplan.Auftritt) > 0.001f
+            || stufe.Max(p => p.X) - stufe.Min(p => p.X) < Hofplan.Torbreite - 0.001f)
+            aus.Add("Torstufe nicht oben bündig, nicht einen Auftritt tief oder schmaler als der Streifen");
+        return aus;
+    }
+
+    /// <summary>Alle Mängel eines Hofes gegen die Modelle; leer heißt in Ordnung. <paramref name="hub"/>: nur für Gegenproben, hebt alle Nah- bzw. Fernstücke.</summary>
+    static List<string> Maengel(Hofplan.Hof hof, Func<string, HashSet<string>>? mitBild = null, int grenzeNah = DreieckeNah, int grenzeFern = DreieckeFern,
+        (float Nah, float Fern) hub = default)
     {
         mitBild ??= MitBild;
         var aus = new List<string>();
@@ -108,11 +184,12 @@ static class HofplanTests
             if (datei is null || !File.Exists(Glb(datei))) { aus.Add($"{teil.Stueck}: keine Datei"); continue; }
             var m = Modell(datei);
             if (!m.Netz.ContainsKey(teil.Stueck)) { aus.Add($"{teil.Stueck}: {datei}.glb hat keinen Knoten"); continue; }
-            var eigen = Gestellt(m, teil.Stueck, teil);
+            var eigen = Gehoben(Gestellt(m, teil.Stueck, teil), hub.Nah);
             nah.Add((teil.Stueck, eigen));
-            var weit = m.Netz.ContainsKey(teil.Stueck + "_Fern") ? Gestellt(m, teil.Stueck + "_Fern", teil) : null;
+            var weit = m.Netz.ContainsKey(teil.Stueck + "_Fern") ? Gehoben(Gestellt(m, teil.Stueck + "_Fern", teil), hub.Fern) : null;
             if (weit is null && eigen.Count > 300) aus.Add($"{teil.Stueck}: {eigen.Count} Dreiecke, aber keine Fernfassung");
             if (weit is not null) fern.AddRange(weit);
+            if (weit is not null && weit.Min(d => MathF.Min(d.T.A.Y, MathF.Min(d.T.B.Y, d.T.C.Y))) is var tief && tief > 0.06f) aus.Add($"{teil.Stueck}_Fern: schwebt ({tief:0.00} m)");
             foreach (var stoff in eigen.Concat(weit ?? new()).Select(d => d.Stoff).Distinct())
             {
                 if (!Erlaubt.Contains(stoff)) aus.Add($"{teil.Stueck}: Stoff „{stoff}“ ist keiner der fünf");
@@ -122,6 +199,13 @@ static class HofplanTests
         }
 
         var (dn, df) = (nah.Sum(n => n.Teile.Count), fern.Count);
+        if (hof.Tor is { } mitTor && hof.Datei is { } td && File.Exists(Glb(td)) && Modell(td) is var tm && mitTor.Stufe is { } ts
+            && tm.Netz.ContainsKey(mitTor.Stueck) && tm.Netz.ContainsKey(ts))
+        {
+            // Die Grenzen gelten samt Tor, im ungünstigsten Fall mit sechs Stufen
+            dn += tm.Netz[mitTor.Stueck].Count + Hofplan.Stufenmax * tm.Netz[ts].Count;
+            df += (tm.Netz.GetValueOrDefault(mitTor.Stueck + "_Fern")?.Count ?? 0) + Hofplan.Stufenmax * (tm.Netz.GetValueOrDefault(ts + "_Fern")?.Count ?? 0);
+        }
         if (dn > grenzeNah) aus.Add($"nah {dn} Dreiecke, Grenze {grenzeNah}");
         if (df > grenzeFern) aus.Add($"fern {df} Dreiecke, Grenze {grenzeFern}");
         var (sn, sf) = (nah.SelectMany(n => n.Teile).Select(d => d.Stoff).Distinct().Count(), fern.Select(d => d.Stoff).Distinct().Count());
@@ -132,6 +216,7 @@ static class HofplanTests
         {
             var punkte = teile.SelectMany(d => new[] { d.T.A, d.T.B, d.T.C }).ToList();
             if (punkte.Min(p => p.Y) > 0.06f) aus.Add($"{name}: schwebt ({punkte.Min(p => p.Y):0.00} m)");
+            if (punkte.Min(p => p.Y) < -0.1f) aus.Add($"{name}: steckt im Boden ({punkte.Min(p => p.Y):0.00} m)");
             if (punkte.Min(p => p.X) < links || punkte.Max(p => p.X) > rechts || punkte.Min(p => p.Z) < hinten)
                 aus.Add($"{name}: ragt über den Zaun (x {punkte.Min(p => p.X):0.00}..{punkte.Max(p => p.X):0.00}, z {punkte.Min(p => p.Z):0.00}; Zaun {links:0.00}..{rechts:0.00}, {hinten:0.00})");
             if (punkte.Max(p => p.Y) < 0.1f) continue; // Platten und Pflaster liegen flach unter allem, bis an die Wand
@@ -139,11 +224,10 @@ static class HofplanTests
             grund.Add((name, zellen));
             var tief = zellen.Select(z => (z.Z + 0.5f) * Raster - (wand.TryGetValue(z.X, out var w) ? w : float.MaxValue)).Max();
             if (tief > Raster) aus.Add($"{name}: {tief:0.00} m im Haus");
-            if (hof.Tor is { } tor) // der Weg von der Hintertür zum Tor bleibt frei (Bauplan: x −5,70 bis −4,45 um das Tor bei −5,095)
-            {
-                var versperrt = zellen.Count(z => (z.X + 0.5f) * Raster > tor.X - 0.605f && (z.X + 0.5f) * Raster < tor.X + 0.645f);
-                if (versperrt > 0) aus.Add($"{name}: steht zwischen Hintertür und Tor ({versperrt} Zellen)");
-            }
+            // Vor der Hintertür bleibt in jeder Stufe 1 m frei, mit Tor der ganze Weg bis zum Zaun
+            var versperrt = zellen.Count(z => (z.X + 0.5f) * Raster > WegLinks && (z.X + 0.5f) * Raster < WegRechts
+                && (hof.Tor is not null || wand.TryGetValue(z.X, out var w) && (z.Z + 0.5f) * Raster > w - 1f));
+            if (versperrt > 0) aus.Add($"{name}: steht {(hof.Tor is null ? "vor der Hintertür" : "zwischen Hintertür und Tor")} ({versperrt} Zellen)");
         }
         for (var i = 0; i < grund.Count; i++)
             for (var j = i + 1; j < grund.Count; j++)
@@ -157,18 +241,33 @@ static class HofplanTests
                 .Where(p => MathF.Abs(p.X - r.X) < 0.3f && MathF.Abs(p.Z - r.Z) < 0.3f).Select(p => p.Y).DefaultIfEmpty(-99f).Max();
             if (darunter > r.Y || darunter < r.Y - 0.5f) aus.Add($"Rauchpunkt {r.Y:0.00} m nicht knapp über dem Schlot ({darunter:0.00} m)");
         }
-        if (hof.Boden is { } b && !File.Exists(Path.Combine(Spielordner(), "assets", "texturen", "bodenflecke", b.Bild + ".png")))
-            aus.Add($"Bodenbild {b.Bild}.png fehlt");
+        if (hof.Boden is { } b)
+        {
+            var erwartet = $"hof_{hof.Beruf.ToLowerInvariant().Replace("ä", "ae").Replace("ö", "oe").Replace("ü", "ue").Replace("ß", "ss")}_{hof.Stufe}";
+            if (b.Bild != erwartet) aus.Add($"Bodenbild {b.Bild} statt {erwartet}");
+            if (!File.Exists(Path.Combine(Spielordner(), "assets", "texturen", "bodenflecke", b.Bild + ".png"))) aus.Add($"Bodenbild {b.Bild}.png fehlt");
+            if (b.Breite <= 0 || b.Tiefe <= 0) aus.Add($"Bodenbild {b.Breite} × {b.Tiefe} m");
+            var daneben = nah.Where(n => n.Teile.Any(d => new[] { d.T.A, d.T.B, d.T.C }.Any(p => MathF.Abs(p.X - b.X) > b.Breite / 2 || MathF.Abs(p.Z - b.Z) > b.Tiefe / 2)))
+                .Select(n => n.Stueck).ToList();
+            if (daneben.Count > 0) aus.Add($"neben dem Bodenbild: {string.Join(", ", daneben)}");
+        }
+        if (hof.Tor is { } tor) aus.AddRange(TorMaengel(hof, tor, mitBild));
         return aus;
+    }
+
+    static List<((Vector3 A, Vector3 B, Vector3 C) T, string Stoff)> Gehoben(List<((Vector3 A, Vector3 B, Vector3 C) T, string Stoff)> teile, float hub)
+    {
+        var h = new Vector3(0, hub, 0);
+        return hub == 0 ? teile : teile.Select(d => ((d.T.A + h, d.T.B + h, d.T.C + h), d.Stoff)).ToList();
     }
 
     static Hofplan.Hof Schmied(int stufe) => Plan().Hoefe.Single(h => h.Beruf == "Schmied" && h.Stufe == stufe);
     static Hofplan.Hof Verschoben(Hofplan.Hof hof, string stueck, Func<Hofplan.Teil, Hofplan.Teil> aendern) =>
         hof with { Teile = hof.Teile.Select(t => t.Stueck == stueck ? aendern(t) : t).ToList() };
 
-    static void Schlaegt(Hofplan.Hof hof, string erwartet, Func<string, HashSet<string>>? mitBild = null, int grenzeNah = DreieckeNah)
+    static void Schlaegt(Hofplan.Hof hof, string erwartet, Func<string, HashSet<string>>? mitBild = null, int grenzeNah = DreieckeNah, (float Nah, float Fern) hub = default)
     {
-        var maengel = Maengel(hof, mitBild, grenzeNah);
+        var maengel = Maengel(hof, mitBild, grenzeNah, hub: hub);
         Pruefe.Wahr(maengel.Any(m => m.Contains(erwartet, StringComparison.Ordinal)), $"Gegenprobe „{erwartet}“ schlägt nicht an: {string.Join("; ", maengel)}");
     }
 
@@ -200,6 +299,36 @@ static class HofplanTests
             {
                 var maengel = Maengel(hof);
                 Pruefe.Wahr(maengel.Count == 0, $"{hof.Beruf} Stufe {hof.Stufe}: {string.Join("; ", maengel)}");
+            }
+        }),
+        ("Hofplan: Torstufen am Hang – kleinste Zahl mit höchstens 20 cm je Stufe, höchstens 6; der freie Streifen dahinter", () =>
+        {
+            var tor = Schmied(2).Tor!;
+            foreach (var (abfall, erwartet) in new (float, int?)[] { (-0.1f, 0), (0f, 0), (0.2f, 0), (0.3f, 1), (0.74f, 3), (0.91f, 4), (1.4f, 6), (1.5f, null) })
+            {
+                var s = Hofplan.Torstufen(tor, (_, _) => abfall);
+                Pruefe.Wahr(s?.Stufen == erwartet, $"Abfall {abfall}: {s?.Stufen.ToString() ?? "kein Tor"} statt {erwartet?.ToString() ?? "kein Tor"}");
+                if (s is { Stufen: > 0 } g) Pruefe.Wahr(MathF.Abs(g.Hoehe - abfall / (g.Stufen + 1)) < 1e-4f && g.Hoehe <= 0.2005f, $"Stufenhöhe bei {abfall}: {g.Hoehe}");
+            }
+            // der tiefste der drei Punkte quer zählt, gemessen 15 cm hinter der letzten Stufe
+            var stellen = new List<(float X, float Z)>();
+            var quer = Hofplan.Torstufen(tor, (x, z) => { stellen.Add((x, z)); return x > tor.X + 0.5f ? 0.5f : 0f; });
+            Pruefe.Wahr(quer?.Stufen == 2, "0,5 m nur am rechten Rand: " + quer?.Stufen);
+            var dreiQuer = stellen.Take(3).Select(p => p.X - tor.X).Order().ToArray();
+            Pruefe.Wahr(MathF.Abs(dreiQuer[0] + 0.65f) < 1e-3f && MathF.Abs(dreiQuer[1]) < 1e-3f && MathF.Abs(dreiQuer[2] - 0.65f) < 1e-3f && MathF.Abs(stellen[0].Z - (tor.Kante - 0.15f)) < 1e-3f, "Messpunkte");
+            Pruefe.Wahr(MathF.Abs(stellen[^1].Z - (tor.Kante - 2 * Hofplan.Auftritt - 0.15f)) < 1e-3f, "Messpunkt hinter der letzten Stufe");
+            var (xVon, xBis, zVon, zBis) = Hofplan.Torstreifen(tor, 0);
+            Pruefe.Wahr(MathF.Abs(xBis - xVon - 1.3f) < 1e-4f && MathF.Abs((xVon + xBis) / 2 - tor.X) < 1e-4f && zBis == tor.Kante && MathF.Abs(zBis - zVon - 0.9f) < 1e-4f, "Streifen ohne Stufen");
+            Pruefe.Wahr(MathF.Abs(Hofplan.Torstreifen(tor, 3).ZBis - Hofplan.Torstreifen(tor, 3).ZVon - (3 * Hofplan.Auftritt + 0.6f)) < 1e-4f, "Streifen mit drei Stufen");
+        }),
+        ("Hofplan: Tippfehler in Feldnamen fallen auf", () =>
+        {
+            Pruefe.Wahr(Plan().Unbekannt.Count == 0, "unbekannte Felder: " + string.Join("; ", Plan().Unbekannt));
+            var text = File.ReadAllText(Datei());
+            foreach (var (richtig, falsch) in new[] { ("dreh", "drhe"), ("boden", "bodne"), ("rauch", "Rauch"), ("stufe", "stufen"), ("tor", "torr"), ("datei", "Datei") })
+            {
+                var plan = Hofplan.Lesen(text.Replace($"\"{richtig}\"", $"\"{falsch}\""));
+                Pruefe.Wahr(plan.Unbekannt.Any(u => u.EndsWith(": " + falsch, StringComparison.Ordinal)), $"{falsch} fällt nicht auf: {plan.Fehler} {string.Join("; ", plan.Unbekannt)}");
             }
         }),
         ("Hofplan: anderes Haus, anderer Beruf oder andere Stufe – kein Hof", () =>
@@ -240,6 +369,20 @@ static class HofplanTests
             Schlaegt(drei, "Grenze 100", grenzeNah: 100);
             Schlaegt(Verschoben(drei, "Truhe", t => t with { X = t.X - 2.4f }), "zwischen Hintertür und Tor");
             Schlaegt(Verschoben(drei, "Kraeuterbeet", t => t with { X = t.X - 1f }), "ragt über den Zaun");
+            Schlaegt(Verschoben(Schmied(1), "Regentonne", t => t with { X = -5.1f }), "vor der Hintertür");
+            var boden = drei.Boden!;
+            Schlaegt(drei with { Boden = boden with { Bild = "hof_schmied_2" } }, "hof_schmied_2 statt hof_schmied_3");
+            Schlaegt(drei with { Boden = boden with { Breite = 0 } }, "Bodenbild 0");
+            Schlaegt(drei with { Boden = boden with { Breite = 8 } }, "neben dem Bodenbild");
+            Schlaegt(drei, "_Fern: schwebt", hub: (0, 0.3f));
+            Schlaegt(drei, "steckt im Boden", hub: (-0.4f, 0));
+            var tor = drei.Tor!;
+            Schlaegt(drei with { Tor = tor with { X = tor.X + 0.5f } }, "Torpfosten im Zaunpfosten");
+            Schlaegt(drei with { Tor = tor with { Z = tor.Z + 0.01f } }, "Riegel schaut aus dem Tor");
+            Schlaegt(drei with { Tor = tor with { Z = tor.Z - 0.01f } }, "Riegel schaut aus dem Tor");
+            Schlaegt(drei with { Tor = tor with { Kante = tor.Z } }, "Sockelkante");
+            Schlaegt(drei with { Tor = tor with { Stufe = "Bank" } }, "Torstufe nicht");
+            Schlaegt(drei with { Tor = tor with { Stueck = "Zauntorr" } }, "hat keinen Knoten Zauntorr");
         }),
     };
 }

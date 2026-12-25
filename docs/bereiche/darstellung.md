@@ -449,6 +449,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (S2, Baugerüst) Am Hang enden die äußeren Pfosten links an der Sockelkante, 15 bis 120 cm über dem Gelände, bei Steinmetz Stufe 3 und Kirche Stufe 2 bis 10 cm frei davor (Köln: 78 von 1314 gerechneten Bauten; das alte Gerüst endete genauso). Ganz gelöst wäre es erst mit Pfosten, die bis auf den Boden reichen.
 - (S2, Baugerüst) Beginnt neben einem schon eingerüsteten Haus ein Neubau auf freiem Land, rückt dessen Gerüst erst beim nächsten Laden zurück (4 von 1222 gerechneten Baustellen, nur Optik).
 - (S2, Baugerüst) `game/assets/modelle/requisiten/s2_geruest.glb` wird nicht mehr benutzt und kann nach der Abnahme weg.
+- (Hof der Schmiede, 25.12.2026) Alter Fehler, nicht vom Hof: In der zweiten Partie einer Sitzung wird Laub doppelt gefärbt (Frühling: `626c66`, dann `6c8359`), auch das Kräuterbeet im Hof. `LaubMelden` (`Stadtansicht.Natur.cs`) merkt sich die schon gefärbte Farbe als Sommerfarbe; beim Verlassen der Stadt die Sommerfarben zurückgeben.
 
 ## Entscheidungen
 
