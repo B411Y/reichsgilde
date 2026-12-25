@@ -100,5 +100,22 @@ static class ExportAusschlussTests
                 Pruefe.Wahr(!weg.Contains(pfad), "ausgeschlossen: " + pfad);
             }
         });
+
+        // Raster, Bildrate und Größe der Flammen (Feuer.cs, SimKennwerte): Fehlen sie, zeigt das fertige Spiel die Flammen in falscher Teilung.
+        // Sie stehen nicht im include_filter; mit kommen sie, weil JSON für Godot eine Ressource ist (voller Export geprüft am 25.12.2026).
+        yield return ("Export: die Kennwerte der Flammen kommen ins fertige Spiel", () =>
+        {
+            var filter = File.ReadLines(Path.Combine(Spiel(), "export_presets.cfg")).Where(z => z.StartsWith("export_filter=")).ToList();
+            Pruefe.Gleich(2, filter.Count, "Export-Vorlagen");
+            Pruefe.Wahr(filter.All(z => z == "export_filter=\"all_resources\""), "beide Vorlagen nehmen alle Ressourcen mit");
+            var weg = Ausgeschlossen();
+            var bilder = Dateien().Where(d => Regex.IsMatch(d, "^assets/texturen/feuer/flamme_[a-z0-9_]+[.]png$")).ToList();
+            Pruefe.Wahr(bilder.Count >= 4, "ruhig, wild, fenster und dach");
+            foreach (var werte in bilder.Select(b => Path.ChangeExtension(b, ".json")))
+            {
+                Pruefe.Wahr(File.Exists(Path.Combine(Spiel(), werte)), "fehlt: " + werte);
+                Pruefe.Wahr(!weg.Contains(werte), "ausgeschlossen: " + werte);
+            }
+        });
     }
 }
