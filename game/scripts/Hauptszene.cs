@@ -350,11 +350,12 @@ public partial class Hauptszene : Node
         }
         await WuerfeVorbereiten(lade);
         if (Verlassen) return;
-        Spielstaende.Aufwaermen(_simulation, _spieler); // sonst kostet das erste automatische Speichern beim Jahreswechsel ein Vielfaches
+        var abbild = Spielstaende.Aufwaermen(_simulation, _spieler); // sonst kostet das erste automatische Speichern beim Jahreswechsel ein Vielfaches
         SetProcessUnhandledInput(true);
-        _stadt.Ruhen(false);
+        _stadt.Ruhen(_stadtSteht); // unter dem Würfeltisch ruht sie weiter (Hauptszene.Wuerfeln.cs)
         Ladezeit.Marke("Ladebild weg");
         lade.Schliessen();
+        KiVorwaermen(abbild); // während am Tisch gewürfelt wird (Hauptszene.Wuerfeln.cs)
         _umgebungBereit = true;
         if (_einschlagNach is { } einschlagSekunden) GetTree().CreateTimer(einschlagSekunden).Timeout += () => _stadt.BlitzEinschlag(_stadt.KlangMarktMitte + new Godot.Vector3(8, 0, 6));
         BlitzschlagVorgeben(); // --blitzschlag darf mehrfach vorkommen (Hauptszene.Blitz.cs)

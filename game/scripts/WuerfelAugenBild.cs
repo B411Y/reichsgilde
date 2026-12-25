@@ -9,10 +9,10 @@ public sealed partial class WuerfelAugenBild : Control
 
     public WuerfelAugenBild() { }
 
-    public WuerfelAugenBild(int augen, bool eng = false)
+    public WuerfelAugenBild(int augen)
     {
         _augen = augen;
-        var kante = FensterStil.Mass(eng ? "wuerfel_eng" : "wuerfel", "WuerfelMasse");
+        var kante = FensterStil.Mass("wuerfel", "WuerfelMasse");
         CustomMinimumSize = new Vector2(kante, kante);
         SizeFlagsVertical = SizeFlags.ShrinkCenter;
         MouseFilter = MouseFilterEnum.Ignore;

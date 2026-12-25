@@ -65,7 +65,7 @@ public partial class PlatzwahlLeisteAnzeige : Control
             var wappen = WappenBild.Neu(e.Haus.Wappen, FensterStil.Mass("wappen", "WuerfelMasse"));
             wappen.MouseFilter = MouseFilterEnum.Ignore;
             paar.AddChild(wappen);
-            var name = eng && !e.Dran ? "" : e.Haus == spieler ? "Ihr" : e.Haus.Inhaber;
+            var name = eng && !e.Dran ? "" : e.Haus == spieler ? "ihr" : e.Haus.Inhaber;
             paar.AddChild(new Label // wer dran ist, leuchtet; wer steht, tritt zurück
             {
                 Text = name.Length == 0 ? $"{i + 1}." : $"{i + 1}. {name}", ThemeTypeVariation = e.Dran ? "TischDunkelLageGut" : e.Steht ? "TischDunkelLeise" : "TischDunkelWort",

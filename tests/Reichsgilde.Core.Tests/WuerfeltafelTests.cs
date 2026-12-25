@@ -24,27 +24,26 @@ static class WuerfeltafelTests
         Pruefe.Gleich("6 und 3", Wuerfeltafel.Benennung(new Augen(3, 6)));
     }
 
-    static void ZeilenZeigenErstNachDerRundeDieAugen()
+    static void ZeilenErstWennDieReihenfolgeFeststeht()
     {
         for (var startwert = 1; startwert <= 40; startwert++)
         {
             var (w, spieler) = Partie(startwert);
             var s = w.Startreihenfolge!;
-            Pruefe.Wahr(Wuerfeltafel.Zeilen(s).All(z => z.Wuerfe.Count == 0 && z.Platz == 0), "vor dem Wurf ist nichts zu sehen");
             Pruefe.Gleich(0, Wuerfeltafel.Leiste(s).Count);
             while (s.Phase == Startphase.Wuerfeln)
             {
+                Pruefe.Gleich(0, Wuerfeltafel.Zeilen(s).Count);
                 Pruefe.Wahr(w.Ausfuehren(spieler, new StartWerfen()).Erfolg, "Wurf");
-                var zeilen = Wuerfeltafel.Zeilen(s);
-                Pruefe.Wahr(zeilen.All(z => z.Wuerfe.Count == s.FertigeRunden && z.Gleichstand.Count == s.FertigeRunden), "eine Spalte je fertiger Runde");
-                foreach (var z in zeilen)
-                    for (var r = 1; r < s.FertigeRunden; r++)
-                        Pruefe.Gleich(z.Wuerfe[r] is not null, z.Gleichstand[r - 1]);
             }
-            var fertig = Wuerfeltafel.Zeilen(s);
-            Pruefe.Wahr(fertig.Select(z => z.Haus).SequenceEqual(s.Reihenfolge), "Zeilen in der Reihenfolge des Kerns");
-            Pruefe.Wahr(fertig.Select((z, i) => z.Platz == i + 1).All(x => x), "Plätze ab 1");
-            Pruefe.Wahr(fertig.All(z => !z.Gleichstand[^1]), "nach der letzten Runde kein Gleichstand");
+            var zeilen = Wuerfeltafel.Zeilen(s);
+            Pruefe.Wahr(zeilen.Select(z => z.Haus).SequenceEqual(s.Reihenfolge), "Zeilen in der Reihenfolge des Kerns");
+            Pruefe.Wahr(zeilen.Select((z, i) => z.Platz == i + 1).All(x => x), "Plätze ab 1");
+            foreach (var z in zeilen)
+            {
+                Pruefe.Gleich(s.FertigeRunden, z.Wuerfe.Count);
+                for (var r = 0; r < s.FertigeRunden; r++) Pruefe.Wahr(s.Wuerfe(r + 1).SingleOrDefault(x => x.Haus == z.Haus)?.Augen == z.Wuerfe[r], $"Startwert {startwert}, Runde {r + 1}: andere Augen als im Kern");
+            }
         }
     }
 
@@ -76,61 +75,28 @@ static class WuerfeltafelTests
         Pruefe.Wahr(!takt.Faellig(0.6, true), "nach der Sperre zählt die Pause neu");
     }
 
-    static readonly Lazy<string[]> Thema = new(() => File.ReadAllLines(Path.Combine(Path.GetDirectoryName(Datenpfad.Wirtschaft())!, "..", "scenes", "fenster_thema.tres")));
-
-    /// <summary>Ein Maß des Würfelfensters aus dem Fenster-Thema: dieselbe Zahl, die das Spiel nimmt.</summary>
-    static int Mass(string name)
-    {
-        var anfang = $"WuerfelMasse/constants/{name} = ";
-        return int.Parse(Thema.Value.Single(z => z.StartsWith(anfang, StringComparison.Ordinal))[anfang.Length..]);
-    }
-
-    static readonly Lazy<WuerfelMasse> Masse = new(() => new(Mass("tisch_breite"), Mass("tisch_hoehe"), Mass("rand"), Mass("rand_eng"), Mass("eng_hoehe"), Mass("eng_breite")));
-    const float Leisten = 310; // Zeitleiste und Lade
-
     /// <summary>
-    /// Am gebauten Fenster gemessen (Godot, 24.12.2026, vier und acht Häuser, „Haus Hammerschmid (ihr)“, Pasch in jeder Spalte): der Rahmen links und rechts, was
-    /// über und unter dem Brett steht, und die Breite der Liste samt Abstand – ohne Liste, im ersten und im zweiten Stechen.
+    /// Das Fenster „Die Reihenfolge“ mit acht Häusern und dreimal Stechen (829 × 537, in Godot gemessen, 25.12.2026) liegt auf jeder Bildfläche ganz im Bild,
+    /// mit Rand ringsum, und wird nie größer als gezeichnet. Bildflächen: 16:9, 16:10 und 21:9 sowie 1280×800, je bei 100, 150 und 200 % Oberflächengröße.
     /// </summary>
-    static (float Seitlich, float Drumherum, float[] Listen) Gemessen(bool eng) => eng ? (60, 130, new[] { 0f, 429, 502 }) : (76, 162, new[] { 0f, 544, 627 });
-
-    static readonly (float B, float H)[] Bilder =
+    static void ErgebnisPasstInsBild()
     {
-        (1920, 1080), (1600, 1000), (1600, 900), (1536, 864), (1280, 720), (1067, 667), (1067, 600), (960, 540), (853, 533), (800, 500), (800, 450), (683, 384), (640, 400), (640, 360),
-    };
-
-    static void FassungPasstImmerInsBild()
-    {
-        foreach (var (b, h) in Bilder)
-        {
-            var (seitlich, drumherum, listen) = Gemessen(Wuerfeltafel.Eng(b, h, Masse.Value));
-            foreach (var liste in listen)
+        const float breite = 829, hoehe = 537, seite = 80, rand = 32;
+        foreach (var (b, h) in new (float, float)[] { (1920, 1080), (1920, 1200), (2560, 1080), (1280, 800) })
+            foreach (var faktor in new[] { 1f, 1.5f, 2f })
             {
-                var f = Wuerfeltafel.Fassung(b, h, Leisten, seitlich, drumherum, liste, Masse.Value);
-                // Der Rollbereich lässt am Bildrand zusammen „rand_eng“ frei; was breiter oder höher ist, bekommt einen Rollbalken
-                var (breit, hoch) = (f.TischBreite + seitlich + (f.ListeDaneben ? liste : 0), f.TischHoehe + drumherum);
-                Pruefe.Wahr(breit <= b - Masse.Value.RandEng, $"{b}×{h}, Liste {liste}: {breit} breit, das Fenster rollt waagrecht");
-                Pruefe.Wahr(hoch <= h - Masse.Value.RandEng, $"{b}×{h}, Liste {liste}: {hoch} hoch, das Fenster rollt senkrecht");
-                Pruefe.Wahr(f.TischHoehe >= 200, $"{b}×{h}: Brett zu klein ({f.TischHoehe})");
+                var k = Wuerfeltafel.Verkleinerung(breite, hoehe, b / faktor, h / faktor, seite, rand);
+                Pruefe.Wahr(k is > 0.5f and <= 1f, $"{b}×{h} bei {faktor:P0}: Faktor {k}");
+                Pruefe.Wahr(breite * k <= b / faktor - 2 * seite + 0.01f && hoehe * k <= h / faktor - 2 * rand + 0.01f, $"{b}×{h} bei {faktor:P0}: das Fenster ragt hinaus");
             }
-        }
-    }
-
-    static void FassungGrossUndKnapp()
-    {
-        WuerfelFassung Stechen(float b, float h) => Gemessen(Wuerfeltafel.Eng(b, h, Masse.Value)) is var (seitlich, drumherum, listen)
-            ? Wuerfeltafel.Fassung(b, h, Leisten, seitlich, drumherum, listen[1], Masse.Value) : null!;
-        Pruefe.Wahr(Stechen(1920, 1080) is { ListeDaneben: true, TischBreite: 720 }, "groß: Liste neben dem vollen Brett");
-        Pruefe.Wahr(!Wuerfeltafel.Eng(1280, 720, Masse.Value) && Stechen(1280, 720) is { ListeDaneben: true, TischBreite: < 720 }, "150 %: Liste neben einem kleineren Brett");
-        Pruefe.Wahr(Wuerfeltafel.Eng(640, 400, Masse.Value) && !Stechen(640, 400).ListeDaneben, "200 % auf 1280×800: knapp, beim Werfen ohne Liste");
+        Pruefe.Gleich(1f, Wuerfeltafel.Verkleinerung(breite, hoehe, 1920, 1080, seite, rand));
     }
 
     public static IEnumerable<(string, Action)> Alle()
     {
-        yield return ("Würfeltafel: Fassung passt bei jeder Bildgröße", FassungPasstImmerInsBild);
-        yield return ("Würfeltafel: groß mit Liste daneben, knapp ohne", FassungGrossUndKnapp);
+        yield return ("Würfeltafel: Die Ergebnisse passen in jedes Bild", ErgebnisPasstInsBild);
         yield return ("Würfeltafel: Meier, Pasch, Augen", Benennung);
-        yield return ("Würfeltafel: Augen erst nach der Runde, Plätze wie der Kern", ZeilenZeigenErstNachDerRundeDieAugen);
+        yield return ("Würfeltafel: Würfe erst, wenn die Reihenfolge feststeht; Plätze und Augen wie der Kern", ZeilenErstWennDieReihenfolgeFeststeht);
         yield return ("Würfeltafel: Leiste folgt dem Setzen", LeisteFolgtDemSetzen);
         yield return ("Würfeltafel: Rivalen setzen nach kurzer Pause", TaktSetztNachDerPause);
     }
