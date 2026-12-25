@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Dynastie;
 using Reichsgilde.Core.Glaube;
@@ -27,6 +28,8 @@ namespace Reichsgilde.Core.Ki;
 /// <param name="StatutVorteil">So viele Gulden im Jahr muss ein anderes Statut mehr bringen, damit die KI es beantragt oder dafür stimmt.</param>
 /// <param name="Gaunerei">0 = nie; 1 = selten (ein Diebstahl, eine Sabotage oder ein Einbruch ins Wohnhaus im Jahr, nur gegen Häuser vor ihr);
 /// 2 = oft (zwei Gaunerstücke im Jahr, auch Überfälle, Brandstiftung und Erpressung, gegen jeden).</param>
+/// <param name="Tuervorsorge">Chance je Jahr, vorsorglich eine Verstärkte Eichentür zu kaufen (KiRivale.Tuervorsorge.cs). null = wie die Stärke Normal
+/// (<see cref="KiTuervorsorgeDaten.ChanceNormal"/>, nicht im Spielstand); Leicht und Schwer setzt <see cref="Partie.Partiebesetzung.Profil"/>; 0 = nie.</param>
 public sealed record KiProfil(
     double Reserve = 1500,
     double Wechselschwelle = 0.15,
@@ -38,7 +41,8 @@ public sealed record KiProfil(
     double MaxAmortisationJahre = 6,
     double PolitikAnteil = 0.15,
     double StatutVorteil = 200,
-    int Gaunerei = 1)
+    int Gaunerei = 1,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Tuervorsorge = null)
 {
     public static KiProfil Standard { get; } = new();
 }
@@ -63,6 +67,7 @@ public sealed record KiProfil(
 ///   zum Jahresende      • Karren kaufen, wenn ein Betrieb zu oft stillstand – nach Weglänge die Art, die auf seinem Weg nach dem Durchfluss am meisten
 ///                         einbringt (KiRivale.Karren.cs); einen verkaufen, der das ganze Jahr nicht fuhr
 ///                       • Einrichtung kaufen, die sich schnell bezahlt macht (je Betrieb höchstens ein Stück; dazu eins fürs Wohnhaus)
+///                       • nach Zufall und Stärke vorsorglich eine Verstärkte Eichentür, wenn viel Wert im Lager liegt (KiRivale.Tuervorsorge.cs)
 ///                       • Verlustjahre der Betriebe zählen (verkauft wird in den Stunden danach)
 ///
 /// Jede Entscheidung wird als Meldung ausgegeben, damit der Spieler sie nachvollziehen kann.
@@ -259,6 +264,7 @@ public sealed partial class KiRivale
         RaumAnbauen(); // Räume im Wohnhaus (Datenversion 87), KiRivale.Raeume.cs
         WegAusbauen();
         SchiffKaufen();
+        TuerVorsorgen(); // zuletzt: Was sich bezahlt macht, geht vor (KiRivale.Tuervorsorge.cs)
     }
 
     private static string Prozent(double anteil) => $"{Zahlenformat.Ganz(anteil * 100)} %";
@@ -798,8 +804,8 @@ public sealed partial class KiRivale
     /// Zum Jahresende (nach den Löhnen, mit dem Schaden des abgeschlossenen Jahres) Einrichtung kaufen – Entscheidung des Nutzers
     /// (Balancing 1): wenn sich ein Stück in höchstens <see cref="EinrichtungHoechstensJahre"/> Jahren bezahlt macht.
     ///   • Je Betrieb das erlaubte Stück mit der kürzesten Amortisation (<see cref="Werkstattwesen.Amortisationsjahre"/>:
-    ///     Preis ÷ erwarteter Mehrgewinn zu heutigen Preisen). Schutzstücke (Eisentür, Löschfass) rechnen mit dem Schaden
-    ///     des Vorjahres – wer nicht bestohlen wurde, kauft keine Eisentür.
+    ///     Preis ÷ erwarteter Mehrgewinn zu heutigen Preisen). Schutzstücke (Eichentür, Löschfass) rechnen mit dem Schaden
+    ///     des Vorjahres – wer nicht bestohlen wurde, kauft hier keine Eichentür (vorsorglich: <see cref="TuerVorsorgen"/>).
     ///   • Höchstens ein Stück je Betrieb und Jahr, die Betriebe mit der kürzesten Amortisation zuerst.
     ///   • Nach dem Kauf bleibt <c>reserveFaktor</c> × <see cref="KiProfil.Reserve"/> als Bargeld (Löhne, Expansion).
     ///   • Nicht in Not und nicht, solange die Vorsichtige auf den Stand spart (wie Ausbau und Expansion). Ein Betrieb mit
