@@ -115,7 +115,9 @@ public sealed class Stadtplanzeichnung
         {
             var nah = lauf.Punkte.Where(p => Ausschnitt.Enthaelt(p.Ort.X, p.Ort.Z, p.Breite + 30)).ToList();
             if (nah.Count < 2) continue;
-            List<Vector2> Ufer(int seite) => Ausduennen(nah.Select(p => P(p.Ort.X - p.RichtungZ * seite * p.Breite / 2, p.Ort.Z + p.RichtungX * seite * p.Breite / 2)).ToList(), 9);
+            // Ein Bach beginnt an seiner Quelle schmal
+            double Halb(Wasserpunkt p) => p.Breite / 2 * (lauf.Art == "bach" ? Math.Clamp(p.Stelle / 40, 0.12, 1) : 1);
+            List<Vector2> Ufer(int seite) => Ausduennen(nah.Select(p => P(p.Ort.X - p.RichtungZ * seite * Halb(p), p.Ort.Z + p.RichtungX * seite * Halb(p))).ToList(), 9);
             _fluesse.Add(new Wasserzug(Ufer(1), Ufer(-1), lauf.Art == "bach"));
         }
         _seen.AddRange(karte.Gelaendeform.Wasser.Seen.Select(s => s.Umriss).Concat(karte.Gelaendeform.Wasser.Becken.Select(b => b.Umriss)).Where(u => u.Count > 2).Select(u => u.Select(o => P(o.X, o.Z)).ToList()));
@@ -127,13 +129,14 @@ public sealed class Stadtplanzeichnung
         foreach (var mauer in karte.Mauern)
         {
             var plan = Mauerplan.Von(mauer);
-            foreach (var (m, umgeklappt) in Mauerzuege(plan)) Stehend(m.X, m.Z, m.Z, () => Mauerstueck(m, umgeklappt));
-            // Ein Tor steht immer von vorn da: In einer Mauer von Nord nach Süd bliebe darüber und darunter eine Lücke
-            foreach (var t in plan.Tore.Select(t => t.Lage).Where(t => Math.Abs(t.EntlangX) < 0.8 * Math.Abs(t.EntlangZ)))
+            var zuege = Mauerzuege(plan).ToList();
+            foreach (var (m, umgeklappt) in zuege) Stehend(m.X, m.Z, m.Z, () => Mauerstueck(m, umgeklappt));
+            // Ein Tor steht immer von vorn da: In einer umgeklappten Mauer bliebe darüber und darunter eine Lücke
+            foreach (var t in plan.Tore.Select(t => t.Lage))
                 foreach (var seite in new[] { -1, 1 })
                 {
                     var stueck = t with { X = t.X + seite * t.EntlangX * Mauerplan.TorAbstand / 2, Z = t.Z + seite * t.EntlangZ * Mauerplan.TorAbstand / 2, Laenge = Mauerplan.TorAbstand };
-                    Stehend(stueck.X, stueck.Z, stueck.Z, () => Mauerstueck(stueck, true));
+                    if (zuege.Count > 0 && zuege.MinBy(z => Math.Abs(z.Stueck.X - stueck.X) + Math.Abs(z.Stueck.Z - stueck.Z)).Umgeklappt) Stehend(stueck.X, stueck.Z, t.Z, () => Mauerstueck(stueck, true)); // vor dem Tor gemalt, das Tor deckt den Ansatz zu
                 }
             foreach (var t in plan.Ecktuerme.Concat(plan.Tuerme)) Stehend(t.X, t.Z, t.Z + 2, () => Rundturm(t.X, t.Z, 3.1 * _gross, 10 * _gross, 6.5 * _gross, Ziegel));
             foreach (var t in plan.Tore) Stehend(t.Lage.X, t.Lage.Z, t.Lage.Z + 3.5, () => Tor(t.Lage.X, t.Lage.Z));
@@ -503,15 +506,17 @@ public sealed class Stadtplanzeichnung
             else if (f.NachOsten > 0.25) _blatt.Schraffur(f.Umriss, new Vector2(0.45f, -1), 5.5f, 1.05f, 0.6f);
             _blatt.Strich(f.Umriss, f.Art == 2 ? Feder : Feder - 0.3f, 1, true);
             if (!fenster || f.Art == 2) continue;
-            // Tür und Fenster auf der Seite zum Betrachter
+            // Fenster in jede Wand, die Tür nur in die, die am meisten zum Betrachter zeigt
             var (l0, r0) = (f.Umriss[0], f.Umriss[1]);
             var breite = (r0 - l0).Length();
             if (breite < 15) continue;
             var hoch = new Vector2(0, -(float)(traufe * _s * 0.85));
-            var tuer = 0.32f + 0.36f * Planblatt.Streu(saat, 7);
-            var tb = Math.Min(3.4f, breite * 0.09f);
-            var unten2 = Vector2.Lerp(l0, r0, tuer);
-            _blatt.Schwarz(new[] { new[] { unten2 + new Vector2(-tb, 0), unten2 + new Vector2(tb, 0), unten2 + new Vector2(tb, hoch.Y * 0.42f), unten2 + new Vector2(-tb, hoch.Y * 0.42f) } }, 0.85f);
+            if (f.Art == 0 == Math.Abs(fz) >= Math.Abs(qz))
+            {
+                var halb = (r0 - l0) * Math.Min(3.4f / breite, 0.09f);
+                var schwelle = Vector2.Lerp(l0, r0, 0.32f + 0.36f * Planblatt.Streu(saat, 7));
+                _blatt.Schwarz(new[] { new[] { schwelle - halb, schwelle + halb, schwelle + halb + hoch * 0.42f, schwelle - halb + hoch * 0.42f } }, 0.85f);
+            }
             for (var i = 0; i < 3; i++)
             {
                 var t = 0.2f + 0.3f * i;

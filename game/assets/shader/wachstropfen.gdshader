@@ -32,7 +32,7 @@ void fragment() {
 	vec3 blick = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	float hell = max(dot(n, l) * 0.7 + 0.3, 0.0) / (weit + 0.12);
 	float fleck = 0.10 * pow(max(dot(n, normalize(l + blick)), 0.0), 24.0); // matter Schimmer
-	float deckt = max(tropfen * 0.88, hof * 0.22);
+	float deckt = max(tropfen * mix(0.86, 0.62, smoothstep(0.0, 1.0, r)), hof * 0.22); // zum Rand hin dünner
 	vec3 farbe = mix(vec3(0.10, 0.05, 0.02), talg, tropfen);
 	ALBEDO = farbe * 0.35;
 	EMISSION = (farbe * vec3(1.0, 0.70, 0.40) * hell * licht + vec3(1.0, 0.77, 0.5) * fleck * tropfen) * helle;

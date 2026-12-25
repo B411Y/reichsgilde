@@ -47,14 +47,14 @@ public static class WuerfelFormen
     {
         var tropfen = new (float X, float Z, float Radius, float Lang, float Winkel, bool AufDemPlan)[]
         {
-            (0.125f, 0.145f, 0.05f, 1.25f, 2.3f, false), (-0.172f, 0.082f, 0.036f, 1.1f, 0.4f, false), (0.372f, 0.142f, 0.05f, 1.2f, 0.5f, true), (0.2f, 0.352f, 0.031f, 1.15f, 1.9f, true),
+            (0.1045f, 0.1965f, 0.047f, 1.2f, 2.2f, false), (-0.172f, 0.082f, 0.034f, 1.1f, 0.4f, false), (0.372f, 0.142f, 0.047f, 1.2f, 0.5f, true), (0.205f, 0.345f, 0.028f, 1.15f, 1.9f, true),
         };
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
         foreach (var (nummer, t) in tropfen.Select((t, i) => (i, t)))
         {
             var dreh = new Basis(Vector3.Up, t.Winkel);
-            var mitte = new Vector3(t.X, t.AufDemPlan ? 0.0075f : 0.0675f, t.Z); // knapp über dem Blatt, auf dem Boden des Tellers
+            var mitte = new Vector3(t.X, t.AufDemPlan ? 0.0075f : 0.0755f, t.Z); // knapp über dem Blatt; auf dem Teller über den Tropfen, die das Modell schon hat
             foreach (var (u, v) in new[] { (0, 0), (1, 0), (1, 1), (0, 0), (1, 1), (0, 1) })
             {
                 st.SetNormal(Vector3.Up);
