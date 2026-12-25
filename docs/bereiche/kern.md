@@ -32,7 +32,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Plan des Nutzers, 27.10.2026; später mit Designfragen und Messung) **Dom als Amt, Kirchen begrenzt:** Der Stadt-Dom wird die Arbeitsstelle eines Predigers – als **Amt auf Zeit** (Domprediger), vergeben von Rat bzw. Bischof an einen Prediger des Stadtglaubens (bewerben, werben, bestechen, verlieren); er bekommt den größten Teil der Kollekte und Einfluss auf den Stadtglauben. Daneben darf jedes Haus mit dem Beruf Prediger eine eigene Kirche bauen, **höchstens eine je Glaube und Stadt** (gebaut, siehe „Kirchen begrenzen“ unten); die Gläubigen eines Glaubens teilen sich auf Dom und Kirche auf. Der dritte Glaube der Anderlinge (Ahtnentum) ist gebaut (siehe „Ahtnentum“ unten); der Naturglaube der Orks und Oger bekommt keine Kirche (später vielleicht Hain oder Steinkreis). Der Dom als Amt ist gebaut (siehe „Domprediger“ unten); offen: Dom-Kasten und Sitzungspunkt in der Oberfläche, KI-Feinschliff (PR 3/4 des Entwurfs), ob große Städte mehr als eine Kirche je Glaube brauchen (Messung; der Datenwert `kirche.kirchenJeGlaube` steht bereit).
 - Der Start mit Anfängern drückt die ersten Jahre: Schmied mit einem Betrieb nach 5 Jahren 4.990 statt 6.833 Gulden, nach 10 Jahren 10.384 statt 13.812; nach 20 Jahren gleichauf (PR #224). Ob das so gewollt ist, zeigt der Klicktest.
 - Dolch statt Rapier (PR #232): Der Parfumeur liegt die ersten Jahre unter dem alten Stand (nach 5 Jahren 4.013 statt 5.840 Gulden, 1 von 30 bankrott), weil Diebe das Lager mit Dolchen ausräumen; besser wird es erst mit dem Lagerschutz der Spiel-KI. Statisch liegt er in Stufe 1 bei +16 % – das macht die Blume der Zwietracht (1,87 Gulden je Minute), nicht der Giftdolch.
-- (Balancing) Stadtkasse unter dem Ziel aus Balancing 2 („0 bis leicht im Plus“): Mittel aller Jahre Greybox −830, Probestadt −3.501 (vor Balancing 3 −413 / −2.806; seitdem etwas weniger Steuer, weil die Vorarbeiter weniger einbringen).
+- (Balancing) Stadtkasse gegen das Ziel aus Balancing 2 („0 bis leicht im Plus“), Mittel aller Jahre mit Datenversion 113: Greybox −368, Probestadt −1.271, Köln +4.650 (112 fast gleich, bis 111 −5.050 / −5.821 / +254).
 - (Balancing) Elben verlieren im Mittel aller Berufe etwa 5 % gegen Menschen (Familie und Volk −8 %, Talente +4 %; Haushalt 150, Unterhalt 120 gegen 50 und 40 bei Menschen). Im Rauschen der Einzelberufe, darum nicht geändert; eine Senkung auf etwa 120 / 100 wäre der Hebel.
 - (Balancing) Halbling-Dieb und Zwerg-Geldleiher bleiben weit vor dem Menschen (Völkerboni ±3 %, 20 Jahre, 30 Startwerte: Halbling-Dieb +21,8 %, Zwerg-Geldleiher +25,7 %, Halbling-Geldleiher ohne Bonus +21,7 %; Gauner-Regeln: +35,5 / +21,1 / +17,5 %). Ihr Bonus ist nur ±2 %, er erklärt den Abstand nicht; der Rest liegt an Familie, Talenten oder Meinungen – Zerlegung je Jahr im Völkerbericht ansehen (`--voelkerberufe=Dieb,Geldleiher`).
 - (Mehrspieler) Partieaufbau für mehrere Menschen: `NeuePartie` kennt genau einen Menschen, der Spielstand merkt sich ein `Spielerkonto`. Danach soll der Gleichheitstest 2 Menschen und 3 KI-Häuser spielen (heute 1 und 3, PR #253 M1).
@@ -116,7 +116,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Lohn ab der Einstellung, 22.12.2026) Verkauft ein KI-Haus einen Betrieb genau zum Jahreswechsel (letzte Stunde, die Uhr steht schon auf 04:00 Uhr), zahlt es die Löhne des alten Jahres, aber keinen Unterhalt bzw. keine Pacht dafür. Das war vorher schon so. Seit dem Zusammenführen mit den KI-Befunden verkauft und kündigt die KI in dieser Stunde nicht mehr, ein Mensch kann es dort nicht (Befehle laufen nicht mitten in der Abrechnung): Der Fall kommt im Spiel nicht mehr vor. Eine Regel dafür wäre nur noch Absicherung. Entscheidung des Nutzers.
 - (Lohn ab der Einstellung, 22.12.2026, an spiel-ki) Die KI legt beim Einstellen weiter einen vollen Jahreslohn zurück (`KiRivale.PersonalBesetzen`, ebenso bei Wächtern), obwohl sie abends nur noch den Rest des Jahres zahlt. Das ist vorsichtig, nicht falsch. Empfehlung: so lassen, eine Änderung nur mit Messung.
 - (Dauertest) `EntwicklerDiebeshaus` öffnet bewusst einen Betrieb ohne Platz auf der Karte; das Laden gibt ihm einen. Nur für Entwickler, der Dauertest würfelt den Befehl darum nicht.
-- (Balancing, 23.12.2026) Messung nach PR #696 (main 08bea727, WIRTSCHAFTSMODELL „Balancing nach PR #696“, Seite für den Nutzer `docs/entwuerfe/balancing-2312.md`): verfehlt sind Tischler (−17 %), Startplätze der Warenberufe (nah +32 bis +47 %, weit −25 bis −37 %) und wagemutig geführt Geldleiher, Tischler, Schmied (+25 / −21 / −14 %). Fünf Vorschläge mit Probe, Entscheidung des Nutzers: Holzwaren +3 %, Ablass billiger, Karrentempo × 1,5, Wechselgebühr 0,0079, Amtsgehälter × 0,75. Danach Wirt, Ablass und Dieb nachstellen und neu messen.
+- (Balancing, 24.12.2026) Nach „Balancing 5“ (Datenversion 113, unten) noch außerhalb der Ziele: Geldleiher +15 % (wagemutig +24 %); am Rand der Steinmetz (+9 %); auf einzelnen Karten Wirt (Greybox +19 %), Geldleiher (Köln +26 %), Prediger und Tischler (Probestadt bzw. Köln −12 %); Startplätze der Warenberufe (vor Balancing 4 nah +32 bis +47 %, weit −25 bis −37 %, seitdem nicht gemessen). Als Nächstes BA-8: Wechselgebühr und Karrentempo zusammen entscheiden und messen.
 - (Balancing, 23.12.2026) Die Messung kennt keinen nachlässigen Spieler, nur drei KI-Charaktere. Empfehlung: eigener Messspieler (kauft spät nach, lässt Plätze leer). Entscheidung des Nutzers.
 
 ## Entscheidungen
@@ -368,3 +368,27 @@ Bericht: [mehrspieler-gleichheit-2312.md](../entwuerfe/mehrspieler-gleichheit-23
 |---|---|---|
 | Straßennamen | Neue Werkstätten heißen „an der Hohen Straße“ statt „an der Hohe Straße“. „am“ oder „an der“ richtet sich nach dem Hauptwort: „am Feldweg Ost-Nord“, „am Eigelstein“. Beginnt ein Name mit einem Verhältniswort, bleibt er („Unter Fettenhennen“). Schon gespeicherte Namen bleiben alt. | 24.12.2026 |
 | Einrichtung | Stücke in der Mehrzahl „kosten“, auch „Eiserne Riegel“ im Wohnhaus. | 24.12.2026 |
+
+### Balancing 4: Holzwaren, Ablass, Amtsgehälter (Datenversion 112, PR „Balancing 5“)
+
+Messung: WIRTSCHAFTSMODELL „Balancing 4“, Kurzfassung für den Nutzer [balancing-2312.md](../entwuerfe/balancing-2312.md). Alte Spielstände bringen ihre Werte mit und rechnen weiter wie bisher.
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Holzwaren | Alle sieben Waren des Tischlers rund 3 % teurer (Nutzer, BA-1). Tischler von −17 auf −8 % gegen das Mittel. | 23.12.2026 |
+| Ablass | 120 Gulden + ein Viertel vom Wert der Tat statt 250 + die Hälfte, Waren des Predigers höchstens 2 % teurer (Nutzer, BA-2: weniger stark als in der Probe). Köln +36 → 0 %, Greybox +3 → 0 %, Probestadt −16 → −21 %: Der Ablass wächst mit der Zahl der Häuser, der Preis allein löst das nicht. Keine neue Regel gebaut. | 23.12.2026 |
+| Amtsgehälter | 600 / 375 / 225 / 112 statt 800 / 500 / 300 / 150 (Nutzer, BA-4; ganze Gulden, abgerundet). | 23.12.2026 |
+| Nicht geändert | Karrentempo, Wechselgebühr und alle übrigen Werte. | 23.12.2026 |
+| Messcode | `messen bericht … --partien=datei.jsonl` schreibt jede Partie als Zeile (Einzelwerte zum Nachrechnen, nicht einchecken); `--berufe=` und `--stile=ausgewogen` für kleine Proben. | 23.12.2026 |
+| Sollwerte in Tests | Datenversion, Ablass und Gehälter nachgezogen; `Datenpfad.WieVorBalancing4` gibt die alten Werte für den Vergleich mit älteren Kernen. Die leere Stadtkasse braucht im Test drei statt zwei Jahre ins Minus. Der Test „KI wagemutig heuert Banden an“ nutzt Startwert 13 statt 7 (bei 7 erst im 7. Jahr; über 24 Startwerte in sechs Jahren 14 statt 13, also gleich). | 23.12.2026 |
+
+### Balancing 5: Ablass, Waren des Predigers, Taschendiebe (Datenversion 113, PR „Balancing 5“)
+
+Messung: WIRTSCHAFTSMODELL „Balancing 5“, Kurzfassung für den Nutzer [balancing-2312.md](../entwuerfe/balancing-2312.md).
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ablass und Predigerwaren | 80 Gulden + 15 % vom Wert der Tat, Waren des Predigers insgesamt 5 statt 2 % teurer als bis Datenversion 111, auf ganze Gulden gerundet (Nutzer, BA-6). Prediger −7 → −5 %, Probestadt −21 → −12 %. | 24.12.2026 |
+| Taschendiebe | `beuteJeMinute` 1,12 statt 1,16 (Nutzer, BA-7). Dieb +9 → 0 %. | 24.12.2026 |
+| Nicht geändert | Wechselgebühr des Geldleihers und Karrentempo (BA-8, später zusammen). | 24.12.2026 |
+| Sollwerte in Tests | Ablasspreis (95 statt 145 Gulden im Beispiel) und Beute folgen den neuen Werten. `Datenpfad.WieVorBalancing5` gibt die Werte von Datenversion 112; `Balancing4Tests` prüft diesen Stand, `Balancing5Tests` den neuen samt den nicht freigegebenen Werten. | 24.12.2026 |
