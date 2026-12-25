@@ -158,8 +158,11 @@ public partial class Stadtansicht : Node3D
     /// </summary>
     private abstract class InnenAnsicht
     {
-        /// <summary>Mitte des Gebäudes (Ziel der Kamera beim Betreten). Das Wohnhaus des Spielers wandert beim Umzug.</summary>
-        public required Vector3 Mitte { get; set; }
+        /// <summary>
+        /// Mitte des Gebäudes (Ziel der Kamera beim Betreten); um sie sind auch die Räume unter der Stadt gebaut, darum steht sie fest. Zieht der Spieler
+        /// um, bleiben Kontor und Wohnstube des Wohnhauses, wo sie sind (das Haus in der Stadt findet <c>_neubauHaeuser</c>).
+        /// </summary>
+        public required Vector3 Mitte { get; init; }
         /// <summary>Kennung wie beim Anklicken („betrieb:…", „Rathaus", „Dom").</summary>
         public abstract string Kennung { get; }
         public abstract string Name { get; }

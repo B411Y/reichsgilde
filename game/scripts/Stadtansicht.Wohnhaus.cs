@@ -25,7 +25,7 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Legt die Räume im Wohnhaus des Spielers an (einmal, beim Verbinden mit der Simulation).
-    /// Der Platz kommt vom Kern (<c>w.Bauen.Wohnhaus</c>); zieht der Spieler um, folgt die Kamera (<see cref="GrundstueckeAktualisieren"/>).
+    /// Der Platz kommt vom Kern (<c>w.Bauen.Wohnhaus</c>); zieht der Spieler um, bleiben die Räume und ihre Kamera hier (<see cref="InnenAnsicht.Mitte"/>).
     /// </summary>
     private void WohnhausRaeumeAnlegen()
     {

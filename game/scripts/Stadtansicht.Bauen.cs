@@ -130,9 +130,6 @@ public partial class Stadtansicht
             if (_grundstuecksbilder[nummer].Grundriss is { } flaeche) GrasGrundstueck(flaeche);
             _grundstuecksbilder.Remove(nummer);
         }
-        // Zieht der Spieler um, steht seine Wohnstube im neuen Haus: Die Kamera fährt dorthin, wenn er es betritt.
-        if (_wohnhausAnsicht is not null && _spielerKonto is { } spieler && w.Bauen.Wohnhaus(spieler) is { } haus)
-            _wohnhausAnsicht.Mitte = Mitte3(haus.Grundriss);
         if (drinnen) InnenNachNeubau();
     }
 
