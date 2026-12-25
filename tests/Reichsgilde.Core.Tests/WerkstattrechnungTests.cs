@@ -24,7 +24,7 @@ public static class WerkstattrechnungTests
         ("1280×800, 100 %", 1600, 1000), ("1280×800, 150 %", 1066.7f, 666.7f), ("1280×800, 200 %", 800, 500),
     };
 
-    /// <summary>Die Werkbänke wie im Fenster: Fenstergröße aus dem Thema, dann Raster und Maße.</summary>
+    /// <summary>Die Kästen wie im Fenster: Fenstergröße aus dem Thema, dann Raster und Maße.</summary>
     static IEnumerable<(string Fall, float Breite, float Hoehe, Werkstattrechnung.Bankmasse Masse, int Zutaten)> Faelle()
     {
         var thema = Thema;
@@ -77,7 +77,7 @@ public static class WerkstattrechnungTests
             Pruefe.Gleich((4, 2), (Werkstattrechnung.Spalten(7), Werkstattrechnung.Reihen(7)));
         });
 
-        yield return ("Werkstattfenster: Alles passt auf die Werkbank bei 100, 150 und 200 %, auch bei 1280×800, bis vier Arbeiter an einer Ware", () =>
+        yield return ("Werkstattfenster: Alles passt ins Fenster bei 100, 150 und 200 %, auch bei 1280×800, bis vier Arbeiter an einer Ware", () =>
         {
             foreach (var (fall, breite, hoehe, m, zutaten) in Faelle())
             {

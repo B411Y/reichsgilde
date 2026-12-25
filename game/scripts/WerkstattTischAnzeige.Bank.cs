@@ -30,7 +30,7 @@ public partial class WerkstattTischAnzeige
     private static Texture2D Eiche => GD.Load<Texture2D>("res://assets/oberflaeche/zunftlade/tisch/eiche.webp");
     private static Texture2D Schlossbild => GD.Load<Texture2D>("res://assets/oberflaeche/zunftlade/symbole/schloss.svg");
 
-    /// <summary>Baut Werkbänke und Lagerleiste für die jetzige Fenstergröße neu.</summary>
+    /// <summary>Baut die Kästen und die Lagerleiste für die jetzige Fenstergröße neu.</summary>
     private void LeibBauen(Stadtwirtschaft w, Betrieb b, IReadOnlyList<ArbeiterZeile> arbeiter, IReadOnlyList<string> zutaten, IReadOnlyList<string> sonst,
         bool verwalter)
     {
@@ -164,18 +164,14 @@ public partial class WerkstattTischAnzeige
         return knopf;
     }
 
-    /// <summary>Platte oben, zwei Beine: Die Arbeiter stehen davor. Rot gerahmt, wenn die Arbeit steht; hell, wohin die Gewählten kommen.</summary>
+    /// <summary>Der Kasten der Ware; die Arbeiter sitzen darunter. Rot gerahmt, wenn die Arbeit steht; hell, wohin die Gewählten kommen.</summary>
     private Control BankPlatte(Werkbank bank, float hoehe)
     {
         var f = new Control { TextureRepeat = TextureRepeatEnum.Enabled, TextureFilter = TextureFilterEnum.LinearWithMipmaps, MouseFilter = MouseFilterEnum.Ignore };
         f.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         f.Draw += () =>
         {
-            var g = f.Size;
-            var platte = new Rect2(0, 0, g.X, hoehe);
-            var beine = new Vector2(12, g.Y - hoehe - 2);
-            Holz(f, new Rect2(14, hoehe, beine), WFarbe("bein"));
-            Holz(f, new Rect2(g.X - 14 - beine.X, hoehe, beine), WFarbe("bein"));
+            var platte = new Rect2(0, 0, f.Size.X, hoehe);
             Holz(f, platte, WFarbe(bank.Besetzt ? "holz_hell" : "holz_dunkel"));
             if (bank.Steht) f.DrawRect(platte.Grow(-2), WFarbe("steht"), false, 4);
             else if (_ziel == bank) f.DrawRect(platte.Grow(-1.5f), WFarbe("ziel"), false, 3);

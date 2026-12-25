@@ -281,7 +281,8 @@ Dazu: Liste rollen und warten (Stelle bleibt), Rad am Listenende (Stadt zoomt ni
 
 | Frage | Entscheidung des Nutzers (23.–25.12.2026) |
 |---|---|
-| PF-6 | Entwurf A „Werkbänke“: je Ware eine Werkbank mit Bild, Zutaten, Bestand, Gewinn, Stern und Fortschritt, die Arbeiter darunter |
+| PF-6 | Entwurf A: je Ware ein Kasten mit Bild, Zutaten, Bestand, Gewinn, Stern und Fortschritt, die Arbeiter darunter |
+| PF-11 | Keine Tischbeine („das sieht auch echt komisch aus“): nur die Kästen je Ware, darunter die Arbeiter als Porträts |
 | PF-8 | Der Knopf „Lager“ öffnet bei Werkstätten dasselbe Fenster (ersetzt FE-2 „getrennte Fenster“) |
 | PF-9 | Zurückhalten als kleines Schloss an der Ware, nur mit Verwalter |
 | PF-10, PF-3 | „Karren schicken“ auch mit leerem Karren, um fehlende Zutaten zu kaufen; der passende Knopf steht neben der Warnung |
@@ -292,5 +293,5 @@ Dazu: Liste rollen und warten (Stelle bleibt), Rad am Listenende (Stadt zoomt ni
 | Farbe | Rot nur für „steht“ oder „fehlt“; eine Zutat, die vielen Waren fehlt, färbt nicht das ganze Fenster |
 
 Die Entwürfe B bis H und die alte Produktionstafel sind entfernt. Zu malen wären (bisher im Code gezeichnet, keine neuen Bilder erzeugt):
-Werkbank (Platte mit Beinen statt getönter Eichenfläche), Lagerbrett als Regal, ein gemaltes Schloss (heute das Strichzeichen
+der Kasten je Ware (gemaltes Holz statt getönter Eichenfläche), Lagerbrett als Regal, ein gemaltes Schloss (heute das Strichzeichen
 `symbole/schloss.svg`) und ein gemalter Stern (gefüllt und leer).

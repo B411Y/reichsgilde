@@ -6,13 +6,14 @@ using Zuordnung = Reichsgilde.Werkstattrechnung;
 namespace Reichsgilde;
 
 /// <summary>
-/// Das Werkstattfenster (Produktion und Lager in einem; Nutzer 25.12.2026, Entwurf A „Werkbänke“): je Ware eine Werkbank mit Bild, Zutaten,
+/// Das Werkstattfenster (Produktion und Lager in einem; Nutzer 25.12.2026, Entwurf A, Kästen je Ware): je Ware ein Kasten mit Bild, Zutaten,
 /// Bestand, Gewinn, Stern und Fortschritt, die Arbeiter sitzen darunter; unten das Lager mit den Zutaten und allem Übrigen. Zuteilen wie in
-/// „Die Gilde“: erst die Arbeiter anklicken, dann die Werkbank. Liest den Kern nur, alles Ändern geht als Befehl hinaus.
+/// „Die Gilde“: erst die Arbeiter anklicken, dann die Ware. Im Code heißt ein Kasten samt Arbeitern „Werkbank“. Liest den Kern nur, alles Ändern
+/// geht als Befehl hinaus.
 ///
 /// Neu gebaut wird nur, wenn sich die Aufteilung ändert (Waren, Arbeiter und ihre Waren, Lagerkacheln, Fenstergröße); Zahlen, Farben und Balken
 /// werden viermal je Sekunde an Ort und Stelle nachgezogen. Maße und Farben stehen im Fenster-Thema („Werkbank“, „Tisch…“).
-/// Teile: Werkbänke (WerkstattTischAnzeige.Bank.cs), Lagerleiste (WerkstattTischAnzeige.Lager.cs), Rechnungen (Werkstattrechnung.cs).
+/// Teile: Kästen (WerkstattTischAnzeige.Bank.cs), Lagerleiste (WerkstattTischAnzeige.Lager.cs), Rechnungen (Werkstattrechnung.cs).
 /// </summary>
 public partial class WerkstattTischAnzeige : TischFenster
 {
@@ -111,7 +112,7 @@ public partial class WerkstattTischAnzeige : TischFenster
         _warnKnopf.Pressed += WarnKnopfGedrueckt;
         warnung.AddChild(_warnKnopf);
 
-        KopfKnoepfe(kopf, "Arbeiter anklicken, dann eine Werkbank. Stern: Hauptware, daran arbeitet, wem nichts zugeteilt ist.\nRot: Die Arbeit steht oder etwas fehlt.", "produktion");
+        KopfKnoepfe(kopf, "Arbeiter anklicken, dann eine Ware. Stern: Hauptware, daran arbeitet, wem nichts zugeteilt ist.\nRot: Die Arbeit steht oder etwas fehlt.", "produktion");
         Tooltips.Unter(_warnReihe, kopf);
         _gebaut = true;
     }

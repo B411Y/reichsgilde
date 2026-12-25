@@ -2,25 +2,25 @@ namespace Reichsgilde;
 
 /// <summary>
 /// Rechnungen des Werkstattfensters (Produktion und Lager, <c>WerkstattTischAnzeige</c>) ohne Godot, damit die Tests sie nutzen
-/// (WerkstattrechnungTests.cs): Raster und Maße der Werkbänke, die Kacheln des Lagers und die eine Warnung der Kopfzeile.
+/// (WerkstattrechnungTests.cs): Raster und Maße der Kästen (im Code „Bank“), die Kacheln des Lagers und die eine Warnung der Kopfzeile.
 /// </summary>
 public static class Werkstattrechnung
 {
     // ── Raster und Maße ─────────────────────────────────────────────────────
 
-    /// <summary>Spalten der Werkbänke: bis drei Waren nebeneinander, bis sechs zu dritt, sonst zu viert.</summary>
+    /// <summary>Spalten der Kästen: bis drei Waren nebeneinander, bis sechs zu dritt, sonst zu viert.</summary>
     public static int Spalten(int waren) => waren <= 3 ? Math.Max(1, waren) : waren <= 6 ? 3 : 4;
 
     public static int Reihen(int waren) => Math.Max(1, (waren + Spalten(waren) - 1) / Spalten(waren));
 
-    /// <summary>Platz für die Werkbänke: das Fenster ohne Steinrand, Kopfzeile, Lagerleiste und die zwei Lücken dazwischen.</summary>
+    /// <summary>Platz für die Kästen: das Fenster ohne Steinrand, Kopfzeile, Lagerleiste und die zwei Lücken dazwischen.</summary>
     public static (float Breite, float Hoehe) Bankbereich(float fensterBreite, float fensterHoehe, float steinrand, float kopf, float leiste, float luecke) =>
         (fensterBreite - 2 * steinrand, fensterHoehe - 2 * steinrand - kopf - leiste - 2 * luecke);
 
-    /// <summary>Höher wird keine Werkbank (bei nur einer Reihe steht sie dann in der Mitte).</summary>
+    /// <summary>Höher wird kein Kasten samt Arbeiterreihe (bei nur einer Reihe steht er dann in der Mitte).</summary>
     public const float BankHoechstens = 300;
 
-    /// <summary>Größe jeder Werkbank, wenn alle mit dem Abstand <paramref name="luecke"/> in den Bereich passen.</summary>
+    /// <summary>Größe jeder Bank (Kasten samt Arbeiterreihe), wenn alle mit dem Abstand <paramref name="luecke"/> in den Bereich passen.</summary>
     public static (float Breite, float Hoehe) Bankgroesse(float breite, float hoehe, int waren, float luecke)
     {
         int spalten = Spalten(waren), reihen = Reihen(waren);
@@ -28,12 +28,12 @@ public static class Werkstattrechnung
     }
 
     /// <summary>
-    /// Maße einer Werkbank in Einheiten der Oberfläche. <paramref name="Breit"/>: Zutaten als Spalte links neben dem Bild, Stern und Gewinn in der
+    /// Maße eines Kastens in Einheiten der Oberfläche. <paramref name="Breit"/>: Zutaten als Spalte links neben dem Bild, Stern und Gewinn in der
     /// Kopfzeile (wie im gewählten Entwurf A); sonst steht der Name allein, Stern und Schloss neben dem Bild und die Zutaten darunter.
     /// </summary>
     public sealed record Bankmasse(bool Breit, int Rand, int Kopf, int Bild, int Zutat, int Balken, int Abstand, int Figur, bool MitName);
 
-    /// <summary>Ab dieser Breite einer Werkbank reicht es für die breite Aufteilung.</summary>
+    /// <summary>Ab dieser Breite eines Kastens reicht es für die breite Aufteilung.</summary>
     public const float BreitAb = 250;
 
     /// <summary>Höhe der Zeile mit dem Namen unter dem Gesicht (Schrift 15; Zeilenhöhen der Alegreya: 15 → 22, 16 → 23, 18 → 26, 20 → 28).</summary>
@@ -48,7 +48,7 @@ public static class Werkstattrechnung
     /// <summary>Abstand zwischen zwei Arbeitern.</summary>
     public const int FigurAbstand = 4;
 
-    /// <summary>Spalt zwischen der Platte und den Arbeitern.</summary>
+    /// <summary>Spalt zwischen dem Kasten und den Arbeitern.</summary>
     public const int Spalt = 2;
 
     /// <summary>Höhe einer Zahlenzeile in der breiten bzw. schmalen Aufteilung (Schrift 20 bzw. 16).</summary>
@@ -57,7 +57,7 @@ public static class Werkstattrechnung
     private const int GesichtMin = 26, GesichtMitNameMin = 32, GesichtMax = 64;
 
     /// <summary>
-    /// Die Maße für Werkbänke der Größe <paramref name="breite"/> × <paramref name="hoehe"/>; <paramref name="zutaten"/> ist die größte Zahl
+    /// Die Maße für Kästen der Größe <paramref name="breite"/> × <paramref name="hoehe"/>; <paramref name="zutaten"/> ist die größte Zahl
     /// Zutaten einer Ware. <see cref="Bankmasse.Figur"/> und <see cref="Bankmasse.MitName"/> geben an, was die Höhe zulässt.
     /// </summary>
     public static Bankmasse Masse(float breite, float hoehe, int zutaten)
@@ -84,7 +84,7 @@ public static class Werkstattrechnung
     }
 
     /// <summary>
-    /// Die Gesichter auf einer Werkbank der Breite <paramref name="breite"/> mit <paramref name="anzahl"/> Arbeitern: mit Namen, wenn auch die
+    /// Die Gesichter unter einem Kasten der Breite <paramref name="breite"/> mit <paramref name="anzahl"/> Arbeitern: mit Namen, wenn auch die
     /// Breite reicht, sonst nur das Gesicht, so groß es nebeneinander passt.
     /// </summary>
     public static (int Gesicht, bool MitName) Figuren(Bankmasse m, float breite, int anzahl)
@@ -96,13 +96,13 @@ public static class Werkstattrechnung
         return ((int)Math.Clamp(Math.Min(hoch, jeArbeiter - FigurRand), GesichtMin, GesichtMax), false);
     }
 
-    /// <summary>Höhe der Arbeiterreihe unter der Platte (auf allen Werkbänken gleich).</summary>
+    /// <summary>Höhe der Arbeiterreihe unter dem Kasten (überall gleich).</summary>
     public static int Reihenhoehe(Bankmasse m) => m.Figur + FigurRand + (m.MitName ? NameHoehe : 0);
 
     /// <summary>Spalten der Zutaten links neben dem Bild (breite Aufteilung): zwei, wenn eine Spalte höher als das Bild würde.</summary>
     public static int Zutatenspalten(int zutaten, int zutat, int bild) => zutaten * Math.Max(zutat, ZahlHoehe) > bild + 8 ? 2 : 1;
 
-    /// <summary>Höhe aller Teile der Platte samt Rand und Abständen.</summary>
+    /// <summary>Höhe aller Teile des Kastens samt Rand und Abständen.</summary>
     private static float Fest(bool breit, int rand, int kopf, int bild, int zutat, int balken, int abstand, int zutaten)
     {
         if (breit)
@@ -119,15 +119,15 @@ public static class Werkstattrechnung
         return 2 * rand + kopf + mitte + (zutaten > 0 ? Math.Max(zutat, ZahlHoeheEng) + abstand : 0) + balken + 3 * abstand;
     }
 
-    /// <summary>Höhe der ganzen Werkbank mit Arbeitern (für die Tests: Alles passt).</summary>
+    /// <summary>Höhe eines Kastens samt Arbeitern (für die Tests: Alles passt).</summary>
     public static float Bedarf(Bankmasse m, int zutaten) =>
         Fest(m.Breit, m.Rand, m.Kopf, m.Bild, m.Zutat, m.Balken, m.Abstand, zutaten) + Spalt + Reihenhoehe(m);
 
     // ── Lager ───────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Die Kacheln des Lagers unter den Werkbänken: alle Zutaten dieser Werkstatt, die sie nicht selbst herstellt (die eigenen Waren stehen schon
-    /// an ihrer Werkbank), dann was sonst im Lager liegt (nach Namen).
+    /// Die Kacheln des Lagers unter den Kästen: alle Zutaten dieser Werkstatt, die sie nicht selbst herstellt (die eigenen Waren stehen schon
+    /// an ihrem Kasten), dann was sonst im Lager liegt (nach Namen).
     /// </summary>
     public static (List<string> Zutaten, List<string> Sonst) Lagerkacheln(IReadOnlyList<string> produkte, Func<string, IEnumerable<string>> rezept,
         IEnumerable<KeyValuePair<string, int>> lager)

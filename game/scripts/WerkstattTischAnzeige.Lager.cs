@@ -6,7 +6,7 @@ namespace Reichsgilde;
 
 public partial class WerkstattTischAnzeige
 {
-    /// <summary>Eine Ware im Lager unter den Werkbänken: Zutat oder was sonst da liegt.</summary>
+    /// <summary>Eine Ware im Lager unter den Kästen: Zutat oder was sonst da liegt.</summary>
     private sealed record Kachel(string Ware, Label Bestand, Button? Schloss);
 
     private readonly List<Kachel> _kacheln = new();
@@ -94,7 +94,7 @@ public partial class WerkstattTischAnzeige
         {
             var menge = b.ImLager(kachel.Ware);
             Setzen(kachel.Bestand, $"{Zahlenformat.Ganz(menge)}/{Zahlenformat.Ganz(grenze)}");
-            // Rot, wenn eine Ware mit Arbeitern auf diese Zutat wartet – dann steht es auch an ihrer Werkbank
+            // Rot, wenn eine Ware mit Arbeitern auf diese Zutat wartet – dann steht es auch an ihrem Kasten
             var wartet = stand.Any(s => s.Arbeiter > 0 && w.Daten.Waren[s.Ware].Zutaten.TryGetValue(kachel.Ware, out var noetig) && menge < noetig);
             Art(kachel.Bestand, (wartet ? "WerkbankZahlVoll" : menge == 0 ? "WerkbankZahlLeise" : "WerkbankZahl") + eng);
             if (kachel.Schloss is { } schloss) SchlossZeigen(schloss, kachel.Ware, b.HaeltZurueck(kachel.Ware));
