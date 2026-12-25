@@ -71,6 +71,7 @@ static class LangsameTests
         ("StartwegpruefungTests", "ein Gebäude ohne Startplatz", 1),                        // 7,8 s einzeln, mehrfache Netzberechnung bei Ladefehlern
         ("WappenEindeutigTests", "gewürfelte Häuser tragen nie dasselbe Wappen", 1),        // 117,8 s, vier Karten mit je 200 Starts
         ("WappenKiZufallTests", "Greybox und Köln, 1 bis höchste KI-Zahl", 1),              // 66,2 s, jedes Spielerwappen bei jeder KI-Zahl auf zwei Karten
+        ("WarenwahlHafenTests", null, 1),                                                   // 3,0 s einzeln (Cloud, 4 Kerne): Köln laden, Bauort am Hafen suchen
         ("ZufallsgegnerTests", "Die Farbe des Spielers ist vergeben", 1),                   // 6,3 s, 20 Starts mit wechselnden Spielerfarben
         ("ZufallsgegnerTests", "Ein Wappen aus „Erweitert“", 1),                            // 6,4 s, 20 Starts mit festem KI-Wappen
         ("ZufallsgegnerTests", "Eine ältere Karte mit festen Häusern", 1),                  // 8,6 s, neue und alte Karte über 200 Ticks vergleichen
