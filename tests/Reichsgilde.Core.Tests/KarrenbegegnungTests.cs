@@ -9,6 +9,22 @@ static class KarrenbegegnungTests
 {
     const float Bild = 1f / 15;
 
+    /// <summary>Beide gehen und fahren so viele Sekunden (bei Tempo 1); <paramref name="jedes"/> bekommt jedes Bild ihren Ort davor. Zurück kommt, wie tief (Meter) sie höchstens im Wagen steckte.</summary>
+    static float Gehen(Strassengaenger g, Vorlauffahrt f, float spiel, float sekunden, Action<(float X, float Z)>? jedes = null)
+    {
+        var (streifen, tief) = (new Karrenausweichen.Streifen(), -9f);
+        for (var t = 0f; t < sekunden && !g.AmEnde; t += Bild * spiel)
+        {
+            var vorher = g.Ort;
+            f.Zeigen(streifen, Bild);
+            g.Weiter([streifen], Bild);
+            f.Weiter(Bild);
+            tief = Math.Max(tief, g.Tiefe(f.Lauf, f.Typ));
+            jedes?.Invoke(vorher);
+        }
+        return tief;
+    }
+
     public static IEnumerable<(string, Action)> Alle()
     {
         yield return ("Karrenbegegnung: Schaltet der Raum neben ihr in einem Bild um, rückt sie hinüber, statt zu springen", () =>
@@ -46,6 +62,45 @@ static class KarrenbegegnungTests
         {
             var (unterwegs, tuer, ziel) = (Passantenspur.Platz(0f, 20f, 0f, -1f, 1f, unterwegs: true), Passantenspur.Platz(0f, 20f, 0f, -1f, 1f), Passantenspur.Platz(20f, 20f, 0f, -1f, 1f, unterwegs: true));
             Pruefe.Wahr(unterwegs == (-1f, 1f) && tuer == (0f, 0f) && ziel == (0f, 0f), $"unterwegs {unterwegs}, Tür {tuer}, Ziel {ziel}");
+        });
+
+        yield return ("Karrenbegegnung: Reicht ihre Spur vor dem Wagen, bleibt sie darin, statt am Rand zu gehen", () =>
+        {
+            // Der Wagen fährt 8 bis 12 m hinter ihr her und holt sie nicht ein. Ohne die Regel ginge sie die ganzen 22 s am Rand
+            var weg = new Passantenspur.Polylinie([(0f, 0f), (0f, 80f)], [1.7f]);
+            foreach (var (typ, versatz) in new[] { ("Handkarren", 0f), ("Pferdekarren", 0.3f) })
+                foreach (var spiel in new[] { 1f, 4f })
+                    foreach (var abstand in new[] { 8f, 10f, 12f })
+                    {
+                        var g = new Strassengaenger(weg, new Begehbarkeit(), 3, 25f, 1.15f, spiel, true);
+                        var neben = 0f;
+                        var tief = Gehen(g, new(typ, [new(versatz, 0f), new(versatz, 90f)], 25f - abstand, 0.9f, spiel), spiel, 22f, _ =>
+                        {
+                            var spur = Passantenspur.Gehen(weg, 3, weg.Laenge, g.Strecke, (0f, 0f), false).Ort;
+                            if (MathF.Abs(g.Ort.X - spur.X) > 0.3f) neben += Bild * spiel;
+                        });
+                        Pruefe.Wahr(neben < 4f && tief < 0f, $"{typ} {abstand} m hinter ihr, Tempo {spiel}: {neben:0.0} s neben ihrer Spur, {tief * 100:0} cm im Wagen");
+                    }
+        });
+
+        yield return ("Karrenbegegnung: Den Stand, der erst 1 bis 2 m voraus beginnt, rechnet sie schon mit", () =>
+        {
+            // Zwischen Wagen und Stand; im Bild gilt schon der engste Raum bis 2 m voraus. Ohne die Regel berührten 86 von 1008 den Wagen
+            var (beruehrt, faelle, wo) = (0, 0, "");
+            foreach (var typ in new[] { "Handkarren", "Pferdekarren" })
+                foreach (var enge in new[] { 0.2f, 0.5f, 0.8f })
+                    foreach (var bei in new[] { 28f, 30f, 32f, 34f })
+                        for (var versatz = -1.5f; versatz <= 1.5f; versatz += 0.5f)
+                            foreach (var abstand in new[] { 6f, 9f, 12f })
+                                foreach (var rechts in new[] { false, true })
+                                {
+                                    Karrenvorschau.Marktraum markt = (_, z, _, _, _) => z > bei && z < bei + 3f ? (rechts ? (-2.5f, enge, true) : (-enge, 2.5f, true)) : (-2.5f, 2.5f, true);
+                                    var g = new Strassengaenger(new([(0f, 0f), (0f, 80f)], [1f]), new Begehbarkeit(), 7, 25f, 1.15f, 1f, true, markt: markt);
+                                    var tief = Gehen(g, new(typ, [new(versatz, 90f), new(versatz, 0f)], 65f - abstand, 0.9f, 1f), 1f, 20f);
+                                    faelle++;
+                                    if (tief > 0f) (beruehrt, wo) = (beruehrt + 1, $"{typ} {versatz} m neben der Mitte, Stand {enge} m: {tief * 100:0} cm");
+                                }
+            Pruefe.Wahr(beruehrt == 0, $"{beruehrt} von {faelle} berühren den Wagen; {wo}");
         });
     }
 }

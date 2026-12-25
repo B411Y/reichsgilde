@@ -74,9 +74,11 @@ internal static class Karrenvorschau
 
         /// <summary>Steht sie vor den Wagen, seit wann (Sekunden bei Spieltempo 1, wie <see cref="Karrenausweichen.Geduld"/>) und wie lange halten andere sie schon auf.</summary>
         internal bool Steht;
+        /// <summary>Sie geht vor dem Wagen in ihrer Spur weiter, weil die reicht (<see cref="Weiter"/>).</summary>
+        internal bool InSpur;
         internal float Seit = 99f, Gehemmt;
 
-        internal void Vergessen() => (Plan, Zahl, Weg, Verborgen, Steht, Seit, Gehemmt) = (0, 0, null, false, false, 99f, 0f);
+        internal void Vergessen() => (Plan, Zahl, Weg, Verborgen, Steht, Seit, Gehemmt, InSpur) = (0, 0, null, false, false, 99f, 0f, false);
     }
 
     /// <summary>
@@ -111,8 +113,8 @@ internal static class Karrenvorschau
         merk.Verborgen = false;
         var faehrt = false;
         for (var w = 0; w < wagen.Count; w++) faehrt |= Faehrt(wagen[w]);
-        if (!faehrt) { merk.Plan = 0; return e; }
-        if (merk.Plan == 0 && !merk.Steht && float.IsInfinity(e.Halt) && !InReichweite(wagen, weg)) return e;
+        if (!faehrt) { (merk.Plan, merk.InSpur) = (0, false); return e; }
+        if (merk.Plan == 0 && !merk.Steht && !merk.InSpur && float.IsInfinity(e.Halt) && !InReichweite(wagen, weg)) return e;
         LinieLaden(merk, g, stadt, markt);
         if (merk.Zahl < 2) { merk.Plan = 0; return e; }
 
@@ -178,24 +180,40 @@ internal static class Karrenvorschau
     {
         var verlangt = !float.IsInfinity(e.Halt);
         // Neu entschieden wird nur vor fahrenden Wagen: Vor stehenden bleibt der Halt, wie er ist (und zählt zur Geduld)
+        // Geht sie schon in ihrer Spur vorbei, bleibt es dabei, auch wenn das Ausweichen in diesem Bild ohne Halt auskommt: Sonst schaltete ihr Ziel an der Kante Bild für Bild um
+        if (!verlangt && !merk.Steht && merk.InSpur && Weiter(merk, g, wagen, weg, e, stehHalt) is var spur && merk.InSpur) return (spur, 0f);
         if (verlangt ? e.Steht : !merk.Steht) return (e, 0f);
         var luft = Luft(merk, g, wagen, e, true, float.PositiveInfinity);
         if (!merk.Steht)
         {
-            if (luft >= (merk.Seit < Ruhe ? Rand : LuftGut)) return (Frei(e, stehHalt), 0f);
+            if (luft >= (merk.Seit < Ruhe ? Rand : LuftGut)) return (Weiter(merk, g, wagen, weg, e, stehHalt), 0f);
             if (Folgetempo(merk, g, wagen, weg, e, LuftGut) is > 0f and var v) return (e with { Halt = Karrenausweichen.Bremszeit * v, Steht = false }, v);
             var stehen = Luft(merk, g, wagen, e, e.Halt >= 0.5f, e.Halt);
-            return (stehen >= LuftGut || stehen > luft + Besser ? e : Frei(e, stehHalt), 0f);
+            return (stehen >= LuftGut || stehen > luft + Besser ? e : Weiter(merk, g, wagen, weg, e, stehHalt), 0f);
         }
         if (merk.Seit >= Ruhe)
         {
-            if (luft > Los) return (Frei(e, stehHalt), 0f);
+            if (luft > Los) return (Weiter(merk, g, wagen, weg, e, stehHalt), 0f);
             if (Folgetempo(merk, g, wagen, weg, e, Los) is > 0f and var v) return (e with { Halt = Karrenausweichen.Bremszeit * v, Steht = false }, v);
         }
         // Stehen bleiben: ohne gesperrte Lage dort, wo sie ist, statt zurück in ihre Spur zu wandern
         return (e with { Halt = 0f, Ziel = e.Aktiv ? e.Ziel : g.Quer, Aktiv = true, Steht = false }, 0f);
+    }
 
-        static Karrenausweichen.Ergebnis Frei(in Karrenausweichen.Ergebnis e, float stehHalt) => e with { Halt = stehHalt, Steht = !float.IsInfinity(stehHalt) };
+    /// <summary>
+    /// Der Halt vor dem fahrenden Wagen gilt nicht, sie geht weiter: in ihrer Spur, wenn die reicht. Das Ziel einer Haltenden ist zum Warten gedacht und liegt oft 2 m daneben, wo andere
+    /// stehen. Hinüber in die Spur erst ab <see cref="Los"/>, darin bleibt sie ab <see cref="LuftGut"/>; Platz vor anderen hat sie dort nur vom Wagen weg. Hinter oder neben einem
+    /// langsameren Wagen in ihrer Richtung gilt das nicht: Dem folgt sie.
+    /// </summary>
+    static Karrenausweichen.Ergebnis Weiter(Merkzettel merk, in Geher g, IReadOnlyList<Karrenausweichen.Streifen> wagen, ReadOnlySpan<Karrenausweichen.Probe> weg, in Karrenausweichen.Ergebnis e,
+        float stehHalt)
+    {
+        var frei = e with { Halt = stehHalt, Steht = !float.IsInfinity(stehHalt) };
+        var spur = Platz(merk, g, g.Strecke - merk.Ab).Spur;
+        if (!e.Aktiv || Math.Abs(e.Ziel - spur) < 0.01f || Vordermann(g, wagen, weg, 0f) < g.Tempo) { merk.InSpur = false; return frei; }
+        var inSpur = frei with { Ziel = spur, Not = false, Links = e.Ziel < spur ? float.MinValue : Math.Max(spur, g.Quer), Rechts = e.Ziel > spur ? float.MaxValue : Math.Min(spur, g.Quer) };
+        merk.InSpur = Luft(merk, g, wagen, inSpur, true, float.PositiveInfinity) >= (!merk.InSpur ? Los : merk.Seit < Ruhe ? Rand : LuftGut);
+        return merk.InSpur ? inSpur : frei;
     }
 
     // Die kleinste Luft zu den fahrenden Wagen (zu stehenden nur eine Berührung), wenn sie so geht: zum Ziel der Entscheidung, mit ihrem Halt
@@ -205,20 +223,27 @@ internal static class Karrenvorschau
     // Das Tempo des langsamsten Wagens, der neben oder vor ihr in ihre Richtung fährt, wenn sie mit ihm so viel Luft behält; sonst 0
     static float Folgetempo(Merkzettel merk, in Geher g, IReadOnlyList<Karrenausweichen.Streifen> wagen, ReadOnlySpan<Karrenausweichen.Probe> weg, in Karrenausweichen.Ergebnis e, float luft)
     {
+        var tempo = Vordermann(g, wagen, weg, Math.Max(Folgbar * g.Spiel, FolgbarAnteil * g.Tempo));
+        if (float.IsInfinity(tempo)) return 0f;
+        tempo = Math.Min(tempo, g.Tempo); // nie schneller als sie geht
+        return Luft(merk, g with { Tempo = tempo }, wagen, e, true, float.PositiveInfinity) >= luft ? tempo : 0f;
+    }
+
+    // Das Tempo des langsamsten Wagens (ab so viel), der neben oder vor ihr in ihre Richtung fährt; unendlich: keiner
+    static float Vordermann(in Geher g, IReadOnlyList<Karrenausweichen.Streifen> wagen, ReadOnlySpan<Karrenausweichen.Probe> weg, float mindestens)
+    {
         var hier = weg[Math.Min(1, weg.Length - 1)];
         var (x, z, vx, vz) = (hier.X + hier.Rx * g.Quer, hier.Z + hier.Rz * g.Quer, hier.Rz, -hier.Rx); // wo sie ist und wohin sie geht
         var tempo = float.PositiveInfinity;
         for (var w = 0; w < wagen.Count; w++)
         {
-            if (wagen[w].Tempo < Math.Max(Folgbar * g.Spiel, FolgbarAnteil * g.Tempo) || !Faehrt(wagen[w])) continue;
+            if (wagen[w].Tempo < mindestens || !Faehrt(wagen[w])) continue;
             var k = wagen[w].Teile[0];
             var (dx, dz) = (k.X - x, k.Z - z);
             var (vor, quer) = (dx * vx + dz * vz, Math.Abs(dz * vx - dx * vz));
             if (k.Ux * vx + k.Uz * vz > Gleich && vor > -Zurueck && vor < Voraus && quer < Daneben) tempo = Math.Min(tempo, wagen[w].Tempo);
         }
-        if (float.IsInfinity(tempo)) return 0f;
-        tempo = Math.Min(tempo, g.Tempo); // nie schneller als sie geht
-        return Luft(merk, g with { Tempo = tempo }, wagen, e, true, float.PositiveInfinity) >= luft ? tempo : 0f;
+        return tempo;
     }
 
     [ThreadStatic] static List<Karrenausweichen.Streifen>? _stehende;
@@ -401,7 +426,14 @@ internal static class Karrenvorschau
             var (x, z, rx, rz) = (o.Ort.X - o.Versatz.X, o.Ort.Z - o.Versatz.Z, o.Rechts.X, o.Rechts.Z);
             var frei = Math.Max(o.Halb - Passantenspur.Wandabstand, 0f);
             var (links, rechts, auf) = (-frei, frei, false);
-            if (markt?.Invoke(x, z, rx, rz, g.Radius) is { } f) (links, rechts, auf) = f.Auf ? f : (Math.Max(links, f.Links), Math.Min(rechts, f.Rechts), false);
+            // Vor den Ständen wie im Bild (Laufen): Auch was 1 und 2 m voraus näher kommt, zählt schon hier
+            var stand = markt?.Invoke(x, z, rx, rz, g.Radius);
+            for (var v = 1; markt is not null && v <= 2 && ab + k + v <= g.Laenge; v++)
+            {
+                var (vx, vz) = g.Weg.Bei(ab + k + v);
+                if (markt(vx, vz, rx, rz, g.Radius) is { } s) stand = stand is { } h ? (Math.Max(h.Links, s.Links), Math.Min(h.Rechts, s.Rechts), h.Auf) : (s.Links, s.Rechts, false);
+            }
+            if (stand is { } f) (links, rechts, auf) = f.Auf ? f : (Math.Max(links, f.Links), Math.Min(rechts, f.Rechts), false);
             m.Linie[k] = new(x, z, rx, rz, o.Versatz.X * rx + o.Versatz.Z * rz, links, rechts, links * Wand(links), rechts * Wand(rechts), auf);
 
             float Wand(float seite) => stadt?.Anteil(x, z, x + rx * seite, z + rz * seite) ?? 1f;

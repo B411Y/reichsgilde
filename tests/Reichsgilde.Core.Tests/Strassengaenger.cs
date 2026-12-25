@@ -20,6 +20,7 @@ sealed class Strassengaenger(Passantenspur.Polylinie weg, Begehbarkeit stadt, in
     readonly List<float> _wechsel = new(); // wann (Sekunden bei Tempo 1) sie zwischen Gehen und Stehen gewechselt hat
     int _seite = Math.Sign(neben);
     bool _durch, _tritt;
+    (float Links, float Rechts, bool Auf)? _grenze;
 
     internal float Radius => radius;
     /// <summary>Meter auf ihrem Weg.</summary>
@@ -55,7 +56,13 @@ sealed class Strassengaenger(Passantenspur.Polylinie weg, Begehbarkeit stadt, in
         var spur = gang.Versatz.X * rx + gang.Versatz.Z * rz;
         var rand = Math.Max(gang.Halb - Passantenspur.Wandabstand, 0f);
         var (links, rechts) = Passantenspur.Platz(_strecke, weg.Laenge, spur, -rand, rand, unterwegs: _versatz != (0f, 0f));
-        if (markt?.Invoke(x, z, rx, rz, radius) is { Auf: true } f) (links, rechts) = Passantenspur.Platz(_strecke, weg.Laenge, spur, f.Links, f.Rechts, pflaster: true, unterwegs: _versatz != (0f, 0f));
+        // Vor den Ständen wie im Bild: der engste Raum hier, 1 m und 2 m voraus
+        var stand = markt?.Invoke(x, z, rx, rz, radius);
+        for (var v = 1; markt is not null && v <= 2 && _strecke + v <= weg.Laenge; v++)
+            if (weg.Bei(_strecke + v) is var o && markt(o.X, o.Z, rx, rz, radius) is { } s && stand is { } h) stand = (Math.Max(h.Links, s.Links), Math.Min(h.Rechts, s.Rechts), h.Auf);
+        // und er ändert sich höchstens 1,5 m je Sekunde
+        if (stand is { } r) _grenze = _grenze is { } alt ? (Math.Clamp(r.Links, alt.Links - 1.5f * dt, alt.Links + 1.5f * dt), Math.Clamp(r.Rechts, alt.Rechts - 1.5f * dt, alt.Rechts + 1.5f * dt), r.Auf) : r;
+        if (_grenze is { Auf: true } f) (links, rechts) = Passantenspur.Platz(_strecke, weg.Laenge, spur, f.Links, f.Rechts, pflaster: true, unterwegs: _versatz != (0f, 0f));
         _dt = dt;
         var e = Entscheiden(wagen, x, z, rx, rz, spur, spur + links, spur + rechts);
         _seite = e.Seite;
