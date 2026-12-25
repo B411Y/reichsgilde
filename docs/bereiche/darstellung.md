@@ -496,7 +496,10 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 **Offen (Parken am Markt):**
 - Heumarkt, Neumarkt, Greybox und die übrigen Zufahrten des Alten Markts haben noch keine Stellplätze, Pferdekarren auch nicht.
-- Figuren und Wagen: Wer am Markt steht, tritt nicht beiseite, wenn eine Sonderfahrt mitten zwischen den Leuten einblendet (Alter Markt, um 36/−99 bis −104).
+- Figuren und Wagen, Sonderfahrt am Alten Markt (vom Markt zum Hafen oder zu einem anderen Betrieb): Der Karren blendet mitten zwischen den Leuten ein und fährt auch bei Tempo 1 durch ein bis zwei von ihnen (31 bis 38/−99 bis −114, je 3 bis 4 s, bis 85 cm; vorher öfter). Wer am Markt steht, tritt nicht beiseite, und `Karrenvorschau` nimmt an, dass jemand, den andere aufhalten, sofort weitergeht. Eigener Auftrag: Stehende am Markt zur Seite treten lassen, ohne in Stände, Bänke, Brunnen oder andere Leute.
+- Figuren und Wagen, Gasse: Wer in der Gasse steht (`GasseStehen`), tritt beiseite, aber ohne die Vorausrechnung. Nach der Rechnung trifft der Pferdekarren an der Ecke 37/−136 noch an 18 von 108 Stellen jemanden; im Spiel stand in keinem Lauf jemand dort.
+- Figuren und Wagen, Warten: An der Einfahrt wechselt eine Wartende bis zu 14-mal in 5 s zwischen Gehen und Stehen, am Alten Markt drehen sich Wartende hin und her. Abhilfe: von einem Gehplan nur auf einen Stehplan mit mehr als `Frei` Luft wechseln, beim Stehen erst ab etwa 10 cm Restweg drehen.
+- Figuren und Wagen, langsame Rechner: Schaltet der Spieler von Tempo 1 auf 4, während jemand noch im Haus wartet, tritt sie vor den Wagen (nachgestellt bei 15 Bildern/s, bei 60 nicht). Bei 26/−139,6 zuckt eine Ausweichende kurz. Andere Straßen und Märkte als die am Alten Markt sind nicht geprüft.
 - Wer 10 s vor einem stehenden Wagen gewartet hat, geht durch ihn hindurch (`Karrenausweichen.Geduld`), auch wenn er gerade erst ausblendet; Abhilfe wäre, bis zum Ausblenden zu warten.
 - Am Eigelsteintor ragt die Sperrfläche „Mauerstück“ (−24,1/−142,1) bis zur Mitte in die Durchfahrt: Jeder Wagen streift sie rechnerisch um 0,6 m, im Bild steht dort keine Mauer (Karte bzw. Mauerbau).
 - Ein- und Ausparken dauert länger als der Halt im Kern: Das Bild läuft dem Kern je Fahrt weiter nach; kommen drei Wagen zugleich an, verlässt der letzte den Markt im Bild rund 170 Spielminuten später als im Kern.
