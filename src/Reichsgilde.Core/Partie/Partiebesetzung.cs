@@ -92,7 +92,7 @@ public sealed class KiStaerkeDaten
     public KiStaerkeStufe? Schwer { get; init; }
 
     /// <summary>
-    /// Würfeln um die Startplätze (Datenversion 114, Nutzer 23.12.2026: „je schwerer, desto näher zur Stadtmitte“): So viel mal wahrscheinlicher setzt ein
+    /// Würfeln um die Startplätze (Datenversion 116, Nutzer 23.12.2026: „je schwerer, desto näher zur Stadtmitte“): So viel mal wahrscheinlicher setzt ein
     /// Rivale der Stärke Normal auf eine Stelle mit halb so langem Weg zum Markt. 1: jede Stelle gleich wahrscheinlich – so ist es immer bei Leicht.
     /// </summary>
     public double StadtmitteNormal { get; init; } = 1;

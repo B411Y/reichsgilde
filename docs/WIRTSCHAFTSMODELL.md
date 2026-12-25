@@ -2424,7 +2424,7 @@ Neue Gruppe `kiStaerke` (Nutzerentscheidung „Neue Partie und Höfe“): je Stu
 
 Maßvoll gewählt, mit `messen bericht` noch nicht gemessen (siehe `docs/bereiche/kern.md`; Schwer gegen Normal nebenbei im nächsten Abschnitt). Die Prüfung der Daten verlangt, dass „leicht“ nicht mehr Geld hat und nicht wagemutiger ist als Normal, „schwer“ umgekehrt.
 
-### Startplatz je nach Stärke (Datenversion 114, 24.12.2026)
+### Startplatz je nach Stärke (Datenversion 116, 24.12.2026)
 
 Beim Würfeln um die Startplätze zieht es die Rivalen je nach Stärke zur Stadtmitte (Nutzer, 23.12.2026: „je schwerer, desto näher“), mit Wohnhaus und Werkstatt. Es bleibt ein Los: Eine Stelle mit **halb so langem Weg zum Markt** ist so viel mal wahrscheinlicher.
 
