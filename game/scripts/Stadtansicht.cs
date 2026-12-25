@@ -483,6 +483,9 @@ public partial class Stadtansicht : Node3D
         Ladezeit.Marke("Szene: Räume des Wohnhauses");
         WohnhaeuserPruefen(); // die Wohnhäuser der Karte, wie sie der Kern vergeben hat (sonst erst im ersten Aktualisieren)
         GrundstueckeAktualisieren(); // Baustellen und Bauplätze (Stadtansicht.Bauen.cs)
+        // Werkstätten im Umbau (geladener Spielstand): Das Gerüst sucht seinen Platz zwischen den Nachbarn, darum zuletzt.
+        foreach (var (betrieb, ansicht) in _betriebe)
+            if (betrieb.InDerStadt && betrieb.UmbauMinuten > 0) StufeZeigen(ansicht);
         Ladezeit.Marke("Szene: Wohnhäuser und Grundstücke");
     }
 
@@ -791,12 +794,11 @@ public partial class Stadtansicht : Node3D
             Schild = schild,
             Dach = modell?.Wurzel,
             GezeigteStufe = betrieb.Stufe,
-            GezeigterUmbau = betrieb.UmbauMinuten > 0,
+            GezeigterUmbau = false, // Das Gerüst eines laufenden Umbaus kommt erst, wenn das Haus gedreht ist und die Nachbarn stehen (Aufbauen, sonst BetriebeZeigen).
         };
         // Der eigene Betrieb baut seinen Raum gleich (Kurzbefehle der Oberfläche gehen ohne Blende hinein, z. B. „Personal“ und „Bank“); die anderen erst beim Betreten
         if (InnenVorab || betrieb.Konto == _spielerKonto && !_innenSpaeter) Innenraum(ansicht, stil, breite, tiefe, dicke);
         else ansicht.InnenBauer = () => InnenraumSpaeter(ansicht, stil, breite, tiefe, dicke); // erst beim Betreten, im Schwarzen (Stadtansicht.Uebergang.cs)
-        if (betrieb.UmbauMinuten > 0) StufeZeigen(ansicht); // die Beschriftung „(Umbau)“
         return ansicht;
     }
 
@@ -813,7 +815,7 @@ public partial class Stadtansicht : Node3D
         {
             ModellStufeSetzen(modell, Modellstufe(b.Stufe), b.UmbauMinuten > 0 && !S2Aktiv);
             // Mit S2 steht beim Umbau dasselbe Gerüst mit Staub wie beim Neubau (Stadtansicht.S2.cs); danach kommt die neue Stufe.
-            UmbauSetzen(modell.Wurzel, WerkstattModellDatei(b.Artdaten.Beruf), b.UmbauMinuten > 0, (int)(Hauslage.PlatzSaat(a.Mitte.X, a.Mitte.Z) & 0xffff), BauVerteilt);
+            UmbauSetzen(modell.Wurzel, Schmiedmodell.Aussen(WerkstattModellDatei(b.Artdaten.Beruf), Modellstufe(b.Stufe), _schmiedAlt), b.UmbauMinuten > 0, (int)(Hauslage.PlatzSaat(a.Mitte.X, a.Mitte.Z) & 0xffff), BauVerteilt);
         }
         if (a.Schild is not null)
             a.Schild.Text = b.Name + (b.UmbauMinuten > 0 ? " (Umbau)" : ""); // die Stufe zeigt das Modell – eine zweite Zeile überdeckte die Nachbarn
