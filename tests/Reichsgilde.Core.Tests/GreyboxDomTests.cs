@@ -58,7 +58,7 @@ static class GreyboxDomTests
         yield return ("Greybox-Dom: Blitz-Daten – beide Neubau-Dome so hoch wie der alte Dom und Stadtbau der Art Dom (Datenversion 107); der Dom der Greybox ist für das Blitzwesen der Dom", () =>
         {
             var b = Daten.Value.Blitz!;
-            Pruefe.Gleich(114, Daten.Value.Version);
+            Pruefe.Gleich(115, Daten.Value.Version);
             foreach (var kennung in new[] { "dom_katholisch", "dom_evangelisch" })
             {
                 Pruefe.Wahr(Katalog.Value.Finde(kennung) is { Art: Bausteinart.Sonderbau, Groesse: [20, 38] }, kennung + " im Katalog");

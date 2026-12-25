@@ -433,6 +433,10 @@ public static class Partiebesetzung
     /// <summary>Das Profil eines KI-Hauses dieser Stärke: Normal (oder ohne Daten) unverändert.</summary>
     public static KiProfil Profil(KiProfil profil, Wirtschaftsdaten daten, KiStaerke staerke) =>
         daten.KiStaerke?.Stufe(staerke) is { } s
-            ? profil with { Reserve = profil.Reserve * s.Reserve, Vorsicht = profil.Vorsicht * s.Vorsicht, MaxAmortisationJahre = profil.MaxAmortisationJahre * s.Amortisation }
+            ? profil with
+            {
+                Reserve = profil.Reserve * s.Reserve, Vorsicht = profil.Vorsicht * s.Vorsicht, MaxAmortisationJahre = profil.MaxAmortisationJahre * s.Amortisation,
+                Tuervorsorge = daten.Ki?.Tuervorsorge?.Chance(staerke), // Vorsorge gegen Diebe (25.12.2026): eigene Chance je Stärke
+            }
             : profil;
 }

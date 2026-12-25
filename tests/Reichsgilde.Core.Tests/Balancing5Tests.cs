@@ -16,7 +16,7 @@ static class Balancing5Tests
             var neu = Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft());
             var alt = Wirtschaftsdaten.AusJson(Datenpfad.WieVorBalancing5());
             var davor = Wirtschaftsdaten.AusJson(Datenpfad.WieVorBalancing4());
-            Pruefe.Gleich(114, neu.Version);
+            Pruefe.Gleich(115, neu.Version);
             var prediger = neu.Art(Betriebsart.Kathedrale).Produkte;
             Pruefe.Gleich(7, prediger.Count);
             foreach (var ware in prediger)
