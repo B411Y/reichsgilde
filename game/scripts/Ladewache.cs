@@ -34,7 +34,8 @@ public static class Ladewache
         _still = _bilder == _gesehen ? _still + Takt : 0;
         _gesehen = _bilder;
         if (_still != Geduld) return;
-        // Print statt PushWarning: Der C#-Stapel dieses Fadens sagt nichts über den Hauptfaden.
-        GD.Print($"[ladewache] Seit {Geduld} s kein neues Bild: Das Spiel lädt langsam oder steht. Ladeschritt: {Ladebildschirm.Aktuell?.Abschnitt ?? "keiner"}. Offene Ladeaufträge im Hintergrund: {Vorladen.Offen}.");
+        // PrintErr hat anders als PushWarning keinen C#-Stapel, und anders als bei Print steht die Zeile sofort in der Datei, auch wenn das Spiel gleich darauf
+        // abgebrochen wird.
+        GD.PrintErr($"[ladewache] Seit {Geduld} s kein neues Bild: Das Spiel lädt langsam oder steht. Ladeschritt: {Ladebildschirm.Aktuell?.Abschnitt ?? "keiner"}. Offene Ladeaufträge im Hintergrund: {Vorladen.Offen}.");
     }
 }

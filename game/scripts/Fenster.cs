@@ -164,7 +164,8 @@ public partial class Fenster : Node
     /// TAA, FSR 2.2 und globale Beleuchtung brauchen von allen Shadern zusätzliche Varianten. Godot legt sie erst mit dem ersten 3D-Bild an, das sie nutzt.
     /// Sind dann schon viele Modelle geladen und noch keine Shader gespeichert, kann das Spiel für immer stehen: Der Hauptfaden hält einen Shader fest und
     /// wartet auf dessen neue Varianten, alle Arbeitsfäden warten auf diesen Shader (Fehler in Godot 4.7.2). Darum zeichnet das Spiel mit einer der drei
-    /// Einstellungen ein leeres 3D-Bild, bevor das erste Modell lädt; zu sehen ist es nicht. TAA steht dabei für alle drei, es sind dieselben Varianten.
+    /// Einstellungen ein leeres 3D-Bild, bevor das erste Modell lädt; zu sehen ist es nicht. Alle drei brauchen dieselben Varianten, darum genügt TAA; mit
+    /// FSR 2.2 zeichnet das Bild schon FSR, das sich mit TAA nicht verträgt.
     /// </summary>
     private void ErweiterteShaderAnlegen()
     {
@@ -174,7 +175,7 @@ public partial class Fenster : Node
         var kamera = new Camera3D();
         AddChild(kamera);
         kamera.MakeCurrent();
-        fenster.UseTaa = true;
+        fenster.UseTaa = !FsrAn;
         RenderingServer.ForceDraw(swapBuffers: false);
         fenster.UseTaa = taa;
         kamera.Free();
