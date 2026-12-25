@@ -6,8 +6,9 @@ namespace Reichsgilde;
 
 /// <summary>
 /// <b>Die Lade-Fenster der Fächer</b> (UI-Umbau „Zunftlade“, Teil 3; Entwurf 3) – ein Teil der <c>partial class Hauptszene</c>.
-/// Jedes Fach der Lade öffnet dasselbe Fenster (<see cref="LadeFensterAnzeige"/>) mit seinem Inhalt: eine Zeile Einleitung, Kurzwerte und Befehle
-/// mit Kosten (Gulden, AP), Wirkung und – wenn gesperrt – Grund und nächstem Schritt.
+/// Die Fächer der Lade öffnen dasselbe Fenster (<see cref="LadeFensterAnzeige"/>) mit ihrem Inhalt: eine Zeile Einleitung, Kurzwerte und Befehle
+/// mit Kosten (Gulden, AP), Wirkung und – wenn gesperrt – Grund und nächstem Schritt. Ausnahme: „Produktion“ und „Lager“ öffnen gleich das
+/// große Fenster (<see cref="GrossesFach"/>).
 ///
 /// Hier wird nur <b>gelesen und zusammengestellt</b>: Werte und Sperrgründe kommen aus den Abfragen des Kerns, ein Befehl geht als gewöhnlicher
 /// Befehl an den Boten (<see cref="UiHilfe.Befehlen"/>) oder öffnet das ausführliche Fenster (Familienbuch, Ratskammer, Personalbuch …).
@@ -27,6 +28,7 @@ public partial class Hauptszene
     /// <summary>Ein Fach wurde geklickt: sein Lade-Fenster öffnen (oder schließen, wenn es schon offen ist). Andere Fenster gehen dabei zu.</summary>
     private void FachOeffnen(string fach, Func<Stadtwirtschaft, Konto, LadeInhalt?> inhalt)
     {
+        if (RueckfrageSperrt) return;
         if (_ladeFenster.Visible && _ladeFenster.Fach == fach)
         {
             _ladeFenster.Schliessen();
@@ -36,13 +38,32 @@ public partial class Hauptszene
         _ladeFenster.Zeigen(fach, () => _simulation.Wirtschaft is { } w && _spieler is { } s ? inhalt(w, s) : null);
     }
 
+    /// <summary>
+    /// „Produktion“ und „Lager“ öffnen ohne Zwischenfenster das große Fenster: in der Werkstatt beide das Werkstattfenster, sonst „Lager“ das
+    /// Lagerfenster. Ein zweiter Klick auf dasselbe Fach schließt es.
+    /// </summary>
+    private void GrossesFach(string fach)
+    {
+        if (RueckfrageSperrt) return;
+        if (!GrossesFachOffen(fach)) InnenTafelOeffnen(fach);
+        else if (_werkstatt.Visible) _werkstatt.Hide();
+        else _lager.Hide();
+    }
+
+    private bool GrossesFachOffen(string fach) => _werkstatt.Visible && _werkstatt.Fach == fach || fach == "lager" && _lager.Visible;
+
     /// <summary>Startoption <c>--fach=&lt;name&gt;</c>: öffnet das Lade-Fenster eines Fachs (drinnen mit <c>--innen=1</c> die Fächer der Werkstatt).</summary>
     private void FachStartoption(string name)
     {
+        if (name.ToLowerInvariant() is "lager" or "produktion") // keine Lade-Fenster, gleich das große Fenster
+        {
+            GrossesFach(name.ToLowerInvariant());
+            return;
+        }
         Func<Stadtwirtschaft, Konto, LadeInhalt?>? inhalt = name.ToLowerInvariant() switch
         {
             "familie" => FamilieInhalt, "betriebe" => BetriebeInhalt, "bauen" => BauenInhalt, "rat" => RatInhalt, "bericht" => BerichtInhalt,
-            "lexikon" => LexikonInhalt, "markt" => MarktInhalt, "personal" => PersonalInhalt, "produktion" => ProduktionInhalt, "lager" => LagerInhalt,
+            "lexikon" => LexikonInhalt, "markt" => MarktInhalt, "personal" => PersonalInhalt,
             "karren" => KarrenInhalt, "talentbaum" => TalentbaumInhalt, _ => null,
         };
         if (inhalt is null) Protokollieren($"--fach={name}: gemeint ist familie, betriebe, bauen, rat, bericht, lexikon, markt, personal, produktion, lager, karren oder talentbaum.");
@@ -251,30 +272,6 @@ public partial class Hauptszene
         return new LadeInhalt("Personal", $"{b.Name} · {b.Belegt} von {b.Plaetze} Plätzen besetzt", zeilen, befehle);
     }
 
-    private LadeInhalt? ProduktionInhalt(Stadtwirtschaft w, Konto s)
-    {
-        if (EigenerInnenBetrieb(s) is not { } b) return null;
-        var zeilen = new List<LadeZeile>();
-        if (!string.IsNullOrEmpty(b.Produkt)) zeilen.Add(new LadeZeile("Hauptware", b.Produkt));
-        foreach (var gruppe in b.Arbeiter.GroupBy(b.WareVon).OrderBy(g => g.Key))
-            zeilen.Add(new LadeZeile(gruppe.Key, gruppe.Count() == 1 ? "1 Arbeiter" : $"{gruppe.Count()} Arbeiter"));
-        if (b.Stillstand is { } still) zeilen.Add(new LadeZeile("Stillstand", still, true));
-        var befehle = new List<LadeBefehl> { new("Auftrag ändern", "", "Hauptware wählen, Arbeiter den Waren zuteilen", null, Weiter(() => InnenTafelOeffnen("produktion"))) };
-        return new LadeInhalt("Produktion", b.Name, zeilen, befehle);
-    }
-
-    private LadeInhalt? LagerInhalt(Stadtwirtschaft w, Konto s)
-    {
-        if (EigenerInnenBetrieb(s) is not { } b) return null;
-        var waren = b.Zutaten.Keys.Concat(b.Artdaten.Produkte).Append(b.Produkt).Concat(b.Lager.Keys).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
-        var zeilen = waren.Select(x => new LadeZeile(x, $"{b.ImLager(x)} von {b.LagerKapazitaetJeWare}", b.ImLager(x) >= b.LagerKapazitaetJeWare)).ToList();
-        var befehle = new List<LadeBefehl> { new("Lager öffnen", "", "Bestand je Ware, Ware zurückhalten", null, Weiter(() => InnenTafelOeffnen("lager"))) };
-        if (w.Werkstaetten.Baum(b).Stuecke.FirstOrDefault(e => e.Kennung == "Regale") is { } regale && regale.Zustand != Baumzustand.Gekauft)
-            befehle.Add(new LadeBefehl($"Lager ausbauen: {regale.Name}", Kosten(w.Daten.Allgemein.Waehrung, regale.Preis), regale.Wirkung,
-                regale.Verboten is null ? null : $"Gesperrt: {regale.Verboten}", Befehl(new EinrichtungKaufen(b.Name, regale.Kennung))));
-        return new LadeInhalt("Lager", $"Je Ware passen {b.LagerKapazitaetJeWare} Stück ins Lager", zeilen, befehle);
-    }
-
     private LadeInhalt? KarrenInhalt(Stadtwirtschaft w, Konto s)
     {
         if (EigenerInnenBetrieb(s) is not { } b) return null;
@@ -340,7 +337,7 @@ public partial class Hauptszene
         FachZustand(_fachPersonal, $"{b.Belegt} von {b.Plaetze}", b.Belegt == 0);
         var waren = b.Zutaten.Keys.Concat(b.Artdaten.Produkte).Append(b.Produkt).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
         var voll = waren.Any(x => b.ImLager(x) >= b.LagerKapazitaetJeWare);
-        FachZustand(_fachLager, voll ? "Lager voll" : $"{waren.Sum(b.ImLager)} Stück", voll);
+        FachZustand(_fachLager, voll ? "Lager voll" : $"{b.Lager.Values.Sum()} Stück", voll); // alles im Lager, wie das Fenster
         var unterwegs = b.Karren.Count(k => k.Zustand != KarrenZustand.AmBetrieb);
         FachZustand(_fachKarren, b.Karren.Count == 0 ? "kein Karren" : unterwegs > 0 ? "unterwegs" : "am Betrieb", false);
         TalentbaumZustand(w.Werkstaetten.Baum(b));
