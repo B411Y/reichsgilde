@@ -47,7 +47,7 @@ internal static class BauHoehe
             "buergerhaus" => [3.25f, 5.85f],
             "steinhaus" => [3.60f, 6.40f],
             "schmied" => [3.60f, 6.00f],
-            "schmied_s1_flach" => [3.60f, 6.30f], // knapp unter den Deckenbalken der Werkstatt, Traufe
+            "schmied_s1_flach" or "schmied_s2" or "schmied_s3" => [3.60f, 6.30f], // knapp unter den Deckenbalken der Werkstatt, Traufe
             "steinmetz" => [3.50f, 6.10f],
             "tischler" => [3.40f, 5.80f],
             "alchimist" or "parfumeur" => [3.40f, 6.00f],

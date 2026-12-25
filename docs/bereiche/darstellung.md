@@ -443,6 +443,12 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Verstärkte Eichentür, Symbol) `einrichtung_eisentuer.png` zeigt noch die alte Eisentür und muss eine verstärkte Eichentür zeigen (Oberfläche, Holzschnitt); die Skizze steht im Austausch unter `n4/tuer_eiche/entwurf_1/bilder_3/symbol2/`.
 - (Fehlersuche Anzeige, 23.12.2026) 22 Befunde in `docs/entwuerfe/fehlersuche-anzeige-2312.md`. Offen sind dort noch: Kleidung wird im Spiel gebacken (2), Pausen der Speicherbereinigung (10, Vermutung). Die Behebungen sind im Spielbild ungesehen; die Messliste steht dort.
 - (Hänger, 23.12.2026) Die Behebungen aus `docs/entwuerfe/fehlersuche-anzeige-2312.md` (Vögel, Tiere, Strömungsfeld, Gärten, Traufen, Schattenrisse) sind nur gebaut und getestet, nicht im Spiel gesehen; dort steht die „Messliste der zweiten Runde“. Den vier neuen Skripten und `Suchraster.cs` fehlen die `.uid`-Dateien, Godot legt sie beim ersten Öffnen an.
+- (Zeilenbrand) Auf den dicken Strohdächern der Zeilen fehlt nach dem Brand der Ruß, die Wände darunter sind schwarz: Die Rußhülle (`HuelleNetz` in `Stadtansicht.Brandhuelle.cs`) liegt auf der gerechneten Dachebene, das Stroh steht 0,3 bis 0,9 m darüber und verdeckt sie. Das war schon vorher so. Vorschlag: statt der ebenen Fläche das Strohnetz des Abschnitts über dem Haus ausschneiden und leicht angehoben mit der Rußschicht zeichnen, auch für die Fernfassung.
+- (Zeilenbrand) Weitere Lücken beim Ruß, alle schon vorher so: An der Straßenseite der übrigen Häuser wird nur das Erdgeschoss schwarz. Die Wände der Füllhäuser bleiben sauber, weil ihr Stoff (`Fuellhaus_…`) in `Stadtansicht.Brandschaden.cs` nicht vorgesehen ist. In 8 von 49 Füllhäusern in Köln liegen zwei oder drei Ziele des Kerns: Brennen zwei davon, sind Fenster und Lichter doppelt und der Ruß beginnt wieder bei null. Wird der Abschnitt im Brand neu gebaut, bleibt das Feuer, aber das Füllhaus hat bis zum Jahreswechsel keinen Ruß mehr. Ab etwa Zoom 60 sieht ein abgebranntes Füllhaus wieder sauber aus: Den Ruß bekommt nur das Nahmodell (`Stadtansicht.Brandhuelle.cs`, `BrandschadenSetzen`), die Fernfassungen nicht.
+- (S2, Baugerüst) Ohne Gerüst bleibt an der hinausgerückten Linie (S2-24) nur noch der Stadthof der Elben (S5 g1). Wo am Platz etwas im Weg ist, gilt die Linie von vorher; dort haben 15 von 71 baubaren Häusern keines: `buergerhaus`, `wirt`, Elben S1 g1 bis g4 und S5 g1, Halblinge S1 g1 bis g4, Menschen S1 g2 und g4, Zwerge S1 g4 und S4 g1. Mit Reetdach ist das fertige Haus schmaler als der Rohbau: Beim Umbau des Halblingshauses S1 g1 fehlt darum links das Gerüst, das der Neubau hat. Am Zwergenhaus S1 g1 fehlt an der hinausgerückten Linie links die obere Lage, dort passt unter der Dachkante keine Leiter hinauf. Beide Listen stehen fest in `BauGeruestPlanTests.cs`; ändern sie sich, schlägt der Test an.
+- (S2, Baugerüst) Am Hang enden die äußeren Pfosten links an der Sockelkante, 15 bis 120 cm über dem Gelände, bei Steinmetz Stufe 3 und Kirche Stufe 2 bis 10 cm frei davor (Köln: 78 von 1314 gerechneten Bauten; das alte Gerüst endete genauso). Ganz gelöst wäre es erst mit Pfosten, die bis auf den Boden reichen.
+- (S2, Baugerüst) Beginnt neben einem schon eingerüsteten Haus ein Neubau auf freiem Land, rückt dessen Gerüst erst beim nächsten Laden zurück (4 von 1222 gerechneten Baustellen, nur Optik).
+- (S2, Baugerüst) `game/assets/modelle/requisiten/s2_geruest.glb` wird nicht mehr benutzt und kann nach der Abnahme weg.
 
 ## Entscheidungen
 
@@ -455,3 +461,18 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Faktor 3,5 | Statt 4,0 aus dem Plan: Bei 4,0 laufen 5,9 % der Bildpunkte über (golden, fleckig), bei 3,5 sind es 1,3 %. |
 | Nahflächen | Band und Kerben baut `zier_netz.py` statt Sculta (Sculta 106 bis 165 Dreiecke je Motiv, nah 34.279 statt höchstens 30.000). |
 | Zahlen | Dreiecke, Zeichenaufrufe, Stoffe: nah 28.815 / 79 / 19, fern 14.436 / 55 / 16, innen 30.795 / 120 / 19. Geänderte Hauspunkte gegen die alte Stufe 3: 5,3 bis 6,6 % (Zoom 25 bis 100, vier Blickrichtungen). |
+### Brand an Häusern der Zeilen (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Füllhäuser | Springt das Feuer auf ein Füllhaus über, kommen die hellen Fenster und die Flammen aus seinem eigenen Modell. Vorher waren sie aus der Höhe im Kern geschätzt und schwebten im Dach oder neben dem Haus. | 24.12.2026 |
+| Übrige Häuser der Zeilen | Auch hier brennen jetzt die echten Fenster, gelesen aus dem gemeinsamen Netz der Zeile. Flammen und Glut auf dem Dach sitzen auf der echten Dachhöhe. | 24.12.2026 |
+| Welches Haus brennt | Ob ein Füllhaus getroffen ist, wird in dessen gedrehtem Raum gemessen. In Stadtrichtung gemessen reichte sein Kasten an schrägen Straßen bis über den Nachbarn, und dessen Ruß kam ans Füllhaus. Am L-förmigen Eckhaus hängt das Feuer nicht mehr am Nahmodell, sonst verschwand es beim Herauszoomen. | 25.12.2026 |
+
+### Baugerüst mit zwei Pfostenreihen (S2-22 bis S2-24, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Baugerüst mit zwei Pfostenreihen (S2-22, S2-23) | Nutzer: „S2-22 ja, S2-23 ja“. Vorn und links steht ein Holzgerüst um 1480: gewachsene Stämme auf Schwellen, Stangen, Querhölzer, Bohlen, Hanfstricke, Streben, Leitern und Rückbindungen. **Rechts und hinten steht keines.** Wo vor dem Haus kein Platz ist, fehlt das Feld. Die Grenze (45 cm über dem Modellmaß) verschiebt nur S2-24. Aufbau und Abbau Feld für Feld, nichts schwebt. | 24.12.2026 |
+| Gerüst 20 cm weiter hinaus (S2-24) | Nutzer: Ja (über den Teamleiter). Wo Nachbar, Weg und Garten am Platz frei sind, steht die Gerüstlinie 20 cm weiter vom Haus, vorn und links je für sich; ist etwas im Weg, bleibt die Linie von vorher. Dort gibt es zusätzlich Beläge von 41 cm (zwei Bohlen), wo kein breiterer passt. Ein einzelnes Feld mit weniger als 1 m Belag wird nicht gebaut, ebenso kein Belag, auf den keine Leiter führt. | 24.12.2026 |
+| Staub beim Umbau | Nutzer: „auf den Bereich begrenzen von dem Gebäude“. Die Wolken bleiben zwischen Hauswand und Gerüstlinie und enden an den Hausecken; der Wind trägt sie nur noch 15 cm. Farbe, Dichte und Takt aus S2-21 sind unverändert. Schwaden des Neubaus ziehen nur noch dort, wo wirklich Gerüst steht. | 24.12.2026 |
