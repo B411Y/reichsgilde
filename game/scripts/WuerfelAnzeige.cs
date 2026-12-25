@@ -25,6 +25,7 @@ public partial class WuerfelAnzeige : Control
     /// <summary>Sekunden, die der eigene Wurf noch liegen bleibt, bevor es weitergeht.</summary>
     private double _liegen;
     private bool _ungueltig;
+    private bool _mausNeu;
 
     /// <summary>„Weiter“ im Fenster „Die Reihenfolge“: Jetzt wird gesetzt.</summary>
     public event Action? Weiter;
@@ -61,7 +62,6 @@ public partial class WuerfelAnzeige : Control
         _hilfe = Tisch.NurTastenfokus(Tisch.QuadratKnopf("?",
             "Becher halten, schütteln, loslassen (oder Leertaste).\nMeier (2 und 1) schlägt alles, dann die Pasche. Wer besser wirft, setzt zuerst."));
         AddChild(_hilfe);
-        Tooltips.Unter(_hilfe, _hilfe);
         ErgebnisBauen();
         Hide();
     }
@@ -94,7 +94,7 @@ public partial class WuerfelAnzeige : Control
         (_simulation, _spieler) = (simulation, spieler);
         _plan = "";
         _liegen = 0;
-        _ungueltig = false;
+        _ungueltig = _mausNeu = false;
         Schliessen();
     }
 
@@ -144,6 +144,12 @@ public partial class WuerfelAnzeige : Control
         if (_simulation?.Wirtschaft?.Startreihenfolge is not { } s || _spieler is null) return;
         var tisch = TischAnlegen();
         (tisch.Selbst, tisch.Gesperrt) = (Selbst, Gesperrt);
+        // Bis zur ersten Mausbewegung hielte Godot die Maus sonst noch für über der Stadt, und die Hand zeigte die Türklinke des Hauses darunter
+        if (!_mausNeu && Ladebildschirm.Aktuell is null)
+        {
+            _mausNeu = true;
+            GetViewport().UpdateMouseCursorState();
+        }
         if (_liegen > 0)
         {
             if (tisch.Buehne.Abgekuerzt) _liegen = Math.Min(_liegen, Mass("liegen_kurz_ms") / 1000.0); // Kamerafahrt abgekürzt: noch kurz ansehen
@@ -193,6 +199,7 @@ public partial class WuerfelAnzeige : Control
     /// <summary>„Weiter“ gedrückt (oder von selbst im Klicktest, <c>--wurfauto=1</c>): Das Fenster geht sofort, der leere Tisch bleibt, bis die Stadt gezeichnet ist.</summary>
     public void WeiterGehen()
     {
+        Tooltips.VerweilteSchliessen(); // der Hinweis am „?“ kommt nicht mit in die Stadt
         _ergebnis.Hide();
         Weiter?.Invoke();
     }
