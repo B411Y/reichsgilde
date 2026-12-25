@@ -82,12 +82,13 @@ public partial class Hauptszene
 
     /// <summary>
     /// Wartet unter dem Ladebildschirm, bis der Kern die Häuser vergeben und die Stadt sie gebaut hat. Die Zeit läuft bis zum ersten Takt mit
-    /// Häusern, danach hält sie. <paramref name="von"/> ist der Stand des Balkens am Anfang.
+    /// Häusern, danach hält sie. Eine Pause des Spielers ruht bis zu diesem Takt und gilt dann wieder. <paramref name="von"/> ist der Stand des Balkens am Anfang.
     /// </summary>
     private async Task EinzugAbwarten(Ladebildschirm lade, float von)
     {
         var anfang = Time.GetTicksMsec();
         bool Zeit() => (Time.GetTicksMsec() - anfang) / 1000.0 < EinzugHoechstSekunden;
+        var pause = DarfAnhalten && Wuerfeltafel.PauseRuhenLassen(_simulation.Takt); // Spielmenü offen oder vor dem ersten Takt gespeichert
         while (!EinwohnerHaeuserVergeben && Zeit())
         {
             await Ladebildschirm.Bild(GetTree());
@@ -95,6 +96,7 @@ public partial class Hauptszene
         }
         _einzugHaelt = true; // ab jetzt steht die Zeit (ZeitHalteAbgleichen hält den Grund)
         if (DarfAnhalten) _simulation.Takt.Anhalten(HaltegrundEinzug);
+        if (pause) _simulation.Takt.IstPausiert = true; // die Pause des Spielers gilt wieder, ehe der Haltegrund geht
         _stadt.WohnhaeuserSperre = false;
         lade.Fortschritt(von + (1f - von) * 0.5f, "Die Bürger ziehen ein …"); // der Balken geht nie zurück
         var bild = 0;

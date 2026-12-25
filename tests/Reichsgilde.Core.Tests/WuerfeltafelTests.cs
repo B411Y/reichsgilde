@@ -93,6 +93,18 @@ static class WuerfeltafelTests
         Pruefe.Gleich(1f, Wuerfeltafel.Verkleinerung(breite, hoehe, 1920, 1080, seite, rand));
     }
 
+    /// <summary>Läuft die Platzwahl noch (Würfeln, Setzen oder die Wahl des Spielers)?</summary>
+    static bool Offen(Simulation sim, Konto spieler) => sim.Wirtschaft!.StartreihenfolgeOffen || sim.Wirtschaft.Bauen.StartwahlVon(spieler) is not null;
+
+    /// <summary>Der nächste Schritt der Platzwahl: werfen, einen Rivalen setzen lassen oder selbst setzen.</summary>
+    static void Schritt(Simulation sim, Konto spieler, string wo)
+    {
+        var w = sim.Wirtschaft!;
+        Befehl befehl = w.Startreihenfolge is { Phase: Startphase.Wuerfeln } ? new StartWerfen() : w.Startreihenfolge is { WirdGesetzt: true } ? new RivalSetzen() : w.Bauen.Startorte(spieler)[0];
+        var e = sim.Bote.SofortAusfuehren(spieler, befehl);
+        Pruefe.Wahr(e.Erfolg, $"{wo}: {e.Meldung}");
+    }
+
     /// <summary>
     /// Speichern, laden und zu Ende setzen, wie es Hauptszene tut: Das Spiel hält die Zeit während der Platzwahl mit einem Haltegrund an, die Leertaste wirkt nicht. Danach muss die
     /// Zeit von selbst laufen, sonst wartet der Einzug der Bürger auf einen Takt, der nie kommt. Geprüft vor dem Würfeln, bei den Ergebnissen, mitten im Setzen und ohne Würfeln.
@@ -104,26 +116,18 @@ static class WuerfeltafelTests
         foreach (var (wo, wuerfeln, schritte) in new[] { ("vor dem Würfeln", true, 0), ("bei den Ergebnissen", true, -1), ("mitten im Setzen", true, 3), ("ohne Würfeln", false, 0) })
         {
             var (sim, spieler) = Partieaufbau.Erstellen(einstellungen, Daten.Value, new NeuePartie(Rivalen: 3, Startwahl: !wuerfeln, Wuerfeln: wuerfeln), karte: Karte.Value);
-            bool Offen() => sim.Wirtschaft!.StartreihenfolgeOffen || sim.Wirtschaft.Bauen.StartwahlVon(spieler) is not null;
-            void Schritt()
-            {
-                var w = sim.Wirtschaft!;
-                Befehl befehl = w.Startreihenfolge is { Phase: Startphase.Wuerfeln } ? new StartWerfen() : w.Startreihenfolge is { WirdGesetzt: true } ? new RivalSetzen() : w.Bauen.Startorte(spieler)[0];
-                var e = sim.Bote.SofortAusfuehren(spieler, befehl);
-                Pruefe.Wahr(e.Erfolg, $"{wo}: {e.Meldung}");
-            }
-            while (schritte < 0 && sim.Wirtschaft!.Startreihenfolge!.Phase == Startphase.Wuerfeln) Schritt();
-            for (var i = 0; i < schritte; i++) Schritt();
-            Pruefe.Wahr(Offen(), $"{wo}: die Platzwahl läuft noch");
+            while (schritte < 0 && sim.Wirtschaft!.Startreihenfolge!.Phase == Startphase.Wuerfeln) Schritt(sim, spieler, wo);
+            for (var i = 0; i < schritte; i++) Schritt(sim, spieler, wo);
+            Pruefe.Wahr(Offen(sim, spieler), $"{wo}: die Platzwahl läuft noch");
 
             var (geladen, konto) = Speicherung.Laden(Speicherung.Speichern(sim, spieler));
             (sim, spieler) = (geladen, konto!);
             Wuerfeltafel.PauseNachDemLaden(sim, spieler);
             sim.Takt.Anhalten(platzwahl);
-            for (var i = 0; Offen(); i++)
+            for (var i = 0; Offen(sim, spieler); i++)
             {
                 Pruefe.Wahr(i < 40, $"{wo}: das Setzen endet nicht");
-                Schritt();
+                Schritt(sim, spieler, wo);
                 Pruefe.Gleich(0, sim.Aktualisieren(1), $"{wo}: während der Platzwahl vergeht keine Zeit");
             }
             Pruefe.Gleich(0, sim.Wirtschaft!.Einwohnerschaft.Wohnhaeuser.Count, $"{wo}: noch ist niemand eingezogen");
@@ -136,6 +140,49 @@ static class WuerfeltafelTests
             Wuerfeltafel.PauseNachDemLaden(spaeter, wer!);
             Pruefe.Wahr(spaeter.Takt.Spielerpause && spaeter.Aktualisieren(5) == 0, $"{wo}: nach der Platzwahl geladen wartet die Partie auf den Spieler");
         }
+    }
+
+    /// <summary>
+    /// Nach dem letzten Gebäude, vor dem ersten Takt: Hier geht das Spielmenü auf und hält die Zeit an, oder der Spieler speichert und lädt später. Die Bürger ziehen erst mit
+    /// diesem Takt ein. Der Einzug lässt die Pause darum so lange ruhen, danach gilt sie wieder. Godot läuft in den Tests nicht: Die Reihenfolge in Hauptszene.Einzug.cs wird gelesen.
+    /// </summary>
+    static void VorDemErstenTaktRuhtDiePause()
+    {
+        const string einzug = "der Einzug der Bürger";
+        var einstellungen = Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 3 };
+        foreach (var (wo, laden, pause) in new[] { ("Spielmenü offen", false, true), ("dort gespeichert und geladen", true, true), ("ohne Pause", false, false) })
+        {
+            var (sim, spieler) = Partieaufbau.Erstellen(einstellungen, Daten.Value, new NeuePartie(Rivalen: 3, Wuerfeln: true), karte: Karte.Value);
+            for (var i = 0; Offen(sim, spieler); i++)
+            {
+                Pruefe.Wahr(i < 40, $"{wo}: das Setzen endet nicht");
+                Schritt(sim, spieler, wo);
+            }
+            if (laden)
+            {
+                var (geladen, konto) = Speicherung.Laden(Speicherung.Speichern(sim, spieler));
+                (sim, spieler) = (geladen, konto!);
+                Wuerfeltafel.PauseNachDemLaden(sim, spieler);
+            }
+            else sim.Takt.IstPausiert = pause;
+            Pruefe.Gleich(pause, sim.Takt.Spielerpause, $"{wo}: Pause des Spielers");
+            if (pause) Pruefe.Gleich(0, sim.Aktualisieren(5), $"{wo}: in der Pause kommt kein Takt");
+            var bewohner = sim.Wirtschaft!.Einwohnerschaft;
+            Pruefe.Gleich(0, bewohner.Wohnhaeuser.Count, $"{wo}: noch ist niemand eingezogen");
+
+            var ruht = Wuerfeltafel.PauseRuhenLassen(sim.Takt);
+            Pruefe.Wahr(sim.Aktualisieren(5) > 0 && bewohner.Wohnhaeuser.Count > 0, $"{wo}: der erste Takt kommt, die Bürger ziehen ein");
+            sim.Takt.Anhalten(einzug);
+            if (ruht) sim.Takt.IstPausiert = true;
+            Pruefe.Gleich(0, sim.Aktualisieren(5), $"{wo}: während die Stadt die Häuser baut, steht die Zeit");
+            sim.Takt.Freigeben(einzug);
+            Pruefe.Gleich(pause, sim.Aktualisieren(5) == 0, $"{wo}: danach gilt die Pause des Spielers wie vorher");
+        }
+
+        var warten = UmzugKameraTests.Methode(UmzugKameraTests.Skript("Hauptszene.Einzug.cs"), "private async Task EinzugAbwarten(Ladebildschirm lade, float von)");
+        var stellen = new[] { "Wuerfeltafel.PauseRuhenLassen(_simulation.Takt)", "while (!EinwohnerHaeuserVergeben", "Takt.Anhalten(HaltegrundEinzug)", "if (pause) _simulation.Takt.IstPausiert = true;" }
+            .Select(x => warten.IndexOf(x, StringComparison.Ordinal)).ToList();
+        Pruefe.Wahr(stellen[0] >= 0 && stellen.Zip(stellen.Skip(1)).All(x => x.First < x.Second), "Einzug: Pause ruhen lassen, ersten Takt abwarten, Zeit anhalten, Pause wieder setzen:\n" + warten);
     }
 
     /// <summary>Spielt die Blende mit gegebenen Bildzeiten (ms) durch; danach läuft jedes Bild mit <paramref name="sonst"/>.</summary>
@@ -198,6 +245,7 @@ static class WuerfeltafelTests
         yield return ("Würfeltafel: Nach „Weiter“ beginnt die Stadt erst im Schwarzen zu zeichnen, und hell wird es, wenn sie rund läuft", StadtBeginntErstImSchwarzen);
         yield return ("Würfeltafel: Das Schwarz bleibt nie stehen", SchwarzBleibtNieStehen);
         yield return ("Würfeltafel: Mitten in der Platzwahl geladen, läuft die Zeit nach dem letzten Gebäude von selbst und die Bürger ziehen ein", NachDemLadenInDerPlatzwahlLaeuftDieZeitWeiter);
+        yield return ("Würfeltafel: Nach dem letzten Gebäude, vor dem ersten Takt: Die Pause des Spielers ruht, bis die Bürger einziehen, und gilt dann wieder", VorDemErstenTaktRuhtDiePause);
         yield return ("Würfeltafel: Die Ergebnisse passen in jedes Bild", ErgebnisPasstInsBild);
         yield return ("Würfeltafel: Meier, Pasch, Augen", Benennung);
         yield return ("Würfeltafel: Würfe erst, wenn die Reihenfolge feststeht; Plätze und Augen wie der Kern", ZeilenErstWennDieReihenfolgeFeststeht);

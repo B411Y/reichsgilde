@@ -120,6 +120,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Dauertest) `EntwicklerDiebeshaus` öffnet bewusst einen Betrieb ohne Platz auf der Karte; das Laden gibt ihm einen. Nur für Entwickler, der Dauertest würfelt den Befehl darum nicht.
 - (Balancing, 24.12.2026) Nach „Balancing 5“ (Datenversion 113, unten) noch außerhalb der Ziele: Geldleiher +15 % (wagemutig +24 %); am Rand der Steinmetz (+9 %); auf einzelnen Karten Wirt (Greybox +19 %), Geldleiher (Köln +26 %), Prediger und Tischler (Probestadt bzw. Köln −12 %); Startplätze der Warenberufe (vor Balancing 4 nah +32 bis +47 %, weit −25 bis −37 %, seitdem nicht gemessen). Als Nächstes BA-8: Wechselgebühr und Karrentempo zusammen entscheiden und messen.
 - (Balancing, 23.12.2026) Die Messung kennt keinen nachlässigen Spieler, nur drei KI-Charaktere. Empfehlung: eigener Messspieler (kauft spät nach, lässt Plätze leer). Entscheidung des Nutzers.
+- (von Leveldesign, 25.12.2026) `Mauerplan`: Steht ein Tor auf einer Ecke der Mauer, kürzt er nur die Strecke, auf der das Tor sitzt; das Mauerstück der Nachbarstrecke oder der Eckturm steht dann in der Durchfahrt. Die Karten des Spiels sind frei (`TordurchfahrtTests`). In einer eigenen Karte aus der Kartenwerkstatt kann es weiter vorkommen, und die Kartenprüfung meldet es nicht (geprüft mit einem Tor 1 m und 5 m neben der Ecke). Empfehlung: ein Hinweis in `Kartenpruefung.Mauern`, wenn ein Tor näher als `Mauerplan.TorAbstand` (7,6 m) an einer Ecke steht.
 
 ## Entscheidungen
 
