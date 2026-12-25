@@ -102,6 +102,7 @@ public sealed partial class Koeln : Stadtskript
         KreuzungenVerbinden();
         LagenVorbereiten();
         Bauzonen();
+        TorstreckenAnlegen();
         Natur();
         Boden();
         Start();
@@ -225,6 +226,26 @@ public sealed partial class Koeln : Stadtskript
         E.TorSetzen(_deutzer, 172, -47, "Deutzer Nordtor");
         E.TorSetzen(_deutzer, 213, -3, "Deutzer Osttor");
         E.TorSetzen(_deutzer, 172, 41, "Deutzer Südtor");
+    }
+
+    /// <summary>
+    /// Gerade Mauer an den Toren des Halbkreises (25.12.2026): Eigelstein-, Ehren-, Hahnen-, Weyer- und Severinstor stehen auf einer Ecke der Linie.
+    /// Dort kürzt der <see cref="Mauerplan"/> nur eine der beiden Strecken, das erste Mauerstück der anderen stand in der Durchfahrt. Darum kommen
+    /// statt dieser Ecke zwei: so weit links und rechts, wie die Mauerstücke vor einem Tor enden (<see cref="Mauerplan.TorAbstand"/>), quer zum Halbmesser.
+    /// Tore und Wege bleiben genau an ihrem Ort. Erst nach den Bauzonen: Neben den Toren rückt die Mauer bis 0,4 m nach außen, und der Raster
+    /// nähme sonst an vier Zonen ein Feld dazu.
+    /// </summary>
+    private void TorstreckenAnlegen()
+    {
+        foreach (var tor in _stadtmauer.Tore.ToList())
+        {
+            var ecke = _stadtmauer.Ecken.ToList().FindIndex(p => p.Abstand(tor.Punkt) < 0.1);
+            if (ecke < 0) continue;   // Kunibertstor und Bayentor stehen schon auf einer geraden Strecke
+            var (querX, querZ) = (-tor.Z / R * Mauerplan.TorAbstand, (tor.X - Cx) / R * Mauerplan.TorAbstand);   // zur vorigen Ecke hin
+            E.MauerEckeEinfuegen(_stadtmauer, ecke + 1, tor.X - querX, tor.Z - querZ);
+            E.MauerEckeEinfuegen(_stadtmauer, ecke, tor.X + querX, tor.Z + querZ);
+            E.MauerEckeLoeschen(_stadtmauer, ecke + 1);   // die alte Ecke im Tor
+        }
     }
 
     // ── Straßen ──────────────────────────────────────────────────────────────
