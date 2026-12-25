@@ -54,14 +54,26 @@ public partial class WerkstattTischAnzeige
         _leib = leib;
         // Erst die Lagerleiste: Die Kästen bekommen, was Kopfzeile und Leiste wirklich übrig lassen (sonst rollt das Fenster)
         var bereichBreite = _groesse.X - 2 * rand;
-        var lager = LagerBauen(w, zutaten, sonst, WMass(hoch ? "leiste" : "leiste_eng"), hoch, verwalter, bereichBreite);
-        leib.AddChild(lager);
-        var bereich = Zuordnung.Bankbereich(_groesse.X, _groesse.Y, rand, MathF.Max(kopf, _kopf.GetCombinedMinimumSize().Y),
-            MathF.Max(lager.GetCombinedMinimumSize().Y, lager.CustomMinimumSize.Y), luecke);
-        var (bankBreite, bankHoehe) = Zuordnung.Bankgroesse(bereich.Breite, bereich.Hoehe, produkte.Count, luecke);
-        bankHoehe = MathF.Min(bankHoehe, Zuordnung.BankHoechstens);
         var rezepte = produkte.Max(ware => w.Daten.Waren[ware].Zutaten.Count);
-        var masse = Zuordnung.Masse(bankBreite, bankHoehe, rezepte);
+        (float Breite, float Hoehe, Zuordnung.Bankmasse Masse) Banken(Control lager)
+        {
+            var bereich = Zuordnung.Bankbereich(_groesse.X, _groesse.Y, rand, MathF.Max(kopf, _kopf.GetCombinedMinimumSize().Y),
+                MathF.Max(lager.GetCombinedMinimumSize().Y, lager.CustomMinimumSize.Y), luecke);
+            var (breite, hoehe) = Zuordnung.Bankgroesse(bereich.Breite, bereich.Hoehe, produkte.Count, luecke);
+            hoehe = MathF.Min(hoehe, Zuordnung.BankHoechstens);
+            return (breite, hoehe, Zuordnung.Masse(breite, hoehe, rezepte));
+        }
+        var lager = LagerBauen(w, zutaten, sonst, hoch, verwalter, bereichBreite, flach: false);
+        leib.AddChild(lager);
+        var (bankBreite, bankHoehe, masse) = Banken(lager);
+        if (Zuordnung.Bedarf(masse, rezepte) > bankHoehe) // sehr niedrig (1366×768 bei 200 %): flache Lagerleiste, sonst ragt der Balken heraus
+        {
+            leib.RemoveChild(lager);
+            lager.QueueFree();
+            lager = LagerBauen(w, zutaten, sonst, hoch, verwalter, bereichBreite, flach: true);
+            leib.AddChild(lager);
+            (bankBreite, bankHoehe, masse) = Banken(lager);
+        }
 
         var raster = new GridContainer
         {

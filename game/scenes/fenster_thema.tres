@@ -560,6 +560,17 @@ content_margin_top = 6.0
 content_margin_right = 12.0
 content_margin_bottom = 6.0
 
+[sub_resource type="StyleBoxTexture" id="WerkstattLagerFlach"]
+texture = ExtResource("t_vertiefung")
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 20.0
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 12.0
+content_margin_bottom = 4.0
+
 [sub_resource type="StyleBoxEmpty" id="TischLeer"]
 
 [sub_resource type="StyleBoxFlat" id="TischZeile_normal"]
@@ -1829,6 +1840,8 @@ WerkstattWarnungEng/colors/font_color = Color(0.9451, 0.8941, 0.7647, 1)
 WerkstattWarnungEng/font_sizes/font_size = 16
 WerkstattLager/base_type = &"PanelContainer"
 WerkstattLager/styles/panel = SubResource("WerkstattLager")
+WerkstattLagerFlach/base_type = &"PanelContainer"
+WerkstattLagerFlach/styles/panel = SubResource("WerkstattLagerFlach")
 Werkbank/colors/holz_hell = Color(1.25, 1.15, 1, 1)
 Werkbank/colors/holz_dunkel = Color(0.85, 0.82, 0.8, 1)
 Werkbank/colors/kante = Color(0.08, 0.05, 0.03, 1)
@@ -1844,10 +1857,13 @@ Werkbank/constants/leiste = 86
 Werkbank/constants/leiste_eng = 64
 Werkbank/constants/leiste_bild = 46
 Werkbank/constants/leiste_bild_eng = 28
+Werkbank/constants/leiste_flach = 36
+Werkbank/constants/leiste_bild_flach = 22
 Werkbank/constants/eng_hoehe = 600
 Werkbank/constants/luecke = 6
 Werkbank/constants/schloss = 24
 Werkbank/constants/regale_breite = 168
 Werkbank/constants/regale_breite_eng = 138
 Werkbank/constants/regale_hoehe = 44
+Werkbank/constants/regale_hoehe_flach = 28
 Werkbank/constants/regale_hoehe_eng = 38

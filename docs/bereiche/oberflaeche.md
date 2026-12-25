@@ -292,6 +292,9 @@ Dazu: Liste rollen und warten (Stelle bleibt), Rad am Listenende (Stadt zoomt ni
 | Lager (LA-1 bis LA-4) | Regale im Fenster kaufen (Knopf weg, wenn nichts zu kaufen), „Karren schicken“ bei voller Ware, der Stern zeigt die Hauptware |
 | Farbe | Rot nur für „steht“ oder „fehlt“; eine Zutat, die vielen Waren fehlt, färbt nicht das ganze Fenster |
 
+Nach dem Prüfbericht (Teamleiter, 25.12.2026): Die Lade zählt bei „Lager N Stück“ das ganze Lager; der Raum-Hinweis am Lagerregal einer Werkstatt
+heißt „Klick: Lager der Werkstatt“; der Ladetipp zum Marktfenster nennt die Spalte „Lager“. Bei 1366×768 mit 200 % wird die Lagerleiste flach.
+
 Die Entwürfe B bis H und die alte Produktionstafel sind entfernt. Zu malen wären (bisher im Code gezeichnet, keine neuen Bilder erzeugt):
 der Kasten je Ware (gemaltes Holz statt getönter Eichenfläche), Lagerbrett als Regal, ein gemaltes Schloss (heute das Strichzeichen
 `symbole/schloss.svg`) und ein gemalter Stern (gefüllt und leer).

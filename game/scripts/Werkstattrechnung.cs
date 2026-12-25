@@ -122,9 +122,13 @@ public static class Werkstattrechnung
         return 2 * rand + kopf + mitte + (zutaten > 0 ? Math.Max(zutat, ZahlHoeheEng) + abstand : 0) + balken + 3 * abstand;
     }
 
-    /// <summary>Höhe eines Kastens samt Arbeitern (für die Tests: Alles passt).</summary>
+    /// <summary>
+    /// So hoch muss die Bank sein, damit nichts aus dem Kasten ragt: wie gebaut (<see cref="Fest"/> zählt einen Abstand mehr als Reserve), der
+    /// untere Rand darf dafür schrumpfen. Ist die Bank niedriger, etwa bei 1366×768 mit 200 %, wird die Lagerleiste flach (Bild neben der Zahl).
+    /// </summary>
     public static float Bedarf(Bankmasse m, int zutaten) =>
-        Fest(m.Breit, m.Rand, m.Kopf, m.Bild, m.Zutat, m.Balken, m.Abstand, zutaten) + Spalt + Reihenhoehe(m);
+        Fest(m.Breit, m.Rand, m.Kopf, m.Bild, m.Zutat, m.Balken, m.Abstand, zutaten) - (m.Breit || zutaten > 0 ? m.Abstand : 0) - m.Rand
+        + Spalt + Reihenhoehe(m);
 
     // ── Lager ───────────────────────────────────────────────────────────────
 

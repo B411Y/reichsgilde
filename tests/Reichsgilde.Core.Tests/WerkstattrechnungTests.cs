@@ -39,12 +39,19 @@ public static class WerkstattrechnungTests
             var f = Marktrechnung.Groesse(bild.Breite, bild.Hoehe, leisten, kopfLade, T("breite"), T("hoehe"), T("hoehe_min"), T("rand"), T("rand_eng"),
                 T("eng_hoehe_unter"), T("eng_breite_unter"));
             var hoch = f.Hoehe >= W("eng_hoehe");
-            var bereich = Werkstattrechnung.Bankbereich(f.Breite, f.Hoehe, rand, hoch ? T("kopf") : W("kopf_eng"), W(hoch ? "leiste" : "leiste_eng"), W("luecke"));
             foreach (var (waren, zutaten) in new[] { (3, 2), (5, 3), (7, 4) })
             {
-                var (b, h) = Werkstattrechnung.Bankgroesse(bereich.Breite, bereich.Hoehe, waren, W("luecke"));
-                h = MathF.Min(h, Werkstattrechnung.BankHoechstens);
-                yield return ($"{bild.Name}, {waren} Waren: Bank {b}×{h}", b, h, Werkstattrechnung.Masse(b, h, zutaten), zutaten);
+                (float, float, Werkstattrechnung.Bankmasse) Banken(int leiste)
+                {
+                    // Kopfzeile mit zweizeiliger Warnung ist im Spiel 49 hoch (gemessen), mehr als das Maß kopf_eng
+                    var bereich = Werkstattrechnung.Bankbereich(f.Breite, f.Hoehe, rand, hoch ? T("kopf") : 49, leiste, W("luecke"));
+                    var (breite, hoehe) = Werkstattrechnung.Bankgroesse(bereich.Breite, bereich.Hoehe, waren, W("luecke"));
+                    hoehe = MathF.Min(hoehe, Werkstattrechnung.BankHoechstens);
+                    return (breite, hoehe, Werkstattrechnung.Masse(breite, hoehe, zutaten));
+                }
+                var (b, h, masse) = Banken(W(hoch ? "leiste" : "leiste_eng"));
+                if (Werkstattrechnung.Bedarf(masse, zutaten) > h) (b, h, masse) = Banken(W("leiste_flach")); // wie im Fenster: flache Lagerleiste
+                yield return ($"{bild.Name}, {waren} Waren: Bank {b}×{h}", b, h, masse, zutaten);
             }
         }
     }

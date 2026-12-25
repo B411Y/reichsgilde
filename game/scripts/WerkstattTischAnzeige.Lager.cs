@@ -14,10 +14,15 @@ public partial class WerkstattTischAnzeige
     private Label _regalePreis = null!;
     private Label? _meldungsFeld;
 
-    private Control LagerBauen(Stadtwirtschaft w, IReadOnlyList<string> zutaten, IReadOnlyList<string> sonst, int hoehe, bool hoch, bool verwalter, float innen)
+    /// <summary>Die Lagerleiste; <paramref name="flach"/>: Bild neben der Zahl, für sehr niedrige Fenster (sonst reicht den Kästen die Höhe nicht).</summary>
+    private Control LagerBauen(Stadtwirtschaft w, IReadOnlyList<string> zutaten, IReadOnlyList<string> sonst, bool hoch, bool verwalter, float innen, bool flach)
     {
         _kacheln.Clear();
-        var tafel = new PanelContainer { ThemeTypeVariation = "WerkstattLager", CustomMinimumSize = new Vector2(0, hoehe) };
+        var fassung = hoch ? "" : "_eng";
+        var tafel = new PanelContainer
+        {
+            ThemeTypeVariation = flach ? "WerkstattLagerFlach" : "WerkstattLager", CustomMinimumSize = new Vector2(0, WMass(flach ? "leiste_flach" : "leiste" + fassung)),
+        };
         tafel.SetMeta(FensterStil.Stoff, FensterStil.Dunkel);
         var zeile = new HBoxContainer();
         zeile.AddThemeConstantOverride("separation", 10);
@@ -38,8 +43,7 @@ public partial class WerkstattTischAnzeige
         _regale = Tisch.NurTastenfokus(Tisch.Knopf(""));
         _regale.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _regale.Visible = false; // Aktualisieren zeigt den Knopf, solange Regale zu kaufen sind
-        var fassung = hoch ? "" : "_eng";
-        _regale.CustomMinimumSize = new Vector2(WMass("regale_breite" + fassung), WMass("regale_hoehe" + fassung));
+        _regale.CustomMinimumSize = new Vector2(WMass("regale_breite" + fassung), WMass(flach ? "regale_hoehe_flach" : "regale_hoehe" + fassung));
         var inhalt = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
         inhalt.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         inhalt.AddChild(new Label { Text = "Regale", ThemeTypeVariation = "TischDunkelText", MouseFilter = MouseFilterEnum.Ignore });
@@ -54,19 +58,23 @@ public partial class WerkstattTischAnzeige
         zeile.AddChild(_regale);
 
         // Reicht die Breite nicht für alle Kacheln, rollt die Reihe; der Rollbalken braucht dann seine Höhe von den Bildern
-        var seite = WMass(hoch ? "leiste_bild" : "leiste_bild_eng");
+        var seite = WMass(flach ? "leiste_bild_flach" : "leiste_bild" + fassung);
         var waren = zutaten.Concat(sonst).ToList();
         var platz = innen - 24 - wort.GetCombinedMinimumSize().X - _regale.CustomMinimumSize.X - 2 * 10;
-        if (waren.Count * (Math.Max(seite, 46) + 8) > platz) seite -= 10;
-        foreach (var ware in waren) kacheln.AddChild(KachelBauen(w, ware, seite, hoch, verwalter));
+        if (!flach && waren.Count * (Math.Max(seite, 46) + 8) > platz) seite -= 10;
+        foreach (var ware in waren) kacheln.AddChild(KachelBauen(w, ware, seite, hoch && !flach, verwalter, flach));
         return tafel;
     }
 
-    private Control KachelBauen(Stadtwirtschaft w, string ware, int seite, bool hoch, bool verwalter)
+    private Control KachelBauen(Stadtwirtschaft w, string ware, int seite, bool hoch, bool verwalter, bool flach)
     {
-        var kachel = new VBoxContainer { MouseFilter = MouseFilterEnum.Pass };
-        kachel.AddThemeConstantOverride("separation", 0);
-        var halter = new Control { CustomMinimumSize = new Vector2(seite, seite), SizeFlagsHorizontal = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Pass };
+        BoxContainer kachel = flach ? new HBoxContainer { MouseFilter = MouseFilterEnum.Pass } : new VBoxContainer { MouseFilter = MouseFilterEnum.Pass };
+        kachel.AddThemeConstantOverride("separation", flach ? 2 : 0);
+        var halter = new Control
+        {
+            CustomMinimumSize = new Vector2(seite, seite), SizeFlagsHorizontal = SizeFlags.ShrinkCenter, SizeFlagsVertical = SizeFlags.ShrinkCenter,
+            MouseFilter = MouseFilterEnum.Pass,
+        };
         kachel.AddChild(halter);
         var bild = new Warenbild(ware, Warenwertigkeit.Stufe(w.Daten, ware), gross: false) { Tipp = () => Tooltip(ware) };
         bild.Seite = seite;
@@ -75,7 +83,7 @@ public partial class WerkstattTischAnzeige
         Button? schloss = null;
         if (verwalter)
         {
-            var klein = Math.Max(18, seite / 2);
+            var klein = Math.Max(flach ? 14 : 18, seite / 2);
             schloss = Schloss(ware, klein);
             schloss.Position = new Vector2(seite - klein * 0.75f, -klein * 0.2f);
             schloss.Size = new Vector2(klein, klein);
@@ -83,7 +91,8 @@ public partial class WerkstattTischAnzeige
         }
         var bestand = new Label
         {
-            ThemeTypeVariation = hoch ? "WerkbankZahl" : "WerkbankZahlEng", HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Pass,
+            ThemeTypeVariation = hoch ? "WerkbankZahl" : "WerkbankZahlEng", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = MouseFilterEnum.Pass,
         };
         bestand.TooltipText = "Im Lager / Platz je Ware";
         kachel.AddChild(bestand);
