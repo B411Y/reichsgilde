@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Reichsgilde.Core.Kartenwerkstatt;
 
 namespace Reichsgilde.Core.Bauen;
@@ -424,17 +425,35 @@ public sealed class Karrennetz
         return _knoten.Count - 1;
     }
 
+    /// <summary>Ein Hof und wo er am Netz hängt.</summary>
+    private sealed record Hofanschluss(Kartenort Hof, (int Kante, double T)? Stelle);
+
     /// <summary>
-    /// Wo ein Ort am Netz hängt: die nächste Kante (keine Fähre; mit <paramref name="nurAnschluss"/> auch keine Linie über einen Marktplatz), die
-    /// Stelle darauf (0 … 1) und der Abstand. Null bei einem leeren Netz.
+    /// Der letzte Hof: Für ihn fragt der Kern nacheinander nach dem Abstand zum Weg und der Fahrt zu jedem Marktplatz und Hafen, und jede Frage ginge sonst alle
+    /// Kanten durch. Zwei Fäden zugleich suchen höchstens doppelt, das Ergebnis bleibt dasselbe (wie <see cref="_letzteSuche"/>).
+    /// </summary>
+    private Hofanschluss? _letzterHof;
+
+    /// <summary>
+    /// Wo ein Ort am Netz hängt: die nächste Kante (keine Fähre; mit <paramref name="nurAnschluss"/> auch keine Linie über einen Marktplatz) und die
+    /// Stelle darauf (0 … 1). Null bei einem leeren Netz.
     /// </summary>
     private (int Kante, double T)? Anhaengen(Kartenort p, bool nurAnschluss = false)
     {
+        if (!nurAnschluss) return NaechsteKante(p, false);
+        if (_letzterHof is not { } hof || hof.Hof != p) _letzterHof = hof = new Hofanschluss(p, NaechsteKante(p, true));
+        return hof.Stelle;
+    }
+
+    private (int Kante, double T)? NaechsteKante(Kartenort p, bool nurAnschluss)
+    {
         var best = (Kante: -1, T: 0.0, Abstand: double.MaxValue);
-        for (var k = 0; k < _kanten.Count; k++)
+        var kanten = CollectionsMarshal.AsSpan(_kanten); // jede Kante lesen, nicht kopieren: In Köln sind es über 7.000
+        for (var k = 0; k < kanten.Length; k++)
         {
-            if (_kanten[k].Art == Fahrbahn.Faehre || (nurAnschluss && !_kanten[k].Anschluss)) continue;
-            var (a, b) = (_knoten[_kanten[k].A], _knoten[_kanten[k].B]);
+            ref readonly var kante = ref kanten[k];
+            if (kante.Art == Fahrbahn.Faehre || (nurAnschluss && !kante.Anschluss)) continue;
+            var (a, b) = (_knoten[kante.A], _knoten[kante.B]);
             var (dx, dz) = (b.X - a.X, b.Z - a.Z);
             var t = Math.Clamp(((p.X - a.X) * dx + (p.Z - a.Z) * dz) / (dx * dx + dz * dz), 0, 1);
             var d = p.Abstand(new Kartenort(a.X + dx * t, a.Z + dz * t));
@@ -610,6 +629,16 @@ public sealed class Karrennetz
         return knoten;
     }
 
+    /// <summary>Die wievielte Kante von diesem Knoten zum Nachbarn führt: die billigste, dann die kürzeste, dann die erste (ohne Linq, eine Fahrt hat Hunderte).</summary>
+    private int KanteZu(int knoten, int nachbar)
+    {
+        var kanten = _nachbarn[knoten];
+        var beste = -1;
+        for (var i = 0; i < kanten.Count; i++)
+            if (kanten[i].Ziel == nachbar && (beste < 0 || (kanten[i].Kosten, kanten[i].Laenge).CompareTo((kanten[beste].Kosten, kanten[beste].Laenge)) < 0)) beste = i;
+        return beste;
+    }
+
     private Kartenort OrtAuf((int Kante, double T) ort)
     {
         var (a, b) = (_knoten[_kanten[ort.Kante].A], _knoten[_kanten[ort.Kante].B]);
@@ -644,7 +673,7 @@ public sealed class Karrennetz
             with { Weg = s.Weg, Stelle = s.Stelle, Kostenfaktor = s.Faktor }, _knoten[knoten[0]]);
         for (var i = 1; i < knoten.Count; i++)
         {
-            var kante = _nachbarn[knoten[i - 1]].Where(x => x.Ziel == knoten[i]).OrderBy(x => x.Kosten).ThenBy(x => x.Laenge).First();
+            var kante = _nachbarn[knoten[i - 1]][KanteZu(knoten[i - 1], knoten[i])];
             Dazu(new Fahrtstueck(kante.Laenge, kante.Anstieg, kante.Art) { Weg = kante.Weg, Stelle = kante.Stelle, Kostenfaktor = kante.Faktor }, _knoten[knoten[i]]);
         }
         // das letzte Stück: vom Knoten auf der Zielkante bis zur Stelle
