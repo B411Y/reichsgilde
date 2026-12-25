@@ -130,7 +130,7 @@ Wohnstube und weitere Räume liegen im Wohnhaus. Das Wohnhaus eines erloschenen 
 
 - **Zwei Ebenen** *(Vorschlag, Kern)*: Ein **grober Wegegraph** (Knoten, Kanten mit Länge, Klasse, Gefahr) liefert der Simulation die Fahrzeit, ohne Godot und deterministisch. Die **feine Bewegung** (Ausweichen, Spur) macht nur die Darstellung, ohne Rückwirkung. Passt zur Regel „Der Kern legt Wege mit Zeiten fest“ (ENTSCHEIDUNGEN 15, Passanten).
 - **Tore schließen nachts** (Dunkle Nacht, 20 Uhr); Karren draußen warten. *(entschieden; Umsetzung Kern)*
-- **Tore stehen auf einer geraden Strecke der Mauer**, mindestens 7,6 m von jeder Ecke der Linie (so weit neben der Tormitte enden die Mauerstücke). Steht ein Tor auf einer Ecke, bleibt ein Mauerstück in der Durchfahrt stehen; so war es bis zum 25.12.2026 an fünf Kölner Toren. Der Test `TordurchfahrtTests` prüft jede Karte.
+- **Tore stehen auf einer geraden Strecke der Mauer**, nie auf einer Ecke der Linie: Dort bleibt ein Mauerstück in der Durchfahrt stehen (so bis zum 25.12.2026 an fünf Kölner Toren). Die nächste Ecke liegt 7,6 m oder weiter neben der Tormitte, denn dort enden die Mauerstücke. **Am Hang** steht die Torburg waagrecht, und unter ihrem Mauerstumpf klafft auf der Talseite ein Spalt: Dort liegt die Ecke 3,8 m neben der Tormitte, dann läuft die Mauer bis in den Torbau. Der Test `TordurchfahrtTests` prüft beides auf jeder Karte.
 - **Fußgänger:** Die Bürger-KI wählt das Ziel; die Karte liefert Zielpunkte (Eingänge) und Verweilpunkte (Brunnen, Marktstände, Kirchenportal, Bänke vor Schänken). *(Vorschlag)*
 
 ## 6. Wasser
