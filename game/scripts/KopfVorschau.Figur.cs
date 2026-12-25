@@ -106,6 +106,7 @@ public partial class KopfVorschau
     {
         if (!MitFigur) return;
         var zeile = _platzhalter || _kopf == null || _kopfhaut == null || _editorhaut == null ? null : Figurbueste.Fuer(_kopfName);
+        if (_auftrag != null && _auftrag.Daten != zeile) AuftragBeenden(); // sein Körper wird nicht mehr gebraucht
         if (_figur != null && _figur.Daten != zeile)
         {
             // Das alte Volk oder Geschlecht verschwindet sofort. Bis der neue Körper steht, zeigt das Bild den neuen Kopf allein.
@@ -151,48 +152,45 @@ public partial class KopfVorschau
         if (IsInsideTree()) _haltung.Transform = figur.Stellen(Vector3.Zero, 0, 0);
     }
 
-    // Körper lesen, schneidern und Kopf anpassen dauert zusammen länger als ein Bild. Es läuft im Hintergrund, immer nur ein Auftrag.
-    // Das Ergebnis ist eine neue Figur oder null, wenn nur ein Kopf für den stehenden Körper gerechnet wurde. Der Auftrag kennt die stehende
-    // Figur nicht, sie kann inzwischen einem anderen Volk gewichen sein.
-    private Task<Figurbueste?>? _auftrag;
+    // Körper lesen, schneidern und Kopf anpassen dauert zusammen länger als ein Bild. Darum macht jedes Bild einen Schritt, immer nur für einen Auftrag und
+    // nur, solange die Vorschau zu sehen ist: Das Hauptmenü legt sie schon beim Start an. Das Ergebnis ist eine neue Figur oder null, wenn nur ein Kopf für
+    // den stehenden Körper gerechnet wurde. Der Auftrag kennt die stehende Figur nicht, sie kann inzwischen einem anderen Volk gewichen sein.
+    private Figurbueste.Aufbau? _auftrag;
     private Figurbueste? _figurNeu; // fertig, aber noch nicht im Baum
     private readonly HashSet<string> _gescheitert = new(StringComparer.Ordinal);
-    private string _auftragKopf = "";
     private MeshInstance3D? _editorhaut;
 
-    private void FigurAnfragen(Figurbueste.Zeile zeile)
+    private void FigurAnfragen(Figurbueste.Zeile zeile) => _auftrag ??= new(zeile, _kopfName, (ArrayMesh)_editorhaut!.Mesh, _figur?.Hals); // läuft noch einer, fragt FigurAbwarten danach neu
+
+    private void AuftragBeenden()
     {
-        if (_auftrag != null) return; // FigurAbwarten fragt danach neu
-        var (hals, kopf, netz, beginn) = (_figur?.Hals, _kopfName, (ArrayMesh)_editorhaut!.Mesh, Time.GetTicksMsec());
-        _auftragKopf = kopf;
-        _auftrag = Task.Run(async () =>
-        {
-            Figurbueste? neu = null;
-            if (hals == null) neu = await Figurbueste.Laden(zeile, kopf, netz);
-            else hals.Rechnen(kopf, netz);
-            GD.Print($"[editorfigur] {kopf} im Hintergrund fertig nach {Time.GetTicksMsec() - beginn} ms{(neu != null ? $", davon Körper und Kleidung {neu.Bauzeit:F0} ms" : "")}");
-            return neu;
-        });
+        _auftrag?.Dispose();
+        _auftrag = null;
     }
 
     private void FigurAbwarten()
     {
-        if (_auftrag is { IsCompleted: true } auftrag)
+        if (_auftrag != null)
         {
-            _auftrag = null;
-            if (auftrag.IsFaulted)
+            if (!IsVisibleInTree()) return;
+            try
             {
-                GD.PushWarning($"[editorfigur] {_auftragKopf} bleibt ohne Körper: {auftrag.Exception!.GetBaseException()}");
-                _gescheitert.Add(_auftragKopf);
+                if (!_auftrag.Schritt()) return;
+                if (_auftrag.Abholen() is { } neu)
+                {
+                    _figurNeu?.QueueFree();
+                    _figurNeu = neu;
+                }
             }
-            else if (auftrag.Result is { } neu)
+            catch (Exception e)
             {
-                _figurNeu?.QueueFree();
-                _figurNeu = neu;
+                GD.PushWarning($"[editorfigur] {_auftrag.Kopf} bleibt ohne Körper: {e}");
+                _gescheitert.Add(_auftrag.Kopf);
             }
+            AuftragBeenden();
         }
         // Steht die Figur, kann noch eine neue Tönung verlangen, dass ihr Kopf neu gerechnet wird.
-        else if (_auftrag != null || _angefragt || _figur == null || _figur.KopfBereit(_kopfName) || _gescheitert.Contains(_kopfName)) return;
+        else if (_angefragt || _figur == null || _figur.KopfBereit(_kopfName) || _gescheitert.Contains(_kopfName)) return;
         if (!_angefragt && _figur?.KopfBereit(_kopfName) != false) return;
         FigurAnlegen();
         if (_angefragt) return;
@@ -223,6 +221,7 @@ public partial class KopfVorschau
     {
         if (what != NotificationPredelete) return;
         _figurNeu?.QueueFree();
-        _auftrag?.ContinueWith(a => { if (a.IsCompletedSuccessfully) a.Result?.CallDeferred(Node.MethodName.QueueFree); });
+        AuftragBeenden();
+        if (MitFigur) Figurbueste.VorratLeeren();
     }
 }

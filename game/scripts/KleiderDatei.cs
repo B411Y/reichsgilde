@@ -10,8 +10,9 @@ namespace Reichsgilde;
 internal static class KleiderDatei
 {
     internal const string Ordner = "res://assets/modelle/figuren/kleidung";
+    internal static string Pfad(string koerper) => $"{Ordner}/kleid_{koerper}.glb";
     private const float Bindelage = .001f;
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> Gemeldet = new();
+    private static readonly HashSet<string> Gemeldet = new();
 
     /// <summary>
     /// Oberteil und Kopfnetz in den Nummern der Bindungen im Spiel, noch ohne Stoffe. Die Flächen heißen nach der Hautfläche des Körpers.
@@ -19,7 +20,7 @@ internal static class KleiderDatei
     /// <param name="bindung">Bindung des Rumpfs mit <c>Stoff_0_0</c> als letztem Eintrag.</param>
     internal static (ArrayMesh Oberteil, ArrayMesh Kopf)? Laden(ArrayMesh rumpf, MeshInstance3D kopf, Skin bindung, Skeleton3D sk, Kleidmass mass, Vector3[] ruhe)
     {
-        string pfad = $"{Ordner}/kleid_{mass.Koerper}.glb";
+        string pfad = Pfad(mass.Koerper);
         if (!ResourceLoader.Exists(pfad)) return null;
         Node? wurzel = null;
         try
@@ -37,7 +38,7 @@ internal static class KleiderDatei
         }
         catch (InvalidDataException fehler)
         {
-            if (Gemeldet.TryAdd(mass.Koerper, true))
+            if (Gemeldet.Add(mass.Koerper))
                 GD.PushWarning($"[Stadtgewand] {pfad} wird nicht benutzt: {fehler.Message}. Die Kleidung entsteht wie ohne Datei.");
             return null;
         }
@@ -56,7 +57,7 @@ internal static class KleiderDatei
             int je = gewichte.Length / orte.Length;
             float weit = Kleiderausweis.Bundweite(orte, e => Enumerable.Range(e * je, je).Sum(k => knochen[k] == bund ? gewichte[k] : 0),
                 new(mitte.X, mitte.Y, mitte.Z), ruhe[8].X - mitte.X, ruhe[0].Z - mitte.Z);
-            if (weit > 1 && Gemeldet.TryAdd(mass.Koerper, true))
+            if (weit > 1 && Gemeldet.Add(mass.Koerper))
                 GD.PushWarning($"[Stadtgewand] kleid_{mass.Koerper}.glb: Das Hemd ist am Bund {weit * 100 - 100:F1} % weiter als der Rock und sticht durch den Gürtel.");
         }
     }

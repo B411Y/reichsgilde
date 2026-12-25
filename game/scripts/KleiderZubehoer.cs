@@ -112,7 +112,7 @@ internal sealed class KleiderZubehoer(Skeleton3D sk, FigurenLod.Gewandsatz satz,
     private sealed record Kopfschnitt(string[] Knochen, float[][] Punkte, float[][] Normalen,
         float[][] Muster, int[][] Bindung, float[][] Gewicht, int[][] Dreiecke, float[][] Kette);
 
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Kopfschnitt> Schnitte = new();
+    private static readonly Dictionary<string, Kopfschnitt> Schnitte = new();
 
     private static Kopfschnitt Schnitt(string id) =>
         Schnitte.TryGetValue(id, out var schnitt) ? schnitt : Schnitte[id] = Lesen(id);

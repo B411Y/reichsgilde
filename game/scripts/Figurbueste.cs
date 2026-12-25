@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using Godot;
 using A = Godot.Mesh.ArrayType;
@@ -57,10 +56,9 @@ internal sealed partial class Figurbueste : Node3D
     private static ShaderMaterial? _ohneHaut;
     private bool _stadt = true;
 
-    /// <summary>Liest den Körper und schneidert die Kleidung. Läuft im Hintergrund, solange der Knoten noch nicht im Baum hängt.</summary>
+    /// <summary>Liest den Körper und schneidert die Kleidung. Der Editor baut über <see cref="Aufbau"/>, damit kein einzelnes Bild alles trägt.</summary>
     internal Figurbueste(Zeile daten)
     {
-        var uhr = Stopwatch.StartNew();
         Daten = daten;
         Name = "Koerper";
         _figur = Stadtansicht.KleidprobeBauen(this, daten.Art, 0, nurNah: true);
@@ -91,10 +89,7 @@ internal sealed partial class Figurbueste : Node3D
         _rockstoff = KleiderNetz.Editorstoff((ShaderMaterial)rock.Mesh.SurfaceGetMaterial(0));
         rock.SetSurfaceOverrideMaterial(0, _rockstoff);
         _figur.Kleid.Feder.Aktiv = true;
-        Bauzeit = uhr.Elapsed.TotalMilliseconds;
     }
-
-    internal double Bauzeit { get; private set; }
 
     // Kopfraum der v6-Köpfe in den Binderaum des Körpers, und die Scheitelhöhe in Metern.
     private readonly Transform3D _kopfraum;
@@ -160,13 +155,11 @@ internal sealed partial class Figurbueste : Node3D
     /// <param name="haut">Sein Hautmaterial. Es bleibt dasselbe Objekt, damit Haaransatz und Hautfarbe weiter daran hängen.</param>
     internal void KopfAufsetzen(string kopf, MeshInstance3D editorkopf, ShaderMaterial haut)
     {
-        var uhr = Stopwatch.StartNew();
         var quelle = (ArrayMesh)editorkopf.Mesh;
         var bindung = (Skin)_kopfBindung.Duplicate();
         for (int i = 0; i < bindung.GetBindCount(); i++) bindung.SetBindPose(i, bindung.GetBindPose(i) * _kopfraum);
-        Hals.Rechnen(kopf, quelle);
-        (_kopf, _kopfstand) = (kopf, _toenungsstand);
-        (_kopfKleid, _kopfWaesche) = (Kopfnetz(true), Kopfnetz(false));
+        foreach (int _ in Hals.Rechnen(kopf, quelle)) { }
+        (_kopfKleid, _kopfWaesche) = (Fertig[(kopf, Daten.Datei, true)], Fertig[(kopf, Daten.Datei, false)]);
         var werte = Enumerable.Range(0, quelle.GetBlendShapeCount()).Select(editorkopf.GetBlendShapeValue).ToArray();
         Kopf.Mesh = _stadt ? _kopfKleid : _kopfWaesche;
         Kopf.Skin = bindung;
@@ -180,41 +173,44 @@ internal sealed partial class Figurbueste : Node3D
         editorkopf.SetSurfaceOverrideMaterial(0, _ohneHaut ??= new ShaderMaterial { Shader = new Shader
             { Code = "shader_type spatial; render_mode unshaded, shadows_disabled; void vertex() { POSITION = vec4(2., 2., 2., 1.); }" } });
         KleidungSetzen(_stadt);
-        Kopfzeit = uhr.Elapsed.TotalMilliseconds;
     }
 
-    internal double Kopfzeit { get; private set; }
-
-    // Kleidung und Wäsche binden den Hals verschieden. Jedes Paar aus Kopf und Hals wird nur einmal gerechnet, je Stand der Tönung.
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Kopf, string Koerper, bool Kleid, int Toenung), ArrayMesh> Fertig = new();
-    private static volatile int _toenungsstand;
+    // Kleidung und Wäsche binden den Hals verschieden. Jedes Paar aus Kopf und Hals wird nur einmal gerechnet, bis eine neue Tönung kommt.
+    private static readonly Dictionary<(string Kopf, string Koerper, bool Kleid), ArrayMesh> Fertig = new();
     private static Func<string, Vector3, Color>? _kopftoenung;
-    private string _kopf = "";
-    private int _kopfstand;
-
-    private ArrayMesh Kopfnetz(bool stadt) => Fertig[(_kopf, Daten.Datei, stadt, _kopfstand)];
     private ArrayMesh? _kopfKleid, _kopfWaesche; // festgehalten, denn eine neue Tönung leert den Vorrat
 
     /// <summary>Beide Netze dieses Kopfs liegen mit der heutigen Tönung bereit.</summary>
-    internal bool KopfBereit(string kopf) => Fertig.ContainsKey((kopf, Daten.Datei, true, _toenungsstand)) && Fertig.ContainsKey((kopf, Daten.Datei, false, _toenungsstand));
+    internal bool KopfBereit(string kopf) => Fertig.ContainsKey((kopf, Daten.Datei, true)) && Fertig.ContainsKey((kopf, Daten.Datei, false));
+
+    /// <summary>Vergisst alle fertigen Köpfe, sobald der Editor schließt. Jeder hält zwei Netze mit sämtlichen Formen, die Partie braucht keins davon.</summary>
+    internal static void VorratLeeren() => Fertig.Clear();
 
     /// <summary>
-    /// Was ein Kopf vom Körper braucht. Nur Netze, kein Knoten: Der Hintergrundauftrag darf weiterlaufen, wenn die Figur inzwischen weg ist.
+    /// Was ein Kopf vom Körper braucht. Nur Netze, kein Knoten: Der Aufbau darf weiterlaufen, wenn die Figur inzwischen weg ist.
     /// </summary>
     internal sealed record Halsnetze(Zeile Daten, Transform3D Kopfraum, ArrayMesh Kragen, ArrayMesh Waesche, int Brust, HashSet<int> Schultern)
     {
-        /// <summary>Rechnet die zwei gemeinsamen Netze dieses Kopfs vor. Darf im Hintergrund laufen.</summary>
-        internal void Rechnen(string kopf, ArrayMesh editorkopf)
+        /// <summary>Rechnet die zwei gemeinsamen Netze dieses Kopfs vor, soweit sie fehlen. Jeder Schritt ist ein Teil der Arbeit, siehe <see cref="Aufbau"/>.</summary>
+        internal IEnumerable<int> Rechnen(string kopf, ArrayMesh editorkopf)
         {
-            if (ProbePause > 0) System.Threading.Thread.Sleep(ProbePause);
-            int stand = _toenungsstand;
+            Kopfquelle? quelle = null;
             foreach (bool kleid in new[] { true, false })
-                if (!Fertig.ContainsKey((kopf, Daten.Datei, kleid, stand))) Fertig[(kopf, Daten.Datei, kleid, stand)] = Verbinden(Kopfraum, editorkopf, kleid ? Kragen : Waesche, kopf, kleid ? this : null);
+            {
+                if (Fertig.ContainsKey((kopf, Daten.Datei, kleid))) continue;
+                if (quelle == null)
+                {
+                    quelle = new(editorkopf);
+                    yield return 0;
+                }
+                Fertig[(kopf, Daten.Datei, kleid)] = Verbinden(Kopfraum, quelle, kleid ? Kragen : Waesche, kopf, kleid ? this : null);
+                yield return 0;
+            }
         }
     }
 
-    /// <summary>Nur für Prüfbilder der Ladeanzeige (<c>--editorprobe=laden</c>): zusätzliche Wartezeit in ms.</summary>
-    internal static volatile int ProbePause;
+    /// <summary>Nur für Prüfbilder der Ladeanzeige (<c>--editorprobe=laden</c>): So viele ms wartet jeder Aufbau vor dem ersten Schritt.</summary>
+    internal static int ProbePause;
 
     internal Halsnetze Hals
     {
@@ -227,18 +223,10 @@ internal sealed partial class Figurbueste : Node3D
         }
     }
 
-    /// <summary>Baut eine neue Figur mit diesem Kopf im Hintergrund. Sie hängt noch nicht im Baum und gehört dem Aufrufer.</summary>
-    internal static Task<Figurbueste> Laden(Zeile daten, string kopf, ArrayMesh editorkopf) => Task.Run(() =>
-    {
-        var neu = new Figurbueste(daten);
-        neu.Hals.Rechnen(kopf, editorkopf);
-        return neu;
-    });
-
     /// <summary>
     /// Die eine Stelle für eine Tönung je Kopf: Faktor auf das gemalte Kopfbild an diesem Punkt (Kopfraum), vor dem Umfärben. Die im Editor
     /// gewählte Hautfarbe bleibt damit das Ziel. Vorgabe null heißt keine Tönung. Die Werte kommen später aus einer gemeinsamen Datei für
-    /// Stadt, Räume, Porträt und Editor (RM-3). Ein neuer Wert gilt auch für schon gezeigte Köpfe. Der Aufruf kommt aus dem Hintergrund.
+    /// Stadt, Räume, Porträt und Editor (RM-3). Ein neuer Wert gilt auch für schon gezeigte Köpfe.
     /// </summary>
     internal static Func<string, Vector3, Color>? Kopftoenung
     {
@@ -246,8 +234,7 @@ internal sealed partial class Figurbueste : Node3D
         set
         {
             _kopftoenung = value;
-            _toenungsstand++;
-            foreach (var alt in Fertig.Keys.Where(k => k.Toenung != _toenungsstand)) Fertig.TryRemove(alt, out _);
+            Fertig.Clear();
         }
     }
 
@@ -258,17 +245,34 @@ internal sealed partial class Figurbueste : Node3D
         return 1 - Mathf.Max(Mathf.SmoothStep(-.86f, -.38f, p.Y), kinn);
     }
 
+    // Haut des Editor-Kopfs samt allen Formen, einmal ausgelesen für beide Netze.
+    private sealed class Kopfquelle
+    {
+        internal readonly ArrayMesh Netz;
+        internal readonly Vector3[] Punkte, Normalen;
+        internal readonly Vector2[] Uv;
+        internal readonly (Vector3[] Punkte, Vector3[] Normalen)[] Formen;
+
+        internal Kopfquelle(ArrayMesh netz)
+        {
+            Netz = netz;
+            using var a = netz.SurfaceGetArrays(0);
+            (Punkte, Normalen, Uv) = (a[(int)A.Vertex].AsVector3Array(), a[(int)A.Normal].AsVector3Array(), a[(int)A.TexUV].AsVector2Array());
+            Formen = netz.SurfaceGetBlendShapeArrays(0).Select(f => (f[(int)A.Vertex].AsVector3Array(), f[(int)A.Normal].AsVector3Array())).ToArray();
+        }
+    }
+
     // Ecken und Dreiecke der Haut kommen vom Körperkopf, dessen Rand genau auf dem Rumpf liegt. Form und Mimik kommen vom Editor-Kopf,
     // zugeordnet über die gemeinsamen UV. Alles bleibt im Kopfraum, damit Bart und Haaransatz ihre Maße behalten. Den Maßstab trägt die Bindung.
-    private static ArrayMesh Verbinden(Transform3D kopfraum, ArrayMesh editor, ArrayMesh koerper, string kopf, Halsnetze? kragen)
+    private static ArrayMesh Verbinden(Transform3D kopfraum, Kopfquelle quelle, ArrayMesh koerper, string kopf, Halsnetze? kragen)
     {
+        var editor = quelle.Netz;
         var netz = new ArrayMesh { BlendShapeMode = editor.BlendShapeMode };
         for (int k = 0; k < editor.GetBlendShapeCount(); k++) netz.AddBlendShape(editor.GetBlendShapeName(k));
         bool absolut = editor.BlendShapeMode == Mesh.BlendShapeMode.Normalized;
 
-        using var e = editor.SurfaceGetArrays(0);
         using var b = koerper.SurfaceGetArrays(0);
-        var (ev, en, eu) = (e[(int)A.Vertex].AsVector3Array(), e[(int)A.Normal].AsVector3Array(), e[(int)A.TexUV].AsVector2Array());
+        var (ev, en, eu) = (quelle.Punkte, quelle.Normalen, quelle.Uv);
         var (v, n, u) = (b[(int)A.Vertex].AsVector3Array(), b[(int)A.Normal].AsVector3Array(), b[(int)A.TexUV].AsVector2Array());
         const float Raster = 5000f;
         static (int, int) Feld(Vector2 p) => (Mathf.RoundToInt(p.X * Raster), Mathf.RoundToInt(p.Y * Raster));
@@ -309,9 +313,8 @@ internal sealed partial class Figurbueste : Node3D
         daten[(int)A.Normal] = n;
         daten[(int)A.TexUV2] = Array.ConvertAll(hals, h => new Vector2(h, 0));
         var formen = new Godot.Collections.Array<Godot.Collections.Array>();
-        foreach (var alt in editor.SurfaceGetBlendShapeArrays(0))
+        foreach (var (fv, fn) in quelle.Formen)
         {
-            var (fv, fn) = (alt[(int)A.Vertex].AsVector3Array(), alt[(int)A.Normal].AsVector3Array());
             var (zv, zn) = (new Vector3[v.Length], new Vector3[v.Length]);
             for (int i = 0; i < v.Length; i++)
             {

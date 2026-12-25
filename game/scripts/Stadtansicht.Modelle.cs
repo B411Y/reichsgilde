@@ -29,7 +29,7 @@ public partial class Stadtansicht
     /// (<c>gebaeude/schmied</c>, wie <c>modell</c> im Gebäudekatalog). Fehlt die Datei, meldet das Spiel einen Fehler
     /// (der Rauchtest schlägt an) und gibt null zurück – es gibt keinen Rückfall auf Grundkörper.
     /// </summary>
-    private PackedScene? Modell(string datei)
+    private static PackedScene? Modell(string datei)
     {
         // Nur den Ladepfad umschalten. Katalog, Streuung, Kollision und Sichtweite behalten ihre Kennungen.
         if (LithiFelsen && datei is "natur/natur_felsen" or "natur/natur_felswand" or "natur/natur_kit_steine" or "natur/natur_steine" or "wasser/wasser_steine")

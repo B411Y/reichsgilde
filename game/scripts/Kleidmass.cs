@@ -112,7 +112,7 @@ public sealed record Kleidmass
         return m;
     }
 
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Kleidmass> Vorrat = new();
+    private static readonly Dictionary<string, Kleidmass> Vorrat = new();
 
     /// <summary>Maßsatz eines Körpers, je Kennung einmal gelesen.</summary>
     public static Kleidmass Fuer(string koerper, System.Func<string, string> datei)

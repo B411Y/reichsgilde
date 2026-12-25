@@ -17,7 +17,7 @@ public partial class Stadtansicht
     {
         var daten = Koerperarten[art]!;
         Node3D modell;
-        if (koerper.Length == 0) modell = GD.Load<PackedScene>($"res://assets/modelle/figuren/koerper/{daten.Datei}.glb").Instantiate<Node3D>();
+        if (koerper.Length == 0) modell = Modell($"figuren/koerper/{daten.Datei}")!.Instantiate<Node3D>(); // derselbe Vorrat wie die Stadt
         else
         {
             var (leser, stand0) = (new GltfDocument(), new GltfState());

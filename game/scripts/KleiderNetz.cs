@@ -8,8 +8,7 @@ namespace Reichsgilde;
 internal static class KleiderNetz
 {
     internal const int SaumUmfang = 48, FernSchritt = 3;
-    // Der Charaktereditor schneidert im Hintergrund, während die Stadt dahinter schon Leute anzieht. Darum sind die Vorräte threadfest.
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, Shader> ShaderJeSchichtzahl = new();
+    private static readonly Dictionary<int, Shader> ShaderJeSchichtzahl = new();
 
     // Die Nahstufe nutzt nur „haut“. Im Fernnetz teilen sich Kopf, Körper
     // und Karten den Shader, behalten aber ihre Originaltexturen und Töne.
@@ -298,7 +297,7 @@ internal static class KleiderNetz
     internal const Mesh.ArrayFormat WegFormat = (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
 
     // Glättung und Kragen rechnen je Körper dasselbe Ergebnis. Netz und Bindung gehören danach allen Figuren dieses Körpers.
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(ulong Rumpf, ulong Kopf, Kleidmass, FigurenLod.Gewandsatz, int), (ArrayMesh Netz, Skin Bindung, ArrayMesh Kopf)> Oberteile = new();
+    private static readonly Dictionary<(ulong Rumpf, ulong Kopf, Kleidmass, FigurenLod.Gewandsatz, int), (ArrayMesh Netz, Skin Bindung, ArrayMesh Kopf)> Oberteile = new();
 
     internal static ArrayMesh Oberteil(MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, Kleidmass mass, Vector3[] ruhe, int erster)
     {
