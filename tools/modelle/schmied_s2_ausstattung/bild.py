@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 modelle, aus = Path(sys.argv[1]), Path(sys.argv[2])
 R = np.random.default_rng(2512)
@@ -112,10 +112,28 @@ def wasser():
     return Image.fromarray(np.clip(farbe, 0, 255).astype(np.uint8)), normalen(weich(20, 10), 1.0)
 
 
+def nagelkasten(bild):
+    """Sortierbord (auf halber Kante): die grauen Platten unter den Naegeln dunkler (sie lagen heller da als das Holz), die orangen Schlieren
+    im Holz auf den Holzton zurueck (dunkle Maserung statt Orange). Orange Flecken auf den Platten werden Platte."""
+    p = np.asarray(bild, np.float32)
+    r, g = p[..., 0], p[..., 1]
+    hoch = p.max(-1)
+    median = lambda a: np.asarray(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(15)), np.float32)
+    grau = np.clip((0.36 - (hoch - p.min(-1)) / np.maximum(hoch, 1)) / 0.06, 0, 1)                  # wenig Saettigung: Platten
+    orange = np.clip((r / np.maximum(g, 1) - 1.45) / 0.15, 0, 1) * (r > 60)
+    holz = np.stack((g * 1.4, g, g * 0.73), -1)                                                     # Holzton wie im uebrigen Bild
+    erg = (p * (1 - orange[..., None]) + holz * orange[..., None]) * (1 - 0.45 * grau[..., None])
+    weit = lambda a, f: np.asarray(Image.fromarray((a * 255).astype(np.uint8)).filter(f), np.float32) / 255
+    fleck = (weit(orange > 0.05, ImageFilter.MaxFilter(5)) > 0.5) & (weit(grau, ImageFilter.BoxBlur(7)) > 0.65)    # samt Rand, mitten auf Platte
+    erg[fleck] = median(erg)[fleck]
+    return Image.fromarray(np.clip(erg, 0, 255).astype(np.uint8))
+
+
 farbe, normal = Image.new('RGB', (1024, 1024)), Image.new('RGB', (1024, 1024), (128, 128, 255))
 for name, ecke in (('kohlenschaufel', (0, 0)), ('sortierbord', (512, 0)), ('faltenbalg', (0, 512))):
     b = bilder(name)
-    farbe.paste(b['farbe'].resize((512, 512), Image.LANCZOS), ecke)
+    klein = b['farbe'].resize((512, 512), Image.LANCZOS)
+    farbe.paste(nagelkasten(klein) if name == 'sortierbord' else klein, ecke)
     normal.paste(b['normal'].resize((512, 512), Image.LANCZOS), ecke)
 for (f, n), ecke in ((leder(), (512, 512)), (kohle(14, 22, 26), (512, 768)), (kohle(27, 46, 70), (512, 896)), (luppe(), (640, 768)),
                      (wasser(), (640, 896)), (klinge(), (768, 768))):

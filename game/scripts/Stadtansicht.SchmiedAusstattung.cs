@@ -57,17 +57,21 @@ public partial class Stadtansicht
     }
 
     /// <summary>
-    /// Rückt den Holzgriff am Blasebalg um <paramref name="versatz"/> (x, z) zur Hand der Figur. Der Lederriemen, an dem er hängt, kippt dabei um
-    /// seinen Aufhängepunkt am Hebel (Ursprung seines Knotens) und wird so lang, dass er am Griff bleibt. Ohne die beiden Knoten passiert nichts.
+    /// Stellt Griff und Riemen am Blasebalg: ohne <paramref name="hand"/> senkrecht wie gebaut, sonst als ein gerader Zug vom Hebel zur Hand
+    /// (<see cref="Schmiedmodell.BalgZug"/>). Der Riemen dreht um seinen Aufhängepunkt am Hebel (Ursprung seines Knotens), das Netz des Griffs
+    /// steht im Maß des Raums. Ohne die beiden Knoten passiert nichts.
     /// </summary>
-    private static void SchmiedBalgGriffStellen(Node3D wurzel, Vector2 versatz)
+    private static void SchmiedBalgGriffStellen(Node3D wurzel, System.Numerics.Vector3? hand)
     {
-        if (wurzel.FindChild("Ausstattung_Griff", true, false) is not Node3D griff
-            || wurzel.FindChild("Ausstattung_Riemen", true, false) is not MeshInstance3D { Mesh: { } netz } riemen) return;
-        griff.Position = new Vector3(versatz.X, 0, versatz.Y);
-        var lang = -netz.GetAabb().Position.Y; // das Netz hängt vom Ursprung nach unten
-        var ziel = new Vector3(versatz.X, -lang, versatz.Y);
-        riemen.Basis = new Basis(new Quaternion(Vector3.Down, ziel.Normalized())) * Basis.FromScale(new Vector3(1, ziel.Length() / lang, 1));
+        if (wurzel.FindChild("Ausstattung_Griff", true, false) is not MeshInstance3D { Mesh: { } holz } griff
+            || wurzel.FindChild("Ausstattung_Riemen", true, false) is not MeshInstance3D { Mesh: { } leder } riemen) return;
+        var kasten = holz.GetAabb();
+        var laenge = -leder.GetAabb().Position.Y; // das Netz des Riemens hängt vom Ursprung nach unten
+        var (oben, ort) = (new Vector3(kasten.GetCenter().X, kasten.End.Y, kasten.GetCenter().Z), riemen.Position);
+        var zug = Schmiedmodell.BalgZug(new(ort.X, ort.Y, ort.Z), hand, oben.Y, kasten.Size.Y / 2, laenge);
+        var drehung = new Basis(new Quaternion(zug.Drehung.X, zug.Drehung.Y, zug.Drehung.Z, zug.Drehung.W));
+        riemen.Basis = drehung * Basis.FromScale(new Vector3(1, zug.Riemen / laenge, 1));
+        griff.Transform = new Transform3D(drehung, new Vector3(zug.GriffOben.X, zug.GriffOben.Y, zug.GriffOben.Z) - drehung * oben);
     }
 
     /// <summary>Asche und Ruß: weiche Decals vor Esse, Amboss und Kohlenkiste und am Rauchfang. Am Boden nur 6 cm hoch, damit nichts auf die Figuren fällt.</summary>

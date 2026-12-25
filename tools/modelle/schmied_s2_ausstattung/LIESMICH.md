@@ -21,7 +21,7 @@ Die Datei danach nach `game/assets/modelle/innen/` kopieren; Import mit `generat
 | `Ausstattung_Halle` | Kohlenverschlag mit Schaufel, Kohlenmulde, Härtetrog, Essenwerkzeug, Stabeisen und Luppen, Hämmer und Alteisen, Nagelkasten, Laterne, Gestell und Zug des Blasebalgs | unter `Raum_Werk` |
 | `Ausstattung_Fluegel` | Klingen und Hammerköpfe, Karrenrad, Laterne | unter `Raum_Werk` |
 | `Blasebalg_Klein`, `Blasebalg_Gross` | Faltenbalg mit Holzgestell und Zug | ersetzt `Grundausstattung` bzw. `Einrichtung_Blasebalg` |
-| `Ausstattung_Griff`, `Ausstattung_Riemen` | Zuggriff und Lederriemen unter dem Schwengel, für beide Bälge; der Riemen hat seinen Ursprung im Aufhängepunkt | unter `Raum_Werk`; das Spiel rückt den Griff je Volk und Geschlecht zur Hand (`BalgGriffVersatz`) und kippt den Riemen mit |
+| `Ausstattung_Griff`, `Ausstattung_Riemen` | Zuggriff und Lederriemen unter dem Schwengel, für beide Bälge; der Riemen hat seinen Ursprung im Aufhängepunkt, der Griff steht im Maß des Raums | unter `Raum_Werk`; solange jemand zieht, dreht das Spiel beide als einen geraden Zug zur Hand (`Schmiedmodell.BalgGriffHand`, `BalgZug`), sonst hängen sie senkrecht |
 | `Schuerzen` | drei Lederschürzen an Zapfen | ersetzt `Einrichtung_Schuerzen` |
 | `Licht_9`, `Licht_10` | Laternen (`art=Lampe`), je vier Scheiben aus `Glut` | Horn und Flamme setzt das Spiel |
 

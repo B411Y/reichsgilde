@@ -1,3 +1,6 @@
+using System.Numerics;
+using Reichsgilde.Core;
+
 namespace Reichsgilde;
 
 /// <summary>
@@ -25,6 +28,36 @@ public static class Schmiedmodell
     /// <summary>Welche Knoten des Raums das Netz welches Knotens der Ausstattung bekommen: der Blasebalg klein und groß und die Schürzen.</summary>
     public static readonly (string Raum, string Ersatz)[] AusstattungsTausch =
         [("Grundausstattung", "Blasebalg_Klein"), ("Einrichtung_Blasebalg", "Blasebalg_Gross"), ("Einrichtung_Schuerzen", "Schuerzen")];
+
+    /// <summary>
+    /// Wohin die rechte Hand am Zuggriff des Blasebalgs greift (Raum der Stufe 2): nur wer zieht (Bewegung „Blasebalg“), sonst null – dann hängt
+    /// der Griff senkrecht, wie er gebaut ist. X und Z sind der Versatz neben der Aufhängung des Riemens am Hebel, Y die Höhe im Raum (Meter), je
+    /// Volk und Geschlecht am Netz der Figuren gemessen (25.12.2026). Orks greifen ohne Versatz.
+    /// </summary>
+    public static Vector3? BalgGriffHand(Volk volk, bool frau, string bewegung) => bewegung != "Blasebalg" ? null : (volk, frau) switch
+    {
+        (Volk.Mensch, false) => new(-0.04f, 1.68f, 0.03f), (Volk.Mensch, true) => new(-0.03f, 1.51f, 0.10f),
+        (Volk.Elb, false) => new(-0.07f, 1.69f, 0.08f), (Volk.Elb, true) => new(-0.05f, 1.58f, 0.13f),
+        (Volk.Halbling, false) => new(0.02f, 1.52f, 0.10f), (Volk.Halbling, true) => new(0.01f, 1.52f, 0.10f),
+        (Volk.Zwerg, false) => new(0.04f, 1.70f, -0.06f), (Volk.Zwerg, true) => new(0.04f, 1.68f, -0.04f),
+        _ => null,
+    };
+
+    /// <summary>
+    /// Riemen und Griff als ein gerader Zug vom Aufhängepunkt am Hebel zur Hand: beide um dieselbe Drehung aus der Senkrechten geneigt, die Mitte des
+    /// Griffs an der Hand, der Riemen füllt den Rest. Ohne Hand senkrecht wie gebaut. Die Maße kommen aus den Netzen: Oberkante und halbe Höhe des
+    /// Griffs und Länge des Riemens (er reicht ein Stück in den Griff).
+    /// </summary>
+    /// <returns>Drehung, neue Länge des Riemens und neuer Ort der Oberkante des Griffs (auf seiner Achse).</returns>
+    public static (Quaternion Drehung, float Riemen, Vector3 GriffOben) BalgZug(Vector3 aufhaengung, Vector3? hand, float griffOben, float griffHalb, float riemenLaenge)
+    {
+        if (hand is not { } h) return (Quaternion.Identity, riemenLaenge, new(aufhaengung.X, griffOben, aufhaengung.Z));
+        var weg = new Vector3(h.X, h.Y - aufhaengung.Y, h.Z);
+        var richtung = Vector3.Normalize(weg);
+        var riemen = MathF.Max(weg.Length() - griffHalb, 0.04f);
+        var ueberlappung = riemenLaenge - (aufhaengung.Y - griffOben);
+        return (Griffgeometrie.Ausrichten(-Vector3.UnitY, richtung), riemen, aufhaengung + richtung * (riemen - ueberlappung));
+    }
 
     /// <summary>Wie ein Knoten des Neubaus in der Stadt zu sehen ist.</summary>
     public enum Stadtsicht { NachZustand, NurNah, NurFern, Nie }

@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text.Json;
 using Reichsgilde;
+using Reichsgilde.Core;
 
 /// <summary>Die feine Einrichtung der Schmiede Stufe 2 (<c>innen/schmied_s2_ausstattung.glb</c>, Stadtansicht.SchmiedAusstattung.cs), gemessen am Netz.</summary>
 static class SchmiedAusstattungTests
@@ -199,6 +200,20 @@ static class SchmiedAusstattungTests
         return u >= 0 && v >= 0 && u + v <= 1 && t >= 0 && t <= 1;
     }
 
+    /// <summary>Liegt der Punkt im geschlossenen Körper? Ein schräger Strahl zählt die durchstoßenen Dreiecke.</summary>
+    static bool Drin(Vector3 p, Vector3[] koerper)
+    {
+        var ziel = p + new Vector3(3, 0.71f, 0.43f);
+        var n = 0;
+        for (var i = 0; i + 2 < koerper.Length; i += 3)
+            if (Durchstoesst(p, ziel, koerper[i], koerper[i + 1], koerper[i + 2])) n++;
+        return n % 2 == 1;
+    }
+
+    /// <summary>Wie tief <paramref name="a"/> im geschlossenen Körper <paramref name="b"/> steckt (Meter, 0 ohne Eindringen).</summary>
+    static float Eindringen(Vector3[] a, Vector3[] b) => Proben(a, 0.005f).Where(p => Drin(p, b))
+        .Select(p => Enumerable.Range(0, b.Length / 3).Min(i => (p - Naechster(p, b[3 * i], b[3 * i + 1], b[3 * i + 2])).Length())).DefaultIfEmpty(0).Max();
+
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
         ("Schmiede-Ausstattung: Knoten, Laternen und Stoffe des Raums, Netze ohne Versatz", () =>
@@ -247,12 +262,14 @@ static class SchmiedAusstattungTests
                 ("Weg zur Hintertür", -5.60f, -4.90f, -0.56f, 1.35f, 2.2f), ("Platz 1", -4.65f, -3.85f, -0.45f, 0.35f, 2.1f), ("Platz 2", -2.05f, -1.25f, -0.45f, 0.35f, 2.1f),
                 ("Platz 3", 4.50f, 5.60f, 2.25f, 3.05f, 2.1f), ("Amboss Nord", -3.35f, -2.35f, 0.05f, 1.35f, 2.1f), ("Vor der Werkbank", -1.30f, -0.20f, 3.30f, 4.00f, 2.0f),
                 ("Vor den Kaufplätzen", 0.10f, 1.80f, -1.05f, 0.35f, 2.0f), ("Stufe 3 im Flügel", 4.05f, 6.60f, -1.25f, 1.80f, 2.4f),
+                ("Hammerweg", -4.40f, -3.45f, -0.70f, 0.55f, 9f), // erst ab 0,95 m: dort schwingt an Platz 1 der Hammer, auch bei kleinen Figuren
             };
             foreach (var gekauft in new[] { false, true })
                 foreach (var teil in Sichtbar(m, gekauft))
                     foreach (var p in Proben(teil.Ecken, 0.05f))
                         foreach (var z in zonen)
-                            if (p.X > z.X0 && p.X < z.X1 && p.Z > z.Z0 && p.Z < z.Z1 && p.Y > 0.33f && p.Y < z.Y1 && !(z.Name == "Platz 2" && teil.Knoten.StartsWith("Blasebalg")))
+                            if (p.X > z.X0 && p.X < z.X1 && p.Z > z.Z0 && p.Z < z.Z1 && p.Y > (z.Name == "Hammerweg" ? 0.95f : 0.33f) && p.Y < z.Y1
+                                && !(z.Name == "Platz 2" && teil.Knoten.StartsWith("Blasebalg")))
                                 throw new Exception($"{teil.Knoten} steht in {z.Name}: {p}");
         }),
         ("Schmiede-Ausstattung: nichts steckt in Wand, Esse, Schleifbock oder auf einem Kaufplatz", () =>
@@ -323,6 +340,53 @@ static class SchmiedAusstattungTests
                 $"Riemen reicht in den Griff darunter: Griff {griffLo}..{griffHi}");
             foreach (var balg in new[] { "Blasebalg_Klein", "Blasebalg_Gross" })
                 Pruefe.Wahr(m.Teile.Where(t => t.Knoten == balg).SelectMany(t => Stuecke(t.Ecken)).Select(Kasten).Any(k => Tiefe(oben, k) > -0.001f), balg + ": der Aufhängepunkt liegt im Hebel");
+        }),
+        ("Schmiede-Ausstattung: die Luppen liegen nebeneinander, keine in der anderen", () =>
+        {
+            var m = Lesen(Schmiedmodell.Ausstattung);
+            // Die drei Luppen liegen auf zwei Balken am Boden vor dem Gestell der Stabeisen
+            var luppen = m.Teile.Where(t => t.Knoten == "Ausstattung_Halle" && t.Stoff == "schmied_sammelbild").SelectMany(t => Stuecke(t.Ecken))
+                .Where(s => Kasten(s) is var (lo, hi) && lo.X > 1.40f && hi.X < 1.85f && hi.Y < 0.75f && lo.Z > 3.1f && hi.Z < 4.2f).ToList();
+            Pruefe.Gleich(3, luppen.Count, "Luppen");
+            for (var i = 0; i < luppen.Count; i++)
+                for (var j = 0; j < luppen.Count; j++)
+                    if (i != j && Eindringen(luppen[i], luppen[j]) is var tief && tief > Spiel)
+                        throw new Exception($"Luppe {i + 1} steckt {tief * 1000:0} mm in Luppe {j + 1}");
+        }),
+        ("Schmiede-Ausstattung: ohne Zug hängt der Griff senkrecht; wer zieht, hat Riemen und Griff als einen geraden Zug in der Hand, höchstens 22 Grad", () =>
+        {
+            var m = Lesen(Schmiedmodell.Ausstattung);
+            var aufhaengung = m.Orte["Ausstattung_Riemen"];
+            var (griffLo, griffHi) = Kasten(m.Teile.Where(t => t.Knoten == "Ausstattung_Griff").SelectMany(t => t.Ecken));
+            var (riemenLo, _) = Kasten(m.Teile.Where(t => t.Knoten == "Ausstattung_Riemen").SelectMany(t => t.Ecken));
+            var oben = new Vector3((griffLo.X + griffHi.X) / 2, griffHi.Y, (griffLo.Z + griffHi.Z) / 2); // wie das Spiel: Oberkante, halbe Höhe, Länge des Riemens
+            var (halb, lang) = ((griffHi.Y - griffLo.Y) / 2, aufhaengung.Y - riemenLo.Y);
+            foreach (var volk in Enum.GetValues<Volk>())
+                foreach (var frau in new[] { false, true })
+                {
+                    var wer = $"{volk} {(frau ? "Frau" : "Mann")}";
+                    foreach (var ohne in new[] { "Stehen", "Gebeugt", "Haemmern" })
+                        Pruefe.Wahr(Schmiedmodell.BalgGriffHand(volk, frau, ohne) is null, $"{wer}: {ohne} zieht nicht");
+                    var ruhe = Schmiedmodell.BalgZug(aufhaengung, null, griffHi.Y, halb, lang);
+                    Pruefe.Wahr(ruhe.Drehung.IsIdentity && ruhe.Riemen == lang && (ruhe.GriffOben - oben).Length() < 0.001f, wer + ": ohne Zug senkrecht wie gebaut");
+
+                    if (Schmiedmodell.BalgGriffHand(volk, frau, "Blasebalg") is not { } hand) continue; // Orks: senkrecht
+                    var zug = Schmiedmodell.BalgZug(aufhaengung, hand, griffHi.Y, halb, lang);
+                    // Wie im Spiel: der Riemen dreht um seinen Aufhängepunkt und wird länger, der Griff dreht mit und rückt mit seiner Oberkante
+                    Vector3 Griff(Vector3 p) => zug.GriffOben + Vector3.Transform(p - oben, zug.Drehung);
+                    Vector3 Riemen(Vector3 p) => aufhaengung + Vector3.Transform((p - aufhaengung) * new Vector3(1, zug.Riemen / lang, 1), zug.Drehung);
+                    var ziel = new Vector3(aufhaengung.X + hand.X, hand.Y, aufhaengung.Z + hand.Z);
+                    var richtung = Vector3.Normalize(ziel - aufhaengung);
+                    float Neben(Vector3 p) => Vector3.Cross(p - aufhaengung, richtung).Length();
+                    float Weit(Vector3 p) => Vector3.Dot(p - aufhaengung, richtung);
+                    var mitte = Griff(oben - new Vector3(0, halb, 0)); // 1 cm über der Hand: so weit reicht der Riemen in den Griff
+                    var (griffOben, griffUnten, riemenEnde) = (Griff(oben), Griff(oben - new Vector3(0, 2 * halb, 0)), Riemen(new(aufhaengung.X, riemenLo.Y, aufhaengung.Z)));
+                    Pruefe.Wahr((mitte - ziel).Length() < 0.012f, $"{wer}: Griffmitte {mitte} an der Hand {ziel}");
+                    Pruefe.Wahr(Neben(griffOben) < 0.001f && Neben(griffUnten) < 0.001f && Neben(riemenEnde) < 0.001f, $"{wer}: Riemen und Griff auf einer Linie");
+                    Pruefe.Wahr(Weit(riemenEnde) - Weit(griffOben) is >= 0 and < 0.03f, $"{wer}: der Riemen reicht in den Griff");
+                    var winkel = MathF.Acos(Vector3.Dot(richtung, -Vector3.UnitY)) * 180 / MathF.PI;
+                    Pruefe.Wahr(MathF.Round(winkel) <= 22, $"{wer}: {winkel:0.0} Grad schräg");
+                }
         }),
         ("Schmiede-Ausstattung: jede Laterne hat vier Scheiben, die das Spiel als Laterne erkennt", () =>
         {

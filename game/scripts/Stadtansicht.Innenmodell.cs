@@ -170,6 +170,9 @@ public partial class Stadtansicht
         public required CollisionShape3D Klick { get; init; }
         /// <summary>Goldener Ring auf dem Boden: zeigt, wer ausgewählt ist (die helle Schicht der Figur allein fällt im dunklen Raum kaum auf).</summary>
         public required MeshInstance3D Ring { get; init; }
+        /// <summary>Volk und Geschlecht der Figur: Daran hängt, wohin der Zuggriff am Blasebalg der Schmiede kommt.</summary>
+        public required Volk Volk { get; init; }
+        public required bool Frau { get; init; }
         public string Bewegung { get; set; } = "";
     }
 
@@ -974,6 +977,9 @@ public partial class Stadtansicht
             {
                 arbeiter.Bewegung = bewegung;
                 BewegungSetzen(arbeiter.Figur, bewegung, takt > 0 ? 1f : (float)Mathf.Clamp(zeile.TempoFaktor, 0.5, 1.5), eigene ? arbeiter.Platz.Werkzeug : null);
+                // Schmiede: Der Zuggriff am Blasebalg kommt zur Hand, solange jemand zieht, sonst hängt er senkrecht (Stadtansicht.SchmiedAusstattung.cs).
+                if (arbeiter.Platz.Bewegung == "Blasebalg")
+                    SchmiedBalgGriffStellen(md.Wurzel, arbeiter.Figur.Probe ? Schmiedmodell.BalgGriffHand(arbeiter.Volk, arbeiter.Frau, bewegung) : null);
             }
             if (da && takt > 0)
             {
@@ -1026,7 +1032,6 @@ public partial class Stadtansicht
         md.Arbeiter.Clear();
         var plaetze = FigurProbePlaetze(md.Plaetze.Where(p => p.AbStufe <= stufe).ToList(), a.Betrieb.Name); // Prüfhilfe --figurprobe: Platz mit dem Clip zuerst
         var erster = true;
-        var balgGriff = Vector2.Zero; // Schmiede: Versatz des Griffs am Blasebalg zur Hand dessen, der dort arbeitet
         foreach (var (zeile, platz) in zeilen.OrderBy(z => z.Nummer).Zip(plaetze))
         {
             // Der Anker blickt mit −Z auf sein Werkstück, die Figur mit +Z: um 180° gedreht einsetzen.
@@ -1046,7 +1051,6 @@ public partial class Stadtansicht
             // Wer sitzt (Feinarbeit), hat die Hüfte auf Sitzhöhe des Menschen: kleine Völker sitzen höher, Orks tiefer (wie die Sitzenden im Dom).
                         if (platz.Bewegung is "Feinarbeit" or "Schreiben") halter.Position = new Vector3(0, SitzKniehoehe - figur.Kniehoehe, 0);
             var tritt = figur.Probe ? TrittAnwenden(figur, aussehen.Volk, aussehen.Frau, platz.Bewegung) : "altes Rig"; // Hocker der kleinen Völker (ArbeitsTritt)
-            if (figur.Probe && platz.Bewegung == "Blasebalg") balgGriff = BalgGriffVersatz(aussehen.Volk, aussehen.Frau);
             if (erster) FigurProbeWerkraumMelden(a.Betrieb.Name, platz, tritt); // Prüfhilfe: Log
             erster = false;
             var koerper = new StaticBody3D();
@@ -1062,27 +1066,18 @@ public partial class Stadtansicht
             };
             halter.AddChild(ring);
             RaumEbeneUebernehmen(halter);
-            md.Arbeiter[zeile.Nummer] = new ModellArbeiter { Nummer = zeile.Nummer, Figur = figur, Halter = halter, Platz = platz, Klick = form, Ring = ring };
+            md.Arbeiter[zeile.Nummer] = new ModellArbeiter
+            {
+                Nummer = zeile.Nummer, Figur = figur, Halter = halter, Platz = platz, Klick = form, Ring = ring, Volk = aussehen.Volk, Frau = aussehen.Frau,
+            };
         }
-        SchmiedBalgGriffStellen(md.Wurzel, balgGriff);
+        SchmiedBalgGriffStellen(md.Wurzel, null); // senkrecht, bis jemand zieht (InnenArbeiterAktualisieren)
         BaukastenMelden($"Werkstatt {a.Betrieb.Name}", md.Arbeiter.Count);
         if (_gewaehlt.RemoveWhere(n => !md.Arbeiter.ContainsKey(n)) > 0) ArbeiterAuswahlGeaendert?.Invoke(); // Gegangene sind nicht mehr gewählt
     }
 
     /// <summary>Kniehöhe des Menschen (Meter): Der Hocker der Feinarbeit ist für ihn gebaut.</summary>
     private const float SitzKniehoehe = 0.50f;
-
-    /// <summary>
-    /// Schmiede: Wo die rechte Hand am Blasebalg greift – Versatz des Griffs in x und z (Meter) je Volk und Geschlecht, am Netz der Figuren
-    /// gemessen. Zwerge und Orks greifen in der Mitte (0); die Höhe gleicht der lange Griff aus.
-    /// </summary>
-    private static Vector2 BalgGriffVersatz(Volk volk, bool frau) => (volk, frau) switch
-    {
-        (Volk.Mensch, false) => new(-0.04f, 0.03f), (Volk.Mensch, true) => new(-0.03f, 0.10f),
-        (Volk.Elb, false) => new(-0.07f, 0.08f), (Volk.Elb, true) => new(-0.05f, 0.13f),
-        (Volk.Halbling, false) => new(0.03f, 0.12f), (Volk.Halbling, true) => new(0.01f, 0.10f),
-        _ => Vector2.Zero,
-    };
 
     private static StandardMaterial3D? _auswahlRing;
 

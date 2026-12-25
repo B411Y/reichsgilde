@@ -263,10 +263,10 @@ def teil_c():
     quader(kn, 'Wasser', x0 + 0.054, x1 - 0.054, 0.718, 0.732, z0 + 0.058, z1 - 0.058)
     # Zange liegt quer auf den Waenden (Oberkante 0,80): zwei Schenkel, die sich am Niet kreuzen
     y = 0.809
-    niet = (-1.25, y, 0.93)
+    niet = (-1.25, y, 0.98)
     for s in (-1, 1):
-        griff = (-1.69, y, 0.93 + s * 0.052 - 0.16)
-        maul = (-1.02, y, 0.93 - s * 0.012 + 0.10)
+        griff = (-1.69, y, 0.98 + s * 0.052 - 0.16)
+        maul = (-1.02, y, 0.98 - s * 0.012 + 0.10)
         stab(kn, 'Eisen', griff, (niet[0], y + s * 0.001, niet[2] + s * 0.004), 0.016, 0.018)
         mitte = (-1.13, y, niet[2] - s * 0.035 + 0.05)
         stab(kn, 'Eisen', (niet[0], y + s * 0.001, niet[2] - s * 0.004), mitte, 0.016, 0.022)
@@ -316,7 +316,7 @@ def teil_e():
         x = 1.565 + i * 0.078 + R.uniform(-0.008, 0.008)
         y = auflage(x, 0.68) + 0.017
         stab(kn, 'Eisen', (x, y, za), (x + R.uniform(-0.02, 0.02), y + R.uniform(-0.002, 0.004), zb), 0.034, 0.036)
-    for i, (za, zb) in enumerate(((2.82, 4.28), (2.94, 4.44), (2.76, 4.00), (2.88, 4.38), (2.96, 4.22))):
+    for i, (za, zb) in enumerate(((2.82, 4.28), (2.94, 4.44), (2.76, 4.15), (2.88, 4.38), (2.96, 4.22))):
         x = 1.55 + i * 0.062
         hoch = R.uniform(0.052, 0.064)
         y = auflage(x, 1.08) + hoch / 2
@@ -398,12 +398,15 @@ def teil_h():
         teil(kn, 'Eiche', 'extrude2d([%s],%s,%s) | rot(90,0,0)' % (','.join(tup(q) for q in dreieck), z(zz - 0.028), z(zz + 0.028)))
     balken(kn, 'Eiche', (7.0175, 1.7225, 0.74), (7.0175, 1.7225, 1.70), 0.065, 0.045, 0.008)
     neigung = 13.0
-    t = math.radians(neigung)
-    s = (1.745 - 1.455 + 0.004 * math.sin(t)) / math.cos(t)
-    fuss_x = 6.985 - 0.004 * math.cos(t) - s * math.sin(t)
+    tn = math.radians(neigung)
+    # Zwei lange Klingen lehnen schraeg in der Wandebene (Grad, + = oben zur Strasse): die beiden aeusseren, so kreuzen sie keine Nachbarin
+    schraeg = {0: -12, 6: 15}
     # Je Klinge eine Form (M Hiebmesser, D Dolch, K kurzes Messer) und die Seite der Schneide, damit es nicht wie ein Lattenzaun wirkt
-    for i, (art, seite) in enumerate((('M', 1), ('D', 1), ('K', 1), ('M', -1), ('D', 1), ('M', 1), ('K', -1))):
+    for i, (art, seite) in enumerate((('M', 1), ('D', 1), ('K', 1), ('M', -1), ('D', 1), ('K', 1), ('M', -1))):
         zz = 0.82 + i * 0.125 + R.uniform(-0.008, 0.008)
+        quer = schraeg.get(i, 0)
+        s = (1.745 - 1.455 + 0.004 * math.sin(tn)) / (math.cos(tn) * math.cos(math.radians(quer)))    # bis zur Leiste
+        fuss_x = 6.985 - 0.004 * math.cos(tn) - s * math.sin(tn)
         zug_l = R.uniform(0.33, 0.42)
         laenge = {'M': zug_l + 0.10, 'D': zug_l + 0.14, 'K': 0.30 + (zug_l - 0.33) * 0.4}[art]
         b = R.uniform(0.020, 0.026)
@@ -419,8 +422,8 @@ def teil_h():
         umriss = [(u, q * seite) for u, q in umriss]
         if flaeche(umriss) < 0:
             umriss = umriss[::-1]
-        teile[teil(kn, 'Klinge', 'extrude2d([%s],-0.004,0.004) | rot(0,-90,0) | rot(0,%s,0) | move%s' % (
-            ','.join(tup(q) for q in umriss), z(neigung), tup(sc((fuss_x, 1.455, zz)))))]['schneide'] = seite
+        teile[teil(kn, 'Klinge', 'extrude2d([%s],-0.004,0.004) | rot(0,-90,0) | rot(0,%s,0)%s | move%s' % (
+            ','.join(tup(q) for q in umriss), z(neigung), drehung((quer, 0, 0)), tup(sc((fuss_x, 1.455, zz)))))]['schneide'] = seite
     for zz, w in ((0.883, 14), (1.133, -9), (1.383, 6)):   # Hammerkoepfe zwischen den Angeln, damit man diese sieht
         a, b = (6.884, 1.4785, zz - 0.055), (6.884, 1.4785, zz + 0.055)
         dx = math.sin(math.radians(w)) * 0.055

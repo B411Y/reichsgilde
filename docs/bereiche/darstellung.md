@@ -449,6 +449,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (S2, Baugerüst) Beginnt neben einem schon eingerüsteten Haus ein Neubau auf freiem Land, rückt dessen Gerüst erst beim nächsten Laden zurück (4 von 1222 gerechneten Baustellen, nur Optik).
 - (S2, Baugerüst) `game/assets/modelle/requisiten/s2_geruest.glb` wird nicht mehr benutzt und kann nach der Abnahme weg.
 - (Schmiede Stufe 2, Teamleiter, 25.12.2026) Blasebalg, Hebel und Griff sollen sich mit der Figur mitbewegen (heute stehen sie still, die Hand gleitet daran auf und ab); wichtig, sobald im Raum jeder Balgzug klingt.
+- (Schmiede Stufe 2, Prüfer, 25.12.2026) Beim Ausholen geht der Hammer von Elb, Elbin und Ork durch die Kante des Rauchfangs (Platz 1; alter Stand, nicht Teil der feinen Einrichtung).
 
 ## Entscheidungen
 
@@ -483,5 +484,5 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 |---|---|---|
 | Was dazukommt | Nach dem Plan der Außenstelle und den Antworten des Nutzers (über den Teamleiter): Kohlenverschlag und -mulde mit Schaufel, Härtetrog, Essenwerkzeug, Stabeisen und Luppen, Hämmer und Alteisen, Nagelkasten, Klingen, Karrenrad, zwei Hornlaternen, Lese- und Schreibpult mit Büchern, Asche und Ruß. Der gelbe Blasebalg (klein und groß) und die flachen Schürzen sind ersetzt. Das Lager oben kommt erst mit den neuen Waren. | 25.12.2026 |
 | Wie | Nur im Raum der Stufe 2; das Hausmodell bleibt bytegleich, fehlt `innen/schmied_s2_ausstattung.glb`, sieht der Raum aus wie vorher. Formen mit Sculta, Export mit Blender; Holz und Eisen mit den Stoffen des Raums. | 25.12.2026 |
-| Griff am Blasebalg | Riemen und Griff sind eigene Knoten; das Spiel rückt den Griff je Volk und Geschlecht des Arbeiters zur Hand (Tabelle `BalgGriffVersatz`, `Stadtansicht.Innenmodell.cs`), der Riemen hängt dann leicht schräg. | 25.12.2026 |
+| Griff am Blasebalg | Riemen und Griff sind eigene Knoten; solange jemand zieht, dreht das Spiel beide als einen geraden Zug vom Hebel zur Hand, je Volk und Geschlecht (Tabelle `Schmiedmodell.BalgGriffHand`, `BalgZug`; höchstens 22 Grad), sonst hängen sie senkrecht. | 25.12.2026 |
 | Werkstück | Die gelben Klötze auf Amboss und Werkbank (Farbe der Ware) bleiben, bis die neuen Waren (SM-2) da sind. | 25.12.2026 |
