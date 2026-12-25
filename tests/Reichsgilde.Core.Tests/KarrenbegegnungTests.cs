@@ -24,5 +24,22 @@ static class KarrenbegegnungTests
                 Pruefe.Wahr(weitest <= hoechstens && bilder * Bild * spiel <= 1.1f, $"Tempo {spiel}: höchstens {weitest:0.00} m je Bild, nach {bilder} Bildern drüben");
             }
         });
+
+        yield return ("Karrenbegegnung: Der Sonderwagen wartet auf eine Gehende, deren Weg gleich in seine Bahn abbiegt und dort endet", () =>
+        {
+            // Aufgezeichneter Fall 236 (32,1/−112,9): Sie geht neben seiner Bahn her und biegt erst vor dem Ziel hinein; geradeaus gerechnet fiele sie nicht auf
+            var f = new Vorlauffahrt("Handkarren", [new(32f, -130f), new(32f, -80f)], 10.1f, 1f, 1f);
+            for (var i = 0; i < 45; i++) { f.Weiter(Bild); f.Vorausrechnen(Bild); }
+            var (kasten, zug) = Marktparkraum.Huellen(f.Lauf, f.Typ);
+            var weg = new Passantenspur.Polylinie([(31.6f, -116f), (31.55f, -112.3f), (31.8f, -112.2f), (32.17f, -113.05f)], [2f, 2f, 2f]);
+            var ort = new Vector2(31.57f, -112.48f);
+            var biegt = Karrenbeiseite.Trifft(kasten, zug, f.Vorlauf, t => Karrenbeiseite.Voraus(weg, weg.Laenge, 3.52f, ort, 1.1f, t), 0.24f, 2f);
+            var gerade = Karrenbeiseite.Trifft(kasten, zug, f.Vorlauf, t => ort + new Vector2(0.16f, 0.59f) * t, 0.24f, 2f);
+            // Wer vor ihm weggeht, hält ihn nicht auf, wer weiter vorn steht, auch nicht (sie tritt beiseite); wer in seinem Umriss steht, schon
+            var weggeht = Karrenbeiseite.Trifft(kasten, zug, f.Vorlauf, t => new(32f, -113.4f + 1.2f * t), 0.24f, 2f);
+            var steht = Karrenbeiseite.Trifft(kasten, zug, f.Vorlauf, _ => new(32f, -112f), 0.24f, 0f);
+            var darin = Karrenbeiseite.Trifft(kasten, zug, f.Vorlauf, _ => new(kasten.X, kasten.Z), 0.24f, 0f);
+            Pruefe.Wahr(biegt && !gerade && !weggeht && !steht && darin, $"biegt ab {biegt}, geradeaus {gerade}, geht weg {weggeht}, steht vorn {steht}, steht darin {darin}");
+        });
     }
 }

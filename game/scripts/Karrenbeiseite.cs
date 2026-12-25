@@ -50,6 +50,40 @@ internal static class Karrenbeiseite
         }
     }
 
+    /// <summary>
+    /// Führe ein verborgener Wagen jetzt los, träfe er sie in den nächsten <paramref name="sekunden"/>? Am Anfang mit <paramref name="kasten"/> und <paramref name="zug"/> am Start, danach
+    /// dort, wo er nach seiner Vorausrechnung ist; <paramref name="wo"/> sagt, wo sie nach so vielen Sekunden ist.
+    /// </summary>
+    internal static bool Trifft(in Huelle kasten, in Huelle zug, Karrenvorlauf? fahrt, Func<float, Vector2> wo, float radius, float sekunden)
+    {
+        var i = 0;
+        for (var t = 0f; t <= sekunden; t += 0.25f)
+        {
+            var (k, z) = (kasten, zug);
+            if (t > 0f && fahrt is { Zahl: > 1 })
+            {
+                while (i < fahrt.Zahl - 1 && fahrt.Zeit(i) < t) i++;
+                (k, z) = (fahrt.Kasten(i), fahrt.Zug(i));
+            }
+            var o = wo(t);
+            if (k.Abstand(o.X, o.Y) < radius || z.Abstand(o.X, o.Y) < radius) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Wo jemand in <paramref name="t"/> Sekunden ist, der mit <paramref name="tempo"/> Metern je Sekunde seinen Weg weitergeht: so weit neben der Mittellinie wie jetzt, auf den letzten
+    /// 1,5 m genau auf sein Ende zu (<see cref="Passantenspur.Platz"/>), dort bleibt er stehen. Geradeaus gerechnet fehlte der Bogen kurz vor dem Ziel.
+    /// </summary>
+    internal static Vector2 Voraus(Passantenspur.IMittellinie weg, float laenge, float strecke, Vector2 ort, float tempo, float t)
+    {
+        var s = Math.Min(strecke + tempo * t, laenge);
+        var (von, nach) = (weg.Bei(strecke), weg.Bei(s));
+        var rest = Math.Min(1.5f, laenge - strecke);
+        var neben = rest > 0.01f ? Math.Min(1f, (laenge - s) / rest) : 1f;
+        return new(nach.X + (ort.X - von.X) * neben, nach.Z + (ort.Y - von.Z) * neben);
+    }
+
     /// <summary>In so vielen Sekunden kommt ein Wagen ihr an <paramref name="ort"/> näher als <paramref name="luft"/>; unendlich: gar nicht.</summary>
     internal static float Kommt(IReadOnlyList<Stueck> wagen, Vector2 ort, float radius, float luft = Nah)
     {

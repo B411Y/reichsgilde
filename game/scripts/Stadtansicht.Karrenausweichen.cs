@@ -293,19 +293,22 @@ public partial class Stadtansicht
         else if (p.VorWagenVerborgen) (p.Knoten.Visible, p.VorWagenVerborgen) = (true, false);
     }
 
-    // Steht oder geht jemand dort, wo ein Wagen an dieser Stelle seiner Bahn stünde?
-    private bool LeuteImUmriss(string typ, (System.Numerics.Vector2 Zug, System.Numerics.Vector2 Kurs) ort)
+    // Steht oder geht jemand dort, wo ein Wagen an dieser Stelle seiner Bahn stünde, oder liefe sie hinein, wenn er jetzt losfährt?
+    private bool LeuteImUmriss(string typ, (System.Numerics.Vector2 Zug, System.Numerics.Vector2 Kurs) ort, Karrenvorlauf? fahrt)
     {
         var gespann = Wegbogen.Gespann(typ);
         gespann.Setzen(ort.Zug.X, ort.Zug.Y, ort.Kurs.X, ort.Kurs.Y);
         var (kasten, zug) = Marktparkraum.Huellen(gespann, typ);
+        var weit = Mathf.Max(1f, 2f / Mathf.Max(1f, (float)_simulation!.Takt.Tempo)); // echte Sekunden: 2 bei Tempo 1, sonst 1
         foreach (var p in _passanten.Values)
         {
             if (!p.Knoten.Visible && !p.VorWagenVerborgen) continue;
-            // Wer geht, zählt auch dort, wo sie in einer Sekunde ist: Sonst erschiene der Wagen dicht neben ihr, und sie liefe hinein
-            var (o, v) = (p.Knoten.Position, p.Stand is null ? p.Geschwindigkeit : Vector3.Zero);
-            for (var t = 0f; t <= 1f; t += 0.5f)
-                if (kasten.Abstand(o.X + v.X * t, o.Z + v.Z * t) < p.Radius || zug.Abstand(o.X + v.X * t, o.Z + v.Z * t) < p.Radius) return true;
+            var o = new System.Numerics.Vector2(p.Knoten.Position.X, p.Knoten.Position.Z);
+            // Wer geht, zählt auch auf ihrem Weg voraus, sonst erschiene der Wagen dicht neben ihr, und sie liefe hinein. Wer steht, zählt nur, wo sie ist (vor dem Wagen tritt sie
+            // beiseite, StehenVorWagen); tritt sie gerade, wartet er, bis sie aus dem Weg ist
+            var (geht, tempo) = (p.Stand is null, new Vector2(p.Geschwindigkeit.X, p.Geschwindigkeit.Z).Length());
+            if (Karrenbeiseite.Trifft(kasten, zug, fahrt, t => geht && p.Mitte is { } m ? Karrenbeiseite.Voraus(m, m.Laenge, p.Wegstelle, o, tempo, t) : o, p.Radius,
+                geht || p.Beiseite.Versatz != p.Beiseite.Ziel ? weit : 0f)) return true;
         }
         return false;
     }

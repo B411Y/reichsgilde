@@ -66,6 +66,8 @@ public partial class Stadtansicht
         public float Haltezeit { get; set; }
         /// <summary>Wie viele Meter (Mittellinie) sie noch vom nächsten Ende ihres Weges ist (Anfang oder Ziel) – für die Messung.</summary>
         public float AmRand { get; set; }
+        /// <summary>Wie viele Meter (Mittellinie) ihres Weges sie schon gegangen ist (für den Start eines Sonderwagens, <see cref="LeuteImUmriss"/>).</summary>
+        public float Wegstelle { get; set; }
         /// <summary>Sie geht gleich aus der Tür, wartet aber noch drinnen, bis die Tür frei ist (unsichtbar, rechnet beim Ausweichen weiter mit).</summary>
         public bool WartetDrinnen { get; set; }
         /// <summary>Wie schnell sich <see cref="Seitlich"/> zuletzt änderte (Meter je echter Sekunde): Die Figur dreht sich ein wenig in diese Richtung.</summary>
@@ -682,6 +684,7 @@ public partial class Stadtansicht
             if (!p.ImBummel) p.VersatzStart = new Vector3(p.Beiseite.Versatz.X, 0, p.Beiseite.Versatz.Y);
             p.Beiseite.Zuruecksetzen();
         }
+        p.VorWagenVerborgen = false; // sonst zählte sie im nächsten Haus noch als Stehende
         p.Stand = null;
         _imDom.Remove(nummer);
         if (p.Pfad.Length == 0) { p.Knoten.Visible = false; return; }
@@ -690,6 +693,7 @@ public partial class Stadtansicht
         var mitte = SpurAlt ? null : MitteVon(p);
         var strecke = StreckeJetzt(p, minuteGenau); // Meter Mittellinie
         var laenge = mitte?.Laenge ?? p.Laenge;
+        p.Wegstelle = strecke;
         p.AmRand = Mathf.Min(strecke, laenge - strecke);
         var anteil = laenge > 0 ? strecke / laenge : 1;
         var hier = Gassennetz.PunktAuf(p.Pfad, anteil, p.Laenge);
