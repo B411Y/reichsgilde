@@ -228,7 +228,7 @@ public partial class BetriebsUebersicht : VBoxContainer
                 }
             }
             for (var i = 0; i < _waren.Count; i++)
-                _wareWahl.SetItemText(i, $"{_waren[i]} · {Zahlenformat.Kommazahl(Kalkulation.GewinnJeArbeitsminute(w, _waren[i]))} {waehrung}/Min.");
+                _wareWahl.SetItemText(i, BetriebsKnoepfe.WarenText(w, b, _waren[i]));
             if (_wareWahl.Selected != _waren.IndexOf(b.Produkt)) _wareWahl.Select(_waren.IndexOf(b.Produkt));
         }
 
