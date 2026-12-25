@@ -33,6 +33,7 @@ public partial class Fenster : Node
     /// </summary>
     public override void _ExitTree()
     {
+        Ladewache.Beenden();
         Vorladen.AllesAbholen(); // zuerst: die abgeholten Ressourcen sind dann vor der letzten Müllabfuhr unten freigegeben
         _sigterm?.Dispose();
         _sigterm = null;
@@ -65,6 +66,7 @@ public partial class Fenster : Node
     {
         _instanz = this;
         GetTree().AutoAcceptQuit = false; // Fenster-X: über Beenden (Fenster.Beenden.cs)
+        Ladewache.Starten(); // steht das Laden, gibt es eine Zeile im Protokoll (Ladewache.cs)
         Vorladen.Starten(); // die großen Texturen im Hintergrund entpacken (Vorladen.cs), vor allem anderen
         SigtermAbfangen();
         Schriften.Einrichten(GetTree());

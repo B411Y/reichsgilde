@@ -18,8 +18,6 @@ public partial class Stadtansicht
     private const double BauBildZeit = 8;
 
     private readonly List<(Node3D Ort, IEnumerator<int> Schritte)> _bauauftraege = new();
-    private readonly HashSet<string> _bauAngefordert = new();
-    private readonly HashSet<string> _bauGescheitert = new(); // nicht wieder anfordern, sonst würde nie fertig geladen
 
     /// <summary>Verteilt wird nur im laufenden Spiel; beim Laden und in der Kartenwerkstatt steht alles sofort.</summary>
     private bool BauVerteilt => _simulation is not null && _entwurf is null && !Hauptszene.AufbauLaeuft && Ladebildschirm.Aktuell is null;
@@ -34,7 +32,7 @@ public partial class Stadtansicht
     /// <summary>Jedes Bild: Schritte des ältesten Auftrags, bis er wartet oder <see cref="BauBildZeit"/> erreicht ist.</summary>
     private void BauauftraegeWeiter()
     {
-        if (_vorladen.Count > 0) _vorladen.RemoveWhere(ModellImHintergrund); // fertig Geladenes abholen
+        _vorladen.RemoveWhere(ModellBereit);
         _bauauftraege.RemoveAll(a => !IsInstanceValid(a.Ort) || a.Ort.IsQueuedForDeletion());
         if (_bauauftraege.Count == 0) return;
         var auftrag = _bauauftraege[0];
@@ -46,25 +44,25 @@ public partial class Stadtansicht
         _bauauftraege.Insert(0, auftrag);
     }
 
-    /// <summary>Modelle im Hintergrund laden, damit der erste Zugriff nicht ein Bild lang dauert.</summary>
+    /// <summary>Modelle eines nach dem anderen laden, damit nicht alle in ein Bild fallen.</summary>
     private IEnumerable<int> ModelleLadenSchritte(params string[] dateien)
     {
         foreach (var datei in dateien)
-            while (!ModellImHintergrund(datei)) yield return 1;
+            while (!ModellBereit(datei)) yield return 1;
     }
 
-    /// <summary>Stößt das Laden im Hintergrund an; <c>true</c>, sobald <see cref="Modell"/> nicht mehr warten muss.</summary>
-    private bool ModellImHintergrund(string datei)
+    private ulong _modellBild; // in diesem Bild hat schon ein Modell geladen
+
+    /// <summary>
+    /// <c>true</c>, sobald <see cref="Modell"/> nichts mehr laden muss. Fehlt das Modell, lädt es hier: auf dem Hauptfaden (nie im Hintergrund,
+    /// <see cref="Vorladeregel"/>), höchstens eines je Bild.
+    /// </summary>
+    private bool ModellBereit(string datei)
     {
-        var pfad = $"res://assets/modelle/{datei}.glb";
-        if (_modellSzenen.ContainsKey(datei) || _bauGescheitert.Contains(datei)) return true;
-        if (!_bauAngefordert.Contains(datei))
-        {
-            if (!ResourceLoader.Exists(pfad) || ResourceLoader.LoadThreadedRequest(pfad) != Error.Ok) return true; // dann lädt Modell() wie bisher
-            _bauAngefordert.Add(datei);
-        }
-        if (ResourceLoader.LoadThreadedGetStatus(pfad) == ResourceLoader.ThreadLoadStatus.InProgress) return false;
-        BauModellAbholen(datei);
+        if (_modellSzenen.ContainsKey(datei)) return true;
+        if (_modellBild == Engine.GetProcessFrames()) return false;
+        _modellBild = Engine.GetProcessFrames();
+        Modell(datei);
         return true;
     }
 
@@ -74,8 +72,8 @@ public partial class Stadtansicht
     private bool _innenSpaeter;
 
     /// <summary>
-    /// Darf das Gebäude jetzt getauscht werden? Im laufenden Spiel erst nach dem Hammerschlag und wenn die Modelle für außen und innen im Hintergrund
-    /// geladen sind; der Tausch selbst geschieht dann in einem Bild.
+    /// Darf das Gebäude jetzt getauscht werden? Im laufenden Spiel erst nach dem Hammerschlag und wenn die Modelle für außen und innen geladen sind
+    /// (jedes in einem eigenen Bild); der Tausch selbst geschieht dann in einem Bild.
     /// </summary>
     private bool ModelltauschBereit(Betrieb betrieb)
     {
@@ -83,7 +81,7 @@ public partial class Stadtansicht
         if (!_modelltausch.TryGetValue(betrieb, out var seit)) _modelltausch[betrieb] = seit = Time.GetTicksMsec();
         var aussen = Schmiedmodell.Aussen(WerkstattModellDatei(betrieb.Artdaten.Beruf), Modellstufe(betrieb.Stufe), _schmiedAlt);
         var innen = InnenModellDatei(StilVon(betrieb.Artdaten.Beruf), betrieb.Stufe);
-        var geladen = ModellImHintergrund(aussen) & (innen is null || ModellImHintergrund(innen)); // beide gleich anstoßen
+        var geladen = ModellBereit(aussen) && (innen is null || ModellBereit(innen));
         if (!geladen || Time.GetTicksMsec() - seit < BauWartenMs) return false;
         _modelltausch.Remove(betrieb);
         GD.Print($"[bau] {aussen}: Tausch nach {Time.GetTicksMsec() - seit} ms");
@@ -103,8 +101,8 @@ public partial class Stadtansicht
     }
 
     /// <summary>
-    /// Die Rückfrage „Neubau“ ist offen: das Modell des Vorhabens schon im Hintergrund laden. Es bleibt auch nach „Zurück“ im Modellspeicher
-    /// (wie jedes einmal gebrauchte Modell), ein offener Auftrag wird spätestens beim Verlassen der Szene abgeholt.
+    /// Die Rückfrage „Neubau“ ist offen: das Modell des Vorhabens schon laden, im nächsten Bild. Es bleibt auch nach „Zurück“ im Modellspeicher
+    /// (wie jedes einmal gebrauchte Modell).
     /// </summary>
     public void NeubauVorladen(BauBefehl befehl)
     {
@@ -116,18 +114,10 @@ public partial class Stadtansicht
                 NeubauModell(haus, new Vector3((float)befehl.X, 0, (float)befehl.Z), NeubauVolk(w, _spielerKonto)),
             _ => null,
         };
-        if (datei is not null && !ModellImHintergrund(datei)) _vorladen.Add(datei);
+        if (datei is not null) _vorladen.Add(datei);
     }
 
-    private readonly HashSet<string> _vorladen = new(); // beim Öffnen einer Rückfrage angefordert, noch nicht abgeholt
-
-    private void BauModellAbholen(string datei)
-    {
-        if (!_bauAngefordert.Remove(datei)) return;
-        var szene = ResourceLoader.LoadThreadedGet($"res://assets/modelle/{datei}.glb") as PackedScene;
-        if (szene is not null) _modellSzenen[datei] = szene;
-        else _bauGescheitert.Add(datei); // Modell() versucht und meldet es wie bisher
-    }
+    private readonly HashSet<string> _vorladen = new(); // beim Öffnen einer Rückfrage vorgemerkt, noch nicht geladen
 
     private (Node3D Ort, Rohbau? Bau)? _bauProbe;
 
@@ -152,12 +142,11 @@ public partial class Stadtansicht
         _bauProbe = (ort, bau);
     }
 
-    /// <summary>Beim Verlassen: offene Ladeaufträge abholen (sonst bleiben sie als Leck stehen).</summary>
+    /// <summary>Beim Verlassen: Angefangenes vergessen.</summary>
     private void BauauftraegeAufgeben()
     {
         _bauauftraege.Clear();
         _vorladen.Clear();
         _modelltausch.Clear();
-        foreach (var datei in new List<string>(_bauAngefordert)) BauModellAbholen(datei);
     }
 }

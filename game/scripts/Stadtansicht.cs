@@ -507,7 +507,6 @@ public partial class Stadtansicht : Node3D
         _probeArtLauf = null;
         Nachbackt = Vorwaermt = false;
         BauauftraegeAufgeben(); // Baustellen im Aufbau (Stadtansicht.Bauauftrag.cs)
-        FuellVorgeladenAbholen(); // angeforderte Baukästen, falls der Aufbau nicht bis dahin kam (Stadtansicht.Restflaechen.cs)
         Fenster.BloomGeaendert -= BloomNachfuehren;
         Fenster.VerdeckungGeaendert -= VerdeckungNachfuehren;
         GrafikAufgeben();
