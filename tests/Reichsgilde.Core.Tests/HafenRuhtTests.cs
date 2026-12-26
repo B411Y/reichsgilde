@@ -68,6 +68,7 @@ static class HafenRuhtTests
         knoten.AsObject().Remove("geheimnisse"); // Geheimnisse (Datenversion 78) ebenso wenig
         knoten["werkstatt"]!.AsObject().Remove("jedeWirkungRechnen"); // Gulden-Rechnung jeder Wirkung (Datenversion 79) ebenso wenig
         knoten["wohnen"]!.AsObject().Remove("raeume"); // Räume im Wohnhaus (Datenversion 87) ebenso wenig
+        knoten["ki"]!.AsObject().Remove("tuervorsorge"); // Vorsorge der KI gegen Diebe (Datenversion 115) ebenso wenig
         VersehrteEntfernen(knoten); // Versehrungen (Datenversion 89) ebenso wenig
         var daten = Wirtschaftsdaten.AusJson(knoten.ToJsonString());
         var (sim, spieler) = Partieaufbau.Erstellen(
@@ -141,7 +142,7 @@ static class HafenRuhtTests
         ("Hafen ruht: Datenversion 70, der Schalter schiffshandel.aktiv steht in wirtschaft.json auf false; ohne Angabe läuft der Schiffshandel (alte Daten)", () =>
         {
             var d = Wirtschaftsdaten.AusJson(Json.Value);
-            Pruefe.Gleich(113, d.Version);
+            Pruefe.Gleich(116, d.Version);
             Pruefe.Wahr(d.Schiffshandel is { Aktiv: false }, "schiffshandel.aktiv: false");
             Pruefe.Wahr(Wirtschaftsdaten.AusJson(Datenpfad.MitSchiffshandel(Json.Value)).Schiffshandel is { Aktiv: true }, "MitSchiffshandel: an");
             var ohne = Json.Value.Replace("\"schiffshandel\": {\n    \"aktiv\": false,", "\"schiffshandel\": {");

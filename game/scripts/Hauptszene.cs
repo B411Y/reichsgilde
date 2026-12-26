@@ -339,6 +339,7 @@ public partial class Hauptszene : Node
         await Ladebildschirm.Bild(GetTree());
         if (Verlassen) return;
         Ladezeit.Marke("Stadt aufgebaut bis Aufbau-Ende (Bild, Fortschritt)");
+        StadtplanVorzeichnen(); // der Plan unter dem Würfelbrett, im Hintergrund (Hauptszene.Wuerfeln.cs)
         PartieStarten(optionen);
         Ladezeit.Marke("PartieStarten (Startoptionen, Spielmenü)");
         await ErsteBilderAbwarten(lade, 0.784f);
@@ -369,7 +370,8 @@ public partial class Hauptszene : Node
     /// <summary>
     /// Die ersten Bilder noch hinter dem Ladebildschirm: Die Stadt rechnet Gras, Büschel und Wegeschicht und stellt das Licht der Stunde ein,
     /// der Grafiktreiber übersetzt die Shader, und Regen und Schnee werden je ein paar Bilder lang gezeigt (Shader vorwärmen,
-    /// <see cref="Stadtansicht.WetterProbe"/>). Die Zeit der Partie steht dabei. Fertig, wenn drei Bilder in Folge kurz sind (höchstens 5 s).
+    /// <see cref="Stadtansicht.WetterProbe"/>). Die Zeit der Partie steht dabei. Fertig, wenn drei Bilder in Folge kurz sind, sonst nach
+    /// 5 s, aber nie vor dem dritten Bild (<see cref="Vorwaermregel"/>).
     /// </summary>
     private async Task ErsteBilderAbwarten(Ladebildschirm lade, float von)
     {
@@ -386,8 +388,8 @@ public partial class Hauptszene : Node
             var anteil = bild switch { 0 => von, 1 => von + 0.006f, _ => 0.925f + 0.075f * Math.Min(1f, (bild - 2) / 6f) };
             lade.Fortschritt(anteil, bild < 2 ? "Gras wächst …" : "Letzte Handgriffe …");
             if (bild >= 1 && bild - 1 < proben.Length) _stadt.WetterProbe(proben[bild - 1]);
-            if (bild == 2) _stadt.VoegelUndTiereVorbauen(); // sonst baut sie das erste Bild nach dem Ladebildschirm (Stadtansicht.Voegel.cs)
-            if (bild == 2 && proben.Length > 0) _stadt.BaustelleVorwaermen(true); // Pipelines des ersten Neubaus (Stadtansicht.Bauauftrag.cs)
+            if (bild == Vorwaermregel.Pflichtbild) _stadt.VoegelUndTiereVorbauen(); // sonst baut sie das erste Bild nach dem Ladebildschirm (Stadtansicht.Voegel.cs)
+            if (bild == Vorwaermregel.Pflichtbild && proben.Length > 0) _stadt.BaustelleVorwaermen(true); // Pipelines des ersten Neubaus (Stadtansicht.Bauauftrag.cs)
             Ladezeit.Teil("Aktualisieren hinter dem Ladebild", () => _stadt.Aktualisieren(GetProcessDeltaTime()));
             await Ladebildschirm.Bild(GetTree());
             if (Verlassen) return;
@@ -395,7 +397,7 @@ public partial class Hauptszene : Node
             if (Ladezeit.An) GD.Print($"Ladezeit: Vorwärmbild {bild}: {jetzt - vorher} ms");
             ruhig = bild > proben.Length && jetzt - vorher < 50 ? ruhig + 1 : 0;
             vorher = jetzt;
-            if (ruhig >= 3 || jetzt - anfang > 5000) break;
+            if (Vorwaermregel.Fertig(bild, ruhig, jetzt - anfang)) break;
         }
         _stadt.WetterProbe(null);
         _stadt.BaustelleVorwaermen(false);
@@ -1189,6 +1191,7 @@ public partial class Hauptszene : Node
             Ladezeit.Marke("Kern: Spielstand lesen");
             SimulationVerbinden(geladen, spielerKonto);
             Wuerfeltafel.PauseNachDemLaden(geladen, spielerKonto);
+            _wuerfeln.KerzeBrennt = true; // nur zu Beginn einer neuen Partie liegt der Würfeltisch im Dunkeln
             Protokollieren($"Geladen: {geladen.Zeit.DatumText}, {geladen.Zeit.UhrzeitText}.{(geladen.Takt.Spielerpause ? " Pause – Leertaste." : "")}");
             return geladen;
         }

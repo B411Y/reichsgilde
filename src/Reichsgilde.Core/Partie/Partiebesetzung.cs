@@ -21,7 +21,8 @@ namespace Reichsgilde.Core.Partie;
 //    was er offen lässt (SpielerWuerfeln). Es gelten die Regeln der Startaufstellung (jeder Beruf einmal, der Spieler zuerst; Glaube nach Volk).
 //  • Persönlichkeitszüge sind immer gewürfelt, auch beim Spieler: drei, nie zwei Gegenteile. Vor Partiebeginn darf er sie neu würfeln
 //    (Befehl ZuegeNeuWuerfeln) – frei wählen nie.
-//  • KI-Gegner: 0 bis (Häuser − 1), Stärke Leicht / Normal / Schwer (wirtschaft.json „kiStaerke“; Normal rechnet wie bisher).
+//  • KI-Gegner: 0 bis (Häuser − 1), Stärke Leicht / Normal / Schwer (wirtschaft.json „kiStaerke“; Normal rechnet wie bisher). Beim Würfeln um die
+//    Startplätze gilt außerdem: je stärker, desto näher zur Stadtmitte (Startreihenfolge).
 //
 //  Gewürfelt wird nur mit eigenen Zufallsquellen aus dem Startwert der Partie (Zugwuerfel.Mischen mit eigenem Schlüssel) – die übrigen Würfe
 //  der Partie bleiben, wie sie ohne diese Würfe wären, und jeder Rechner einer Mehrspielerpartie würfelt dasselbe.
@@ -82,11 +83,30 @@ public sealed class KiStaerkeStufe
     }
 }
 
-/// <summary>Abschnitt „kiStaerke“ in wirtschaft.json (Datenversion 85). „Normal“ steht nicht darin – es rechnet immer wie bisher.</summary>
+/// <summary>
+/// Abschnitt „kiStaerke“ in wirtschaft.json (Datenversion 85). Startgeld und Vorsicht von „Normal“ stehen nicht darin – sie rechnen immer wie bisher.
+/// </summary>
 public sealed class KiStaerkeDaten
 {
     public KiStaerkeStufe? Leicht { get; init; }
     public KiStaerkeStufe? Schwer { get; init; }
+
+    /// <summary>
+    /// Würfeln um die Startplätze (Datenversion 116, Nutzer 23.12.2026: „je schwerer, desto näher zur Stadtmitte“): So viel mal wahrscheinlicher setzt ein
+    /// Rivale der Stärke Normal auf eine Stelle mit halb so langem Weg zum Markt. 1: jede Stelle gleich wahrscheinlich – so ist es immer bei Leicht.
+    /// </summary>
+    public double StadtmitteNormal { get; init; } = 1;
+
+    /// <summary>Dasselbe für einen Rivalen der Stärke Schwer.</summary>
+    public double StadtmitteSchwer { get; init; } = 1;
+
+    /// <summary>Wie stark es ein Haus dieser Stärke zur Stadtmitte zieht (null, ein Mensch: gar nicht).</summary>
+    public double Stadtmitte(KiStaerke? staerke) => staerke switch
+    {
+        KiStaerke.Normal => StadtmitteNormal,
+        KiStaerke.Schwer => StadtmitteSchwer,
+        _ => 1,
+    };
 
     /// <summary>Die Faktoren dieser Stärke; null bei Normal oder wenn die Stufe fehlt.</summary>
     public KiStaerkeStufe? Stufe(KiStaerke staerke) => staerke switch
@@ -104,6 +124,8 @@ public sealed class KiStaerkeDaten
             f.Add("kiStaerke.leicht: weniger Startgeld und vorsichtiger als Normal (startgeld, amortisation ≤ 1; reserve, vorsicht ≥ 1).");
         if (Schwer is { } s && (s.Startgeld < 1 || s.Reserve > 1 || s.Vorsicht > 1 || s.Amortisation < 1))
             f.Add("kiStaerke.schwer: mehr Startgeld und wagemutiger als Normal (startgeld, amortisation ≥ 1; reserve, vorsicht ≤ 1).");
+        if (!(StadtmitteNormal >= 1 && StadtmitteSchwer >= StadtmitteNormal && StadtmitteSchwer <= 16))
+            f.Add("kiStaerke: Je schwerer, desto näher zur Stadtmitte (1 ≤ stadtmitteNormal ≤ stadtmitteSchwer ≤ 16).");
     }
 }
 
@@ -411,6 +433,10 @@ public static class Partiebesetzung
     /// <summary>Das Profil eines KI-Hauses dieser Stärke: Normal (oder ohne Daten) unverändert.</summary>
     public static KiProfil Profil(KiProfil profil, Wirtschaftsdaten daten, KiStaerke staerke) =>
         daten.KiStaerke?.Stufe(staerke) is { } s
-            ? profil with { Reserve = profil.Reserve * s.Reserve, Vorsicht = profil.Vorsicht * s.Vorsicht, MaxAmortisationJahre = profil.MaxAmortisationJahre * s.Amortisation }
+            ? profil with
+            {
+                Reserve = profil.Reserve * s.Reserve, Vorsicht = profil.Vorsicht * s.Vorsicht, MaxAmortisationJahre = profil.MaxAmortisationJahre * s.Amortisation,
+                Tuervorsorge = daten.Ki?.Tuervorsorge?.Chance(staerke), // Vorsorge gegen Diebe (25.12.2026): eigene Chance je Stärke
+            }
             : profil;
 }

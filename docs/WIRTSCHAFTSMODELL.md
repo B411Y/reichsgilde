@@ -2422,7 +2422,71 @@ Neue Gruppe `kiStaerke` (Nutzerentscheidung „Neue Partie und Höfe“): je Stu
 | normal | – | – | – | – | wie bisher |
 | schwer | × 1,25 | × 0,75 | × 0,8 | × 1,25 | mehr Geld, greift Chancen schneller auf |
 
-Maßvoll gewählt, noch nicht gemessen (Messung mit `messen bericht` steht aus, siehe `docs/bereiche/kern.md`). Die Prüfung der Daten verlangt, dass „leicht“ nicht mehr Geld hat und nicht wagemutiger ist als Normal, „schwer“ umgekehrt.
+Maßvoll gewählt, mit `messen bericht` noch nicht gemessen (siehe `docs/bereiche/kern.md`; Schwer gegen Normal nebenbei im nächsten Abschnitt). Die Prüfung der Daten verlangt, dass „leicht“ nicht mehr Geld hat und nicht wagemutiger ist als Normal, „schwer“ umgekehrt.
+
+### Startplatz je nach Stärke (Datenversion 116, 24.12.2026)
+
+Beim Würfeln um die Startplätze zieht es die Rivalen je nach Stärke zur Stadtmitte (Nutzer, 23.12.2026: „je schwerer, desto näher“), mit Wohnhaus und Werkstatt. Es bleibt ein Los: Eine Stelle mit **halb so langem Weg zum Markt** ist so viel mal wahrscheinlicher.
+
+| Stärke | Wert | in `kiStaerke` |
+|---|---|---|
+| Leicht | 1 (jede Stelle gleich, wie vorher) | – |
+| Normal | 1,15 | `stadtmitteNormal` |
+| Schwer | 2 | `stadtmitteSchwer` |
+
+**Maß:** die Fahrzeit eines Handkarrens von der Haustür zum nächsten Marktplatz, für jeden Beruf gleich, nicht die Luftlinie. Die Luftlinie ordnet die Stellen nur in Köln fast genauso (Rangkorrelation 0,92 bis 0,96); in Probestadt, Messstadt und Greybox sagt sie wenig (0,03 bis 0,55). Beispiel Probestadt: 37 m Luftlinie zur Mitte des Marktplatzes, aber 212 Minuten Fahrt.
+
+**Warum nach dem Verhältnis der Wege:** Doppelt so lange Fahrt kostet einen Warenberuf 29 ± 1 % seines Vermögens nach 20 Jahren (644 Rivalen der Stärke Normal), im Mittel aller Berufe 21 ± 1 % (920). Dieb, Gardist und Geldleiher merken nichts. Unter 40 Minuten bringt noch mehr Nähe nichts:
+
+| Rivalen mit Warenberuf | bis 19 Minuten | 20 bis 39 | 40 bis 79 | 80 bis 159 | ab 160 |
+|---|---|---|---|---|---|
+| beide Stärken (1.288) | +41 ± 4 % | +42 ± 2 % | +19 ± 3 % | −10 ± 2 % | −36 ± 2 % |
+| nur Normal (644) | +50 ± 6 % | +50 ± 4 % | +27 ± 4 % | −7 ± 3 % | −40 ± 2 % |
+
+(Vermögen nach 20 Jahren gegen das Mittel desselben Berufs bei gleicher Karte, Rivalenzahl und Stärke, „heute“ und „neu“ zusammen.)
+
+Gemessen am 25.12.2026 auf main **`0f97b85b7`** + diesem PR (`49df3ef20`) mit `messen startplatz 20 20 --stufen=Normal:1,Schwer:1,Normal:1.15,Schwer:2`: 400 Partien zu 20 Jahren, Startwerte 1 bis 20, in „heute“ und „neu“ dieselben Häuser, Berufe und Würfe. „Heute“ heißt: jede Stelle gleich wahrscheinlich. Der Spieler nimmt immer die beste freie Werkstattstelle, danach führt ihn die KI.
+
+| Stärke | Karte, Rivalen | Fahrt der Werkstatt, Minuten (± Streuung) | Wohnhaus, Minuten | Werkstätten bis 60 Minuten | Vermögen der Rivalen nach 5 / 10 / 20 Jahren | Vermögen des Spielers nach 20 Jahren |
+|---|---|---|---|---|---|---|
+| Normal | Köln, 7 | 153 ± 94 → 143 ± 95 | 143 → 128 | 24 → 27 % | +3 / +3 / 0 ± 3 % | −4 ± 3 % |
+| Normal | Köln, 3 | 149 ± 81 → 137 ± 85 | 149 → 128 | 18 → 27 % | +4 / +4 / +1 ± 5 % | +5 ± 2 % |
+| Normal | Probestadt, 7 | 113 ± 62 → 108 ± 60 | 121 → 114 | 34 → 34 % | +1 / −2 / 0 ± 2 % | 0 ± 4 % |
+| Normal | Probestadt, 3 | 99 ± 63 → 96 ± 62 | 122 → 120 | 43 → 47 % | 0 / −3 / +2 ± 3 % | +2 ± 2 % |
+| Normal | Greybox, 3 | 101 ± 52 → 96 ± 52 | 101 → 95 | 28 → 30 % | +1 / +1 / +3 ± 2 % | +2 ± 7 % |
+| **Normal** | **Mittel** | | | | **+1 ± 1 %** (20 Jahre) | **+1 ± 2 %** |
+| Schwer | Köln, 7 | 153 ± 94 → 100 ± 82 | 143 → 57 | 24 → 49 % | +15 / +11 / +10 ± 4 % | −1 ± 3 % |
+| Schwer | Köln, 3 | 149 ± 81 → 89 ± 74 | 149 → 49 | 18 → 57 % | +20 / +17 / +18 ± 5 % | +1 ± 3 % |
+| Schwer | Probestadt, 7 | 113 ± 62 → 96 ± 61 | 121 → 77 | 34 → 45 % | +4 / +6 / +3 ± 3 % | −9 ± 5 % |
+| Schwer | Probestadt, 3 | 99 ± 63 → 78 ± 60 | 122 → 74 | 43 → 62 % | +9 / +1 / +7 ± 4 % | −1 ± 3 % |
+| Schwer | Greybox, 3 | 101 ± 52 → 94 ± 55 | 101 → 76 | 28 → 33 % | +4 / +3 / +2 ± 4 % | −12 ± 7 % |
+| **Schwer** | **Mittel** | | | | **+8 ± 2 %** (20 Jahre) | **−5 ± 2 %** |
+
+- **Genauigkeit:** Die ± in der Tabelle sind Standardfehler. 95-%-Bereiche für die Rivalen auf Schwer: Köln, 3: +18 % [10 bis 28]; Köln, 7: +10 % [4 bis 18]; Probestadt, 3: +7 % [1 bis 14]; Probestadt, 7: +3 % [−3 bis 9], also nicht von null zu unterscheiden. Beim Spieler schließt jeder einzelne Fall die Null ein oder berührt sie; belastbar ist das Mittel der fünf Fälle, −5 ± 2 % [−8 bis −1]. Auf Normal ist kein Wert von null zu unterscheiden.
+- **Bankrotte:** keiner in 400 Partien. **Leicht** ist Bit für Bit die Platzwahl von vorher und nicht eigens über 20 Jahre gespielt.
+- **Zonen** (Kern / Mauerring / Vorstadt): Köln mit sieben 37/63/0 → Normal 39/61/0, Schwer 35/65/0; mit drei 40/60/0 → 42/58/0 und 22/78/0. Heumarkt und Alter Markt liegen am Rand der Altstadt, darum ist „Kern“ dort nicht näher. Probestadt immer 100/0/0, Greybox 98/0/2 → 100/0/0 und 98/0/2.
+- **Schwer gegen Normal**, Vermögen der Rivalen nach 20 Jahren: vorher +7 bis +12 %, jetzt in Köln +18 und +31 %, in der Probestadt +10 und +14 %, auf der Greybox +7 % (vorher +8 %).
+- **Greybox:** Es gibt nur elf Werkstattstellen, und die Wohnhäuser der Rivalen verbauen die nahen. Darum gewinnen sie dort nichts Messbares.
+
+**Was dem Spieler als Letztem bleibt** (`messen startplatz 0 60 --letzter --stufen=Leicht:1,Normal:1.15,Schwer:2`, je 60 Startwerte, bei denen er am schlechtesten würfelt; beste freie Werkstattstelle in Minuten):
+
+| Karte, Rivalen | freie Stellen | heute und Leicht | Normal | Schwer | Schwer: schlechtester Fall |
+|---|---|---|---|---|---|
+| Köln, 7 | 124 bis 133 | 10 (in der Altstadt 14) | 10 (15) | 10 (22) | 10 (81) |
+| Köln, 3 | 151 bis 156 | 10 (14) | 10 (14) | 10 (15) | 10 (15) |
+| Probestadt, 7 | 60 bis 61 | 20 | 25 | 55 | 99 |
+| Probestadt, 3 | 82 bis 84 | 12 | 13 | 19 | 42 |
+| Greybox, 3 | 12 | 65 | 77 | 109 | 111 |
+
+In Köln setzen die Rivalen nur in der Altstadt, Deutz mit dem Neumarkt bleibt frei. In der kleinen Probestadt wird es auf Schwer eng: In 27 % der Partien bleibt dem Letzten eine Stelle bis 40 Minuten (heute 90 %, Normal 83 %), in 73 % eine bis 80 (heute 98 %, Normal 95 %). Auch der schlechteste Fall ist noch besser als die durchschnittliche Stelle dort (105 Minuten). **Ausnahme ist die Testkarte Greybox:** Dort ist die beste freie Stelle des Letzten auf Schwer schlechter als die durchschnittliche (109 gegen 81 Minuten).
+
+**Warum nicht stärker:** Im Trockenlauf (6.000 Lose je Wert) verkürzt der Wert 3 statt 2 die Werkstattwege in Köln noch von 104 auf 78 Minuten, nimmt dem Letzten in der Probestadt aber weitere 14 Minuten. Mit 1,25 statt 1,15 für Normal wüchse das Vermögen der Rivalen in Köln rechnerisch um mehr als 5 %.
+
+**Zeit je Setzschritt** in Köln mit sieben Rivalen (Prozessorzeit auf dem NAS mit 2,2 GHz unter Last, 25.12.2026, alter und neuer Stand im Wechsel, je zehn frisch gestartete Partien, Median): Wohnhaus 31 ms (vorher 20), Werkstatt 52 ms (vorher 23), 90 % unter 60 ms. In der Werkstattzeit stecken jetzt die Einebnung des Geländes unter dem neuen Haus, die das Bild bisher gleich danach rechnete (beides zusammen vorher 40 ms), und die Karrenwege dieser Werkstatt, die bisher für alle auf einmal nach dem letzten Zug kamen. Zwei alte Halte schrumpfen: nach dem ersten Haus von 0,8 auf 0,2 s, nach dem letzten von 1,0 auf 0,2 s. Wegenetz und Wege rechnet jetzt der Partieaufbau hinter dem Ladebildschirm, beim ersten Mal je Stadt 3,7 statt 1,6 s (je acht Starts; rund 1,3 s davon sind nur vorgezogen), danach 0,15 statt 0,06 s je Partie. Seit dem 25.12.2026 sucht dabei jede Tür ihre Stelle am Netz nur einmal, sonst wären es 4,6 s.
+
+**Unsicher:** 20 Startwerte je Fall; die Werte ± sind Standardfehler. Der Spieler ist eine KI, die ihren Platz sehr gut wählt.
+
+**Zweite Messung:** Die erste lief am 24.12.2026 auf main `72ba595f`, vor Balancing 5, der Umfahrt am Marktbrunnen und der Türvorsorge; alle Häuser standen an denselben Stellen mit denselben Wegen, auch die Tabelle „als Letztem“ kommt genau gleich heraus. Vermögen damals auf Schwer: Rivalen in Köln +22 % (drei) und +14 % (sieben), in der Probestadt +9 und +5 %, auf der Greybox −2 %, im Mittel +9 %, Spieler im Mittel −5 %; auf Normal für beide 0 %. 21 der 24 Werte (20 einzelne, 4 Mittel) liegen im 95-%-Bereich der ersten Messung, drei knapp daneben (Spieler in Köln mit drei Rivalen: auf Schwer +1 statt −6 %, auf Normal +5 statt −1 %; Rivalen der Greybox auf Normal +3 statt −1 %). Die Bereiche überlappen sich überall.
 
 ## Versehrungen (Datenversion 89, 14.11.2026)
 
@@ -3279,3 +3343,93 @@ Die Stadtkasse bleibt, wie sie war. Bei den KI-Häusern rückt der Dieb auf alle
 Mit 15 Startwerten sind diese Zahlen grob (Fehlerbereich oft ±10 Punkte), sie zeigen nur Ausreißer. Wagemutig liegt allein der Geldleiher außerhalb (+24 %), vorsichtig keiner. Jeder Beruf wird in jedem Stil im Mittel nach 8 bis 12 Jahren Bürger.
 
 **Nicht gemessen:** Völker, Startplätze (hängen am Karrentempo, BA-8) und ein wirklich nachlässiger Spieler. Es spielt eine KI, kein Mensch.
+
+## Rivalen sorgen gegen Diebe vor (Datenversion 115, 25.12.2026)
+
+Frage an den Nutzer: „Sollen Rivalen ab etwa 1.000 Gulden Lagerwert vorsorglich eine bessere Tür kaufen? Im Versuch gab es 34 % weniger Raub.“ Antwort, wörtlich: „Anders, Nach einem bestimmten Zufallswert und Schwierigkeitsstufe, ja.“ Bis dahin kaufte ein Rivale die Verstärkte Eichentür (150 Gulden, halbiert die Chance der Diebe) nur, wenn im Vorjahr gestohlen wurde.
+
+**Neue Werte** (Teil `ki.tuervorsorge`, kein alter Wert geändert):
+
+| Wert | Größe | Bedeutung |
+|---|---|---|
+| `chanceLeicht` / `chanceNormal` / `chanceSchwer` | 0,1 / 0,3 / 0,7 | Chance je Rivale und Jahr, dass er vorsorgt |
+| `abLagerwert` | 1.000 | mittlere Schwelle in Gulden. Es zählt nicht das ganze Lager, sondern nur, was eine Bande auf einmal forttragen kann: die zwölf teuersten Stück |
+| `streuung` | 0,3 | je Rivale und Jahr liegt die Schwelle zwischen 700 und 1.300 Gulden |
+
+Regel, Zufall und Geldgrenze stehen in `docs/architektur/spiel-ki.md`.
+
+**So ist gemessen:** main `9d663b444` + dieser Branch (die später eingemergten PR #711 bis #713 ändern keinen Wert der `wirtschaft.json`; mit den neuen Kölner Toren aus #712 und dem Kern aus #713 laufen sechs nachgespielte Kölner Partien Jahr für Jahr gleich). `messen tuer 20 <Startwerte>`, „vorher“ mit `--ohne` (ohne den neuen Teil; sechs dieser Partien mit dem Programm von main nachgespielt, Jahr für Jahr gleich). Köln mit 3 und 7 Rivalen, die Greybox mit 3 (mehr passen dort nicht, sie steckt also nur in den Zeilen mit 3 und in „beide“), Leicht, Normal und Schwer, je 20 Jahre: 1.224 Partien je Stand aus 32 Startwerten in Köln und 42 in der Greybox (n × 101). Den Spieler führt die KI mit genau einem Betrieb; er selbst kauft keine Tür auf Vorrat, für ihn ändert sich also nur, was die Rivalen tun. Raub aus Lagern sind Diebstahl der Banden und Einbruch eigener Diebe, samt dem Bargeld aus der Kasse eines Geldleihers, ohne Überfälle auf Karren. Eckige Klammern: 95-%-Bereich (Jackknife über die Startwerte, denn Partien eines Startwerts teilen Stadt und Gegner; jeder Startwert zählt gleich viel). Zum Nachrechnen: `docs/messungen/tuervorsorge-2026-12-25.json`.
+
+### Raub bei den Rivalen: Es kommt darauf an, ob der Spieler selbst einbricht (vorher → nachher)
+
+| Raub aus Lagern je Rivale und Jahr | Spieler bricht nie ein (292 Partien je Stärke und Stand) | Spieler bricht selbst ein (116) | alle Partien (408) |
+|---|---|---|---|
+| Leicht | 42 → 40, **−6 % [−9 … −2]** | 148 → 146, **−1 % [−3 … 0]** | 76 → 74, **−3 % [−4 … −1]** |
+| Normal | 43 → 39, **−10 % [−17 … −2]** | 146 → 145, **0 % [−4 … +4]** | 76 → 73, **−4 % [−7 … 0]** |
+| Schwer | 45 → 30, **−35 % [−42 … −27]** | 142 → 134, **−5 % [−10 … −1]** | 76 → 63, **−17 % [−21 … −13]** |
+| **alle Stärken** | 44 → 36, **−17 % [−21 … −14]** | 145 → 142, **−2 % [−4 … 0]** | 76 → 70, **−8 % [−10 … −6]** |
+
+„Nie“ sind die zehn Berufe, auch der normal geführte Dieb: Er schickt keine eigenen Leute, heuert aber wie jeder Rivale höchstens einmal im Jahr eine Bande an (ein Drittel dieses Raubs kommt daher, zwei Drittel von den Rivalen untereinander). „Selbst“ ist der Spieler als wagemutiger oder fleißiger Dieb (siehe unten): Dann verschwindet bei den Rivalen gut dreimal so viel.
+
+### Rivalen im Einzelnen, wenn der Spieler nie selbst einbricht (876 Partien je Stand)
+
+| Stärke, Rivalen | Partien je Stand | Raub aus Lagern je Rivale und Jahr | Unterschied | Rivalen mit Tür auf Vorrat | Stadtbetriebe mit Tür, Jahr 20 | Reinvermögen je Rivale, Jahr 20 | Unterschied | Bankrotte (nur zwei Häuser, siehe Befund) |
+|---|---|---|---|---|---|---|---|---|
+| Leicht, 3 | 196 | 50 → 47 | −6 % [−9 … −2] | 18 % | 23 → 30 % | 52.823 → 52.891 | 0 % [0 … +1] | 4 → 4 von 588 |
+| Leicht, 7 | 96 | 30 → 29 | −3 % [−8 … +1] | 15 % | 15 → 22 % | 51.877 → 51.628 | 0 % [−1 … 0] | 7 → 7 von 672 |
+| Normal, 3 | 196 | 49 → 45 | −8 % [−16 … +1] | 43 % | 24 → 41 % | 59.214 → 58.985 | 0 % [−1 … 0] | 0 → 0 von 588 |
+| Normal, 7 | 96 | 35 → 29 | −16 % [−26 … −5] | 40 % | 17 → 34 % | 58.692 → 58.434 | 0 % [−1 … 0] | 0 → 0 von 672 |
+| Schwer, 3 | 196 | 54 → 35 | −35 % [−43 … −25] | 64 % | 26 → 51 % | 64.384 → 64.292 | 0 % [−1 … +1] | 0 → 0 von 588 |
+| Schwer, 7 | 96 | 33 → 21 | −35 % [−45 … −23] | 64 % | 17 → 47 % | 62.847 → 62.671 | 0 % [−1 … +1] | 0 → 0 von 672 |
+| **Leicht, beide** | 292 | 42 → 40 | **−6 % [−9 … −2]** | 17 % | 20 → 27 % | 53.181 → 53.167 | 0 % [0 … 0] | 11 → 11 von 1.260 |
+| **Normal, beide** | 292 | 43 → 39 | **−10 % [−17 … −2]** | 42 % | 22 → 38 % | 59.730 → 59.511 | 0 % [−1 … 0] | 0 → 0 von 1.260 |
+| **Schwer, beide** | 292 | 45 → 30 | **−35 % [−42 … −27]** | 64 % | 22 → 50 % | 64.369 → 64.281 | 0 % [−1 … +1] | 0 → 0 von 1.260 |
+| **alle Stärken, beide** | 876 | 44 → 36 | **−17 % [−21 … −14]** | 41 % | 21 → 39 % | 59.093 → 58.986 | 0 % [−1 … 0] | 11 → 11 von 3.780 |
+
+### Spieler je Beruf (dieselben 876 Partien, alle Stärken, 3 und 7 Rivalen)
+
+| Beruf des Spielers | Partien je Stand | Zuwachs in 20 Jahren | Unterschied |
+|---|---|---|---|
+| Schmied | 90 | 24.302 → 24.279 | 0 % [−3 … +3] |
+| Tischler | 90 | 23.107 → 23.028 | 0 % [−2 … +2] |
+| Steinmetz | 90 | 25.463 → 25.306 | −1 % [−2 … +1] |
+| Alchimist | 90 | 22.820 → 23.095 | +1 % [0 … +3] |
+| Wirt | 90 | 28.459 → 28.939 | +2 % [−1 … +5] |
+| Prediger | 90 | 25.301 → 25.466 | +1 % [−2 … +3] |
+| Dieb | 84 | 24.949 → 24.681 | −1 % [−3 … +1] |
+| Parfumeur | 84 | 24.104 → 24.116 | 0 % [−7 … +7] |
+| Geldleiher | 84 | 27.837 → 28.050 | +1 % [−2 … +3] |
+| Gardist | 84 | 26.008 → 25.946 | 0 % [−2 … +1] |
+| **alle** | 876 | 24.558 → 24.627 | 0 % [−1 … +1] |
+
+### Der Dieb
+
+Drei Arten zu spielen: „normal geführt“ lebt von den Taschendieben und bricht nie mit eigenen Leuten ein, „wagemutig“ begeht bis zu zwei Taten im Jahr, „fleißig“ schickt jede Nacht alle eigenen Leute in die lohnendsten Lager (so spielt ein Mensch). Einkommen = Gewinn des Verstecks samt verkaufter Beute + Hehler, vor Gericht und Familie.
+
+| Dieb | Stärke | Partien je Stand | Beute aus Einbrüchen im Jahr | Unterschied | Einkommen im Jahr | Unterschied | Zuwachs in 20 Jahren | Unterschied |
+|---|---|---|---|---|---|---|---|---|
+| Dieb normal geführt | alle | 84 | keine | – | 2.483 → 2.472 | **0 % [−1 … 0]** | 24.949 → 24.681 | −1 % [−3 … +1] |
+| Dieb wagemutig | Leicht | 58 | 457 → 447 | −2 % [−5 … +1] | 2.845 → 2.839 | 0 % [−1 … 0] | 24.829 → 24.760 | 0 % [−2 … +2] |
+| Dieb wagemutig | Normal | 58 | 420 → 419 | 0 % [−6 … +6] | 2.828 → 2.809 | −1 % [−2 … 0] | 24.058 → 24.013 | 0 % [−3 … +3] |
+| Dieb wagemutig | Schwer | 58 | 412 → 390 | −5 % [−10 … −1] | 2.800 → 2.790 | 0 % [−1 … 0] | 24.013 → 24.404 | +2 % [−1 … +5] |
+| Dieb wagemutig | alle | 174 | 430 → 419 | **−3 % [−5 … 0]** | 2.824 → 2.813 | **0 % [−1 … 0]** | 24.300 → 24.392 | 0 % [−1 … +2] |
+| Dieb fleißig | Leicht | 58 | 598 → 600 | 0 % [−1 … +2] | 2.764 → 2.766 | 0 % [0 … 0] | 22.419 → 22.555 | +1 % [0 … +2] |
+| Dieb fleißig | Normal | 58 | 574 → 568 | −1 % [−6 … +5] | 2.703 → 2.699 | 0 % [−1 … +1] | 23.496 → 22.879 | −3 % [−7 … +2] |
+| Dieb fleißig | Schwer | 58 | 537 → 511 | −5 % [−11 … +2] | 2.687 → 2.658 | −1 % [−2 … 0] | 23.550 → 23.428 | −1 % [−5 … +4] |
+| Dieb fleißig | alle | 174 | 569 → 560 | **−2 % [−4 … +1]** | 2.718 → 2.708 | **0 % [−1 … 0]** | 23.155 → 22.954 | −1 % [−3 … +1] |
+
+**Befund**
+
+- **Raub, wenn der Spieler nie selbst einbricht:** Aus den Lagern der Rivalen verschwindet auf Leicht 6 % weniger, auf Normal 10 %, auf Schwer 35 %. Mit 3 und mit 7 Rivalen ist kein Unterschied in der Wirkung messbar. Auf Schwer wirkt es viel stärker: Die Chance ist gut doppelt so hoch wie auf Normal, und die Rivalen haben früher Geld übrig (in den ersten fünf Jahren 292 Türen auf Vorrat, auf Normal 65, auf Leicht 11, je 292 Partien).
+- **Raub, wenn der Spieler selbst einbricht:** Dann sinkt er kaum, nur auf Schwer messbar (−5 % [−10 … −1]). Nach dem ersten Raub kaufen die Rivalen die Tür ohnehin, und der Dieb findet weiter Lager ohne Tür.
+- **Wie oft:** Bricht der Spieler nie ein, kauft in 20 Jahren auf Leicht etwa jeder sechste Rivale mindestens eine Tür auf Vorrat (17 %), auf Normal zwei von fünf (42 %), auf Schwer zwei von drei (64 %). Bricht er selbst ein, sind es 9, 18 und 35 %, weil viele Rivalen die Tür dann schon nach einem Raub haben.
+- **Vermögen der Rivalen:** kein Unterschied messbar (59.093 → 58.986 Gulden, −0,2 % [−0,5 … +0,2]).
+- **Bankrott:** Dazu sagt die Messung nichts. Es gab 11 Fälle vorher wie nachher, sie betreffen aber nur 2 verschiedene Häuser (beide in Köln auf Leicht, eines davon in 10 Partien desselben Startwerts); mit einbrechendem Spieler kommen 3 Häuser mit je einem Fall dazu.
+- **Berufe des Spielers:** In keinem ist ein Unterschied messbar, alle zusammen +0,3 % [−0,7 … +1,2]. Jeder einzelne Bereich schließt null ein, der weiteste (Parfumeur) reicht von −7 bis +7 %.
+- **Ausweichen auf den Spieler:** nicht messbar. Aus seinem Lager verschwinden 23 → 23 Gulden im Jahr (−2 % [−8 … +4]), obwohl er selbst keine Tür auf Vorrat kauft.
+- **Dieb:** Beim Zuwachs in 20 Jahren ist in keiner Spielart ein Unterschied messbar. Das Einkommen im Jahr sinkt um knapp ein halbes Prozent: normal geführt −0,5 % [−0,8 … −0,1], wagemutig −0,4 % [−0,7 … −0,1], fleißig −0,4 % [−0,9 … +0,2]. Der ungünstigste Rand aller Bereiche liegt bei −2,4 %, die Grenze des Auftrags bei 10 %; die Chancen mussten nicht gesenkt werden. Die Beute aus Einbrüchen ist nur auf Schwer kleiner: wagemutig 412 → 390 Gulden im Jahr (−5 % [−10 … −1]), fleißig 537 → 511 (−5 % [−11 … +2], also nicht sicher).
+- **Warum der fleißige Dieb so wenig merkt:** Rund 86 % seiner Einnahmen bringen die Taschendiebe, und schon vorher hatten 42 % seiner Ziele eine Tür (jetzt 45 %).
+- **Jahre bis Bürger** (Ziel 8 bis 12): kein Unterschied messbar. Alle zehn Berufe im Mittel 9,75 → 9,75, Dieb wagemutig 8,64 → 8,69, fleißig 8,71 → 8,67. Die Ziele aus „Balancing 5“ gelten weiter.
+- **Gegenprobe zum Versuch:** Sorgt jeder Rivale immer vor (Chance 100 %, Schwelle genau 1.000 Gulden; Greybox, Normal, Spieler bricht nie ein, 80 Partien je Stand), sinkt der Raub um 21 % [33 … 6]. Der Versuch, auf den sich die Frage bezog, nannte 34 % ohne Fehlerbereich.
+
+**Nicht gemessen:** vorsichtige oder wagemutige Rivalen, andere Völker, mehr als 20 Jahre. Es spielt eine KI, kein Mensch.

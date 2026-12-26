@@ -33,6 +33,7 @@ public partial class Fenster : Node
     /// </summary>
     public override void _ExitTree()
     {
+        Ladewache.Beenden();
         Vorladen.AllesAbholen(); // zuerst: die abgeholten Ressourcen sind dann vor der letzten Müllabfuhr unten freigegeben
         _sigterm?.Dispose();
         _sigterm = null;
@@ -65,6 +66,7 @@ public partial class Fenster : Node
     {
         _instanz = this;
         GetTree().AutoAcceptQuit = false; // Fenster-X: über Beenden (Fenster.Beenden.cs)
+        Ladewache.Starten(); // steht das Laden, gibt es eine Zeile im Protokoll (Ladewache.cs)
         Vorladen.Starten(); // die großen Texturen im Hintergrund entpacken (Vorladen.cs), vor allem anderen
         SigtermAbfangen();
         Schriften.Einrichten(GetTree());
@@ -102,6 +104,7 @@ public partial class Fenster : Node
         _filter = new Bildfilter();
         AddChild(_filter);
         GrafikLaden(einstellungen, geladen); // die Einstellungen ab PR #169 (Fenster.Grafik.cs)
+        ErweiterteShaderAnlegen(); // vor dem ersten Modell
 
         // Erster Start: Das Spiel misst kurz im Hintergrund des Hauptmenüs und wählt die Voreinstellung selbst. Nicht bei
         // Startoptionen (Klick- und Prüfläufe sollen gleiche Bilder liefern); dort startet --automatisch=1 die Wahl.
@@ -155,6 +158,27 @@ public partial class Fenster : Node
             _ => Viewport.ScreenSpaceAAEnum.Disabled,
         };
         fenster.UseTaa = art == Kantenglaettung.Taa;
+    }
+
+    /// <summary>
+    /// TAA, FSR 2.2 und globale Beleuchtung brauchen von allen Shadern zusätzliche Varianten. Godot legt sie erst mit dem ersten 3D-Bild an, das sie nutzt.
+    /// Sind dann schon viele Modelle geladen und noch keine Shader gespeichert, kann das Spiel für immer stehen: Der Hauptfaden hält einen Shader fest und
+    /// wartet auf dessen neue Varianten, alle Arbeitsfäden warten auf diesen Shader (Fehler in Godot 4.7.2). Darum zeichnet das Spiel mit einer der drei
+    /// Einstellungen ein leeres 3D-Bild, bevor das erste Modell lädt; zu sehen ist es nicht. Alle drei brauchen dieselben Varianten, darum genügt TAA; mit
+    /// FSR 2.2 zeichnet das Bild schon FSR, das sich mit TAA nicht verträgt.
+    /// </summary>
+    private void ErweiterteShaderAnlegen()
+    {
+        if (AktuelleKantenglaettung != Kantenglaettung.Taa && !FsrAn && AktuelleGlobaleBeleuchtung == GlobaleBeleuchtung.Aus) return;
+        var fenster = GetTree().Root;
+        var taa = fenster.UseTaa;
+        var kamera = new Camera3D();
+        AddChild(kamera);
+        kamera.MakeCurrent();
+        fenster.UseTaa = !FsrAn;
+        RenderingServer.ForceDraw(swapBuffers: false);
+        fenster.UseTaa = taa;
+        kamera.Free();
     }
 
     // ── Schattenqualität ────────────────────────────────────────────────────
