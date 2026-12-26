@@ -1099,7 +1099,7 @@ public partial class Stadtansicht
     /// </summary>
     private void InnenLagerAktualisieren(BetriebsAnsicht a, ModellRaumDaten md, Betrieb b)
     {
-        var waren = b.Zutaten.Keys.Append(b.Produkt).Concat(b.Lager.Keys).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
+        var waren = b.Zutaten.Keys.Append(b.Produkt).Concat(b.Lager.Keys).Concat(md.Stapel.Select(s => s.Ware)).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList(); // samt stehenden Stapeln: ganz Entnommenes ist nicht mehr im Lager und verschwindet erst so
         foreach (var ware in waren)
         {
             var stapel = md.Stapel.FirstOrDefault(s => s.Ware == ware);
