@@ -3,7 +3,7 @@ using Reichsgilde.Core.Zeit;
 namespace Reichsgilde;
 
 /// <summary>
-/// Das Licht der Büste in der unteren Leiste (Nutzer, 26.12.2026): eine sichtbare Kerze seitlich vorn mit Schatten, gegenüber kühles Fensterlicht,
+/// Das Licht der Büste in der unteren Leiste (Nutzer, 26.12.2026): warmes Kerzenlicht seitlich von vorn, dessen Quelle man nicht sieht, gegenüber kühles Fensterlicht, beide mit Schatten,
 /// dazu schwaches Umgebungslicht. Mittags und morgens führt das Fenster, abends und nachts die Kerze. Tageskurven und zentrale Parameter stehen hier; ohne Godot prüfbar. Die Stadtansicht stellt die Uhr, <see cref="KopfVorschau"/> liest sie.
 /// </summary>
 public static class Portraetlicht
@@ -26,19 +26,21 @@ public static class Portraetlicht
     public const float AugenGlanz = 6, HornhautRauheit = 0.08f;
     public static readonly Ton KerzeTon = new(1f, 0.89f, 0.78f), ScheinTon = new(1f, 0.62f, 0.28f);
 
-    // Die Kerze als Lichtquelle sitzt in ihrer sichtbaren Flamme (KopfVorschau.Raumlicht.cs); nur ihre Tiefe vor der Person ist frei, das Bild hat keinen Fluchtpunkt.
-    public const float KerzeTiefe = 0.22f, KerzeKegel = 55, KerzeReichweite = 2.5f;
+    // Die Kerze ist nur Licht, im Bild steht keine (Nutzer, 26.12.2026). Ort in Anteilen der Bildhöhe von der Bildmitte (nach rechts, nach oben), Tiefe vor der Person in Metern.
+    public const float KerzeX = -0.39f, KerzeY = 0.02f, KerzeTiefe = 0.22f, KerzeKegel = 55, KerzeReichweite = 2.5f;
+    /// <summary>Ohne sichtbare Flamme wäre starkes Flackern ein Fehler: nur dieser Anteil der Helligkeit am Würfeltisch, und das Licht wandert nicht.</summary>
+    public const float KerzeFlackern = 0.3f;
     /// <summary>Wohin die Kerze zielt: so weit über der Bildmitte (Anteil der Bildhöhe), etwa auf die Nase.</summary>
     public const float KerzeZiel = 0.02f;
-    public const float SchattenWeichheit = 1.2f;
-    public const int SchattenKante = 2048; // Atlas der Büste; die eine Karte nutzt ein Viertel (1024)
+    // Größe der Lichtquellen (Meter): Je weiter das Haar von der Haut absteht, desto weicher sein Schatten.
+    public const float SchattenWeichheit = 1.2f, KerzeGroesse = 0.028f, FensterGroesse = 0.05f;
+    public const int SchattenKante = 2048; // Atlas der Büste; Kerze und Fenster nutzen je ein Viertel (1024)
 
-    // Das Fenster rechts: nachts leicht hinter der Person, mittags schräg vorn (Grad von oben; die Seite steht je Tageszeit oben). Ohne Schatten.
-    public const float FensterHoch = 18;
+    // Das Fenster rechts: nachts leicht hinter der Person, mittags schräg vorn (Grad von oben; die Seite steht je Tageszeit oben). Ein ferner Strahler, der eng auf den Kopf zielt: So bleibt seine Schattenkarte fein.
+    public const float FensterHoch = 18, FensterFern = 1.6f, FensterKegel = 14;
 
-    // Der Leuchter im Bild, in Anteilen der Bildhöhe: Größe samt Flamme, Mitte neben der Bildmitte, Fuß unter der Bildmitte.
-    public const float LeuchterHoehe = 0.60f, LeuchterX = -0.39f, LeuchterFuss = -0.50f;
-    public const float LeuchterEigenlicht = 0.45f;
+    /// <summary>Aus der Helligkeit der Flamme am Würfeltisch (um 1) die der unsichtbaren Kerze: sehr sanft.</summary>
+    public static float Helle(float flamme) => 1 + (flamme - 1) * KerzeFlackern;
 
     /// <summary>Wie schnell die Büste einem Sprung der Uhr folgt (1 je Sekunde): 23 → 04 Uhr, Laden, Spulen.</summary>
     public const float Nachziehen = 3f;

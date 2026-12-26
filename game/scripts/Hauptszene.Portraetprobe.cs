@@ -14,6 +14,9 @@ namespace Reichsgilde;
 //   --portraetprobe=licht:<ordner>   die Büste zu vier Tageszeiten ohne, mit, nur Kerze und nur Fenster; andere Völker und Hausfarben (mit --kopfidle=0)
 //   --portraetprobe=lichtfilm:<ordner> je 250 Bilder vom Flackern und von einem Spieltag (mit --fixed-fps 25 in richtiger Zeit)
 //   --portraetprobe=lichtmessen:<ordner> Grafikzeit des Büstenfensters mit und ohne Raumlicht
+//   --portraetprobe=haar:<ordner>   Kopfhaar mit getrennten Schaltern (nur Haut, nur Ansatz, nur Bänder, beides, mit Schatten), helle und dunkle Haare, andere Völker
+//   --portraetprobe=wuchs:<ordner>  langes Haar auf eigenem und fremdem Kopf, in Ruheform und gerechnet, mit der Abweichung in Millimetern
+//   --portraetprobe=haaralle:<ordner> alle 79 Frisuren mit Ansatz allein und fertig
 //   --portraetlicht=0               die Büste im gleichmäßigen Licht wie im Editor, zum Vergleichen
 //   --portraetprobe=erbfall:<ordner>  das Oberhaupt stirbt, die Witwe rückt nach (ist es ledig, heiratet es vorher)
 public partial class Hauptszene
@@ -27,7 +30,7 @@ public partial class Hauptszene
             var (art, ordner) = teile.Length == 2 ? (teile[0], teile[1]) : ("koepfe", wahl);
             DirAccess.MakeDirRecursiveAbsolute(ordner);
             await Warten(3);
-            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => MitLichtprobe(() => LichtBilder(ordner)), "lichtfilm" => MitLichtprobe(() => LichtFilme(ordner)), "lichtmessen" => MitLichtprobe(LichtMessen), "frisuren" => FrisurenProbe(ordner), "bart" => MitLichtprobe(() => BartBilder(ordner)), "bartzeiten" => MitLichtprobe(() => BartZeiten(ordner)), _ => KopfProbe(ordner) });
+            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => MitLichtprobe(() => LichtBilder(ordner)), "lichtfilm" => MitLichtprobe(() => LichtFilme(ordner)), "lichtmessen" => MitLichtprobe(LichtMessen), "frisuren" => FrisurenProbe(ordner), "bart" => MitLichtprobe(() => BartBilder(ordner)), "wuchs" => MitLichtprobe(() => WuchsBilder(ordner)), "haar" => MitLichtprobe(() => HaarBilder(ordner)), "haaralle" => MitLichtprobe(() => HaarAlle(ordner)), "bartzeiten" => MitLichtprobe(() => BartZeiten(ordner)), _ => KopfProbe(ordner) });
             GD.Print("[portraetprobe] fertig");
         }
         catch (Exception fehler) { GD.PushError($"[portraetprobe] {fehler}"); }
@@ -196,7 +199,81 @@ public partial class Hauptszene
             DisplayServer.WindowSetVsyncMode(vsync);
             (PortraetAnzeige.Probe, PortraetAnzeige.ProbeWappen, KopfVorschau.ProbeFlamme, KopfVorschau.ProbeLichter) = (null, null, null, (true, true));
             (HaarBartKopf.ProbeOhneTressfx, HaarBartKopf.ProbeOhneStraehnen, HaarBartKopf.ProbeOhneHaut, KopfVorschau.ProbeOhneSchatten) = (false, false, false, false);
+            HaarSchalter(true, true, true);
+            PortraetAnzeige.ProbeHaar = null;
         }
+    }
+
+    private static void HaarSchalter(bool ansatz, bool baender, bool wurf) =>
+        (KopfVorschau.ProbeOhneAnsatz, HaarBartPhysik.ProbeOhneBaender, HaarBartPhysik.ProbeOhneWurf) = (!ansatz, !baender, !wurf);
+
+    /// <summary>Haar in gleicher Haltung (<c>--kopfidle=0</c>): erst jede Schicht einzeln, dann fertig zu allen Tageszeiten, hell und dunkel.</summary>
+    private async Task WuchsBilder(string ordner)
+    {
+        KopfVorschau.ProbeFlamme = 3.0;
+        _stadt.LichtUhrVorgeben(Probezeiten.First(z => z.Name == "mittag").Stunde);
+        PortraetAnzeige.ProbeHaar = HaarFarbe.AusWerten(HaarFarbe.Dunkelbraun);
+        foreach (var (kopf, frisur) in new[] { ("mensch_w1", "f03"), ("mensch_w3", "f03"), ("mensch_m1", "m04"), ("mensch_m2", "m04"), ("mensch_w1", "f10"), ("mensch_w3", "f10"),
+            ("elb_w1", KopfVorschau.FormFuer("elb_w", 100)), ("elb_w3", KopfVorschau.FormFuer("elb_w", 100)) })
+            foreach (var ruhe in new[] { true, false })
+            {
+                KopfVorschau.ProbeRuheform = ruhe;
+                await BuesteZeigen(kopf, frisur, "");
+                await Warten(4);
+                Knipsen($"{ordner}/{kopf}_{frisur}_{(ruhe ? "ruhe" : "gerechnet")}.png");
+                foreach (var haar in _ladePortraet.FindChildren("*", "", true, false).OfType<HaarBartPhysik>()) GD.Print($"[portraetprobe] WUCHS {kopf} {haar.ProbeAbweichung()}");
+            }
+        KopfVorschau.ProbeRuheform = false;
+        PortraetAnzeige.ProbeHaar = null;
+    }
+
+    private async Task HaarBilder(string ordner)
+    {
+        KopfVorschau.ProbeFlamme = 3.0;
+        async Task Zeiten(string stamm, params string[] zeiten)
+        {
+            foreach (var (name, stunde) in Probezeiten.Where(z => zeiten.Contains(z.Name)))
+            {
+                _stadt.LichtUhrVorgeben(stunde);
+                await Warten(2);
+                Knipsen($"{ordner}/{stamm}_{name}.png");
+            }
+        }
+        var toene = new[] { ("hell", HaarFarbe.AusWerten(HaarFarbe.Blond)), ("dunkel", HaarFarbe.AusWerten(HaarFarbe.Dunkelbraun)) };
+        foreach (var (kopf, frisur) in new[] { ("mensch_m1", "m01"), ("mensch_w1", "f03") })
+            foreach (var (name, ansatz, baender, wurf) in new[] { ("1haut", false, false, false), ("2ansatz", true, false, false), ("3baender", false, true, false), ("4beides", true, true, false), ("5schatten", true, true, true) })
+            {
+                HaarSchalter(ansatz, baender, wurf);
+                await BuesteZeigen(kopf, frisur, "");
+                await Zeiten($"schicht_{kopf}_{frisur}_{name}", "mittag", "nacht");
+            }
+        HaarSchalter(true, true, true);
+        foreach (var (kopf, frisur, bart) in new[] { ("mensch_m1", "m01", ""), ("mensch_m2", "m04", "mensch_vollbart"), ("mensch_m3", "m06", ""), ("mensch_w1", "f03", ""), ("mensch_w2", "f04", ""), ("mensch_w3", "f10", "") })
+            foreach (var (ton, farbe) in toene)
+            {
+                PortraetAnzeige.ProbeHaar = farbe;
+                await BuesteZeigen(kopf, frisur, bart);
+                await Zeiten($"{kopf}_{frisur}_{ton}", "morgen", "mittag", "abend", "nacht");
+            }
+        PortraetAnzeige.ProbeHaar = null;
+        foreach (var (kopf, bart) in new[] { ("zwerg_m1", "zwerg_vollbart_41d"), ("elb_w1", ""), ("halbling_m1", "halbling_kurzbart") })
+        {
+            await BuesteZeigen(kopf, KopfVorschau.FormFuer(kopf[..^1], 100), bart);
+            await Zeiten(kopf, "mittag", "abend", "nacht");
+        }
+    }
+
+    private async Task HaarAlle(string ordner)
+    {
+        _stadt.LichtUhrVorgeben(12);
+        foreach (var kopf in new[] { "mensch_m1", "mensch_w1", "zwerg_m1", "zwerg_w1", "elb_m1", "elb_w1", "halbling_m1", "halbling_w1" })
+            foreach (var form in KopfVorschau.Frisuren()!.RootElement.GetProperty("koepfe").GetProperty(kopf).GetProperty("unterkante").EnumerateObject())
+                foreach (var baender in new[] { false, true })
+                {
+                    HaarSchalter(true, baender, baender);
+                    await BuesteZeigen(kopf, form.Name, "");
+                    Knipsen($"{ordner}/{form.Name}_{(baender ? "fertig" : "ansatz")}.png");
+                }
     }
 
     private static readonly (string Name, float Stunde)[] Probezeiten = [("morgen", 6f), ("mittag", 12f), ("abend", 18f), ("nacht", 22f)];

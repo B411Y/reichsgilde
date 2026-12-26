@@ -81,7 +81,7 @@ public sealed partial class HaarBartPhysik : Node
         RingSetzen(tr * God(k.Ruhe(8) + _kinn), tr.Basis * God(k.Ruhe(9) - k.Ruhe(7)), tr.Basis.Scale.Y);
     }
 
-    internal static ArrayMesh Zeichnen(HaarStreifen.Netz netz)
+    internal static ArrayMesh Zeichnen(HaarStreifen.Netz netz, HaarLicht? licht = null)
     {
         using var daten = new Godot.Collections.Array();
         daten.Resize((int)Mesh.ArrayType.Max);
@@ -89,14 +89,53 @@ public sealed partial class HaarBartPhysik : Node
         daten[(int)Mesh.ArrayType.Normal] = Array.ConvertAll(netz.Tangente, God);
         daten[(int)Mesh.ArrayType.TexUV] = Array.ConvertAll(netz.Kennung, v => new Vector2(v.X, v.Y));
         daten[(int)Mesh.ArrayType.Index] = netz.Index;
+        if (licht != null)
+        {
+            // Durchlass des Lichts je Punkt (haar_band.gdshader) und der Ton des Büschels, beides fest im Netz.
+            var durch = new Color[netz.Ort.Length];
+            var ton = new Vector2[netz.Ort.Length];
+            float gruppe = 0;
+            for (int i = 0; i < durch.Length; i += 2)
+            {
+                var w = licht.Durchlass(netz.Ort[i]);
+                durch[i] = durch[i + 1] = new Color(w.X * .5f + .5f, w.Y * .5f + .5f, w.Z * .5f + .5f, w.W);
+                if (Math.Abs(netz.Kennung[i].Y) < 1.5f) gruppe = HaarLicht.Gruppe(netz.Ort[i]); // an der Wurzel, gilt für das ganze Band
+                ton[i] = ton[i + 1] = new Vector2(gruppe, 0);
+            }
+            daten[(int)Mesh.ArrayType.Color] = durch;
+            daten[(int)Mesh.ArrayType.TexUV2] = ton;
+        }
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, daten);
         return mesh;
     }
 
-    private static MeshInstance3D Anzeige(Node3D kopf, Material mat)
+    internal static bool ProbeOhneWurf, ProbeOhneBaender; // nur Prüfläufe (--portraetprobe=haar:)
+
+    /// <summary>Nur für Prüfläufe: wie weit die gerechneten Strähnen von der Ruheform der Frisur abweichen, in Millimetern je Punktnummer.</summary>
+    internal string ProbeAbweichung()
     {
-        var mi = new MeshInstance3D { CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        if (_bart || _band.Mesh is not ArrayMesh netz) return "";
+        if (_mat.GetShaderParameter("positions").AsGodotObject() is not Texture2D tafel || tafel.GetImage() is not { } bild) return $"{_form} ohne Rechnung (art {_art})";
+        using var felder = netz.SurfaceGetArrays(0);
+        var (orte, kennung) = (felder[(int)Mesh.ArrayType.Vertex].AsVector3Array(), felder[(int)Mesh.ArrayType.TexUV].AsVector2Array());
+        var tr = _kopf.GlobalTransform;
+        var werte = new List<float>[32];
+        for (int j = 0; j < 32; j++) werte[j] = [];
+        for (int i = 0; i < orte.Length; i += 2)
+        {
+            int j = (int)Math.Abs(kennung[i].Y) - 1, nr = ((int)Math.Abs(kennung[i].X) - 1) % 8192 * 32 + j;
+            if (j is < 0 or > 31) continue;
+            var c = bild.GetPixel(nr % bild.GetWidth(), nr / bild.GetWidth());
+            werte[j].Add((tr.Basis.Inverse() * (new Vector3(c.R, c.G, c.B) - tr * orte[i])).Length() * 1000);
+        }
+        return $"{_form} art={_art} aktiv={_aktiv} " + string.Join(" ", new[] { 3, 6, 10, 14, 18, 22, 26, 31 }.Where(j => werte[j].Count > 0)
+            .Select(j => { werte[j].Sort(); return FormattableString.Invariant($"{j}:{werte[j][werte[j].Count / 2]:0.0}/{werte[j][werte[j].Count * 9 / 10]:0.0}"); }));
+    }
+
+    private static MeshInstance3D Anzeige(Node3D kopf, Material mat, bool wurf = false)
+    {
+        var mi = new MeshInstance3D { CastShadow = wurf ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
             CustomAabb = new Aabb(-Vector3.One * .55f, Vector3.One * 1.1f), MaterialOverride = mat };
         kopf.AddChild(mi);
         return mi;
@@ -222,7 +261,10 @@ public sealed partial class HaarBartPhysik : Node
         _mat.SetShaderParameter("spitzen_ab", p.GetProperty("spitzen_ab").GetSingle());
         int start = ketten == 0 ? n : eintrag.GetProperty("ab_leitstraehne").GetInt32();
         if (ketten is < 0 or > 4 or 3 || start < 0 || (ketten > 0 && start >= n)) return false;
-        _band = Anzeige(_kopf, _mat);
+        // Die Bänder werfen Schatten auf Stirn, Schläfen, Ohren und Hals. Sich selbst dunkeln sie über HaarLicht ab.
+        _band = Anzeige(_kopf, _mat, wurf: !_stadtbart && !ProbeOhneWurf);
+        _band.Visible = !ProbeOhneBaender;
+        var licht = new HaarLicht(punkte, _lokal.AsSpan(0, Math.Min(3, _lokal.Length)));
         foreach (var stufeBild in Enum.GetValues<HaarStreifen.Stufe>())
         {
             if (_fest is { } fest ? stufeBild != fest : stufeBild == HaarStreifen.Stufe.Editor) continue;
@@ -230,7 +272,7 @@ public sealed partial class HaarBartPhysik : Node
             var netz = HaarStreifen.Bauen(punkte, plan, start, ketten >= 2, ketten == 4);
             if (form == "m04" && stufeBild == HaarStreifen.Stufe.Editor)
                 netz = HaarStreifen.EditorM04(netz, eintrag.GetProperty("editor_lod").GetString()!);
-            _stufen[(int)stufeBild] = Zeichnen(netz);
+            _stufen[(int)stufeBild] = Zeichnen(netz, licht);
             GD.Print($"[haar] {form} {stufeBild} Bänder={netz.Index.Length / (6 * (plan.Punkte - 1))} Punkte={netz.Index.Length / (6 * (plan.Punkte - 1)) * plan.Punkte} Dreiecke={netz.Index.Length / 3}");
         }
         if (form == "f08" && _fest != HaarStreifen.Stufe.Fern)

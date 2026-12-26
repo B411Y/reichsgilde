@@ -1,0 +1,387 @@
+#!/usr/bin/env python3
+"""Arbeitet die Kopffrisuren nach (Nutzer 26.12.2026: Haar im Porträt glaubwürdig).
+
+Je Frisur entstehen aus dem Stand vor der Überarbeitung (Commit QUELLE)
+  <form>.tfx.gz  Strähnen in unregelmäßigen Büscheln, freie Spitzen verschieden lang, Säume an Topfschnitt und Pagenkopf nach innen gebogen,
+                 Schläfenhaar langer Frisuren hinter das Ohr gekämmt. Wurzeln, Anzahl und Flechten bleiben gleich.
+  <form>.png     Rot Deckung mit weich auslaufendem Haaransatz, Grün Fasern entlang des Wuchses, Blau der gemalte Haarschatten auf der Haut.
+Danach steht auf der Ausgabe die Auswahl „editor_lod“ für m04 (daten/haar_physik.json).
+
+Aufruf:  python3 haar_ausarbeiten.py [form …]     (numpy, scipy)
+         --ziel <ordner>  statt ins Spiel in einen anderen Ordner schreiben
+"""
+import argparse, base64, gzip, io, json, os, struct, subprocess, sys, zlib
+import numpy as np
+from scipy import ndimage
+from scipy.spatial import cKDTree
+
+QUELLE = "59cc4b5b5"
+WURZEL = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+FRISUREN = "game/assets/modelle/figuren/frisuren/"
+N = 384                                                     # Kante der Ansatztextur
+SCHLAEFE = "m04 f03 f10 zm05 zw07 em03 em05 em06 em07 em09 ew01 ew02 ew05 ew06 ew08 ew10".split()   # Schläfenhaar fiel als einzelne steife Strähne neben den Hals
+SAUM = {"m01": .62, "m02": .35, "zm09": .3}                 # wie weit sich der Saum an den Kopf legt
+GLATT = "m04 f03 em02 em03 em06 em07 em09 ew01 ew02 ew05 ew06 ew08 zm05".split()   # glattes langes Haar bekommt eine weiche Welle
+
+FLACH = {"m01": .7, "m02": .8, "zm09": .8}                  # Der Topfschnitt stand 12 mm ab wie eine Haube
+SCHEITEL = GLATT + "m02 m07 m09 f10 zw07 em05 ew04 ew10".split()                        # Haar am Scheitel lag in kleinen Schlaufen und ließ Löcher
+
+GESCHOREN = {"m05", "m08", "zm07"}                          # Tonsur und Schur: Strähnen unverändert, nur die Textur neu
+
+
+def git(pfad):
+    return subprocess.run(["git", "-C", WURZEL, "show", f"{QUELLE}:{pfad}"], check=True, capture_output=True).stdout
+
+
+def weich(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def png_lesen(roh):
+    assert struct.unpack(">II", roh[16:24]) == (N, N)
+    i, teile = 8, b""
+    while i < len(roh):
+        n = struct.unpack(">I", roh[i:i + 4])[0]
+        if roh[i + 4:i + 8] == b"IDAT": teile += roh[i + 8:i + 8 + n]
+        i += n + 12
+    z = np.frombuffer(zlib.decompress(teile), np.uint8).reshape(N, N * 3 + 1)
+    assert not z[:, 0].any()                                # ohne Zeilenfilter, wie der Test HaarDecalTests es liest
+    return z[:, 1:].reshape(N, N, 3).astype(float) / 255
+
+
+def png_schreiben(pfad, bild):
+    b = np.clip(bild * 255 + .5, 0, 255).astype(np.uint8).reshape(N, N * 3)
+    roh = np.concatenate([np.zeros((N, 1), np.uint8), b], 1).tobytes()
+    def block(art, d): return struct.pack(">I", len(d)) + art + d + struct.pack(">I", zlib.crc32(art + d))
+    open(pfad, "wb").write(b"\x89PNG\r\n\x1a\n" + block(b"IHDR", struct.pack(">IIBBBBB", N, N, 8, 2, 0, 0, 0)) + block(b"IDAT", zlib.compress(roh, 9)) + block(b"IEND", b""))
+
+
+class Kopf:
+    """Skalpnetz eines Kopfs: Dreiecke mit Position, Normale und UV, dazu je Texel der Ort auf der Haut."""
+    def __init__(self, roh):
+        nv, nt = struct.unpack("<ii", roh[:8])
+        self.v = np.frombuffer(roh, "<f4", nv * 3, 20).reshape(-1, 3).astype(float)
+        self.t = np.frombuffer(roh, "<i4", nt * 3, 20 + nv * 12).reshape(-1, 3)
+        self.uv = np.frombuffer(roh, "<f4", nv * 2, 20 + nv * 12 + nt * 12).reshape(-1, 2).astype(float)
+        a, b, c = (self.v[self.t[:, i]] for i in range(3))
+        flaeche = np.cross(b - a, c - a)
+        norm = np.zeros_like(self.v)
+        for i in range(3): np.add.at(norm, self.t[:, i], flaeche)
+        # Nahtpunkte liegen doppelt: gleiche Orte teilen ihre Normale
+        _, gleich = np.unique(np.round(self.v, 5), axis=0, return_inverse=True)
+        summe = np.zeros((gleich.max() + 1, 3)); np.add.at(summe, gleich.ravel(), norm); norm = summe[gleich.ravel()]
+        norm /= np.linalg.norm(norm, axis=1, keepdims=True) + 1e-12
+        if (norm * (self.v - [0, .03, .01])).sum(1).mean() < 0: norm = -norm
+        self.n = norm
+        self.ort = np.full((N, N, 3), np.nan); self.norm = np.zeros((N, N, 3)); self.jac = np.zeros((N, N, 2, 3))
+        for d in self.t:
+            u = self.uv[d] * N - .5
+            det = np.linalg.det(np.array([u[1] - u[0], u[2] - u[0]]))
+            if abs(det) < 1e-9: continue
+            x0, y0 = np.floor(u.min(0)).astype(int) - 1; x1, y1 = np.ceil(u.max(0)).astype(int) + 1
+            x, y = np.meshgrid(np.arange(max(x0, 0), min(x1, N - 1) + 1), np.arange(max(y0, 0), min(y1, N - 1) + 1))
+            q = np.stack([x, y], -1) - u[0]
+            h = (q[..., 0] * (u[2] - u[0])[1] - q[..., 1] * (u[2] - u[0])[0]) / det
+            k = ((u[1] - u[0])[0] * q[..., 1] - (u[1] - u[0])[1] * q[..., 0]) / det
+            innen = np.minimum(np.minimum(h, k), 1 - h - k)
+            m = innen >= -.02
+            m &= np.isnan(self.ort[y, x, 0]) | (innen >= 0)
+            if not m.any(): continue
+            e = np.stack([self.v[d[1]] - self.v[d[0]], self.v[d[2]] - self.v[d[0]]])     # 2 x 3
+            f = np.stack([u[1] - u[0], u[2] - u[0]])                                      # 2 x 2
+            self.jac[y[m], x[m]] = (np.linalg.pinv(e) @ f).T                              # Bewegung auf der Haut -> Texel
+            w = np.stack([1 - h - k, h, k], -1)[m]
+            self.ort[y[m], x[m]] = w @ self.v[d]
+            self.norm[y[m], x[m]] = w @ self.n[d]
+        self.auf = ~np.isnan(self.ort[..., 0])
+        self.punkte, self.punktnorm = self.ort[self.auf], self.norm[self.auf]
+        self.baum = cKDTree(self.punkte)
+
+    def hoehe(self, p):
+        """Abstand über der Haut und Richtung nach außen."""
+        d, i = self.baum.query(p.reshape(-1, 3))
+        n = self.punktnorm[i]
+        h = ((p.reshape(-1, 3) - self.punkte[i]) * n).sum(1)
+        return h.reshape(p.shape[:-1]), n.reshape(p.shape), d.reshape(p.shape[:-1])
+
+
+def neu_abtasten(p, anteil):
+    """Kürzt jede Strähne auf ihren Anteil der Länge; 32 Punkte bleiben, die ersten beiden unbewegt."""
+    n = len(p)
+    seg = np.linalg.norm(np.diff(p, axis=1), axis=2)
+    lang = np.concatenate([np.zeros((n, 1)), np.cumsum(seg, 1)], 1)
+    aus = p.copy()
+    for i in np.where(anteil < .999)[0]:
+        ziel = lang[i] * (1 - (1 - anteil[i]) * weich(0, 1, lang[i] / lang[i, -1]))
+        for a in range(3): aus[i, :, a] = np.interp(ziel, lang[i], p[i, :, a])
+    return aus
+
+
+def bueschel(p, zufall, zahl):
+    """Teilt die Strähnen nach Wurzel und Verlauf in Büschel."""
+    merk = np.concatenate([p[:, 0] * 1.4, p[:, 10], p[:, 20], p[:, 31] * 1.2], 1)
+    mitte = merk[zufall.choice(len(p), zahl, replace=False)]
+    for _ in range(12):
+        nr = cKDTree(mitte).query(merk)[1]
+        for a in range(merk.shape[1]):
+            s = np.bincount(nr, merk[:, a], zahl); c = np.bincount(nr, minlength=zahl)
+            mitte[:, a] = np.where(c > 0, s / np.maximum(c, 1), mitte[:, a])
+    return nr
+
+
+def straehnen(form, p, fest, kopf):
+    zufall = np.random.default_rng(zlib.crc32(form.encode()))
+    alt = p.copy()
+    u = np.linspace(0, 1, 32)
+    frei = np.arange(len(p)) < fest
+    if form == "f08": frei[1664:] = False
+    if form == "zw07": frei &= ~((np.arange(len(p)) >= 4816) & (np.arange(len(p)) < 5440))
+    if form == "em03": frei &= ~((np.arange(len(p)) >= 3536) & (np.arange(len(p)) < 4160))
+
+    if form in SCHLAEFE:
+        # Schläfenhaar, das vor dem Ohr und dem Hals herabhängt, schließt sich dem nächsten Haar an, das hinter das Ohr fällt.
+        tief = p[..., 1] < -.035
+        vorn = frei & ((tief & (p[..., 2] > .0)).sum(1) >= 3)
+        hinten = frei & ~vorn & (tief & (p[..., 2] < -.025)).any(1)
+        for seite in (-1, 1):
+            a = np.where(vorn & (p[:, 0, 0] * seite > 0))[0]; b = np.where(hinten & (p[:, 0, 0] * seite >= 0))[0]
+            if len(a) == 0 or len(b) == 0: continue
+            b = b[np.argsort(-p[b, 0, 2])[:max(60, len(b) // 3)]]          # nur Haar nahe am Ohr
+            _, nah = cKDTree(p[b, 0]).query(p[a, 0], k=12)
+            wahl = b[nah[np.arange(len(a)), zufall.integers(0, 12, len(a))]]
+            for i, w in zip(a, wahl):
+                # im Bogen über dem Ohr nach hinten, ab dort der Verlauf des Nachbarn
+                q = p[w]
+                m = int(np.argmax(q[:, 1] < zufall.uniform(-.004, .016)))
+                if m < 2: continue
+                s = np.linspace(0, 1, 14)[:-1, None]
+                lenk = p[i, 1] + (q[m] - p[i, 1]) * zufall.uniform(.4, .6) + [0, zufall.uniform(.004, .014), 0]
+                weg = np.concatenate([p[i, :1], p[i, 1] * (1 - s) ** 2 + 2 * lenk * s * (1 - s) + q[m] * s * s, q[m:] + zufall.normal(0, .002, 3)])
+                lauf = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(weg, axis=0), axis=1))])
+                neu = np.stack([np.interp(np.linspace(0, lauf[-1], 32), lauf, weg[:, k]) for k in range(3)], 1)
+                neu[1:-1] = (neu[:-2] + 2 * neu[1:-1] + neu[2:]) / 4
+                neu[:2] = alt[i, :2]
+                p[i] = neu
+
+    if form in SCHEITEL:
+        weg = np.linalg.norm(np.diff(p, axis=1), axis=2).sum(1)
+        lange = np.where(frei & (weg > .09))[0]
+        def anlegen(q, soll):
+            for _ in range(3):
+                h, n, d = kopf.hoehe(q)
+                q = q + n * np.where(d < .03, soll - h, 0)[..., None]
+            return q
+        # Vom Ansatz bis zum zehnten Punkt in einem Zug über den Schädel, ohne Schlaufe
+        t = np.linspace(0, 1, 10)[None, :, None]
+        h, _, _ = kopf.hoehe(p[lange][:, [1, 10]])
+        soll = np.maximum(h[:, :1], .001) * (1 - t[..., 0]) + np.clip(h[:, 1:], .0025, .009) * t[..., 0] ** .7
+        zug = anlegen(p[lange, 1:2] * (1 - t) + p[lange, 10:11] * t, soll)
+        ein = weich(1, .6, t)                               # am Ende in den alten Verlauf über
+        p[lange, 1:11] = zug * ein + p[lange, 1:11] * (1 - ein)
+        # Kurzes Haar an der Stirn klebte wie ein Pony nach vorn; es folgt jetzt dem Zug des langen Haars daneben
+        kurz = np.where(frei & (weg < .06) & (p[:, 0, 2] > .035) & (p[:, 0, 1] > .072))[0]
+        if len(kurz) and len(lange):
+            _, nah = cKDTree(p[lange, 0]).query(p[kurz, 0], k=6)
+            for i, w in zip(kurz, lange[nah[np.arange(len(kurz)), zufall.integers(0, 6, len(kurz))]]):
+                q = p[w] - p[w, 0] + p[i, 0]
+                lauf = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+                p[i] = np.stack([np.interp(np.linspace(0, zufall.uniform(.025, .055), 32), lauf, q[:, a]) for a in range(3)], 1)
+            soll = .0012 + zufall.uniform(.0008, .004, (len(kurz), 1)) * weich(0, .5, u)[None]
+            p[kurz] = anlegen(p[kurz], soll)
+        p[:, :2] = alt[:, :2]
+
+    if form in FLACH:
+        h, n, d = kopf.hoehe(p)
+        zu = np.maximum(h - .003, 0) * (1 - FLACH[form]) * weich(.03, .3, u)[None] * (d < .03)
+        p[frei] -= (n * zu[..., None])[frei]
+
+    if form in SAUM:
+        h, n, _ = kopf.hoehe(p)
+        zu = np.maximum(h - .004, 0) * SAUM[form] * weich(.45, 1, u)[None]
+        p[frei] -= (n * zu[..., None])[frei]
+
+    # Büschel: zur Spitze hin zusammenlaufend, jedes anders stark
+    nr = np.full(len(p), -1)
+    f = np.where(frei)[0]
+    zahl = max(24, len(f) // 15)
+    nr[f] = bueschel(p[f], zufall, zahl)
+    mitte = np.zeros((zahl, 32, 3)); c = np.bincount(nr[f], minlength=zahl)
+    np.add.at(mitte, nr[f], p[f]); mitte /= np.maximum(c, 1)[:, None, None]
+    # Eine Spitze ist frei, wenn um sie herum vor allem andere Spitzen liegen (nicht im Knoten oder unter einem Kranz)
+    spitze = np.zeros(len(p), bool)
+    baum = cKDTree(p[:, ::2].reshape(-1, 3))
+    for i, nachbarn in zip(f, baum.query_ball_point(p[f, 31], .009)):
+        j = np.array(nachbarn) % 16
+        spitze[i] = (len(j) == 0 or (j >= 12).mean() > .55) and p[i, 31, 1] < p[i, 20, 1]
+    je = np.array([spitze[nr == k].mean() if (nr == k).any() else 0 for k in range(zahl)])
+    lose = je[nr[f]] > .5
+    kraft = zufall.uniform(.35, .8, zahl)[nr[f]] * zufall.uniform(.65, 1.1, len(f)) * np.where(lose, 1, .35)
+    lang = np.linalg.norm(np.diff(p[f], axis=1), axis=2).sum(1)
+    kraft *= np.clip(lang / .09, .25, 1)                    # kurzes Haar bleibt eine Bürste
+    p[f] += (mitte[nr[f]] - p[f]) * (kraft[:, None] * weich(.12, 1, u)[None])[..., None]
+
+    if form in GLATT:
+        # weiche Welle, im Büschel gemeinsam
+        phase, hub, takt = zufall.uniform(0, 6.283, zahl)[nr[f]], zufall.uniform(.0015, .0045, zahl)[nr[f]], zufall.uniform(24, 38, zahl)[nr[f]]
+        s = lang[:, None] * u[None]
+        w = np.sin(s * takt[:, None] + phase[:, None]) * hub[:, None] * weich(.25, .8, u)[None]
+        quer = np.cross(p[f, 31] - p[f, 14], [0, 0, 1.]); quer /= np.linalg.norm(quer, axis=1, keepdims=True) + 1e-9
+        p[f] += quer[:, None] * w[..., None] * (lang > .16)[:, None, None]
+
+    kurz = zufall.random(zahl) ** 1.4 * np.clip(.022 / np.maximum(np.bincount(nr[f], lang, zahl) / np.maximum(c, 1), .02), .07, .28) * np.clip(np.bincount(nr[f], lang, zahl) / np.maximum(c, 1) / .06, .2, 1)
+    anteil = np.ones(len(p))
+    anteil[f] = np.where(lose, 1 - kurz[nr[f]] - np.clip(np.abs(zufall.normal(0, .022, len(f))), 0, .07), 1)
+    p = neu_abtasten(p, anteil)
+
+    # nie unter die Haut, wo die Strähne vorher darüber lag
+    h, n, d = kopf.hoehe(p)
+    h0, _, _ = kopf.hoehe(alt)
+    fehlt = np.where(d < .03, np.minimum(np.maximum(h0, .0012), .0025) - h, 0) * weich(0, .12, u)[None]
+    p += n * np.maximum(fehlt, 0)[..., None]
+    p[:, :2] = alt[:, :2]
+    p[~frei] = alt[~frei]
+    return p, nr
+
+
+def ansatz(alt, kopf, wurzeln, p, form):
+    zufall = np.random.default_rng(zlib.crc32(form.encode()) ^ 77)
+    rot = alt[..., 0]
+    # Wuchsrichtung in Texeln: aus dem ersten Stück jeder Strähne über die Haut in die Textur, danach geglättet
+    xy = np.clip((wurzeln * N - .5).round().astype(int), 0, N - 1)
+    ri = p[:, 4] - p[:, 0]
+    fluss = np.einsum("nij,nj->ni", kopf.jac[xy[:, 1], xy[:, 0]], ri)
+    fluss /= np.linalg.norm(fluss, axis=1, keepdims=True) + 1e-9
+    feld = np.zeros((N, N, 2)); gewicht = np.zeros((N, N))
+    np.add.at(feld, (xy[:, 1], xy[:, 0]), fluss); np.add.at(gewicht, (xy[:, 1], xy[:, 0]), 1)
+    summe = 0
+    for s, g in ((3, 1), (9, .1), (30, .002)):
+        summe = summe + g * np.stack([ndimage.gaussian_filter(feld[..., a], s) for a in (0, 1)], -1)
+    fluss = summe / (np.linalg.norm(summe, axis=-1, keepdims=True) + 1e-12)
+    y, x = np.mgrid[:N, :N].astype(float)
+
+    def ziehen(bild, schritte, vor=True, rueck=True):
+        """Verwischt ein Rauschen entlang des Wuchses: daraus werden Fasern."""
+        aus, zahl = bild.copy(), 1
+        for sinn in ([1] if vor else []) + ([-1] if rueck else []):
+            px, py = x.copy(), y.copy()
+            for _ in range(schritte):
+                fx = ndimage.map_coordinates(fluss[..., 0], [py, px], order=1, mode="nearest"); fy = ndimage.map_coordinates(fluss[..., 1], [py, px], order=1, mode="nearest")
+                px += fx * sinn; py += fy * sinn
+                aus += ndimage.map_coordinates(bild, [py, px], order=1, mode="nearest"); zahl += 1
+        return aus / zahl
+
+    def rauschen(s):
+        r = ndimage.gaussian_filter(zufall.normal(size=(N, N)), s, mode="wrap"); return r / r.std()
+    fein, grob = ziehen(rauschen(.45), 9), ziehen(rauschen(2.2), 16)
+    fein /= fein.std(); grob /= grob.std()
+    gruen = np.clip(.46 + .15 * fein + .17 * grob, 0, 1)
+
+    # Haaransatz: Die harte Kante der alten Maske läuft in einzelnen kurzen Haaren aus.
+    deckt = (rot > .5).astype(float)
+    abstand = ndimage.distance_transform_edt(deckt < .5)
+    mm = np.linalg.norm(np.linalg.pinv(np.where(kopf.auf[..., None, None], kopf.jac, 1.)), axis=(-2, -1)) / 2 ** .5 * 1000
+    abstand = abstand * np.clip(mm, .3, 3)                                            # in Millimetern
+    abstand += 1.6 * ndimage.gaussian_filter(rauschen(4), 1) * (abstand > 0)          # keine gerade Linie
+    haare = np.clip(.5 + .75 * ziehen(rauschen(.5), 7) / .19 * .5, 0, 1)
+    weit = 11.
+    saum = np.exp(-np.maximum(abstand, 0) / (weit * .42)) * (.35 + .65 * haare) * (1 - weich(weit * .8, weit * 1.9, abstand))
+    innen = ndimage.distance_transform_edt(deckt > .5) * np.clip(mm, .3, 3)
+    dicht = 1 - (1 - weich(0, 5, innen)) * .38 * (1 - haare)                          # auch innen beginnt das Haar locker
+    neu = np.where(deckt > .5, rot * dicht, np.maximum(rot, .85 * saum))
+    if form == "m01":
+        # Topfschnitt: Unter der Kante sind Schläfen und Nacken kurz geschoren, die Stoppeln laufen zum Ohr hin aus
+        seite = np.nan_to_num(np.maximum(weich(.046, .060, np.abs(kopf.ort[..., 0])), weich(.02, -.01, kopf.ort[..., 2])))
+        neu = np.maximum(neu, .46 * np.exp(-np.maximum(abstand, 0) / 15) * (.6 + .4 * haare) * ndimage.gaussian_filter(seite, 2) * (abstand < 45))
+    if form == "m08": # Tonsur: der geschorene Kreis bleibt frei, nur ein Hauch Übergang
+        neu = np.where(deckt > .5, neu, np.maximum(rot, .4 * saum))
+    neu[~ndimage.binary_dilation(kopf.auf, iterations=3)] = rot[~ndimage.binary_dilation(kopf.auf, iterations=3)]
+    # Jede Wurzel sitzt auf voller Deckung (HaarDecalTests); die vier Nachbartexel gehören dazu.
+    q = np.floor(wurzeln * N - .5).astype(int)
+    for dx in (0, 1):
+        for dy in (0, 1): neu[np.clip(q[:, 1] + dy, 0, N - 1), np.clip(q[:, 0] + dx, 0, N - 1)] = 1
+    return neu, gruen
+
+
+def schatten(kopf, p):
+    """Wie viel Himmel das Haar der Haut nimmt: weicher gemalter Schatten unter Pony, Schläfenhaar und im Nacken."""
+    zelle = .004
+    unten = np.minimum(p.reshape(-1, 3).min(0), kopf.v.min(0)) - .02
+    mass = np.ceil((np.maximum(p.reshape(-1, 3).max(0), kopf.v.max(0)) + .02 - unten) / zelle).astype(int)
+    a, b = p[:, :-1], p[:, 1:]
+    lang = np.linalg.norm(b - a, axis=2)
+    gitter = np.zeros(mass)
+    for t in (.17, .5, .83):
+        i = ((a + (b - a) * t - unten) / zelle).astype(int)
+        np.add.at(gitter, tuple(i.reshape(-1, 3).T), (lang / 3).ravel())
+    # Bandfläche je Rauminhalt: etwa 1,1 mm breites Band
+    dichte = ndimage.gaussian_filter(gitter * .0011 / zelle ** 3, .7)
+    ort, norm = kopf.punkte, kopf.punktnorm
+    i = np.arange(72) + .5
+    hoch, dreh = np.sqrt(i / 72), i * 2.399963
+    kugel = np.stack([np.sqrt(1 - hoch ** 2) * np.cos(dreh), np.sqrt(1 - hoch ** 2) * np.sin(dreh), hoch], 1)       # kosinusgewichtet
+    hilf = np.where(np.abs(norm[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]])
+    t1 = np.cross(norm, hilf); t1 /= np.linalg.norm(t1, axis=1, keepdims=True) + 1e-9
+    t2 = np.cross(norm, t1)
+    summe, gesamt = np.zeros(len(ort)), np.zeros(len(ort))
+    for k in kugel:
+        r = t1 * k[0] + t2 * k[1] + norm * k[2]
+        g = .35 + np.maximum(0, r @ np.array([0, .5, .87]))                            # Licht kommt eher von oben vorn
+        dicke = np.zeros(len(ort))
+        for s in np.arange(.003, .062, .0045):
+            q = ((ort + r * s - unten) / zelle).astype(int)
+            ok = ((q >= 0) & (q < mass)).all(1)
+            q = np.clip(q, 0, mass - 1)
+            dicke += dichte[q[:, 0], q[:, 1], q[:, 2]] * ok * .0045
+        summe += g * np.exp(-1.1 * dicke); gesamt += g
+    bild = np.zeros((N, N)); bild[kopf.auf] = 1 - summe / gesamt
+    maske = ndimage.gaussian_filter(kopf.auf.astype(float), 1.6)
+    bild = ndimage.gaussian_filter(bild, 1.6) / np.maximum(maske, 1e-3) * (maske > .02)
+    return np.clip(bild, 0, 1)
+
+
+def main():
+    w = argparse.ArgumentParser(); w.add_argument("formen", nargs="*"); w.add_argument("--ziel")
+    w = w.parse_args()
+    katalog = json.loads(git("game/daten/haar_frisuren.json")); physik = json.loads(git("game/daten/haar_physik.json"))
+    koepfe = {}
+    for gruppe, formen in katalog["formen"].items():
+        for form in formen:
+            if w.formen and form not in w.formen: continue
+            name, eintrag = next((k, e) for k, e in katalog["koepfe"].items() if form in e["unterkante"])
+            ordner = eintrag["ordner"].replace("res://", "game/")
+            if name not in koepfe: koepfe[name] = Kopf(gzip.decompress(git(ordner + eintrag["skalp"] + ".gz")))
+            kopf = koepfe[name]
+            tfx = bytearray(gzip.decompress(git(ordner + form + ".tfx.gz")))
+            n = struct.unpack_from("<i", tfx, 4)[0]
+            roh = np.frombuffer(tfx, "<f4", n * 128, 160).reshape(n, 32, 4).copy()
+            wurzeln = np.frombuffer(tfx, "<f4", n * 2, 160 + n * 512).reshape(n, 2).astype(float)
+            if form in GESCHOREN: p, nr = roh[..., :3].astype(float), np.array([-1])
+            else: p, nr = straehnen(form, roh[..., :3].astype(float), physik["formen"][form].get("ab_leitstraehne", n), kopf)
+            unten = min(e["unterkante"][form] for e in katalog["koepfe"].values() if form in e["unterkante"])
+            p[..., 1] = np.maximum(p[..., 1], roh[..., 1].min() + np.linspace(0, .0004, 32))
+            roh[..., :3] = p
+            tfx[160:160 + n * 512] = roh.astype("<f4").tobytes()
+            rot, gruen = ansatz(png_lesen(git(ordner + form + ".png")), kopf, wurzeln, p, form)
+            blau = schatten(kopf, p)
+            ziel = w.ziel or os.path.join(WURZEL, ordner)
+            os.makedirs(ziel, exist_ok=True)
+            png_schreiben(os.path.join(ziel, form + ".png"), np.stack([rot, gruen, blau], -1))
+            if form in GESCHOREN: continue
+            puffer = io.BytesIO()
+            with gzip.GzipFile(fileobj=puffer, mode="wb", mtime=0, compresslevel=9) as g: g.write(bytes(tfx))
+            open(os.path.join(ziel, form + ".tfx.gz"), "wb").write(puffer.getvalue())
+            print(form, name, "Strähnen", n, "Büschel", nr.max() + 1, "tiefster Punkt", round(p[..., 1].min(), 4), "Unterkante", unten, flush=True)
+            if form == "m04":
+                # Editorstufe: 1.568 Bänder, je Zelle der Kopfhaut gleichmäßig statt mit Lücken am Scheitel
+                bits = np.zeros(n, bool); ordnung = []
+                rest = cKDTree(p[:, [0, 6, 14]].reshape(n, -1)); weit = np.full(n, np.inf); i = 0
+                for _ in range(1568):
+                    ordnung.append(i); bits[i] = True
+                    weit = np.minimum(weit, np.linalg.norm(rest.data - rest.data[i], axis=1)); weit[bits] = -1
+                    i = int(weit.argmax())
+                print("editor_lod", base64.b64encode(np.packbits(bits, bitorder="little").tobytes()).decode())
+
+
+if __name__ == "__main__":
+    main()

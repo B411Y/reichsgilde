@@ -50,6 +50,7 @@ public partial class KopfVorschau : SubViewportContainer
     internal static IEnumerable<(string Id, string Name)> Auswahl(string gruppe) =>
         Frisuren() is { } k ? Frisurwahl.Alle(k.RootElement, gruppe) : [];
 
+    internal static bool ProbeRuheform; // nur Prüfläufe (--portraetprobe=wuchs:)
     internal bool Ruheform { get; set; } = !HaarBartKopf.TressfxDa;
 
     // Pro Kopf und Form teilen sich Editor, Porträt und Innenraum nur die Ruheform.
@@ -59,7 +60,7 @@ public partial class KopfVorschau : SubViewportContainer
     private float? _haarUnten;
     private float _haarObenCm, _zugabeCm;
 
-    private static System.Text.Json.JsonDocument? Frisuren()
+    internal static System.Text.Json.JsonDocument? Frisuren()
     {
         if (_frisuren is not null) return _frisuren;
         try
@@ -152,7 +153,8 @@ public partial class KopfVorschau : SubViewportContainer
         if (id.Length == 0) return true;
         if (_kopf is null || _platzhalter || _kopfhaut is null) return false;
         var lage = new Transform3D(Basis.FromScale(_kopf.Scale * HaarBartKopf.KopfraumFaktor), _kopf.Position);
-        if (HaarAnlegen(_haltung, lage, _kopfName, id, _kopfhaut, farbe, _figur?.Daten.Kleid ?? "", Ruheform, _figur != null ? _drehpunkt : null) is not { } haar) return false;
+        if (HaarAnlegen(_haltung, lage, _kopfName, id, _kopfhaut, farbe, _figur?.Daten.Kleid ?? "", Ruheform || ProbeRuheform, _figur != null ? _drehpunkt : null) is not { } haar) return false;
+        if (ProbeOhneAnsatz) _kopfhaut.NextPass = _kopfhaut.NextPass?.NextPass;
         _frisur = haar;
         _form = id;
         var katalog = Frisuren()!.RootElement;
@@ -198,7 +200,7 @@ public partial class KopfVorschau : SubViewportContainer
     internal float VerdecktOben { get; init; }
 
     // Nur für Prüfläufe: die Büste wie ohne Platz für die Frisur, und die Maße, aus denen der Ausschnitt entsteht.
-    internal static bool ProbeOhneHaarplatz;
+    internal static bool ProbeOhneHaarplatz, ProbeOhneAnsatz;
     internal string AusschnittProbe() => FormattableString.Invariant(
         $"haarlage {(_frisur?.Position.Y ?? 0) * 100f:F3} cm, massstab {_frisur?.Scale.Y ?? 0:F5}, fest {_figur?.AusschnittCm(Bildausschnitt.Portraet)}, kamera {_kamera.Size * 100f:F2} / {_kamera.Position.Y * 100f:F2}, haaroben {_haarObenCm:F2}");
 

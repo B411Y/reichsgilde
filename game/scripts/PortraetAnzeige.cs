@@ -215,6 +215,7 @@ public partial class PortraetAnzeige : Control
 
     // Nur für Prüfläufe (Hauptszene.Portraetprobe.cs): zeigt in der Leiste diesen Kopf mit dieser Frisur und diesem Bart.
     internal static (string Kopf, string Frisur, string Bart)? Probe;
+    internal static Color? ProbeHaar;
     internal void NeuBauen() => KopfZeigen();
     internal Rid? Bildfenster => _modell?.Bildfenster;
     internal string AusschnittProbe => _modell?.AusschnittProbe() ?? "kein Bild";
@@ -308,7 +309,7 @@ public partial class PortraetAnzeige : Control
         AddChild(bild);
         if (Bueste) SchaerfeAngleichen(bild);
         else bild.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var farbe = alter == Altersstufe.Alt ? HaarFarbe.Grau :
+        var farbe = Bueste && ProbeHaar is { } haarprobe ? haarprobe : alter == Altersstufe.Alt ? HaarFarbe.Grau :
             FigurenBaukasten.EditorHaar(p) is { } ton ? HaarFarbe.AusWerten(ton) :
             Farbe(aussehen.Haar == Haarfarbe.Kahl ? Haarfarbe.Schwarz : aussehen.Haar);
         if (!bild.KopfLaden(kopf) || !bild.FrisurSetzen(form, farbe))
@@ -339,19 +340,18 @@ public partial class PortraetAnzeige : Control
 
     private TextureRect? _schein;
 
-    /// <summary>Die gemalte Wand hinter der Büste folgt der Tageszeit: dunkler und getönt, mit warmem Schein bei der Kerze.</summary>
+    /// <summary>Die gemalte Wand hinter der Büste folgt der Tageszeit: dunkler und getönt, mit einem breiten warmen Schein von links, wo das Kerzenlicht herkommt. Er beginnt außerhalb des Bilds: ohne sichtbare Kerze kein heller Fleck.</summary>
     private void WandBeleuchten((Color Wand, Color Schein)? licht)
     {
         if (_schein == null)
         {
-            var flamme = KopfVorschau.FlammeImBild;
-            var schein = new Vector2(0.5f + flamme.X, 0.5f - flamme.Y);
+            var schein = new Vector2(-0.35f, 0.45f);
             var verlauf = new Gradient();
             verlauf.SetColor(0, Colors.White);
             verlauf.SetColor(1, new Color(1, 1, 1, 0));
             _schein = new TextureRect
             {
-                Texture = new GradientTexture2D { Gradient = verlauf, Width = 128, Height = 128, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = schein, FillTo = schein + new Vector2(0.64f, 0) },
+                Texture = new GradientTexture2D { Gradient = verlauf, Width = 128, Height = 128, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = schein, FillTo = schein + new Vector2(1.25f, 0) },
                 Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add },
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 MouseFilter = MouseFilterEnum.Ignore,
@@ -365,10 +365,14 @@ public partial class PortraetAnzeige : Control
         if (licht is { } l) _schein.SelfModulate = l.Schein;
     }
 
+    private const float FeinBis = 420;
+
     // Die Oberfläche ist auf großen Bildschirmen vergrößert, ein Fenster darin aber nicht: Ohne Ausgleich zeichnete es in 4K so grob wie bei 1600 x 900.
     private void SchaerfeAngleichen(KopfVorschau bild)
     {
         var faktor = Math.Max(1f, GetWindow().ContentScaleFactor);
+        // Im kleinen Bild sind Haare schmaler als ein Bildpunkt: doppelt so fein zeichnen, sonst flimmern ihre Kanten.
+        if (Size.X * faktor < FeinBis && Kerzenlicht) faktor *= 2;
         var groesse = (Size * faktor).Ceil();
         if (groesse.X < 1 || groesse.Y < 1 || bild.Size == groesse) return;
         bild.Size = groesse;

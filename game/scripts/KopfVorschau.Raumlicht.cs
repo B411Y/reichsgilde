@@ -6,19 +6,16 @@ namespace Reichsgilde;
 public partial class KopfVorschau
 {
     private SpotLight3D? _kerze;
-    private DirectionalLight3D? _fensterlicht, _augenlicht;
+    private SpotLight3D? _fensterlicht;
+    private DirectionalLight3D? _augenlicht;
     private Portraetlicht.Stimmung? _stimmung;
     private float _helle = 1;
     private bool _flackert;
     private double _pruefen;
     private ulong _letztesBild;
     private (float Groesse, Vector3 Ort) _rahmen;
-    private Vector3 _flammenort; // Mitte der sichtbaren Flamme in der Welt: dort sitzt die Lichtquelle
-    private float _massstab;
     /// <summary>Netz-Ebene der Augäpfel: Nur sie trifft das kleine Licht für den Lichtpunkt.</summary>
     private const uint Augenebene = 4;
-    private Node3D? _leuchter;
-    private ShaderMaterial? _leuchterStoff, _flammeStoff;
     private double _brennt;
     private bool _raumlichtAn;
 
@@ -26,7 +23,7 @@ public partial class KopfVorschau
     internal Action<(Color Wand, Color Schein)?>? WandGeaendert;
     internal bool HatRaumlicht => _raumlichtAn;
 
-    // Nur für Prüfläufe: Flamme zu einem festen Zeitpunkt, Kerze oder Fenster einzeln.
+    // Nur für Prüfläufe: Flackern zu einem festen Zeitpunkt, Kerze oder Fenster einzeln.
     internal static double? ProbeFlamme;
     internal static (bool Kerze, bool Fenster) ProbeLichter = (true, true);
     internal static bool ProbeOhneSchatten;
@@ -34,7 +31,7 @@ public partial class KopfVorschau
     internal void RaumlichtAnlegen()
     {
         _fenster.PositionalShadowAtlasSize = Portraetlicht.SchattenKante;
-        _fenster.PositionalShadowAtlasQuad0 = Viewport.PositionalShadowAtlasQuadrantSubdiv.Subdiv1;
+        _fenster.PositionalShadowAtlasQuad0 = _fenster.PositionalShadowAtlasQuad1 = Viewport.PositionalShadowAtlasQuadrantSubdiv.Subdiv1;
         _kerze = new SpotLight3D
         {
             LightColor = Farbe(Portraetlicht.KerzeTon),
@@ -45,24 +42,27 @@ public partial class KopfVorschau
             LightSpecular = 0.3f,
             ShadowEnabled = !ProbeOhneSchatten,
             ShadowBlur = Portraetlicht.SchattenWeichheit,
+            LightSize = Portraetlicht.KerzeGroesse,
             ShadowBias = 0.02f,
             ShadowNormalBias = 1f,
-            LightCullMask = ~2u, // der Leuchter rechnet sein Licht selbst (WuerfelFormen)
         };
-        _fensterlicht = new DirectionalLight3D();
+        _fensterlicht = new SpotLight3D
+        {
+            SpotRange = 2 * Portraetlicht.FensterFern,
+            SpotAngle = Portraetlicht.FensterKegel,
+            SpotAttenuation = 0,
+            SpotAngleAttenuation = 0.1f,
+            ShadowEnabled = !ProbeOhneSchatten,
+            ShadowBlur = Portraetlicht.SchattenWeichheit,
+            LightSize = Portraetlicht.FensterGroesse,
+            ShadowBias = 0.02f,
+            ShadowNormalBias = 1f,
+        };
         // Von vorn leicht links oben: ein Lichtpunkt je Auge, auch nachts
         _augenlicht = new DirectionalLight3D { RotationDegrees = new Vector3(-12, -14, 0), LightSpecular = Portraetlicht.AugenGlanz, LightCullMask = Augenebene };
-        _leuchter = new Node3D { Name = "Leuchter" };
-        var fuss = WuerfelFormen.Kerze(out _leuchterStoff);
-        _leuchterStoff.SetShaderParameter("leuchter_licht", Portraetlicht.LeuchterEigenlicht);
-        var flamme = WuerfelFormen.Flamme(out _flammeStoff);
-        flamme.Position = new Vector3(0, WuerfelModell.KerzeHoehe, 0);
-        _leuchter.AddChild(fuss);
-        _leuchter.AddChild(flamme);
         _fenster.AddChild(_kerze);
         _fenster.AddChild(_fensterlicht);
         _fenster.AddChild(_augenlicht);
-        _kamera.AddChild(_leuchter); // fest im Bild, auch wenn der Ausschnitt nach einem Frisurwechsel weiter wird
         RaumlichtSetzen(!OS.GetCmdlineUserArgs().Contains("--portraetlicht=0"));
     }
 
@@ -71,7 +71,7 @@ public partial class KopfVorschau
     {
         if (_kerze is null) return;
         _raumlichtAn = an;
-        _kerze.Visible = _fensterlicht!.Visible = _augenlicht!.Visible = _leuchter!.Visible = an;
+        _kerze.Visible = _fensterlicht!.Visible = _augenlicht!.Visible = an;
         foreach (var licht in _gleichmaessig) licht.Visible = !an;
         _umwelt.AmbientLightColor = EditorStil.Farbe("umgebung");
         _umwelt.AmbientLightEnergy = 1f;
@@ -111,7 +111,7 @@ public partial class KopfVorschau
         foreach (var (netz, flaeche, glatt) in _hornhaut) netz.SetSurfaceOverrideMaterial(flaeche, _raumlichtAn ? glatt : null);
     }
 
-    /// <summary>Schreibt nur, was sich geändert hat: das Tageslicht bei bewegter Uhr, die Flamme beim Flackern, die Lagen bei neuem Ausschnitt.</summary>
+    /// <summary>Schreibt nur, was sich geändert hat: das Tageslicht bei bewegter Uhr, die Kerze beim Flackern, die Lagen bei neuem Ausschnitt.</summary>
     private void RaumlichtSchritt(double delta)
     {
         if (_kerze is null || !_raumlichtAn) return;
@@ -121,7 +121,7 @@ public partial class KopfVorschau
 
         if ((_pruefen -= delta) <= 0 || _stimmung is null)
         {
-            _flackert = PortraetAnzeige.Kerzenlicht; // in „Niedrig“ steht die Flamme still, wie bei den gemalten Porträts
+            _flackert = PortraetAnzeige.Kerzenlicht; // in „Niedrig“ flackert nichts, wie bei den gemalten Porträts
             _pruefen = 0.5;
         }
         var ziel = Portraetlicht.Jetzt;
@@ -131,14 +131,15 @@ public partial class KopfVorschau
         var rahmen = (_kamera.Size, _kamera.Position);
         var rahmenNeu = rahmen != _rahmen || _stimmung is null;
         _stimmung = licht;
-        // Dieselbe Flamme wie am Würfeltisch, sie brennt auch bei Pause weiter
+        // Dieselbe Flamme wie am Würfeltisch, nur viel sanfter; sie brennt auch bei Pause weiter
         var flammeNeu = rahmenNeu || (_flackert && delta > 0 && ProbeFlamme is null);
         if (lichtNeu) TageslichtSetzen(licht);
-        if (rahmenNeu) { _rahmen = rahmen; LeuchterStellen(); }
+        if (rahmenNeu) { _rahmen = rahmen; KerzeStellen(); }
+        if (rahmenNeu || lichtNeu) FensterStellen(licht);
         if (flammeNeu)
         {
             if (_flackert) _brennt += delta;
-            FlammeSetzen(WuerfelModell.Flamme(ProbeFlamme ?? _brennt));
+            _helle = Portraetlicht.Helle(WuerfelModell.Flamme(ProbeFlamme ?? _brennt).Helle);
         }
         if (!lichtNeu && !flammeNeu) return;
         _kerze.LightEnergy = ProbeLichter.Kerze ? licht.Kerze * _helle : 0;
@@ -151,36 +152,24 @@ public partial class KopfVorschau
         _umwelt.AmbientLightEnergy = licht.Umgebung;
         _fensterlicht!.LightColor = Farbe(licht.FensterTon);
         _fensterlicht.LightEnergy = ProbeLichter.Fenster ? licht.Fenster : 0;
-        _fensterlicht.RotationDegrees = new Vector3(-Portraetlicht.FensterHoch, licht.FensterSeite, 0);
         _augenlicht!.LightEnergy = licht.Augen;
     }
 
-    /// <summary>Die Mitte der Flamme im Bild, in Anteilen der Bildhöhe von der Bildmitte (nach rechts, nach oben).</summary>
-    internal static Vector2 FlammeImBild => new(Portraetlicht.LeuchterX,
-        Portraetlicht.LeuchterFuss + Portraetlicht.LeuchterHoehe * (WuerfelModell.KerzeHoehe + 0.5f * WuerfelModell.FlammeHoehe) / (WuerfelModell.KerzeHoehe + WuerfelModell.FlammeHoehe));
+    private Vector3 Bildmitte => new(_kamera.Position.X, _kamera.Position.Y, 0);
 
-    /// <summary>Der Leuchter steht im Bild fest; die Flammenmitte daraus ist für sein Aussehen und für die Lichtquelle dieselbe.</summary>
-    private void LeuchterStellen()
+    /// <summary>Die Kerze steht fest neben dem Bildausschnitt, auch wenn er nach einem Frisurwechsel weiter wird.</summary>
+    private void KerzeStellen()
     {
-        var bildhoehe = _kamera.Size;
-        _massstab = Portraetlicht.LeuchterHoehe * bildhoehe / (WuerfelModell.KerzeHoehe + WuerfelModell.FlammeHoehe);
-        var fuss = new Vector3(_kamera.Position.X + Portraetlicht.LeuchterX * bildhoehe, _kamera.Position.Y + Portraetlicht.LeuchterFuss * bildhoehe, Portraetlicht.KerzeTiefe);
-        _leuchter!.Scale = Vector3.One * _massstab;
-        _leuchter.Position = fuss - _kamera.Position; // Kind der Kamera, beide ungedreht
-        _flammenort = fuss + Vector3.Up * ((WuerfelModell.KerzeHoehe + 0.5f * WuerfelModell.FlammeHoehe) * _massstab);
-        _leuchterStoff!.SetShaderParameter("flamme", _flammenort);
+        var hoehe = _kamera.Size;
+        var ort = Bildmitte + new Vector3(Portraetlicht.KerzeX * hoehe, Portraetlicht.KerzeY * hoehe, Portraetlicht.KerzeTiefe);
+        var ziel = Bildmitte + new Vector3(0, Portraetlicht.KerzeZiel * hoehe, 0.02f);
+        _kerze!.Transform = new Transform3D(Basis.LookingAt(ziel - ort), ort);
     }
 
-    private void FlammeSetzen(WuerfelModell.Flammenstand f)
+    private void FensterStellen(Portraetlicht.Stimmung licht)
     {
-        _helle = f.Helle;
-        var ort = _flammenort + new Vector3(f.X, 0, f.Z) * _massstab; // die Schatten atmen mit der Flammenspitze
-        var ziel = new Vector3(_kamera.Position.X, _kamera.Position.Y + Portraetlicht.KerzeZiel * _kamera.Size, 0.02f);
-        _kerze!.Transform = new Transform3D(Basis.LookingAt(ziel - ort), ort);
-        _flammeStoff!.SetShaderParameter("neigung", new Vector2(f.X, f.Z));
-        _flammeStoff.SetShaderParameter("hoehe", WuerfelModell.FlammeHoehe * f.Hoehe);
-        _flammeStoff.SetShaderParameter("helle", f.Helle);
-        _leuchterStoff!.SetShaderParameter("helle", f.Helle);
+        var drehung = Basis.FromEuler(new Vector3(Mathf.DegToRad(-Portraetlicht.FensterHoch), Mathf.DegToRad(licht.FensterSeite), 0));
+        _fensterlicht!.Transform = new Transform3D(drehung, Bildmitte + drehung.Z * Portraetlicht.FensterFern);
     }
 
     /// <summary>Für die gemalte Wand hinter der Büste (<see cref="PortraetAnzeige"/>): ihr Farbton und der Schein der Kerze; null ohne Raumlicht.</summary>

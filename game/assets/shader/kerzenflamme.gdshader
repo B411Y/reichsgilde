@@ -18,10 +18,6 @@ varying vec3 auge;
 void vertex() {
 	ort = VERTEX;
 	auge = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
-	if (PROJECTION_MATRIX[3][3] == 1.0) {
-		// Kamera ohne Fluchtpunkt (Büste der Leiste): Alle Blickstrahlen laufen gleich, sonst säße die Flamme neben dem Docht
-		auge = VERTEX - normalize(inverse(mat3(MODEL_MATRIX)) * -INV_VIEW_MATRIX[2].xyz) * 8.0;
-	}
 }
 
 void fragment() {
