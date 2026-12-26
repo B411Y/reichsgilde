@@ -568,6 +568,7 @@ public partial class Hauptszene : Node
             foreach (var tafel in _innenTafeln) tafel.Hide(); // ein anderer Raum, eine andere Bedienung
             _lager.Hide();
             _werkstatt.Hide();
+            _karren.Erzwungen("Der Raum wurde gewechselt."); // gerade gezogen oder gefragt: der Grund als Fenster
             _karren.Hide();
         };
         _stadt.InnenRaeumeGeaendert += RaumleisteAufbauen; // z. B. die Sägehalle nach dem Ausbau zum Sägewerk

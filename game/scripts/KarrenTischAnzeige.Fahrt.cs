@@ -122,7 +122,7 @@ public partial class KarrenTischAnzeige
         if (w.Schiffahrt.KarrenZumHafen)
         {
             namen.Add((null, true));
-            ziele.AddItem(w.Schiffahrt.HafenOffen ? "Hafen" : "Hafen (geschlossen)");
+            ziele.AddItem(w.Schiffahrt.HafenOffen ? "Hafen" : "Hafen zu");
             if (!w.Schiffahrt.HafenOffen) ziele.SetItemTooltip(1, "Hafen zu (Winter oder Eis). Karren fahren erst wieder hin, wenn der Hafen offen ist.");
         }
         foreach (var x in w.Betriebe.Where(x => x.Konto == _spieler && x.InDerStadt).OrderBy(x => x == b ? 0 : 1).ThenBy(x => x.Name, StringComparer.Ordinal))

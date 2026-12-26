@@ -206,9 +206,6 @@ public partial class KarrenTischAnzeige
         return text.Contains(" (noch ") && text.EndsWith(')') ? text[..^1].Replace(" (noch ", " · noch ") : text;
     }
 
-    private static string Posten(IEnumerable<(string Ware, int Menge)> posten) =>
-        string.Join(", ", posten.Select(x => $"{Zahlenformat.Ganz(x.Menge)} {x.Ware}"));
-
     private void AllesAbladenKnopf(Stadtwirtschaft w, Karrenrechnung.Eintrag e, HBoxContainer zeile)
     {
         var knopf = Tisch.NurTastenfokus(Tisch.Knopf("Alles abladen"));
@@ -218,8 +215,8 @@ public partial class KarrenTischAnzeige
         if (grund is null && k.StandortVon(w) is { } lager)
         {
             var rest = Karrenrechnung.OhnePlatz(lager, k);
-            if (Karrenrechnung.Abladbar(lager, k).Count == 0) grund = tipp = $"Das Lager von {lager.Name} hat keinen Platz für {Posten(rest)}.";
-            else tipp = rest.Count == 0 ? "Die ganze Ladung ins Lager dieses Betriebs." : $"So viel, wie ins Lager passt. Auf dem Karren bleiben: {Posten(rest)}.";
+            if (Karrenrechnung.Abladbar(lager, k).Count == 0) grund = tipp = $"Das Lager von {lager.Name} hat keinen Platz für {Karrenrechnung.Posten(rest)}.";
+            else tipp = rest.Count == 0 ? "Die ganze Ladung ins Lager dieses Betriebs." : $"So viel, wie ins Lager passt. Auf dem Karren bleiben: {Karrenrechnung.Posten(rest)}.";
         }
         knopf.Disabled = grund is not null;
         knopf.TooltipText = tipp ?? "";

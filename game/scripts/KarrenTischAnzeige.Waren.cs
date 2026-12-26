@@ -126,7 +126,7 @@ public partial class KarrenTischAnzeige
         mitte.AddChild(Schrift("Kein Karren", "KarrenGross", zentriert: true));
         var knopf = Tisch.NurTastenfokus(Tisch.Knopf("Karrenhof", haupt: true));
         knopf.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-        knopf.Pressed += () => { (_reiter, _struktur, _sofort) = (Hof, "", true); };
+        knopf.Pressed += () => { Tooltips.SchliessenAus(this); (_reiter, _struktur, _sofort) = (Hof, "", true); };
         mitte.AddChild(knopf);
     }
 
@@ -175,6 +175,21 @@ public partial class KarrenTischAnzeige
         return raster;
     }
 
+    /// <summary>Leere Plätze nur in Reihen, die ganz zu sehen sind – keine angeschnittene Reihe ohne Waren (bei 1280).</summary>
+    private void LeerplaetzeKappen(GridContainer raster, List<Control> leere, int belegt)
+    {
+        if (leere.Count == 0 || raster.GetParent() is not ScrollContainer rolle) return;
+        void Kappen()
+        {
+            if (!IsInstanceValid(leere[0]) || rolle.Size.Y <= 0) return;
+            var luecke = raster.GetThemeConstant("v_separation");
+            var reihen = (int)((rolle.Size.Y + luecke) / (leere[0].GetCombinedMinimumSize().Y + luecke));
+            for (var i = 0; i < leere.Count; i++) leere[i].Visible = belegt + i < reihen * raster.Columns;
+        }
+        rolle.Resized += Kappen;
+        Callable.From(Kappen).CallDeferred();
+    }
+
     private static VBoxContainer Ware(Control platz, string name, int seite)
     {
         // Expand: die Spalten teilen sich die Breite des Rasters, rechts bleibt keine Lücke
@@ -210,7 +225,14 @@ public partial class KarrenTischAnzeige
             Kachel(platz, ware, new Zug(Quelle.Lager, ware, null, lager, menge), $"{ware}: {Zahlenformat.Ganz(menge)} im Lager\nZiehen oder Rechtsklick: aufladen.");
             raster.AddChild(Ware(platz, ware, seite));
         }
-        for (var i = waren.Count; i < KMass("plaetze"); i++) raster.AddChild(Ware(Platz(w, null, 0, 1, seite), " ", seite));
+        var leere = new List<Control>();
+        for (var i = waren.Count; i < KMass("plaetze"); i++)
+        {
+            var frei = Ware(Platz(w, null, 0, 1, seite), " ", seite);
+            raster.AddChild(frei);
+            leere.Add(frei);
+        }
+        LeerplaetzeKappen(raster, leere, waren.Count);
         Hinweis(spalte, "Ziehen: so viel, wie in den Karren passt. Zurückziehen lädt ab. Rechtsklick: Menge wählen.");
     }
 

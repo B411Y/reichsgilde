@@ -238,6 +238,8 @@ public partial class MarktTischAnzeige
         k.Muenze.Visible = warnung is null ? betrag != "" : warnung.StartsWith("Es fehlen", StringComparison.Ordinal);
     }
 
+    private int _partie; // zählt in Verbinden hoch
+
     private static readonly Dictionary<string, int> Leer = new();
 
     private static Dictionary<string, int> Menge(string ware, int stueck) => new() { [ware] = stueck };
@@ -250,13 +252,18 @@ public partial class MarktTischAnzeige
         if (KarrenAmMarkt(w).All(e => e.Karren != karren)) return;
         var stueck = kaufen ? _menge : Marktrechnung.Verkaufsmenge(karren, ware, _menge);
         if (stueck <= 0) return;
-        _frage!.Handel(_simulation, _spieler!, karren, ware, kaufen, stueck, befehl => UiHilfe.Befehlen(_simulation, _spieler, befehl, this, e =>
+        _frage!.Handel(_simulation, _spieler!, karren, ware, kaufen, stueck, befehl =>
         {
-            var text = UiHilfe.MeldungText(e);
-            _meldungFuer = (ware, karren);
-            _meldung.Text = _meldung.TooltipText = text;
-            Gemeldet?.Invoke(text);
-            Aktualisieren();
-        }));
+            var partie = _partie;
+            UiHilfe.Befehlen(_simulation, _spieler, befehl, this, e =>
+            {
+                if (partie != _partie) return; // Antwort aus der alten Partie
+                var text = UiHilfe.MeldungText(e);
+                _meldungFuer = (ware, karren);
+                _meldung.Text = _meldung.TooltipText = text;
+                Gemeldet?.Invoke(text);
+                Aktualisieren();
+            });
+        });
     }
 }

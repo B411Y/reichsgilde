@@ -1,3 +1,4 @@
+using Reichsgilde.Core;
 using Reichsgilde.Core.Wirtschaft;
 
 namespace Reichsgilde;
@@ -89,4 +90,71 @@ public static class Karrenrechnung
     /// </summary>
     public static int Abladmenge(Betrieb lager, Karren karren, string ware, int gewaehlt) =>
         Math.Max(0, Math.Min(Math.Min(gewaehlt, karren.Ladung.GetValueOrDefault(ware)), Lagerplatz(lager, ware)));
+
+    /// <summary>Die Nummer des Karrens an diesem Betrieb, wie sie JETZT ist, oder -1.</summary>
+    public static int Nummer(Betrieb b, Karren karren)
+    {
+        for (var i = 0; i < b.Karren.Count; i++)
+            if (b.Karren[i] == karren) return i;
+        return -1;
+    }
+
+    public static string Posten(IEnumerable<(string Ware, int Menge)> posten) =>
+        string.Join(", ", posten.Select(x => $"{Zahlenformat.Ganz(x.Menge)} {x.Ware}"));
+
+    /// <summary>
+    /// Warum der Karren jetzt nicht verkauft oder abgegeben werden kann, oder null. Ein Baustein für Karrenhof, „Umland → Mehr“ und die
+    /// Rückfrage: Grund aus dem Kern, dazu volles Lager (mit Ladung, die nicht passt, gäbe es Überbestand).
+    /// </summary>
+    public static string? VerkaufGrund(Stadtwirtschaft w, Konto konto, Betrieb b, Karren karren)
+    {
+        var nr = Nummer(b, karren);
+        if (nr < 0 || b.Konto != konto) return $"{karren.Name} gehört nicht mehr zu {b.Name}.";
+        if (w.KarrenVerkaufVerboten(konto, b, nr) is { } nein) return nein;
+        var lager = karren.StandortVon(w) ?? b;
+        return OhnePlatz(lager, karren) is { Count: > 0 } rest ? $"Erst Platz im Lager von {lager.Name} schaffen: {Posten(rest)} passen nicht hinein." : null;
+    }
+
+    /// <summary>Warum Geleit und Nachtfahrt jetzt gesperrt sind (nur am stehenden Karren), oder null.</summary>
+    public static string? UmstellGrund(Karren karren) =>
+        karren.Unterwegs ? $"{karren.Name} ist unterwegs: Geleit und Nachtfahrt lassen sich erst am Ziel ändern." : null;
+
+    /// <summary>
+    /// Verwirft eine neue Vorwahl im Marktfenster die offene Frage zum Karren <paramref name="gefragt"/>? Ja, wenn ein anderer Karren
+    /// vorgewählt wird – oder ein anderer Betrieb, von dem gerade keiner am Markt steht.
+    /// </summary>
+    public static bool Verwerfen(Karren gefragt, Karren? vorwahl, Betrieb? wunsch) =>
+        vorwahl is not null ? vorwahl != gefragt : wunsch is not null && wunsch != gefragt.Heimat;
+}
+
+/// <summary>Der angezeigte Betrag einer Rückfrage gilt: Hat er sich beim Bestätigen geändert, wird nicht gehandelt, sondern neu gefragt.</summary>
+public sealed class Angebot
+{
+    public string Gezeigt { get; set; } = "";
+
+    /// <summary>true: Es gilt, was angezeigt ist. false: Jetzt gilt etwas anderes, es ist als neues Angebot gemerkt.</summary>
+    public bool Bestaetigen(string jetzt)
+    {
+        if (jetzt == Gezeigt) return true;
+        Gezeigt = jetzt;
+        return false;
+    }
+}
+
+/// <summary>Nur eine offene Rückfrage zur Zeit: Wer eine neue nimmt, bekommt die bisherige zum Schließen.</summary>
+public sealed class NurEine<T> where T : class
+{
+    public T? Offen { get; private set; }
+
+    public T? Nehmen(T neu)
+    {
+        var alt = Offen;
+        Offen = neu;
+        return alt == neu ? null : alt;
+    }
+
+    public void Freigeben(T wer)
+    {
+        if (Offen == wer) Offen = null;
+    }
 }

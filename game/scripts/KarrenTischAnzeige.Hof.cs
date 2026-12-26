@@ -98,21 +98,17 @@ public partial class KarrenTischAnzeige
                 ? $". {Zahlenformat.Ganz(tore.Torgeld)} {w.Daten.Allgemein.Waehrung} Torgeld je Durchfahrt nach Torschluss ({tore.SchliessenUm} Uhr). Ohne Erlaubnis wartet der Karren bis zum Morgen vor dem Tor."
                 : "");
             spalte.AddChild(nachts);
-            if (karren.Unterwegs)
+            if (Karrenrechnung.UmstellGrund(karren) is { } umstellen)
             {
                 geleit.Liste.Disabled = nachts.Disabled = true;
-                geleit.Liste.TooltipText = nachts.TooltipText = $"{karren.Name} ist unterwegs: Geleit und Nachtfahrt lassen sich erst am Ziel ändern.";
+                geleit.Liste.TooltipText = nachts.TooltipText = umstellen;
             }
         }
         else name.TooltipText += "\n" + Geleitvorschau.Stadt;
 
         var erloes = Zahlenformat.Ganz(w.KarrenErloes(karren));
         var waehrung = w.Daten.Allgemein.Waehrung;
-        var grund = w.KarrenVerkaufVerboten(_spieler!, b, nummer);
-        // Mit Ladung, die nicht ins Lager passt, gäbe es Überbestand: gesperrt, bis Platz ist
-        var lager = karren.StandortVon(w) ?? b;
-        if (grund is null && Karrenrechnung.OhnePlatz(lager, karren) is { Count: > 0 } rest)
-            grund = $"Erst Platz im Lager von {lager.Name} schaffen: {Posten(rest)} passen nicht hinein.";
+        var grund = Karrenrechnung.VerkaufGrund(w, _spieler!, b, karren);
         var tipp = grund ?? (karren.Startkarren
                        ? $"{karren.Name} abgeben: Startausstattung, bringt nichts. Geht nur, solange der Karren am Betrieb steht."
                        : $"{erloes} {waehrung} ({Zahlenformat.Ganz(w.Daten.Logistik.KarrenVerkaufAnteil * 100)} % des Kaufpreises). Geht nur, solange der Karren am Betrieb steht.") +
@@ -120,33 +116,25 @@ public partial class KarrenTischAnzeige
         var verkaufen = Geldknopf(karren.Startkarren ? "Abgeben" : $"Verkaufen {erloes}", !karren.Startkarren, haupt: false);
         verkaufen.Disabled = grund is not null || _wartetVerkauf.Contains(karren);
         verkaufen.TooltipText = tipp;
-        verkaufen.Pressed += () =>
+        // Erst die Rückfrage; ein zweiter Klick vor der Antwort verkauft nichts
+        verkaufen.Pressed += () => _frage.Verkauf(_simulation!, _spieler!, b, karren, befehl =>
         {
-            // Ein zweiter Klick vor der Antwort verkauft nichts
-            var nr = Nummer(b, karren);
-            if (nr < 0 || !_wartetVerkauf.Add(karren)) return;
+            if (!_wartetVerkauf.Add(karren)) return;
             verkaufen.Disabled = true;
-            Befehlen(new KarrenVerkaufen(b.Name, nr), beantwortet: () => _wartetVerkauf.Remove(karren));
-        };
+            Befehlen(befehl, beantwortet: () => _wartetVerkauf.Remove(karren));
+        });
         spalte.AddChild(verkaufen);
         return karte;
     }
 
     private readonly HashSet<Karren> _wartetVerkauf = new(); // Verkauf gesendet, Antwort steht aus
 
-    private static int Nummer(Betrieb b, Karren karren)
-    {
-        for (var i = 0; i < b.Karren.Count; i++)
-            if (b.Karren[i] == karren) return i;
-        return -1;
-    }
-
     /// <summary>Geleit und Nachtfahrt nur am stehenden Karren; die Nummer und der Zustand werden beim Senden geprüft.</summary>
     private void Umstellen(Betrieb b, Karren karren, Func<int, Befehl> befehl)
     {
-        var nr = Nummer(b, karren);
+        var nr = Karrenrechnung.Nummer(b, karren);
         if (nr < 0) return;
-        if (karren.Unterwegs) { Abbruch($"{karren.Name} ist losgefahren."); (_struktur, _sofort) = ("", true); }
+        if (Karrenrechnung.UmstellGrund(karren) is not null) { Abbruch($"{karren.Name} ist losgefahren."); (_struktur, _sofort) = ("", true); }
         else Befehlen(befehl(nr));
     }
 

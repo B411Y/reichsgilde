@@ -139,7 +139,8 @@ public partial class KarrenTischAnzeige
         foreach (var (flaeche, ziel, karren) in _zielflaechen)
         {
             if (!IsInstanceValid(flaeche) || _zug is not { } z) continue;
-            var passt = ziel(z) is not null;
+            // Ein voller Karren wird nicht hervorgehoben (dieselbe Platzprüfung wie beim Ablegen)
+            var passt = ziel(z) is { } v && !(v.Art is Art.Laden or Art.Kaufen && Marktrechnung.Platz(v.Karren, v.Ware) <= 0);
             if (passt) _marken[flaeche] = KFarbe(karren == _karren && karren is not null ? "ziel_wahl" : "ziel");
             // Der Karren, von dem gezogen wird, bleibt hell; alle anderen, auf die nichts gezogen werden kann, werden gedämpft
             else if (karren is not null && karren != z.Karren && karren != _karren) flaeche.Modulate = KFarbe("gedaempft");

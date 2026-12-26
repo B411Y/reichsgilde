@@ -56,6 +56,8 @@ public partial class MarktTischAnzeige : TischFenster
         if (simulation.Wirtschaft is { } w) Vorladen.Anfordern(w.Daten.Waren.Keys.Select(Warenbild.Pfad));
         _karren = _gezeigt = _fort = null;
         _wunsch = null;
+        _partie++; // Antworten auf Befehle der alten Partie werden verworfen
+        Rueckfragefenster.OffeneSchliessen();
         _frage?.Schliessen(); // eine Frage aus der alten Partie gilt nicht mehr
         if (!_gebaut) return;
         MenueSchliessen();
@@ -91,6 +93,9 @@ public partial class MarktTischAnzeige : TischFenster
         var vorwahl = karrenSchluessel is not null ? am.FirstOrDefault(x => x.Schluessel == karrenSchluessel)
             : betrieb is not null ? am.FirstOrDefault(x => x.Heimat == betrieb) : null;
         if (vorwahl is not null) _karren = vorwahl.Karren;
+        // Neue Vorwahl bei offener Frage (angeheftetes Fenster): Die alte Frage gilt nicht mehr
+        if (_frage is { Offen: true, Gegenstand: { } alt } && Karrenrechnung.Verwerfen(alt, vorwahl?.Karren, betrieb))
+            _frage.Abbruch(w, Grund.Abgebrochen($"Ein anderer Karren wurde gewählt.", $"Die Frage zu {alt.Name} ({alt.Heimat.Name}) ist verworfen."));
         Show();
         Anpassen();
         Aktualisieren();
@@ -235,13 +240,6 @@ public partial class MarktTischAnzeige : TischFenster
 
     public override void _Input(InputEvent eingabe)
     {
-        // Esc schließt zuerst die Rückfrage, erst danach das Marktfenster
-        if (Visible && _frage is { Offen: true } && eingabe is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
-        {
-            _frage.Schliessen();
-            GetViewport().SetInputAsHandled();
-            return;
-        }
         base._Input(eingabe);
         if (!Visible) return;
         // Ein Klick neben das Karrenmenü schließt es (der Name-Knopf klappt es selbst zu)

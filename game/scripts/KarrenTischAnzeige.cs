@@ -47,6 +47,7 @@ public partial class KarrenTischAnzeige : TischFenster
         _merker.Fracht = null;
         _wartetVerkauf.Clear();
         _partie++; // Antworten auf Befehle der alten Partie werden verworfen
+        Rueckfragefenster.OffeneSchliessen();
         FrageSchliessen();
         Hide();
     }
@@ -110,6 +111,7 @@ public partial class KarrenTischAnzeige : TischFenster
         knopf.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         knopf.Pressed += () =>
         {
+            if (_reiter != name) Tooltips.SchliessenAus(this); // ein angehefteter Hinweis bliebe sonst über dem anderen Reiter
             (_reiter, _struktur, _sofort) = (name, "", true);
             Aktualisieren();
         };
@@ -144,9 +146,8 @@ public partial class KarrenTischAnzeige : TischFenster
     {
         if (Visible && eingabe is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
         {
-            // Esc bricht zuerst das Ziehen bzw. das kleine Fenster ab, erst danach schließt er das Karrenfenster
+            // Esc bricht zuerst das Ziehen ab, erst danach schließt er das Karrenfenster (ein kleines Fenster fängt Esc selbst)
             if (_zug is not null) { ZugAbbrechen(null); GetViewport().SetInputAsHandled(); return; }
-            if (FrageOffen) { FrageSchliessen(); GetViewport().SetInputAsHandled(); return; }
         }
         base._Input(eingabe);
     }
@@ -158,6 +159,20 @@ public partial class KarrenTischAnzeige : TischFenster
         FrageSchliessen();
     }
 
+    /// <summary>
+    /// Das Fenster muss zu (Raumwechsel, Betrieb weg): Wird gerade gezogen oder gefragt, steht der Grund danach in einem eigenen Fenster.
+    /// Danach ruft der Aufrufer <c>Hide</c>.
+    /// </summary>
+    public void Erzwungen(string grund)
+    {
+        if (!Visible || (_zug is null && !FrageOffen)) return;
+        var text = (FrageOffen ? _frage.LetzterGrund : null) ?? grund;
+        ZugAbbrechen(null);
+        FrageSchliessen();
+        Gemeldet?.Invoke("✗ Abgebrochen: " + text);
+        Rueckfragefenster.Frei(this).Abbruch(_simulation?.Wirtschaft, Grund.Abgebrochen(text));
+    }
+
     private bool Automatisch(Stadtwirtschaft w) => _spieler is not null && w.HausFaehrtAutomatisch(_spieler);
 
     /// <summary>Baut den Inhalt neu, wenn sich etwas Sichtbares geändert hat – nie unter einer gedrückten Maustaste oder offenen Liste.</summary>
@@ -167,8 +182,7 @@ public partial class KarrenTischAnzeige : TischFenster
         if (!_gebaut || !Visible || _simulation?.Wirtschaft is not { } w || _spieler is null || _betrieb is not { } b) return;
         if (!w.Betriebe.Contains(b) || b.Konto != _spieler) // verkauft: nie still zugehen, wenn gerade gezogen oder gefragt wird
         {
-            if (_zug is not null || FrageOffen) Gemeldet?.Invoke("✗ Abgebrochen: " + (_frage.LetzterGrund ?? $"{b.Name} gehört nicht mehr zum Haus."));
-            ZugAbbrechen(null);
+            Erzwungen($"{b.Name} gehört nicht mehr zum Haus.");
             Hide();
             return;
         }

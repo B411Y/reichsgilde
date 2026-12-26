@@ -18,6 +18,14 @@ public sealed record Grund(string Titel, params string[] Zeilen)
 public partial class Rueckfragefenster : Control
 {
     private readonly PergamentBlatt _blatt = new();
+    private static readonly NurEine<Rueckfragefenster> Fragen = new(); // nur eine offene Rückfrage zur Zeit
+    private const ulong DoppelklickMs = 400; // so lange bestätigt ein zweiter Klick nichts
+    private ulong _seit;
+    private Control? _vorher;  // hatte vor dem Öffnen den Tastaturfokus
+    private bool _wegwerfen;   // eigenes Blatt über allem (<see cref="Frei"/>)
+
+    /// <summary>Der Karren, um den die offene Rückfrage geht.</summary>
+    public Karren? Gegenstand { get; private set; }
 
     /// <summary>Läuft jedes Bild, solange das Fenster offen ist.</summary>
     public Action? Auffrischen { get; set; }
@@ -45,20 +53,109 @@ public partial class Rueckfragefenster : Control
         mitte.AddChild(_blatt);
     }
 
+    /// <summary>Ein eigenes Blatt über der ganzen Oberfläche, unabhängig von dem Fenster darunter; beim Schließen ist es weg.</summary>
+    public static Rueckfragefenster Frei(Node herkunft)
+    {
+        var ebene = herkunft;
+        while (ebene is not CanvasLayer && ebene.GetParent() is { } eltern) ebene = eltern;
+        var blatt = new Rueckfragefenster { Theme = FensterStil.Thema, _wegwerfen = true };
+        ebene.AddChild(blatt);
+        blatt.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        return blatt;
+    }
+
+    /// <summary>Neue Partie: Eine Frage aus der alten gilt nicht mehr, gleich in welchem Fenster.</summary>
+    public static void OffeneSchliessen()
+    {
+        if (Fragen.Offen is { } f && IsInstanceValid(f)) f.Schliessen();
+    }
+
     public void Schliessen()
+    {
+        var war = Visible;
+        Leeren();
+        Fragen.Freigeben(this);
+        if (war && _vorher is { } v && IsInstanceValid(v) && v.IsInsideTree() && v.IsVisibleInTree()) v.GrabFocus();
+        _vorher = null;
+        if (_wegwerfen) QueueFree();
+    }
+
+    private void Leeren()
     {
         Auffrischen = null;
         LetzterGrund = null;
+        Gegenstand = null;
+        if (IsInsideTree() && GetViewport().GuiGetFocusOwner() is { } fokus && IsAncestorOf(fokus)) fokus.ReleaseFocus();
         Visible = false;
         UiHilfe.KinderEntfernen(_blatt);
     }
+
+    public override void _ExitTree() => Fragen.Freigeben(this);
+
+    public override void _Process(double delta)
+    {
+        if (_wegwerfen && Offen) Pruefen(); // die Blätter in den Fenstern prüft das Fenster selbst
+    }
+
+    /// <summary>Die Tastatur bleibt im Blatt; Esc schließt nur, was oben liegt. Die Leertaste bleibt die Pause.</summary>
+    public override void _Input(InputEvent eingabe)
+    {
+        if (!Offen || !IsVisibleInTree() || eingabe is not InputEventKey { Pressed: true } taste) return;
+        if (GetParent() is PanelContainer tafel && !Fensterrahmen.IstOberste(tafel)) return;
+        var fokus = GetViewport().GuiGetFocusOwner();
+        var innen = fokus is not null && IsAncestorOf(fokus);
+        var pfeil = taste.Keycode is Key.Left or Key.Right or Key.Up or Key.Down;
+        if (taste.Keycode == Key.Escape)
+        {
+            if (!taste.Echo) Schliessen();
+        }
+        else if (taste.Keycode == Key.Tab) Reihum(fokus, taste.ShiftPressed);
+        else if (pfeil && (!innen || fokus is BaseButton)) Reihum(fokus, taste.Keycode is Key.Left or Key.Up);
+        else
+        {
+            if (taste.Keycode == Key.Space && innen && fokus is BaseButton) fokus!.ReleaseFocus();
+            // Enter wirkt nie auf einen Knopf hinter dem Schleier
+            if (taste.Keycode is Key.Enter or Key.KpEnter && fokus is not null && !innen) GetViewport().SetInputAsHandled();
+            return;
+        }
+        GetViewport().SetInputAsHandled();
+    }
+
+    private void Reihum(Control? fokus, bool zurueck)
+    {
+        var ziele = new List<Control>();
+        Sammeln(_blatt, ziele);
+        if (ziele.Count == 0) return;
+        var i = fokus is null ? -1 : ziele.IndexOf(fokus);
+        i = i < 0 ? (zurueck ? ziele.Count - 1 : 0) : (i + (zurueck ? ziele.Count - 1 : 1)) % ziele.Count;
+        ziele[i].GrabFocus();
+    }
+
+    private static void Sammeln(Node knoten, List<Control> ziele)
+    {
+        foreach (var kind in knoten.GetChildren(true))
+        {
+            if (kind is Control { FocusMode: FocusModeEnum.All } c && c.IsVisibleInTree() && c is BaseButton { Disabled: false } or LineEdit) ziele.Add(c);
+            Sammeln(kind, ziele);
+        }
+    }
+
+    /// <summary>Tastaturfokus auf diesen Knopf, sobald er im Baum steht.</summary>
+    public static void Fokus(Control knopf) => Callable.From(() =>
+    {
+        if (IsInstanceValid(knopf) && knopf.IsInsideTree() && knopf.IsVisibleInTree()) knopf.GrabFocus();
+    }).CallDeferred();
 
     public void Pruefen() => Auffrischen?.Invoke();
 
     /// <summary>Ein leeres Blatt mit Überschrift; darunter hängt der Aufrufer Zeilen und Knöpfe.</summary>
     public (VBoxContainer Spalte, Label Titel) Blatt(string titel)
     {
-        Schliessen();
+        if (Fragen.Nehmen(this) is { } andere && IsInstanceValid(andere)) andere.Schliessen();
+        var vorher = Visible ? _vorher : GetViewport().GuiGetFocusOwner();
+        Leeren();
+        _vorher = vorher;
+        _seit = Time.GetTicksMsec();
         Visible = true;
         Callable.From(HinweiseRaeumen).CallDeferred();
         var spalte = new VBoxContainer();
@@ -75,7 +172,7 @@ public partial class Rueckfragefenster : Control
     private void HinweiseRaeumen()
     {
         if (!IsInsideTree() || !Offen) return;
-        Tooltips.SchliessenAus(GetParent<Control>()); // nur die Hinweise des Fensters darunter
+        if (GetParent() is Control darunter) Tooltips.SchliessenAus(darunter); // nur die Hinweise des Fensters darunter
         // Die Maus neu melden, damit Godot den Schleier als das Ding unter ihr kennt
         var ort = GetViewport().GetMousePosition();
         GetViewport().PushInput(new InputEventMouseMotion { Position = ort, GlobalPosition = ort }, inLocalCoords: true);
@@ -120,11 +217,11 @@ public partial class Rueckfragefenster : Control
 
     public void Abbruch(Stadtwirtschaft? w, Grund grund)
     {
-        if (w is null || GetParent() is not Control { Visible: true }) { Gemeldet?.Invoke("✗ " + string.Join(" ", grund.Zeilen)); return; }
+        if (w is null || GetParent() is Control { Visible: false }) { Schliessen(); Gemeldet?.Invoke("✗ " + string.Join(" ", grund.Zeilen)); return; }
         var (spalte, _) = Blatt(grund.Titel);
         LetzterGrund = string.Join(" ", grund.Zeilen);
         Zeilen(spalte, null, w, grund.Zeilen);
-        Antwort(Knopfreihe(spalte), "Schließen", haupt: true, Schliessen);
+        Fokus(Antwort(Knopfreihe(spalte), "Schließen", haupt: true, Schliessen));
     }
 
     /// <summary>
@@ -135,7 +232,17 @@ public partial class Rueckfragefenster : Control
     {
         if (simulation.Wirtschaft is not { } w) return;
         var (spalte, titel) = Blatt("");
-        var zeilen = Zeilen(spalte, ware, w, kauf ? $"Auf {karren.Name}" : $"Von {karren.Name}", "");
+        Gegenstand = karren;
+        var zeilen = Zeilen(spalte, ware, w, $"{(kauf ? "Auf" : "Von")} {karren.Name} ({karren.Heimat.Name})", "");
+        var hinweis = Hinweiszeile(spalte);
+        var angebot = new Angebot();
+        var gehalten = false; // solange der Knopf gedrückt ist, bleibt stehen, was man bestätigt
+
+        string Frage(Stadtwirtschaft jetzt)
+        {
+            var betrag = kauf ? jetzt.KarrenKaufpreis(ware, menge) : jetzt.KarrenHandelBarerloes(karren, ware, menge);
+            return $"{Zahlenformat.Ganz(menge)} {ware} für {Zahlenformat.Kommazahl(betrag)} {jetzt.Daten.Allgemein.Waehrung} {(kauf ? "kaufen" : "verkaufen")}?";
+        }
 
         Grund? Stand(Stadtwirtschaft jetzt, out Karrenrechnung.Eintrag? e)
         {
@@ -146,25 +253,95 @@ public partial class Rueckfragefenster : Control
         }
 
         var reihe = Knopfreihe(spalte);
-        Antwort(reihe, kauf ? "Kaufen" : "Verkaufen", haupt: true, () =>
+        var ja = Antwort(reihe, kauf ? "Kaufen" : "Verkaufen", haupt: true, () =>
         {
-            if (simulation.Wirtschaft is not { } jetzt) return;
-            Schliessen();
+            if (ZuFrueh || simulation.Wirtschaft is not { } jetzt) return;
             if (Stand(jetzt, out var e) is { } nein) { Abbruch(jetzt, nein); return; }
+            if (!angebot.Bestaetigen(Frage(jetzt))) { NeuFragen(titel, hinweis, angebot); return; }
+            Schliessen();
             var waren = new Dictionary<string, int> { [ware] = menge };
             var leer = new Dictionary<string, int>();
             senden(new KarrenHandeln(e!.Heimat.Name, e.Nr, kauf ? leer : waren, kauf ? waren : leer));
         });
-        Antwort(reihe, "Abbrechen", haupt: false, Schliessen);
+        ja.ButtonDown += () => gehalten = true;
+        ja.ButtonUp += () => gehalten = false;
+        Fokus(Antwort(reihe, "Abbrechen", haupt: false, Schliessen));
 
         void Zeigen()
         {
             if (simulation.Wirtschaft is not { } jetzt) return;
             if (Stand(jetzt, out _) is { } nein) { Abbruch(jetzt, nein); return; }
+            if (!gehalten) Setzen(titel, angebot.Gezeigt = Frage(jetzt));
             var geld = jetzt.Daten.Allgemein.Waehrung;
-            var betrag = kauf ? jetzt.KarrenKaufpreis(ware, menge) : jetzt.KarrenHandelBarerloes(karren, ware, menge);
-            Setzen(titel, $"{Zahlenformat.Ganz(menge)} {ware} für {Zahlenformat.Kommazahl(betrag)} {geld} {(kauf ? "kaufen" : "verkaufen")}?");
             Setzen(zeilen[1], $"In der Kasse: {Zahlenformat.Ganz(spieler.Vermoegen)} {geld}" + (kauf ? "" : " · Erlös nach Steuer"));
+        }
+        Auffrischen = Zeigen;
+        Zeigen();
+    }
+
+    private bool ZuFrueh => Time.GetTicksMsec() - _seit < DoppelklickMs;
+
+    private static Label Hinweiszeile(VBoxContainer spalte)
+    {
+        var label = Schrift("", "KarrenBlattWarnung", zentriert: true);
+        label.Visible = false;
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.CustomMinimumSize = new Vector2(Mass("mindestbreite"), 0);
+        spalte.AddChild(label);
+        return label;
+    }
+
+    private void NeuFragen(Label titel, Label hinweis, Angebot angebot)
+    {
+        Setzen(titel, angebot.Gezeigt);
+        Setzen(hinweis, "Der Betrag hat sich geändert – bitte erneut bestätigen.");
+        hinweis.Visible = true;
+        _seit = Time.GetTicksMsec();
+    }
+
+    /// <summary>
+    /// Rückfrage vor dem Verkaufen oder Abgeben eines Karrens (Karrenhof und „Umland → Mehr“): Karren, Betrieb, Erlös und Ladung.
+    /// Beim Bestätigen wird alles neu geprüft, auch der Lagerplatz; die Nummer des Karrens wird erst dann bestimmt.
+    /// </summary>
+    public void Verkauf(Simulation simulation, Konto spieler, Betrieb b, Karren karren, Action<KarrenVerkaufen> senden)
+    {
+        if (simulation.Wirtschaft is not { } w) return;
+        if (Karrenrechnung.VerkaufGrund(w, spieler, b, karren) is { } schon) { Abbruch(w, Grund.Abgebrochen(schon)); return; }
+        var (spalte, titel) = Blatt("");
+        Gegenstand = karren;
+        var zeilen = Zeilen(spalte, null, w, $"Betrieb: {b.Name}", "", "");
+        var hinweis = Hinweiszeile(spalte);
+        var angebot = new Angebot();
+        var gehalten = false;
+
+        string Frage(Stadtwirtschaft jetzt) => karren.Startkarren
+            ? $"{karren.Name} abgeben?"
+            : $"{karren.Name} für {Zahlenformat.Ganz(jetzt.KarrenErloes(karren))} {jetzt.Daten.Allgemein.Waehrung} verkaufen?";
+
+        var reihe = Knopfreihe(spalte);
+        var ja = Antwort(reihe, karren.Startkarren ? "Abgeben" : "Verkaufen", haupt: true, () =>
+        {
+            if (ZuFrueh || simulation.Wirtschaft is not { } jetzt) return;
+            if (Karrenrechnung.VerkaufGrund(jetzt, spieler, b, karren) is { } nein) { Abbruch(jetzt, Grund.Abgebrochen(nein)); return; }
+            if (!angebot.Bestaetigen(Frage(jetzt))) { NeuFragen(titel, hinweis, angebot); return; }
+            var nr = Karrenrechnung.Nummer(b, karren);
+            Schliessen();
+            senden(new KarrenVerkaufen(b.Name, nr));
+        });
+        ja.ButtonDown += () => gehalten = true;
+        ja.ButtonUp += () => gehalten = false;
+        Fokus(Antwort(reihe, "Abbrechen", haupt: false, Schliessen));
+
+        void Zeigen()
+        {
+            if (simulation.Wirtschaft is not { } jetzt) return;
+            if (Karrenrechnung.VerkaufGrund(jetzt, spieler, b, karren) is { } nein) { Abbruch(jetzt, Grund.Abgebrochen(nein)); return; }
+            if (!gehalten) Setzen(titel, angebot.Gezeigt = Frage(jetzt));
+            var lager = karren.StandortVon(jetzt) ?? b;
+            var ladung = karren.Ladung.Where(x => x.Value > 0).OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => (x.Key, x.Value)).ToList();
+            Setzen(zeilen[1], ladung.Count == 0 ? "Ladung: keine" : $"Ladung ins Lager von {lager.Name}: {Karrenrechnung.Posten(ladung)}");
+            Setzen(zeilen[2], (karren.Startkarren ? "Startausstattung: bringt nichts." : "") + (karren.Vormerkung is not null ? " Der vorgemerkte Auftrag verfällt." : ""));
+            zeilen[2].Visible = zeilen[2].Text.Length > 0;
         }
         Auffrischen = Zeigen;
         Zeigen();
