@@ -1002,7 +1002,7 @@
   "kennung": "ki-staerke",
   "titel": "Stärke der Rivalen",
   "gruppe": "Spiel",
-  "text": "Bei „Leicht“ starten die Rivalen mit weniger Geld und planen vorsichtiger, bei „Schwer“ mit mehr Geld und greifen Chancen schneller auf. Mit der [[schwierigkeit]] hat das nichts zu tun."
+  "text": "Bei „Leicht“ starten die Rivalen mit weniger Geld und planen vorsichtiger, bei „Schwer“ mit mehr Geld und greifen Chancen schneller auf. Auch beim Setzen am Anfang gilt: Je stärker die Rivalen, desto näher bauen sie Wohnhaus und Betrieb am [[markt|Marktplatz]]; bei „Leicht“ setzen sie irgendwohin. Mit der [[schwierigkeit]] hat das nichts zu tun."
  },
  {
   "kennung": "nachtfahrt",

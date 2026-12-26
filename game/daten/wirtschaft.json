@@ -1,5 +1,5 @@
 {
-  "version": 115,
+  "version": 116,
   "gesundheit": {
     "medicusKosten": 120,
     "medicusKostenPest": 300,
@@ -2329,6 +2329,8 @@
     "tuervorsorge": { "abLagerwert": 1000, "streuung": 0.3, "chanceLeicht": 0.1, "chanceNormal": 0.3, "chanceSchwer": 0.7 }
   },
   "kiStaerke": {
+    "stadtmitteNormal": 1.15,
+    "stadtmitteSchwer": 2,
     "leicht": { "startgeld": 0.75, "reserve": 1.5, "vorsicht": 1.25, "amortisation": 0.75 },
     "schwer": { "startgeld": 1.25, "reserve": 0.75, "vorsicht": 0.8, "amortisation": 1.25 }
   },
