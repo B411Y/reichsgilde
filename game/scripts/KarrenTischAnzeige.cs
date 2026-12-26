@@ -59,6 +59,7 @@ public partial class KarrenTischAnzeige : TischFenster
         if (!_gebaut) Bauen();
         FrageSchliessen();
         NadelNachziehen();
+        _gezeigt = null; // beim Öffnen den gewählten Karren ins Bild rollen
         _struktur = "";
         _sofort = true;
         Show();

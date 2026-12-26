@@ -75,14 +75,23 @@ public partial class KarrenTischAnzeige
             spalte.AddChild(kopf);
             foreach (var e in gruppe.Karren) spalte.AddChild(KarrenZeile(w, e));
         }
-        // Nur wenn der gewählte Karren wechselt: danach soll die Liste dem Rollen des Spielers folgen
-        if (_karren != _gezeigt)
-        {
-            _gezeigt = _karren;
-            if (spalte.GetChildren().OfType<Button>().FirstOrDefault(x => x.ThemeTypeVariation == "KarrenZeileWahl") is { } zeile)
-                Callable.From(() => { if (IsInstanceValid(rolle) && IsInstanceValid(zeile)) rolle.EnsureControlVisible(zeile); }).CallDeferred();
-        }
         return mulde;
+    }
+
+    /// <summary>
+    /// Wechselt der gewählte Karren, rollt die Liste ihn ganz ins Bild; sonst folgt sie dem Rollen des Spielers. Erst nach dem Wiederherstellen
+    /// der Rollstellung und dem Ausrichten der Zeilen, darum zweimal aufgeschoben.
+    /// </summary>
+    private void GewaehltenZeigen()
+    {
+        if (_karren == _gezeigt || _listenRolle is not { } rolle) return;
+        _gezeigt = _karren;
+        Callable.From(() => Callable.From(() =>
+        {
+            if (!IsInstanceValid(rolle)) return;
+            if (rolle.GetChild<Control>(0).GetChildren().OfType<Button>().FirstOrDefault(x => x.ThemeTypeVariation == "KarrenZeileWahl") is { } zeile)
+                rolle.EnsureControlVisible(zeile);
+        }).CallDeferred()).CallDeferred();
     }
 
     private Control KarrenZeile(Stadtwirtschaft w, Karrenrechnung.Eintrag e)

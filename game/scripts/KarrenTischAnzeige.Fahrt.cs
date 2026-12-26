@@ -84,6 +84,7 @@ public partial class KarrenTischAnzeige
         inhalt.AddChild(RechtsBauen(w));
         _listenRolle!.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, rollen.Liste);
         _warenRolle?.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, rollen.Waren);
+        GewaehltenZeigen();
 
         var alle = Karrenrechnung.Meine(w, _spieler!);
         var wahl = alle.Where(e => _gewaehlt.Contains(e.Karren)).ToList();
