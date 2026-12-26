@@ -123,7 +123,7 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Hinter dem Ladebild: eine Baustelle am Blickpunkt ein paar Bilder lang zeigen, damit ihre Modelle, Netze und Pipelines schon da sind, wenn im
-    /// Spiel zum ersten Mal gebaut wird. <c>false</c> räumt sie wieder weg.
+    /// Spiel zum ersten Mal gebaut wird. Dazu der Stoff der Häuser mit eigenem Bild (<see cref="WetterbildVorwaermen"/>). <c>false</c> räumt alles wieder weg.
     /// </summary>
     public void BaustelleVorwaermen(bool an)
     {
@@ -137,9 +137,34 @@ public partial class Stadtansicht
         var stelle = AufFundament(_kameraDrehung.Position with { Y = 0 }, 0, new Vector2(8, 10));
         var ort = new Node3D { Name = "BaustelleVorwaermen", Position = stelle };
         AddChild(ort);
+        WetterbildVorwaermen(ort);
         var bau = RohbauErstellen(ort, NeubauModell(haus, stelle), Transform3D.Identity, 0);
         bau?.Setzen(0.5f, StaubDaemmerung, true, true, _staubZeit, StaubWind, _kamera.Size);
         _bauProbe = (ort, bau);
+    }
+
+    /// <summary>
+    /// Zwei kleine Würfel mit einem Stoff mit eigenem Bild (<see cref="Wetterbild"/>): Steht weder eine Schmiede noch der Kölner Dom, übersetzte die
+    /// Grafikkarte dessen Shader sonst erst beim ersten Bau einer Schmiede. Zwei Netze, weil die Schmiede nah gepackte und fern (ein einfaches Dach)
+    /// ungepackte Eckdaten hat; jede Art braucht eigene Pipelines.
+    /// </summary>
+    private void WetterbildVorwaermen(Node3D ort)
+    {
+        if (_oberflaeche is not { BildStoffBenutzt: false }) return;
+        var bild = ImageTexture.CreateFromImage(Image.CreateEmpty(4, 4, true, Image.Format.Rgb8));
+        var stoff = new StandardMaterial3D
+        {
+            AlbedoTexture = bild, NormalEnabled = true, NormalTexture = bild, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+        };
+        stoff.SetMeta(Wetterbild.Merkmal, true);
+        var felder = new BoxMesh().GetMeshArrays(); // Lage, Normale, Tangente, UV und Index wie die Schmiede
+        foreach (var gepackt in new[] { true, false })
+        {
+            var netz = new ArrayMesh();
+            netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, felder, flags: gepackt ? Mesh.ArrayFormat.FlagCompressAttributes : 0);
+            netz.SurfaceSetMaterial(0, stoff);
+            ort.AddChild(new MeshInstance3D { Mesh = netz, Position = new Vector3(gepackt ? -1f : 1f, 9f, 0f) });
+        }
     }
 
     /// <summary>Beim Verlassen: Angefangenes vergessen.</summary>

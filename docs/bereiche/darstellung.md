@@ -406,7 +406,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Schmied Stufe 2 und 3) Feine Inneneinrichtung als eigener Schritt (Nutzer 22.12.2026): Requisiten, Bücher am Lese- und Schreibpult (`SchreibpultPlaetze`, `InnenBuecherAnlegen` für `schmied_s2` und `schmied_s3`), Ersatz der Platzhalter „grüne Säule“ und „oranger Block“, falls sie im Raum vorkommen.
 - (Schmied Stufe 3, Reste) Ladentheke von keinem Blickpunkt gut zu sehen; Klick aufs Lagerregal und Schadensbild nach dem Löschen nicht geprüft; Bildzeit unter Vulkan nicht gemessen.
 - (Schnee, Gegenstände) 14 Stadtgegenstände der Restflächen (`props/fuellung_stadt_…`, zusammen rund 40 m² nach oben, am größten der Kuppelbackofen mit 14 m²) haben ein eigenes Bild und bleiben im Winter ohne Schnee. Empfehlung: dasselbe Merkmal (`Wetterbild.Merkmal`) in `FuellNetzeVorladen` setzen. Nicht gebaut.
-- (Schnee, erster Bau) Steht beim Start weder ein Schmied noch der Kölner Dom, übersetzt die Grafikkarte die Shader-Fassung erst beim ersten Bau einer Schmiede: längstes Bild 149 ms statt 77 ms (ein Lauf je Stand, 26.12.2026), beim allerersten Mal auf einem Rechner länger. Empfehlung: neben `BaustelleVorwaermen` hinter dem Ladebild ein kleines Netz mit diesem Stoff zeigen, sobald `nas/vorladen-haenger` in main ist.
 - (Schnee, Schmiede) Die Sandsteinquader (`Schmied_Sand`, Parallaxe) bekommen keinen Schnee und keine Nässe: Kaminköpfe und Mauerkanten bleiben im Winter kahl. Kein Dach betroffen.
 - (Schmied Stufe 2) Feine Inneneinrichtung als eigener Schritt (Nutzer 22.12.2026): Requisiten, Bücher am Lese- und Schreibpult (`SchreibpultPlaetze`, `InnenBuecherAnlegen` für `schmied_s2`), Ersatz der Platzhalter „grüne Säule“ und „oranger Block“, falls sie im Raum vorkommen.
 - (API-Befunde 22.12.2026) **Klicktest am PC steht aus**, alles bisher nur im Code belegt und gebaut:
@@ -604,6 +603,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Lösung an einer Stelle | Kölner Dom und die Betriebe des Schmieds (alle drei Stufen, nah und fern) laufen über eine Fassung von `oberflaeche.gdshader` mit ihrem eigenen Bild. Keine neuen Bilder, keine zusätzlichen Zeichenaufrufe. | 26.12.2026 |
-| Sommer | Bleibt gleich: Auf Dom und Goldschmiede liegt die Abweichung gegen den alten Stand im Rauschen zweier gleicher Läufe. Darum auch kein Moos auf diesen Dächern. | 26.12.2026 |
+| Sommer | Bleibt gleich: Am Dom liegt die Abweichung gegen den alten Stand im Rauschen zweier gleicher Läufe, an den Schmieden im Mittel bei höchstens 0,14 von 255 (nicht zu sehen). Darum auch kein Moos auf diesen Dächern. | 26.12.2026 |
 | Regen | Dom und Schmieden werden jetzt nass wie die Nachbarhäuser. | 26.12.2026 |
 | Umfang | Nur Modelle unter `gebaeude/`. Gesichter, Tiere, Bücher, Möbel, Karren und Schiffe behalten ihren Stoff. | 26.12.2026 |
+| Erster Bau | Steht beim Start weder eine Schmiede noch der Kölner Dom, zeigt `BaustelleVorwaermen` hinter dem Ladebild zwei kleine Würfel mit diesem Stoff. Längstes Bild beim ersten Bau einer Schmiede danach 88 ms, main 76 ms (Mittel aus je zwei Läufen), ohne die Würfel 149 ms. Die Ladezeit steigt nicht messbar. Bei Wettereffekten Niedrig wird wie bisher nichts vorgewärmt. | 26.12.2026 |

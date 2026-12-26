@@ -397,6 +397,9 @@ internal sealed class Oberflaechendetails
 
     private Shader? _bildShader;
 
+    /// <summary>Hat schon ein Gebäude mit eigenem Bild seinen Stoff bekommen (<see cref="BildStoff"/>)? Dann ist der Shader übersetzt.</summary>
+    public bool BildStoffBenutzt => _bildShader is not null;
+
     /// <summary>
     /// Stoff eines Gebäudes mit eigenem Bild (Kölner Dom, Schmieden; Regeln in <see cref="Wetterbild"/>): dieselben Bilder und Werte wie im Ausgangsmaterial,
     /// gezeichnet von der Fassung <c>EIGENES_BILD</c> des Shaders, die Schnee und Nässe kennt. Ohne Wetter sieht er aus wie vorher, darum auch kein Moos.
