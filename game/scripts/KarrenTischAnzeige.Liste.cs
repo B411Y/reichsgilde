@@ -85,7 +85,7 @@ public partial class KarrenTischAnzeige
         var mehrere = Karrenrechnung.Meine(w, _spieler!).Select(x => x.Heimat).Distinct().Count() > 1;
         var betrieb = mehrere && (k.Unterwegs || k.Zustand == KarrenZustand.AmMarkt) ? e.Heimat.Name : "";
         var zweizeilig = k.Unterwegs || betrieb.Length > 0;
-        var hoehe = (offen ? KMass("zeile") + KMass("kachel") + KMass("wahl_rand") + 16 : KMass("zeile")) + (zweizeilig ? KMass("zweite") : 0);
+        var hoehe = (offen ? KMass("zeile") + KMass("kachel") + KMass("wahl_rand") + 16 : KMass("zeile")) + (zweizeilig ? KMass("zweite") + 4 : 0);
         var knopf = Tisch.NurTastenfokus(new Button { ThemeTypeVariation = offen ? "KarrenZeileWahl" : "KarrenZeile", CustomMinimumSize = new Vector2(0, hoehe) });
         knopf.MouseFilter = MouseFilterEnum.Pass;
         knopf.TooltipText = $"{k.Name}: {k.Typ}, {UiHilfe.Anzahl(k.Daten.Sorten, "Ladefläche", "Ladeflächen")} zu je {Zahlenformat.Ganz(k.Daten.KapazitaetJeSorte)} Stück." +
