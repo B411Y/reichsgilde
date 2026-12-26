@@ -79,6 +79,7 @@ internal static class Domeinrichtung
 
         var aus = Feld(plan, "aus");
         if (aus.ValueKind != JsonValueKind.Array || aus.GetArrayLength() == 0 || !aus.EnumerateArray().All(Text)) return "aus fehlt oder ist leer";
+        if (aus.EnumerateArray().Select(n => n.GetString()).Distinct().Count() != aus.GetArrayLength()) return "aus: ein Stück ist doppelt";
         return null;
     }
 }

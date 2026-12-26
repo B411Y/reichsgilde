@@ -117,6 +117,10 @@ static class DomahtnischTests
             Abgelehnt("Docht doppelt", p => p["kerzen"]![1]!["docht"] = p["kerzen"]![0]!["docht"]!.GetValue<string>());
             Abgelehnt("Säulendocht falsch benannt", p => p["kerzen"]![alle - 1]!["docht"] = "Feuer_Saeule_99");
             Abgelehnt("aus leer", p => p["aus"] = new JsonArray());
+            Abgelehnt("aus doppelt", p => p["aus"] = new JsonArray("leuchter_gross_2", "leuchter_gross_2"));
+            // Köln: genau die beiden großen Leuchter der festen Einrichtung weichen den ahtnischen, sonst bliebe einer sichtbar
+            var weg = Koeln(Plantext()).GetProperty("aus").EnumerateArray().Select(n => n.GetString()!).Order(StringComparer.Ordinal);
+            Pruefe.Wahr(weg.SequenceEqual(new[] { "leuchter_gross_2", "leuchter_gross_5" }), "aus in Köln: beide großen Leuchter");
         });
 
         yield return ("Dom der Ahtnen: Schatten nur für das Altarpaar, nie für die Säulenkerzen", () =>
