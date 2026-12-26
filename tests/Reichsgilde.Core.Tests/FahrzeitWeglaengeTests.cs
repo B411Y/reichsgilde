@@ -40,7 +40,7 @@ static class FahrzeitWeglaengeTests
     /// </summary>
     internal static int NachFormel(Stadtwirtschaft w, Betrieb b, string typ, bool hin)
     {
-        var (h, z) = w.Fahrten(b)!.Value;
+        var (h, z) = w.Fahrten(b, typ)!.Value;
         var fahrt = hin ? h : z;
         var l = w.Daten.Logistik;
         var v = l.Karren[typ].Tempo * MeterJeMinuteBei1;
@@ -66,13 +66,13 @@ static class FahrzeitWeglaengeTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Fahrzeit nach Weglänge: Daten – Ochse 0,8, Handkarren 1,0, Pferd 1,3 m/s; 1 m/s = 0,79 m je Spielminute; mindestens 10, höchstens 360 Minuten; Ausbau höchstens 1,15", () =>
+        ("Fahrzeit nach Weglänge: Daten – Pferdekarren 0,88, Handkarren 1,1, Großer Pferdekarren 1,43 m/s; 1 m/s = 0,79 m je Spielminute; mindestens 10, höchstens 360 Minuten; Ausbau höchstens 1,15", () =>
         {
             var d = Daten.Value;
             Pruefe.Gleich(117, d.Version);
-            Pruefe.Gleich((1.0, 0.8, 1.3), (d.Logistik.Karren["Handkarren"].Tempo, d.Logistik.Karren["Pferdekarren"].Tempo, d.Logistik.Karren["Großer Pferdekarren"].Tempo));
+            Pruefe.Gleich((1.1, 0.88, 1.43), (d.Logistik.Karren["Handkarren"].Tempo, d.Logistik.Karren["Pferdekarren"].Tempo, d.Logistik.Karren["Großer Pferdekarren"].Tempo));
             Pruefe.Ungefaehr(MeterJeMinuteBei1, Taktgeber.SekundenJeSpielminute, 1e-12);
-            Pruefe.Ungefaehr(0.8 * MeterJeMinuteBei1, d.Logistik.Karren["Pferdekarren"].MeterJeMinute, 1e-12);
+            Pruefe.Ungefaehr(0.88 * MeterJeMinuteBei1, d.Logistik.Karren["Pferdekarren"].MeterJeMinute, 1e-12);
             Pruefe.Gleich((10, 360), (d.Logistik.Weglaenge!.MindestMinuten, d.Logistik.Weglaenge.HoechstMinuten));
             Pruefe.Gleich(1.15, d.Wegebau!.AusbauHoechstens);
             Pruefe.Gleich(30, d.Logistik.FahrzeitAb(Arbeitsort.Werkstatt));
@@ -136,7 +136,7 @@ static class FahrzeitWeglaengeTests
             // Höchstdauer 20: der Ochse bräuchte länger
             var kurz = DatenMit(d => d["logistik"]!["weglaenge"]!["hoechstMinuten"] = 20);
             var (simK, _, wk) = Partie(kurz);
-            Pruefe.Wahr(simK.Wirtschaft!.Fahrten(wk)!.Value.Hin.Sum(s => s.Laenge) / (0.8 * MeterJeMinuteBei1) > 20, "ohne Grenze länger als 20 Minuten");
+            Pruefe.Wahr(simK.Wirtschaft!.Fahrten(wk)!.Value.Hin.Sum(s => s.Laenge) / (0.88 * MeterJeMinuteBei1) > 20, "ohne Grenze länger als 20 Minuten");
             Pruefe.Gleich(20, simK.Wirtschaft.Fahrzeit(wk, "Pferdekarren", true));
         }),
 
@@ -235,7 +235,7 @@ static class FahrzeitWeglaengeTests
             var w = sim.Wirtschaft!;
             var hin = w.Fahrten(werkstatt)!.Value.Hin;
             var laenge = hin.Sum(s => s.Laenge);
-            var v = MeterJeMinuteBei1; // ein Handkarren
+            var v = 1.1 * MeterJeMinuteBei1; // ein Handkarren
             int Gerundet(double m) => Math.Clamp((int)Math.Round(m, MidpointRounding.AwayFromZero), 10, 360);
             Pruefe.Ungefaehr(0, w.GesparteMinuten(werkstatt, hin, 0), 1e-12);
             Pruefe.Ungefaehr(w.Fahrzeit(werkstatt.Karren[0], true) - Gerundet((laenge - 10) / v), w.GesparteMinuten(werkstatt, hin, 10), 1e-12);

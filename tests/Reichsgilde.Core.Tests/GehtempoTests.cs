@@ -82,12 +82,12 @@ static class GehtempoTests
             Pruefe.Ungefaehr(500 + 60 / 1.3, e, 1e-9);
         }),
 
-        ("Karrentempo: Ochse 0,8, Pferd 1,3, Handkarren 1,0 m/s aus dem Kern; Geschwindigkeit = 1 ÷ Zeitfaktor des Kerns (der Kern begrenzt den Ausbau auf 15 %)", () =>
+        ("Karrentempo: Pferdekarren 0,88, Großer Pferdekarren 1,43, Handkarren 1,1 m/s aus dem Kern; Geschwindigkeit = 1 ÷ Zeitfaktor des Kerns (der Kern begrenzt den Ausbau auf 15 %)", () =>
         {
             var karren = Daten.Value.Logistik.Karren;
-            Pruefe.Gleich(0.8, karren["Pferdekarren"].Tempo);
-            Pruefe.Gleich(1.3, karren["Großer Pferdekarren"].Tempo);
-            Pruefe.Gleich(1.0, karren["Handkarren"].Tempo);
+            Pruefe.Gleich(0.88, karren["Pferdekarren"].Tempo);
+            Pruefe.Gleich(1.43, karren["Großer Pferdekarren"].Tempo);
+            Pruefe.Gleich(1.1, karren["Handkarren"].Tempo);
             Pruefe.Gleich(1.0, Karrentempo.Geschwindigkeitsfaktor(1));
             Pruefe.Ungefaehr(1 / 0.9, Karrentempo.Geschwindigkeitsfaktor(0.9), 1e-9);
             Pruefe.Ungefaehr(0.5, Karrentempo.Geschwindigkeitsfaktor(2), 1e-9);
@@ -290,7 +290,7 @@ static class GehtempoTests
                 plaetze.Add(platz!.Name);
                 foreach (var typ in Arten)
                 {
-                    var fahrt = w.Fahrten(b)!.Value.Hin;
+                    var fahrt = w.Fahrten(b, typ)!.Value.Hin; // am Heumarkt hat jede Karrenart ihren eigenen Weg
                     var jeMinute = w.Daten.Logistik.Karren[typ].MeterJeMinute;
                     var frei = new Fahrprofil(Karrentempo.Stuecke(fahrt, w.Zeitfaktor, w.Daten.Logistik.Wasser!.FurtMinuten, w.Daten.Logistik.Wasser.FaehreMinuten), fahrt.Sum(s => s.Laenge), jeMinute);
                     var grenzen = w.Daten.Logistik.Weglaenge!;
@@ -344,7 +344,7 @@ static class GehtempoTests
                     foreach (var typ in Arten)
                         foreach (var zumMarkt in new[] { true, false })
                         {
-                            var fahrt = zumMarkt ? w.Fahrten(b)!.Value.Hin : w.Fahrten(b)!.Value.Zurueck;
+                            var fahrt = zumMarkt ? w.Fahrten(b, typ)!.Value.Hin : w.Fahrten(b, typ)!.Value.Zurueck;
                             var laenge = fahrt.Sum(s => s.Laenge);
                             var jeMinute = w.Daten.Logistik.Karren[typ].MeterJeMinute;
                             var stuecke = Karrentempo.Stuecke(fahrt, w.Zeitfaktor, w.Daten.Logistik.Wasser!.FurtMinuten, w.Daten.Logistik.Wasser.FaehreMinuten);

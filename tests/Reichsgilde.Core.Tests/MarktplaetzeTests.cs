@@ -244,7 +244,11 @@ static class MarktplaetzeTests
             // Eine Straße, die den Platz nur berührt: Der Malzbüchel endet hier am Westrand des Heumarkts statt in seiner Mitte (in der Karte führen
             // seit 1.11.2026 alle Straßen durch die Mitten der Plätze, dann braucht es keine Linie über das Pflaster)
             var malzbuechel = json["wege"]!.AsArray().Single(w => (string?)w!["name"] == "Malzbüchel")!["linie"]!.AsArray();
-            var heumarkt = gebaeude.Single(g => (string?)g!["kennung"] == "MarktSued")!["punkt"]!.AsArray();
+            // der Platz, wie er bis Datenversion 116 war (24 × 24 m bei 37 | 110)
+            var platz = gebaeude.Single(g => (string?)g!["kennung"] == "MarktSued")!.AsObject();
+            (platz["katalog"], platz["punkt"]) = (Stadtkarte.MarktKatalog, new System.Text.Json.Nodes.JsonArray(37, 110));
+            foreach (var feld in new[] { "vorlage", "anschluesse" }) platz.Remove(feld);
+            var heumarkt = platz["punkt"]!.AsArray();
             malzbuechel[^1] = new System.Text.Json.Nodes.JsonArray((double)heumarkt[0]! - 12, (double)heumarkt[1]!);
             var karte = Stadtkarte.AusJson(json.ToJsonString(), Katalog.Value);
             Pruefe.Gleich(1, karte.Marktplaetze.Count);

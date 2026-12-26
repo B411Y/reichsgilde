@@ -151,13 +151,14 @@ static class KarrenwegTests
                 var wasser = w.Daten.Logistik.Wasser!;
                 foreach (var b in w.Betriebe.Where(b => w.Karrenverlauf(b) is not null))
                 {
-                    var punkte = w.Karrenverlauf(b)!;
-                    var laenge = 0.0; // so lang ist der Weg im Bild
-                    for (var i = 0; i + 1 < punkte.Count; i++) laenge += punkte[i].Abstand(punkte[i + 1]);
                     foreach (var typ in Arten)
                         foreach (var zumMarkt in new[] { true, false })
                         {
-                            var fahrt = zumMarkt ? w.Fahrten(b)!.Value.Hin : w.Fahrten(b)!.Value.Zurueck;
+                            var fahrt = zumMarkt ? w.Fahrten(b, typ)!.Value.Hin : w.Fahrten(b, typ)!.Value.Zurueck;
+                            var punkte = w.Karrenverlauf(b, typ)!;
+                            var laenge = 0.0; // so lang ist der Weg im Bild; am Heumarkt ist der Rückweg ein anderer
+                            for (var i = 0; i + 1 < punkte.Count; i++) laenge += punkte[i].Abstand(punkte[i + 1]);
+                            if (!zumMarkt && w.Marktring is not null) laenge = fahrt.Sum(s => s.Laenge);
                             var bild = new Fahrprofil(Karrentempo.Stuecke(fahrt, w.Zeitfaktor, wasser.FurtMinuten, wasser.FaehreMinuten), laenge, w.Daten.Logistik.Karren[typ].MeterJeMinute);
                             if (bild.Dauer < grenzen.MindestMinuten || bild.Dauer > grenzen.HoechstMinuten) continue; // an den Grenzen fährt das Bild schneller bzw. wartet
                             var kern = w.Fahrzeit(b, typ, zumMarkt);
