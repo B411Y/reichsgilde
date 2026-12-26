@@ -35,7 +35,7 @@ public partial class Stadtansicht
             ("Betreten", () => { _kameraSprung = true; try { InnenansichtBetreten(kennung); } finally { _kameraSprung = false; } }),
         };
         if (!Blende().Starten(UebergangRichtung.Betreten, kennung, schritte, klinke: true)) return false;
-        Blende().Nacharbeit = () => InnenmauerBereit(2); // Wand und Boden der Schmiede: im Schwarzen, höchstens rund 2 ms je Bild
+        Blende().Arbeit.Nacharbeit = () => InnenmauerBereit(Schwarzarbeit.MillisekundenJeBild); // Wand und Boden der Schmiede
         return true;
     }
 

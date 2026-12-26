@@ -30,6 +30,25 @@ internal sealed record Reliefstoff(string Schicht, (float R, float G, float B) T
 
 internal enum Reliefstufe { Aus, Normal, Parallax }
 
+/// <summary>
+/// Was die Stoffe von Wand und Boden gerade zeigen. Alle Räume teilen sich je Regel einen Stoff, darum steht der Stand hier beim Stoff und nicht beim Raum:
+/// Sonst behielte ein Raum die Werte, die ein anderer inzwischen gesetzt hat.
+/// </summary>
+internal sealed class Reliefwerte
+{
+    private readonly Dictionary<Reliefstoff, (int Schritte, float Normale)> _stand = new();
+
+    /// <summary>Die Werte für diese Stufe; wahr, wenn der Stoff noch andere hat und sie gesetzt werden müssen.</summary>
+    public bool Neu(Reliefstoff regel, Reliefstufe stufe, int parallax, out int schritte, out float normale)
+    {
+        bool tief = stufe == Reliefstufe.Parallax;
+        (schritte, normale) = (tief ? parallax : 0, tief ? regel.NormaleNah : regel.NormaleMittel);
+        if (_stand.TryGetValue(regel, out var alt) && alt == (schritte, normale)) return false;
+        _stand[regel] = (schritte, normale);
+        return true;
+    }
+}
+
 /// <summary>Regeln für Wand und Boden der Schmiede Stufe 1 im Raum (kennt Godot nicht, InnenreliefTests.cs).</summary>
 internal static class Innenflaeche
 {

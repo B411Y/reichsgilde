@@ -183,3 +183,35 @@ public sealed class InnenraumUebergang
         return x;
     }
 }
+
+/// <summary>
+/// Die Arbeit im Schwarzen: höchstens ein Aufbauschritt je Bild, danach die Nacharbeit, die sich über mehrere Bilder verteilt. Sie beginnt noch im Bild
+/// des letzten Schritts; ist sie schon getan (Raum steht), kostet sie kein weiteres Bild.
+/// </summary>
+public sealed class Schwarzarbeit
+{
+    /// <summary>So lange arbeitet die Nacharbeit je Bild. Im Schwarzen sieht niemand ein Stocken, darum zählt nur, dass es kurz dunkel ist.</summary>
+    public const double MillisekundenJeBild = 18;
+
+    private readonly Queue<Action> _schritte = new();
+
+    /// <summary>Wird im Schwarzen einmal je Bild gerufen, bis sie wahr meldet.</summary>
+    public Func<bool>? Nacharbeit { get; set; }
+
+    public void Beginnen(IEnumerable<Action> schritte)
+    {
+        _schritte.Clear();
+        Nacharbeit = null;
+        foreach (var s in schritte) _schritte.Enqueue(s);
+    }
+
+    /// <summary>Die Arbeit eines Bildes. Wahr, wenn nichts mehr zu tun ist.</summary>
+    public bool Bild()
+    {
+        if (_schritte.Count > 0) _schritte.Dequeue()();
+        if (_schritte.Count > 0) return false;
+        if (Nacharbeit?.Invoke() == false) return false;
+        Nacharbeit = null;
+        return true;
+    }
+}

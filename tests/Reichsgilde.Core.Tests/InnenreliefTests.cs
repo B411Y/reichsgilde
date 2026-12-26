@@ -57,5 +57,55 @@ static class InnenreliefTests
             }
             Pruefe.Wahr(Innenflaeche.Hub(0, Innenflaeche.Pflaster.Oben, tiefe) > -0.0135f, "Fuge bleibt über der Unterseite der Bodenplatte");
         }),
+        ("Innenrelief: Raum A Ultra, Raum B Mittel, draußen Ultra, wieder A – der geteilte Stoff zeigt immer die Werte des Raums", () =>
+        {
+            var werte = new Reliefwerte(); // einer für alle Räume, wie in Oberflaechendetails
+            foreach (var regel in new[] { Innenflaeche.Stein, Innenflaeche.Pflaster })
+            {
+                (int, float) stoff = default;
+                int gesetzt = 0;
+                void Raum(int boden, int parallax)
+                {
+                    for (int bild = 0; bild < 3; bild++)
+                        if (werte.Neu(regel, Innenflaeche.Stufe(boden, parallax, false, false), parallax, out int s, out float n)) { stoff = (s, n); gesetzt++; }
+                }
+                Raum(2, 8);
+                Pruefe.Gleich((8, regel.NormaleNah), stoff);
+                Raum(1, 0);
+                Pruefe.Gleich((0, regel.NormaleMittel), stoff);
+                Raum(2, 8); // draußen auf Ultra gestellt, dann wieder A
+                Pruefe.Gleich((8, regel.NormaleNah), stoff);
+                Pruefe.Gleich(3, gesetzt);
+                Raum(2, 4);
+                Pruefe.Gleich((4, regel.NormaleNah), stoff);
+            }
+            // Der Raum selbst darf sich keinen Stand merken, der das Setzen überspringt
+            var ordner = AppContext.BaseDirectory;
+            while (!Directory.Exists(Path.Combine(ordner, "game", "scripts"))) ordner = Path.GetDirectoryName(ordner.TrimEnd('/', '\\')) ?? throw new DirectoryNotFoundException("game/scripts");
+            var code = File.ReadAllText(Path.Combine(ordner, "game", "scripts", "Innenmauer.cs"));
+            Pruefe.Wahr(code.Contains("foreach (var regel in _regeln) _details.InnenreliefStellen(regel, stufe, schritte);") && !code.Contains("_gezeigt"), "Innenmauer.Zeigen");
+        }),
+        ("Schwarzbild: fertiger Raum ohne Zusatzbild, Nacharbeit beginnt im Bild des letzten Schritts", () =>
+        {
+            int Bilder(int nacharbeit) // so viele Bilder braucht die Nacharbeit; 0 = Raum steht schon, −1 = keine
+            {
+                var arbeit = new Schwarzarbeit();
+                int schritte = 0, rufe = 0;
+                arbeit.Beginnen([() => schritte++, () => schritte++]);
+                if (nacharbeit >= 0) arbeit.Nacharbeit = () => { Pruefe.Gleich(2, schritte); return ++rufe >= nacharbeit; };
+                int bilder = 1;
+                while (!arbeit.Bild()) bilder++;
+                Pruefe.Gleich(2, schritte);
+                return bilder;
+            }
+            Pruefe.Gleich(2, Bilder(-1));
+            Pruefe.Gleich(2, Bilder(0));
+            Pruefe.Gleich(2, Bilder(1));
+            Pruefe.Gleich(5, Bilder(4));
+            Pruefe.Wahr(Schwarzarbeit.MillisekundenJeBild is >= 15 and <= 20, "15 bis 20 ms je Bild");
+            var leer = new Schwarzarbeit { Nacharbeit = () => false };
+            leer.Beginnen([]); // ein neuer Übergang erbt keine alte Nacharbeit
+            Pruefe.Wahr(leer.Bild(), "leer");
+        }),
     };
 }

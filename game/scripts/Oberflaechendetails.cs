@@ -341,6 +341,7 @@ internal sealed class Oberflaechendetails
 
     private Shader? _innenreliefShader;
     private readonly Dictionary<Reliefstoff, ShaderMaterial> _innenrelief = new();
+    private readonly Reliefwerte _reliefwerte = new();
 
     /// <summary>
     /// Stoff für Wand und Boden der neuen Häuser im Raum (<see cref="Innenmauer"/>): die Relief-Schicht im Ton des Hauses, einer je Regel für alle Räume.
@@ -361,6 +362,14 @@ internal sealed class Oberflaechendetails
         ziel.SetShaderParameter("innen_oben", regel.Oben);
         ziel.SetShaderParameter("innen_ao_oben", regel.AoOben);
         return _innenrelief[regel] = ziel;
+    }
+
+    /// <summary>Stellt den gemeinsamen Stoff auf die Stufe des gezeigten Raums ein. Jedes Bild zu rufen kostet nichts: Gesetzt wird nur, was sich ändert.</summary>
+    public void InnenreliefStellen(Reliefstoff regel, Reliefstufe stufe, int parallax)
+    {
+        if (InnenreliefStoff(regel) is not { } stoff || !_reliefwerte.Neu(regel, stufe, parallax, out int schritte, out float normale)) return;
+        stoff.SetShaderParameter("bib_pom", schritte);
+        stoff.SetShaderParameter("innen_normale", normale);
     }
 
     private ShaderMaterial? Erzeugen(Material quelle, float pflanzenhoehe = 0f, Shader? variante = null)

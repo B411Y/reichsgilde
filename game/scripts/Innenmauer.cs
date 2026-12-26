@@ -19,7 +19,6 @@ internal sealed class Innenmauer
     private readonly IEnumerator<int> _aufbau;
     private readonly Oberflaechendetails _details;
     private MeshInstance3D? _mauer;
-    private (Reliefstufe Stufe, int Schritte) _gezeigt;
     private int _bilder;
     private double _laengstes, _summe;
 
@@ -113,19 +112,14 @@ internal sealed class Innenmauer
     /// <summary>Schaltet zwischen dem alten Aussehen (Aus) und dem Relief um. Erst wirksam, wenn der Aufbau fertig ist.</summary>
     public void Zeigen(Reliefstufe stufe, int schritte)
     {
-        if (!Fertig || _mauer is null || !GodotObject.IsInstanceValid(_mauer) || _gezeigt == (stufe, schritte)) return;
+        if (!Fertig || _mauer is null || !GodotObject.IsInstanceValid(_mauer)) return;
         bool an = stufe != Reliefstufe.Aus;
         if (an != _mauer.Visible)
             foreach (var (teil, alt, neu) in _teile)
                 if (GodotObject.IsInstanceValid(teil)) Tauschen(teil, an ? neu : alt);
-        _mauer.Visible = an;
-        _gezeigt = (stufe, schritte);
-        foreach (var regel in _regeln)
-            if (_details.InnenreliefStoff(regel) is { } stoff)
-            {
-                stoff.SetShaderParameter("bib_pom", stufe == Reliefstufe.Parallax ? schritte : 0);
-                stoff.SetShaderParameter("innen_normale", stufe == Reliefstufe.Parallax ? regel.NormaleNah : regel.NormaleMittel);
-            }
+        if (an != _mauer.Visible) _mauer.Visible = an;
+        if (!an) return;
+        foreach (var regel in _regeln) _details.InnenreliefStellen(regel, stufe, schritte);
     }
 
     // Ein neues Netz fängt die Überschreibungen der Stoffe neu an (Eckquader, Fenster): vorher merken, nachher wieder setzen.
