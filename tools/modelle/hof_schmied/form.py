@@ -678,15 +678,25 @@ def ofen():
     for y in (-lg + 0.12, lg - 0.12):
         for e in (-1, 1):
             s.teil("fachwerk", stab((e * hb, y, zt + 0.02), (e * 0.03, y, zf), 0.09, 0.09))
-    reihen = 6                                      # Schieferreihen mit abwechselnder Helligkeit, jede liegt auf der darunter
-    t = (la + 0.06) / reihen
+    reihen, spalten = 9, 8                          # kleine Schieferplatten wie auf dem Hausdach: Reihen liegen aufeinander,
+    t, pw = (la + 0.06) / reihen, 2 * lg / spalten  # darauf einzelne hellere und dunklere Platten, je Reihe um eine halbe versetzt
+    Z = random.Random(57)                           # eigener Zufall: die Steine des Ofens bleiben wie sie sind
     for e in (-1, 1):
         for i in range(reihen):
             d = (i - (reihen - 1) / 2) * t           # entlang der Dachschräge, + zum First (e = -1) bzw. zur Traufe (e = 1)
             mx = e * hb / 2 + d * cos(radians(w)) * 1.0
             mz = (zt + zf) / 2 + 0.10 - e * d * sin(radians(w))
-            s.teil("schiefer", quader(t * 1.22, 2 * lg, 0.04).rot(0, e * (w - 2.6), 0).move(mx, 0, mz),
-                   streu=0.02, faktor=1.10 if i % 2 == 0 else 0.90)
+            a = e * (w - 4.0)                       # deutlich aufliegend: die Kante jeder Reihe wirft eine Linie
+            s.teil("schiefer", quader(t * 1.22, 2 * lg, 0.04).rot(0, a, 0).move(mx, 0, mz), streu=0.02)
+            ca, sa = cos(radians(a)), sin(radians(a))
+            u, n = e * t * 0.11, 0.018              # sichtbarer Teil zur Traufe hin, Platte 2 mm über der Reihe
+            px, pz = mx + u * ca + n * sa, mz - u * sa + n * ca
+            for k in range(spalten + i % 2):
+                v0, v1 = max(-lg, -lg + (k - 0.5 * (i % 2)) * pw), min(lg, -lg + (k + 1 - 0.5 * (i % 2)) * pw)
+                wurf = Z.random()
+                if wurf < 0.40:
+                    s.teil("schiefer", quader(t * 0.92, v1 - v0 - 0.012, 0.008).rot(0, a, 0).move(px, (v0 + v1) / 2, pz),
+                           streu=0.02, faktor=1.17 if wurf < 0.18 else 0.82)
         for y in (-lg + 0.01, lg - 0.01):
             s.teil("fachwerk", stab((e * (hb + 0.03), y, zt + 0.05), (0, y, zf + 0.06), 0.05, 0.15))
     s.teil("schiefer", quader(0.20, 2 * lg + 0.04, 0.06).move(0, 0, zf + 0.13))

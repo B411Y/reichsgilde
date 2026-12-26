@@ -1,5 +1,6 @@
 """Bodenbilder des Hofes (PLAN_BAU.md, Abschnitt 2): unten der heutige Schmiedefleck, darüber das freigegebene Hofbild;
-über Platten und Pflaster fast durchsichtig (nur Ruß und Staub), denn das Bild färbt alles bis 20 cm Höhe.
+über den Platten fast durchsichtig (nur Ruß und Staub), in Stufe 3 zeichnet es die Pflastersteine selbst;
+das Bild färbt alles bis 20 cm Höhe.
 
 Aufruf: python -X utf8 boden.py [<Zielordner>]   (ohne Angabe game/assets/texturen/bodenflecke/)
 Alles gerechnet bis auf den alten Fleck (Poly Haven CC0, siehe HERKUNFT.md). Braucht Pillow und numpy.
@@ -135,15 +136,57 @@ def werk(h):
     return c, a * stufen_frei()
 
 
+# Pflastersteine der Stufe 3 (wie im Entwurf): Reihenpflaster. Grundfarbe und Fuge (sRGB), Maße in Metern, Deckung über dem Pflaster
+STEIN_FARBE, FUGE_FARBE = (.588, .514, .421), (.108, .090, .073)
+STEIN_LANG, STEIN_REIHE, STEIN_FUGE, STEIN_ECKE, STEIN_DECKUNG = (.30, .52), .30, .070, .095, .98
+
+
+def steine(h):
+    """Reihen quer zum Hof, Steine verschieden lang mit runden Ecken und dunklen Fugen; jeder Stein eigen hell und etwas warm oder
+    kühl. Eigener Zufall, die Bilder der Stufen 1 und 2 bleiben gleich; nichts wird gekachelt."""
+    rg = np.random.default_rng(3407)
+    yy, xx = np.mgrid[0:H, 0:B]
+    x = xx / PX + X0 + (h.rausch(1.3, 2) - .5) * .07
+    z = yy / PX + Z0 + (h.rausch(1.1, 2) - .5) * .07
+    reihe = np.floor((z - Z0) / STEIN_REIHE).astype(int)
+    rand = np.zeros((H, B))                                     # Abstand zur Steinkante
+    nummer = np.zeros((H, B), dtype=int)
+    for j in range(reihe.min(), reihe.max() + 1):
+        wo = reihe == j
+        kanten = X0 - .5 - rg.uniform(0, STEIN_LANG[1]) + np.cumsum(rg.uniform(*STEIN_LANG, size=80))
+        xr = x[wo]
+        i = np.clip(np.searchsorted(kanten, xr), 1, len(kanten) - 1)
+        dx = np.minimum(xr - kanten[i - 1], kanten[i] - xr)
+        oben = Z0 + j * STEIN_REIHE
+        dz = np.minimum(z[wo] - oben, oben + STEIN_REIHE - z[wo])
+        ecke = (dx < STEIN_ECKE) & (dz < STEIN_ECKE)
+        rand[wo] = np.where(ecke, STEIN_ECKE - np.hypot(STEIN_ECKE - dx, STEIN_ECKE - dz), np.minimum(dx, dz))
+        nummer[wo] = (j - reihe.min()) * 100 + i
+    hell = np.clip(1.0 + rg.normal(0, .40, 20000), .44, 1.37)    # oben knapp, sonst leuchten einzelne Steine
+    warm = rg.uniform(-.045, .045, 20000)
+    fuge = np.clip((STEIN_FUGE / 2 + (h.rausch(.25, 2) - .5) * .022 - rand) * PX / 1.6 + .5, 0, 1)
+    w = warm[nummer]
+    c = np.array(STEIN_FARBE) * (hell[nummer] * (1 + (h.rausch(.12, 2) - .5) * .22))[..., None] * np.dstack((1 + w, np.ones((H, B)), 1 - w))
+    bild = Image.fromarray(np.uint8(np.clip(misch(np.clip(c, 0, 1), FUGE_FARBE, fuge), 0, 1) * 255 + .5), "RGB")
+    bild = bild.filter(ImageFilter.UnsharpMask(radius=4, percent=70, threshold=0))    # Kanten halten im verkleinerten Bild (Mipmaps)
+    return np.asarray(bild).astype(np.float64) / 255.0
+
+
 def stein(h):
-    """Stufe 3: nur Spuren auf dem Pflaster: Ruß am Ofen, Schatten an der Wand, etwas Moos."""
+    """Stufe 3: die Steine des Pflasters mit Fugen, darauf die Spuren: Ruß am Ofen, Schatten an der Wand, etwas Moos."""
     n2 = h.rausch(.8)
     innen = kasten(-7.5, 7.5, -6.55, -1.7, .03)
     russ = np.clip(h.fleck(4.9, -4.35, 1.5, .95, .8), 0, 1) * .62
     wand = np.clip(1 - np.abs(np.mgrid[0:H, 0:B][0] / PX + Z0 + 2.25) / .55, 0, 1) * .30 * (n2 > .35)
     moos = np.clip((h.rausch(1.1) - .62) * 2.2, 0, .30)
     c = misch(np.zeros((H, B, 3)) + np.array((.24, .25, .15)), (.07, .065, .06), np.clip(russ / (russ + wand + moos + 1e-6), 0, 1))
-    return c, np.clip(russ + wand + moos, 0, .7) * innen
+    spur = np.clip(russ + wand + moos, 0, .7) * innen
+    # Türstufen frei, und Abstand zum Zaun: sonst färben die Steine auch Pfostenfüße und untere Riegel
+    grund = STEIN_DECKUNG * stufen_frei() * kasten(-7.38, 7.36, -6.44, -1.70, .02)
+    steinfarbe = steine(h)                                      # nach den Spuren, damit diese wie bisher liegen
+    deck = 1 - (1 - grund) * (1 - spur)
+    farbe = (steinfarbe * (grund * (1 - spur))[..., None] + c * spur[..., None]) / np.maximum(deck, 1e-6)[..., None]
+    return farbe, deck
 
 
 STUFEN = {1: erde, 2: werk, 3: stein}

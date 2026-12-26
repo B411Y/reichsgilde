@@ -29,7 +29,7 @@ STOFFE = {
     "ziegel": ((149, 95, 75), "ziegelstein", "mauer"),
     "lehm": ((188, 162, 126), "lehmputz", "keine"),
     "russ": ((29, 25, 24), "kalkputz", "keine"),
-    "schiefer": ((70, 84, 110), "schiefer", "schiefer"),      # am Spielbild an den Farbton des Schieferdachs der Stufe 3 angeglichen
+    "schiefer": ((74, 90, 120), "schiefer", "schiefer"),      # am Spielbild an den Farbton des Schieferdachs der Stufe 3 angeglichen
     "eisen": ((52, 52, 55), "eisen", "keine"),                # Beschläge
     "alteisen": ((64, 61, 62), "eisen", "keine"),             # dunkel wie auf der Tafel; hell nur die Oberkanten (KANTENLICHT)
     "stange": ((80, 84, 98), "eisen", "keine"),             # blaugrau wie auf der Tafel
@@ -72,7 +72,7 @@ STUECKE = {
     "Loeschtrog": (2, 126, 30, (1.9, 0.9, 0.6)),
     "Plattenweg": (2, 484, 68, (10.7, 2.7, 0.08)),
     "Pflasterhof": (3, 20, 20, (15.0, 4.9, 0.05)),
-    "Schmelzofen": (3, 950, 180, (2.9, 2.4, 3.9)),
+    "Schmelzofen": (3, 1800, 180, (2.9, 2.4, 3.9)),
     "Truhe": (3, 544, 48, (1.3, 0.8, 0.8)),
     "Bank": (3, 60, 36, (1.9, 0.4, 0.5)),
     "Kraeuterbeet": (3, 1300, 60, (3.4, 0.7, 0.7)),
