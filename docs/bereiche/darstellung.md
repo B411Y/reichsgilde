@@ -471,7 +471,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Vorwärmen, 25.12.2026) Auf langsamen Rechnern bleiben Regen und Schnee unvorgewärmt: Dauern die ersten drei Bilder hinter dem Ladebild zusammen über 5 s, ist danach Schluss (`Vorwaermregel.cs`), Regen war dann ein Bild lang zu sehen, Schnee gar nicht. Der erste Regen oder Schnee kann dort kurz stocken.
 - (Vorwärmen, 26.12.2026) Nur beim ersten Start mit leerem Speicher: Beim Setzen der Häuser und wenige Sekunden nach dem Einzug entstehen je 20 bis 40 neue Pipelines in einem Bild, das Zeichnen wartet darauf (NAS 9 bis 13 s beim Setzen, 11 und 41 s nach dem Einzug, am PC nicht gemessen). Welche Modelle es sind, ist nicht untersucht. Mehr davon hinter den zwei Ladebildern zu zeigen, würde es dorthin verschieben.
 - (Beenden, 25.12.2026) Wer das Spiel nach einem kalten Start beendet, solange noch Shader übersetzt werden, kann es bei „Wird beendet …“ stehen lassen (nicht behoben). Zweimal auf der NAS gesehen: gleich nach dem ersten Bild und einmal 14 Minuten nach dem Start, 25 s nach dem Einzug der Bürger (einer von drei solchen Läufen, gleicher Stapel). Auch das ist ein Fehler in Godot 4.7.2, 4.8 hat denselben Code: Stehen beim Beenden noch Aufgaben niedriger Dringlichkeit in der Schlange (Shader-Varianten nach einem kalten Start), legen sich die übrigen Arbeitsfäden schlafen und werden nie mehr geweckt, `Main::cleanup` wartet für immer (`WorkerThreadPool::exit_languages_threads`). In einem Mini-Projekt ohne das Spiel nachgestellt, 4 von 4. Vorschlag: in `Fenster.Beenden.cs` nach `Quit` eine Notgrenze (etwa 10 s), danach den Prozess hart beenden.
-- (Passanten) Die gebackenen Körper von Zwergen, Elben und Halblingen liest das Spiel erst, wenn die erste Figur des Volks auftritt (`ProbeSofort`, `ProbeNachbacken`; je 34 bis 66 MB in einem Zug). Kommt als eigener Schritt. Einen Stillstand wie beim Vorladen kann das nicht auslösen, es läuft ganz auf dem Hauptfaden.
+- (Passanten, 26.12.2026) Reicht die Grenze von 2 s nicht (leerer `user://passanten_vat/`, langsamer Rechner), stockt das laufende Spiel wie früher: Der erste Schritt einer Art (Modell, Knochenhaltungen, Zwischenspeicher mit 34 bis 66 MB in einem Zug) dauert auf der belasteten NAS mit gefülltem Zwischenspeicher bis etwa 0,8 s; ohne ihn dauern einzelne Schritte dort 1 bis 7,4 s, auch hinter dem Ladebildschirm über die 2 s hinaus. Die Fassung mit Grenze ist nicht im Spiel gemessen.
 
 ## Entscheidungen
 
@@ -631,6 +631,12 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Kontor | Unverändert: Das Haus der Stufe 1 ist ein einziger Raum (Nutzer, 14.11.2026), das Kontor gibt es ab dem Bürgerhaus. Wegen des Fehlers stand es bei neuen Partien in der Werkstatt. | 25.12.2026 |
 | Doppelklick | Die Tafel des eigenen Wohnhauses geht beim ersten Klick in der Bildmitte auf. Stand das Haus dort, traf der zweite Klick die Tafel, und man kam nicht hinein. Jetzt gilt der Doppelklick dem Haus. | 25.12.2026 |
 
+### Körper der kleinen Völker hinter dem Ladebildschirm (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Wann | Die gebackenen Körper aller Völker, die unter den Einwohnern vorkommen, entstehen hinter dem Ladebildschirm, nicht mehr beim ersten Auftritt (Nutzer: Ja, höchstens 2 s mehr Ladezeit). Maßgeblich sind die Einwohner, nicht die gerade sichtbaren Figuren: Sonst fehlte, wer beim Start im Haus ist. | 25.12.2026 |
+| Zeitgrenze | Höchstens 2 s Warten je Partie (`Koerperwarteregel.Hoechstens`, beide Aufrufstellen zusammen). Danach geht das Laden weiter, der Rest entsteht wie zuvor in Schritten von 4 ms je Bild; bis eine Art fertig ist, bleibt ihr Skelett sichtbar. Ein einzelner Schritt wird nicht unterbrochen: Die 2 s halten nur mit gefülltem Zwischenspeicher (dort Schritte bis etwa 0,8 s darüber), ohne ihn kann das Warten mehrere Sekunden länger dauern (NAS unter Last: einzelne Schritte bis 7,4 s). | 26.12.2026 |
 ### Hof hinter der Schmiede mit Tor (PR #…)
 
 | Thema | Entscheidung | Datum |

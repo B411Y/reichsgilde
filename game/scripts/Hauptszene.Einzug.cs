@@ -30,6 +30,7 @@ public partial class Hauptszene
 
     private bool _einzugHaelt;
     private bool _einzugLaeuft;
+    private ulong _koerperGewartet; // Millisekunden, beide Aufrufstellen von KoerperAbwarten teilen sich die Grenze
 
     /// <summary>Hält der Einzug gerade die Zeit an?</summary>
     private bool EinzugHaelt => _einzugHaelt && DarfAnhalten && !_simulation.IstBeendet;
@@ -81,6 +82,39 @@ public partial class Hauptszene
     }
 
     /// <summary>
+    /// Wartet unter dem Ladebildschirm, bis die gebackenen Körper aller Völker unter den Einwohnern fertig sind (Zwerge, Elben, Halblinge; sonst stockte
+    /// das Spiel beim ersten Auftritt), höchstens <see cref="Koerperwarteregel.Hoechstens"/> ms je Partie. Was dann noch fehlt, bäckt die Stadt wie im
+    /// laufenden Spiel in kleinen Schritten je Bild weiter (auch eine halb fertige Art), bis dahin bleibt das Skelett sichtbar.
+    /// Vor der Platzwahl gibt es noch keine Einwohner; eine schon angeforderte Art (etwa der Zwerg aus <c>ErsteBilderAbwarten</c>) kann trotzdem in Arbeit
+    /// sein, dann wird auch auf sie gewartet, und das zehrt an der gemeinsamen Grenze.
+    /// </summary>
+    private async Task KoerperAbwarten()
+    {
+        _stadt.KoerperAnfordern();
+        if (!_stadt.KoerperOffen) return;
+        var anfang = Time.GetTicksMsec();
+        var vorher = _koerperGewartet;
+        var bild = 0;
+        while (Koerperwarteregel.Weiter(_stadt.KoerperOffen, _koerperGewartet))
+        {
+            try { _stadt.KoerperBacken(); }
+            catch (Exception fehler) // wie im laufenden Spiel nur melden, nicht ins Hauptmenü (LadenGescheitert)
+            {
+                _stadt.StoerungMelden("Körper der Passanten", fehler);
+                _koerperGewartet = Koerperwarteregel.Hoechstens; // auch die zweite Aufrufstelle wartet nicht mehr
+                return;
+            }
+            await Ladebildschirm.Bild(GetTree());
+            if (Verlassen) return;
+            _koerperGewartet = vorher + (Time.GetTicksMsec() - anfang);
+            bild++;
+        }
+        if (Ladezeit.An)
+            GD.Print($"Ladezeit: Körper der Passanten: {Time.GetTicksMsec() - anfang} ms, {bild} Bilder, "
+                     + (_stadt.KoerperOffen ? $"Grenze {Koerperwarteregel.Hoechstens} ms erreicht, Rest im laufenden Spiel" : "Grenze nicht erreicht"));
+    }
+
+    /// <summary>
     /// Wartet unter dem Ladebildschirm, bis der Kern die Häuser vergeben und die Stadt sie gebaut hat. Die Zeit läuft bis zum ersten Takt mit
     /// Häusern, danach hält sie. Eine Pause des Spielers ruht bis zu diesem Takt und gilt dann wieder. <paramref name="von"/> ist der Stand des Balkens am Anfang.
     /// </summary>
@@ -107,6 +141,8 @@ public partial class Hauptszene
             await Ladebildschirm.Bild(GetTree());
             if (Verlassen) return;
         }
+        await KoerperAbwarten(); // jetzt stehen die Einwohner fest
+        if (Verlassen) return;
         lade.Fortschritt(1f, "Die Bürger ziehen ein …");
         if (Ladezeit.An) GD.Print($"Ladezeit: Einzug der Bürger: {Time.GetTicksMsec() - anfang} ms, {bild} Bilder bis zum Bau");
     }

@@ -131,6 +131,8 @@
     <Compile Include="..\..\game\scripts\Vorladeregel.cs" Link="Darstellung\Vorladeregel.cs" />
     <!-- Wann das Vorwärmen hinter dem Ladebild aufhört – VorwaermregelTests.cs -->
     <Compile Include="..\..\game\scripts\Vorwaermregel.cs" Link="Darstellung\Vorwaermregel.cs" />
+    <!-- Wie lange der Ladebildschirm auf die Körper der Passanten wartet – KoerperwartenTests.cs -->
+    <Compile Include="..\..\game\scripts\Koerperwarteregel.cs" Link="Darstellung\Koerperwarteregel.cs" />
     <Compile Include="..\..\game\scripts\Spielstandpruefung.cs" Link="Darstellung\Spielstandpruefung.cs" />
     <!-- Raster der Dachsuche der Vögel – SuchrasterTests.cs -->
     <Compile Include="..\..\game\scripts\Suchraster.cs" Link="Gehtempo\Suchraster.cs" />
