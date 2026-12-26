@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Reichsgilde;
 using Reichsgilde.Core.Glaube;
 
@@ -99,6 +100,25 @@ static class DomahtnischTests
                 Pruefe.Wahr(Domeinrichtung.AhtnischPlanfehler(Koeln(Plantext()), d => d != datei && Da(d)) is not null, "Fehler erwartet ohne " + datei);
         });
 
+        yield return ("Dom der Ahtnen: fehlender oder doppelter Docht und leeres aus verhindern den Bau", () =>
+        {
+            void Abgelehnt(string fall, Action<JsonObject> aendern)
+            {
+                var plan = JsonNode.Parse(Plantext())!["dome"]!["koelner_dom"]!.AsObject();
+                aendern(plan);
+                Pruefe.Wahr(Domeinrichtung.AhtnischPlanfehler(Koeln(plan), Da) is not null, "Fehler erwartet: " + fall);
+            }
+            var alle = JsonNode.Parse(Plantext())!["dome"]!["koelner_dom"]!["kerzen"]!.AsArray().Count;
+            for (var i = 0; i < alle; i++)
+            {
+                var nummer = i;
+                Abgelehnt($"Kerze {nummer} fehlt", p => p["kerzen"]!.AsArray().RemoveAt(nummer));
+            }
+            Abgelehnt("Docht doppelt", p => p["kerzen"]![1]!["docht"] = p["kerzen"]![0]!["docht"]!.GetValue<string>());
+            Abgelehnt("Säulendocht falsch benannt", p => p["kerzen"]![alle - 1]!["docht"] = "Feuer_Saeule_99");
+            Abgelehnt("aus leer", p => p["aus"] = new JsonArray());
+        });
+
         yield return ("Dom der Ahtnen: Schatten nur für das Altarpaar, nie für die Säulenkerzen", () =>
         {
             foreach (var katholisch in new[] { true, false })
@@ -124,6 +144,12 @@ static class DomahtnischTests
     {
         using var dok = JsonDocument.Parse(text);
         return dok.RootElement.GetProperty("dome").GetProperty("koelner_dom").Clone();
+    }
+
+    private static JsonElement Koeln(JsonObject plan)
+    {
+        using var dok = JsonDocument.Parse(plan.ToJsonString());
+        return dok.RootElement.Clone();
     }
 
     private static bool Da(string datei) =>

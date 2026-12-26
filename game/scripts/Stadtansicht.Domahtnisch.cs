@@ -233,13 +233,14 @@ public partial class Stadtansicht
             var aus = new List<Node3D>();
             foreach (var name in plan.GetProperty("aus").EnumerateArray())
                 if (raum.FindChild(name.GetString()!, true, false) is Node3D stueck) aus.Add(stueck);
-                else GD.PushWarning($"Dom ahtnisch: {name.GetString()} fehlt.");
+                else throw new InvalidOperationException($"{name.GetString()} fehlt in der festen Einrichtung");
             wurzel.Visible = false;
             raum.AddChild(wurzel); // Lichter mit eigenem Ort brauchen den Raum
-            domlicht?.KerzenAnlegen(wurzel, plan); // meldet alle Kerzen an oder keine
-            wurzel.Visible = true;
+            var fertig = new DomAhtnisch(wurzel, aus, geistlicher.Figur, geistlicher.Atem, geistlicher.Haar, geistlicher.Haar?.Position.Y ?? 0f);
             GD.Print($"[domahtnisch] {dom}: {nummer} Leuchter, {aus.Count} Stücke aus, {(Time.GetTicksUsec() - anfang) / 1000} ms");
-            return new DomAhtnisch(wurzel, aus, geistlicher.Figur, geistlicher.Atem, geistlicher.Haar, geistlicher.Haar?.Position.Y ?? 0f);
+            domlicht?.KerzenAnlegen(wurzel, plan); // letzter Schritt, der scheitern kann; meldet alle Kerzen an oder keine
+            wurzel.Visible = true;
+            return fertig;
         }
         catch (Exception e)
         {

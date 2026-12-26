@@ -68,8 +68,17 @@ internal static class Domeinrichtung
                 if (Feld(k, name) is { ValueKind: not JsonValueKind.Undefined } liste && !Zahlen(liste, 3))
                     return $"{Feld(k, "docht").GetString()}.{name} braucht drei Zahlen";
         }
+        // Je Leuchter und Halter genau ein Docht: zuerst die der Leuchter in ihrer Reihenfolge, dazu Feuer_Saeule_1…n für die Halter
+        var dochte = kerzen.EnumerateArray().Select(k => Feld(k, "docht").GetString()!).ToList();
+        var zahlLeuchter = leuchter.GetArrayLength();
+        if (dochte.Distinct().Count() != dochte.Count) return "kerzen: ein Docht ist doppelt";
+        if (dochte.Count != zahlLeuchter + orte.GetArrayLength()) return "kerzen: je Leuchter und Halter genau ein Docht";
+        if (dochte.Take(zahlLeuchter).Any(d => d.StartsWith("Feuer_Saeule_", StringComparison.Ordinal))) return "kerzen: die Leuchter kommen zuerst";
+        for (var i = 1; i <= orte.GetArrayLength(); i++)
+            if (!dochte.Contains($"Feuer_Saeule_{i}")) return $"kerzen: Docht Feuer_Saeule_{i} fehlt";
+
         var aus = Feld(plan, "aus");
-        if (aus.ValueKind != JsonValueKind.Array || !aus.EnumerateArray().All(Text)) return "aus fehlt";
+        if (aus.ValueKind != JsonValueKind.Array || aus.GetArrayLength() == 0 || !aus.EnumerateArray().All(Text)) return "aus fehlt oder ist leer";
         return null;
     }
 }
