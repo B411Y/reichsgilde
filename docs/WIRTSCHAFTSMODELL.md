@@ -3438,6 +3438,8 @@ Drei Arten zu spielen: „normal geführt“ lebt von den Taschendieben und bric
 
 Gemessen auf main 47c036ced + dieser PR (Stand f6852f32b), Köln, 20 Jahre, je Fall 48 Partien (Startwerte 101 bis 4.848 in Schritten von 101). In eckigen Klammern steht der 95-%-Bereich.
 
+Nach dieser Messung hat eine Prüfung Wegebau (jede Fahrt zählt auf dem Weg, den es gab) und Wartezeiten berichtigt. Ein kleiner Vergleich davor und danach (Stand 4866817ac gegen c484940c1, je 6 Partien, Normal, 7 Rivalen, automatisch) zeigt keine deutliche Verschiebung: Rundfahrt der Stadtkarren in den Jahren 16–20 134,4 gegen 133,1 Minuten, Vermögen der Rivalen nach 20 Jahren 56.700 gegen 57.600. Die Tabellen gelten für den Stand davor.
+
 **Zwei Zählweisen**
 
 - **Plan:** Jede Rundfahrt der Karren aus der Stadt gegen dieselbe Rundfahrt vom selben Hof auf der alten Karte, mit Warten auf andere, ohne Standzeit und Stadttor. Soll: höchstens +10 %.
