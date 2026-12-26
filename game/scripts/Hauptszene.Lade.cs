@@ -127,6 +127,7 @@ public partial class Hauptszene
         _ladePortraet.MouseFilter = Control.MouseFilterEnum.Ignore;
         _ladePortraet.Position = new Vector2(rand, LadeStil.Mass("portraet_hoehe") - rand - seite); // steht auf der Schwelle, der Bogen schneidet oben ab
         _ladePortraet.Size = new Vector2(seite, seite);
+        _ladePortraet.VerdecktOben = Math.Max(0, rand - _ladePortraet.Position.Y) / seite;
         maske.AddChild(_ladePortraet);
         var bogen = new TextureRect
         {
@@ -152,6 +153,7 @@ public partial class Hauptszene
     {
         var anfang = Time.GetTicksMsec();
         LadeWerteAnzeigen(); // nach einem Einzug steht vielleicht erst jetzt fest, wer das Haus führt
+        _ladePortraet.BuesteEilt();
         var nochBilder = _ladePortraet.BuesteLaedt ? 2 : 0;
         while ((_ladePortraet.BuesteLaedt || nochBilder-- > 0) && Time.GetTicksMsec() - anfang < 10000)
         {

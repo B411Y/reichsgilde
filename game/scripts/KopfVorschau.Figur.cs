@@ -189,6 +189,13 @@ public partial class KopfVorschau
         _auftrag = null;
     }
 
+    private bool _eilig;
+
+    /// <summary>
+    /// Hinter dem Ladebild: alle Schritte der Figur in einem Bild statt je Bild einer, weiter auf dem Hauptfaden. Dort dauern die Bilder lange, und ein Stocken sieht niemand.
+    /// </summary>
+    internal void FigurEilt() => _eilig = true;
+
     private void FigurAbwarten()
     {
         if (_auftrag != null)
@@ -196,7 +203,9 @@ public partial class KopfVorschau
             if (!AlsBueste && !IsVisibleInTree()) return;
             try
             {
-                if (!_auftrag.Schritt()) return;
+                var fertig = _auftrag.Schritt();
+                while (!fertig && _eilig && Figurbueste.ProbePause == 0) fertig = _auftrag.Schritt();
+                if (!fertig) return;
                 if (_auftrag.Abholen() is { } neu)
                 {
                     _figurNeu?.QueueFree();

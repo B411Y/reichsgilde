@@ -103,6 +103,9 @@ public partial class PortraetAnzeige : Control
     /// </summary>
     private bool Bueste { get; init; }
 
+    /// <summary>Anteil der Kantenlänge, den der Rahmen oben abdeckt.</summary>
+    internal float VerdecktOben { get; set; }
+
     /// <summary>Das Wappen des Hauses. Seine Farben trägt das Kleid der Büste.</summary>
     internal Wappen? Hauswappen
     {
@@ -212,10 +215,14 @@ public partial class PortraetAnzeige : Control
     internal static (string Kopf, string Frisur, string Bart)? Probe;
     internal void NeuBauen() => KopfZeigen();
     internal Rid? Bildfenster => _modell?.Bildfenster;
+    internal string AusschnittProbe => _modell?.AusschnittProbe() ?? "kein Bild";
     internal void ModellZeigen(bool an) { if (_modell != null) _modell.Visible = an; }
 
     /// <summary>Eine Büste entsteht noch.</summary>
     internal bool BuesteLaedt => _naechstes != null;
+
+    /// <summary>Hinter dem Ladebild: die entstehende Büste ohne Pause zwischen ihren Schritten bauen.</summary>
+    internal void BuesteEilt() => _naechstes?.FigurEilt();
 
     // Die fünf gemalten Auswahlbilder im Menü bleiben Vergleichsbilder. Die große Vorschau
     // teilt dort den bereits gerenderten Editor-Kopf, einschließlich aller Regler und des Barts.
@@ -280,7 +287,7 @@ public partial class PortraetAnzeige : Control
         if (Bueste && Probe is { } probe) (kopf, form, bartform) = probe;
         if (form == "" || !EditorKoepfe.Vorhanden(kopf)) return null;
         var alsBueste = Bueste && Figurbueste.Fuer(kopf) != null;
-        var bild = new KopfVorschau { MitFigur = alsBueste, AlsBueste = alsBueste };
+        var bild = new KopfVorschau { MitFigur = alsBueste, AlsBueste = alsBueste, VerdecktOben = VerdecktOben };
         if (_hauswappen is { } haus) bild.Hauswappen = haus;
         bild.AlsPortraet(_lebendig && CustomMinimumSize.X >= Mittel);
         AddChild(bild);

@@ -194,6 +194,14 @@ public partial class KopfVorschau : SubViewportContainer
         return haar;
     }
 
+    /// <summary>Büste: Anteil der Bildhöhe, den der Rahmen oben abdeckt. Hohe Frisuren bleiben darunter.</summary>
+    internal float VerdecktOben { get; init; }
+
+    // Nur für Prüfläufe: die Büste wie ohne Platz für die Frisur, und die Maße, aus denen der Ausschnitt entsteht.
+    internal static bool ProbeOhneHaarplatz;
+    internal string AusschnittProbe() => FormattableString.Invariant(
+        $"haarlage {(_frisur?.Position.Y ?? 0) * 100f:F3} cm, massstab {_frisur?.Scale.Y ?? 0:F5}, fest {_figur?.AusschnittCm(Bildausschnitt.Portraet)}, kamera {_kamera.Size * 100f:F2} / {_kamera.Position.Y * 100f:F2}, haaroben {_haarObenCm:F2}");
+
     internal Texture2D Bild => _fenster.GetTexture();
     internal Rid Bildfenster => _fenster.GetViewportRid();
 
@@ -605,7 +613,8 @@ public partial class KopfVorschau : SubViewportContainer
         var ueberstand = Math.Max(_ausschnitt.UeberstandCm(unten), _ausschnitt.UeberstandCm(_haarUnten));
         // Hohe Knoten und Locken brauchen auch oben Platz. Den Zoom beim Farbwechsel erhalten.
         var zugabe = Math.Max(0f, 2 * (_haarObenCm + 1.5f) - _ausschnitt.StartCm);
-        if (ueberstand == _ueberstandCm && zugabe == _zugabeCm) return;
+        // Die Büste prüft bei jeder Frisur neu: Ihr Rand oben ist ein anderer als der der Kopfansicht.
+        if (!AlsBueste && ueberstand == _ueberstandCm && zugabe == _zugabeCm) return;
         var ganz = Figuranteil > .05f;
         _zugabeCm = zugabe;
         _ueberstandCm = ueberstand;
@@ -624,7 +633,8 @@ public partial class KopfVorschau : SubViewportContainer
     private void ZoomSetzen(float hoeheCm)
     {
         if (_portraetmodus) hoeheCm = Math.Min(hoeheCm, KopfhoeheCm);
-        var (hoehe, mitte) = _ausschnitt.BildCm(AlsBueste ? _figur?.AusschnittCm(Bildausschnitt.Portraet) : null, hoeheCm, _ueberstandCm, _figur?.GrenzenCm, _zugabeCm);
+        var (hoehe, mitte) = _ausschnitt.BildCm(AlsBueste ? _figur?.AusschnittCm(Bildausschnitt.Portraet) : null, hoeheCm, _ueberstandCm, _figur?.GrenzenCm, _zugabeCm,
+            ProbeOhneHaarplatz ? 0 : _haarObenCm, VerdecktOben);
         _kamera.Size = hoehe / 100f;
         _kamera.Position = new Vector3(0, mitte / 100f, _kamera.Position.Z);
         Drehen();

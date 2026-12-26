@@ -7,6 +7,7 @@ namespace Reichsgilde;
 // Prüfläufe für das Porträt der Leiste, im Spiel ohne Wirkung:
 //   --portraetbueste=0              der Kopf allein wie vor dem 26.12.2026, zum Vergleichen
 //   --portraetprobe=<ordner>        Bilder der acht Menschenköpfe mit kurzem und langem Haar, mit und ohne Bart, dazu die Rechenzeit der Büste
+//   --portraetprobe=frisuren:<ordner> die sechs höchsten und zwei niedrige Frisuren auf Mann und Frau, mit und ohne Platz für die Frisur, dazu die Maße aller Menschenköpfe
 //   --portraetprobe=film:<ordner>   zehn Sekunden der lebendigen Büste, höchstens 25 Bilder je Sekunde
 //   --portraetprobe=messen:<ordner>  Bildzeit mit und ohne Büste, zwölfmal im Wechsel bei stehender Zeit
 //   --portraetprobe=zweite:<ordner>  dreimal hintereinander eine Partie im selben Lauf, immer über das Hauptmenü
@@ -22,7 +23,7 @@ public partial class Hauptszene
             var (art, ordner) = teile.Length == 2 ? (teile[0], teile[1]) : ("koepfe", wahl);
             DirAccess.MakeDirRecursiveAbsolute(ordner);
             await Warten(3);
-            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), _ => KopfProbe(ordner) });
+            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "frisuren" => FrisurenProbe(ordner), _ => KopfProbe(ordner) });
             GD.Print("[portraetprobe] fertig");
         }
         catch (Exception fehler) { GD.PushError($"[portraetprobe] {fehler}"); }
@@ -39,6 +40,38 @@ public partial class Hauptszene
         var feld = (leiste ? _lade : _ladePortraetfach).GetGlobalTransformWithCanvas() * new Rect2(Vector2.Zero, (leiste ? _lade : _ladePortraetfach).Size);
         feld = new Rect2(feld.Position * GetWindow().ContentScaleFactor, feld.Size * GetWindow().ContentScaleFactor);
         return bild.GetRegion((Rect2I)feld.Intersection(new Rect2(Vector2.Zero, bild.GetSize())));
+    }
+
+    private async Task FrisurenProbe(string ordner)
+    {
+        async Task Zeigen(string kopf, string frisur)
+        {
+            PortraetAnzeige.Probe = (kopf, frisur, "");
+            _ladePortraet.NeuBauen();
+            var anfang = Time.GetTicksMsec();
+            while (_ladePortraet.BuesteLaedt && Time.GetTicksMsec() - anfang < 60000) await Bild();
+            await Warten(1);
+            GD.Print($"[portraetprobe] MASSE {kopf} {frisur} {(KopfVorschau.ProbeOhneHaarplatz ? "ohne" : "mit")}: {_ladePortraet.AusschnittProbe}");
+        }
+        foreach (var kopf in new[] { "mensch_m3", "mensch_w3" })
+            foreach (var frisur in new[] { "hm10", "hw05", "hm04", "f09", "hm07", "hw10", "zm08", "m07", "zm07", "m08" })
+                foreach (var ohne in new[] { true, false })
+                {
+                    KopfVorschau.ProbeOhneHaarplatz = ohne;
+                    await Zeigen(kopf, frisur);
+                    Knipsen($"{ordner}/{kopf}_{frisur}_{(ohne ? "vorher" : "nachher")}.png");
+                }
+        foreach (var art in new[] { "mensch_m", "mensch_w" })
+            for (var nummer = 1; nummer <= 4; nummer++)
+                await Zeigen($"{art}{nummer}", "hm10");
+        // Über eine Folge von Kopfbewegungen darf sich der Ausschnitt nicht rühren.
+        for (var i = 0; i < 6; i++)
+        {
+            await Warten(2);
+            GD.Print($"[portraetprobe] RUHE {_ladePortraet.AusschnittProbe}");
+        }
+        Knipsen($"{ordner}/leiste.png", leiste: true);
+        PortraetAnzeige.Probe = null;
     }
 
     private async Task KopfProbe(string ordner)

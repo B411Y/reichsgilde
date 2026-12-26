@@ -343,6 +343,7 @@ public partial class Hauptszene : Node
         PartieStarten(optionen);
         Ladezeit.Marke("PartieStarten (Startoptionen, Spielmenü)");
         LadeWerteAnzeigen(); // die Büste des Oberhaupts entsteht neben den ersten Bildern der Stadt (BuesteAbwarten)
+        _ladePortraet.BuesteEilt();
         await ErsteBilderAbwarten(lade, 0.784f);
         if (Verlassen) return;
         Ladezeit.Marke("ErsteBilderAbwarten (Shader, Gras, Wetterprobe)");
