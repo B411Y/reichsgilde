@@ -81,6 +81,26 @@ public partial class Hauptszene
     }
 
     /// <summary>
+    /// Wartet unter dem Ladebildschirm, bis die gebackenen Körper aller Völker unter den Einwohnern fertig sind (Zwerge, Elben, Halblinge; sonst stockte
+    /// das Spiel beim ersten Auftritt). Vor der Platzwahl gibt es noch keine Einwohner, dann passiert hier nichts.
+    /// </summary>
+    private async Task KoerperAbwarten()
+    {
+        _stadt.KoerperAnfordern();
+        if (!_stadt.KoerperOffen) return;
+        var anfang = Time.GetTicksMsec();
+        var bild = 0;
+        while (_stadt.KoerperOffen)
+        {
+            _stadt.KoerperBacken();
+            await Ladebildschirm.Bild(GetTree());
+            if (Verlassen) return;
+            bild++;
+        }
+        if (Ladezeit.An) GD.Print($"Ladezeit: Körper der Passanten: {Time.GetTicksMsec() - anfang} ms, {bild} Bilder");
+    }
+
+    /// <summary>
     /// Wartet unter dem Ladebildschirm, bis der Kern die Häuser vergeben und die Stadt sie gebaut hat. Die Zeit läuft bis zum ersten Takt mit
     /// Häusern, danach hält sie. Eine Pause des Spielers ruht bis zu diesem Takt und gilt dann wieder. <paramref name="von"/> ist der Stand des Balkens am Anfang.
     /// </summary>
@@ -107,6 +127,8 @@ public partial class Hauptszene
             await Ladebildschirm.Bild(GetTree());
             if (Verlassen) return;
         }
+        await KoerperAbwarten(); // jetzt stehen die Einwohner fest
+        if (Verlassen) return;
         lade.Fortschritt(1f, "Die Bürger ziehen ein …");
         if (Ladezeit.An) GD.Print($"Ladezeit: Einzug der Bürger: {Time.GetTicksMsec() - anfang} ms, {bild} Bilder bis zum Bau");
     }
