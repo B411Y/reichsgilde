@@ -113,6 +113,10 @@ public partial class Stadtansicht
         public int SonderNummer { get; set; }
         public Vector3[]? SonderWeg { get; set; }
         public float SonderMeter { get; set; }
+        /// <summary>Seine gebuchte Fahrt (Stadtansicht.Karrenbahn.cs), solange das Bild sie zeigt.</summary>
+        public Buchungsbild? Gebucht { get; set; }
+        /// <summary>Setzt der Handkarren gerade zurück? Dann drehen die Räder rückwärts, und der Zieher geht rückwärts.</summary>
+        public bool Rueckwaerts { get; set; }
         /// <summary>Wie schnell der Karren im letzten Bild fuhr (Meter je echter Sekunde): treibt Räder und Schritte.</summary>
         public float Geschwindigkeit { get; set; }
         /// <summary>Die Bahn seiner Fahrt (Zugpunkt und Kurs je Meter) und wo er darauf zuletzt stand: Die Figuren sehen daran, wohin er fährt (<see cref="Karrenausweichen"/>).</summary>
@@ -315,7 +319,8 @@ public partial class Stadtansicht
     {
         var roh = KarrenWegRoh(ansicht, zumHafen);
         if (_karrenAusgeholt.TryGetValue(roh, out var geholt)) return geholt;
-        WegFehlt(new(ansicht.Betrieb, null, zumHafen && HafenWeg(ansicht) is not null));
+        WegFehlt(new(ansicht.Betrieb, null, zumHafen && HafenWeg(ansicht) is not null,
+            _karrenMarktansichten.Count > 0 && ansicht.Markt is { } platz && _karrenMarktansichten.TryGetValue((ansicht.Betrieb, platz.Gebaeude.Kennung), out var eigene) && eigene == ansicht ? platz.Gebaeude.Kennung : null));
         return roh;
     }
 
@@ -396,8 +401,8 @@ public partial class Stadtansicht
 
     private readonly Wegbogen.Tormerker _torMerker = new();
 
-    /// <summary>Ein Weg, der ausgeholt werden soll: der eines Betriebs zum Markt oder Hafen, mit <paramref name="Nach"/> der von einem Betrieb zum anderen.</summary>
-    private readonly record struct Wegauftrag(Betrieb Von, Betrieb? Nach, bool Hafen);
+    /// <summary>Ein Weg, der ausgeholt werden soll: der eines Betriebs zum Markt oder Hafen, mit <paramref name="Nach"/> der von einem Betrieb zum anderen, mit <paramref name="Markt"/> der zu diesem Marktplatz statt zum eigenen.</summary>
+    private readonly record struct Wegauftrag(Betrieb Von, Betrieb? Nach, bool Hafen, string? Markt = null);
 
     private readonly List<Wegauftrag> _wegOffen = new();
     private Wegauftrag _wegAuftrag;
@@ -430,6 +435,8 @@ public partial class Stadtansicht
             _wegArbeit = null;
             _torMerker.LeereVergessen();
             _wegOffen.Clear();
+            foreach (var (b, markt) in _karrenMarktansichten.Keys.Where(k => !_betriebe.ContainsKey(k.Item1)).ToList()) _karrenMarktansichten.Remove((b, markt));
+            foreach (var (b, markt) in _karrenMarktansichten.Keys) _wegOffen.Add(new(b, null, false, markt));
             foreach (var b in _betriebe.Keys)
             {
                 _wegOffen.Add(new(b, null, false));
@@ -438,7 +445,7 @@ public partial class Stadtansicht
             }
             // Zuerst, wofür es noch gar keinen gibt
             bool Bekannt(Wegauftrag o) => o.Nach is not null ? _karrenPaarwege.ContainsKey(o)
-                : o.Hafen ? _betriebe[o.Von].WegZumHafen is { } h && _karrenAusgeholt.TryGetValue(h, out _) : _karrenAusgeholt.TryGetValue(KarrenWegRoh(_betriebe[o.Von], false), out _);
+                : o.Hafen ? _betriebe[o.Von].WegZumHafen is { } h && _karrenAusgeholt.TryGetValue(h, out _) : _karrenAusgeholt.TryGetValue(KarrenWegRoh(AnsichtZu(o)!, false), out _);
             var neue = _wegOffen.Where(o => !Bekannt(o)).ToList();
             _wegOffen.RemoveAll(o => !Bekannt(o));
             _wegOffen.InsertRange(0, neue);
@@ -450,6 +457,8 @@ public partial class Stadtansicht
         if (KarrenMessung) GD.Print($"[karren] Wege vorrechnen{(laden ? " (beim Laden)" : "")}: {uhr.Elapsed.TotalMilliseconds:0.0} ms in diesem Bild, noch {_wegOffen.Count} offen, {_torMerker.Suchen} Suchen am Tor, {_wegFehlt} fehlten");
     }
 
+    private BetriebsAnsicht? AnsichtZu(Wegauftrag o) => (o.Markt is { } markt ? _karrenMarktansichten.GetValueOrDefault((o.Von, markt)) : null) ?? _betriebe.GetValueOrDefault(o.Von);
+
     // Ein kurzer Schritt; falsch, wenn nichts mehr offen ist
     private bool WegSchritt()
     {
@@ -458,7 +467,7 @@ public partial class Stadtansicht
             if (_wegOffen.Count == 0) return false;
             _wegAuftrag = _wegOffen[0];
             _wegOffen.RemoveAt(0);
-            if (!_betriebe.TryGetValue(_wegAuftrag.Von, out var a)) return true; // inzwischen verkauft
+            if (AnsichtZu(_wegAuftrag) is not { } a) return true; // inzwischen verkauft
             if (_wegAuftrag.Hafen && HafenWeg(a) is null) return true;
             _wegArbeit = (_wegAuftrag.Nach is { } n ? KarrenWegZwischen(_wegAuftrag.Von, n) : KarrenWegAusholen(KarrenWegRoh(a, _wegAuftrag.Hafen), KarrenSpurVon(a), _wegAuftrag.Von)).GetEnumerator();
             return true;
@@ -472,7 +481,7 @@ public partial class Stadtansicht
             if (_karrenPaarwege.TryGetValue(_wegAuftrag, out var alt) && alt.AsSpan().SequenceEqual(fertig)) return true;
             _karrenPaarwege[_wegAuftrag] = fertig;
         }
-        else if (_betriebe.TryGetValue(_wegAuftrag.Von, out var a))
+        else if (AnsichtZu(_wegAuftrag) is { } a)
         {
             var roh = KarrenWegRoh(a, _wegAuftrag.Hafen);
             if (_karrenAusgeholt.TryGetValue(roh, out var alt) && alt.AsSpan().SequenceEqual(fertig)) return true;
@@ -597,7 +606,7 @@ public partial class Stadtansicht
     {
         var faehrt = karren.Faehrt(_simulation!.Zeit);
         var rollt = geschwindigkeit > 0.05f; // KW-14: auch wenn der Kern schon angekommen ist, fährt das Bild zu Ende
-        KarrenRaederDrehen(ansicht, rollt ? geschwindigkeit : 0f, delta);
+        KarrenRaederDrehen(ansicht, rollt ? ansicht.Rueckwaerts ? -geschwindigkeit : geschwindigkeit : 0f, delta);
         if (ansicht.Stuetze is { } stuetze && ansicht.StuetzeSichtbar != !rollt)
         {
             ansicht.StuetzeSichtbar = !rollt; // der Handkarren steht auf seinen Stützbeinen, solange er nicht rollt
@@ -620,6 +629,9 @@ public partial class Stadtansicht
             gezeigt.Wurzel.Position = ansicht.Hof;
             _karren[karren] = gezeigt;
         }
+        // Gebuchte Fahrten am Platz mit Ringfahrbahn folgen genau der Bahn des Kerns (Stadtansicht.Karrenbahn.cs)
+        if (KarrenGebuchtBewegen(karren, ansicht, gezeigt, jetztGenau, delta, neu)) return;
+        ansicht = MarktansichtVon(karren, ansicht);
         var knoten = gezeigt.Wurzel;
         // Selbst gefahren: am anderen Betrieb stehen oder von/zu einem anderen Betrieb fahren (Stadtansicht.Karrenfahrt.cs); sonst die gewohnte Fahrt Heimat <-> Markt.
         // Beide mit derselben Blende; jede Fahrt, die noch im Bild ist, fährt erst zu Ende.
@@ -847,6 +859,14 @@ public partial class Stadtansicht
             if (!pause) (k.Tempo, k.TempoTakt) = (Karrenblende.TempoNach(k.Tempo, k.TempoTakt, takt.TicksProSekunde), takt.TicksProSekunde);
             var imBild = KarrenImBild(k.Wurzel.GlobalPosition);
             var soll = false;
+            if (k.Gebucht is { } gebucht) // verkauft auf einer gebuchten Fahrt: Er rollt auf seiner Bahn weiter und blendet dabei aus
+            {
+                if (pause) k.Geschwindigkeit = 0f;
+                gebucht.Meter = Math.Min(gebucht.Meter + k.Geschwindigkeit * (float)delta, gebucht.Fahrt.Bereich.Bis);
+                BuchungsposeSetzen(k, gebucht.Fahrt, gebucht.Meter);
+                KarrenAnimieren(karren, k, k.Geschwindigkeit, delta);
+            }
+            else
             if (k.Parken is null && (k.Sonder ? k.SonderWeg : k.WegRef) is { Length: > 1 } weg) // verkauft, während er am Markt parkt: Er blendet dort aus
             {
                 var laenge = WegLaenge(weg);
@@ -1234,7 +1254,7 @@ public partial class Stadtansicht
     /// Die Fahrten (Hin- und Rückweg) je Betrieb, Karrenart und Ziel (Marktplatz oder Hafen, Datenversion 73); mit dem Belag neu gerechnet
     /// (<c>BelagBild</c>), wie der Kern die Fahrzeiten.
     /// </summary>
-    private readonly Dictionary<(Betrieb, string, bool), (Fahrprofil Hin, Fahrprofil Zurueck)> _zugprofile = new();
+    private readonly Dictionary<(Betrieb, string, bool, string? Markt), (Fahrprofil Hin, Fahrprofil Zurueck)> _zugprofile = new();
 
     /// <summary>
     /// Das Tempo des Karrens auf der Karrenstraße, alles aus dem Kern: das Tempo seiner Art (<see cref="KarrenDaten.Tempo"/>, Meter je echter Sekunde
@@ -1246,19 +1266,20 @@ public partial class Stadtansicht
     /// </summary>
     private (Fahrprofil Hin, Fahrprofil Zurueck) ZugProfileVon(Betrieb betrieb, Karren karren, BetriebsAnsicht ansicht, bool zumHafen = false)
     {
-        if (_zugprofile.TryGetValue((betrieb, karren.Typ, zumHafen), out var bekannt)) return bekannt;
+        var schluessel = (betrieb, karren.Typ, zumHafen, ansicht.Markt?.Gebaeude.Kennung);
+        if (_zugprofile.TryGetValue(schluessel, out var bekannt)) return bekannt;
         var laenge = WegLaenge(KarrenWeg(ansicht, zumHafen)); // bis zum Halt am Pflasterrand bzw. vor dem Hafen
         var meterJeMinute = Gehtempo.MeterJeSpielminute(karren.Daten.Tempo > 0 ? karren.Daten.Tempo : 1,
             _simulation?.Takt.RundenDauerSekunden ?? Reichsgilde.Core.Zeit.Taktgeber.StandardRundenDauerSekunden); // ohne Tempo: 1 m/s
         if (_wirtschaft is not { } w)
             return (new Fahrprofil(Karrentempo.Stuecke(null, _ => 1, 0, 0), laenge, meterJeMinute), new Fahrprofil(Karrentempo.Stuecke(null, _ => 1, 0, 0), laenge, meterJeMinute));
-        var fahrten = zumHafen ? w.FahrtenZumHafen(betrieb) : w.Fahrten(betrieb);
+        var fahrten = zumHafen ? w.FahrtenZumHafen(betrieb) : ansicht.Markt?.Gebaeude.Kennung is { } markt && markt == karren.MarktKennung ? w.Fahrten(karren) : w.Fahrten(betrieb);
         var wasser = w.Wasserhalt; // wie der Kern: Furten (ab Datenversion 65 auf jedem Weg) und Fähren
         Fahrprofil Profil(IReadOnlyList<Reichsgilde.Core.Bauen.Fahrtstueck>? fahrt) =>
             new(Karrentempo.Stuecke(fahrt, w.Zeitfaktor, wasser?.FurtMinuten ?? 0, wasser?.FaehreMinuten ?? 0), laenge, meterJeMinute);
         var profile = (Profil(fahrten?.Hin), Profil(fahrten?.Zurueck));
         KarrenfahrtMelden(betrieb, karren, ansicht, laenge, fahrten, w, profile.Item1, zumHafen);
-        if (_begehbar is not null && (fahrten is not null || w.Karte is null)) _zugprofile[(betrieb, karren.Typ, zumHafen)] = profile; // ohne Platz noch nicht merken: er kann kommen
+        if (_begehbar is not null && (fahrten is not null || w.Karte is null)) _zugprofile[schluessel] = profile; // ohne Platz noch nicht merken: er kann kommen
         return profile;
     }
 

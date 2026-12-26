@@ -32,7 +32,7 @@ public partial class Stadtansicht
             for (var i = 0; i < betrieb.Karren.Count; i++)
             {
                 var k = betrieb.Karren[i];
-                if (Marktstand(k, w) is not { } stand || MarktanfahrtVon(KarrenWeg(ansicht), k.Typ, KarrenSpurVon(ansicht))?.Zufahrt is not { } zufahrt) continue;
+                if (w.BuchungVon(k) is not null || Marktstand(k, w) is not { } stand || MarktanfahrtVon(KarrenWeg(MarktansichtVon(k, ansicht)), k.Typ, KarrenSpurVon(ansicht))?.Zufahrt is not { } zufahrt) continue;
                 MarktsteuerungVon(zufahrt).KernMelden(k, stand, k.Ankunft, betrieb.Name, k.Name, i, jetzt, Marktparkplaetze.HatPlatz(k.Typ));
             }
         foreach (var s in _marktsteuerung.Values)
@@ -64,6 +64,7 @@ public partial class Stadtansicht
 
     private (Marktzufahrt Zufahrt, Marktbild Bild)? MarktortVon(KarrenAnsicht a)
     {
+        if (a.Gebucht is not null) return null; // gebuchte Fahrten kennen keine Schlange am Marktrand
         if (a.Parken is { } p) return (p.Zufahrt, new(p.Phase, p.Platz.Nummer, false, 0f, null, a.Typ, false, a.WegRef is { } w && MarktanfahrtVon(w, a.Typ, a.Spur)?.Ecke == true));
         if (a.Deckkraft <= 0f || (a.Sonder ? a.SonderWeg : a.WegRef) is not { } weg || a.Fahrt.Phase is not (Karrenphase.Hin or Karrenphase.Heim)) return null;
         var deichsel = (float)(a.Lauf?.Deichsel ?? 0);

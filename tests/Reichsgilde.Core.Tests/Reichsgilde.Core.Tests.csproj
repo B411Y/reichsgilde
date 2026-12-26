@@ -110,6 +110,8 @@
     <Compile Include="..\..\game\scripts\Marktsteuerung.cs" Link="Gehtempo\Marktsteuerung.cs" />
     <!-- Karren verschiedener Betriebe auf derselben Straße und die Fahrt über den Marktplatz (KarrenkolonneTests.cs) -->
     <Compile Include="..\..\game\scripts\Karrenkolonne.cs" Link="Gehtempo\Karrenkolonne.cs" />
+    <!-- Gebuchte Fahrten am Platz mit Ringfahrbahn – BuchungsfahrtTests.cs -->
+    <Compile Include="..\..\game\scripts\Buchungsfahrt.cs" Link="Gehtempo\Buchungsfahrt.cs" />
     <Compile Include="..\..\game\scripts\Platzspur.cs" Link="Gehtempo\Platzspur.cs" />
     <Compile Include="..\..\game\scripts\Marktschlange.cs" Link="Gehtempo\Marktschlange.cs" />
     <!-- Ausweichen der Passanten (Schicht 4) und ihr Einstieg auf das nächste Wegstück – PassantenausweichenTests.cs, PassantenwegeTests.cs -->

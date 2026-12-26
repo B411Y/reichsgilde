@@ -103,7 +103,7 @@ public sealed class KarrenFahrtAnzeige : KarrenTafel
     {
         var karren = Karren(w, b);
         var ziele = string.Join(",", w.Betriebe.Where(x => x.Konto == Spieler && x.InDerStadt).Select(x => x.Name));
-        return $"{string.Join(";", karren.Select(e => $"{e.Schluessel}:{e.Karren.ZustandText(Sim!.Zeit)}:{LadungStand(e.Karren)}:{e.Karren.Eskorte}"))}|{ziele}|{string.Join(",", _gewaehlt.OrderBy(x => x))}|{_ziel}|{_hafen}|{w.Schiffahrt.KarrenZumHafen}|{w.Schiffahrt.HafenOffen}|{_eskorte}|{_imBild}|{FrachtStand(w, karren)}|{w.HausFaehrtAutomatisch(Spieler!)}|{string.Join(",", w.Daten.Logistik.Eskorten.Keys.Where(w.Wache.EskorteVerfuegbar))}";
+        return $"{string.Join(";", karren.Select(e => $"{e.Schluessel}:{e.Karren.ZustandText(Sim!.Zeit)}:{LadungStand(e.Karren)}:{e.Karren.Eskorte}:{w.Marktbuchungen.FreieHalte(e.Karren)}"))}|{ziele}|{string.Join(",", _gewaehlt.OrderBy(x => x))}|{_ziel}|{_hafen}|{w.Schiffahrt.KarrenZumHafen}|{w.Schiffahrt.HafenOffen}|{_eskorte}|{_imBild}|{FrachtStand(w, karren)}|{w.HausFaehrtAutomatisch(Spieler!)}|{string.Join(",", w.Daten.Logistik.Eskorten.Keys.Where(w.Wache.EskorteVerfuegbar))}";
     }
 
     protected override void Aufbauen(Stadtwirtschaft w, Betrieb b)

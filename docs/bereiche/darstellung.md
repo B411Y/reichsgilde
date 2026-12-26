@@ -458,6 +458,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Vorwärmen, 26.12.2026) Nur beim ersten Start mit leerem Speicher: Beim Setzen der Häuser und wenige Sekunden nach dem Einzug entstehen je 20 bis 40 neue Pipelines in einem Bild, das Zeichnen wartet darauf (NAS 9 bis 13 s beim Setzen, 11 und 41 s nach dem Einzug, am PC nicht gemessen). Welche Modelle es sind, ist nicht untersucht. Mehr davon hinter den zwei Ladebildern zu zeigen, würde es dorthin verschieben.
 - (Beenden, 25.12.2026) Wer das Spiel nach einem kalten Start beendet, solange noch Shader übersetzt werden, kann es bei „Wird beendet …“ stehen lassen (nicht behoben). Zweimal auf der NAS gesehen: gleich nach dem ersten Bild und einmal 14 Minuten nach dem Start, 25 s nach dem Einzug der Bürger (einer von drei solchen Läufen, gleicher Stapel). Auch das ist ein Fehler in Godot 4.7.2, 4.8 hat denselben Code: Stehen beim Beenden noch Aufgaben niedriger Dringlichkeit in der Schlange (Shader-Varianten nach einem kalten Start), legen sich die übrigen Arbeitsfäden schlafen und werden nie mehr geweckt, `Main::cleanup` wartet für immer (`WorkerThreadPool::exit_languages_threads`). In einem Mini-Projekt ohne das Spiel nachgestellt, 4 von 4. Vorschlag: in `Fenster.Beenden.cs` nach `Quit` eine Notgrenze (etwa 10 s), danach den Prozess hart beenden.
 - (Passanten) Die gebackenen Körper von Zwergen, Elben und Halblingen liest das Spiel erst, wenn die erste Figur des Volks auftritt (`ProbeSofort`, `ProbeNachbacken`; je 34 bis 66 MB in einem Zug). Kommt als eigener Schritt. Einen Stillstand wie beim Vorladen kann das nicht auslösen, es läuft ganz auf dem Hauptfaden.
+- (Heumarkt, 26.12.2026) Der Platz hat noch kein Modell: Zu sehen sind Pflaster und Name, keine Stände, kein Brunnen, keine Marktleute. Mit dem Modell `markt_ring` zugleich anpassen: das fest eingetragene Marktkreuz (`Marktmoebel`, `MarktV3Aufbauen`) und die quadratische `Marktflaeche` (der Platz ist 36 × 38 m).
+- (Heumarkt, 26.12.2026) Am Alten Markt warten ausparkende Karren ohne Buchung nicht auf einen gebuchten, der gerade ankommt.
 
 ## Entscheidungen
 
@@ -609,3 +611,12 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Klang (WU-26) | Stellen und Zeitpunkte sind da, Aufnahmen fehlen noch (Nutzer hört sie vorher): siehe `sound.md`, Offen. | 25.12.2026 |
 | Lesbarkeit | Die Augen heben sich auf jeder Würfelfläche mindestens 4,4 : 1 ab (verlangt sind 3,1 : 1), gemessen in Köln bei 1280 × 720, 1600 × 900 und 3840 × 2160. | 25.12.2026 |
 | Kosten | NAS (RTX 2000 Ada), 1600 × 900: 1,6 ms je Bild auf der Grafikkarte wie vorher; 3840 × 2160: 6,1 bis 6,3 ms (vorher 5,9). Ladezeit: 0,2 s für das Lesen der Karte; gezeichnet wird im Hintergrund (3,5 s), fertig vor dem Ende des Ladebildschirms. Speicher der Grafikkarte: der ganze Tisch 330 MB, davon der Plan 35 MB; nach dem Schwarz ist alles wieder frei. Beim allerersten Start (leerer Shader-Speicher) braucht der Tisch 14 bis 16 s hinter dem Ladebildschirm, danach 1 s. | 26.12.2026 |
+
+### Karren am neuen Heumarkt (PR folgt)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bild folgt dem Kern | Eine gebuchte Fahrt zeichnet das Bild aus der Karrenbahn des Kerns, höchstens 0,05 m daneben. Kein eigenes Warten, Ausweichen oder Parken im Bild: Der Kern hat die Zeiten schon so gelegt, dass sich niemand trifft. | 26.12.2026 |
+| Haltung aus der Minute | Das Gespann wird für jede Stelle der Bahn einmal gerechnet und gemerkt, nicht Bild für Bild fortgeschrieben. So steht es nach dem Laden genau wie ohne. | 26.12.2026 |
+| Alte Märkte | Fahrten ohne Buchung, Stellplätze und Schlange am Alten Markt und in den anderen Städten bleiben, wie sie sind. | 26.12.2026 |
+| Kein Ersatzblock | Ein Marktplatz ohne Modell zeigt nur sein Pflaster. Vorher stand dort ein grauer Block, durch den die Karren gefahren wären. | 26.12.2026 |

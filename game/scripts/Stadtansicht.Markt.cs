@@ -47,6 +47,8 @@ public partial class Stadtansicht
         public required Vector3 Mitte { get; init; }
         public required float Hoehe { get; init; }
         public required float Halb { get; init; }
+        /// <summary>Halbe Breite und halbe Tiefe des Pflasters: beim Platz mit Ringfahrbahn verschieden, sonst beide <see cref="Halb"/>.</summary>
+        public required Vector2 Halbmass { get; init; }
         public string Name => Gebaeude.Name;
 
         /// <summary>Kennung der Klickfläche: „Marktplatz“ beim ersten Platz (wie immer), bei weiteren „Marktplatz:&lt;Name&gt;“ – jede öffnet dieselbe Preistafel.</summary>
@@ -72,7 +74,7 @@ public partial class Stadtansicht
         public float Abstand(Vector3 p)
         {
             var lokal = Lokal(p);
-            return new Vector2(Mathf.Max(0, Mathf.Abs(lokal.X) - Halb), Mathf.Max(0, Mathf.Abs(lokal.Z) - Halb)).Length();
+            return new Vector2(Mathf.Max(0, Mathf.Abs(lokal.X) - Halbmass.X), Mathf.Max(0, Mathf.Abs(lokal.Z) - Halbmass.Y)).Length();
         }
 
         /// <summary>Liegt der Punkt auf dem Pflaster?</summary>
@@ -80,7 +82,7 @@ public partial class Stadtansicht
         {
             if (Halb <= 0) return false;
             var lokal = Lokal(p);
-            return Mathf.Abs(lokal.X) <= Halb && Mathf.Abs(lokal.Z) <= Halb;
+            return Mathf.Abs(lokal.X) <= Halbmass.X && Mathf.Abs(lokal.Z) <= Halbmass.Y;
         }
     }
 
@@ -177,7 +179,7 @@ public partial class Stadtansicht
         // Klickfläche (das Pflaster ohne Rand) und Name: Die Kennung „Marktplatz“ (bei weiteren Plätzen „Marktplatz:<Name>“) öffnet die Preistafel (Hauptszene)
         var mitte = new Node3D { Name = "Markt_" + markt.Kennung, Transform = new Transform3D(ansicht.Lage.Basis.Orthonormalized(), ansicht.Mitte + new Vector3(0, ansicht.Hoehe, 0)) };
         AddChild(mitte);
-        Klickflaeche(ansicht.Kennung, new Vector3(0, 1, 0), new Vector3(2 * ansicht.Halb - 2, 2, 2 * ansicht.Halb - 2), mitte).GetParent().SetMeta("ego_frei", true); // der Platz ist begehbar (Ego-Perspektive)
+        Klickflaeche(ansicht.Kennung, new Vector3(0, 1, 0), new Vector3(2 * ansicht.Halbmass.X - 2, 2, 2 * ansicht.Halbmass.Y - 2), mitte).GetParent().SetMeta("ego_frei", true); // der Platz ist begehbar (Ego-Perspektive)
         Beschriftung(markt.Name, new Vector3(0, 6, 0), 56, mitte, ansicht.Kennung);
     }
 
@@ -330,8 +332,8 @@ public partial class Stadtansicht
     };
 
     /// <summary>
-    /// Die Teile eines Weges außerhalb des Marktplatzes (Liang-Barsky-Schnitt mit dem Quadrat), damit kein Weg über das Pflaster gezogen
-    /// wird. Ein Wegstück ragt um ein Viertel seiner Breite über seine Enden hinaus, darum ist das Quadrat entsprechend größer.
+    /// Die Teile eines Weges außerhalb des Marktplatzes (Liang-Barsky-Schnitt mit dem Rechteck), damit kein Weg über das Pflaster gezogen
+    /// wird. Ein Wegstück ragt um ein Viertel seiner Breite über seine Enden hinaus, darum ist das Rechteck entsprechend größer.
     /// Null, wenn der Weg den Platz nicht berührt.
     /// </summary>
     private List<(Vector3 Von, Vector3 Bis)>? OhneMarktplatz(Vector3 von, Vector3 bis, float breite)
@@ -343,7 +345,7 @@ public partial class Stadtansicht
             var geschnitten = false;
             foreach (var (a, b) in stuecke ?? new List<(Vector3 Von, Vector3 Bis)> { (von, bis) })
             {
-                if (platz.Halb <= 0 || QuadratSchnitt(platz.Lokal(a), platz.Lokal(b), platz.Halb + breite * 0.25f) is not { } schnitt) { neu.Add((a, b)); continue; }
+                if (platz.Halb <= 0 || PlatzSchnitt(platz.Lokal(a), platz.Lokal(b), platz.Halbmass + Vector2.One * (breite * 0.25f)) is not { } schnitt) { neu.Add((a, b)); continue; }
                 geschnitten = true;
                 var (t0, t1) = schnitt;
                 var d = b - a;
@@ -386,17 +388,17 @@ public partial class Stadtansicht
 
     /// <summary>Der Teil der Strecke von <paramref name="a"/> nach <paramref name="b"/> (Anteile 0 bis 1), der auf dem Pflaster dieses Platzes liegt. Null, wenn keiner.</summary>
     private static (float Von, float Bis)? ImPflaster(MarktplatzAnsicht platz, Vector3 a, Vector3 b) =>
-        platz.Halb > 0 ? QuadratSchnitt(platz.Lokal(a), platz.Lokal(b), platz.Halb) : null;
+        platz.Halb > 0 ? PlatzSchnitt(platz.Lokal(a), platz.Lokal(b), platz.Halbmass) : null;
 
     /// <summary>
-    /// Wo die Strecke a–b (Koordinaten des Platzes) das Quadrat mit der halben Seite <paramref name="halb"/> um den Ursprung betritt und verlässt
+    /// Wo die Strecke a–b (Koordinaten des Platzes) das Rechteck mit den halben Seiten <paramref name="halb"/> um den Ursprung betritt und verlässt
     /// (Anteile 0 bis 1, Liang-Barsky). Null, wenn sie es nicht berührt. Die Anteile gelten auch für dieselbe Strecke in Koordinaten der Stadt.
     /// </summary>
-    private static (float Von, float Bis)? QuadratSchnitt(Vector3 a, Vector3 b, float halb)
+    private static (float Von, float Bis)? PlatzSchnitt(Vector3 a, Vector3 b, Vector2 halb)
     {
         var d = b - a;
         float t0 = 0, t1 = 1;
-        foreach (var (p, q) in new[] { (-d.X, a.X + halb), (d.X, halb - a.X), (-d.Z, a.Z + halb), (d.Z, halb - a.Z) })
+        foreach (var (p, q) in new[] { (-d.X, a.X + halb.X), (d.X, halb.X - a.X), (-d.Z, a.Z + halb.Y), (d.Z, halb.Y - a.Z) })
         {
             if (Mathf.IsZeroApprox(p)) { if (q < 0) return null; continue; }
             var t = q / p;

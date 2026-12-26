@@ -356,6 +356,7 @@ static class KarrenkolonneTests
                         if (Vector2.Distance(a, b) > 30) Pruefe.Wahr(brunnen.Abstand((a.X + b.X) / 2, (a.Y + b.Y) / 2) <= 0, "Gegenprobe: gerade durch den Brunnen");
                     }
             }
+            BuchungsfahrtTests.FreiAmRing(); // am Heumarkt die gebuchten Fahrten
         }),
 
         ("Karrensonderweg: Ein kurzer Querweg am Markt wird leer statt verkehrt herum gekürzt, und seine Fahrt geht verborgen zu Ende", () =>

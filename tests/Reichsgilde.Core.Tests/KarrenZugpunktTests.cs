@@ -183,6 +183,7 @@ static class KarrenZugpunktTests
             Pruefe.Wahr(bild <= DrehungMax, bildWo);
             // Außen am Knick holt der Zugpunkt weiter aus als der Weg (vor der Änderung ebenso 10,6 cm)
             Pruefe.Wahr(sprung < 0.11f, $"Sprung {sprung:0.00} m");
+            BuchungsfahrtTests.RuhigAmRing(DrehungMax); // am Heumarkt die gebuchten Fahrten
         }),
         ("Karren-Zugpunkt: Bei der Ausfahrt vom Hof der Gießerei an der Neusser Straße gerät kein Wagen neu in die eigene Werkstatt, und der Hof behält seinen Bogen", () =>
         {

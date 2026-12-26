@@ -290,5 +290,6 @@ static class KarrenFahrtTests
             }
         }
         Pruefe.Wahr(fehler.Count == 0, string.Join("; ", fehler));
+        if (kennung == "koeln") BuchungsfahrtTests.FreiAmRing(); // am Heumarkt die gebuchten Fahrten
     }
 }

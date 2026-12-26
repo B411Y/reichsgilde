@@ -1,0 +1,265 @@
+using System.Numerics;
+using Reichsgilde;
+using Reichsgilde.Core;
+using Reichsgilde.Core.Bauen;
+using Reichsgilde.Core.Kartenwerkstatt;
+using Reichsgilde.Core.Wirtschaft;
+using static MarktbuchungTests;
+using Rechteck = Reichsgilde.Marktflaeche.Rechteck;
+
+/// <summary>
+/// Gebuchte Fahrten zum Heumarkt im Bild (<see cref="Buchungsfahrt"/>): Der gezeichnete Zugpunkt steht dort, wo die Karrenbahn des Kerns ihn hat, kein festes Stück ist gerundet,
+/// er steht zur richtigen Minute sichtbar am Halt, läuft nicht rückwärts (außer beim Zurücksetzen des Handkarrens), dreht sich nicht auf der Stelle, und das Bild hängt nur an der Minute.
+/// </summary>
+static class BuchungsfahrtTests
+{
+    static readonly string[] Arten = ["Handkarren", "Pferdekarren", "Großer Pferdekarren"];
+    static readonly (string Name, (Kartenort, Kartenort) Ort)[] Hoefe =
+        [("Schänke", Schaenke), ("Norden", Norden), ("Westen", Westen), ("Süden", Sueden), ("Malzbüchel", MarktbuchungTests.Ort(8.5, 111.5))];
+
+    /// <summary>Jede Karrenart von jedem Hof: die ganze Fahrt hin, 20 Minuten Halt und heim.</summary>
+    static IReadOnlyList<Probefahrt> Fahrten() => _fahrten.Value;
+    static readonly Lazy<IReadOnlyList<Probefahrt>> _fahrten = new(() => Rechnen().ToList());
+    record Probefahrt(string Name, string Typ, (Kartenort, Kartenort) Hof, Marktbuchung B, IReadOnlyList<Bahnpunkt> Bahn, Buchungsfahrt F);
+
+    static IEnumerable<Probefahrt> Rechnen()
+    {
+        foreach (var typ in Arten)
+            foreach (var (name, ort) in Hoefe)
+            {
+                var (sim, w, k) = Stadt(8);
+                var karren = Haus(w, k, ort, typ).Karren[0];
+                w.Marktbuchungen.Eintragen(karren, w.Marktbuchungen.Suchen(karren, Fahrziel.Betrieb(karren.Heimat), Fahrziel.Markt(Heumarkt), sim.Zeit.VergangeneMinuten + 10, 20).Buchung!);
+                var bahn = w.Karrenbahn(karren)!;
+                yield return new($"{typ}, {name}", typ, ort, w.BuchungVon(karren)!, bahn, new(bahn, typ, Wegbogen.Gespann(typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof));
+            }
+    }
+
+    /// <summary>Was auf dem Heumarkt steht (Plan des Platzes, Mitte 39/103,5): acht Stände am Mittelgang, vier Eckstände mit ihren Planen (3,30 × 2 m) und der Ziehbrunnen.</summary>
+    static readonly List<(string, Rechteck)> Aufbauten = Staende().ToList();
+
+    static IEnumerable<(string, Rechteck)> Staende()
+    {
+        const float x = 39f, z = 103.5f, h = 0.70710678f;
+        foreach (var (a, b) in new[] { (-1, -1), (-1, 1), (1, -1), (1, 1) })
+        {
+            foreach (var weit in new[] { 2.80f, 6.25f }) yield return ($"Stand {4 * a}/{weit * b}", new(x + 4 * a, z + weit * b, 0, 1, 1.65f, 1f));
+            yield return ($"Eckstand {a}/{b}", new(x + 15.95f * a, z + 16.95f * b, h, -h * a * b, 1.65f, 1f));
+        }
+        yield return ("Brunnen", new(x, z, 1, 0, 1.1f, 1.1f));
+    }
+
+    /// <summary>Fährt jede gebuchte Fahrt nach, wie das Bild sie zeigt: Kein Wagen berührt Stände oder Brunnen des Platzes. Gibt den kleinsten Abstand zurück.</summary>
+    internal static float FreiAmRing()
+    {
+        var luft = 9f;
+        foreach (var (name, typ, _, _, _, f) in Fahrten())
+        {
+            var lauf = Wegbogen.Gespann(typ);
+            for (var s = f.Bereich.Von; s <= f.Bereich.Bis; s += 0.1f)
+            {
+                f.Stellen(lauf, s);
+                if (Math.Abs(lauf.ZugX - 39) > 26 || Math.Abs(lauf.ZugZ - 103.5) > 27) continue;
+                var hier = Marktparkraum.Abstand(Marktparkraum.Huellen(lauf, typ), Aufbauten, 1f).Abstand;
+                Pruefe.Wahr(hier > 0.1f, $"{name}: {hier:0.00} m neben einem Stand bei {lauf.ZugX:0.0}/{lauf.ZugZ:0.0}");
+                luft = Math.Min(luft, hier);
+            }
+        }
+        return luft;
+    }
+
+    /// <summary>Dreht sich das Tier auf den gebuchten Fahrten bei Tempo 4 je Bild (0,57 m) höchstens so weit (Grad), und läuft der Zugpunkt nur beim Zurücksetzen rückwärts?</summary>
+    internal static void RuhigAmRing(float grad)
+    {
+        foreach (var (name, typ, _, _, _, f) in Fahrten())
+            foreach (var weit in new[] { 0.24f, 0.57f })
+            {
+                var lauf = Wegbogen.Gespann(typ);
+                Vector2? vor = null;
+                for (var s = f.Bereich.Von; s <= f.Bereich.Bis; s += weit)
+                {
+                    f.Stellen(lauf, s);
+                    var tier = new Vector2((float)lauf.KursX, (float)lauf.KursZ);
+                    if (vor is { } v)
+                    {
+                        var dreht = MathF.Acos(Math.Clamp(Vector2.Dot(tier, v) / tier.Length() / v.Length(), -1, 1)) * 180 / MathF.PI;
+                        Pruefe.Wahr(dreht <= grad, $"{name}: Das Tier dreht {dreht:0.0} Grad in einem Bild ({weit} m) bei {lauf.ZugX:0.0}/{lauf.ZugZ:0.0}");
+                    }
+                    vor = tier;
+                }
+            }
+    }
+
+    static Vector2 Ort(Bahnpunkt p) => new((float)p.X, (float)p.Z);
+
+    static Vector2 Kernort(IReadOnlyList<Bahnpunkt> bahn, int i, double minute)
+    {
+        var (a, b) = (bahn[i], bahn[i + 1]);
+        return Vector2.Lerp(Ort(a), Ort(b), (float)((minute - a.Minute) / (b.Minute - a.Minute)));
+    }
+
+    public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
+    {
+        ("Buchungsfahrt: Bild und Karrenbahn liegen auf enger Straße und Platz höchstens 0,05 m auseinander, kein fester Punkt ist gerundet", () =>
+        {
+            foreach (var (name, _, _, _, bahn, f) in Fahrten())
+            {
+                var (weit, wo, fest) = (0f, "", 0);
+                for (var i = 0; i + 1 < bahn.Count; i++)
+                {
+                    if (!bahn[i].Fest || !bahn[i + 1].Fest || bahn[i + 1].Minute - bahn[i].Minute < 1e-9) continue;
+                    fest++;
+                    foreach (var t in new[] { 0.001, 0.25, 0.5, 0.75, 0.999 })
+                    {
+                        var minute = bahn[i].Minute + (bahn[i + 1].Minute - bahn[i].Minute) * t;
+                        var d = Vector2.Distance(f.Bahn(f.MeterBei(minute)).Zug, Kernort(bahn, i, minute));
+                        if (d > weit) (weit, wo) = (d, $"{bahn[i].X:0.0}/{bahn[i].Z:0.0}");
+                    }
+                }
+                Pruefe.Wahr(fest > 100, $"{name}: {fest} feste Stücke");
+                Pruefe.Wahr(weit <= 0.05f, $"{name}: {weit:0.000} m bei {wo}");
+            }
+        }),
+
+        ("Buchungsfahrt: Der Karren steht von der Ankunft bis zur Abfahrt sichtbar am Halt; vor der Abfahrt und nach der Heimkehr ist er nicht zu sehen", () =>
+        {
+            foreach (var (name, _, _, b, bahn, f) in Fahrten())
+            {
+                var halt = Ort(bahn.Last(p => p.Minute <= b.Ankunft + 1e-6));
+                for (double m = b.Ankunft; m <= b.HaltBis; m += 0.5)
+                {
+                    Pruefe.Wahr(f.Sichtbar(m), $"{name}: Minute {m - b.Ankunft:0.0} nach der Ankunft nicht zu sehen");
+                    Pruefe.Wahr(Vector2.Distance(f.Bahn(f.Gezeigt(m)).Zug, halt) < 0.05f, $"{name}: Minute {m - b.Ankunft:0.0} nach der Ankunft nicht am Halt");
+                }
+                Pruefe.Wahr(!f.Sichtbar(b.Abfahrt - 1) && !f.Sichtbar(b.Daheim!.Value + 1), $"{name}: daheim zu sehen");
+                Pruefe.Gleich(2, f.Abschnitte.Count);
+            }
+        }),
+
+        ("Buchungsfahrt: Der Zugpunkt springt nicht und läuft nur beim Zurücksetzen des Handkarrens rückwärts; kein Zugtier dreht sich auf der Stelle", () =>
+        {
+            foreach (var (name, typ, _, _, _, f) in Fahrten())
+            {
+                var (rueck, sprung, dreh, wo) = (0f, 0f, 0f, "");
+                var lauf = Wegbogen.Gespann(typ);
+                (Vector2 Zug, Vector2 Kurs, Vector2 Tier)? vor = null;
+                for (var s = f.Bereich.Von; s <= f.Bereich.Bis; s += 0.05f)
+                {
+                    var (zug, kurs) = f.Bahn(s);
+                    f.Stellen(lauf, s);
+                    var tier = new Vector2((float)lauf.KursX, (float)lauf.KursZ);
+                    if (vor is { } v)
+                    {
+                        var vorwaerts = Vector2.Dot(zug - v.Zug, Vector2.Normalize(kurs + v.Kurs));
+                        if (f.Zurueck(s)) Pruefe.Wahr(typ == "Handkarren", $"{name}: fährt rückwärts");
+                        else if (!f.Zurueck(s - 0.05f) && vorwaerts < 0) rueck -= vorwaerts;
+                        sprung = Math.Max(sprung, Vector2.Distance(zug, v.Zug));
+                        var grad = MathF.Acos(Math.Clamp(Vector2.Dot(Vector2.Normalize(tier), Vector2.Normalize(v.Tier)), -1, 1)) * 180 / MathF.PI;
+                        if (grad > dreh) (dreh, wo) = (grad, $"{zug.X:0.0}/{zug.Y:0.0}");
+                    }
+                    vor = (zug, kurs, tier);
+                }
+                Pruefe.Wahr(rueck < 0.01f, $"{name}: {rueck:0.000} m rückwärts");
+                Pruefe.Wahr(sprung < 0.08f, $"{name}: Sprung {sprung:0.00} m auf 0,05 m");
+                Pruefe.Wahr(dreh <= 10f, $"{name}: dreht {dreh:0.0} Grad auf 0,05 m bei {wo}");
+            }
+        }),
+
+        ("Buchungsfahrt: Das Bild hängt nur an der Minute – nach dem Laden, Vorspulen oder Tempowechsel steht das Gespann genau wie ohne", () =>
+        {
+            foreach (var (name, typ, _, b, _, f) in Fahrten())
+            {
+                var (laufend, neu) = (Wegbogen.Gespann(typ), Wegbogen.Gespann(typ));
+                for (double m = b.Abfahrt; m <= b.Daheim!.Value; m += 0.37) f.Stellen(laufend, f.Gezeigt(m)); // Bild für Bild
+                foreach (var teil in new[] { 0.9, 0.2, 0.55, 0.7 }) // hin und her
+                {
+                    var meter = f.Laenge * (float)teil;
+                    f.Stellen(laufend, meter);
+                    f.Stellen(neu = Wegbogen.Gespann(typ), meter);
+                    Pruefe.Wahr(laufend.KursX == neu.KursX && laufend.DeichselX == neu.DeichselX && laufend.ZugX == neu.ZugX && laufend.ZugZ == neu.ZugZ, $"{name}: andere Haltung bei {meter:0} m");
+                }
+            }
+        }),
+
+        ("Buchungsfahrt: Der größte Wagen kommt aus dem engsten Hof (Malzbüchel) – sichtbar erst nach seiner ganzen Länge, ohne die eigene Hauswand zu berühren", () =>
+        {
+            var (name, typ, _, _, _, f) = Fahrten().First(x => x.Name == "Großer Pferdekarren, Malzbüchel");
+            var (vorn, hinten) = Karrenabstand.KarrenGespann(typ);
+            Pruefe.Wahr(Math.Abs(f.Bereich.Von - (vorn + hinten)) < 0.05f, $"{name}: sichtbar ab {f.Bereich.Von:0.00} m");
+            Rechteck[] haus = [new(8.5f, 118f, 1, 0, 5, 5)]; // Hauswand 2 m hinter der Straßenkante (z 113)
+            var (lauf, luft) = (Wegbogen.Gespann(typ), float.MaxValue);
+            for (var s = f.Bereich.Von; s <= f.Bereich.Bis; s += 0.05f)
+            {
+                f.Stellen(lauf, s);
+                luft = Math.Min(luft, Marktparkraum.Abstand(Marktparkraum.Huellen(lauf, typ), [("Haus", haus[0])], 1f).Abstand);
+            }
+            Pruefe.Wahr(luft > 0.05f, $"{name}: Abstand zur Hauswand {luft:0.00} m");
+        }),
+
+        ("Buchungsfahrt: Kein Wagen berührt auf dem Heumarkt Stände oder Brunnen", () => FreiAmRing()),
+
+        ("Buchungsfahrt: Wagen, die sich am Heumarkt begegnen, stecken im Bild nie ineinander – auch nicht in der engen Straße und an den Halten", () =>
+        {
+            var (sim, w, k) = Stadt(8);
+            var wagen = new List<(Karren Karren, string Typ, Buchungsfahrt F)>();
+            foreach (var typ in Arten.Concat(Arten))
+                foreach (var (_, ort) in Hoefe.Skip(1).Take(3))
+                {
+                    var karren = Haus(w, k, ort, typ).Karren[0];
+                    if (w.Marktbuchungen.Suchen(karren, Fahrziel.Betrieb(karren.Heimat), Fahrziel.Markt(Heumarkt), sim.Zeit.VergangeneMinuten + 10, 20).Buchung is not { } b) continue;
+                    w.Marktbuchungen.Eintragen(karren, b);
+                    wagen.Add((karren, typ, new(w.Karrenbahn(karren)!, typ, Wegbogen.Gespann(typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof)));
+                }
+            Pruefe.Wahr(wagen.Count >= 12, $"nur {wagen.Count} Wagen");
+            var laeufe = wagen.Select(x => Wegbogen.Gespann(x.Typ)).ToList();
+            var (begegnungen, ende) = (0, wagen.Max(x => w.BuchungVon(x.Karren)!.Daheim!.Value));
+            for (double m = sim.Zeit.VergangeneMinuten; m < ende; m += 0.25)
+            {
+                var da = new List<int>();
+                for (var i = 0; i < wagen.Count; i++)
+                {
+                    if (!wagen[i].F.Sichtbar(m)) continue;
+                    wagen[i].F.Stellen(laeufe[i], wagen[i].F.Gezeigt(m));
+                    if (laeufe[i].ZugZ is > 46 and < 149 && laeufe[i].ZugX > -6) da.Add(i); // hier gilt die Buchung; draußen fährt jeder für sich
+                }
+                foreach (var i in da)
+                    foreach (var j in da.Where(j => j > i))
+                    {
+                        var (kasten, zug) = Marktparkraum.Huellen(laeufe[j], wagen[j].Typ);
+                        var luft = Marktparkraum.Abstand(Marktparkraum.Huellen(laeufe[i], wagen[i].Typ), [("Kasten", kasten), ("Zugtier", zug)], 3f).Abstand;
+                        if (luft < 3f) begegnungen++;
+                        Pruefe.Wahr(luft > 0.05f, $"Minute {m:0.00}: {wagen[i].Karren.Heimat.Name} ({wagen[i].Typ}) und {wagen[j].Karren.Heimat.Name} ({wagen[j].Typ}) {luft:0.00} m bei {laeufe[i].ZugX:0.0}/{laeufe[i].ZugZ:0.0}");
+                    }
+            }
+            Pruefe.Wahr(begegnungen > 20, $"nur {begegnungen} Begegnungen");
+        }),
+
+        ("Karren schicken: Ein Karren, der auf seine gebuchte Abfahrt wartet, zählt nicht als frei; ohne Buchung wieder", () =>
+        {
+            var (sim, w, k) = Stadt(10);
+            var b = Haus(w, k, Norden);
+            var zutat = b.Artdaten.Produkte.First();
+            Pruefe.Wahr(Marktrechnung.FreierKarren(w, k, b, zutat, out _, out _) == 0, "ohne Buchung frei");
+            w.Marktbuchungen.Eintragen(b.Karren[0], w.Marktbuchungen.Suchen(b.Karren[0], Fahrziel.Betrieb(b), Fahrziel.Markt(Heumarkt), sim.Zeit.VergangeneMinuten + 60, 20).Buchung!);
+            Pruefe.Wahr(Marktrechnung.FreierKarren(w, k, b, zutat, out var grund, out _) is null && grund.Length > 0, "wartet auf die Abfahrt");
+            w.Marktbuchungen.Streichen(b.Karren[0]);
+            Pruefe.Wahr(Marktrechnung.FreierKarren(w, k, b, zutat, out _, out _) == 0, "Buchung gestrichen: wieder frei");
+        }),
+
+        ("Losschicken: Sind alle Stellplätze ohne Ende vergeben, ist es mit Grund gesperrt, und der Stand der Tafel ändert sich; wird einer frei, öffnet es wieder", () =>
+        {
+            var (_, w, k) = Stadt(10, hafen: false);
+            var karren = Haus(w, k, Schaenke).Karren[0];
+            var steht = Haus(w, k, Norden).Karren[0];
+            var frei = w.Marktbuchungen.FreieHalte(karren);
+            Pruefe.Wahr(frei > 0 && w.KarrenLosschickenVerboten(k, karren.Heimat, [0], null) is null, "frei");
+            Besetzen(w, steht, 4);
+            Besetzen(w, Haus(w, k, Sueden).Karren[0], 5);
+            Besetzen(w, Haus(w, k, Westen).Karren[0], 6);
+            Pruefe.Gleich(0, w.Marktbuchungen.FreieHalte(karren));
+            Pruefe.Wahr(w.KarrenLosschickenVerboten(k, karren.Heimat, [0], null) is { } grund && grund.Contains("kein Halt frei"), "gesperrt mit Grund");
+            w.Marktbuchungen.Streichen(steht);
+            Pruefe.Wahr(w.Marktbuchungen.FreieHalte(karren) == 1 && w.KarrenLosschickenVerboten(k, karren.Heimat, [0], null) is null, "wieder frei");
+        }),
+    };
+}

@@ -159,6 +159,7 @@ static class KarrenwegBrunnenTests
                         }
                     }
             }
+            Console.WriteLine($"BRUNNEN Heumarkt, gebuchte Fahrten: alles {BuchungsfahrtTests.FreiAmRing():0.00} m");
         }),
 
         ("Karrenweg am Brunnen: Wer am Platz hält oder ihm nicht nahe kommt, fährt wie bisher; hin und zurück derselbe Weg", () =>
