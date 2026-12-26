@@ -167,7 +167,7 @@ public partial class KarrenTischAnzeige : TischFenster
         if (!_gebaut || !Visible || _simulation?.Wirtschaft is not { } w || _spieler is null || _betrieb is not { } b) return;
         if (!w.Betriebe.Contains(b) || b.Konto != _spieler) // verkauft: nie still zugehen, wenn gerade gezogen oder gefragt wird
         {
-            if (_zug is not null || FrageOffen) Gemeldet?.Invoke("✗ Abgebrochen: " + (_letzterGrund ?? $"{b.Name} gehört nicht mehr zum Haus."));
+            if (_zug is not null || FrageOffen) Gemeldet?.Invoke("✗ Abgebrochen: " + (_frage.LetzterGrund ?? $"{b.Name} gehört nicht mehr zum Haus."));
             ZugAbbrechen(null);
             Hide();
             return;

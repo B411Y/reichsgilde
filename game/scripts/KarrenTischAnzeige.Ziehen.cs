@@ -19,7 +19,6 @@ public partial class KarrenTischAnzeige
 
     private sealed record Vorgang(Art Art, Karren Karren, string Ware, Betrieb? Lager, int Gewaehlt);
 
-    private sealed record Grund(string Titel, params string[] Zeilen);
 
     private Zug? _zug;
     private Label? _zugText;
@@ -179,7 +178,6 @@ public partial class KarrenTischAnzeige
 
     private Karrenrechnung.Eintrag? Eintrag(Stadtwirtschaft w, Karren k) => Karrenrechnung.Meine(w, _spieler!).FirstOrDefault(e => e.Karren == k);
 
-    private static Grund Abgebrochen(params string[] zeilen) => new("Abgebrochen", zeilen);
 
     /// <summary>
     /// Geht dieser Vorgang jetzt? Null: ja, <paramref name="menge"/> ist dann die Stückzahl (<paramref name="wunsch"/>, ohne ihn so viel, wie
@@ -189,53 +187,38 @@ public partial class KarrenTischAnzeige
     private Grund? Pruefen(Stadtwirtschaft w, Vorgang v, int? wunsch, bool geld, out int menge)
     {
         menge = 0;
-        if (Eintrag(w, v.Karren) is not { } e) return Abgebrochen("Der Karren ist nicht mehr da.");
+        if (Eintrag(w, v.Karren) is not { } e) return Grund.Abgebrochen("Der Karren ist nicht mehr da.");
         var k = e.Karren;
-        if (w.KarrenBefehlVerboten(_spieler!, e.Heimat, e.Nr) is { } gesperrt) return Abgebrochen(gesperrt);
+        if (w.KarrenBefehlVerboten(_spieler!, e.Heimat, e.Nr) is { } gesperrt) return Grund.Abgebrochen(gesperrt);
         var passend = 0;
         switch (v.Art)
         {
             case Art.Laden:
             case Art.Abladen:
                 if (v.Lager is not { } lager || k.Zustand != KarrenZustand.AmBetrieb || k.StandortVon(w) != lager)
-                    return Abgebrochen($"{k.Name} steht nicht mehr an {v.Lager?.Name ?? "diesem Betrieb"}.");
+                    return Grund.Abgebrochen($"{k.Name} steht nicht mehr an {v.Lager?.Name ?? "diesem Betrieb"}.");
                 if (v.Art == Art.Laden)
                 {
-                    if (lager.ImLager(v.Ware) == 0) return Abgebrochen($"Im Lager von {lager.Name} liegt keine Ware „{v.Ware}“ mehr.");
+                    if (lager.ImLager(v.Ware) == 0) return Grund.Abgebrochen($"Im Lager von {lager.Name} liegt keine Ware „{v.Ware}“ mehr.");
                     passend = Karrenrechnung.Lademenge(lager, k, v.Ware);
                     if (passend == 0)
-                        return Abgebrochen(w.KarrenBeladenVerboten(_spieler!, e.Heimat, e.Nr, new Dictionary<string, int> { [v.Ware] = 1 }) ?? $"Auf {k.Name} passt nichts mehr.");
+                        return Grund.Abgebrochen(w.KarrenBeladenVerboten(_spieler!, e.Heimat, e.Nr, new Dictionary<string, int> { [v.Ware] = 1 }) ?? $"Auf {k.Name} passt nichts mehr.");
                 }
                 else
                 {
-                    if (k.Ladung.GetValueOrDefault(v.Ware) == 0) return Abgebrochen($"{k.Name} hat keine Ware „{v.Ware}“ mehr geladen.");
+                    if (k.Ladung.GetValueOrDefault(v.Ware) == 0) return Grund.Abgebrochen($"{k.Name} hat keine Ware „{v.Ware}“ mehr geladen.");
                     passend = Karrenrechnung.Abladmenge(lager, k, v.Ware, v.Gewaehlt);
                     if (passend == 0)
-                        return Abgebrochen($"Das Lager von {lager.Name} ist für „{v.Ware}“ voll: {Zahlenformat.Ganz(lager.ImLager(v.Ware))} von {Zahlenformat.Ganz(lager.LagerKapazitaetJeWare)}.");
+                        return Grund.Abgebrochen($"Das Lager von {lager.Name} ist für „{v.Ware}“ voll: {Zahlenformat.Ganz(lager.ImLager(v.Ware))} von {Zahlenformat.Ganz(lager.LagerKapazitaetJeWare)}.");
                 }
                 break;
             case Art.Kaufen:
             case Art.Verkaufen:
-                if (v.Art == Art.Kaufen) passend = Marktrechnung.Platz(k, v.Ware);
-                else passend = Math.Min(v.Gewaehlt, k.Ladung.GetValueOrDefault(v.Ware));
-                if (passend <= 0 && v.Art == Art.Verkaufen) return Abgebrochen($"{k.Name} hat keine Ware „{v.Ware}“ mehr geladen.");
-                var probe = new Dictionary<string, int> { [v.Ware] = Math.Max(1, wunsch ?? passend) };
-                var leer = new Dictionary<string, int>();
-                var kauf = v.Art == Art.Kaufen;
-                var verboten = w.KarrenHandelnVerboten(_spieler!, e.Heimat, e.Nr, kauf ? leer : probe, kauf ? probe : leer);
-                var stueck = wunsch ?? passend;
-                var zuTeuer = kauf && stueck > 0 && w.KarrenKaufpreis(v.Ware, stueck) > _spieler!.Vermoegen;
-                if (geld && zuTeuer)
-                    return new Grund("Nicht genug Geld", $"{Zahlenformat.Ganz(stueck)} {v.Ware} kosten {Zahlenformat.Kommazahl(w.KarrenKaufpreis(v.Ware, stueck))} {w.Daten.Allgemein.Waehrung}.",
-                        $"In der Kasse: {Zahlenformat.Kommazahl(_spieler!.Vermoegen)} {w.Daten.Allgemein.Waehrung}.", "Es wurde nichts gekauft.");
-                // Die Geldmeldung des Kerns gilt hier nicht, solange nur die Menge gefragt wird
-                if (verboten is not null && !zuTeuer) return Abgebrochen(verboten);
-                if (passend <= 0) return Abgebrochen($"Auf {k.Name} passt nichts mehr.");
-                break;
+                return Rueckfragefenster.HandelPruefen(w, _spieler!, e, v.Ware, v.Art == Art.Kaufen, wunsch, v.Gewaehlt, geld, out menge);
         }
         if (wunsch is { } n)
         {
-            if (n > passend) return Abgebrochen($"Jetzt gehen nur noch {Zahlenformat.Ganz(passend)} {v.Ware}.");
+            if (n > passend) return Grund.Abgebrochen($"Jetzt gehen nur noch {Zahlenformat.Ganz(passend)} {v.Ware}.");
             menge = n;
         }
         else menge = passend;
@@ -246,18 +229,18 @@ public partial class KarrenTischAnzeige
     private Grund? Quellenfehler(Stadtwirtschaft w, Zug z)
     {
         var karren = z.Karren ?? _karren;
-        if (karren is null || Eintrag(w, karren) is null) return Abgebrochen("Der Karren ist nicht mehr da.");
-        if (karren.Unterwegs) return Abgebrochen($"{karren.Name} ist losgefahren.");
+        if (karren is null || Eintrag(w, karren) is null) return Grund.Abgebrochen("Der Karren ist nicht mehr da.");
+        if (karren.Unterwegs) return Grund.Abgebrochen($"{karren.Name} ist losgefahren.");
         var amMarkt = z.Quelle is Quelle.Markt or Quelle.KarrenAmMarkt;
-        if (amMarkt != (karren.Zustand == KarrenZustand.AmMarkt)) return Abgebrochen($"{karren.Name} steht nicht mehr dort.");
-        if (amMarkt && !MarktOffen(w) && w.Daten.Handel is { } h) return Abgebrochen($"Der Markt hat geschlossen. Er hat von {h.MarktVon} bis {h.MarktBis} Uhr offen.");
+        if (amMarkt != (karren.Zustand == KarrenZustand.AmMarkt)) return Grund.Abgebrochen($"{karren.Name} steht nicht mehr dort.");
+        if (amMarkt && !MarktOffen(w) && w.Daten.Handel is { } h) return Grund.Abgebrochen($"Der Markt hat geschlossen. Er hat von {h.MarktVon} bis {h.MarktBis} Uhr offen.");
         if (z.Quelle == Quelle.Lager)
         {
-            if (karren.StandortVon(w) != z.Lager) return Abgebrochen($"{karren.Name} steht nicht mehr an {z.Lager!.Name}.");
-            if (z.Lager!.ImLager(z.Ware) == 0) return Abgebrochen($"Im Lager von {z.Lager.Name} liegt keine Ware „{z.Ware}“ mehr.");
+            if (karren.StandortVon(w) != z.Lager) return Grund.Abgebrochen($"{karren.Name} steht nicht mehr an {z.Lager!.Name}.");
+            if (z.Lager!.ImLager(z.Ware) == 0) return Grund.Abgebrochen($"Im Lager von {z.Lager.Name} liegt keine Ware „{z.Ware}“ mehr.");
         }
         if (z.Quelle is Quelle.Karren or Quelle.KarrenAmMarkt && karren.Ladung.GetValueOrDefault(z.Ware) == 0)
-            return Abgebrochen($"{karren.Name} hat keine Ware „{z.Ware}“ mehr geladen.");
+            return Grund.Abgebrochen($"{karren.Name} hat keine Ware „{z.Ware}“ mehr geladen.");
         return null;
     }
 

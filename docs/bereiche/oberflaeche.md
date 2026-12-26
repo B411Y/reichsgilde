@@ -78,7 +78,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Würfeln um die Startplätze) Mehrspieler: `StartplatzVerfallen` mit den Fristen zählt die Oberfläche noch nicht. Würfelcontroller nur nach Code geprüft.
 - (Bautafel) Bei 200 % auf 1280 × 800 rollt die Tafel „Euer Platz in der Stadt“ stark (alter Stil, nicht Teil des Würfelns).
 - Karrenfenster: Die Lagergrenze beim Abladen und beim Verkauf eines beladenen Karrens sperrt nur das Fenster (die Verkaufen-Knöpfe der Betriebs-Kurzübersicht noch nicht). Sobald kern das begrenzt, die Sperren und Hinweise nachziehen.
-- Karrenfenster: „Handeln …“ führt ins Marktfenster, das ohne Rückfrage kauft und verkauft. Frage an den Nutzer, ob dort auch gefragt werden soll.
 
 ## Entscheidungen
 
@@ -334,3 +333,8 @@ der Kasten je Ware (gemaltes Holz statt getönter Eichenfläche), Lagerbrett als
 | Abladen | Nur so viel ins Lager, wie hineinpasst, der Rest bleibt auf dem Karren (auch „Alles abladen“; Kern folgt). | 26.12.2026 |
 | Kaufen eines Karrens | Bei Geldmangel gesperrt, der Fehlbetrag steht im Hinweis (wie in der früheren Tafel). | 26.12.2026 |
 
+### Rückfrage auch im Marktfenster (PR folgt)
+
+| Frage | Entscheidung |
+|---|---|
+| KF-12: Im Karrenfenster fragt das Spiel vor Kauf und Verkauf nach. Soll das bestehende Marktfenster das auch tun? | Ja (Nutzer, 26.12.). Derselbe Baustein (`Rueckfragefenster`), ohne Einstellung zum Abschalten. |

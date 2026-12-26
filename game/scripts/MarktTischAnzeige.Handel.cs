@@ -242,20 +242,21 @@ public partial class MarktTischAnzeige
 
     private static Dictionary<string, int> Menge(string ware, int stueck) => new() { [ware] = stueck };
 
+    /// <summary>Kaufen und Verkaufen fragen erst nach (dieselbe Rückfrage wie im Karrenfenster); gesendet wird erst mit der Bestätigung.</summary>
     private void Handeln(bool kaufen)
     {
         // Gehandelt wird nur mit dem Karren, den die Tafel zeigt – nie stillschweigend mit einem anderen
-        if (_fort is not null || _simulation?.Wirtschaft is not { } w || _ware is not { } ware || KarrenAmMarkt(w).FirstOrDefault(e => e.Karren == _gezeigt) is not { } g) return;
-        var stueck = kaufen ? _menge : Marktrechnung.Verkaufsmenge(g.Karren, ware, _menge);
+        if (_fort is not null || _simulation?.Wirtschaft is not { } w || _ware is not { } ware || _gezeigt is not { } karren) return;
+        if (KarrenAmMarkt(w).All(e => e.Karren != karren)) return;
+        var stueck = kaufen ? _menge : Marktrechnung.Verkaufsmenge(karren, ware, _menge);
         if (stueck <= 0) return;
-        var befehl = new KarrenHandeln(g.Heimat.Name, g.Nr, kaufen ? Leer : Menge(ware, stueck), kaufen ? Menge(ware, stueck) : Leer);
-        UiHilfe.Befehlen(_simulation, _spieler, befehl, this, e =>
+        _frage!.Handel(_simulation, _spieler!, karren, ware, kaufen, stueck, befehl => UiHilfe.Befehlen(_simulation, _spieler, befehl, this, e =>
         {
             var text = UiHilfe.MeldungText(e);
-            _meldungFuer = (ware, g.Karren);
+            _meldungFuer = (ware, karren);
             _meldung.Text = _meldung.TooltipText = text;
             Gemeldet?.Invoke(text);
             Aktualisieren();
-        });
+        }));
     }
 }
