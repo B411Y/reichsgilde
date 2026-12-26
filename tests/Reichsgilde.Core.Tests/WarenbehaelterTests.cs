@@ -27,6 +27,15 @@ static class WarenbehaelterTests
         }).ToList();
     }
 
+    /// <summary>Lage (Meter) der Knoten eines Raummodells, deren Name so beginnt. Die Räume selbst sind nicht verschoben.</summary>
+    static List<(string Name, float X, float Y, float Z)> Knoten(string raum, string anfang)
+    {
+        var bytes = File.ReadAllBytes(Datei($"res://assets/modelle/innen/{raum}_innen.glb"));
+        using var dok = JsonDocument.Parse(new ReadOnlyMemory<byte>(bytes, 20, BitConverter.ToInt32(bytes, 12)));
+        return dok.RootElement.GetProperty("nodes").EnumerateArray().Where(k => k.TryGetProperty("name", out var n) && n.GetString()!.StartsWith(anfang, StringComparison.Ordinal) && k.TryGetProperty("translation", out _))
+            .Select(k => (k.GetProperty("name").GetString()!, k.GetProperty("translation")[0].GetSingle(), k.GetProperty("translation")[1].GetSingle(), k.GetProperty("translation")[2].GetSingle())).ToList();
+    }
+
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
         ("Warenkisten: Silber in der Reisekiste, Beschlag, Dolch und Silberring in der Nagelkiste, Eisen als Stangenbündel, alles andere bleibt Quader", () =>
@@ -119,6 +128,25 @@ static class WarenbehaelterTests
                 Pruefe.Wahr(!Warenbehaelter.ZuEng(Warenbehaelter.Eisenbuendel, kiste, 1, 0) && !Warenbehaelter.ZuEng(Warenbehaelter.Eisenbuendel, kiste, 0, 0.8f), "sonst ist überall Platz");
             }
             Pruefe.Wahr(2 * Netze(Datei($"res://assets/modelle/{Warenbehaelter.Eisenbuendel.Modell("a")}.glb")).Single().Laengs < 0.8f, "gerade gestellt passen sie nebeneinander");
+        }),
+        ("Warenstapel: Die Kellerlaternen von Dieb, Wirt und Prediger hängen neben den Stapeln, der linke Blick des Wirts steht nicht in einer Kiste", () =>
+        {
+            // Halbe Breite und Tiefe eines Stapels samt Verdrehung: 0,43 und 0,33 m; Laterne 0,12 m (Lichtpunkt in ihrer Mitte)
+            foreach (var (raum, namen) in new[] { ("dieb", new[] { "Licht_9", "Licht_10" }), ("wirt", new[] { "Licht_14", "Licht_15" }), ("prediger", new[] { "Licht_18", "Licht_19" }) })
+            {
+                var plaetze = Knoten(raum, "Lager_");
+                var laternen = Knoten(raum, "Licht_").Where(l => namen.Contains(l.Name)).ToList();
+                Pruefe.Gleich((2, 8), (laternen.Count, plaetze.Count), raum);
+                foreach (var l in laternen)
+                    foreach (var platz in plaetze)
+                    {
+                        Pruefe.Wahr(l.Y > platz.Y + 1.5f && l.Y < platz.Y + 2.3f, $"{raum}: {l.Name} ist keine Laterne über dem Lager");
+                        Pruefe.Wahr(Math.Abs(l.X - platz.X) > 0.55f || Math.Abs(l.Z - platz.Z) > 0.45f, $"{raum}: {l.Name} hängt im Stapel {platz.Name}");
+                    }
+            }
+            var blick = Knoten("wirt", "Blick_Lager_L1").Single();
+            foreach (var platz in Knoten("wirt", "Lager_"))
+                Pruefe.Wahr(Math.Abs(blick.X - platz.X) > 0.43f + 0.3f || Math.Abs(blick.Z - platz.Z) > 0.33f + 0.3f, $"Blick steht zu dicht an {platz.Name}");
         }),
         ("Warenstapel: Reihenfolge wie bisher, und eine ganz entnommene fremde Ware wird weiter geprüft, bis ihr Stapel weg ist", () =>
         {
