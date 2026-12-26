@@ -217,8 +217,13 @@ public partial class Hauptmenue : Node
     {
         var baum = GetTree();
         Ladebildschirm.Zeigen(baum, karte).Fortschritt(0.02f, "Die Reise beginnt …");
-        await Ladebildschirm.Bild(baum);
-        await Ladebildschirm.Bild(baum);
+        for (var i = 0; i < 2; i++)
+        {
+            await Ladebildschirm.Bild(baum);
+            if (!Fenster.WirdBeendet) continue;
+            Ladebildschirm.Aktuell?.Schliessen(); // sonst wartete das Beenden auf ein Laden, das nie anfängt
+            return;
+        }
         baum.ChangeSceneToFile(szene);
     }
 

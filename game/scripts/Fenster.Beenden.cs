@@ -46,19 +46,20 @@ public partial class Fenster
             do await ToSignal(baum, SceneTree.SignalName.ProcessFrame);
             while (!Beendenregel.Jetzt((Time.GetTicksMsec() - anfang) / 1000.0, Laedt(), Stadtansicht.Nachbackt, beimLaden));
             GD.Print($"Beenden nach {(Time.GetTicksMsec() - anfang) / 1000.0:0.00} s");
-            // Alles stilllegen, was noch Aufträge bringt: den Aufbau, alle Knoten und das Zeichnen; „Wird beendet …“ bleibt stehen
+            // Das meiste stilllegen, was noch Aufträge bringt: Aufbau, Knoten (außer denen mit Always, etwa Musik) und Zeichnen; „Wird beendet …“ bleibt stehen
             Schliesst = true;
             baum.Paused = true;
             RenderingServer.RenderLoopEnabled = false;
             NotgrenzeStellen();
             for (var i = 0; i < 2; i++) await ToSignal(baum, SceneTree.SignalName.ProcessFrame);
             anfang = Time.GetTicksMsec();
-            while (!Schlange.Pruefen((long)Time.GetTicksMsec()))
+            while (!Schlange.Pruefen())
             {
                 OS.DelayMsec(10); // ohne Zeichnen bremst sonst nichts die Hauptschleife
                 await ToSignal(baum, SceneTree.SignalName.ProcessFrame);
             }
-            GD.Print($"Beenden: Schlange leer nach {(Time.GetTicksMsec() - anfang) / 1000.0:0.00} s");
+            if (Schlange.Fehler is { } nicht) GD.PushError($"Beenden: Schlange nicht geprüft: {nicht.Message}");
+            GD.Print($"Beenden: Schlange geprüft nach {(Time.GetTicksMsec() - anfang) / 1000.0:0.00} s");
         }
         catch (Exception fehler) { GD.PushError($"Beenden: {fehler}"); }
         baum.Quit(rueckgabe);
@@ -76,19 +77,22 @@ public partial class Fenster
             ProjectSettings.GetSetting("threading/worker_pool/low_priority_thread_ratio", 0.3f).AsSingle()),
         tun => WorkerThreadPool.AddTask(Callable.From(tun), highPriority: false, "Beenden"),
         WorkerThreadPool.IsTaskCompleted,
-        kennung => WorkerThreadPool.WaitForTaskCompletion(kennung));
+        kennung =>
+        {
+            if (WorkerThreadPool.WaitForTaskCompletion(kennung) is not Error.Ok and var fehler) GD.PushWarning($"Beenden: Auftrag {kennung}: {fehler}");
+        });
 
     /// <summary>
     /// Letzte Prüfung, für jeden Weg hinaus (auch Testszenen, die selbst <c>Quit</c> rufen). Aufgeschoben aus <see cref="_ExitTree"/> läuft sie so spät, wie
-    /// C# in Godot noch laufen kann: Der Szenenbaum ist gelöscht, gezeichnet wird nicht mehr, danach folgt fast sofort die fehlerhafte Stelle. Nur was Godot
-    /// selbst dazwischen einreiht, bleibt ungeprüft; dafür gibt es die Notgrenze.
+    /// C# in Godot noch laufen kann: Der Szenenbaum ist gelöscht, gezeichnet wird nicht mehr, danach folgt fast sofort die fehlerhafte Stelle. Was während
+    /// oder nach der letzten Runde noch eingereiht wird, bleibt unbemerkt; dafür gibt es die Notgrenze.
     /// </summary>
     private static void SchlangeLeeren()
     {
         NotgrenzeStellen();
         Schlange.VonVorn();
         var anfang = Time.GetTicksMsec();
-        while (!Schlange.Pruefen((long)Time.GetTicksMsec())) OS.DelayMsec(5);
+        while (!Schlange.Pruefen()) OS.DelayMsec(5);
         GD.Print($"Beenden: letzte Prüfung der Schlange {(Time.GetTicksMsec() - anfang) / 1000.0:0.00} s");
     }
 

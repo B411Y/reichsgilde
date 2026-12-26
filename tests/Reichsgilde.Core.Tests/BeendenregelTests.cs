@@ -29,7 +29,47 @@ static class BeendenregelTests
             Pruefe(Beendenregel.BildRechnen(true, false, true), true); // das Nachbacken wird abgewartet, also muss es auch weitergehen
             Pruefe(Beendenregel.ZeitLaeuft(true, true), true); // sonst bliebe das Laden auf dem ersten Takt stehen
         }),
+        ("Beenden: Ab dem Wunsch bleibt der Taktstand stehen, nur der Einzug rechnet weiter", () =>
+        {
+            Pruefe(Taktstand(wunschVor: 3, einzug: false) == 3, true);
+            Pruefe(Taktstand(wunschVor: 3, einzug: true) == 40, true);
+        }),
+        ("Beenden: Einbindung in Fenster, Hauptszene, Werkstatt und Menü (niedrige Dringlichkeit, Reihenfolge)", () =>
+        {
+            var skripte = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft()))!, "scripts");
+            string Lies(string datei) => File.ReadAllText(Path.Combine(skripte, datei));
+            var beenden = Lies("Fenster.Beenden.cs");
+            Pruefe(beenden.Contains("highPriority: false"), true); // mit hoher Dringlichkeit überholen die Marker die Schlange
+            Reihenfolge(beenden, "Beendenregel.Jetzt(", "Schliesst = true", "baum.Paused = true", "RenderLoopEnabled = false", "Schlange.Pruefen()", "baum.Quit(");
+            Reihenfolge(beenden, "void SchlangeLeeren()", "Schlange.VonVorn()", "Schlange.Pruefen()");
+            Reihenfolge(Lies("Fenster.cs"), "void _ExitTree()", "Vorladen.AllesAbholen()", "Callable.From(SchlangeLeeren).CallDeferred()", "GC.Collect()");
+            Reihenfolge(Lies("Hauptszene.Stoerung.cs"), "void KernRechnen(", "Beendenregel.ZeitLaeuft(Fenster.WirdBeendet", "rechnen()");
+            var werkstatt = Lies("Kartenwerkstatt.cs");
+            Reihenfolge(werkstatt, "void _Ready()", "EntwurfZeigenSchritte(_entwurf), 0.106f, 0.532f, Geht)", "if (!Fenster.WirdBeendet) StartoptionenAusfuehren(");
+            Reihenfolge(werkstatt, "bool SpeichernNach(", "if (Fenster.WirdBeendet) return false", "Dateiersetzen.Schreiben(");
+            Reihenfolge(Lies("Hauptmenue.cs"), "Task SzeneHinterLadebild(", "Fenster.WirdBeendet", "ChangeSceneToFile(szene)");
+        }),
     };
+
+    private static void Reihenfolge(string code, params string[] stellen)
+    {
+        var ab = 0;
+        foreach (var stelle in stellen)
+        {
+            ab = code.IndexOf(stelle, ab, StringComparison.Ordinal);
+            if (ab < 0) throw new Exception($"„{stelle}“ fehlt oder steht an der falschen Stelle");
+        }
+    }
+
+    /// <summary>So viele Takte hat die Partie nach 40 Durchgängen gerechnet, wenn der Wunsch vor Durchgang <paramref name="wunschVor"/> kommt.</summary>
+    private static long Taktstand(int wunschVor, bool einzug)
+    {
+        const long start = Spielzeit.MinutenProTag - 10;
+        var sim = new Simulation(zeit: new Spielzeit(start));
+        for (var i = 0; i < 40; i++)
+            if (Beendenregel.ZeitLaeuft(i >= wunschVor, einzug)) sim.Tick();
+        return sim.Zeit.VergangeneMinuten - start;
+    }
 
     /// <summary>Echte Partie, 10 Takte vor dem Jahresende gestartet und wie in Hauptszene mit den Regeln gefragt: Wurde beim Jahreswechsel gespeichert?</summary>
     private static bool JahreswechselGespeichert(int wunschVor, bool einzug)

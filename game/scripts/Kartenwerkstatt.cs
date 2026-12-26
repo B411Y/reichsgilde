@@ -113,6 +113,7 @@ public partial class Kartenwerkstatt : Node
         lade.Fortschritt(0.077f, "Der Entwurf wird ausgerollt …");
         _stadt.Welt3DSperren(true); // erst die fertige Werkstatt zeichnen (ErsteBilderAbwarten)
         await Ladebildschirm.Bild(GetTree());
+        if (Geht()) return;
         string? meldung = null;
         var zurueck = _auftrag is null ? _probe : null; // zurück aus der Probepartie (oder über das Hauptmenü wieder hier): weiter wie vorher
         _probe = null;
@@ -125,13 +126,16 @@ public partial class Kartenwerkstatt : Node
         _entwurf.Daten ??= _daten; // Betriebsarten je Platz und die Prüfung der Startbelegung
         Ladezeit.Marke("Kern: Entwurf und wirtschaft.json lesen");
 
-        await lade.Durchlaufen(_stadt.EntwurfZeigenSchritte(_entwurf), 0.106f, 0.532f);
+        await lade.Durchlaufen(_stadt.EntwurfZeigenSchritte(_entwurf), 0.106f, 0.532f, Geht);
+        if (Geht()) return;
         lade.Fortschritt(0.532f, "Werkzeug wird bereitgelegt …");
         await Ladebildschirm.Bild(GetTree());
+        if (Geht()) return;
         OberflaecheBauen(); // Kartenwerkstatt.Tafeln.cs
         Ladezeit.Marke("Werkstatt: Tafeln bauen");
         lade.Fortschritt(0.56f, "Die Pinsel werden ausgewaschen …"); // Köln: Tafeln gut 0,2 s, Vorwärmen knapp 0,1 s (--ladezeit=1, 09.11.2026)
         await Ladebildschirm.Bild(GetTree());
+        if (Geht()) return;
         _stadt.WerkstattVorwaermen(); // Felsnetze, Pflanzen, Probestücke für die Shader (Stadtansicht.Kartenwerkstatt.Vorwaermen.cs)
         Ladezeit.Marke("Werkstatt: Pinsel vorwärmen");
         _entwurf.Geaendert += EntwurfGeaendert;
@@ -177,17 +181,20 @@ public partial class Kartenwerkstatt : Node
         EigenschaftenZeigen(neu: true);
         if (meldung is not null) Melden(meldung);
         else if (datenFehler is not null) Melden(datenFehler, fehler: true);
-        StartoptionenAusfuehren(optionen);
+        if (!Fenster.WirdBeendet) StartoptionenAusfuehren(optionen);
         await ErsteBilderAbwarten(lade, 0.777f);
-        if (!IsInstanceValid(this) || !IsInsideTree()) return; // --werkstatt-ausprobieren: Die Probepartie hat die Werkstatt schon ersetzt, sie braucht auch den Ladebildschirm
+        if (Geht()) return; // --werkstatt-ausprobieren: Die Probepartie hat die Werkstatt schon ersetzt, sie braucht auch den Ladebildschirm
         _stadt.WerkstattVorwaermenEnde();
         Ruhen(false);
         _stadt.Ruhen(false);
         Ladezeit.Marke("Ladebild weg");
         lade.Schliessen();
         Ladezeit.BilderMessen(GetTree(), "Kartenwerkstatt"); // --ladezeit=1: die ersten sichtbaren Bilder (Ladezeit.cs)
-        if (Pinselmessung.An) await PinselmessungLaufen(); // --pinselmessung: jede Pinselart einmal (Kartenwerkstatt.Pinselmessung.cs)
+        if (Pinselmessung.An && !Fenster.WirdBeendet) await PinselmessungLaufen(); // --pinselmessung: jede Pinselart einmal (Kartenwerkstatt.Pinselmessung.cs)
     }
+
+    /// <summary>Nach jedem Warten im Aufbau: Die Szene ist weg oder das Spiel schließt (wie Hauptszene.Verlassen), dann nicht weiterbauen.</summary>
+    private bool Geht() => !IsInstanceValid(this) || !IsInsideTree() || Fenster.Schliesst;
 
     /// <summary>Während des Aufbaus: kein <c>_Process</c> (die Tafeln fehlen noch), keine Eingabe.</summary>
     private void Ruhen(bool ruhen)
@@ -215,7 +222,7 @@ public partial class Kartenwerkstatt : Node
         {
             lade.Fortschritt(von + (1 - von) * Math.Min(1f, bild / 6f), "Letzte Handgriffe …");
             await Ladebildschirm.Bild(GetTree());
-            if (!IsInstanceValid(this) || !IsInsideTree()) return;
+            if (Geht()) return;
             var jetzt = Time.GetTicksMsec();
             ruhig = bild >= 1 && jetzt - vorher < 50 ? ruhig + 1 : 0;
             vorher = jetzt;
@@ -393,14 +400,14 @@ public partial class Kartenwerkstatt : Node
     /// <summary>Schreibt die Karte nach <paramref name="pfad"/> (<c>user://karten/</c> oder eine Spielkarte) und merkt den Stand als gespeichert.</summary>
     private bool SpeichernNach(string pfad)
     {
+        if (Fenster.WirdBeendet) return false; // kein neues Speichern mehr, das Schließen könnte es abbrechen
         DirAccess.MakeDirRecursiveAbsolute(pfad.GetBaseDir());
-        using var datei = Godot.FileAccess.Open(pfad, Godot.FileAccess.ModeFlags.Write);
-        if (datei is null)
+        if (Dateiersetzen.Schreiben(ProjectSettings.GlobalizePath(pfad), _entwurf.ZuJson) is { } fehler) // die bisherige Karte bleibt bei jedem Fehler ganz
         {
-            Melden($"Speichern fehlgeschlagen ({Anzeigepfad(pfad)}): {Godot.FileAccess.GetOpenError()}", fehler: true);
+            Melden($"Speichern fehlgeschlagen ({Anzeigepfad(pfad)}). Die bisherige Karte bleibt erhalten.{Dateiersetzen.Grund(fehler)}", fehler: true);
+            GD.PushError($"Karte speichern: {fehler}");
             return false;
         }
-        datei.StoreString(_entwurf.ZuJson());
         _entwurf.Geschichte.Gespeichert();
         (_pfad, _nurLesen) = (pfad, false);
         Melden(IstSpielkarte(pfad) ? $"Gespeichert: {Anzeigepfad(pfad)} (Spielkarte – „git diff“ zeigt, was sich geändert hat)" : $"Gespeichert: {Anzeigepfad(pfad)}");

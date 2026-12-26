@@ -8,7 +8,7 @@ static class SchlangenendeTests
         ("Schlangenende: leere Schlange, zwei Runden, alle Kennungen genau einmal abgeholt", () =>
         {
             var s = new Schlange(2);
-            Leeren(s, new Schlangenende(2, s.Einreihen, s.Fertig, s.Abholen));
+            Leeren(new Schlangenende(2, s.Einreihen, s.Fertig, s.Abholen));
             Gleich(s.Eingereiht, 4);
             Gleich(s.Abgeholt, 4);
         }),
@@ -19,17 +19,55 @@ static class SchlangenendeTests
             void Kurz() { Thread.Sleep(120); Interlocked.Increment(ref fertig); }
             s.Einreihen(() => { Thread.Sleep(400); for (var i = 0; i < 3; i++) s.Einreihen(Kurz); Interlocked.Increment(ref fertig); });
             s.Einreihen(Kurz); // endet lange vor dem ersten: Ein einzelner leerer Auftrag wäre jetzt schon durch
-            Leeren(s, new Schlangenende(2, s.Einreihen, s.Fertig, s.Abholen));
+            Leeren(new Schlangenende(2, s.Einreihen, s.Fertig, s.Abholen));
             Gleich(fertig, 5);
         }),
         ("Schlangenende: abgebrochen und später fortgesetzt geht keine Kennung verloren", () =>
         {
             var s = new Schlange(3);
             var ende = new Schlangenende(3, s.Einreihen, s.Fertig, s.Abholen);
-            ende.Pruefen(0); // die erste Runde läuft, dann endet das Warten (Ausnahme, direktes Quit)
+            ende.Pruefen(); // die erste Runde läuft, dann endet das Warten (Ausnahme, direktes Quit)
             ende.VonVorn();
-            Leeren(s, ende);
+            Leeren(ende);
             Gleich(s.Abgeholt, s.Eingereiht);
+        }),
+        ("Schlangenende: selten gefragt (2 Bilder je Sekunde) zählt eine schnelle Runde trotzdem als ruhig", () =>
+        {
+            var s = new Schlange(2);
+            Leeren(new Schlangenende(2, s.Einreihen, s.Fertig, s.Abholen), abstand: 500);
+            Gleich(s.Eingereiht, 4); // zwei Runden, keine verworfen
+        }),
+        ("Schlangenende: Wird es nie ruhig, ist nach der Höchstzahl Runden Schluss, und kein Marker steht mehr aus", () =>
+        {
+            var s = new Schlange(1);
+            Leeren(new Schlangenende(1, tun => s.Einreihen(() => { Thread.Sleep((int)Schlangenende.Ruhig + 30); tun(); }), s.Fertig, s.Abholen));
+            Gleich(s.Eingereiht, Schlangenende.Hoechstens);
+            Gleich(s.Abgeholt, Schlangenende.Hoechstens);
+        }),
+        ("Schlangenende: Solange ein Marker aussteht, ist nie Schluss", () =>
+        {
+            var s = new Schlange(1);
+            using var frei = new ManualResetEventSlim();
+            s.Einreihen(frei.Wait);
+            var ende = new Schlangenende(1, s.Einreihen, s.Fertig, s.Abholen);
+            for (var i = 0; i < 100; i++) if (ende.Pruefen()) throw new Exception("zu früh");
+            frei.Set();
+            Leeren(ende);
+        }),
+        ("Schlangenende: Lässt sich ein Marker nicht einreihen, kommen die wartenden frei und werden abgeholt", () =>
+        {
+            foreach (var wirft in new[] { true, false })
+            {
+                var s = new Schlange(3);
+                var n = 0;
+                var ende = new Schlangenende(3, tun => ++n < 3 ? s.Einreihen(tun) : wirft ? throw new Exception("voll") : -1, s.Fertig, s.Abholen);
+                Leeren(ende);
+                if (ende.Fehler is null) throw new Exception("Fehler nicht gemeldet");
+                Gleich(s.Abgeholt, 2);
+                ende.VonVorn(); // die letzte Prüfung fängt dann keine neue Runde an
+                Leeren(ende);
+                Gleich(n, 3);
+            }
         }),
         ("Schlangenende: Plätze wie in Godot 4.7.2", () =>
         {
@@ -41,13 +79,13 @@ static class SchlangenendeTests
         }),
     };
 
-    private static void Leeren(Schlange s, Schlangenende ende)
+    private static void Leeren(Schlangenende ende, int abstand = 2)
     {
         var uhr = System.Diagnostics.Stopwatch.StartNew();
-        while (!ende.Pruefen(uhr.ElapsedMilliseconds))
+        while (!ende.Pruefen())
         {
             if (uhr.ElapsedMilliseconds > 20000) throw new Exception("Schlange wird nicht leer");
-            Thread.Sleep(2);
+            Thread.Sleep(abstand);
         }
     }
 
