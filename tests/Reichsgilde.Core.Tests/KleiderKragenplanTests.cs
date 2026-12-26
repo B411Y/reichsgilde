@@ -72,7 +72,14 @@ static class KleiderKragenplanTests
         const string abhilfe = " (neu schreiben mit tools/modelle/g1_kragendatei.py)";
         var datei = KleiderKragenplan.Lesen(Text("kragen_" + id))!;
         Pruefe.Wahr(datei.Bauart == KleiderKragenplan.Fassung, $"{id}: Bauart {datei.Bauart}{abhilfe}");
-        foreach (string name in new[] { $"oberteil_{id}.res", $"hals_{id}.res", $"kleidmass_{id}.json" })
+        var namen = new List<string> { $"kleidmass_{id}.json" };
+        string[] fertig = [$"oberteil_{id}.res", $"hals_{id}.res"];
+        // Mit Kleiderdatei wären die fertigen Netze dieselbe Kleidung ein zweites Mal
+        if (!File.Exists(Path.Combine(Daten, "..", "assets", "modelle", "figuren", "kleidung", $"kleid_{id}.glb"))) namen.AddRange(fertig);
+        else foreach (string name in fertig) Pruefe.Wahr(!File.Exists(Path.Combine(Daten, name)), name + " liegt neben der Kleiderdatei doppelt im Projekt, bitte löschen");
+        // Männer mit Gugel: Ohne die passenden Anteile läge sie falsch auf der Schulter, das Spiel selbst merkt es nicht
+        if (id.EndsWith("_m1") && Kleidmass.Lesen(Text("kleidmass_" + id)).Kopfschnitt is { } schnitt) namen.Add($"kopfbindung_{schnitt}.json");
+        foreach (string name in namen)
         {
             var roh = File.ReadAllBytes(Path.Combine(Daten, name));
             if (name.EndsWith(".json")) roh = roh.Where(b => b != (byte)'\r').ToArray();

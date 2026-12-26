@@ -76,7 +76,8 @@ public partial class Achselsteuerung : Node
         // Blender (x,y,z) wird im GLB zu (x,z,-y).
         void Zusatz(int index, Vector3 ziel)
         {
-            if (index >= 0)
+            // Das Oberteil aus einer Kleiderdatei tauscht das Körpernetz aus und hat nur die beiden Achselformen
+            if (index >= 0 && index < Koerper.GetBlendShapeCount())
                 Koerper.SetBlendShapeValue(index, Rampe(0.925f, 0.996f, richtung.Dot(ziel)));
         }
         Zusatz(seite.Vorgriff, new Vector3(0f, -1f, 1f).Normalized());
