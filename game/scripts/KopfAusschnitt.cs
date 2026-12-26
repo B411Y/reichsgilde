@@ -21,6 +21,13 @@ internal readonly record struct KopfAusschnitt(float KopfhoeheCm, float StartCm,
         return (hoehe, mitte);
     }
 
+    /// <summary>
+    /// Bildhöhe und Bildmitte mit einem festen Ausschnitt, falls es einen gibt: Die Büste im Porträt bleibt stehen, auch wenn Haar oder Bart wechseln.
+    /// Ohne festen Ausschnitt gilt der Zoom.
+    /// </summary>
+    public (float Hoehe, float Mitte) BildCm((float Hoehe, float Mitte)? fest, float wunschCm, float ueberstandCm, (float Oben, float Unten)? figur = null, float zugabeCm = 0) =>
+        fest ?? ZoomCm(wunschCm, ueberstandCm, figur, zugabeCm);
+
     /// <summary>0 in der Kopfansicht (mit ganzem Bart und hoher Frisur, <paramref name="zusatzCm"/>), 1 bei der ganzen Figur.</summary>
     public float AnteilFigur(float hoeheCm, float zusatzCm, (float Oben, float Unten) figur) =>
         Math.Clamp((hoeheCm - StartCm - zusatzCm) / Math.Max(1, FigurhoeheCm(figur) - StartCm - zusatzCm), 0, 1);

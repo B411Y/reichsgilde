@@ -195,6 +195,7 @@ public partial class KopfVorschau : SubViewportContainer
     }
 
     internal Texture2D Bild => _fenster.GetTexture();
+    internal Rid Bildfenster => _fenster.GetViewportRid();
 
     internal void AlsPortraet(bool lebendig)
     {
@@ -623,7 +624,7 @@ public partial class KopfVorschau : SubViewportContainer
     private void ZoomSetzen(float hoeheCm)
     {
         if (_portraetmodus) hoeheCm = Math.Min(hoeheCm, KopfhoeheCm);
-        var (hoehe, mitte) = _ausschnitt.ZoomCm(hoeheCm, _ueberstandCm, _figur?.GrenzenCm, _zugabeCm);
+        var (hoehe, mitte) = _ausschnitt.BildCm(AlsBueste ? _figur?.AusschnittCm(Bildausschnitt.Portraet) : null, hoeheCm, _ueberstandCm, _figur?.GrenzenCm, _zugabeCm);
         _kamera.Size = hoehe / 100f;
         _kamera.Position = new Vector3(0, mitte / 100f, _kamera.Position.Z);
         Drehen();

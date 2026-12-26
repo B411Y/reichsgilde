@@ -11,8 +11,28 @@ public partial class KopfVorschau
     // Bildhöhe, zu der die Ansicht zurückkehrt, sobald die Figur steht und der Reiter „Porträt“ zu ist. Ein Klick auf „Kopf“ oder das Mausrad löscht sie.
     private float? _wunschCm;
 
-    /// <summary>Körper unter dem Kopf zeigen. Nur der Charaktereditor schaltet das ein, Porträts behalten vorerst die Kopfansicht.</summary>
-    internal bool MitFigur { get; init; }
+    /// <summary>Körper unter dem Kopf zeigen: im Charaktereditor und im Porträt der Leiste. Die anderen Porträts behalten vorerst die Kopfansicht.</summary>
+    internal bool MitFigur
+    {
+        get => _mitFigur;
+        init
+        {
+            _mitFigur = value;
+            if (value) _mitFigurDa++;
+        }
+    }
+
+    private readonly bool _mitFigur;
+    private static int _mitFigurDa; // so viele Vorschauen teilen sich den Vorrat der fertigen Köpfe
+
+    /// <summary>
+    /// Büste für ein Porträt: fester Ausschnitt mit Hals und Schultern, gleich welches Haar und welcher Bart. Bis der Körper steht, zeichnet das Fenster nichts, und
+    /// der Aufbau läuft auch, solange es noch versteckt ist (hinter dem Ladebild). Haar und Bart entstehen nur einmal, am fertigen Kopf.
+    /// </summary>
+    internal bool AlsBueste { get; init; }
+
+    /// <summary>Kopf und Haar stehen. Falsch, solange die Figur entsteht oder wenn die Frisur fehlt.</summary>
+    internal bool FrisurSteht => _frisur != null;
 
     /// <summary>Die Figur steht unter dem gewählten Kopf, Haar und Bart sitzen wieder.</summary>
     internal event Action? FigurGeladen;
@@ -126,7 +146,7 @@ public partial class KopfVorschau
         }
         _angefragt = zeile != null && _figur?.KopfBereit(_kopfName) != true;
         // Nur beim Kopfwechsel auf demselben Körper bleibt das letzte Bild stehen, sonst schwebte der neue Kopf kurz über dem alten Hals.
-        _verdeckt = _angefragt && _figur != null;
+        _verdeckt = _angefragt && (_figur != null || AlsBueste);
         _fenster.RenderTargetUpdateMode = _verdeckt ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.WhenVisible;
         // Abstand nur für die Arme beim Drehen. Unter 1,6 m bleibt die nahe Haarstufe aktiv.
         _kamera.Position = _kamera.Position with { Z = _figur != null ? 1.4f : EditorStil.Mass("kamera_abstand") / 100f };
@@ -173,7 +193,7 @@ public partial class KopfVorschau
     {
         if (_auftrag != null)
         {
-            if (!IsVisibleInTree()) return;
+            if (!AlsBueste && !IsVisibleInTree()) return;
             try
             {
                 if (!_auftrag.Schritt()) return;
@@ -223,6 +243,6 @@ public partial class KopfVorschau
         if (what != NotificationPredelete) return;
         _figurNeu?.QueueFree();
         AuftragBeenden();
-        if (MitFigur) Figurbueste.VorratLeeren();
+        if (_mitFigur && --_mitFigurDa == 0) Figurbueste.VorratLeeren(); // die letzte: Bis dahin braucht ihn eine andere noch
     }
 }

@@ -88,13 +88,35 @@ public partial class PortraetAnzeige : Control
     private readonly double _phase = GD.Randf() * 100;
 
     /// <summary>Ein Porträt in <paramref name="groesse"/> Pixeln Kantenlänge. Ohne <paramref name="lebendig"/> steht es still (Vorschau, Bildschirmfoto).</summary>
-    public static PortraetAnzeige Neu(int groesse, bool lebendig = true) => new()
+    public static PortraetAnzeige Neu(int groesse, bool lebendig = true, bool bueste = false) => new()
     {
         CustomMinimumSize = new Vector2(groesse, groesse),
         MouseFilter = MouseFilterEnum.Pass,
         SizeFlagsVertical = SizeFlags.ShrinkCenter,
         _lebendig = lebendig,
+        Bueste = bueste,
     };
+
+    /// <summary>
+    /// Zeigt die Person als Büste mit Hals, Schultern und Kleid in den Hausfarben, sofern ihr Volk schon einen Körper hat (<c>editor_koerper.json</c>). Bisher nur das eigene
+    /// Oberhaupt in der Leiste. Alle anderen Porträts zeigen weiter den Kopf allein.
+    /// </summary>
+    private bool Bueste { get; init; }
+
+    /// <summary>Das Wappen des Hauses. Seine Farben trägt das Kleid der Büste.</summary>
+    internal Wappen? Hauswappen
+    {
+        get => _hauswappen;
+        set
+        {
+            if (_hauswappen == value) return;
+            _hauswappen = value;
+            foreach (var bild in new[] { _modell, _naechstes })
+                if (bild != null && value is { } w) bild.Hauswappen = w;
+        }
+    }
+
+    private Wappen? _hauswappen;
 
     public override void _Ready()
     {
@@ -184,6 +206,16 @@ public partial class PortraetAnzeige : Control
 
     private Person? _kopfPerson;
     private KopfVorschau? _modell;
+    private KopfVorschau? _naechstes; // die Büste, die gerade entsteht. Bis sie steht, bleibt das vorige Bild
+
+    // Nur für Prüfläufe (Hauptszene.Portraetprobe.cs): zeigt in der Leiste diesen Kopf mit dieser Frisur und diesem Bart.
+    internal static (string Kopf, string Frisur, string Bart)? Probe;
+    internal void NeuBauen() => KopfZeigen();
+    internal Rid? Bildfenster => _modell?.Bildfenster;
+    internal void ModellZeigen(bool an) { if (_modell != null) _modell.Visible = an; }
+
+    /// <summary>Eine Büste entsteht noch.</summary>
+    internal bool BuesteLaedt => _naechstes != null;
 
     // Die fünf gemalten Auswahlbilder im Menü bleiben Vergleichsbilder. Die große Vorschau
     // teilt dort den bereits gerenderten Editor-Kopf, einschließlich aller Regler und des Barts.
@@ -199,28 +231,68 @@ public partial class PortraetAnzeige : Control
     private void KopfZeigen()
     {
         if (!IsInsideTree() || _zuletzt is not { } daten) return;
+        _naechstes?.QueueFree();
+        _naechstes = null;
+        var neu = KopfBauen(daten);
+        if (neu is { FigurLaedt: true })
+        {
+            _naechstes = neu;
+            neu.Visible = false;
+            if (_modell != null) _silhouette.Visible = false;
+            neu.FigurGeladen += () =>
+            {
+                if (_naechstes != neu) return;
+                _naechstes = null;
+                if (!neu.FrisurSteht)
+                {
+                    neu.QueueFree();
+                    neu = null;
+                }
+                KopfEinsetzen(neu);
+            };
+        }
+        else KopfEinsetzen(neu);
+    }
+
+    /// <summary>Zeigt diesen Kopf anstelle des bisherigen, ohne Kopf das gemalte Bild oder den Schattenriss.</summary>
+    private void KopfEinsetzen(KopfVorschau? bild)
+    {
         _modell?.QueueFree();
-        _modell = null;
-        _person.Visible = true;
+        _modell = bild;
+        _person.Visible = bild is null;
+        _silhouette.Visible = bild is null && _person.Texture is null;
+        if (bild is null) return;
+        bild.Visible = true;
+        if (IsNodeReady()) VersehrungAnwenden(); // der 3D-Kopf entsteht erst hier: Klappe ans Modell, Ebene wieder obenauf
+    }
+
+    /// <summary>Der 3D-Kopf dieser Person oder null, wenn es für sie nur das gemalte Bild gibt.</summary>
+    private KopfVorschau? KopfBauen((Volk, Geschlecht, Aussehen, Altersstufe, Kleidung, Standgruppe) daten)
+    {
         var (volk, geschlecht, aussehen, alter, _, _) = daten;
-        if (alter == Altersstufe.Kind || !HaarBartKopf.TressfxDa || Name == "EditorPortraet") return;
+        if (alter == Altersstufe.Kind || (!Bueste && !HaarBartKopf.TressfxDa) || Name == "EditorPortraet") return null; // die Büste hat ohne TressFX Haar in Ruheform
         var p = _kopfPerson;
         var gruppe = KopfVorschau.Haargruppe(volk, geschlecht);
         var kopf = p?.Kopf is not null ? Kopfkatalog.KopfformVon(p).Name :
             $"{volk.ToString().ToLowerInvariant()}_{(geschlecht == Geschlecht.Frau ? "w" : "m")}{1 + aussehen.Gesicht % (volk is Volk.Ork or Volk.Oger ? 2 : 4)}";
         var form = KopfVorschau.FormFuer(gruppe, p?.Erbgut.SichtbarerWert("frisur") ?? (aussehen.Gesicht * 53 % 256), editor: p?.Kopf != null);
-        if (form == "" || !EditorKoepfe.Vorhanden(kopf)) return;
-        var bild = new KopfVorschau();
+        var bartform = Personenbild.Bart(volk, geschlecht, p?.Bart);
+        if (Bueste && Probe is { } probe) (kopf, form, bartform) = probe;
+        if (form == "" || !EditorKoepfe.Vorhanden(kopf)) return null;
+        var alsBueste = Bueste && Figurbueste.Fuer(kopf) != null;
+        var bild = new KopfVorschau { MitFigur = alsBueste, AlsBueste = alsBueste };
+        if (_hauswappen is { } haus) bild.Hauswappen = haus;
         bild.AlsPortraet(_lebendig && CustomMinimumSize.X >= Mittel);
         AddChild(bild);
-        bild.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        if (Bueste) SchaerfeAngleichen(bild);
+        else bild.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var farbe = alter == Altersstufe.Alt ? HaarFarbe.Grau :
             FigurenBaukasten.EditorHaar(p) is { } ton ? HaarFarbe.AusWerten(ton) :
             Farbe(aussehen.Haar == Haarfarbe.Kahl ? Haarfarbe.Schwarz : aussehen.Haar);
         if (!bild.KopfLaden(kopf) || !bild.FrisurSetzen(form, farbe))
         {
             bild.QueueFree();
-            return;
+            return null;
         }
         int Gen(string id) => p?.Erbgut.SichtbarerWert(id) ?? Erbgutvorlage.Standard.Gen(id)!.Grenzen(volk).Mittel;
         bild.HautSetzen(p?.Hautfarbe is { } h ? Color.Color8((byte)h.Rot, (byte)h.Gruen, (byte)h.Blau) :
@@ -234,13 +306,21 @@ public partial class PortraetAnzeige : Control
                 var d = Gen(gen.Kennung) - m;
                 bild.FormSetzen(z.Formschluessel, z.Grenze * d / Math.Max(1f, d >= 0 ? 255 - m : m));
             }
-            if (p.Bart is { } bart && Bartkatalog.DarfBart(volk, geschlecht) && HaarBartKopf.Hat(kopf, bart))
-                bild.BartSetzen(bart, p.Bartfarbe is { } b ? HaarFarbe.AusWerten(b) : farbe);
+            if (bartform.Length > 0)
+                bild.BartSetzen(bartform, p.Bartfarbe is { } b ? HaarFarbe.AusWerten(b) : farbe);
         }
         bild.AnsichtSetzen(-13);
-        _modell = bild;
-        _person.Visible = _silhouette.Visible = false;
-        if (IsNodeReady()) VersehrungAnwenden(); // der 3D-Kopf entsteht erst hier: Klappe ans Modell, Ebene wieder obenauf
+        return bild;
+    }
+
+    // Die Oberfläche ist auf großen Bildschirmen vergrößert, ein Fenster darin aber nicht: Ohne Ausgleich zeichnete es in 4K so grob wie bei 1600 x 900.
+    private void SchaerfeAngleichen(KopfVorschau bild)
+    {
+        var faktor = Math.Max(1f, GetWindow().ContentScaleFactor);
+        var groesse = (Size * faktor).Ceil();
+        if (groesse.X < 1 || groesse.Y < 1 || bild.Size == groesse) return;
+        bild.Size = groesse;
+        bild.Scale = Size / groesse;
     }
 
     public void Zeigen(Volk volk, Geschlecht geschlecht, Aussehen aussehen, Altersstufe alter, Kleidung kleidung, Standgruppe gruppe)
@@ -338,6 +418,7 @@ public partial class PortraetAnzeige : Control
             if (_blinzelnT >= Dauer) _blinzelnT = -1;
         }
         if (!_hatZu) blinzeln = 0;
+        if (Bueste && _modell is { } bueste) SchaerfeAngleichen(bueste);
 
         // Atmen: ~4 s je Zug, ±0,6 %
         var atmen = 1f + 0.006f * (float)Math.Sin(t * Math.Tau / 4.0);

@@ -1,0 +1,164 @@
+using System.Globalization;
+using Godot;
+using Reichsgilde.Core.Entwickler;
+
+namespace Reichsgilde;
+
+// Prüfläufe für das Porträt der Leiste, im Spiel ohne Wirkung:
+//   --portraetbueste=0              der Kopf allein wie vor dem 26.12.2026, zum Vergleichen
+//   --portraetprobe=<ordner>        Bilder der acht Menschenköpfe mit kurzem und langem Haar, mit und ohne Bart, dazu die Rechenzeit der Büste
+//   --portraetprobe=film:<ordner>   zehn Sekunden der lebendigen Büste, höchstens 25 Bilder je Sekunde
+//   --portraetprobe=messen:<ordner>  Bildzeit mit und ohne Büste, zwölfmal im Wechsel bei stehender Zeit
+//   --portraetprobe=erbfall:<ordner>  das Oberhaupt stirbt, die Witwe rückt nach (ist es ledig, heiratet es vorher)
+public partial class Hauptszene
+{
+    private async void PortraetprobeStarten()
+    {
+        if (_startOptionen?.GetValueOrDefault("portraetprobe") is not { Length: > 0 } wahl) return;
+        try
+        {
+            var teile = wahl.Split(':', 2);
+            var (art, ordner) = teile.Length == 2 ? (teile[0], teile[1]) : ("koepfe", wahl);
+            DirAccess.MakeDirRecursiveAbsolute(ordner);
+            await Warten(3);
+            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), _ => KopfProbe(ordner) });
+            GD.Print("[portraetprobe] fertig");
+        }
+        catch (Exception fehler) { GD.PushError($"[portraetprobe] {fehler}"); }
+    }
+
+    private async Task Warten(double sekunden) => await ToSignal(GetTree().CreateTimer(sekunden), SceneTreeTimer.SignalName.Timeout);
+    private async Task Bild() => await ToSignal(RenderingServer.Singleton, RenderingServerInstance.SignalName.FramePostDraw);
+
+    private void Knipsen(string datei, bool leiste = false) => Aufnahme(leiste).SavePng(datei);
+
+    private Image Aufnahme(bool leiste)
+    {
+        var bild = GetViewport().GetTexture().GetImage();
+        var feld = (leiste ? _lade : _ladePortraetfach).GetGlobalTransformWithCanvas() * new Rect2(Vector2.Zero, (leiste ? _lade : _ladePortraetfach).Size);
+        feld = new Rect2(feld.Position * GetWindow().ContentScaleFactor, feld.Size * GetWindow().ContentScaleFactor);
+        return bild.GetRegion((Rect2I)feld.Intersection(new Rect2(Vector2.Zero, bild.GetSize())));
+    }
+
+    private async Task KopfProbe(string ordner)
+    {
+        Knipsen($"{ordner}/leiste.png", leiste: true);
+        GetViewport().GetTexture().GetImage().SavePng($"{ordner}/ganz.png");
+        await Messen("Stand der Partie");
+        foreach (var (art, kurz, lang) in new[] { ("mensch_m", "m01", "m04"), ("mensch_w", "f04", "f03") })
+            for (var nummer = 1; nummer <= 4; nummer++)
+                foreach (var frisur in new[] { kurz, lang })
+                    foreach (var bart in art == "mensch_m" ? new[] { "", "mensch_vollbart" } : [""])
+                    {
+                        PortraetAnzeige.Probe = ($"{art}{nummer}", frisur, bart);
+                        _ladePortraet.NeuBauen();
+                        var (anfang, bilder) = (Time.GetTicksMsec(), 0);
+                        while (_ladePortraet.BuesteLaedt && Time.GetTicksMsec() - anfang < 20000) { await Bild(); bilder++; }
+                        GD.Print($"[portraetprobe] {art}{nummer} {frisur} {bart}: {Time.GetTicksMsec() - anfang} ms, {bilder} Bilder");
+                        await Warten(1.5);
+                        Knipsen($"{ordner}/{art}{nummer}_{frisur}{(bart.Length > 0 ? "_bart" : "")}.png");
+                        if (nummer == 1) await Messen($"{art}{nummer} {frisur} {bart}");
+                    }
+        PortraetAnzeige.Probe = null;
+    }
+
+    /// <summary>Vier Sekunden: Zeit des kleinen Fensters allein, Bildzeit des Spiels mit und ohne Porträt, Grafikspeicher.</summary>
+    private async Task Messen(string was)
+    {
+        async Task<double> Bildzeit()
+        {
+            await Warten(.5);
+            var (von, n) = (Time.GetTicksUsec(), 0);
+            while (Time.GetTicksUsec() - von < 4_000_000) { await Bild(); n++; }
+            return (Time.GetTicksUsec() - von) / 1000.0 / n;
+        }
+        string Z(double wert) => wert.ToString("F2", CultureInfo.InvariantCulture);
+        var fenster = _ladePortraet.Bildfenster;
+        double gpu = 0, cpu = 0, mit = 0;
+        if (fenster is { } rid)
+        {
+            RenderingServer.ViewportSetMeasureRenderTime(rid, true);
+            await Warten(.5);
+            for (var i = 0; i < 100; i++)
+            {
+                await Bild();
+                gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(rid) / 100;
+                cpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(rid) / 100;
+            }
+            RenderingServer.ViewportSetMeasureRenderTime(rid, false);
+        }
+        mit = await Bildzeit();
+        var speicher = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576.0;
+        _ladePortraet.ModellZeigen(false);
+        var ohne = await Bildzeit();
+        _ladePortraet.ModellZeigen(true);
+        GD.Print($"[portraetprobe] MESSUNG {was}: Fenster GPU {Z(gpu)} ms, CPU {Z(cpu)} ms, Bildzeit mit {Z(mit)} ms, ohne {Z(ohne)} ms, Grafikspeicher {Z(speicher)} MB");
+    }
+
+    private async Task MessProbe()
+    {
+        Engine.MaxFps = 0;
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        _simulation.Takt.IstPausiert = true;
+        async Task<double> Mittel(double sekunden)
+        {
+            for (var i = 0; i < 5; i++) await Bild();
+            var (von, n) = (Time.GetTicksUsec(), 0);
+            while (Time.GetTicksUsec() - von < sekunden * 1e6) { await Bild(); n++; }
+            return (Time.GetTicksUsec() - von) / 1000.0 / n;
+        }
+        foreach (var (kopf, frisur, bart) in new[] { ("mensch_m1", "m01", ""), ("mensch_m1", "m01", "mensch_vollbart"), ("mensch_m1", "m04", ""), ("mensch_m1", "m04", "mensch_vollbart"), ("mensch_w1", "f04", ""), ("mensch_w1", "f03", "") })
+        {
+            PortraetAnzeige.Probe = (kopf, frisur, bart);
+            _ladePortraet.NeuBauen();
+            while (_ladePortraet.BuesteLaedt) await Bild();
+            await Warten(1);
+            var (mit, ohne) = (new List<double>(), new List<double>());
+            for (var runde = 0; runde < 12; runde++)
+                foreach (var an in runde % 2 == 0 ? new[] { true, false } : [false, true])
+                {
+                    _ladePortraet.ModellZeigen(an);
+                    (an ? mit : ohne).Add(await Mittel(1.5));
+                }
+            _ladePortraet.ModellZeigen(true);
+            var unterschiede = mit.Zip(ohne, (a, b) => a - b).Order().ToList();
+            string Z(double wert) => wert.ToString("F2", CultureInfo.InvariantCulture);
+            GD.Print($"[portraetprobe] WECHSEL {kopf} {frisur} {bart}: ohne {Z(ohne.Order().ElementAt(6))} ms, Büste kostet {Z((unterschiede[5] + unterschiede[6]) / 2)} ms je Bild (mittlere Hälfte {Z(unterschiede[3])} bis {Z(unterschiede[8])})");
+        }
+        PortraetAnzeige.Probe = null;
+    }
+
+    private async Task FilmProbe(string ordner)
+    {
+        var anfang = Time.GetTicksUsec();
+        var bilder = new List<Image>(); // erst am Ende speichern: das Packen kostet mehr als ein Bild
+        while (Time.GetTicksUsec() - anfang < 10_000_000)
+        {
+            await Bild();
+            if (Time.GetTicksUsec() - anfang >= (ulong)bilder.Count * 40_000) bilder.Add(Aufnahme(leiste: true));
+        }
+        var dauer = (Time.GetTicksUsec() - anfang) / 1e6;
+        for (var i = 0; i < bilder.Count; i++) bilder[i].SavePng($"{ordner}/film_{i:D3}.png");
+        GD.Print($"[portraetprobe] Film: {bilder.Count} Bilder in {dauer.ToString("F2", CultureInfo.InvariantCulture)} s");
+    }
+
+    private async Task ErbfallProbe(string ordner)
+    {
+        var alt = _simulation.Wirtschaft!.Familien.Von(_spieler!)!.Oberhaupt;
+        Knipsen($"{ordner}/erbfall_0_vorher.png", leiste: true);
+        _simulation.EntwicklerErlaubt = true;
+        if (_simulation.Wirtschaft.Familien.Von(_spieler!)!.Ehepartner is null)
+            GD.Print($"[portraetprobe] Heirat: {_simulation.Bote.SofortAusfuehren(_spieler!, new EntwicklerHeirat(null, null)).Meldung}");
+        GD.Print($"[portraetprobe] Tod: {_simulation.Bote.SofortAusfuehren(_spieler!, new EntwicklerTod(alt.Nummer)).Meldung}");
+        var anfang = Time.GetTicksMsec();
+        while (_simulation.Wirtschaft.Familien.Von(_spieler!)!.Oberhaupt == alt && Time.GetTicksMsec() - anfang < 20000) await Bild();
+        for (var i = 1; i <= 25; i++)
+        {
+            await Bild();
+            Knipsen($"{ordner}/erbfall_{i:D2}_{(_ladePortraet.BuesteLaedt ? "baut" : "steht")}.png");
+        }
+        await Warten(2);
+        Knipsen($"{ordner}/erbfall_99_nachher.png", leiste: true);
+        GD.Print($"[portraetprobe] Erbfall {alt.Vorname} -> {_simulation.Wirtschaft.Familien.Von(_spieler!)!.Oberhaupt.Vorname}, Büste lädt: {_ladePortraet.BuesteLaedt}");
+    }
+}
