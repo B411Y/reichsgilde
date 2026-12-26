@@ -214,7 +214,7 @@ public partial class KarrenTischAnzeige
                 var zuTeuer = kauf && stueck > 0 && w.KarrenKaufpreis(v.Ware, stueck) > _spieler!.Vermoegen;
                 if (geld && zuTeuer)
                     return new Grund("Nicht genug Geld", $"{Zahlenformat.Ganz(stueck)} {v.Ware} kosten {Zahlenformat.Kommazahl(w.KarrenKaufpreis(v.Ware, stueck))} {w.Daten.Allgemein.Waehrung}.",
-                        $"Ihr habt {Zahlenformat.Ganz(Math.Floor(_spieler!.Vermoegen))} {w.Daten.Allgemein.Waehrung}.", "Es wurde nichts gekauft.");
+                        $"Ihr habt {Zahlenformat.Kommazahl(_spieler!.Vermoegen)} {w.Daten.Allgemein.Waehrung}.", "Es wurde nichts gekauft.");
                 // Die Geldmeldung des Kerns gilt hier nicht, solange nur die Menge gefragt wird
                 if (verboten is not null && !zuTeuer) return Abgebrochen(verboten);
                 if (passend <= 0) return Abgebrochen($"Auf {k.Name} passt nichts mehr.");

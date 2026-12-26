@@ -231,7 +231,7 @@ public partial class KarrenTischAnzeige
             var geld = jetzt.Daten.Allgemein.Waehrung;
             var betrag = kauf ? jetzt.KarrenKaufpreis(v.Ware, menge) : jetzt.KarrenHandelBarerloes(v.Karren, v.Ware, menge);
             Setzen(titel, $"{Zahlenformat.Ganz(menge)} {v.Ware} für {Zahlenformat.Kommazahl(betrag)} {geld} {(kauf ? "kaufen" : "verkaufen")}?");
-            Setzen(zeilen[1], $"In der Kasse: {Zahlenformat.Ganz(Math.Floor(_spieler!.Vermoegen))} {geld}" + (kauf ? "" : " · Erlös nach Steuer"));
+            Setzen(zeilen[1], $"In der Kasse: {Zahlenformat.Ganz(_spieler!.Vermoegen)} {geld}" + (kauf ? "" : " · Erlös nach Steuer"));
         }
         _frageAuffrischen = Auffrischen;
         Auffrischen();

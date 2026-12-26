@@ -172,7 +172,7 @@ public partial class KarrenTischAnzeige : TischFenster
         _reiterHof.SetPressedNoSignal(_reiter == Hof);
         _reiterHof.ThemeTypeVariation = _reiter == Hof ? "TischKnopfHaupt" : "TischKnopf";
         _ort.Text = _reiter == Hof ? b.Name : "";
-        Setzen(_kasse, Zahlenformat.Ganz(Math.Floor(_spieler.Vermoegen)));
+        Setzen(_kasse, Zahlenformat.Ganz(_spieler.Vermoegen));
         if (_reiter == Fahren) Waehlen(w, b);
         var stand = Stand(w, b);
         if (stand == _struktur) { _sofort = false; return; }
@@ -202,7 +202,7 @@ public partial class KarrenTischAnzeige : TischFenster
     /// <summary>Alles, was das Fenster zeigt, als Zeichenkette – ändert sie sich, wird neu gebaut.</summary>
     private string Stand(Stadtwirtschaft w, Betrieb b)
     {
-        var teile = new List<string> { _reiter, b.Name, _groesse.ToString(), Zahlenformat.Ganz(Math.Floor(_spieler!.Vermoegen)), w.HausFaehrtAutomatisch(_spieler).ToString() };
+        var teile = new List<string> { _reiter, b.Name, _groesse.ToString(), Zahlenformat.Ganz(_spieler!.Vermoegen), w.HausFaehrtAutomatisch(_spieler).ToString() };
         foreach (var e in Karrenrechnung.Meine(w, _spieler))
         {
             var k = e.Karren;
