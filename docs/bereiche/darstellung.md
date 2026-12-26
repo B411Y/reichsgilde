@@ -586,6 +586,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Farben | Dunkles Eisen wie auf der Tafel, hell nur die Kanten; das Stangengestell heller, damit es sich vom Boden abhebt; Ofendach im Ton des Schieferdachs, in Reihen. | 26.12.2026 |
 | Aufbau | Daten in `game/daten/hoefe.json`; die Teile eines Hofes werden je Beruf und Stufe einmal beim Laden zu wenigen Netzen gerechnet, alle Höfe eines Berufs teilen sie. | 25.12.2026 |
 | Glut und Rauch | Der Ofen glüht und raucht zur Arbeitszeit wie die Esse. | 25.12.2026 |
-| Rauch am Schmelzofen | Dünne, kleine Fahne (Sorte Werkstatt, Stärke 0,4), damit sie Hausecke und Traufe nicht verdeckt; die anderen Schornsteine bleiben. | 26.12.2026 |
-| Pflaster der Stufe 3 | Reihen aus einzelnen, verschieden hellen Steinen mit dunklen Fugen wie im Entwurf, gerechnet im Bodenbild (`boden.py`). | 26.12.2026 |
+| Rauch am Schmelzofen | Dünne, kleine, graue Fahne (Sorte Esse, Stärke 0,3), damit sie Hausecke und Traufe nicht verdeckt; der hellere Werkstattrauch glitzerte dort im Pixel-Look weiß. Die anderen Schornsteine bleiben. | 26.12.2026 |
+| Pflaster der Stufe 3 | Reihen aus einzelnen, verschieden hellen Steinen mit dunklen Fugen wie im Entwurf, gerechnet im Bodenbild (`boden.py`); die hellsten Steine knapp begrenzt, damit im Pixel-Look keiner fast weiß wirkt. | 26.12.2026 |
 | Ofendach | Kleine Schieferplatten wie auf dem Hausdach daneben. | 26.12.2026 |

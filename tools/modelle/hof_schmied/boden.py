@@ -137,7 +137,7 @@ def werk(h):
 
 
 # Pflastersteine der Stufe 3 (wie im Entwurf): Reihenpflaster. Grundfarbe und Fuge (sRGB), Maße in Metern, Deckung über dem Pflaster
-STEIN_FARBE, FUGE_FARBE = (.588, .514, .421), (.108, .090, .073)
+STEIN_FARBE, FUGE_FARBE = (.610, .533, .437), (.122, .102, .083)
 STEIN_LANG, STEIN_REIHE, STEIN_FUGE, STEIN_ECKE, STEIN_DECKUNG = (.30, .52), .30, .070, .095, .98
 
 
@@ -162,13 +162,13 @@ def steine(h):
         ecke = (dx < STEIN_ECKE) & (dz < STEIN_ECKE)
         rand[wo] = np.where(ecke, STEIN_ECKE - np.hypot(STEIN_ECKE - dx, STEIN_ECKE - dz), np.minimum(dx, dz))
         nummer[wo] = (j - reihe.min()) * 100 + i
-    hell = np.clip(1.0 + rg.normal(0, .40, 20000), .44, 1.37)    # oben knapp, sonst leuchten einzelne Steine
+    hell = np.clip(1.0 + rg.normal(0, .28, 20000), .62, 1.17)    # oben knapp, sonst leuchten einzelne Steine
     warm = rg.uniform(-.045, .045, 20000)
     fuge = np.clip((STEIN_FUGE / 2 + (h.rausch(.25, 2) - .5) * .022 - rand) * PX / 1.6 + .5, 0, 1)
     w = warm[nummer]
     c = np.array(STEIN_FARBE) * (hell[nummer] * (1 + (h.rausch(.12, 2) - .5) * .22))[..., None] * np.dstack((1 + w, np.ones((H, B)), 1 - w))
     bild = Image.fromarray(np.uint8(np.clip(misch(np.clip(c, 0, 1), FUGE_FARBE, fuge), 0, 1) * 255 + .5), "RGB")
-    bild = bild.filter(ImageFilter.UnsharpMask(radius=4, percent=70, threshold=0))    # Kanten halten im verkleinerten Bild (Mipmaps)
+    bild = bild.filter(ImageFilter.UnsharpMask(radius=4, percent=45, threshold=0))    # Kanten halten im verkleinerten Bild (Mipmaps)
     return np.asarray(bild).astype(np.float64) / 255.0
 
 

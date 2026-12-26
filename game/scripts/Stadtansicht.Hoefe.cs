@@ -206,8 +206,9 @@ public partial class Stadtansicht
         if (a.HofBau is { RauchSpaeter: { } rauch } bau && IsInstanceValid(bau.Knoten))
         {
             bau.RauchSpaeter = null;
-            // raucht nur zur Arbeitszeit, wie die Kamine des Hauses, aber nur als dünne Fahne (kleiner Ofen, verdeckt nichts)
-            KamineAnbringen(bau.Knoten, rauch, a.Betrieb.Name, HofRauchAnteil, RauchSorte.Werkstatt);
+            // raucht nur zur Arbeitszeit, wie die Kamine des Hauses, aber nur als dünne Fahne (kleiner Ofen, verdeckt nichts);
+            // Sorte Esse, weil hellerer Rauch vor dem dunklen Fachwerk im Pixel-Look als Licht gewertet wird und weiß glitzert
+            KamineAnbringen(bau.Knoten, rauch, a.Betrieb.Name, HofRauchAnteil, RauchSorte.Esse);
         }
         HofTorPruefen(a);
     }
@@ -358,7 +359,7 @@ public partial class Stadtansicht
     }
 
     /// <summary>Höchste Stärke des Rauchs aus dem kleinen Ofen im Hof (Hausschornstein = 1).</summary>
-    private const float HofRauchAnteil = 0.4f;
+    private const float HofRauchAnteil = 0.3f;
 
     /// <summary>Das Bodenbild liegt über dem Schnee: 0,95 ohne Schnee, blasser mit der Decke, 0,35 ab der normalen Winterdecke 0,62.</summary>
     private float HofBildDeckung() => Mathf.Lerp(0.95f, 0.35f, Mathf.Clamp(_schneeDecke / 0.62f, 0f, 1f));
