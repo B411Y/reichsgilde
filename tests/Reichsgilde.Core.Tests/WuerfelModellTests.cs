@@ -164,6 +164,75 @@ static class WuerfelModellTests
             Pruefe.Wahr(weit is > 0.08f and < 0.14f, $"die Spitze neigt sich bis {weit}, sichtbar und in ihrem Kasten (WuerfelFormen.Flamme)");
         }),
 
+        ("Würfel: Die Kerze geht weich an – erst dunkel, dann flammt sie auf, wird noch einmal klein und wächst, das Licht breitet sich aus", () =>
+        {
+            const float schritt = 1 / 60f;
+            var dauer = WuerfelModell.Dunkelzeit + WuerfelModell.Anzuendzeit;
+            Pruefe.Wahr(dauer is >= 2 and <= 3, $"zusammen zwei bis drei Sekunden, es sind {dauer}");
+            Pruefe.Gleich(new WuerfelModell.Zuendstand(0, 0, 0), WuerfelModell.Anzuenden(float.NegativeInfinity));
+            Pruefe.Gleich(new WuerfelModell.Zuendstand(0, 0, 0), WuerfelModell.Anzuenden(-0.01f));
+            Pruefe.Gleich(new WuerfelModell.Zuendstand(1, 1, 1), WuerfelModell.Anzuenden(WuerfelModell.Anzuendzeit));
+            Pruefe.Gleich(new WuerfelModell.Zuendstand(1, 1, 1), WuerfelModell.Anzuenden(float.PositiveInfinity));
+            var (vorher, kleiner) = (WuerfelModell.Anzuenden(0), 0f);
+            for (var t = 0f; t < WuerfelModell.Anzuendzeit + 0.1f; t += schritt)
+            {
+                var z = WuerfelModell.Anzuenden(t);
+                Pruefe.Wahr(MathF.Abs(z.Helle - vorher.Helle) < 0.04f && MathF.Abs(z.Hoehe - vorher.Hoehe) < 0.05f, $"Sekunde {t:0.00}: das Licht springt");
+                Pruefe.Wahr(z.Weite >= vorher.Weite, $"Sekunde {t:0.00}: das Licht breitet sich nur aus");
+                kleiner += MathF.Max(0, vorher.Hoehe - z.Hoehe);
+                vorher = z;
+            }
+            Pruefe.Wahr(kleiner > 0.1f, "nach dem Aufflammen wird die Flamme noch einmal kleiner");
+        }),
+
+        ("Würfel: Der Stadtplan schaut ringsum unter dem Brett hervor, für Titel und Zeile bleibt Holz frei", () =>
+        {
+            var ecken = new[] { new Vector2(0, 0), new(1, 0), new(1, 1), new(0, 1) }.Select(WuerfelModell.PlanOrt).ToList();
+            const float brettX = WuerfelModell.BrettBreite / 2 + WuerfelModell.RandBreite, brettZ = WuerfelModell.BrettTiefe / 2 + WuerfelModell.RandBreite;
+            Pruefe.Wahr(ecken[0].X < -brettX - 0.8f && ecken[3].X < -brettX - 0.8f, "links ist er am weitesten zu sehen");
+            Pruefe.Wahr(ecken[1].X > brettX + 0.3f && ecken[2].X > brettX + 0.3f, "auch rechts");
+            Pruefe.Wahr(MathF.Max(ecken[0].Z, ecken[1].Z) < -brettZ - 0.5f && MathF.Min(ecken[2].Z, ecken[3].Z) > brettZ + 0.02f, "hinten und vorn");
+            Pruefe.Wahr(ecken.All(e => e.Y > -WuerfelModell.TischTiefe && e.Y < -WuerfelModell.TischTiefe + 0.01f), "er liegt auf dem Tisch, das Brett auf ihm");
+            foreach (var format in Bildformate)
+            {
+                var (abstand, tiefe) = WuerfelModell.RuhigerBlick(format);
+                var bild = ecken.Select(p => WuerfelModell.ImBild(p, new(0, 0, tiefe), abstand, WuerfelModell.Neigung, format)).ToList();
+                Pruefe.Wahr(bild.Max(p => p.Y) < 0.8f && bild.Min(p => p.Y) > -0.82f, $"{format:0.00}: über und unter dem Plan bleibt ein Streifen Holz (oben {bild.Max(p => p.Y):0.00}, unten {bild.Min(p => p.Y):0.00})");
+                if (format > 1.55f) Pruefe.Wahr(bild.All(p => MathF.Abs(p.X) < 1), $"{format:0.00}: der Plan ist ganz im Bild");
+            }
+        }),
+
+        ("Würfel: Auf der Fahrt zum Stadtplan gibt das Brett ihn frei, bevor die Kamera nah ist, und stößt nirgends an", () =>
+        {
+            Pruefe.Gleich((0f, 0f), WuerfelModell.Fahrtstand(0));
+            Pruefe.Gleich((1f, 1f), WuerfelModell.Fahrtstand(WuerfelModell.Planfahrt));
+            Pruefe.Wahr(Stadtblende.Dunkel < WuerfelModell.Planfahrt, "es ist schwarz, bevor die Kamera stehen bleibt");
+            foreach (var format in Bildformate)
+                foreach (var ziel in new Vector2[] { new(0.25f, 0.25f), new(0.75f, 0.25f), new(0.5f, 0.5f), new(0.25f, 0.75f), new(0.75f, 0.75f) }.Select(WuerfelModell.PlanOrt))
+                {
+                    var (abstand, tiefe) = WuerfelModell.RuhigerBlick(format);
+                    for (var t = 0f; t < WuerfelModell.Planfahrt; t += 0.05f)
+                    {
+                        var (brett, k) = WuerfelModell.Fahrtstand(t);
+                        var neigung = (WuerfelModell.Neigung + (WuerfelModell.PlanNeigung - WuerfelModell.Neigung) * k) * MathF.PI / 180;
+                        var weit = abstand * MathF.Pow(WuerfelModell.PlanAbstand / abstand, k);
+                        var kamera = Vector3.Lerp(new(0, 0, tiefe), ziel, k) + new Vector3(0, MathF.Sin(neigung), MathF.Cos(neigung)) * weit;
+                        Pruefe.Wahr(kamera.Y > 1.6f, $"{format:0.00}, Sekunde {t:0.00}: die Kamera ist {kamera.Y:0.00} hoch, über Brett und Flamme");
+                        // Das Brett hinter der Bildmitte: Am Ende ist es ganz aus dem Bild
+                        var vorderkante = WuerfelModell.BrettTiefe / 2 + WuerfelModell.RandBreite + 0.2f - WuerfelModell.Schubweg * brett;
+                        if (t >= Stadtblende.DunkelAb + 0.35) Pruefe.Wahr(WuerfelModell.ImBild(new(0, 0, vorderkante), Vector3.Lerp(new(0, 0, tiefe), ziel, k), weit, neigung * 180 / MathF.PI, format).Y > 0.95f || ziel.Z < -0.8f, $"{format:0.00}, Sekunde {t:0.00}: das Brett steht noch auf dem Plan");
+                    }
+                }
+            // Neben der Kerze schiebt sich das Brett frei vorbei
+            for (var s = 0f; s <= 1; s += 0.02f)
+                foreach (var z in new[] { -1, 1 })
+                {
+                    var w = WuerfelModell.SchubdrehungGrad * MathF.PI / 180 * s;
+                    var ecke = Vector3.Transform(new Vector3(-WuerfelModell.BrettBreite / 2 - WuerfelModell.RandBreite, 0, z * (WuerfelModell.BrettTiefe / 2 + WuerfelModell.RandBreite)), Quaternion.CreateFromAxisAngle(Vector3.UnitY, w));
+                    Pruefe.Wahr(ecke.X > WuerfelModell.Kerzenplatz.X + WuerfelModell.KerzeRadius + 0.1f, $"Schub {s:P0}: das Brett stößt an den Leuchter ({ecke.X:0.00})");
+                }
+        }),
+
         ("Würfel: Vom Rand aus wird der Winkel zum Brett hin begrenzt", () =>
         {
             Pruefe.Gleich(0.2f, WuerfelModell.WinkelBegrenzen(0, 0.2f));
