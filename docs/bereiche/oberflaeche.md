@@ -72,7 +72,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Texte, 22.12.2026) Bei Ratsfrauen steht in den Meinungsgründen noch „ihn“ („Hat ihn verklagt“, „Stimmte im Rat gegen ihn“). Die Sätze stehen in Spielständen und Tests. Auch schreiben Charakterfenster und Bautafel teils „Ihr/Euch“ groß, die übrigen Tafeln klein.
 - (Texte, 22.12.2026) Die Ansage „Das Diebesgut ist fort.“ ist vertont und blieb deshalb unverändert.
 - Marktfenster „Verkaufstisch“: eingebaut, das alte Fenster ist entfernt, der Klicktest am PC ist bestanden.
-- (Zeichen ohne Schrift, 25.12.2026) „⚠“, „✗“ und „✔“ fehlen in Alegreya und Germania One; ohne passende Systemschrift erscheint ein Kästchen. Beim Bauen und Wegebau sind Haken und Kreuz jetzt gezeichnet (`Kreuz.Zeile`). Offen sind noch rund 40 Stellen mit „⚠“ (Rat, Gericht, Hafen, Familie, Hinterzimmer, Betrieb, Jahresbericht, Tooltips am Haus, zwei Kernmeldungen in `Unterwelt.cs`), „✔/⚠“ in `BetriebsUebersicht.cs`, „✗“ in `VerkaufAnzeige.cs` und vor Ablehnungen aus `UiHilfe.MeldungText` (Charakter, Familie, Hinterzimmer, Gericht, Rat, Markt). Die Zeichen am Anfang einer Meldung ordnen zugleich die Meldungen und wählen den Ton (`meldungen.json`, `KlangOberflaeche`), dort also nicht einfach streichen. **Frage an den Nutzer:** eine kleine Zeichenschrift als Ausweichschrift an einer Stelle (`Schriften.cs`, neues Asset mit Protokollzeile; empfohlen) oder Tafel für Tafel gezeichnet?
 - (Lagerfenster, LA-5, vom Nutzer mit ja entschieden) Tresor und Waffenkammer mit Bildern zeigen und die Einrichtung dort kaufen; eigener Schritt, noch nicht gebaut.
 
 - (Würfeln um die Startplätze) Mehrspieler: `StartplatzVerfallen` mit den Fristen zählt die Oberfläche noch nicht. Würfelcontroller nur nach Code geprüft.
@@ -320,3 +319,11 @@ heißt „Klick: Lager der Werkstatt“; der Ladetipp zum Marktfenster nennt die
 Die Entwürfe B bis H und die alte Produktionstafel sind entfernt. Zu malen wären (bisher im Code gezeichnet, keine neuen Bilder erzeugt):
 der Kasten je Ware (gemaltes Holz statt getönter Eichenfläche), Lagerbrett als Regal, ein gemaltes Schloss (heute das Strichzeichen
 `symbole/schloss.svg`) und ein gemalter Stern (gefüllt und leer).
+
+### Zeichenschrift gegen leere Kästchen (PR #…)
+
+| Frage | Entscheidung des Nutzers (25.12.2026) |
+|---|---|
+| F5 (TP-5): Zeichen wie „⚠“, „✗“, „✔“ fehlen den Spielschriften | Eine kleine Zeichenschrift als Ausweichschrift, an einer Stelle in `Schriften.cs` |
+
+Umgesetzt mit selbst gezeichneten Umrissen (`tools/assets/zeichenschrift_bauen.py`). Die gezeichneten Haken und Kreuze beim Bauen (`Kreuz.Zeile`) bleiben.

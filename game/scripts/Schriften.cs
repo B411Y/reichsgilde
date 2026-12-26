@@ -12,6 +12,8 @@ namespace Reichsgilde;
 ///      eigene Schrift nimmt sie.
 ///   2. Jedes Label mit einer Schriftgröße ab <see cref="UeberschriftAb"/> Pixeln bekommt Germania One, sobald es in
 ///      den Baum kommt (Ereignis <c>SceneTree.NodeAdded</c>). Auch Tafeln anderer Chats sind damit abgedeckt.
+///   3. Zeichen, die beiden Schriften fehlen („⚠“, „✗“, „✔“ …), kommen aus der selbst gezeichneten Zeichenschrift
+///      (tools/assets/zeichenschrift_bauen.py), eingehängt in <see cref="AusweichschriftEinhaengen"/>.
 /// </summary>
 public static class Schriften
 {
@@ -65,6 +67,24 @@ public static class Schriften
 
     private static FontVariation? _text;
     private static FontVariation? _ueberschrift;
+    private static FontFile? _alegreya, _germania, _zeichen;
+
+    private static FontFile Laden(string datei) => GD.Load<FontFile>("res://assets/oberflaeche/schriften/" + datei);
+
+    private static FontFile Alegreya => _alegreya ??= Laden("Alegreya-Variabel.ttf");
+    private static FontFile Germania => _germania ??= Laden("GermaniaOne-Regular.ttf");
+    private static FontFile Zeichen => _zeichen ??= Laden("ReichsgildeZeichen.ttf");
+
+    /// <summary>
+    /// Die eine Stelle für die Ausweichschrift: Sie hängt an den Schriftdateien selbst. So gilt sie auch für die Themen unter res://scenes/,
+    /// die dieselben Dateien direkt nennen (Godot lädt jede nur einmal), und kommt vor jeder Systemschrift an die Reihe. Ihre Ober- und
+    /// Unterlänge sind kleiner als die beider Schriften, die Zeilenhöhe bleibt darum gleich.
+    /// </summary>
+    private static void AusweichschriftEinhaengen()
+    {
+        Alegreya.Fallbacks = new Godot.Collections.Array<Font> { Zeichen };
+        Germania.Fallbacks = new Godot.Collections.Array<Font> { Zeichen };
+    }
 
     /// <summary>
     /// Alegreya mit „lnum“ und „tnum“: Ziffern in Versalhöhe und alle gleich breit. Von Haus aus hat Alegreya
@@ -72,7 +92,7 @@ public static class Schriften
     /// </summary>
     public static FontVariation Text => _text ??= new FontVariation
     {
-        BaseFont = GD.Load<FontFile>("res://assets/oberflaeche/schriften/Alegreya-Variabel.ttf"),
+        BaseFont = Alegreya,
         VariationOpentype = new Godot.Collections.Dictionary { { Kennzeichen("wght"), 500 } },
         OpentypeFeatures = new Godot.Collections.Dictionary { { Kennzeichen("lnum"), 1 }, { Kennzeichen("tnum"), 1 } },
     };
@@ -82,14 +102,16 @@ public static class Schriften
 
     public static FontVariation Ueberschrift => _ueberschrift ??= new FontVariation
     {
-        BaseFont = GD.Load<FontFile>("res://assets/oberflaeche/schriften/GermaniaOne-Regular.ttf"),
-        // Fehlt Germania ein Zeichen (z. B. „×“), springt Alegreya ein statt eines leeren Kästchens.
-        Fallbacks = new Godot.Collections.Array<Font> { Text },
+        BaseFont = Germania,
+        // Fehlt Germania ein Zeichen (z. B. „×“), springt Alegreya ein statt eines leeren Kästchens. Die Zeichenschrift steht noch einmal dabei:
+        // Godot folgt von „Text“ aus nicht den Ausweichschriften seiner Schriftdatei.
+        Fallbacks = new Godot.Collections.Array<Font> { Text, Zeichen },
     };
 
     /// <summary>Einmal beim Start aufrufen (Autoload <see cref="Fenster"/>).</summary>
     public static void Einrichten(SceneTree baum)
     {
+        AusweichschriftEinhaengen();
         // Das eingebaute Standard-Thema bringt eine eigene Schrift mit – die wird ersetzt; die Ersatzschrift
         // gilt für alles ohne Thema (z. B. Label3D in der Stadt).
         ThemeDB.GetDefaultTheme().DefaultFont = Text;
@@ -139,5 +161,11 @@ public static class Schriften
         _ueberschrift = null;
         _text?.Dispose();
         _text = null;
+        foreach (var datei in new[] { _alegreya, _germania })
+            if (datei is not null) datei.Fallbacks = new Godot.Collections.Array<Font>();
+        _alegreya?.Dispose();
+        _germania?.Dispose();
+        _zeichen?.Dispose();
+        _alegreya = _germania = _zeichen = null;
     }
 }
