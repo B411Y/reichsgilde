@@ -1309,7 +1309,16 @@ public partial class Hauptszene : Node
         _warPausiertVorMenue = _simulation.Takt.Spielerpause; // ohne Haltegründe: die gehen von selbst
         _simulation.Takt.IstPausiert = true;
         _menueListe.Visible = false;
+        NachVorn(_spielmenue); // die Einstellungen hängen im selben Behälter
         _spielmenue.Show();
+    }
+
+    /// <summary>Menü, Hilfe und Entwicklerfenster liegen beim Öffnen über den Fenstern: ihr Behälter wandert ans Ende der Oberfläche.</summary>
+    private static void NachVorn(Control tafel)
+    {
+        Node knoten = tafel;
+        while (knoten.GetParent() is { } eltern and not CanvasLayer) knoten = eltern;
+        if (knoten.Name != "Fensterebene") knoten.GetParent()?.MoveChild(knoten, -1); // verschobene Fenster heben sich nicht gemeinsam
     }
 
     private void SpielmenueSchliessen()
@@ -1528,13 +1537,19 @@ public partial class Hauptszene : Node
         if (RatssitzungEingabe(eingabe)) return; // während der Ratssitzung: nur Spielmenü, Weiter, Hilfe
         if (eingabe is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
         {
-            // Esc geht einen Schritt zurück: feste Tooltips → Fenster (das oberste) → Innenansicht verlassen → Auswahl schließen → Spielmenü auf/zu.
+            // Esc geht einen Schritt zurück: feste Tooltips → Einstellungen, Spielmenü, Hilfe, Lexikon (<see cref="EscOrdnung"/>) → Fenster (das oberste)
+            // → Innenansicht verlassen → Auswahl schließen → Spielmenü auf. Eine unverdeckte Rückfrage nimmt Esc schon vorher selbst.
+            var oben = EscOrdnung.Oben(_einstellungen.Tafel.Visible, _spielmenue.Visible, _hilfe.Visible, _lexikon.Offen);
             if (_stadt.BuchGesperrt || _stadt.GegenstandGesperrt) { /* während des Kamera-Schwenks zum Buch und zurück geschieht nichts (Hauptszene.Buecher.cs) */ }
             else if (Tooltips.ObersteFesteSchliessen()) { /* ein festgeheftetes Tooltip-Fenster ist zu */ }
             else if (_jahresbericht.Visible) { /* der Bericht wird mit „Weiter" geschlossen */ }
-            else if (_hilfe.Visible)
+            else if (oben == EscOrdnung.Ziel.Einstellungen)
+                EinstellungenSchliessen();
+            else if (oben == EscOrdnung.Ziel.Spielmenue)
+                SpielmenueSchliessen();
+            else if (oben == EscOrdnung.Ziel.Hilfe)
                 HilfeSchliessen();
-            else if (_lexikon.Offen)
+            else if (oben == EscOrdnung.Ziel.Lexikon)
                 _lexikon.Schliessen();
             else if (_bauFrage.Visible)
                 _bauFrage.Zurueck();
@@ -1544,10 +1559,6 @@ public partial class Hauptszene : Node
                 _bau.Zurueck();
             else if (Fensterrahmen.ObersteSchliessen())
             { /* das zuletzt geöffnete oder angeklickte Fenster ist zu (Mitte, Innentafeln, Wohnhaus, Bericht, Hafen) */ }
-            else if (_einstellungen.Tafel.Visible)
-                EinstellungenSchliessen();
-            else if (_spielmenue.Visible)
-                SpielmenueSchliessen();
             else if (_stadt.GegenstandSchauAktiv)
                 GegenstandSchliessen(); // offener Kartentisch, offene Truhe: schließen, Kamera zurück (Hauptszene.Gegenstaende.cs)
             else if (_stadt.BuchSchauAktiv)
@@ -1611,6 +1622,7 @@ public partial class Hauptszene : Node
                 break;
             case Key.F12 when imSpiel && _entwickler is not null: // Entwicklerfenster, nur mit dem Haken „Entwickler-Optionen“
                 _entwickler.Umschalten();
+                NachVorn(_entwickler); // sonst läge es unter einer schon offenen Hilfe
                 break;
             case Key.B when ohneZusatz && imSpiel:
                 if (_bau.Aktiv) _bau.Schliessen();
