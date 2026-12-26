@@ -3,14 +3,14 @@ using System.Diagnostics;
 namespace Reichsgilde;
 
 /// <summary>
-/// Die freie Fläche eines Marktplatzes für die Passanten (Nutzer, 1.11.2026: Markt v3): das Pflaster aus der Karte (ein Quadrat, auch gedreht) ohne
+/// Die freie Fläche eines Marktplatzes für die Passanten (Nutzer, 1.11.2026: Markt v3): das Pflaster aus der Karte (ein Quadrat oder Rechteck, auch gedreht) ohne
 /// Stände, Brunnen, Bänke, Kreuz und Fässer. Nur Rechnung ohne Godot, damit ein Test sie mitübersetzen kann (<c>MarktflaecheTests</c>); die Darstellung
 /// (Stadtansicht.Marktbummel.cs) trägt die Hindernisse ein und fragt Wege und Platz ab.
 ///
 /// So geht es:
 ///   • Hindernisse sind Kreise und gedrehte Rechtecke in Metern der Stadt (x, z). <see cref="Abstand"/> ist der genaue Abstand eines Punktes zum nächsten
 ///     Hindernis (innen negativ).
-///   • Ein Raster mit Zellen von <see cref="Zelle"/> Metern über das Quadrat merkt sich diesen Abstand je Zellmitte (einmal gerechnet). Darauf sucht
+///   • Ein Raster mit Zellen von <see cref="Zelle"/> Metern über das Pflaster merkt sich diesen Abstand je Zellmitte (einmal gerechnet). Darauf sucht
 ///     <see cref="Pfad"/> mit A* (acht Nachbarn) einen Weg, auf dem überall mindestens <c>frei</c> Meter bis zum nächsten Hindernis bleiben, und zieht
 ///     ihn danach straff (Sichtlinie: Ecken nur dort, wo ein Hindernis im Weg steht).
 ///   • <see cref="Raum"/> sagt, wie weit man von einem Punkt in eine Richtung gehen kann, bis ein Hindernis zu nahe kommt – für das Ausweichen auf der
@@ -19,8 +19,8 @@ namespace Reichsgilde;
 /// </summary>
 public sealed class Marktflaeche
 {
-    private readonly float _ox, _oz, _ax, _az, _halb;
-    private readonly int _n;
+    private readonly float _ox, _oz, _ax, _az, _halb, _halbV; // halbe Länge längs der ersten Achse (u) und quer dazu (v)
+    private readonly int _n, _nv; // Zellen je Zeile (u) und Zahl der Zeilen (v)
     private readonly List<(float X, float Z, float R)> _kreise = new();
     private readonly List<Rechteck> _rechtecke = new();
     private float[] _abstand = Array.Empty<float>();
@@ -46,13 +46,16 @@ public sealed class Marktflaeche
 
     /// <summary>
     /// Eine Fläche um die Mitte (<paramref name="mitteX"/>, <paramref name="mitteZ"/>), deren lokale x-Achse in Richtung (<paramref name="achseX"/>,
-    /// <paramref name="achseZ"/>) zeigt (Länge 1), mit der halben Seitenlänge <paramref name="halb"/>.
+    /// <paramref name="achseZ"/>) zeigt (Länge 1), mit der halben Seitenlänge <paramref name="halb"/>;
+    /// <paramref name="halbV"/> ist die halbe Länge quer dazu, wenn das Pflaster kein Quadrat ist (Heumarkt 36 × 38 m).
     /// </summary>
-    public Marktflaeche(float mitteX, float mitteZ, float achseX, float achseZ, float halb, float zelle = 0.25f)
+    public Marktflaeche(float mitteX, float mitteZ, float achseX, float achseZ, float halb, float zelle = 0.25f, float? halbV = null)
     {
         var l = MathF.Sqrt(achseX * achseX + achseZ * achseZ);
         (_ox, _oz, _ax, _az, _halb, Zelle) = (mitteX, mitteZ, l > 0 ? achseX / l : 1, l > 0 ? achseZ / l : 0, MathF.Max(halb, 0.5f), zelle);
+        _halbV = MathF.Max(halbV ?? halb, 0.5f);
         _n = Math.Max(1, (int)MathF.Ceiling(2 * _halb / zelle));
+        _nv = Math.Max(1, (int)MathF.Ceiling(2 * _halbV / zelle));
     }
 
     public float Halb => _halb;
@@ -151,14 +154,14 @@ public sealed class Marktflaeche
     public bool Auf(float x, float z, float rand = 0)
     {
         var (u, v) = Lokal(x, z);
-        return MathF.Abs(u) <= _halb - rand && MathF.Abs(v) <= _halb - rand;
+        return MathF.Abs(u) <= _halb - rand && MathF.Abs(v) <= _halbV - rand;
     }
 
     /// <summary>Wie weit (Meter) der Punkt innen von der Kante des Pflasters ist (außen negativ).</summary>
     public float Innen(float x, float z)
     {
         var (u, v) = Lokal(x, z);
-        return _halb - MathF.Max(MathF.Abs(u), MathF.Abs(v));
+        return MathF.Min(_halb - MathF.Abs(u), _halbV - MathF.Abs(v));
     }
 
     /// <summary>
@@ -174,9 +177,9 @@ public sealed class Marktflaeche
 
     private void Bereit()
     {
-        if (_abstand.Length == _n * _n) return;
-        _abstand = new float[_n * _n];
-        for (var j = 0; j < _n; j++)
+        if (_abstand.Length == _n * _nv) return;
+        _abstand = new float[_n * _nv];
+        for (var j = 0; j < _nv; j++)
             for (var i = 0; i < _n; i++)
             {
                 var (x, z) = Mitte(i, j);
@@ -184,12 +187,12 @@ public sealed class Marktflaeche
             }
     }
 
-    private (float X, float Z) Mitte(int i, int j) => Welt(-_halb + (i + 0.5f) * Zelle, -_halb + (j + 0.5f) * Zelle);
+    private (float X, float Z) Mitte(int i, int j) => Welt(-_halb + (i + 0.5f) * Zelle, -_halbV + (j + 0.5f) * Zelle);
 
     private (int I, int J) ZelleBei(float x, float z)
     {
         var (u, v) = Lokal(x, z);
-        return (Math.Clamp((int)MathF.Floor((u + _halb) / Zelle), 0, _n - 1), Math.Clamp((int)MathF.Floor((v + _halb) / Zelle), 0, _n - 1));
+        return (Math.Clamp((int)MathF.Floor((u + _halb) / Zelle), 0, _n - 1), Math.Clamp((int)MathF.Floor((v + _halbV) / Zelle), 0, _nv - 1));
     }
 
     /// <summary>Abstand zum nächsten Hindernis aus dem Raster (Mitte der Zelle, in der der Punkt liegt); außerhalb des Pflasters −1.</summary>
@@ -359,7 +362,7 @@ public sealed class Marktflaeche
                 {
                     if (Math.Max(Math.Abs(di), Math.Abs(dj)) != r) continue;
                     var (i, j) = (i0 + di, j0 + dj);
-                    if (i < 0 || j < 0 || i >= _n || j >= _n || _abstand[j * _n + i] < frei) continue;
+                    if (i < 0 || j < 0 || i >= _n || j >= _nv || _abstand[j * _n + i] < frei) continue;
                     var (x, z) = Mitte(i, j);
                     var d = (x - p.X) * (x - p.X) + (z - p.Z) * (z - p.Z);
                     if (d < notAbstand) (notfalls, notAbstand) = (j * _n + i, d);
@@ -385,7 +388,7 @@ public sealed class Marktflaeche
     /// <summary>A* von Zelle zu Zelle (acht Nachbarn, Schrägen nur, wenn beide Ecken frei sind); die Zellen vom ersten nach dem Start bis zum Ziel.</summary>
     private List<int>? Suche(int start, int ziel, float frei)
     {
-        var anzahl = _n * _n;
+        var anzahl = _n * _nv;
         if (_kosten.Length != anzahl) (_kosten, _her, _stempel) = (new float[anzahl], new int[anzahl], new int[anzahl]);
         _lauf++;
         _offen.Clear();
@@ -411,7 +414,7 @@ public sealed class Marktflaeche
             foreach (var (di, dj, kosten) in Nachbarn)
             {
                 var (ni, nj) = (i + di, j + dj);
-                if (ni < 0 || nj < 0 || ni >= _n || nj >= _n) continue;
+                if (ni < 0 || nj < 0 || ni >= _n || nj >= _nv) continue;
                 var nk = nj * _n + ni;
                 if (_abstand[nk] < frei) continue;
                 if (di != 0 && dj != 0 && (_abstand[j * _n + ni] < frei || _abstand[nj * _n + i] < frei)) continue; // nicht über Eck durch ein Hindernis
@@ -506,7 +509,7 @@ public sealed class Marktflaeche
     public void Belegen(IReadOnlyList<(float X, float Z)> weg)
     {
         if (weg.Count < 2) return;
-        if (_streifen.Length != _n * _n) _streifen = new float[_n * _n];
+        if (_streifen.Length != _n * _nv) _streifen = new float[_n * _nv];
         var r = (int)MathF.Ceiling(StreifenHalb / Zelle);
         var zuletzt = -1;
         for (var i = 1; i < weg.Count; i++)
@@ -523,7 +526,7 @@ public sealed class Marktflaeche
                     for (var di = -r; di <= r; di++)
                     {
                         var (ii, jj) = (ci + di, cj + dj);
-                        if (ii < 0 || jj < 0 || ii >= _n || jj >= _n) continue;
+                        if (ii < 0 || jj < 0 || ii >= _n || jj >= _nv) continue;
                         var d = MathF.Sqrt(di * di + dj * dj) * Zelle;
                         if (d > StreifenHalb) continue;
                         // alle 0,5 m ein Abtastpunkt: in der Mitte des Streifens kommt so etwa 1 je Weg zusammen
@@ -557,7 +560,7 @@ public sealed class Marktflaeche
         _personen.Clear();
         _personen.AddRange(stehende);
         _personenStand++;
-        if (_personKosten.Length != _n * _n) _personKosten = new float[_n * _n];
+        if (_personKosten.Length != _n * _nv) _personKosten = new float[_n * _nv];
         else Array.Clear(_personKosten);
         var r = (int)MathF.Ceiling(PersonUmkreis / Zelle);
         foreach (var (x, z) in _personen)
@@ -567,7 +570,7 @@ public sealed class Marktflaeche
                 for (var di = -r; di <= r; di++)
                 {
                     var (ii, jj) = (ci + di, cj + dj);
-                    if (ii < 0 || jj < 0 || ii >= _n || jj >= _n) continue;
+                    if (ii < 0 || jj < 0 || ii >= _n || jj >= _nv) continue;
                     var (mx, mz) = Mitte(ii, jj);
                     var d = MathF.Sqrt((mx - x) * (mx - x) + (mz - z) * (mz - z));
                     if (d < PersonUmkreis) _personKosten[jj * _n + ii] += PersonKosten * (1 - d / PersonUmkreis);
@@ -739,11 +742,11 @@ public sealed class Marktflaeche
     private float RasterFrei(float x, float z)
     {
         var (u, v) = Lokal(x, z);
-        var (fu, fv) = ((u + _halb) / Zelle - 0.5f, (v + _halb) / Zelle - 0.5f);
+        var (fu, fv) = ((u + _halb) / Zelle - 0.5f, (v + _halbV) / Zelle - 0.5f);
         var (i0, j0) = ((int)MathF.Floor(fu), (int)MathF.Floor(fv));
         var (tu, tv) = (fu - i0, fv - j0);
-        int Klemmen(int k) => Math.Clamp(k, 0, _n - 1);
-        float W(int i, int j) => _abstand[Klemmen(j) * _n + Klemmen(i)];
+        int Klemmen(int k, int anzahl) => Math.Clamp(k, 0, anzahl - 1);
+        float W(int i, int j) => _abstand[Klemmen(j, _nv) * _n + Klemmen(i, _n)];
         var oben = W(i0, j0) * (1 - tu) + W(i0 + 1, j0) * tu;
         var unten = W(i0, j0 + 1) * (1 - tu) + W(i0 + 1, j0 + 1) * tu;
         return oben * (1 - tv) + unten * tv;

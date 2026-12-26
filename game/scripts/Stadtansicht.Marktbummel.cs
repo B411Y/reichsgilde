@@ -49,7 +49,7 @@ public partial class Stadtansicht
         var m = lage.Basis.X.Length();
         var achse = lage.Basis.X / m;
         var mitte = lage.Origin;
-        var flaeche = new Marktflaeche(mitte.X, mitte.Z, achse.X, achse.Z, platz.Halb);
+        var flaeche = new Marktflaeche(mitte.X, mitte.Z, achse.X, achse.Z, platz.Halbmass.X, halbV: platz.Halbmass.Y);
         Vector3 Im(float x, float y, float z) => lage * new Vector3(x, y, z);
         flaeche.Kreis(mitte.X, mitte.Z, platz.BrunnenRadius);
         // Marktkreuz: Sockel 1,4 × 1,4 m
@@ -130,7 +130,7 @@ public partial class Stadtansicht
             var blick = Mathf.Atan2(zum.X, zum.Z) + (i % 3 - 1) * 0.7f; // zum Brunnen, mal etwas daneben (auf die Stände)
             _marktstellen.Add(new Marktstelle(ort, blick, "Stehen") { Platz = platz, Art = Marktbummel.Art.Schauen });
         }
-        GD.Print($"Markt {platz.Name}: freie Fläche {2 * platz.Halb:0} m mit {flaeche.Hindernisse} Hindernissen, {gruppen.Select(g => g.Gruppe).Distinct().Count()} Gesprächsgruppen, " +
+        GD.Print($"Markt {platz.Name}: freie Fläche {2 * platz.Halbmass.X:0} × {2 * platz.Halbmass.Y:0} m mit {flaeche.Hindernisse} Hindernissen, {gruppen.Select(g => g.Gruppe).Distinct().Count()} Gesprächsgruppen, " +
                  $"{_marktstellen.Count(s => s.Platz == platz && s.Art == Marktbummel.Art.Rand)} Plätze zum Anlehnen am Brunnenrand, {schau.Count} Stellen zum Schauen");
     }
 
@@ -656,7 +656,7 @@ public partial class Stadtansicht
         if (_messFlaechen.TryGetValue(platz, out var f)) return f;
         var lage = platz.Lage;
         var achse = lage.Basis.X.Normalized();
-        f = new Marktflaeche(lage.Origin.X, lage.Origin.Z, achse.X, achse.Z, platz.Halb);
+        f = new Marktflaeche(lage.Origin.X, lage.Origin.Z, achse.X, achse.Z, platz.Halbmass.X, halbV: platz.Halbmass.Y);
         foreach (var (standPlatz, standLage, form) in _standUmrisse)
         {
             if (standPlatz != platz) continue;
