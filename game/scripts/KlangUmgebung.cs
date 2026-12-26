@@ -140,7 +140,7 @@ public partial class KlangUmgebung : Node
             }
         }
         GespraecheLaden(); // die austauschbare Liste der Gesprächsfetzen, vor dem Anfordern der Dateien
-        // Alle Dateien im Hintergrund laden (ResourceLoader-Faden): während des Ladebildschirms, nie erst beim Rufen
+        // Alle Dateien im Hintergrund laden (Vorladen.cs): während des Ladebildschirms, nie erst beim Rufen
         foreach (var s in M.Schichten) Anfordern(s.Name, SchichtPfad(s.Name));
         foreach (var r in M.Rufarten)
             foreach (var d in RufDateien(r)) Anfordern(d, RufPfad(d));
@@ -217,7 +217,7 @@ public partial class KlangUmgebung : Node
             GD.PushWarning($"KlangUmgebung: {pfad} fehlt.");
             return;
         }
-        ResourceLoader.LoadThreadedRequest(pfad, "AudioStream");
+        Vorladen.Anfordern(new[] { pfad });
         _ausstehend.Add((name, pfad));
     }
 
@@ -252,10 +252,7 @@ public partial class KlangUmgebung : Node
     {
         foreach (var ton in _toene.Values) ton.Dispose();
         _toene.Clear();
-        // Ladeaufträge, die beim Beenden noch laufen, abwarten und das Ergebnis loslassen: Sonst bleiben die Klänge beim Abbau „in Benutzung“.
-        foreach (var (_, pfad) in _ausstehend)
-            ResourceLoader.LoadThreadedGet(pfad)?.Dispose();
-        _ausstehend.Clear();
+        _ausstehend.Clear(); // was noch lädt, nimmt die nächste Szene, oder Vorladen.AllesAbholen gibt es beim Beenden frei
         foreach (var effekt in new AudioEffect?[] { _panNah, _panFern, _panSchenke, _panGespraech, _panGlocke, _panDonner, _tiefpassDraussen, _tiefpassStadt, _tiefpassSchenke, _tiefpassGespraech, _tiefpassGlocke, _tiefpassDonner })
             effekt?.Dispose();
         (_panNah, _panFern, _panSchenke, _panGespraech, _panGlocke, _panDonner) = (null, null, null, null, null, null);
@@ -268,10 +265,9 @@ public partial class KlangUmgebung : Node
         for (var i = _ausstehend.Count - 1; i >= 0; i--)
         {
             var (name, pfad) = _ausstehend[i];
-            var stand = ResourceLoader.LoadThreadedGetStatus(pfad);
-            if (stand == ResourceLoader.ThreadLoadStatus.InProgress) continue;
-            if (stand == ResourceLoader.ThreadLoadStatus.Loaded && ResourceLoader.LoadThreadedGet(pfad) is AudioStream ton) _toene[name] = ton;
-            else GD.PushWarning($"KlangUmgebung: {pfad} lässt sich nicht laden ({stand}).");
+            if (!Vorladen.Fertig(pfad)) continue;
+            if (Vorladen.Laden<AudioStream>(pfad) is { } ton) _toene[name] = ton;
+            else GD.PushWarning($"KlangUmgebung: {pfad} lässt sich nicht laden.");
             _ausstehend.RemoveAt(i);
         }
         if (_ausstehend.Count > 0 || Quelle?.Invoke() is not { } eingaben) return;
