@@ -477,6 +477,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Räume Weg 2, Menschenfrau, 26.12.2026) Im Sitzen liegt über dem Gürtel ein dunkler Schatten auf dem Bauch.
 - (Räume, 26.12.2026) Im eigenen Wohnhaus baut das Spiel unsichtbar auch die alte Stube samt Figuren mit auf (schon vor den neuen Körpern): `Stadtansicht.Wohnhaus.cs` meldet sie an, `NeubauInnenAn` blendet sie aus und ergänzt die neue, danach laufen beide Raumzustände. Kostet Aufbauzeit und Speicher für bis zu sechs Figuren. Vorschlag: die Figuren der Stube in `Stadtansicht.Raeume.cs` überspringen, solange ihr Innenraum ausgeblendet ist; Rückfall auf die alte Stube und Raumwechsel vorher prüfen.
 - (Räume, 26.12.2026) In der Wohnstube ragen vor der Tür grüne Grashalme durch die Dielen, auch schon vor den neuen Körpern.
+- (Passanten, 26.12.2026) Reicht die Grenze von 2 s nicht (leerer `user://passanten_vat/`, langsamer Rechner), stockt das laufende Spiel wie früher: Der erste Schritt einer Art (Modell, Knochenhaltungen, Zwischenspeicher mit 34 bis 66 MB in einem Zug) dauert auf der belasteten NAS mit gefülltem Zwischenspeicher bis etwa 0,8 s; ohne ihn dauern einzelne Schritte dort 1 bis 7,4 s, auch hinter dem Ladebildschirm über die 2 s hinaus. Die Fassung mit Grenze ist nicht im Spiel gemessen.
 
 ## Entscheidungen
 
@@ -636,6 +637,12 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Kontor | Unverändert: Das Haus der Stufe 1 ist ein einziger Raum (Nutzer, 14.11.2026), das Kontor gibt es ab dem Bürgerhaus. Wegen des Fehlers stand es bei neuen Partien in der Werkstatt. | 25.12.2026 |
 | Doppelklick | Die Tafel des eigenen Wohnhauses geht beim ersten Klick in der Bildmitte auf. Stand das Haus dort, traf der zweite Klick die Tafel, und man kam nicht hinein. Jetzt gilt der Doppelklick dem Haus. | 25.12.2026 |
 
+### Körper der kleinen Völker hinter dem Ladebildschirm (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Wann | Die gebackenen Körper aller Völker, die unter den Einwohnern vorkommen, entstehen hinter dem Ladebildschirm, nicht mehr beim ersten Auftritt (Nutzer: Ja, höchstens 2 s mehr Ladezeit). Maßgeblich sind die Einwohner, nicht die gerade sichtbaren Figuren: Sonst fehlte, wer beim Start im Haus ist. | 25.12.2026 |
+| Zeitgrenze | Höchstens 2 s Warten je Partie (`Koerperwarteregel.Hoechstens`, beide Aufrufstellen zusammen). Danach geht das Laden weiter, der Rest entsteht wie zuvor in Schritten von 4 ms je Bild; bis eine Art fertig ist, bleibt ihr Skelett sichtbar. Ein einzelner Schritt wird nicht unterbrochen: Die 2 s halten nur mit gefülltem Zwischenspeicher (dort Schritte bis etwa 0,8 s darüber), ohne ihn kann das Warten mehrere Sekunden länger dauern (NAS unter Last: einzelne Schritte bis 7,4 s). | 26.12.2026 |
 ### Hof hinter der Schmiede mit Tor (PR #…)
 
 | Thema | Entscheidung | Datum |
