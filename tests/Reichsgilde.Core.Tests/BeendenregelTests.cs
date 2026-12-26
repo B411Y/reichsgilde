@@ -1,4 +1,6 @@
 using Reichsgilde;
+using Reichsgilde.Core;
+using Reichsgilde.Core.Zeit;
 
 /// <summary>Wann beim Beenden nicht mehr gewartet wird (Beendenregel.cs).</summary>
 static class BeendenregelTests
@@ -18,25 +20,24 @@ static class BeendenregelTests
             Pruefe(Beendenregel.Jetzt(10, false, true, true), false); // Wunsch beim Laden: das Nachbacken wird abgewartet
             Pruefe(Beendenregel.Nachbacken < 0.5, true);
         }),
-        ("Beenden: Die Schlange der Arbeitsfäden wird geleert, nach dem Vorladen und vor Quit (Hänger in Godot, #126038)", () =>
+        ("Beenden: Nach dem Wunsch steht die Zeit auch über den Jahreswechsel, der automatische Spielstand bleibt", () =>
         {
-            var skripte = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft()))!, "scripts");
-            var beenden = File.ReadAllText(Path.Combine(skripte, "Fenster.Beenden.cs"));
-            Pruefe(beenden.Contains("highPriority: false"), true); // mit hoher Dringlichkeit überholt der Auftrag die Schlange
-            Reihenfolge(beenden, "RenderLoopEnabled = false", "= LetzterAuftrag()", "WaitForTaskCompletion(letzter)", "baum.Quit(");
-            var fenster = File.ReadAllText(Path.Combine(skripte, "Fenster.cs"));
-            Reihenfolge(fenster, "void _ExitTree()", "Vorladen.AllesAbholen()", "SchlangeLeeren()", "GC.Collect()");
+            Pruefe(JahreswechselGespeichert(wunschVor: int.MaxValue, einzug: false), true); // ohne Wunsch: gespeichert
+            Pruefe(JahreswechselGespeichert(wunschVor: 3, einzug: false), false);
+            Pruefe(JahreswechselGespeichert(wunschVor: 0, einzug: true), false); // der Einzug rechnet weiter, gespeichert wird trotzdem nicht
+            Pruefe(Beendenregel.ZeitLaeuft(true, true), true); // sonst bliebe das Laden auf dem ersten Takt stehen
         }),
     };
 
-    private static void Reihenfolge(string code, params string[] stellen)
+    /// <summary>Echte Partie, 10 Takte vor dem Jahresende gestartet und wie in Hauptszene mit den Regeln gefragt: Wurde beim Jahreswechsel gespeichert?</summary>
+    private static bool JahreswechselGespeichert(int wunschVor, bool einzug)
     {
-        var ab = 0;
-        foreach (var stelle in stellen)
-        {
-            ab = code.IndexOf(stelle, ab, StringComparison.Ordinal);
-            if (ab < 0) throw new Exception($"„{stelle}“ fehlt oder steht an der falschen Stelle");
-        }
+        var sim = new Simulation(zeit: new Spielzeit(Spielzeit.MinutenProTag - 10));
+        var (takt, gespeichert) = (0, false);
+        sim.JahrBeendet += _ => gespeichert |= Beendenregel.AutomatischSpeichern(false, false, takt >= wunschVor);
+        for (; takt < 40; takt++)
+            if (Beendenregel.ZeitLaeuft(takt >= wunschVor, einzug)) sim.Tick();
+        return gespeichert;
     }
 
     private static void Pruefe(bool ist, bool soll)

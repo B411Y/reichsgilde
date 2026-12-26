@@ -35,7 +35,7 @@ public partial class Fenster : Node
     {
         Ladewache.Beenden();
         Vorladen.AllesAbholen(); // zuerst: die abgeholten Ressourcen sind dann vor der letzten Müllabfuhr unten freigegeben
-        SchlangeLeeren(); // nach dem Vorladen, das selbst Aufträge hat (Fenster.Beenden.cs)
+        Callable.From(SchlangeLeeren).CallDeferred(); // läuft erst, wenn der ganze Baum weg ist (Fenster.Beenden.cs)
         _sigterm?.Dispose();
         _sigterm = null;
         Grafikschnittstelle.Beenden();

@@ -16,11 +16,11 @@ public partial class Hauptszene
 
     /// <summary>
     /// Lässt den Kern rechnen. Wirft eine Tafel, die dem Kern zuhört (<see cref="ZuhoererAusnahme"/>), ist der Stand der Partie in Ordnung:
-    /// Das Spiel läuft weiter und speichert. Nur ein Fehler im Kern hält es an.
+    /// Das Spiel läuft weiter und speichert. Nur ein Fehler im Kern hält es an. Wird das Spiel beendet, steht die Zeit (<see cref="Beendenregel"/>).
     /// </summary>
     private void KernRechnen(Action rechnen)
     {
-        if (_simulationGestoert) return;
+        if (_simulationGestoert || !Beendenregel.ZeitLaeuft(Fenster.WirdBeendet, EinzugWartetAufKern)) return;
         try { rechnen(); }
         catch (ZuhoererAusnahme fehler) { AnzeigeGestoert(fehler); }
         catch (Exception fehler) { SimulationGestoert(fehler); }

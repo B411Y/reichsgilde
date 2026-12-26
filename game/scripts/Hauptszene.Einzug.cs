@@ -46,6 +46,9 @@ public partial class Hauptszene
     /// <summary>Ist der Einzug noch offen (Sperre gesetzt, Häuser fehlen)?</summary>
     private bool EinzugOffen => _stadt.WohnhaeuserSperre && !_stadt.WohnhaeuserStehen;
 
+    /// <summary>Wartet der Aufbau unter dem Ladebildschirm gerade auf den ersten Takt des Kerns?</summary>
+    private bool EinzugWartetAufKern => AufbauLaeuft && EinzugOffen && !EinwohnerHaeuserVergeben;
+
     /// <summary>Am Ende der Platzwahl: der Ladebildschirm noch einmal, bis die Häuser stehen.</summary>
     private async void EinzugNachPlatzwahl()
     {

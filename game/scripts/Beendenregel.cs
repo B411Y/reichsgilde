@@ -9,6 +9,18 @@ public static class Beendenregel
     /// <summary>Im laufenden Spiel: So lange darf das Nachbacken einer Kleidung noch fertig werden, sonst wird es abgebrochen.</summary>
     public const double Nachbacken = 0.4;
 
+    /// <summary>
+    /// Letzte Sicherung: So lange (Sekunden) darf das Schließen nach dem Warten auf das Laden dauern, dann wird der Prozess beendet. Der längste gemessene
+    /// ordentliche Abschluss brauchte 190 s (NAS, Kaltstart, Last über 30).
+    /// </summary>
+    public const int Notgrenze = 300;
+
+    /// <summary>Darf der Kern rechnen? Nach dem Wunsch zu beenden nur noch, wenn der Einzug beim Laden auf seinen ersten Takt wartet (sonst bliebe das Laden stecken).</summary>
+    public static bool ZeitLaeuft(bool wirdBeendet, bool einzugWartet) => !wirdBeendet || einzugWartet;
+
+    /// <summary>Darf der Jahreswechsel den automatischen Spielstand überschreiben? Nach dem Wunsch zu beenden nie, auch nicht im Takt für den Einzug.</summary>
+    public static bool AutomatischSpeichern(bool probepartie, bool gestoert, bool wirdBeendet) => !probepartie && !gestoert && !wirdBeendet;
+
     /// <param name="sekunden">Seit dem Wunsch zu beenden.</param>
     /// <param name="laden">Aufbau der Stadt, Ladeaufträge oder Brandvolumen laufen noch.</param>
     /// <param name="nachbacken">Eine Kleidung wird gerade nachgebacken.</param>

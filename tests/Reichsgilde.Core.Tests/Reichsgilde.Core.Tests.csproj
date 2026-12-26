@@ -124,6 +124,7 @@
     <Compile Include="..\..\game\scripts\Dateiersetzen.cs" Link="Darstellung\Dateiersetzen.cs" />
     <Compile Include="..\..\game\scripts\Fehlergruppen.cs" Link="Darstellung\Fehlergruppen.cs" />
     <Compile Include="..\..\game\scripts\Beendenregel.cs" Link="Darstellung\Beendenregel.cs" />
+    <Compile Include="..\..\game\scripts\Schlangenende.cs" Link="Darstellung\Schlangenende.cs" />
     <!-- Was im Hintergrund laden darf – VorladeregelTests.cs -->
     <Compile Include="..\..\game\scripts\Vorladeregel.cs" Link="Darstellung\Vorladeregel.cs" />
     <!-- Wann das Vorwärmen hinter dem Ladebild aufhört – VorwaermregelTests.cs -->
