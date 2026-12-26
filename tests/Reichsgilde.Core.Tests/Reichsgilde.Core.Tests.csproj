@@ -118,6 +118,7 @@
     <Compile Include="..\..\game\scripts\Karrenausweichen.cs" Link="Gehtempo\Karrenausweichen.cs" />
     <Compile Include="..\..\game\scripts\Karrenvorlauf.cs" Link="Gehtempo\Karrenvorlauf.cs" />
     <Compile Include="..\..\game\scripts\Karrenvorschau.cs" Link="Gehtempo\Karrenvorschau.cs" />
+    <Compile Include="..\..\game\scripts\Karrenbeiseite.cs" Link="Gehtempo\Karrenbeiseite.cs" />
     <Compile Include="..\..\game\scripts\Wegeinstieg.cs" Link="Gehtempo\Wegeinstieg.cs" />
     <!-- Sperrflächen der Passanten (Wandabstand, Zusammenrücken) – BegehbarkeitTests.cs -->
     <Compile Include="..\..\game\scripts\Begehbarkeit.cs" Link="Gehtempo\Begehbarkeit.cs" />
