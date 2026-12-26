@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Reichsgilde.Core.Kartenwerkstatt;
 
 namespace Reichsgilde.Core.Bauen;
@@ -424,17 +425,35 @@ public sealed class Karrennetz
         return _knoten.Count - 1;
     }
 
+    /// <summary>Ein Hof und wo er am Netz hängt.</summary>
+    private sealed record Hofanschluss(Kartenort Hof, (int Kante, double T)? Stelle);
+
     /// <summary>
-    /// Wo ein Ort am Netz hängt: die nächste Kante (keine Fähre; mit <paramref name="nurAnschluss"/> auch keine Linie über einen Marktplatz), die
-    /// Stelle darauf (0 … 1) und der Abstand. Null bei einem leeren Netz.
+    /// Der letzte Hof: Für ihn fragt der Kern nacheinander nach dem Abstand zum Weg und der Fahrt zu jedem Marktplatz und Hafen, und jede Frage ginge sonst alle
+    /// Kanten durch. Zwei Fäden zugleich suchen höchstens doppelt, das Ergebnis bleibt dasselbe (wie <see cref="_letzteSuche"/>).
+    /// </summary>
+    private Hofanschluss? _letzterHof;
+
+    /// <summary>
+    /// Wo ein Ort am Netz hängt: die nächste Kante (keine Fähre; mit <paramref name="nurAnschluss"/> auch keine Linie über einen Marktplatz) und die
+    /// Stelle darauf (0 … 1). Null bei einem leeren Netz.
     /// </summary>
     private (int Kante, double T)? Anhaengen(Kartenort p, bool nurAnschluss = false)
     {
+        if (!nurAnschluss) return NaechsteKante(p, false);
+        if (_letzterHof is not { } hof || hof.Hof != p) _letzterHof = hof = new Hofanschluss(p, NaechsteKante(p, true));
+        return hof.Stelle;
+    }
+
+    private (int Kante, double T)? NaechsteKante(Kartenort p, bool nurAnschluss)
+    {
         var best = (Kante: -1, T: 0.0, Abstand: double.MaxValue);
-        for (var k = 0; k < _kanten.Count; k++)
+        var kanten = CollectionsMarshal.AsSpan(_kanten); // jede Kante lesen, nicht kopieren: In Köln sind es über 7.000
+        for (var k = 0; k < kanten.Length; k++)
         {
-            if (_kanten[k].Art == Fahrbahn.Faehre || (nurAnschluss && !_kanten[k].Anschluss)) continue;
-            var (a, b) = (_knoten[_kanten[k].A], _knoten[_kanten[k].B]);
+            ref readonly var kante = ref kanten[k];
+            if (kante.Art == Fahrbahn.Faehre || (nurAnschluss && !kante.Anschluss)) continue;
+            var (a, b) = (_knoten[kante.A], _knoten[kante.B]);
             var (dx, dz) = (b.X - a.X, b.Z - a.Z);
             var t = Math.Clamp(((p.X - a.X) * dx + (p.Z - a.Z) * dz) / (dx * dx + dz * dz), 0, 1);
             var d = p.Abstand(new Kartenort(a.X + dx * t, a.Z + dz * t));
@@ -483,7 +502,7 @@ public sealed class Karrennetz
             BitConverter.DoubleToInt64Bits(nach.X), BitConverter.DoubleToInt64Bits(nach.Z), vonNurAnschluss);
         lock (_fahrten)
             if (_fahrten.TryGetValue(schluessel, out var bekannt)) return bekannt;
-        var fahrt = SuchenOhneSpeicher(von, nach, vonNurAnschluss);
+        var fahrt = Suche(von, nach, vonNurAnschluss, gemerkt: true);
         lock (_fahrten)
         {
             if (_fahrten.Count >= HoechstGemerkt) _fahrten.Clear();
@@ -493,36 +512,92 @@ public sealed class Karrennetz
     }
 
     /// <summary>Die Suche von <see cref="Suchen"/> ohne Speicher (für den Vergleich im Test auch direkt).</summary>
-    internal Netzfahrt SuchenOhneSpeicher(Kartenort von, Kartenort nach, bool vonNurAnschluss)
+    internal Netzfahrt SuchenOhneSpeicher(Kartenort von, Kartenort nach, bool vonNurAnschluss) => Suche(von, nach, vonNurAnschluss, gemerkt: false);
+
+    private Netzfahrt Suche(Kartenort von, Kartenort nach, bool vonNurAnschluss, bool gemerkt)
     {
-        var fahrt = KuerzesteFahrt(von, nach, vonNurAnschluss);
-        if (vonNurAnschluss && _umfahren is var (maerkte, gelaende))
+        var fahrt = KuerzesteFahrt(von, nach, vonNurAnschluss, gemerkt);
+        return vonNurAnschluss ? UmDieBrunnen(fahrt) : fahrt;
+    }
+
+    /// <summary>Die Fahrt um die Brunnen der Marktplätze herum, über die sie führt (<see cref="Marktumfahrt"/>, nur im Netz aller Wege).</summary>
+    private Netzfahrt UmDieBrunnen(Netzfahrt fahrt)
+    {
+        if (_umfahren is var (maerkte, gelaende))
             foreach (var m in maerkte) fahrt = Marktumfahrt.Um(fahrt, m, gelaende);
         return fahrt;
     }
 
     /// <summary>Der kürzeste Weg über das Netz, auch durch die Mitte eines Marktplatzes (ohne <see cref="Marktumfahrt"/>).</summary>
-    internal Netzfahrt KuerzesteFahrt(Kartenort von, Kartenort nach, bool vonNurAnschluss)
+    /// <param name="gemerkt">Die letzte Suche vom selben Hof weiter benutzen (<see cref="_letzteSuche"/>).</param>
+    internal Netzfahrt KuerzesteFahrt(Kartenort von, Kartenort nach, bool vonNurAnschluss, bool gemerkt = false)
     {
         if (Anhaengen(von, vonNurAnschluss) is not { } start || Anhaengen(nach) is not { } ziel) return Netzfahrt.Leer;
-        var (s, z) = (_kanten[start.Kante], _kanten[ziel.Kante]);
-        var sLaenge = _knoten[s.A].Abstand(_knoten[s.B]);
-        var zLaenge = _knoten[z.A].Abstand(_knoten[z.B]);
-        Kartenort Auf((int A, int B) kante, double t) =>
-            new(_knoten[kante.A].X + (_knoten[kante.B].X - _knoten[kante.A].X) * t, _knoten[kante.A].Z + (_knoten[kante.B].Z - _knoten[kante.A].Z) * t);
-        var (anfang, ende) = (Auf((s.A, s.B), start.T), Auf((z.A, z.B), ziel.T));
-        // beide auf derselben Kante: das Stück dazwischen
-        if (start.Kante == ziel.Kante)
-            return new Netzfahrt(new[] { new Fahrtstueck(Math.Abs(ziel.T - start.T) * sLaenge, (ziel.T - start.T) * s.Anstieg, s.Art) { Weg = s.Weg, Stelle = s.Stelle, Kostenfaktor = s.Faktor } },
-                new[] { anfang, ende });
+        if (start.Kante == ziel.Kante) return AufEinerKante(start, ziel);
+        var baum = gemerkt && _letzteSuche is { } l && l.Wurzel == start ? l : Ausbreiten(start);
+        if (gemerkt) _letzteSuche = baum;
+        if (NaeheresEnde(ziel, baum.Abstand) is not { } letzter) return Netzfahrt.Leer; // ins Ziel über das nähere Ende der Zielkante
+        var knoten = Kette(baum.Vor, letzter);
+        knoten.Reverse();
+        return Verlauf(start, knoten, ziel);
+    }
 
-        // Dijkstra nach den Kosten (Straße und Brücke: die Länge; Furt und Fähre teurer, Gassen und Fußwege nach ihrem Faktor), begonnen an beiden Enden der Startkante
+    /// <summary>
+    /// Alle kürzesten Wege von einer Stelle aus (<paramref name="Wurzel"/>: Kante und Stelle darauf): je Knoten die Kosten und der vorige Knoten (−1: ein
+    /// Ende dieser Kante). Nach dem Anlegen ändert ihn niemand.
+    /// </summary>
+    private sealed record Suchbaum((int Kante, double T) Wurzel, double[] Abstand, int[] Vor);
+
+    /// <summary>
+    /// Die letzte Suche: Ein Hof fragt nacheinander den Weg zu jedem Marktplatz und Hafen, und die Suche hängt nur am Start. Zwei Fäden zugleich rechnen
+    /// höchstens doppelt, das Ergebnis bleibt dasselbe.
+    /// </summary>
+    private Suchbaum? _letzteSuche;
+
+    /// <summary>Gemerkte Suchen, die an einem Ziel beginnen (den wenigen Marktplätzen); nur nachgeschlagen, nicht im Spielstand.</summary>
+    private readonly Dictionary<Kartenort, Suchbaum?> _zielbaeume = new();
+
+    /// <summary>
+    /// Wie <see cref="FahrtMitVerlauf"/>, für viele Starts zum selben Ziel: Gesucht wird nur einmal, vom Ziel aus. Bei zwei gleich kurzen Wegen kann hier
+    /// der andere herauskommen – darum vergleicht sie nur Stellen (<see cref="Stadtwirtschaft.MinutenZurStadtmitte"/>), die Karren fahren nach der anderen.
+    /// </summary>
+    internal Netzfahrt FahrtVomZielGesucht(Kartenort von, Kartenort nach)
+    {
+        Suchbaum? baum; // vom Ziel aus: der vorige Knoten ist der nächste auf dem Weg dorthin
+        lock (_zielbaeume)
+            if (!_zielbaeume.TryGetValue(nach, out baum))
+                _zielbaeume[nach] = baum = Anhaengen(nach) is { } z ? Ausbreiten(z) : null;
+        if (baum is null || Anhaengen(von, nurAnschluss: true) is not { } start) return Netzfahrt.Leer;
+        if (start.Kante == baum.Wurzel.Kante) return AufEinerKante(start, baum.Wurzel);
+        return NaeheresEnde(start, baum.Abstand) is { } erster ? UmDieBrunnen(Verlauf(start, Kette(baum.Vor, erster), baum.Wurzel)) : Netzfahrt.Leer;
+    }
+
+    /// <summary>Gemerkte Wege von einer Tür zum nächsten Marktplatz, bis zum Halt (dieselben Regeln wie <see cref="_fahrten"/>).</summary>
+    private readonly Dictionary<Kartenort, IReadOnlyList<Fahrtstueck>> _marktwege = new();
+
+    /// <summary>Der gemerkte Weg von dieser Tür zum nächsten Marktplatz, sonst der aus <paramref name="rechnen"/> (die Marktplätze gehören zur Geometrie dieses Netzes).</summary>
+    internal IReadOnlyList<Fahrtstueck> Marktweg(Kartenort tuer, Func<IReadOnlyList<Fahrtstueck>> rechnen)
+    {
+        lock (_marktwege)
+            if (_marktwege.TryGetValue(tuer, out var bekannt)) return bekannt;
+        var weg = rechnen();
+        lock (_marktwege) _marktwege[tuer] = weg;
+        return weg;
+    }
+
+    /// <summary>
+    /// Dijkstra nach den Kosten (Straße und Brücke: die Länge; Furt und Fähre teurer, Gassen und Fußwege nach ihrem Faktor), begonnen an beiden Enden der
+    /// Kante, an der <paramref name="von"/> hängt.
+    /// </summary>
+    private Suchbaum Ausbreiten((int Kante, double T) von)
+    {
+        var s = _kanten[von.Kante];
         var abstand = new double[_knoten.Count];
         var vor = new int[_knoten.Count];
         Array.Fill(abstand, double.MaxValue);
         Array.Fill(vor, -1);
         var offen = new PriorityQueue<int, double>();
-        (abstand[s.A], abstand[s.B]) = (start.T * s.Kosten, (1 - start.T) * s.Kosten);
+        (abstand[s.A], abstand[s.B]) = (von.T * s.Kosten, (1 - von.T) * s.Kosten);
         offen.Enqueue(s.A, abstand[s.A]);
         offen.Enqueue(s.B, abstand[s.B]);
         while (offen.TryDequeue(out var k, out var d))
@@ -535,37 +610,75 @@ public sealed class Karrennetz
                     offen.Enqueue(n, abstand[n]);
                 }
         }
-        // ins Ziel über das nähere Ende der Zielkante
-        var ueberA = abstand[z.A] + ziel.T * z.Kosten;
-        var ueberB = abstand[z.B] + (1 - ziel.T) * z.Kosten;
-        if (Math.Min(ueberA, ueberB) >= double.MaxValue / 2) return Netzfahrt.Leer;
-        var letzter = ueberA <= ueberB ? z.A : z.B;
+        return new Suchbaum(von, abstand, vor);
+    }
 
-        // rückwärts gesammelt: je Stück sein Endpunkt
-        var stuecke = new List<(Fahrtstueck Stueck, Kartenort Bis)>();
-        // das letzte Stück: vom Knoten auf der Zielkante bis zur Stelle
-        stuecke.Add(((letzter == z.A ? new Fahrtstueck(ziel.T * zLaenge, ziel.T * z.Anstieg, z.Art) : new Fahrtstueck((1 - ziel.T) * zLaenge, -(1 - ziel.T) * z.Anstieg, z.Art))
-            with { Weg = z.Weg, Stelle = z.Stelle, Kostenfaktor = z.Faktor }, ende));
-        var knoten = letzter;
-        while (vor[knoten] >= 0)
-        {
-            var v = vor[knoten];
-            var kante = _nachbarn[v].Where(x => x.Ziel == knoten).OrderBy(x => x.Kosten).ThenBy(x => x.Laenge).First();
-            stuecke.Add((new Fahrtstueck(kante.Laenge, kante.Anstieg, kante.Art) { Weg = kante.Weg, Stelle = kante.Stelle, Kostenfaktor = kante.Faktor }, _knoten[knoten]));
-            knoten = v;
-        }
-        // das erste Stück: von der Stelle auf der Startkante bis zu ihrem Knoten
-        stuecke.Add(((knoten == s.A ? new Fahrtstueck(start.T * sLaenge, -start.T * s.Anstieg, s.Art) : new Fahrtstueck((1 - start.T) * sLaenge, (1 - start.T) * s.Anstieg, s.Art))
-            with { Weg = s.Weg, Stelle = s.Stelle, Kostenfaktor = s.Faktor }, _knoten[knoten]));
-        stuecke.Reverse();
-        var punkte = new List<Kartenort> { anfang };
+    /// <summary>Über welches Ende seiner Kante ein Ort besser erreicht wird (gleich: das erste) – null: über keines.</summary>
+    private int? NaeheresEnde((int Kante, double T) ort, double[] abstand)
+    {
+        var k = _kanten[ort.Kante];
+        var (ueberA, ueberB) = (abstand[k.A] + ort.T * k.Kosten, abstand[k.B] + (1 - ort.T) * k.Kosten);
+        return Math.Min(ueberA, ueberB) >= double.MaxValue / 2 ? null : ueberA <= ueberB ? k.A : k.B;
+    }
+
+    /// <summary>Die Knoten von <paramref name="anfang"/> an, je der vorige, bis zum Beginn der Suche.</summary>
+    private static List<int> Kette(int[] vor, int anfang)
+    {
+        var knoten = new List<int>();
+        for (var k = anfang; k >= 0; k = vor[k]) knoten.Add(k);
+        return knoten;
+    }
+
+    /// <summary>Die wievielte Kante von diesem Knoten zum Nachbarn führt: die billigste, dann die kürzeste, dann die erste (ohne Linq, eine Fahrt hat Hunderte).</summary>
+    private int KanteZu(int knoten, int nachbar)
+    {
+        var kanten = _nachbarn[knoten];
+        var beste = -1;
+        for (var i = 0; i < kanten.Count; i++)
+            if (kanten[i].Ziel == nachbar && (beste < 0 || (kanten[i].Kosten, kanten[i].Laenge).CompareTo((kanten[beste].Kosten, kanten[beste].Laenge)) < 0)) beste = i;
+        return beste;
+    }
+
+    private Kartenort OrtAuf((int Kante, double T) ort)
+    {
+        var (a, b) = (_knoten[_kanten[ort.Kante].A], _knoten[_kanten[ort.Kante].B]);
+        return new Kartenort(a.X + (b.X - a.X) * ort.T, a.Z + (b.Z - a.Z) * ort.T);
+    }
+
+    /// <summary>Beide Orte auf derselben Kante: das Stück dazwischen.</summary>
+    private Netzfahrt AufEinerKante((int Kante, double T) start, (int Kante, double T) ziel)
+    {
+        var s = _kanten[start.Kante];
+        var laenge = _knoten[s.A].Abstand(_knoten[s.B]);
+        return new Netzfahrt(new[] { new Fahrtstueck(Math.Abs(ziel.T - start.T) * laenge, (ziel.T - start.T) * s.Anstieg, s.Art) { Weg = s.Weg, Stelle = s.Stelle, Kostenfaktor = s.Faktor } },
+            new[] { OrtAuf(start), OrtAuf(ziel) });
+    }
+
+    /// <summary>Die Fahrt von der Startstelle über die Knoten zur Zielstelle: die Stücke (die ohne Länge fallen weg) und die Punkte dazwischen.</summary>
+    private Netzfahrt Verlauf((int Kante, double T) start, List<int> knoten, (int Kante, double T) ziel)
+    {
+        var (s, z) = (_kanten[start.Kante], _kanten[ziel.Kante]);
+        var sLaenge = _knoten[s.A].Abstand(_knoten[s.B]);
+        var zLaenge = _knoten[z.A].Abstand(_knoten[z.B]);
+        var punkte = new List<Kartenort> { OrtAuf(start) };
         var liste = new List<Fahrtstueck>();
-        foreach (var (stueck, bis) in stuecke)
+        void Dazu(Fahrtstueck stueck, Kartenort bis)
         {
-            if (stueck.Laenge <= 1e-9) continue;
+            if (stueck.Laenge <= 1e-9) return;
             liste.Add(stueck);
             punkte.Add(bis);
         }
+        // das erste Stück: von der Stelle auf der Startkante bis zu ihrem Knoten
+        Dazu((knoten[0] == s.A ? new Fahrtstueck(start.T * sLaenge, -start.T * s.Anstieg, s.Art) : new Fahrtstueck((1 - start.T) * sLaenge, (1 - start.T) * s.Anstieg, s.Art))
+            with { Weg = s.Weg, Stelle = s.Stelle, Kostenfaktor = s.Faktor }, _knoten[knoten[0]]);
+        for (var i = 1; i < knoten.Count; i++)
+        {
+            var kante = _nachbarn[knoten[i - 1]][KanteZu(knoten[i - 1], knoten[i])];
+            Dazu(new Fahrtstueck(kante.Laenge, kante.Anstieg, kante.Art) { Weg = kante.Weg, Stelle = kante.Stelle, Kostenfaktor = kante.Faktor }, _knoten[knoten[i]]);
+        }
+        // das letzte Stück: vom Knoten auf der Zielkante bis zur Stelle
+        Dazu((knoten[^1] == z.A ? new Fahrtstueck(ziel.T * zLaenge, ziel.T * z.Anstieg, z.Art) : new Fahrtstueck((1 - ziel.T) * zLaenge, -(1 - ziel.T) * z.Anstieg, z.Art))
+            with { Weg = z.Weg, Stelle = z.Stelle, Kostenfaktor = z.Faktor }, OrtAuf(ziel));
         return liste.Count == 0 ? Netzfahrt.Leer : new Netzfahrt(liste, punkte);
     }
 }

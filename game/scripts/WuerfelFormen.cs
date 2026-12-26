@@ -23,20 +23,46 @@ public static class WuerfelFormen
     /// <summary>Der Kerzenleuchter ohne Flamme. Das Wachs leuchtet von innen (<c>kerzenleuchter.gdshader</c>); <paramref name="stoff"/> nimmt Ort und Helligkeit der Flamme an.</summary>
     public static Node3D Kerze(out ShaderMaterial stoff)
     {
-        var modell = GD.Load<PackedScene>(Ordner + "kerzenleuchter.glb").Instantiate<Node3D>();
+        using var szene = GD.Load<PackedScene>(Ordner + "kerzenleuchter.glb");
+        var modell = szene.Instantiate<Node3D>();
         modell.Scale = Vector3.One * WuerfelModell.Massstab * WuerfelModell.KerzeMassstab;
         stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/kerzenleuchter.gdshader") };
         foreach (var teil in modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
         {
-            var geliefert = (BaseMaterial3D)teil.GetActiveMaterial(0);
-            stoff.SetShaderParameter("farbe", geliefert.AlbedoTexture);
-            stoff.SetShaderParameter("normale", geliefert.NormalTexture);
-            stoff.SetShaderParameter("rauheit", geliefert.RoughnessTexture);
+            BilderUebernehmen(teil, stoff);
             teil.MaterialOverride = stoff;
             teil.Layers = LeuchterEbene;
             teil.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         }
         return modell;
+    }
+
+    /// <summary>
+    /// Erstarrter Talg neben der Kerze (Nutzer, WU-27): zwei flache Tropfen auf dem Teller, zwei dicht daneben auf dem Plan (<c>wachstropfen.gdshader</c>; <paramref name="stoff"/>
+    /// nimmt Ort und Helligkeit der Flamme an). Ursprung ist der Fuß des Leuchters.
+    /// </summary>
+    public static MeshInstance3D Wachstropfen(out ShaderMaterial stoff)
+    {
+        var tropfen = new (float X, float Z, float Radius, float Lang, float Winkel, bool AufDemPlan)[]
+        {
+            (0.1045f, 0.1965f, 0.047f, 1.2f, 2.2f, false), (-0.172f, 0.082f, 0.034f, 1.1f, 0.4f, false), (0.372f, 0.142f, 0.047f, 1.2f, 0.5f, true), (0.205f, 0.345f, 0.028f, 1.15f, 1.9f, true),
+        };
+        var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+        foreach (var (nummer, t) in tropfen.Select((t, i) => (i, t)))
+        {
+            var dreh = new Basis(Vector3.Up, t.Winkel);
+            var mitte = new Vector3(t.X, t.AufDemPlan ? 0.0075f : 0.0755f, t.Z); // knapp über dem Blatt; auf dem Teller über den Tropfen, die das Modell schon hat
+            foreach (var (u, v) in new[] { (0, 0), (1, 0), (1, 1), (0, 0), (1, 1), (0, 1) })
+            {
+                st.SetNormal(Vector3.Up);
+                st.SetUV(new Vector2(u, v));
+                st.SetColor(new Color((nummer * 0.23f + 0.11f) % 1, t.AufDemPlan ? 1 : 0, 0));
+                st.AddVertex(mitte + dreh * new Vector3((u * 2 - 1) * t.Lang, 0, v * 2 - 1) * (t.Radius / 0.62f)); // 0,62: So weit reicht der Tropfen in seinem Viereck, der Rest ist sein Hof
+            }
+        }
+        stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/wachstropfen.gdshader") };
+        return new MeshInstance3D { Name = "Wachstropfen", Mesh = st.Commit(), MaterialOverride = stoff, Layers = LeuchterEbene, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     }
 
     /// <summary>Die Flamme (<c>kerzenflamme.gdshader</c>): ein Kasten, dessen Ursprung am Docht sitzt, mit Platz für Neigung und Höhe.</summary>
@@ -73,21 +99,36 @@ public static class WuerfelFormen
     private static Node3D? Datei(string name, int ding, float rauheit, float glanz, List<ShaderMaterial> stoffe)
     {
         var pfad = $"{Ordner}{name}.glb";
-        if (!ResourceLoader.Exists(pfad) || GD.Load<PackedScene>(pfad)?.InstantiateOrNull<Node3D>() is not { } modell) return null;
+        if (!ResourceLoader.Exists(pfad)) return null;
+        using var szene = GD.Load<PackedScene>(pfad);
+        if (szene?.InstantiateOrNull<Node3D>() is not { } modell) return null;
         modell.Scale = Vector3.One * WuerfelModell.Massstab;
         foreach (var teil in modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
-            if (teil.GetActiveMaterial(0) is BaseMaterial3D geliefert)
+            if (teil.GetActiveMaterial(0) is BaseMaterial3D)
             {
                 var stoff = ImKerzenlicht("wuerfelding", ding, glanz, stoffe);
-                stoff.SetShaderParameter("farbe", geliefert.AlbedoTexture);
-                stoff.SetShaderParameter("normale", geliefert.NormalTexture);
-                stoff.SetShaderParameter("rauheit", geliefert.RoughnessTexture);
+                BilderUebernehmen(teil, stoff);
                 stoff.SetShaderParameter("rauheit_mal", rauheit);
                 teil.MaterialOverride = stoff;
             }
         var huelle = new Node3D();
         huelle.AddChild(modell);
         return huelle;
+    }
+
+    /// <summary>
+    /// Die drei Bilder des gelieferten Stoffs. C# gibt hier alles gleich wieder her (<c>using</c>), wie die Bühne am Ende ihre Stoffe: Sonst lägen rund 150 MB noch auf der
+    /// Grafikkarte, wenn der Tisch längst fort ist, bis .NET mehrmals ganz aufgeräumt hat.
+    /// </summary>
+    private static void BilderUebernehmen(MeshInstance3D teil, ShaderMaterial stoff)
+    {
+        using var geliefert = (BaseMaterial3D)teil.GetActiveMaterial(0);
+        using var farbe = geliefert.AlbedoTexture;
+        using var normale = geliefert.NormalTexture;
+        using var rauheit = geliefert.RoughnessTexture;
+        stoff.SetShaderParameter("farbe", farbe);
+        stoff.SetShaderParameter("normale", normale);
+        stoff.SetShaderParameter("rauheit", rauheit);
     }
 
     // ── Gemalte Flächen ──────────────────────────────────────────────────────
@@ -410,11 +451,83 @@ public static class WuerfelFormen
     public static Node3D Tisch(List<ShaderMaterial> stoffe)
     {
         var stoff = ImKerzenlicht("wuerfeltisch", 0, 0.45f, stoffe);
-        stoff.SetShaderParameter("farbe", GD.Load<Texture2D>("res://assets/texturen/wuerfel/tisch_farbe.webp"));
-        stoff.SetShaderParameter("normale", GD.Load<Texture2D>("res://assets/texturen/wuerfel/tisch_normale.webp"));
+        using var farbe = GD.Load<Texture2D>("res://assets/texturen/wuerfel/tisch_farbe.webp");
+        using var normale = GD.Load<Texture2D>("res://assets/texturen/wuerfel/tisch_normale.webp");
+        stoff.SetShaderParameter("farbe", farbe);
+        stoff.SetShaderParameter("normale", normale);
         stoff.SetShaderParameter("kachel", new Vector2(WuerfelModell.TischBreite / 14, WuerfelModell.TischLaenge / 7));
+        stoff.SetShaderParameter("plan", Planlage.AffineInverse());
+        stoff.SetShaderParameter("plan_halb", new Vector2(WuerfelModell.PlanBreite, WuerfelModell.PlanTiefe) / 2);
+        LeuchterAngeben(stoff);
+        return Teil(new PlaneMesh { Size = new Vector2(WuerfelModell.TischBreite, WuerfelModell.TischLaenge) }, stoff, new Vector3(0, -WuerfelModell.TischTiefe, 0));
+    }
+
+    /// <summary>Neben dem Fuß des Leuchters ist es auf Tisch und Plan dunkler (<c>wuerfelraum.gdshaderinc</c>).</summary>
+    private static void LeuchterAngeben(ShaderMaterial stoff)
+    {
         stoff.SetShaderParameter("leuchter", new Vector2(WuerfelModell.Kerzenplatz.X, WuerfelModell.Kerzenplatz.Z));
         stoff.SetShaderParameter("leuchter_radius", WuerfelModell.KerzeRadius);
-        return Teil(new PlaneMesh { Size = new Vector2(WuerfelModell.TischBreite, WuerfelModell.TischLaenge) }, stoff, new Vector3(0, -WuerfelModell.TischTiefe, 0));
+    }
+
+    private static Transform3D Planlage => new(new Basis(Vector3.Up, Mathf.DegToRad(WuerfelModell.PlanDrehungGrad)), new Vector3(WuerfelModell.Planmitte.X, WuerfelModell.Planmitte.Y, WuerfelModell.Planmitte.Z));
+
+    /// <summary>
+    /// Das Blatt des Stadtplans (<c>wuerfelplan.gdshader</c>): altes Pergament mit unregelmäßig geschnittenem Rand. Unter Brett, Becher und Leuchter liegt es flach, ringsum
+    /// wellt es sich ein wenig, die Ecken heben sich. Die Zeichnung setzt die Bühne ein, sobald sie fertig ist (<paramref name="stoff"/>: <c>zeichnung</c>, <c>gezeichnet</c>).
+    /// </summary>
+    public static Node3D Plan(List<ShaderMaterial> stoffe, out ShaderMaterial stoff)
+    {
+        stoff = ImKerzenlicht("wuerfelplan", 0, 0.16f, stoffe);
+        stoff.SetShaderParameter("pergament", GD.Load<Texture2D>("res://assets/oberflaeche/zunftlade/tisch/pergament_mitte.webp"));
+        stoff.SetShaderParameter("falten", new Vector3(Stadtplanzeichnung.FaltenSenkrecht[0], Stadtplanzeichnung.FaltenSenkrecht[1], Stadtplanzeichnung.FaltenSenkrecht[2]));
+        stoff.SetShaderParameter("masse", new Vector2(WuerfelModell.PlanBreite, WuerfelModell.PlanTiefe));
+        LeuchterAngeben(stoff);
+        const int nx = 90, nz = 62;
+        var halb = new Vector2(WuerfelModell.PlanBreite, WuerfelModell.PlanTiefe) / 2;
+        var lage = Planlage;
+        var (becher, kerze) = (new Vector2(WuerfelModell.Becherplatz.X, WuerfelModell.Becherplatz.Z), new Vector2(WuerfelModell.Kerzenplatz.X, WuerfelModell.Kerzenplatz.Z));
+
+        // Der Rand ist von Hand geschnitten: Am Blattrand rücken die Punkte ein wenig herein
+        Vector2 Rand(float x, float z)
+        {
+            float Ein(float bei, float rand, float laengs, int saat) =>
+                Mathf.Sign(bei) * Mathf.SmoothStep(rand - 0.14f, rand, Mathf.Abs(bei)) * (0.034f * Planblatt.Rauschen(laengs * 1.7f + 20, 0.5f, saat) + 0.014f * Planblatt.Rauschen(laengs * 9 + 90, 0.5f, saat + 1));
+            return new Vector2(x - Ein(x, halb.X, z, x > 0 ? 121 : 123), z - Ein(z, halb.Y, x, z > 0 ? 125 : 127));
+        }
+        float Hoehe(Vector2 p)
+        {
+            var o = lage * new Vector3(p.X, 0, p.Y);
+            var welt = new Vector2(o.X, o.Z);
+            var ab = new Vector2(Mathf.Max(0, Mathf.Abs(welt.X) - WuerfelModell.BrettBreite / 2 - WuerfelModell.RandBreite), Mathf.Max(0, Mathf.Abs(welt.Y) - WuerfelModell.BrettTiefe / 2 - WuerfelModell.RandBreite)).Length();
+            var frei = Mathf.SmoothStep(0, 0.45f, ab) * Mathf.SmoothStep(0.42f, 0.8f, welt.DistanceTo(becher)) * Mathf.SmoothStep(0.36f, 0.75f, welt.DistanceTo(kerze));
+            var hoch = 0.035f * Planblatt.Rauschen(p.X * 0.9f + 30, p.Y * 1.1f + 30, 131);
+            foreach (var (ex, ez, wie) in new[] { (-1, 1, 0.13f), (1, 1, 0.09f), (-1, -1, 0.1f), (1, -1, 0.2f) }) // die Ecken, jede anders
+            {
+                var nah = 1 - Mathf.SmoothStep(0, 0.95f, p.DistanceTo(new Vector2(ex, ez) * halb));
+                hoch += wie * nah * nah;
+            }
+            return hoch * frei;
+        }
+
+        var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+        for (var z = 0; z <= nz; z++)
+            for (var x = 0; x <= nx; x++)
+            {
+                var p = Rand((x / (float)nx * 2 - 1) * halb.X, (z / (float)nz * 2 - 1) * halb.Y);
+                const float d = 0.02f;
+                st.SetNormal(new Vector3(Hoehe(p - new Vector2(d, 0)) - Hoehe(p + new Vector2(d, 0)), 2 * d, Hoehe(p - new Vector2(0, d)) - Hoehe(p + new Vector2(0, d))).Normalized());
+                st.SetUV(p / halb / 2 + Vector2.One / 2);
+                st.AddVertex(new Vector3(p.X, Hoehe(p), p.Y));
+            }
+        for (var z = 0; z < nz; z++)
+            for (var x = 0; x < nx; x++)
+            {
+                var i = z * (nx + 1) + x;
+                foreach (var k in new[] { i, i + 1, i + nx + 1, i + 1, i + nx + 2, i + nx + 1 }) st.AddIndex(k);
+            }
+        var blatt = Teil(st.Commit(), stoff, Vector3.Zero);
+        blatt.Transform = lage;
+        return blatt;
     }
 }

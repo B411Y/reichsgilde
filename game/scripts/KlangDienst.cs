@@ -297,11 +297,11 @@ public partial class KlangDienst : Node
 
     // ── Abspielen ───────────────────────────────────────────────────────────
 
-    /// <summary>Oberflächenklang (Klick, Papier, Siegel …): ohne Ort, einmal abspielen. Ohne Ton (null) passiert nichts.</summary>
-    public static void OberflaecheSpielen(AudioStream? ton, float db = 0f, float tonhoehe = 1f, float hoechstDb = 0f)
+    /// <summary>Oberflächenklang (Klick, Papier, Siegel …): ohne Ort, einmal abspielen. Ohne Ton (null) passiert nichts. Der Würfeltisch spielt so auf dem Bus „Effekte“.</summary>
+    public static void OberflaecheSpielen(AudioStream? ton, float db = 0f, float tonhoehe = 1f, float hoechstDb = 0f, string bus = BusOberflaeche)
     {
         if (ton is null || _instanz is null) return;
-        var spieler = new AudioStreamPlayer { Stream = ton, Bus = BusOberflaeche, VolumeDb = Math.Min(db, hoechstDb), PitchScale = tonhoehe };
+        var spieler = new AudioStreamPlayer { Stream = ton, Bus = bus, VolumeDb = Math.Min(db, hoechstDb), PitchScale = tonhoehe };
         _instanz.AddChild(spieler);
         spieler.Finished += spieler.QueueFree;
         spieler.Play();

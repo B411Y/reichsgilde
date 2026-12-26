@@ -727,6 +727,7 @@ public partial class Fenster
 
     public override void _Process(double delta)
     {
+        Ladewache.Bild();
         AutomatischBild(delta);
         DynamischRegeln(delta);
         MessungBild(delta);

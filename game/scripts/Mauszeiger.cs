@@ -92,6 +92,17 @@ public partial class Mauszeiger : Node
         _dt = 0;
     }
 
+    /// <summary>
+    /// Wie deutlich der Zeiger zu sehen ist, 0 bis 1: In der Schwarzblende vom Würfeltisch in die Stadt geht er mit dem Bild unter und kommt mit ihm wieder. Der 3D-Handschuh
+    /// blendet weich; der 2D-Zeiger gehört dem System und kann nur da sein oder nicht. Wer ihn ausblendet, holt ihn auch wieder.
+    /// </summary>
+    public static void Deckkraft(float wie)
+    {
+        HandschuhZeiger.Deckkraft = wie;
+        if (HandschuhZeiger.BildRelativ is null && Input.MouseMode is Input.MouseModeEnum.Visible or Input.MouseModeEnum.Hidden)
+            Input.MouseMode = wie < 0.5f ? Input.MouseModeEnum.Hidden : Input.MouseModeEnum.Visible;
+    }
+
     /// <summary>Der Bau ist bestätigt: der Bauhammer schlägt und der Bauton erklingt beim Aufschlag (ohne Hammer sofort).</summary>
     public static void BauSchlag()
     {
