@@ -43,17 +43,17 @@ public partial class Stadtansicht
     /// Der Geistliche: Netz aus <c>geistlicher.glb</c> (nur Stoffnamen, keine Hautbilder). Haut, Augen und Mund bekommen die Stoffe des
     /// Stadtkörpers <c>e_m1</c> gleichen Namens, Gewand und Gold ihre eigenen; Haar wie beim Stadtelben unter dem Knoten <c>Kopf_Sitz</c>.
     /// </summary>
-    private (Node3D Figur, List<(MeshInstance3D, int)> Atem, Node3D? Haar)? DomAhtnischGeistlicher(Node3D wurzel, JsonElement plan, StandardMaterial3D atlas)
+    private (Node3D Figur, List<(MeshInstance3D, int)> Atem, Node3D? Haar) DomAhtnischGeistlicher(Node3D wurzel, JsonElement plan, StandardMaterial3D atlas)
     {
         var datei = DomAhtnischOrdner + plan.GetProperty("datei").GetString();
-        if (!ResourceLoader.Exists($"res://assets/modelle/{datei}.glb") || Modell(datei) is not { } szene) return null;
+        var szene = Modell(datei) ?? throw new InvalidOperationException($"{datei} lädt nicht");
         var figur = szene.Instantiate<Node3D>();
         figur.Position = DomAhtnischOrt(plan.GetProperty("ort"));
         figur.RotationDegrees = new Vector3(0, plan.GetProperty("drehung").GetSingle(), 0);
         wurzel.AddChild(figur);
 
         var koerper = new Dictionary<string, Material>();
-        var vorlage = Modell("figuren/koerper/e_m1")!.Instantiate<Node3D>();
+        var vorlage = (Modell("figuren/koerper/e_m1") ?? throw new InvalidOperationException("Körper e_m1 lädt nicht")).Instantiate<Node3D>();
         foreach (var teil in vorlage.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
             for (var i = 0; i < (teil.Mesh?.GetSurfaceCount() ?? 0); i++)
                 if (teil.GetActiveMaterial(i) is { } m && m.ResourceName.Length > 0) koerper.TryAdd(m.ResourceName, m);
@@ -138,11 +138,11 @@ public partial class Stadtansicht
     private void DomAhtnischHalter(Node3D wurzel, JsonElement plan)
     {
         var datei = DomAhtnischOrdner + plan.GetProperty("datei").GetString();
-        if (!ResourceLoader.Exists($"res://assets/modelle/{datei}.glb") || Modell(datei) is not { } szene) return;
+        var szene = Modell(datei) ?? throw new InvalidOperationException($"{datei} lädt nicht");
         var vorlage = szene.Instantiate<Node3D>();
         var netz = vorlage.FindChildren("*", nameof(MeshInstance3D), true, false).Prepend(vorlage).OfType<MeshInstance3D>().FirstOrDefault()?.Mesh;
         vorlage.Free();
-        if (netz is null) return;
+        if (netz is null) throw new InvalidOperationException($"{datei} hat kein Netz");
         var orte = plan.GetProperty("orte").EnumerateArray().ToList();
         var docht = DomAhtnischOrt(plan.GetProperty("docht"));
         var viele = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = netz, InstanceCount = orte.Count };
@@ -166,7 +166,10 @@ public partial class Stadtansicht
             for (var i = 0; i < (teil.Mesh?.GetSurfaceCount() ?? 0); i++) teil.SetSurfaceOverrideMaterial(i, stoff);
     }
 
-    /// <summary>Baut die Einrichtung unter <paramref name="raum"/>. null: für diesen Dom gibt es keine oder die Daten fehlen; dann bleibt der Dom wie er ist.</summary>
+    /// <summary>
+    /// Baut die Einrichtung unter <paramref name="raum"/>. Erst wird der ganze Plan geprüft; gezeigt und zurückgegeben wird sie nur, wenn jedes
+    /// Teil gebaut ist. null: für diesen Dom gibt es keine oder etwas fehlt; dann bleibt der Dom ganz, wie er ist.
+    /// </summary>
     private DomAhtnisch? DomAhtnischBauen(Node3D raum, string dom, DomKoelnLicht? domlicht)
     {
         Node3D? wurzel = null;
@@ -174,77 +177,75 @@ public partial class Stadtansicht
         {
             using var dok = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(DomAhtnischPlan));
             if (!dok.RootElement.GetProperty("dome").TryGetProperty(dom, out var plan)) return null;
+            if (Domeinrichtung.AhtnischPlanfehler(plan, d => ResourceLoader.Exists($"res://assets/modelle/{DomAhtnischOrdner}{d}")) is { } fehler)
+                throw new InvalidOperationException(fehler);
             var anfang = Time.GetTicksUsec();
-            wurzel = new Node3D { Name = "Einrichtung_Ahtnisch" }; // hängt erst unter dem Raum, wenn alles gebaut ist
+            wurzel = new Node3D { Name = "Einrichtung_Ahtnisch" };
             var atlas = new StandardMaterial3D
             {
                 ResourceName = "Ahtnisch", AlbedoTexture = Vorladen.Laden<Texture2D>($"res://assets/modelle/{DomAhtnischOrdner}ahtnisch_albedo.png"),
                 Metallic = 0f, Roughness = 0.42f,
             };
-
-            var tuch = plan.GetProperty("tuch");
-            if (Modell(DomAhtnischOrdner + tuch.GetProperty("datei").GetString()) is { } tuchSzene)
+            Node3D Teil(string datei) => (Modell(DomAhtnischOrdner + datei) ?? throw new InvalidOperationException($"{datei} lädt nicht"))
+                .Instantiate<Node3D>();
+            Node3D Gestellt(JsonElement eintrag)
             {
-                var modell = tuchSzene.Instantiate<Node3D>();
-                modell.Position = DomAhtnischOrt(tuch.GetProperty("ort"));
+                var modell = Teil(eintrag.GetProperty("datei").GetString()!);
+                modell.Position = DomAhtnischOrt(eintrag.GetProperty("ort"));
                 wurzel.AddChild(modell);
-                if (modell.FindChild("Stange", true, false) is { } stange) DomAhtnischStoff(stange, atlas);
-                if (modell.FindChild("Tuch", true, false) is { } bahn)
-                    DomAhtnischStoff(bahn, new StandardMaterial3D
-                    {
-                        ResourceName = "Tuch", AlbedoTexture = DomAhtnischTuchbild(), Metallic = 0f, Roughness = 0.55f,
-                        CullMode = BaseMaterial3D.CullModeEnum.Disabled, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps,
-                    });
+                return modell;
             }
+
+            var tuch = Gestellt(plan.GetProperty("tuch"));
+            var stange = tuch.FindChild("Stange", true, false) ?? throw new InvalidOperationException("Tuch ohne Stange");
+            var bahn = tuch.FindChild("Tuch", true, false) ?? throw new InvalidOperationException("Tuch ohne Bahn");
+            DomAhtnischStoff(stange, atlas);
+            DomAhtnischStoff(bahn, new StandardMaterial3D
+            {
+                ResourceName = "Tuch", AlbedoTexture = DomAhtnischTuchbild(), Metallic = 0f, Roughness = 0.55f,
+                CullMode = BaseMaterial3D.CullModeEnum.Disabled, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps,
+            });
 
             // Leuchter: eine Datei mit den drei Größen; je Stück bleibt nur die genannte, ihr Docht bekommt den Namen aus den Kerzen
             var dochte = plan.GetProperty("kerzen").EnumerateArray().Select(k => k.GetProperty("docht").GetString()!).ToList();
             var nummer = 0;
             foreach (var leuchter in plan.GetProperty("leuchter").EnumerateArray())
             {
-                if (Modell(DomAhtnischOrdner + "leuchter") is not { } szene) break;
-                var modell = szene.Instantiate<Node3D>();
+                var modell = Teil("leuchter");
                 var groesse = leuchter[0].GetString()!;
+                wurzel.AddChild(modell);
                 foreach (var kind in modell.GetChildren().OfType<Node3D>().Where(k => k.Name != groesse).ToList()) kind.Free();
                 modell.Position = new Vector3(leuchter[1].GetSingle(), leuchter[2].GetSingle(), leuchter[3].GetSingle());
-                wurzel.AddChild(modell);
                 DomAhtnischStoff(modell, atlas);
                 if (nummer < dochte.Count && modell.FindChild("Anker_Kerze*", true, false) is { } anker) anker.Name = dochte[nummer];
                 nummer++;
             }
-            if (plan.TryGetProperty("halter", out var halter)) DomAhtnischHalter(wurzel, halter);
-
-            // Altar und Geistlicher: nur, wenn ihre Dateien da sind
-            if (plan.TryGetProperty("altar", out var altar)
-                && ResourceLoader.Exists($"res://assets/modelle/{DomAhtnischOrdner}{altar.GetProperty("datei").GetString()}.glb")
-                && Modell(DomAhtnischOrdner + altar.GetProperty("datei").GetString()) is { } altarSzene)
+            DomAhtnischHalter(wurzel, plan.GetProperty("halter"));
+            DomAhtnischStoff(Gestellt(plan.GetProperty("altar")), new StandardMaterial3D
             {
-                var modell = altarSzene.Instantiate<Node3D>();
-                modell.Position = DomAhtnischOrt(altar.GetProperty("ort"));
-                wurzel.AddChild(modell);
-                DomAhtnischStoff(modell, new StandardMaterial3D
-                {
-                    ResourceName = "Altar", AlbedoTexture = Vorladen.Laden<Texture2D>($"res://assets/modelle/{DomAhtnischOrdner}altar_albedo.png"),
-                    Metallic = 0f, Roughness = 0.34f,
-                });
-            }
-            var geistlicher = plan.TryGetProperty("geistlicher", out var mann) ? DomAhtnischGeistlicher(wurzel, mann, atlas) : null;
+                ResourceName = "Altar", AlbedoTexture = Vorladen.Laden<Texture2D>($"res://assets/modelle/{DomAhtnischOrdner}altar_albedo.png"),
+                Metallic = 0f, Roughness = 0.34f,
+            });
+            var geistlicher = DomAhtnischGeistlicher(wurzel, plan.GetProperty("geistlicher"), atlas);
+            foreach (var docht in dochte)
+                if (wurzel.FindChild(docht, true, false) is null) throw new InvalidOperationException($"Kerzenanker {docht} fehlt");
 
             var aus = new List<Node3D>();
             foreach (var name in plan.GetProperty("aus").EnumerateArray())
                 if (raum.FindChild(name.GetString()!, true, false) is Node3D stueck) aus.Add(stueck);
                 else GD.PushWarning($"Dom ahtnisch: {name.GetString()} fehlt.");
-            raum.AddChild(wurzel);
-            domlicht?.KerzenAnlegen(wurzel, plan); // zuletzt: Lichter mit eigenem Ort brauchen den Raum
+            wurzel.Visible = false;
+            raum.AddChild(wurzel); // Lichter mit eigenem Ort brauchen den Raum
+            domlicht?.KerzenAnlegen(wurzel, plan); // meldet alle Kerzen an oder keine
+            wurzel.Visible = true;
             GD.Print($"[domahtnisch] {dom}: {nummer} Leuchter, {aus.Count} Stücke aus, {(Time.GetTicksUsec() - anfang) / 1000} ms");
-            return new DomAhtnisch(wurzel, aus, geistlicher?.Figur, geistlicher?.Atem ?? new(), geistlicher?.Haar, geistlicher?.Haar?.Position.Y ?? 0f);
+            return new DomAhtnisch(wurzel, aus, geistlicher.Figur, geistlicher.Atem, geistlicher.Haar, geistlicher.Haar?.Position.Y ?? 0f);
         }
-        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
+        catch (Exception e)
         {
-            GD.PushError($"Dom ahtnisch: {DomAhtnischPlan} ist nicht lesbar: {e.Message}");
-            if (wurzel is not null)
-                if (wurzel.IsInsideTree()) wurzel.Visible = false; // schon angemeldete Flammen bleiben gültig, aber unsichtbar
-                else wurzel.Free();
+            GD.PushError($"Dom ahtnisch: keine Einrichtung für {dom}: {e.Message}");
+            wurzel?.GetParent()?.RemoveChild(wurzel);
+            wurzel?.Free();
             return null;
         }
     }

@@ -60,6 +60,45 @@ static class DomahtnischTests
                 Pruefe.Wahr(stuecke.Contains(weg.GetString()!), weg.GetString()!);
         });
 
+        yield return ("Dom der Ahtnen: Glaubenswechsel hin und zurück liefert wieder dieselbe Einrichtung", () =>
+        {
+            var vorher = Domeinrichtung.Zeigt(true, Konfession.Neuahtnisch);
+            foreach (var dazwischen in new Konfession?[] { Konfession.Katholisch, Konfession.Evangelisch, null, Konfession.Naturglaube })
+            {
+                Pruefe.Wahr(!Domeinrichtung.Zeigt(true, dazwischen).Ahtnisch, "andere Glauben zeigen nichts Ahtnisches");
+                Pruefe.Gleich(vorher, Domeinrichtung.Zeigt(true, Konfession.Neuahtnisch));
+            }
+        });
+
+        yield return ("Dom der Ahtnen: der echte Plan besteht die Prüfung vor dem Bau", () =>
+        {
+            Pruefe.Gleich("", Domeinrichtung.AhtnischPlanfehler(Koeln(Plantext()), Da) ?? "");
+        });
+
+        yield return ("Dom der Ahtnen: zu kurze Liste oder fehlendes Teil verhindert den Bau", () =>
+        {
+            foreach (var (alt, neu) in new[]
+            {
+                ("\"licht\": [-0.9, 2.2, -8.3]", "\"licht\": [-0.9, 2.2]"),
+                ("\"farbe\": [1.0, 0.68, 0.4]", "\"farbe\": [1.0]"),
+                ("\"ort\": [0.80, 0.1, -1.70]", "\"ort\": [0.80]"),
+                ("\"docht\": [0, 0.188, -0.155]", "\"docht\": [0, 0.188]"),
+                ("[-2.336, 2.3, 2.34, -90]", "[-2.336, 2.3, 2.34]"),
+                ("[\"Gross\", -0.68, 0.4, -11.15]", "[\"Gross\", -0.68, 0.4]"),
+                ("\"altar\":", "\"altar_weg\":"),
+                ("\"halter\":", "\"halter_weg\":"),
+                ("\"aus\":", "\"aus_weg\":"),
+                ("\"energie\": 1.1,", ""),
+            })
+            {
+                var text = Plantext();
+                Pruefe.Wahr(text.Contains(alt), "Stelle im Plan: " + alt);
+                Pruefe.Wahr(Domeinrichtung.AhtnischPlanfehler(Koeln(text.Replace(alt, neu)), Da) is not null, "Fehler erwartet: " + alt);
+            }
+            foreach (var datei in new[] { "tuch_koelner_dom.glb", "leuchter.glb", "wandhalter.glb", "altar.glb", "geistlicher.glb", "tuch_fern.png", "aermel.png" })
+                Pruefe.Wahr(Domeinrichtung.AhtnischPlanfehler(Koeln(Plantext()), d => d != datei && Da(d)) is not null, "Fehler erwartet ohne " + datei);
+        });
+
         yield return ("Dom der Ahtnen: Schatten nur für das Altarpaar, nie für die Säulenkerzen", () =>
         {
             foreach (var katholisch in new[] { true, false })
@@ -78,6 +117,17 @@ static class DomahtnischTests
             Pruefe.Gleich((8, 256), Groesse("tuch_fern.png"));
         });
     }
+
+    private static string Plantext() => File.ReadAllText(Path.Combine(Spiel(), "daten", "dom_ahtnisch.json"));
+
+    private static JsonElement Koeln(string text)
+    {
+        using var dok = JsonDocument.Parse(text);
+        return dok.RootElement.GetProperty("dome").GetProperty("koelner_dom").Clone();
+    }
+
+    private static bool Da(string datei) =>
+        File.Exists(Path.Combine(Spiel(), "assets", "modelle", "gebaeude", "neubau", "ahtnisch", datei));
 
     private static string Spiel() => Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())!)!;
 

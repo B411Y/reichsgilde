@@ -1,5 +1,5 @@
 {
-  "hinweis": "Ahtnische Einrichtung der Dome (Entwurf C). Orte in Godot-Metern im Raum des Doms (x rechts, y oben, z zum Portal). leuchter: Groesse, x, y, z. kerzen wie in dom_koeln_aufstellung.json, in der Reihenfolge der Leuchter; licht: Ort des Lichts, wenn es nicht am Docht steht. Energie 0: nur die Flamme. halter: Wandhalter an den Säulen (Ort und Drehung um die Hochachse; docht: Lage des Dochts am Modell). altar und geistlicher: erst, wenn ihre Dateien da sind.",
+  "hinweis": "Ahtnische Einrichtung der Dome (Entwurf C). Orte in Godot-Metern im Raum des Doms (x rechts, y oben, z zum Portal). leuchter: Groesse, x, y, z. kerzen wie in dom_koeln_aufstellung.json, in der Reihenfolge der Leuchter; licht: Ort des Lichts, wenn es nicht am Docht steht. Energie 0: nur die Flamme. halter: Wandhalter an den Säulen (Ort und Drehung um die Hochachse; docht: Lage des Dochts am Modell). Alle Teile sind Pflicht; fehlt eines oder ist eine Liste zu kurz, bleibt der Dom ohne ahtnische Einrichtung.",
   "dome": {
     "koelner_dom": {
       "tuch": { "datei": "tuch_koelner_dom", "ort": [0, 0.4, -10.2] },

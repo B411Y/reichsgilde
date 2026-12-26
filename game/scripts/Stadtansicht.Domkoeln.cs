@@ -48,7 +48,12 @@ public partial class Stadtansicht
     /// Startoption <c>--domglaube=katholisch|evangelisch|gemeinsam|altahtnisch|neuahtnisch|ahtnisch</c> (<c>ahtnisch</c> = neuahtnisch) (Prüfhilfe für Bilder und Klicktest, nur Darstellung): Der Dom zeigt die Einrichtung dieses
     /// Glaubens, gleich was der Stadtglaube ist (<c>gemeinsam</c> = Simultankirche mit beiden Tischen und der Schranke). Gilt für jeden Dom mit Einrichtungsknoten.
     /// </summary>
-    private static readonly (Konfession? Glaube, bool Gesetzt) DomGlaubeOption = NeubauOption("--domglaube") switch
+    private static (Konfession? Glaube, bool Gesetzt) DomGlaubeOption = DomGlaubeAus(NeubauOption("--domglaube"));
+
+    /// <summary>Nur für Prüfläufe (GDScript): den Glauben von <c>--domglaube</c> zur Laufzeit wechseln.</summary>
+    private void DomGlaubeSetzen(string wert) => DomGlaubeOption = DomGlaubeAus(wert);
+
+    private static (Konfession? Glaube, bool Gesetzt) DomGlaubeAus(string? wert) => wert switch
     {
         "katholisch" => (Konfession.Katholisch, true),
         "evangelisch" => (Konfession.Evangelisch, true),
@@ -192,6 +197,7 @@ public partial class Stadtansicht
             {
                 Size = new Vector2(0.16f, 0.41f), CenterOffset = new Vector3(0, 0.165f, 0), Material = stoff,
             };
+            var neu = new List<(MeshInstance3D, OmniLight3D, string, float)>(); // erst am Ende angemeldet: alle oder keine
             foreach (var quelle in plan.GetProperty("kerzen").EnumerateArray())
             {
                 var name = quelle.GetProperty("docht").GetString()!;
@@ -226,8 +232,9 @@ public partial class Stadtansicht
                 }
                 var energie = quelle.GetProperty("energie").GetSingle();
                 licht.Visible = energie > 0; // Energie 0: nur die Flamme
-                _kerzen.Add((flamme, licht, quelle.GetProperty("rolle").GetString()!, energie));
+                neu.Add((flamme, licht, quelle.GetProperty("rolle").GetString()!, energie));
             }
+            _kerzen.AddRange(neu);
             _zuletzt = null; // auch nachträglich angelegte Flammen beim nächsten Bild zeigen
         }
 
@@ -256,7 +263,7 @@ public partial class Stadtansicht
             for (var i = 0; i < _kerzen.Count; i++)
             {
                 var (flamme, licht, rolle, energie) = _kerzen[i];
-                if (!flamme.IsVisibleInTree()) continue;
+                if (energie <= 0f || !flamme.IsVisibleInTree()) continue; // Energie 0: nur die Flamme, kein Licht zu rechnen
                 var wirft = Domlicht.WirftSchatten(rolle, katholisch, schatten);
                 if (licht.ShadowEnabled != wirft) licht.ShadowEnabled = wirft;
                 var flackern = Feuer.Flackerwert((float)Feuer.Zeit, 137u + (uint)i * 37u);
