@@ -39,7 +39,7 @@ public partial class KopfVorschau
             SpotAngle = Portraetlicht.KerzeKegel,
             SpotAttenuation = 0,
             SpotAngleAttenuation = 0.3f,
-            LightSpecular = 0.3f,
+            LightSpecular = 0.15f,
             ShadowEnabled = !ProbeOhneSchatten,
             ShadowBlur = Portraetlicht.SchattenWeichheit,
             LightSize = Portraetlicht.KerzeGroesse,

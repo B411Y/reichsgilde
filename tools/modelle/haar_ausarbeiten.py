@@ -309,9 +309,9 @@ def ansatz(alt, kopf, wurzeln, p, form):
     neu = np.maximum(neu, np.clip(ziehen(ndimage.gaussian_filter(punkte, .55), 9, vor=False) * 26, 0, .85) * ndimage.binary_dilation(kopf.auf, iterations=2))
     # Um die Wurzeln schließt sich die Deckung und läuft nach außen über gut einen Zentimeter in feinen Haaren aus; so sieht man weder Zacken noch eine Kante.
     fern = ndimage.distance_transform_edt(punkte < .5) * np.clip(mm, .3, 3)
-    fern = ndimage.gaussian_filter(np.minimum(fern, 40), 1.6) + 1.2 * rauschen(4)
-    hauch = np.exp(-(np.maximum(fern - 1.5, 0) / 7.5) ** 1.3)
-    neu = np.maximum(neu, hauch * (.55 + .40 * haare) * ndimage.binary_dilation(kopf.auf, iterations=2) * (1 if form not in GESCHOREN else 0))
+    fern = ndimage.gaussian_filter(np.minimum(fern, 40), 2.4) + .9 * rauschen(5)
+    hauch = np.exp(-(np.maximum(fern - 2.5, 0) / 7) ** 1.2)
+    neu = np.maximum(neu, hauch * (.92 - (1 - hauch) * .55 * (1 - haare) - .16 * (1 - haare)) * ndimage.binary_dilation(kopf.auf, iterations=2) * (1 if form not in GESCHOREN else 0))
     if form == "m01":
         # Topfschnitt: Unter der Kante sind Schläfen und Nacken kurz geschoren, die Stoppeln laufen zum Ohr hin aus
         seite = np.nan_to_num(np.maximum(weich(.046, .060, np.abs(kopf.ort[..., 0])), weich(.02, -.01, kopf.ort[..., 2])))

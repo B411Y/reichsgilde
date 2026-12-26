@@ -17,10 +17,10 @@ public static class Portraetlicht
     /// </summary>
     public readonly record struct Stimmung(float Kerze, float Fenster, float Umgebung, float FensterSeite, float Augen, float Schein, Ton FensterTon, Ton UmgebungTon, Ton Wand);
 
-    public static readonly Stimmung Nacht = new(1.30f, 0.08f, 0.42f, 100, 0.08f, 0.30f, new(0.66f, 0.75f, 0.95f), new(0.52f, 0.50f, 0.55f), new(0.38f, 0.35f, 0.36f));
+    public static readonly Stimmung Nacht = new(1.30f, 0.08f, 0.42f, 100, 0.05f, 0.30f, new(0.66f, 0.75f, 0.95f), new(0.52f, 0.50f, 0.55f), new(0.38f, 0.35f, 0.36f));
     public static readonly Stimmung Morgen = new(0.45f, 0.95f, 0.65f, 50, 0.05f, 0.10f, new(0.80f, 0.85f, 0.97f), new(0.63f, 0.61f, 0.60f), new(0.62f, 0.66f, 0.74f));
     public static readonly Stimmung Mittag = new(0.30f, 1.15f, 0.90f, 35, 0.03f, 0.06f, new(0.90f, 0.92f, 0.97f), new(0.62f, 0.62f, 0.63f), new(1f, 1f, 1f));
-    public static readonly Stimmung Abend = new(1.05f, 0.62f, 0.50f, 68, 0.07f, 0.22f, new(0.70f, 0.77f, 0.96f), new(0.58f, 0.55f, 0.56f), new(0.70f, 0.58f, 0.50f));
+    public static readonly Stimmung Abend = new(1.05f, 0.62f, 0.50f, 68, 0.045f, 0.22f, new(0.70f, 0.77f, 0.96f), new(0.58f, 0.55f, 0.56f), new(0.70f, 0.58f, 0.50f));
 
     // Der Lichtpunkt: fast nur Glanz (fast kein Streulicht, sonst leuchtet das Weiß im Auge) auf einer dafür glatteren Hornhaut.
     public const float AugenGlanz = 4, HornhautRauheit = 0.08f, Augapfel = 0.72f;
@@ -32,8 +32,8 @@ public static class Portraetlicht
     public const float KerzeFlackern = 0.3f;
     /// <summary>Wohin die Kerze zielt: so weit über der Bildmitte (Anteil der Bildhöhe), etwa auf die Nase.</summary>
     public const float KerzeZiel = 0.02f;
-    // Größe der Lichtquellen (Meter): Je weiter das Haar von der Haut absteht, desto weicher sein Schatten.
-    public const float SchattenWeichheit = 2.4f, KerzeGroesse = 0.08f, FensterGroesse = 0.05f;
+    // Weiche Schattenkanten kommen aus der Unschärfe. Mit einer Größe der Lichtquelle (Meter) blieben sie hier hart und zackig, und im Auge stand ein großer weißer Fleck.
+    public const float SchattenWeichheit = 5f, KerzeGroesse = 0f, FensterGroesse = 0.015f;
     public const int SchattenKante = 2048; // Atlas der Büste; Kerze und Fenster nutzen je ein Viertel (1024)
 
     // Das Fenster rechts: nachts leicht hinter der Person, mittags schräg vorn (Grad von oben; die Seite steht je Tageszeit oben). Ein ferner Strahler, der eng auf den Kopf zielt: So bleibt seine Schattenkarte fein.
