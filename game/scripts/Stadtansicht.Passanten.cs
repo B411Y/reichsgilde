@@ -1320,7 +1320,9 @@ public partial class Stadtansicht
         for (var versuch = 0; versuch < 8; versuch++)
         {
             var z = versuch == 0 ? zahl : Streuung((int)zahl, 900 + versuch);
-            var punkt = RingUmMitte(mitte, 3f, halb - 1.5f, (z & 0xFFFF) / 65535f, ((z >> 16) & 0xFFFF) / 65535f);
+            var (eins, zwei) = ((z & 0xFFFF) / 65535f, ((z >> 16) & 0xFFFF) / 65535f);
+            var punkt = platz is { HatRing: true } ? mitte + platz.Lage.Basis.Orthonormalized() * new Vector3((eins * 2 - 1) * MarktplatzAnsicht.InselX, 0, (zwei * 2 - 1) * MarktplatzAnsicht.InselZ)
+                : RingUmMitte(mitte, 3f, halb - 1.5f, eins, zwei);
             if (versuch == 0) erster = punkt;
             if (platz?.Flaeche is { } f ? f.Abstand(punkt.X, punkt.Z) >= 0.6f // Markt v3: genaue Umrisse der Stände
                 : !_marktHindernisse.Any(h => new Vector2(punkt.X - h.Mitte.X, punkt.Z - h.Mitte.Z).Length() < h.Radius + Wegrand)) return punkt;

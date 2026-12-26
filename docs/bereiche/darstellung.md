@@ -619,4 +619,5 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Bild folgt dem Kern | Eine gebuchte Fahrt zeichnet das Bild aus der Karrenbahn des Kerns, höchstens 0,05 m daneben. Kein eigenes Warten, Ausweichen oder Parken im Bild: Der Kern hat die Zeiten schon so gelegt, dass sich niemand trifft. | 26.12.2026 |
 | Haltung aus der Minute | Das Gespann wird für jede Stelle der Bahn einmal gerechnet und gemerkt, nicht Bild für Bild fortgeschrieben. So steht es nach dem Laden genau wie ohne. | 26.12.2026 |
 | Alte Märkte | Fahrten ohne Buchung, Stellplätze und Schlange am Alten Markt und in den anderen Städten bleiben, wie sie sind. | 26.12.2026 |
+| Leute auf der Insel | Wer auf dem Heumarkt verweilt, steht zwischen den langen Halten (11 × 15,8 m), nie auf Fahrbahn oder Halt: Im Spiel liefen die Pferde sonst durch Stehende hindurch. Laufende weichen den Karren aus wie überall. | 26.12.2026 |
 | Kein Ersatzblock | Ein Marktplatz ohne Modell zeigt nur sein Pflaster. Vorher stand dort ein grauer Block, durch den die Karren gefahren wären. | 26.12.2026 |

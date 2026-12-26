@@ -49,6 +49,9 @@ public partial class Stadtansicht
         public required float Halb { get; init; }
         /// <summary>Halbe Breite und halbe Tiefe des Pflasters: beim Platz mit Ringfahrbahn verschieden, sonst beide <see cref="Halb"/>.</summary>
         public required Vector2 Halbmass { get; init; }
+        /// <summary>Fahren um die Mitte Wagen auf einer Ringfahrbahn? Dann stehen Leute nur auf der Insel zwischen den langen Halten (x ±<see cref="InselX"/>, z ±<see cref="InselZ"/> ab der Mitte).</summary>
+        public bool HatRing => Gebaeude.Katalog == Stadtkarte.MarktringKatalog;
+        public const float InselX = 5.5f, InselZ = 7.9f;
         public string Name => Gebaeude.Name;
 
         /// <summary>Kennung der Klickfläche: „Marktplatz“ beim ersten Platz (wie immer), bei weiteren „Marktplatz:&lt;Name&gt;“ – jede öffnet dieselbe Preistafel.</summary>

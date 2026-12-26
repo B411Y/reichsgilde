@@ -68,17 +68,22 @@ static class BuchungsfahrtTests
         return luft;
     }
 
-    /// <summary>Dreht sich das Tier auf den gebuchten Fahrten bei Tempo 4 je Bild (0,57 m) höchstens so weit (Grad), und läuft der Zugpunkt nur beim Zurücksetzen rückwärts?</summary>
+    /// <summary>Dreht sich das Tier auf den gebuchten Fahrten bei Tempo 4 je Bild (0,24 m, auf den festen Bahnen auch 0,57 m) höchstens so weit (Grad), und läuft der Zugpunkt nur beim Zurücksetzen rückwärts?</summary>
     internal static void RuhigAmRing(float grad)
     {
-        foreach (var (name, typ, _, _, _, f) in Fahrten())
+        foreach (var (name, typ, _, b, bahn, f) in Fahrten())
             foreach (var weit in new[] { 0.24f, 0.57f })
             {
+                // Die weiten Schritte gelten auf den neuen Bahnen samt Übergang; die Straßenecken davor fährt er wie jede andere Fahrt (Wegknicke: 8,5 Grad auf 0,24 m)
+                var fest = weit > 0.24f ? bahn.Where(p => p.Fest).Select(Ort).ToList() : null;
                 var lauf = Wegbogen.Gespann(typ);
                 Vector2? vor = null;
-                for (var s = f.Bereich.Von; s <= f.Bereich.Bis; s += weit)
+                // Bild für Bild nach der Uhr, wie im Spiel: Der Weg je Bild gilt auf der Straßenmitte, innen in einer Ecke läuft der Zugpunkt kürzer
+                for (double m = b.Abfahrt; m <= b.Daheim!.Value; m += weit / b.Karren!.Daten.MeterJeMinute)
                 {
-                    f.Stellen(lauf, s);
+                    if (!f.Sichtbar(m)) continue;
+                    f.Stellen(lauf, f.Gezeigt(m));
+                    if (fest is not null && !fest.Any(p => Vector2.Distance(p, new((float)lauf.ZugX, (float)lauf.ZugZ)) < Buchungsfahrt.Gleiten)) { vor = null; continue; }
                     var tier = new Vector2((float)lauf.KursX, (float)lauf.KursZ);
                     if (vor is { } v)
                     {
