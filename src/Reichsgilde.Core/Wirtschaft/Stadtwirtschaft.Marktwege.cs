@@ -46,12 +46,17 @@ public sealed partial class Stadtwirtschaft
         if (_betriebswege.TryGetValue(betrieb, out var bekannt) && bekannt[(int)art] is { } fertig) return fertig;
         if (Bauen.PlatzVon(betrieb.Name) is not { } platz) return null; // (ohne Platz nicht merken: er kann noch kommen)
         if (bekannt is null) _betriebswege[betrieb] = bekannt = new Betriebswege?[3];
-        var start = Karrenweg.Start(platz, betrieb, Karte!.Katalog);
-        return bekannt[(int)art] = new Betriebswege
-        {
-            Start = start, Halte = wege.Halte(start, art), AndererMarkt = wege.AndererMarkt(start, art), Markt = wege.Markt(start, art),
-        };
+        return bekannt[(int)art] = WegeAb(wege, Karrenweg.Start(platz, betrieb, Karte!.Katalog), art);
     }
+
+    private static Betriebswege WegeAb(Marktwege wege, (Kartenort Anker, Kartenort Hof) start, Karrenklasse art) => new()
+    {
+        Start = start, Halte = wege.Halte(start, art), AndererMarkt = wege.AndererMarkt(start, art), Markt = wege.Markt(start, art),
+    };
+
+    /// <summary>Nur für Tests: Dieser Betrieb steht an diesem Halteplatz und Hof, ohne Platz auf der Karte.</summary>
+    internal void WegeFuerTestSetzen(Betrieb betrieb, (Kartenort Anker, Kartenort Hof) start) =>
+        _betriebswege[betrieb] = Enum.GetValues<Karrenklasse>().Select(a => (Betriebswege?)WegeAb(Marktwege!, start, a)).ToArray();
 
     /// <summary>Alle Halte am neuen Platz, die ein Karren dieser Art von diesem Betrieb aus erreicht (leer: keiner oder Karte ohne Ringfahrbahn).</summary>
     internal IReadOnlyList<Handelsweg> HalteVon(Betrieb betrieb, string karrenTyp) => WegeVon(betrieb, Karrenmasse.Klasse(karrenTyp))?.Halte ?? Array.Empty<Handelsweg>();
