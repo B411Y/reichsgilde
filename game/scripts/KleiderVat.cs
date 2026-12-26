@@ -441,6 +441,16 @@ internal sealed class KleiderVat
     internal string Summen() => string.Join(", ", new[] { ("lage", _lage), ("richtung", _richtung) }.Select(t =>
         $"{t.Item1} {t.Item2.Length} Bytes {Convert.ToHexString(System.Security.Cryptography.MD5.HashData(t.Item2))[..12]}"));
 
+    /// <summary>Nur für den Prüflauf alt gegen neu: Prüfsummen von allem, was neben Lage und Richtung zum Satz gehört, so wie es in der Fassung steht.</summary>
+    internal string Zusatz(double dauer)
+    {
+        static string Summe(byte[] b) => Convert.ToHexString(System.Security.Cryptography.MD5.HashData(b))[..12];
+        var schichten = Enumerable.Range(1, 16).Select(i => $"{_stoff.GetShaderParameter($"ton{i}")}|{(_stoff.GetShaderParameter($"haut{i}").AsGodotObject() as Texture2D)?.ResourcePath}");
+        return $"netz {Summe(GD.VarToBytes(_netz.SurfaceGetArrays(0)))}, kopf {Summe(System.Runtime.InteropServices.MemoryMarshal.AsBytes(_kopfPosen.AsSpan()).ToArray())}, "
+            + $"grund {Summe(System.Runtime.InteropServices.MemoryMarshal.AsBytes(Grund.SelectMany(g => g).ToArray().AsSpan()).ToArray())}, schichten {Summe(System.Text.Encoding.UTF8.GetBytes(string.Join(";", schichten)))}, "
+            + $"bilder {Grund.Length}, dauer {dauer.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}";
+    }
+
     internal MeshInstance3D Instanz(Node3D eltern, Vector4 auswahl=default)
     {
         var fern=new MeshInstance3D { Name="Stufe20VAT", Mesh=_netz, Visible=false };

@@ -212,6 +212,7 @@ public partial class Stadtansicht
                 }
                 foreach (var schritt in traeger.Backen(figur.Spieler, gang.Wert.Dauer, gang.Wert.Stand, gewand)) yield return schritt;
                 aus.Wert = (traeger.Vat.Abzug(figur.Hautbilder, gang.Wert.Dauer), traeger.Vat.Summen());
+                if (!stoeren) GD.Print($"[einkleiden] Zusatz {wahl}: {traeger.Vat.Zusatz(gang.Wert.Dauer)}");
             }
             finally { if (IsInstanceValid(figur.Modell)) figur.Modell.QueueFree(); }
         }
