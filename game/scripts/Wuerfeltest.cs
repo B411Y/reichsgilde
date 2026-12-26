@@ -5,7 +5,8 @@ using Reichsgilde.Core.Partie;
 namespace Reichsgilde;
 
 /// <summary>
-/// Testszene der Würfelbühne (<c>scenes/Wuerfeltest.tscn</c>, im Editor mit F6 oder <c>--wuerfeltest=1</c>): Brett, Becher und Würfel allein, ohne Partie.
+/// Testszene der Würfelbühne (<c>scenes/Wuerfeltest.tscn</c>, im Editor mit F6 oder <c>--wuerfeltest=1</c>): Brett, Becher, Würfel und Stadtplan (<c>--karte=</c>) allein, ohne
+/// Partie. Wie im Spiel geht am Anfang die Kerze an; Taste P fährt auf den Stadtplan und zurück.
 /// Linke Maustaste auf dem Becher halten, schütteln, loslassen; Leertaste bzw. A am Controller geht ebenso. Rechte Maustaste halten dreht den Blick,
 /// das Mausrad geht näher heran. Die Augen lost die Testszene aus wie sonst der Kern.
 /// Startoptionen: <c>--wurfaugen=64</c> feste Augen, <c>--wurfauto=1</c> wirft selbst (<c>--wurfzahl=n</c>: danach beenden),
@@ -54,6 +55,9 @@ public partial class Wuerfeltest : Node
             _ungueltig++;
             GD.Print("[wuerfel] Der Wurf gilt nicht.");
         };
+        if (Stadtkarten.Startkarte is { } karte) _tisch.Buehne.Stadtplan = new StadtplanBild(karte);
+        _tisch.Buehne.KerzeLoeschen();
+        _tisch.Buehne.KerzeAnzuenden();
         _tisch.Buehne.Vorbereiten();
     }
 
@@ -91,6 +95,7 @@ public partial class Wuerfeltest : Node
     public override void _Input(InputEvent eingabe)
     {
         if (_tisch is null) return;
+        if (eingabe is InputEventKey { Pressed: true, Echo: false, Keycode: Key.P }) _tisch.Buehne.ZumPlan(new Vector2(0.5f, 0.5f), zurueck: true);
         var a = _tisch.Buehne.Ansicht;
         if (eingabe is InputEventMouseMotion m && Input.IsMouseButtonPressed(MouseButton.Right)) a = (a.Seite - m.Relative.X * 0.3f, a.Neigung + m.Relative.Y * 0.3f, a.Weite);
         else if (eingabe is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp }) a.Weite = Math.Max(0.3f, a.Weite * 0.9f);

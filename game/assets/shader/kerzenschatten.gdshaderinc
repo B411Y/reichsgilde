@@ -1,4 +1,4 @@
-// Licht und Schatten der Kerze am Würfeltisch, für Tischplatte (wuerfeltisch.gdshader), Brett, Becher und Würfel (wuerfelding.gdshader).
+// Licht und Schatten der Kerze am Würfeltisch, für Tischplatte (wuerfeltisch.gdshader), Stadtplan (wuerfelplan.gdshader), Brett, Becher und Würfel (wuerfelding.gdshader).
 //
 // Warum gerechnet statt mit Godots Schattenkarte: Eine Schattenkarte ist ein Bild aus Sicht des Lichts. Bewegt sich das Licht mit der flackernden Flamme, wird es jedes
 // Bild neu gerastert, und die Schattenkanten springen dabei um ein, zwei Bildpunkte: Sie zittern. Auf dem Tisch stehen nur einfache Formen, darum lässt sich der
@@ -8,12 +8,13 @@
 // gerechnet, wie weit der Strahl an ihr vorbeigeht, gemessen in Halbmessern des Kegels an dieser Stelle: unter −1 ganz verdeckt, über 1 ganz frei. Steht die Form dicht
 // am Punkt, ist der Kegel dort dünn und der Schattenrand scharf; weiter weg ist er dicker und der Rand weich.
 
-uniform vec3 licht;                          // Mitte der Flamme (Weltachsen); Licht, Würfel und Becher stellt WuerfelBuehne.cs jedes Bild
+uniform vec3 licht;                          // Mitte der Flamme (Weltachsen); Licht, Brett, Würfel und Becher stellt WuerfelBuehne.cs jedes Bild
 uniform vec2 licht_halb = vec2(0.15, 0.22);  // halbe Breite und Höhe der leuchtenden Flamme, etwas größer als zu sehen: größer macht die Schattenränder weicher
 uniform mat4 wuerfel_1;                      // von der Welt in die Achsen des ersten Würfels
 uniform mat4 wuerfel_2;
 uniform mat4 becher;
-uniform int ding = 0;                        // was hier gezeichnet wird: 0 Tisch, 1 Brett, 2 Becher, 3 und 4 die Würfel (sich selbst verschatten sie über den Einfallswinkel)
+uniform mat4 brett = mat4(1.0);              // das Brett rückt am Ende vom Plan herunter
+uniform int ding = 0;                        // was hier gezeichnet wird: 0 Tisch und Plan, 1 Brett, 2 Becher, 3 und 4 die Würfel (sich selbst verschatten sie über den Einfallswinkel)
 uniform vec2 brett_innen;                    // halbe Breite und Tiefe der Spielfläche; Rand, Höhe und Kante wie in WuerfelModell.cs
 uniform float brett_rand;
 uniform vec2 brett_hoch;                     // Unterkante und Oberkante des Rands
@@ -76,11 +77,12 @@ float kerze_frei(vec3 p) {
 	// Der Rahmen des Bretts: vier Balken
 	vec2 halb = brett_innen + brett_rand * 0.5;
 	vec2 aussen = brett_innen + brett_rand;
-	vec3 q = p - vec3(0.0, (brett_hoch.x + brett_hoch.y) * 0.5, 0.0);
+	vec3 q = (brett * vec4(p, 1.0)).xyz - vec3(0.0, (brett_hoch.x + brett_hoch.y) * 0.5, 0.0);
+	vec3 rb = mat3(brett) * r;
 	vec3 laengs = vec3(aussen.x, (brett_hoch.y - brett_hoch.x) * 0.5, brett_rand * 0.5);
 	vec3 tief = vec3(brett_rand * 0.5, laengs.y, aussen.y);
-	float frei = min(am_kasten(q + vec3(halb.x, 0.0, 0.0), r, tief, weit, dick, fein), am_kasten(q - vec3(halb.x, 0.0, 0.0), r, tief, weit, dick, fein));
-	frei = min(frei, min(am_kasten(q + vec3(0.0, 0.0, halb.y), r, laengs, weit, dick, fein), am_kasten(q - vec3(0.0, 0.0, halb.y), r, laengs, weit, dick, fein)));
+	float frei = min(am_kasten(q + vec3(halb.x, 0.0, 0.0), rb, tief, weit, dick, fein), am_kasten(q - vec3(halb.x, 0.0, 0.0), rb, tief, weit, dick, fein));
+	frei = min(frei, min(am_kasten(q + vec3(0.0, 0.0, halb.y), rb, laengs, weit, dick, fein), am_kasten(q - vec3(0.0, 0.0, halb.y), rb, laengs, weit, dick, fein)));
 	if (ding != 0) {
 		vec3 mitte = vec3((licht_halb.x + licht_halb.y) * 0.5);
 		if (ding != 3) frei = min(frei, am_kasten((wuerfel_1 * vec4(p, 1.0)).xyz, mat3(wuerfel_1) * r, vec3(kante * 0.49), weit, mitte, fein));
