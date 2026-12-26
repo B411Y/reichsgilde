@@ -162,7 +162,7 @@ static class MarktplaetzeTests
             Pruefe.Wahr(sued[1] > 100 && nord[1] < -100 && Math.Abs(sued[0] - 39) < 1 && Math.Abs(nord[0] - 37) < 1, $"Süden {sued[0]} | {sued[1]}, Norden {nord[0]} | {nord[1]}");
             Pruefe.Wahr(deutz[0] > 130 && Math.Abs(deutz[1]) < 40, $"Deutz {deutz[0]} | {deutz[1]}");
             // Zwischen Mauer und Platz eine Hausreihe (Wunsch des Nutzers 1.11.2026; bis dahin stieß der Platz an Wallstraße und Tor): Der äußere
-            // Rand des Platzes (24 × 24 m, der Heumarkt mit Ringfahrbahn 39 × 38 m) liegt mindestens 25 m vor dem Tor (z = ±150), und zu beiden Seiten der Rheingasse (bis 15 m von ihr) liegt
+            // Rand des Platzes (24 × 24 m, der Heumarkt mit Ringfahrbahn 36 × 38 m, 38 m in Richtung der Rheingasse) liegt mindestens 25 m vor dem Tor (z = ±150), und zu beiden Seiten der Rheingasse (bis 15 m von ihr) liegt
             // dazwischen eine Parzelle der Häuserzeilen (seit 22.11.2026 statt eines Einwohnerplatzes bzw. Kulissenhauses)
             foreach (var (platz, richtung, halb) in new[] { (sued, 1, 19), (nord, -1, 12) })
             {
