@@ -66,6 +66,27 @@ static class RivalenStadtmitteTests
         return w;
     }
 
+    /// <summary>
+    /// Der Weg einer Haustür in Köln, nachgerechnet nach der Vorgabe zum neuen Heumarkt (26.12.2026): über die Straße bis zur Platzkante und dazu, was die Bahn
+    /// zum Stellplatz länger ist als die Straße (Norden 3,31 m, Süden 1,38 m, Westen 1,41 m, aus den Seitenstraßen weniger) – oder zu einem anderen Markt wie bisher, was billiger ist.
+    /// </summary>
+    static IReadOnlyList<Fahrtstueck> ZumRingplatz(Stadtwirtschaft w, Marktring ring, Kartenort tuer)
+    {
+        var netz = w.Karrennetz!;
+        var best = Stadtwirtschaft.StreckeWieImBild((tuer, tuer), w.Karte!, netz, w.Karte!.Marktplaetze.Where(m => m.Katalog != Stadtkarte.MarktringKatalog).ToList()).Hin;
+        for (var i = 0; i < ring.Anschluesse.Count; i++)
+        {
+            var strasse = Karrenweg.MitZubringer(netz.FahrtMitVerlauf(tuer, ring.Kantenpunkt(i)), tuer, tuer, w.Karte!.Gelaendeform).Stuecke;
+            if (strasse.Count == 0) continue;
+            // Die beiden Seitenstraßen an den engen Straßen haben eine eigene Bahn (Kontrolltabelle: Bayenstraße 31,88 statt 30,00 m, Kartäuserwall 20,01 statt 18,00 m).
+            var davor = strasse.Where(s => s.Weg >= 0 && s.Weg != strasse[^1].Weg).Select(s => w.Karte.Wege[s.Weg].Name).LastOrDefault();
+            var mehr = (davor, ring.Anschluesse[i].Weg) switch { ("Bayenstraße", "Rheingasse") => 1.88, ("Kartäuserwall", "Rheingasse Süd") => 2.01, _ => ring.Anschluesse[i].Weg switch { "Rheingasse" => 3.31, "Rheingasse Süd" => 1.38, "Malzbüchel" => 1.41, var x => throw new InvalidOperationException(x) } };
+            var weg = strasse.Append(strasse[^1] with { Laenge = mehr }).ToList();
+            if (best.Count == 0 || Karrennetz.Kosten(weg) < Karrennetz.Kosten(best)) best = weg;
+        }
+        return best;
+    }
+
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
         ("Rivalen zur Stadtmitte: Eine Stelle mit halb so langem Weg wiegt so viel mal mehr, jede wiegt etwas; das Los trifft nach Gewicht", () =>
@@ -96,7 +117,8 @@ static class RivalenStadtmitteTests
                 foreach (var f in stellen)
                 {
                     var tuer = new Kartenort(f.Eingang.X, f.Eingang.Z);
-                    var hin = Stadtwirtschaft.StreckeWieImBild((tuer, tuer), w.Karte!, w.Karrennetz!).Hin; // wie die Karren gesucht, je Tür einzeln
+                    var hin = Marktring.Fuer(w.Karte!) is { } ring ? ZumRingplatz(w, ring, tuer)
+                        : Stadtwirtschaft.StreckeWieImBild((tuer, tuer), w.Karte!, w.Karrennetz!).Hin; // wie die Karren gesucht, je Tür einzeln
                     var soll = Math.Clamp((int)Math.Round(w.Fahrminuten(hin, handkarren), MidpointRounding.AwayFromZero), grenzen.MindestMinuten, grenzen.HoechstMinuten);
                     Pruefe.Gleich(soll, Minuten(w, f), $"{karte} {tuer}");
                 }
