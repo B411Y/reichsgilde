@@ -16,6 +16,16 @@ public partial class KarrenTischAnzeige
 
     private bool FrageOffen => _gebaut && _schleier.Visible;
 
+    /// <summary>Nach dem Ablegen steht die Maus still über einer Zeile: Deren Hinweis deckte sonst die Knöpfe der kleinen Fenster zu.</summary>
+    private void HinweiseRaeumen()
+    {
+        if (!IsInsideTree() || !FrageOffen) return;
+        Tooltips.SchliessenAus(this);
+        // Die Maus neu melden, damit Godot den Schleier als das Ding unter ihr kennt
+        var ort = GetViewport().GetMousePosition();
+        GetViewport().PushInput(new InputEventMouseMotion { Position = ort, GlobalPosition = ort }, inLocalCoords: true);
+    }
+
     private void FrageBauen()
     {
         _schleier = new Control { Visible = false, MouseFilter = MouseFilterEnum.Stop };
@@ -44,6 +54,7 @@ public partial class KarrenTischAnzeige
     {
         FrageSchliessen();
         _schleier.Visible = true;
+        Callable.From(HinweiseRaeumen).CallDeferred();
         var spalte = new VBoxContainer();
         spalte.AddThemeConstantOverride("separation", KMass("warenluecke"));
         _blatt.AddChild(spalte);

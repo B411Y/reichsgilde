@@ -113,7 +113,8 @@ public partial class KarrenTischAnzeige
         name.ClipText = true;
         name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         zeile.AddChild(name);
-        var rechts = k.Unterwegs ? k.ZustandText(_simulation.Zeit) : k.Zustand == KarrenZustand.AmMarkt ? e.Heimat.Name : "";
+        // In der Gruppe „Unterwegs“ braucht das Wort nicht noch einmal in der Zeile zu stehen
+        var rechts = k.Unterwegs ? k.ZustandText(_simulation.Zeit).Replace("unterwegs ", "") : k.Zustand == KarrenZustand.AmMarkt ? e.Heimat.Name : "";
         if (rechts.Length > 0)
         {
             var angabe = Schrift(rechts, k.Unterwegs ? "KarrenHinweis" : "TischDunkelLeise");
@@ -121,7 +122,7 @@ public partial class KarrenTischAnzeige
             angabe.ClipText = true;
             angabe.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             angabe.HorizontalAlignment = HorizontalAlignment.Right;
-            angabe.CustomMinimumSize = new Vector2(Math.Min(KMass("links") * 0.45f, angabe.GetThemeFont("font", "Label").GetStringSize(rechts, fontSize: 17).X + 8), 0);
+            angabe.CustomMinimumSize = new Vector2(Math.Min(KMass("links") * (offen ? 0.3f : 0.45f), angabe.GetThemeFont("font", "Label").GetStringSize(rechts, fontSize: 17).X + 8), 0);
             zeile.AddChild(angabe);
         }
         if (offen)
