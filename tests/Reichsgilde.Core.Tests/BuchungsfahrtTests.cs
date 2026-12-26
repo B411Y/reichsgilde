@@ -186,14 +186,15 @@ static class BuchungsfahrtTests
             var (name, typ, _, _, _, f) = Fahrten().First(x => x.Name == "Großer Pferdekarren, Malzbüchel");
             var (vorn, hinten) = Karrenabstand.KarrenGespann(typ);
             Pruefe.Wahr(Math.Abs(f.Bereich.Von - (vorn + hinten)) < 0.05f, $"{name}: sichtbar ab {f.Bereich.Von:0.00} m");
-            Rechteck[] haus = [new(8.5f, 118f, 1, 0, 5, 5)]; // Hauswand 2 m hinter der Straßenkante (z 113)
-            var (lauf, luft) = (Wegbogen.Gespann(typ), float.MaxValue);
+            Rechteck[] haus = [new(8.5f, 119f, 1, 0, 8, 6)]; // Grundstück 16 × 14 m, Hauswand 2 m hinter der Straßenkante (z 113)
+            var (lauf, luft, wo) = (Wegbogen.Gespann(typ), float.MaxValue, 0f);
             for (var s = f.Bereich.Von; s <= f.Bereich.Bis; s += 0.05f)
             {
                 f.Stellen(lauf, s);
-                luft = Math.Min(luft, Marktparkraum.Abstand(Marktparkraum.Huellen(lauf, typ), [("Haus", haus[0])], 1f).Abstand);
+                var a = Marktparkraum.Abstand(Marktparkraum.Huellen(lauf, typ), [("Haus", haus[0])], 1f).Abstand;
+                if (a < luft) (luft, wo) = (a, s);
             }
-            Pruefe.Wahr(luft > 0.05f, $"{name}: Abstand zur Hauswand {luft:0.00} m");
+            Pruefe.Wahr(luft > 0.05f, $"{name}: Abstand zur Hauswand {luft:0.00} m bei Meter {wo:0.0} von {f.Bereich.Von:0.0} bis {f.Bereich.Bis:0.0}");
         }),
 
         ("Buchungsfahrt: Kein Wagen berührt auf dem Heumarkt Stände oder Brunnen", () => FreiAmRing()),
