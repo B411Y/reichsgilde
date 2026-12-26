@@ -59,5 +59,18 @@ static class FigurenLodTests
             Pruefe.Wahr(!FigurenLod.FingerRechnen(FigurStufe.Mittel, 0f), "Mittel ohne Überblendung: keine Finger");
             Pruefe.Wahr(FigurenLod.FingerRechnen(FigurStufe.Nah, 0f), "Nah: Finger");
         }),
+        ("Figuren-LOD: Raumfiguren bekommen jedes Bild eine neue Haltung, in der Pause keine; alle anderen bleiben gestaffelt", () =>
+        {
+            int Zahl(bool sofort, bool raum, double zeit, int teiler) => Enumerable.Range(0, 36).Count(bild => FigurenLod.HaltungJetzt(sofort, raum, zeit, bild, 7, teiler));
+            foreach (var teiler in new[] { 1, 2, 3, 6, 9 })
+            {
+                Pruefe.Gleich(36, Zahl(false, true, 0.016, teiler)); // Raumfigur, der Stadtzoom zählt nicht
+                Pruefe.Gleich(0, Zahl(false, true, 0, teiler));      // Pause: dieselbe Haltung nicht noch einmal rechnen
+                Pruefe.Gleich(36, Zahl(true, true, 0, teiler));      // neue Bewegung auch in der Pause sofort
+                Pruefe.Gleich(36 / teiler, Zahl(false, false, 0.016, teiler)); // Gegenprobe: Stadt wie bisher
+                Pruefe.Gleich(36 / teiler, Zahl(false, false, 0, teiler));
+                Pruefe.Gleich(36, Zahl(true, false, 0.016, teiler));
+            }
+        }),
     };
 }

@@ -31,6 +31,14 @@ public static class FigurenLod
     public const float Ueberblendung = 0.3f;
 
     /// <summary>
+    /// Bekommt eine Figur in diesem Bild eine neue Haltung? In der Stadt nur jedes <paramref name="teiler"/>-te Bild, nach Nummer gestaffelt.
+    /// Eine Raumfigur (<paramref name="raumfigur"/>) steht groß im Bild, unabhängig vom Zoom der Stadt: jedes Bild, solange Zeit vergeht (<paramref name="aufgespart"/> &gt; 0), in der Pause nie.
+    /// <paramref name="sofort"/>: neue Bewegung oder eine Figur, die nie gestaffelt wird.
+    /// </summary>
+    public static bool HaltungJetzt(bool sofort, bool raumfigur, double aufgespart, int bild, int nummer, int teiler) =>
+        sofort || (raumfigur ? aufgespart > 0 : (bild + nummer) % teiler == 0);
+
+    /// <summary>
     /// Neue Stufe aus der bisherigen. <paramref name="fernAbZoom"/>: Grenze der vorhandenen VAT-Logik (ab dort Fern, ohne Hysterese wie bisher).
     /// <paramref name="egoAbstand"/>: Abstand zur Kamera in der Ego-Ansicht, sonst null.
     /// </summary>
