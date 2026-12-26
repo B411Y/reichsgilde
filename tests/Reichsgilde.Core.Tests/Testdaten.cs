@@ -32,7 +32,7 @@ static class Testdaten
             var meter = stuecke.Skip(b.VonStueck).Take(b.BisStueck - b.VonStueck).Sum(s => s.Laenge);
             Pruefe.Wahr(Math.Abs(Math.Abs(b.BisMeter - b.VonMeter) - meter) < 1e-6, $"{wer}, Bahn ab Stück {b.VonStueck}: {meter:0.000} m statt {Math.Abs(b.BisMeter - b.VonMeter):0.000} m");
             var punktweg = Enumerable.Range(b.VonStueck, b.BisStueck - b.VonStueck).Sum(i => punkte[i].Abstand(punkte[i + 1]));
-            Pruefe.Ungefaehr(meter, punktweg, 6);
+            Pruefe.Wahr(punktweg - meter is > -1 and < 6, $"{wer}, Bahn ab Stück {b.VonStueck}: {meter:0.0} m, im Bild {punktweg:0.0} m");
         }
     }
 

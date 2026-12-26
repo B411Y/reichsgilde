@@ -449,5 +449,6 @@ Messung: WIRTSCHAFTSMODELL „Balancing 5“, Kurzfassung für den Nutzer [balan
 | Selbst gefahren (HM-2) | Ein selbst geschickter Karren fährt nicht von selbst heim; er steht und belegt seinen Halt, bis der Spieler ihn wegschickt (Nutzer: „Nein“ zur Heimfahrt von selbst). | 25.12.2026 |
 | Karrentempo | Alle Karren ×1,1 (1,1 / 0,88 / 1,43 m/s) nach dem Plan, damit die Fahrten im Schnitt höchstens 10 % länger werden. Die Wechselgebühr (BA-8) bleibt. | 26.12.2026 |
 | Warten vor der Fahrt | Gebucht wird beim Losschicken; wer warten muss, wartet daheim oder am Halt, nie auf der Straße. | 26.12.2026 |
-| Spiel-KI | Verkauft keinen Karren mit gebuchter Fahrt und zählt bei Wegebau und Wegeantrag auch die Rückwege (nur in Städten mit Ringfahrbahn). | 26.12.2026 |
-| Tests | `MarktringTests`, `MarktringPruefungTests`, `MarktfensterTests`, `MarktbuchungTests`, `MarktbuchungFaelleTests` nach den Sollwerten des Plans. | 26.12.2026 |
+| Spiel-KI | Verkauft keinen Karren mit gebuchter Fahrt. Für Wegebau und Wegeantrag zählen die im Vorjahr gefahrenen Wege, jede Karrenart, jeder Halt und jede Richtung für sich (nur in Städten mit Ringfahrbahn). | 26.12.2026 |
+| Bahn und Buchung | Eine Buchung hält ihre Minuten je Punkt fest. Belag und Jahreszeit, die sich unterwegs ändern, gelten erst für die nächste Fahrt; geladen und ungeladen fährt der Karren dieselbe Bahn. | 26.12.2026 |
+| Tests | `MarktringTests`, `MarktringPruefungTests`, `MarktfensterTests`, `MarktbuchungTests`, `MarktbuchungFaelleTests` nach den Sollwerten des Plans; `MarktringRandfaelleTests`, `MarktbuchungLadenTests`, `WegebauRingTests` nach der unabhängigen Prüfung. | 26.12.2026 |

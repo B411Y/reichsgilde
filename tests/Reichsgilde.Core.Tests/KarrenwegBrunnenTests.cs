@@ -103,7 +103,7 @@ static class KarrenwegBrunnenTests
                     if (Math.Min(punkte[i].Abstand(mitte), punkte[i + 1].Abstand(mitte)) >= 58) Pruefe.Ungefaehr(sehne, stuecke[i].Laenge, 1e-6);
                     else (sehnen, meter) = (sehnen + sehne, meter + stuecke[i].Laenge);
                 }
-                Pruefe.Ungefaehr(meter, sehnen, 6);
+                Pruefe.Wahr(Math.Abs(meter - sehnen) < 6, $"{name}: am Ring {meter:0.0} m, im Bild {sehnen:0.0} m");
                 foreach (var m in karte.Marktplaetze)
                 {
                     var d = Kartengeometrie.AbstandLinie(new(m.Punkt[0], m.Punkt[1]), punkte) - Marktmoebel.Brunnenradius;

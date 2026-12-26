@@ -109,7 +109,7 @@ static class MarktbuchungLadenTests
             var minuten = bahn.Zip(bahn.Skip(1)).Where(x => Math.Abs(x.First.X - ort.X) < 2 && x.First.Z < ort.Z && x.Second.Z >= ort.Z)
                 .Select(x => x.First.Minute + (x.Second.Minute - x.First.Minute) * (ort.Z - x.First.Z) / (x.Second.Z - x.First.Z)).ToList();
             Pruefe.Gleich(1, minuten.Count, $"die Bahn führt über {ort.X:0.0}/{ort.Z:0.0}");
-            Pruefe.Ungefaehr(soll, minuten[0], 0.05);
+            Pruefe.Wahr(Math.Abs(soll - minuten[0]) < 0.05, $"nach {soll - ab:0.00} Minuten, in der Bahn nach {minuten[0] - ab:0.00}");
             Pruefe.Wahr(bahn.Zip(bahn.Skip(1)).All(x => x.Second.Minute >= x.First.Minute - 1e-9), "die Zeit läuft vorwärts");
         }),
 
