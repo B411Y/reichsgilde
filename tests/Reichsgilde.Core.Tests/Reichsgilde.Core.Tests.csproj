@@ -78,6 +78,7 @@
     <Compile Include="..\..\game\scripts\Eichentuer.cs" Link="Neubau\Eichentuer.cs" />
     <!-- Grundfläche von Stadtpalais und Stadthof (ohne Godot) – NeubauFlaecheTests.cs -->
     <Compile Include="..\..\game\scripts\NeubauFlaeche.cs" Link="Gehtempo\NeubauFlaeche.cs" />
+    <Compile Include="..\..\game\scripts\BueschelSperre.cs" Link="Neubau\BueschelSperre.cs" />
     <!-- Zäune der Umlandstellen als Kisten der Ego-Perspektive (Zaun blockiert, Tor und Lücke offen) – EgoZaunTests.cs -->
     <Compile Include="..\..\game\scripts\Passantendeckel.cs" Link="Gehtempo\Passantendeckel.cs" />
     <Compile Include="..\..\game\scripts\EgoZaun.cs" Link="Gehtempo\EgoZaun.cs" />

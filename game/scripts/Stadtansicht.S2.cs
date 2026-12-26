@@ -165,7 +165,7 @@ public partial class Stadtansicht
     private void RohbauFreigeben(Rohbau bau)
     {
         _rohbauFlaechen.Remove(bau);
-        BueschelBereich(bau.Umfeld);
+        GrasBereichNeu(bau.Umfeld);
     }
 
     // Wolkenmuster für den Staub: einmal erzeugt, für alle Baustellen gleich.
@@ -551,7 +551,7 @@ public partial class Stadtansicht
         fertig(bau); // erst hier wird er sichtbar und gemeldet: nie ein halbes Haus
         KronenMelden(haus); // Laub oder kahle Äste wie am fertigen Haus (Stadtansicht.Natur.cs)
         _rohbauFlaechen.Add(bau);
-        BueschelBereich(bau.Umfeld);
+        GrasBereichNeu(bau.Umfeld);
         Ladezeit.Dazu("Neubau: 8 Kronen und Büschel", uhr);
         if (verteilt) // zum Nachmessen, warum eine Baustelle erst spät dasteht
             GD.Print($"[bau] {datei}: sichtbar nach {Time.GetTicksMsec() - beginn} ms, davon Modelle laden {geladen - beginn} ms, Höhenfeld {_bauWarten.Feld} ms, Rechnung {_bauWarten.Rechnung} ms");
