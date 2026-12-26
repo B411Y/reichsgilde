@@ -121,6 +121,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Balancing, 24.12.2026) Nach „Balancing 5“ (Datenversion 113, unten) noch außerhalb der Ziele: Geldleiher +15 % (wagemutig +24 %); am Rand der Steinmetz (+9 %); auf einzelnen Karten Wirt (Greybox +19 %), Geldleiher (Köln +26 %), Prediger und Tischler (Probestadt bzw. Köln −12 %); Startplätze der Warenberufe (vor Balancing 4 nah +32 bis +47 %, weit −25 bis −37 %, seitdem nicht gemessen). Als Nächstes BA-8: Wechselgebühr und Karrentempo zusammen entscheiden und messen.
 - (Balancing, 23.12.2026) Die Messung kennt keinen nachlässigen Spieler, nur drei KI-Charaktere. Empfehlung: eigener Messspieler (kauft spät nach, lässt Plätze leer). Entscheidung des Nutzers.
 - (von Leveldesign, 25.12.2026) `Mauerplan`: Steht ein Tor auf einer Ecke der Mauer, kürzt er nur die Strecke, auf der das Tor sitzt; das Mauerstück der Nachbarstrecke oder der Eckturm steht dann in der Durchfahrt. Die Karten des Spiels sind frei (`TordurchfahrtTests`). In einer eigenen Karte aus der Kartenwerkstatt kann es weiter vorkommen, und die Kartenprüfung meldet es nicht (geprüft mit einem Tor 1 m und 5 m neben der Ecke). Empfehlung: ein Hinweis in `Kartenpruefung.Mauern`, wenn ein Tor näher als `Mauerplan.TorAbstand` (7,6 m) an einer Ecke steht.
+- (Karrenfenster, 26.12.2026) Frage an den Nutzer: Was tut ein automatisch fahrender Karren mit dem Rest, der nicht ins Lager passt? Gebaut ist das Kleinste: Er lädt ab, sobald Platz ist, sonst nimmt er den Rest zur nächsten Fahrt mit und verkauft ihn; zurückgehaltene Ware bleibt auf dem Karren, auch wenn er dadurch wartet. Empfehlung: so lassen.
+- (Karrenfenster, 26.12.2026) Beim Einmergen in `kern/heumarkt-halte`: Dort gibt es `Karren.Karrennummer` (für die Halteplätze, wiederverwendbar). Prüfen, ob `Karren.Kennung` sie ersetzen kann.
 
 ## Entscheidungen
 
@@ -439,3 +441,13 @@ Messung: WIRTSCHAFTSMODELL „Balancing 5“, Kurzfassung für den Nutzer [balan
 | Taschendiebe | `beuteJeMinute` 1,12 statt 1,16 (Nutzer, BA-7). Dieb +9 → 0 %. | 24.12.2026 |
 | Nicht geändert | Wechselgebühr des Geldleihers und Karrentempo (BA-8, später zusammen). | 24.12.2026 |
 | Sollwerte in Tests | Ablasspreis (95 statt 145 Gulden im Beispiel) und Beute folgen den neuen Werten. `Datenpfad.WieVorBalancing5` gibt die Werte von Datenversion 112; `Balancing4Tests` prüft diesen Stand, `Balancing5Tests` den neuen samt den nicht freigegebenen Werten. | 24.12.2026 |
+
+### Karren: Abladen bis zur Lagergrenze, feste Kennung, bestätigter Preis (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Abladen (KF-10, Nutzer: ja) | Je Ware kommt nur ins Lager, was hineinpasst, der Rest bleibt auf dem Karren. Für Spieler und KI, von Hand und bei automatischer Ankunft. Passt gar nichts, wird der Befehl abgelehnt. | 26.12.2026 |
+| Rest auf automatischen Karren | Umsetzung, Nutzerfrage unter „Offen“: abladen, sobald Platz ist, sonst mitnehmen und verkaufen; zurückgehaltene Ware nicht. Liegt sie auf allen Ladeflächen, wartet der Karren, statt leer zu pendeln. | 26.12.2026 |
+| Karrenverkauf | Abgelehnt, solange die Ladung nicht ins Lager passt (sonst ginge sie verloren oder über die Grenze). Beim Verkauf des Betriebs gilt keine Grenze, denn das Lager wird ausgezahlt. | 26.12.2026 |
+| Feste Kennung | `Karren.Kennung` zählt je Partie hoch und kehrt nie wieder; Nummer und Name können das nicht leisten. In den Befehlen wahlweise, ohne sie gilt die Nummer wie bisher (KI, alte Protokolle). Ältere Spielstände bekommen sie beim Laden. | 26.12.2026 |
+| Bestätigter Preis | Der Befehl nennt den angezeigten Betrag; ist es inzwischen schlechter, geschieht nichts. Für den Einkauf ebenso (`Hoechstkosten`). | 26.12.2026 |
