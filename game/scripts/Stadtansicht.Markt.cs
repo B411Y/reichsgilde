@@ -200,7 +200,7 @@ public partial class Stadtansicht
         if (ModellEinsetzen("gebaeude/marktstaende", this, lage.Origin, new ModellZustand()) is not { } modell) return;
         modell.Wurzel.Basis = lage.Basis;
         var stand = new StandAnsicht { Wurzel = modell.Wurzel, Platz = platz };
-        var form = Standmarkise.Form(nummer); // Standform je Stellplatz (Karrenabstand.cs, auch für die Markisen der Karren)
+        var form = Standmarkise.Form(nummer, platz.HatRing); // Standform je Stellplatz (Karrenabstand.cs, auch für die Markisen der Karren)
         // Hindernis: Tisch 2,8 × 1,4 m samt Pfosten und Plane als drei Kreise längs des Tisches; der Handkarren hat hinten eine Deichsel
         foreach (var dx in new[] { -1f, 0f, 1f })
             _marktHindernisse.Add((lage * new Vector3(dx, 0, 0), 0.95f));

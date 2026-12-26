@@ -51,7 +51,11 @@ internal static class Standmarkise
     /// <summary>Standform je Stellplatz (Anker_Stand1 = 0): meist Tisch mit Plane, dazwischen offener Bock und Handkarren.</summary>
     internal static readonly string[] Formen = { "Stand_Plane", "Stand_Bock", "Stand_Plane", "Stand_Karren", "Stand_Plane", "Stand_Plane", "Stand_Bock" };
 
-    internal static string Form(int nummer) => Formen[nummer % Formen.Length];
+    /// <summary>
+    /// Die Form am Stellplatz. Auf dem Platz mit Ringfahrbahn (<paramref name="ring"/>, zwölf Stände) steht überall der Tisch mit Plane, wie auf dem freigegebenen
+    /// Bild; der Handkarren passt dort nicht: Mit Deichsel ist er 3,6 m lang, je Stand sind 3,3 m frei.
+    /// </summary>
+    internal static string Form(int nummer, bool ring = false) => ring ? "Stand_Plane" : Formen[nummer % Formen.Length];
 
     /// <summary>
     /// Die ganze Hülle des Stands mit Plane, im Grundriss (Modell <c>marktstaende.glb</c>, Knoten <c>Stand_Plane</c>: 3,3 m breit, hinten 1,0 m, vorn 0,7 m,
