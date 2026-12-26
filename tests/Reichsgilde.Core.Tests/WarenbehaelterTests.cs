@@ -120,5 +120,12 @@ static class WarenbehaelterTests
             }
             Pruefe.Wahr(2 * Netze(Datei($"res://assets/modelle/{Warenbehaelter.Eisenbuendel.Modell("a")}.glb")).Single().Laengs < 0.8f, "gerade gestellt passen sie nebeneinander");
         }),
+        ("Warenstapel: Reihenfolge wie bisher, und eine ganz entnommene fremde Ware wird weiter geprüft, bis ihr Stapel weg ist", () =>
+        {
+            var zutaten = new[] { "Eisen", "Holz" };
+            Pruefe.Gleich("Eisen, Holz, Beschlag, Silber", string.Join(", ", Warenbehaelter.Stapelwaren(zutaten, "Beschlag", new[] { "Silber", "Eisen" }, Array.Empty<string>())));
+            Pruefe.Gleich("Eisen, Holz, Beschlag, Silber", string.Join(", ", Warenbehaelter.Stapelwaren(zutaten, "Beschlag", new[] { "Eisen" }, new[] { "Eisen", "Holz", "Beschlag", "Silber" })));
+            Pruefe.Gleich("Silber", string.Join(", ", Warenbehaelter.Stapelwaren(Array.Empty<string>(), "", Array.Empty<string>(), new[] { "Silber" })), "Betrieb ohne Rezept");
+        }),
     };
 }

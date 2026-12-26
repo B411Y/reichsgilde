@@ -92,6 +92,13 @@ public sealed record Warenbehaelter(string Name, float Lage, float Sockel)
     /// <summary>Höhe des Schilds über einem Stapel aus so vielen Kisten.</summary>
     public float Schild(int kisten) => 0.55f + kisten * Lage;
 
+    /// <summary>
+    /// Die Waren, deren Stapel zu prüfen sind, jede einmal: erst Zutaten, dann das Produkt, dann was sonst im Lager liegt, zuletzt die schon stehenden Stapel.
+    /// Eine ganz entnommene Ware fehlt im Lager des Betriebs; ohne die stehenden Stapel bliebe ihrer sichtbar und anklickbar.
+    /// </summary>
+    public static List<string> Stapelwaren(IEnumerable<string> zutaten, string produkt, IEnumerable<string> lager, IEnumerable<string> stehend) =>
+        zutaten.Append(produkt).Concat(lager).Concat(stehend).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
+
     /// <summary>Farbfassung (0 oder 1) fest nach Lagerplatz und Lage: Übereinander und nebeneinander wechselt sie, ohne Zufall.</summary>
     public static int Fassung(int platz, int lage) => (platz + lage) % 2;
 }
