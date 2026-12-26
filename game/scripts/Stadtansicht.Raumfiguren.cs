@@ -13,8 +13,11 @@ namespace Reichsgilde;
 
 public partial class Stadtansicht
 {
-    /// <summary>Was eine Raumfigur zusätzlich zum <see cref="Figur"/>-Satz braucht.</summary>
-    private sealed record Raumkoerper(string Datei, Skeleton3D Skelett, KleiderTraeger Kleid);
+    /// <summary>Was eine Raumfigur zusätzlich zum <see cref="Figur"/>-Satz braucht. <paramref name="Reihe"/> verteilt die Figuren auf verschiedene Bilder.</summary>
+    private sealed record Raumkoerper(string Datei, Skeleton3D Skelett, KleiderTraeger Kleid, int Reihe);
+
+    private int _raumReihe, _raumTeiler = 1;
+    private double _raumBildzeit = 1 / FigurenLod.RaumHaltungen;
 
     /// <summary>Name der Bibliothek im AnimationPlayer. Die Gangclips der Körperdatei bleiben daneben unbenutzt.</summary>
     private const string Raumclips = "Raum";
@@ -59,7 +62,7 @@ public partial class Stadtansicht
         {
             Modell = modell, Spieler = spieler, Nummer = r.Nummer, Probe = true, ProbeArt = art, ProbeInnen = true,
             Beinfaktor = 1, Kniehoehe = sitz.Gesaess + 0.02f, // SitzHoehe zieht die 2 cm wieder ab
-            Raum = new Raumkoerper(koerper, skelett, kleid),
+            Raum = new Raumkoerper(koerper, skelett, kleid, _raumReihe++),
         };
         foreach (var teil in teile)
         {

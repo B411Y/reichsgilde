@@ -32,11 +32,35 @@ public static class FigurenLod
 
     /// <summary>
     /// Bekommt eine Figur in diesem Bild eine neue Haltung? In der Stadt nur jedes <paramref name="teiler"/>-te Bild, nach Nummer gestaffelt.
-    /// Eine Raumfigur (<paramref name="raumfigur"/>) steht groß im Bild, unabhängig vom Zoom der Stadt: jedes Bild, solange Zeit vergeht (<paramref name="aufgespart"/> &gt; 0), in der Pause nie.
+    /// Eine Raumfigur (<paramref name="raumfigur"/>) steht groß im Bild, unabhängig vom Zoom der Stadt: jedes <paramref name="raumTeiler"/>-te Bild (<see cref="RaumTeiler"/>), solange Zeit vergeht (<paramref name="vergangen"/> &gt; 0), in der Pause nie.
+    /// Sie kommt früher dran, wenn sie mit einem weiteren Bild länger als <see cref="RaumWarten"/> stünde (<paramref name="aufgespart"/>: Zeit seit ihrer letzten Haltung, dieses Bild eingeschlossen).
     /// <paramref name="sofort"/>: neue Bewegung oder eine Figur, die nie gestaffelt wird.
     /// </summary>
-    public static bool HaltungJetzt(bool sofort, bool raumfigur, double aufgespart, int bild, int nummer, int teiler) =>
-        sofort || (raumfigur ? aufgespart > 0 : (bild + nummer) % teiler == 0);
+    public static bool HaltungJetzt(bool sofort, bool raumfigur, double vergangen, int bild, int nummer, int teiler, int raumTeiler = 1, double aufgespart = 0) =>
+        sofort || (raumfigur ? vergangen > 0 && ((bild + nummer) % raumTeiler == 0 || aufgespart + vergangen > RaumWarten) : (bild + nummer) % teiler == 0);
+
+    /// <summary>So lange (Sekunden) darf eine Raumfigur höchstens auf ihr Bild warten. Bricht die Bildrate plötzlich ein, käme sie sonst zu selten dran, bis <see cref="RaumTeiler"/> nachzieht.</summary>
+    public const double RaumWarten = 0.0225;
+
+    /// <summary>So viele Haltungen je Sekunde genügen einer Raumfigur. Mehr rechnet sie nur, wenn die Bildrate nicht glatt teilbar ist (höchstens 118).</summary>
+    public const double RaumHaltungen = 60;
+
+    /// <summary>
+    /// Jedes wievielte Bild eine Raumfigur eine neue Haltung bekommt. Unter 119 Bildern je Sekunde jedes, darüber jedes zweite, dritte usw., so dass
+    /// rund 60 je Sekunde bleiben. Immer ein ganzer Teiler, also bei ruhiger Bildrate gleiche Abstände: Eine feste Uhr mit 60 je Sekunde träfe bei 75 oder 144 Bildern mal nach einem, mal
+    /// nach zwei oder drei Bildern, und dieser Wechsel ruckelt. <paramref name="bisher"/> bleibt bei kleinen Schwankungen (Hysterese 59,5 zu 58).
+    /// </summary>
+    public static int RaumTeiler(int bisher, double bildzeit)
+    {
+        if (bildzeit <= 0) return System.Math.Max(1, bisher);
+        var rate = 1 / bildzeit;
+        var teiler = System.Math.Max(1, (int)(rate / (RaumHaltungen - 0.5)));
+        return teiler == bisher - 1 && rate >= (RaumHaltungen - 2) * bisher ? bisher : teiler;
+    }
+
+    /// <summary>Gleitendes Mittel der Bildzeit (rund eine halbe Sekunde) für <see cref="RaumTeiler"/>.</summary>
+    public static double BildzeitMittel(double bisher, double bildzeit) =>
+        bisher + (bildzeit - bisher) * System.Math.Clamp(bildzeit / 0.5, 0, 1);
 
     /// <summary>
     /// Neue Stufe aus der bisherigen. <paramref name="fernAbZoom"/>: Grenze der vorhandenen VAT-Logik (ab dort Fern, ohne Hysterese wie bisher).

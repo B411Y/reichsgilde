@@ -22,8 +22,9 @@ internal sealed class KleiderTraeger
     private readonly Node3D _modell;
     internal readonly KleiderVat Vat;
     private readonly Raumsitz? _sitz;
-    private readonly Vector3[] _saum = [];
-    private readonly Basis[]? _saumDrehung;
+    private readonly Transform3D[] _saum = []; // im Sitzen: Lage je Saumpunkt im Modell
+    private readonly int[] _beine = [];
+    private Transform3D? _letztesBecken; // null: im Raum noch nie gestellt
 
     internal KleiderTraeger(Node3D modell, Skeleton3D sk, MeshInstance3D rumpf,
         AnimationPlayer spieler, double dauer, Transform3D[] stand, FigurenLod.Gewandsatz satz, KleiderVat? vorrat, Kleidmass mass, Vector4 auswahl=default, bool barett=false, bool nurNah=false,
@@ -64,8 +65,11 @@ internal sealed class KleiderTraeger
         {
             _grund = [];
             Vat = null!;
-            if (sitz != null) _saum = sitz.Saum.Select(p => new Vector3(p[0],p[1],p[2])).ToArray();
-            _saumDrehung = sitz?.Drehung?.Select(q => new Basis(new Quaternion(q[0],q[1],q[2],q[3]).Normalized())).ToArray();
+            _beine = KleiderFeder.Beinknochen(sk);
+            // Auch gedreht: Falten und Licht auf dem Schoß zeigen nach oben statt nach vorn.
+            if (sitz != null) _saum = sitz.Saum.Select((p,i) => new Transform3D(
+                sitz.Drehung?[i] is { } q ? new Basis(new Quaternion(q[0],q[1],q[2],q[3]).Normalized()) : new Basis(Vector3.Right,sitz.Neigung[i%4]),
+                new Vector3(p[0],p[1],p[2]))).ToArray();
             return;
         }
         int n=(int)Math.Round(dauer*30);
@@ -134,16 +138,27 @@ internal sealed class KleiderTraeger
     /// <summary>Im Raum nach der Pose: Der Saum liegt im Sitzen auf Schenkeln und Bank, im Stehen folgt er den Beinen. Die Arme bleiben, wie der Clip sie stellt.</summary>
     internal void RaumStellen()
     {
-        if (_sitz == null) { Binden(KleiderFeder.Form(Sk,Lang,_mass)); return; }
-        // Auch gedreht: Falten und Licht auf dem Schoß zeigen nach oben statt nach vorn.
-        var eltern = Sk.GetBoneGlobalPose(_becken);
-        for (int i=0;i<_saum.Length;i++)
+        var becken = Sk.GetBoneGlobalPose(_becken);
+        bool erstes = _letztesBecken == null;
+        if (_sitz != null)
         {
-            if (i%4==0) eltern = Sk.GetBoneGlobalPose(_becken);
-            var lage = new Transform3D(_saumDrehung?[i] ?? new Basis(Vector3.Right,_sitz.Neigung[i%4]),_saum[i]);
-            Sk.SetBonePose(Erster+i,eltern.AffineInverse()*lage);
-            eltern = lage;
+            // Der Saum liegt fest im Modell. Nur die obersten Glieder hängen am Becken, die übrigen ändern sich nach dem ersten Mal nie.
+            if (_letztesBecken == becken) return;
+            _letztesBecken = becken;
+            var inv = becken.AffineInverse();
+            for (int i=0;i<_saum.Length;i++)
+                if (i%4==0) Sk.SetBonePose(Erster+i,inv*_saum[i]);
+                else if (erstes) Sk.SetBonePose(Erster+i,_saum[i-1].AffineInverse()*_saum[i]);
+            return;
         }
+        _letztesBecken = becken;
+        Vector3 Ort(int i) => Sk.GetBoneGlobalPose(_beine[i]).Origin;
+        KleiderFeder.Form(_ziel,_mass,becken.Origin,Ort(1),Ort(2),Ort(3),Ort(4),Ort(5),Ort(6));
+        if (erstes) { Binden(_ziel); return; }
+        var zumBecken = becken.AffineInverse();
+        for (int i=0;i<_ziel.Length;i++) // Drehung und Größe der unteren Glieder stehen seit dem ersten Mal
+            if (i%4==0) Sk.SetBonePose(Erster+i,zumBecken*new Transform3D(Basis.Identity,_ziel[i]));
+            else Sk.SetBonePosePosition(Erster+i,_ziel[i]-_ziel[i-1]);
     }
 
     /// <summary>Rock und Feder im Stand, ohne gebackene Gangbilder. Vorher die Knochen auf die Pose setzen.</summary>

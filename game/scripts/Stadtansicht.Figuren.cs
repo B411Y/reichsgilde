@@ -369,7 +369,7 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Bewegt eine sichtbare Figur um <paramref name="sekunden"/> weiter, aber nur, wenn sie im Bild ist, und ganz herausgezoomt nur jedes
-    /// zweite oder dritte Bild (über die Nummer verteilt), langsame Schleifen noch dreimal seltener (Raumfiguren jedes Bild, <see cref="FigurenLod.HaltungJetzt"/>). Die ausgelassene Zeit wird nachgeholt,
+    /// zweite oder dritte Bild (über die Nummer verteilt), langsame Schleifen noch dreimal seltener (Raumfiguren rund 60-mal je Sekunde, <see cref="FigurenLod.HaltungJetzt"/>). Die ausgelassene Zeit wird nachgeholt,
     /// damit das Tempo stimmt.
     /// </summary>
     private void FigurImBildBewegen(Figur f, Vector3? lage, double sekunden) // lage in Koordinaten der Stadt; null = ohne Prüfung (Innenraum)
@@ -398,7 +398,7 @@ public partial class Stadtansicht
         }
         else f.LetzterSchritt = null;
         f.NurStufe = false;
-        if (!FigurenLod.HaltungJetzt(f.Neu || f.GehtFrei || gewand, f.Raum is not null, f.Aufgespart, _figurenBild, f.Nummer, _figurenTeiler * (f.Langsam ? LangsamTeiler : 1))) return;
+        if (!FigurenLod.HaltungJetzt(f.Neu || f.GehtFrei || gewand, f.Raum is not null, sekunden, _figurenBild, f.Raum?.Reihe ?? f.Nummer, _figurenTeiler * (f.Langsam ? LangsamTeiler : 1), _raumTeiler, f.Aufgespart)) return;
         FigurBewegen(f, f.Aufgespart, weg);
         f.Aufgespart = 0;
         _figurenBewegt++;
