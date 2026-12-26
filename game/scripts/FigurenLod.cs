@@ -42,7 +42,7 @@ public static class FigurenLod
     /// <summary>So lange (Sekunden) darf eine Raumfigur höchstens auf ihr Bild warten. Bricht die Bildrate plötzlich ein, käme sie sonst zu selten dran, bis <see cref="RaumTeiler"/> nachzieht.</summary>
     public const double RaumWarten = 0.0225;
 
-    /// <summary>So viele Haltungen je Sekunde genügen einer Raumfigur. Mehr rechnet sie nur, wenn die Bildrate nicht glatt teilbar ist (höchstens 118).</summary>
+    /// <summary>So viele Haltungen je Sekunde genügen einer Raumfigur. Mehr rechnet sie nur, wenn die Bildrate nicht glatt teilbar ist (dauerhaft höchstens 118; springt die Rate hoch, kurz mehr, bis <see cref="RaumTeiler"/> nachzieht).</summary>
     public const double RaumHaltungen = 60;
 
     /// <summary>
