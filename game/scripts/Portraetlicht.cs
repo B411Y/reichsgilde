@@ -33,7 +33,7 @@ public static class Portraetlicht
     /// <summary>Wohin die Kerze zielt: so weit über der Bildmitte (Anteil der Bildhöhe), etwa auf die Nase.</summary>
     public const float KerzeZiel = 0.02f;
     // Größe der Lichtquellen (Meter): Je weiter das Haar von der Haut absteht, desto weicher sein Schatten.
-    public const float SchattenWeichheit = 1.2f, KerzeGroesse = 0.028f, FensterGroesse = 0.05f;
+    public const float SchattenWeichheit = 2.4f, KerzeGroesse = 0.08f, FensterGroesse = 0.05f;
     public const int SchattenKante = 2048; // Atlas der Büste; Kerze und Fenster nutzen je ein Viertel (1024)
 
     // Das Fenster rechts: nachts leicht hinter der Person, mittags schräg vorn (Grad von oben; die Seite steht je Tageszeit oben). Ein ferner Strahler, der eng auf den Kopf zielt: So bleibt seine Schattenkarte fein.

@@ -1,5 +1,7 @@
 using System.Globalization;
 using Godot;
+using Reichsgilde.Core;
+using Reichsgilde.Core.Dynastie;
 using Reichsgilde.Core.Entwickler;
 
 namespace Reichsgilde;
@@ -214,7 +216,8 @@ public partial class Hauptszene
         _stadt.LichtUhrVorgeben(Probezeiten.First(z => z.Name == "mittag").Stunde);
         PortraetAnzeige.ProbeHaar = HaarFarbe.AusWerten(HaarFarbe.Dunkelbraun);
         foreach (var (kopf, frisur) in new[] { ("mensch_w1", "f03"), ("mensch_w3", "f03"), ("mensch_m1", "m04"), ("mensch_m2", "m04"), ("mensch_w1", "f10"), ("mensch_w3", "f10"),
-            ("elb_w1", KopfVorschau.FormFuer("elb_w", 100)), ("elb_w3", KopfVorschau.FormFuer("elb_w", 100)) })
+            ("elb_w1", KopfVorschau.FormFuer("elb_w", 100)), ("elb_w3", KopfVorschau.FormFuer("elb_w", 100)),
+            ("mensch_m1", "m02"), ("mensch_m1", "m06"), ("mensch_m1", "m07"), ("mensch_w1", "ew01"), ("halbling_m1", "hm01") })
             foreach (var ruhe in new[] { true, false })
             {
                 KopfVorschau.ProbeRuheform = ruhe;
@@ -261,6 +264,20 @@ public partial class Hauptszene
             await BuesteZeigen(kopf, KopfVorschau.FormFuer(kopf[..^1], 100), bart);
             await Zeiten(kopf, "mittag", "abend", "nacht");
         }
+        // Ohne Probe, wie im Spiel: Wer noch keinen Körper hat, steht als gemaltes Bild in der Leiste
+        PortraetAnzeige.Probe = null;
+        var ebene = new CanvasLayer { Layer = 90 };
+        AddChild(ebene);
+        foreach (var (nr, volk, geschlecht) in new[] { (0, Volk.Zwerg, Geschlecht.Mann), (1, Volk.Elb, Geschlecht.Frau), (2, Volk.Halbling, Geschlecht.Mann), (3, Volk.Mensch, Geschlecht.Frau) })
+        {
+            var bild = PortraetAnzeige.Neu(230, bueste: true);
+            ebene.AddChild(bild);
+            bild.Position = new Vector2(300 + nr * 250, 250);
+            bild.Zeigen(volk, geschlecht, new Aussehen(0, Haarfarbe.Braun, Augenfarbe.Braun), Altersstufe.Mittel, Kleidung.Schlicht, Standgruppe.Buerger);
+        }
+        await Warten(8);
+        GetViewport().GetTexture().GetImage().SavePng($"{ordner}/voelker_wie_im_spiel.png");
+        ebene.QueueFree();
     }
 
     private async Task HaarAlle(string ordner)

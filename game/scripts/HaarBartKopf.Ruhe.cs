@@ -171,7 +171,7 @@ public sealed partial class HaarBartKopf
                     }
                 }
                 var netz = HaarStreifen.Bauen(punkte, new HaarStreifen.Plan(1, 12, 1), n, false);
-                halter.AddChild(new MeshInstance3D { Mesh = HaarBartPhysik.Zeichnen(netz), MaterialOverride = _ruheMaterial });
+                halter.AddChild(new MeshInstance3D { Mesh = HaarBartPhysik.Zeichnen(netz, new HaarLicht(punkte, [])), MaterialOverride = _ruheMaterial });
             }
             if (id == "zwerg_vollbart_41d")
             {

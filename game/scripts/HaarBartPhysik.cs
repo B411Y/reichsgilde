@@ -122,14 +122,17 @@ public sealed partial class HaarBartPhysik : Node
         var tr = _kopf.GlobalTransform;
         var werte = new List<float>[32];
         for (int j = 0; j < 32; j++) werte[j] = [];
+        var (summe, spitzen) = (Vector3.Zero, 0);
         for (int i = 0; i < orte.Length; i += 2)
         {
             int j = (int)Math.Abs(kennung[i].Y) - 1, nr = ((int)Math.Abs(kennung[i].X) - 1) % 8192 * 32 + j;
             if (j is < 0 or > 31) continue;
             var c = bild.GetPixel(nr % bild.GetWidth(), nr / bild.GetWidth());
-            werte[j].Add((tr.Basis.Inverse() * (new Vector3(c.R, c.G, c.B) - tr * orte[i])).Length() * 1000);
+            var weg = tr.Basis.Inverse() * (new Vector3(c.R, c.G, c.B) - tr * orte[i]) * 1000;
+            werte[j].Add(weg.Length());
+            if (j == 31) (summe, spitzen) = (summe + weg, spitzen + 1);
         }
-        return $"{_form} art={_art} aktiv={_aktiv} " + string.Join(" ", new[] { 3, 6, 10, 14, 18, 22, 26, 31 }.Where(j => werte[j].Count > 0)
+        return $"{_form} art={_art} aktiv={_aktiv} Größe {tr.Basis.Scale.Y:0.00} Spitzen im Mittel {summe / Math.Max(1, spitzen):0} " + string.Join(" ", new[] { 3, 6, 10, 14, 18, 22, 26, 31 }.Where(j => werte[j].Count > 0)
             .Select(j => { werte[j].Sort(); return FormattableString.Invariant($"{j}:{werte[j][werte[j].Count / 2]:0.0}/{werte[j][werte[j].Count * 9 / 10]:0.0}"); }));
     }
 

@@ -23,15 +23,15 @@
       "range": 0.76
     },
     "Voll": {
-      "lokal": 0.54,
+      "lokal": 0.3,
       "vsp": 0.42,
-      "schwerkraft": 1.5,
+      "schwerkraft": 0.4,
       "daempfung": 0.36,
       "laengen": 7,
       "lokal_schritte": 4,
-      "spitzen_ab": 0.14,
-      "global": 0.31,
-      "range": 0.42
+      "spitzen_ab": 0.42,
+      "global": 0.2,
+      "range": 1
     }
   },
   "zopf": {

@@ -24,7 +24,7 @@ SAUM = {"m01": .62, "m02": .35, "zm09": .3}                 # wie weit sich der 
 GLATT = "m04 f03 em02 em03 em06 em07 em09 ew01 ew02 ew05 ew06 ew08 zm05".split()   # glattes langes Haar bekommt eine weiche Welle
 
 FLACH = {"m01": .7, "m02": .8, "zm09": .8}                  # Der Topfschnitt stand 12 mm ab wie eine Haube
-SCHEITEL = GLATT + "m02 m07 m09 f10 zw07 em05 ew04 ew10".split()                        # Haar am Scheitel lag in kleinen Schlaufen und ließ Löcher
+SCHEITEL = [f for f in GLATT if f != "ew06"] + "m07 f10 zw07 em05 ew04 ew10".split()     # ohne echte Ponys (m02, m09, ew06). Haar am Scheitel lag in kleinen Schlaufen und ließ Löcher
 
 GESCHOREN = {"m05", "m08", "zm07"}                          # Tonsur und Schur: Strähnen unverändert, nur die Textur neu
 
@@ -340,6 +340,21 @@ def schatten(kopf, p):
     return np.clip(bild, 0, 1)
 
 
+def runden(p):
+    """Auf 0,03 mm genau; damit packt gzip die Strähnen ein Drittel kleiner. Die Wurzelpunkte bleiben, wie sie sind."""
+    fein = p.copy(); fein[:, 2:, :3] = np.round(p[:, 2:, :3] * 32768) / 32768
+    kurz = (np.linalg.norm(np.diff(p[..., :3], axis=1), axis=2).min(1) < .0001)       # Stoppeln brauchen mehr, sonst fallen Punkte zusammen
+    fein[kurz] = p[kurz]
+    return fein
+
+
+def stufen(bild):
+    """64 Stufen je Kanal und keine Fasern, wo kein Haar liegt: ein Drittel der Dateigröße."""
+    bild = np.round(np.clip(bild, 0, 1) * 63) / 63
+    bild[..., 1][bild[..., 0] < .01] = .5
+    return bild
+
+
 def main():
     w = argparse.ArgumentParser(); w.add_argument("formen", nargs="*"); w.add_argument("--ziel")
     w = w.parse_args()
@@ -361,12 +376,12 @@ def main():
             unten = min(e["unterkante"][form] for e in katalog["koepfe"].values() if form in e["unterkante"])
             p[..., 1] = np.maximum(p[..., 1], roh[..., 1].min() + np.linspace(0, .0004, 32))
             roh[..., :3] = p
-            tfx[160:160 + n * 512] = roh.astype("<f4").tobytes()
+            tfx[160:160 + n * 512] = runden(roh.astype("<f4")).tobytes()
             rot, gruen = ansatz(png_lesen(git(ordner + form + ".png")), kopf, wurzeln, p, form)
             blau = schatten(kopf, p)
             ziel = w.ziel or os.path.join(WURZEL, ordner)
             os.makedirs(ziel, exist_ok=True)
-            png_schreiben(os.path.join(ziel, form + ".png"), np.stack([rot, gruen, blau], -1))
+            png_schreiben(os.path.join(ziel, form + ".png"), stufen(np.stack([rot, gruen, blau], -1)))
             if form in GESCHOREN: continue
             puffer = io.BytesIO()
             with gzip.GzipFile(fileobj=puffer, mode="wb", mtime=0, compresslevel=9) as g: g.write(bytes(tfx))

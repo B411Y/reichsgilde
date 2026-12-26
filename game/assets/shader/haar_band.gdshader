@@ -188,9 +188,11 @@ void vertex() {
     // Hell und dunkel in Büscheln, dazu nur wenig Unterschied von Strähne zu Strähne.
     float ton = flaum ? 0.82 + 0.36 * h : mix(0.68, 1.24, UV2.x) * (0.90 + 0.20 * h);
     farbe = haarfarbe.rgb * ton * mix(0.74, 1.10, smoothstep(0.0, 0.65, u));
+    // Netze ohne diese Angabe haben Weiß und bekommen keinen Eigenschatten.
+    float tiefe = COLOR.r + COLOR.g + COLOR.b > 2.997 ? 0.0 : tiefe_staerke;
     durchlass = mix(vec4(0.0, 0.0, 0.0, 0.8), vec4(mat3(VIEW_MATRIX) * normalize(MODEL_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz * (COLOR.r * 2.0 - 1.0)
         + mat3(VIEW_MATRIX) * normalize(MODEL_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz * (COLOR.g * 2.0 - 1.0)
-        + mat3(VIEW_MATRIX) * normalize(MODEL_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz * (COLOR.b * 2.0 - 1.0), COLOR.a), tiefe_staerke);
+        + mat3(VIEW_MATRIX) * normalize(MODEL_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz * (COLOR.b * 2.0 - 1.0), COLOR.a), tiefe);
 }
 
 void fragment() {
@@ -204,7 +206,7 @@ void fragment() {
         ton = mix(1.0, (0.84 + 0.32 * fract(sin((floor(x) + faser.z * 61.0) * 12.9898) * 437.585)) * (1.12 - 0.30 * mitte * mitte), nah);
     }
     // Licht, das tiefer durchs Haar geht, wird satter und wärmer.
-    ALBEDO = pow(farbe, vec3(1.0 + 0.28 * tiefe_staerke * (1.0 - clamp(1.6 * durchlass.a, 0.0, 1.0)))) * mix(vec3(1.0), vec3(1.10, 1.0, 0.86), tiefe_staerke) * ton;
+    ALBEDO = pow(farbe, vec3(1.0 + 0.28 * tiefe_staerke * (1.0 - clamp(1.6 * durchlass.a, 0.0, 1.0)))) * mix(vec3(1.0), vec3(1.05, 1.0, 0.92), tiefe_staerke) * ton;
     ROUGHNESS = 0.82;
     SPECULAR = 0.0; // der Glanz entsteht unten entlang der Faser
     // Tiefe zwischen den Strähnen auch im Umgebungslicht

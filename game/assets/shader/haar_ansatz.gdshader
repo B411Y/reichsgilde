@@ -26,7 +26,7 @@ void fragment() {
     vec3 farbe = haarfarbe.rgb;
     if (auf_skalp) { farbe *= COLOR.rgb; }
     // Unter dichtem Haar liegt der Ansatz im Dunkeln, so wirken Lücken tief und haarig.
-    farbe *= mix(0.34, 1.0, maske.g) * mix(1.0, 0.66, auf_skalp ? 0.0 : maske.b);
+    farbe *= mix(0.48, 1.08, maske.g) * mix(1.0, 0.76, auf_skalp ? 0.0 : maske.b);
     ALBEDO = mix(schattenton, farbe, haar / deckt);
     ALPHA = deckt;
     ROUGHNESS = 0.91;
