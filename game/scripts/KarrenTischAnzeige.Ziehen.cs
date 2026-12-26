@@ -39,7 +39,8 @@ public partial class KarrenTischAnzeige
             return default;
         }
         _zug = zug;
-        Tooltips.AlleSchliessen(); // auch festgeheftete: Sie lägen über den Zielen
+        Tooltips.SchliessenAus(this); // auch festgeheftete: Sie lägen über den Zielen
+        Tooltips.ZiehenOhneHinweise = true;
         quelle.SetDragPreview(Mitgezogen(w, zug));
         Markieren();
         return 1;
@@ -66,14 +67,8 @@ public partial class KarrenTischAnzeige
     private void ZugTextSetzen(Stadtwirtschaft w)
     {
         if (_zug is not { } zug || _zugText is null || !IsInstanceValid(_zugText)) return;
-        var vorgang = zug.Quelle switch
-        {
-            Quelle.Lager when _karren is not null => new Vorgang(Art.Laden, _karren, zug.Ware, zug.Lager, 0),
-            Quelle.Markt when _karren is not null => new Vorgang(Art.Kaufen, _karren, zug.Ware, null, 0),
-            Quelle.Karren => new Vorgang(Art.Abladen, zug.Karren!, zug.Ware, zug.Karren!.StandortVon(w), zug.Menge),
-            Quelle.KarrenAmMarkt => new Vorgang(Art.Verkaufen, zug.Karren!, zug.Ware, null, zug.Menge),
-            _ => null,
-        };
+        // Vorschau nach dem Ziel unter der Maus (auch ein anderer als der gewählte Karren); über keinem Ziel steht nur die Ware
+        var vorgang = VorgangUnterMaus(zug);
         var text = zug.Ware;
         if (vorgang is not null && Pruefen(w, vorgang, null, geld: false, out var menge) is null)
         {
@@ -88,6 +83,23 @@ public partial class KarrenTischAnzeige
             };
         }
         Setzen(_zugText, text);
+    }
+
+    private Vorgang? VorgangUnterMaus(Zug zug)
+    {
+        foreach (var (flaeche, ziel, _) in _zielflaechen)
+            if (IsInstanceValid(flaeche) && flaeche.IsVisibleInTree() && UnterMaus(flaeche) && ziel(zug) is { } vorgang)
+                return vorgang;
+        return null;
+    }
+
+    /// <summary>Liegt die Maus auf diesem Stück – und nicht nur auf dem weggerollten Teil einer Liste?</summary>
+    private static bool UnterMaus(Control flaeche)
+    {
+        var maus = flaeche.GetGlobalMousePosition();
+        for (Node? n = flaeche; n is Control c; n = n.GetParent())
+            if ((c == flaeche || c is ScrollContainer) && !c.GetGlobalRect().HasPoint(maus)) return false;
+        return true;
     }
 
     private void Ablegeziel(Control flaeche, Func<Zug, Vorgang?> ziel, Karren? karren)
@@ -215,7 +227,7 @@ public partial class KarrenTischAnzeige
                 var zuTeuer = kauf && stueck > 0 && w.KarrenKaufpreis(v.Ware, stueck) > _spieler!.Vermoegen;
                 if (geld && zuTeuer)
                     return new Grund("Nicht genug Geld", $"{Zahlenformat.Ganz(stueck)} {v.Ware} kosten {Zahlenformat.Kommazahl(w.KarrenKaufpreis(v.Ware, stueck))} {w.Daten.Allgemein.Waehrung}.",
-                        $"Ihr habt {Zahlenformat.Kommazahl(_spieler!.Vermoegen)} {w.Daten.Allgemein.Waehrung}.", "Es wurde nichts gekauft.");
+                        $"In der Kasse: {Zahlenformat.Kommazahl(_spieler!.Vermoegen)} {w.Daten.Allgemein.Waehrung}.", "Es wurde nichts gekauft.");
                 // Die Geldmeldung des Kerns gilt hier nicht, solange nur die Menge gefragt wird
                 if (verboten is not null && !zuTeuer) return Abgebrochen(verboten);
                 if (passend <= 0) return Abgebrochen($"Auf {k.Name} passt nichts mehr.");
@@ -264,6 +276,7 @@ public partial class KarrenTischAnzeige
     private void ZugAbbrechen(string? meldung)
     {
         _zug = null;
+        Tooltips.ZiehenOhneHinweise = false;
         if (IsInsideTree() && GetViewport().GuiIsDragging()) GetViewport().GuiCancelDrag();
         Entmarkieren();
         if (meldung is not null) Gemeldet?.Invoke(meldung);

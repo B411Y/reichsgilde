@@ -203,7 +203,9 @@ Festgeheftete Tooltips schließen von selbst (`TooltipSchliessRegel.cs`, ohne Go
 - **Rechnungen ohne Godot:** `Karrenrechnung` (Gruppen nach Standort, Ladeflächen, passende Menge, Balken), Test `KarrenrechnungTests`.
 - **Befehle und Preise:** nur `KarrenBeladen`, `KarrenAbladen`, `KarrenHandeln`, `KarrenLosschicken`, `KarrenZurueck`, `KarrenKaufen`, `KarrenVerkaufen`, `EskorteWaehlen`, `NachtfahrtErlauben`; Preise aus `KarrenKaufpreis`, `KarrenHandelBarerloes`, `KarrenErloes`.
 - **Laufende Zeit:** Neu gebaut wird nie unter gedrückter Maustaste, offener Liste oder beim Ziehen. Ein laufendes Ziehen und jedes kleine Fenster prüfen jedes Bild gegen den Kern und brechen mit Grund ab.
-- **Lagergrenze:** Ziehen und Mengenfrage bieten beim Abladen nur den freien Lagerplatz an; „Alles abladen“ schickt den bestehenden Befehl.
+- **Lagergrenze:** Ziehen, Mengenfrage und „Alles abladen“ (Befehl mit Warenliste) bringen je Ware nur den freien Lagerplatz an; Verkaufen und Abgeben eines Karrens sind gesperrt, solange seine Ladung nicht ganz ins Lager passt. Das ist eine Sperre der Oberfläche, der Kern prüft die Grenze noch nicht.
+- **Karren statt Nummer:** Häkchen, gewählte Zeile und vorgeschlagene Fracht hängen am `Karren`; die Nummer für den Befehl wird erst beim Senden bestimmt (`Karrenrechnung.Von`). Antworten aus einer früheren Partie werden verworfen.
+- **Ohne Neuaufbau:** Restzeiten, Sperren der Fahrtleiste und die Geleitvorschau ziehen viermal je Sekunde nach (`_zeitlich`).
 
 ## Lagerfenster
 

@@ -8,10 +8,12 @@ namespace Reichsgilde;
 /// Lohn je beladenem Karren, Verlustrisiko nur auf den Umlandstrecken.</summary>
 public readonly record struct Geleitladung(int Beladen, int ImUmland, double WertImUmland, bool Umland)
 {
-    public Geleitladung Dazu(Stadtwirtschaft w, Karren karren, bool umland)
+    /// <param name="ware">Fracht, die erst beim Losschicken geladen wird (Karrenfenster): sie zählt schon in der Vorschau.</param>
+    public Geleitladung Dazu(Stadtwirtschaft w, Karren karren, bool umland, string? ware = null, int menge = 0)
     {
-        if (karren.Ladung.Count == 0) return this with { Umland = Umland || umland };
-        var wert = umland ? karren.Ladung.Sum(x => w.Markt[x.Key].Preis * x.Value) : 0;
+        var geplant = ware is not null && menge > 0;
+        if (karren.Ladung.Count == 0 && !geplant) return this with { Umland = Umland || umland };
+        var wert = umland ? karren.Ladung.Sum(x => w.Markt[x.Key].Preis * x.Value) + (geplant ? w.Markt[ware!].Preis * menge : 0) : 0;
         return new(Beladen + 1, ImUmland + (umland ? 1 : 0), WertImUmland + wert, Umland || umland);
     }
 

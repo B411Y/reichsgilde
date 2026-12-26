@@ -20,8 +20,7 @@ public partial class KarrenTischAnzeige
     private void HinweiseRaeumen()
     {
         if (!IsInsideTree() || !FrageOffen) return;
-        // Alle: Die Quelle eines festgehefteten Hinweises kann beim Neuaufbau der Zeile verschwunden sein, SchliessenAus fände ihn dann nicht
-        Tooltips.AlleSchliessen();
+        Tooltips.SchliessenAus(this); // nur die Hinweise dieses Fensters
         // Die Maus neu melden, damit Godot den Schleier als das Ding unter ihr kennt
         var ort = GetViewport().GetMousePosition();
         GetViewport().PushInput(new InputEventMouseMotion { Position = ort, GlobalPosition = ort }, inLocalCoords: true);
@@ -44,6 +43,7 @@ public partial class KarrenTischAnzeige
     {
         if (!_gebaut) return;
         _frageAuffrischen = null;
+        _letzterGrund = null;
         _schleier.Visible = false;
         UiHilfe.KinderEntfernen(_blatt);
     }
@@ -61,7 +61,7 @@ public partial class KarrenTischAnzeige
         _blatt.AddChild(spalte);
         var kopf = Schrift(titel, "KarrenBlattTitel", zentriert: true);
         kopf.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        kopf.CustomMinimumSize = new Vector2(100, 0);
+        kopf.CustomMinimumSize = new Vector2(KMass("mindestbreite"), 0);
         spalte.AddChild(kopf);
         return (spalte, kopf);
     }
@@ -79,7 +79,7 @@ public partial class KarrenTischAnzeige
         {
             var label = Schrift(zeilen[i], i == 0 ? "KarrenBlattFett" : "KarrenBlattText", zentriert: ware is null);
             label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            label.CustomMinimumSize = new Vector2(100, 0);
+            label.CustomMinimumSize = new Vector2(KMass("mindestbreite"), 0);
             text.AddChild(label);
             liste.Add(label);
         }
@@ -105,10 +105,13 @@ public partial class KarrenTischAnzeige
 
     private void Abbruch(string grund) => Abbruch(Abgebrochen(grund));
 
+    private string? _letzterGrund; // der Grund im offenen Abbruchfenster – geht das Karrenfenster gleich zu, steht er in der Meldungsecke
+
     private void Abbruch(Grund grund)
     {
         if (!_gebaut || !Visible || _simulation?.Wirtschaft is not { } w) { Gemeldet?.Invoke("✗ " + string.Join(" ", grund.Zeilen)); return; }
         var (spalte, _) = Blatt(grund.Titel);
+        _letzterGrund = string.Join(" ", grund.Zeilen);
         Zeilen(spalte, null, w, grund.Zeilen);
         Antwort(Knopfreihe(spalte), "Schließen", haupt: true, FrageSchliessen);
     }
@@ -118,8 +121,8 @@ public partial class KarrenTischAnzeige
     {
         Quelle.Lager when _karren is not null => new Vorgang(Art.Laden, _karren, z.Ware, z.Lager, 0),
         Quelle.Markt when _karren is not null => new Vorgang(Art.Kaufen, _karren, z.Ware, null, 0),
-        Quelle.Karren => new Vorgang(Art.Abladen, z.Karren!, z.Ware, z.Karren!.StandortVon(w), z.Menge),
-        Quelle.KarrenAmMarkt => new Vorgang(Art.Verkaufen, z.Karren!, z.Ware, null, z.Menge),
+        Quelle.Karren => new Vorgang(Art.Abladen, z.Karren!, z.Ware, z.Karren!.StandortVon(w), z.Karren!.Ladung.GetValueOrDefault(z.Ware)),
+        Quelle.KarrenAmMarkt => new Vorgang(Art.Verkaufen, z.Karren!, z.Ware, null, z.Karren!.Ladung.GetValueOrDefault(z.Ware)),
         _ => null,
     };
 
@@ -156,14 +159,15 @@ public partial class KarrenTischAnzeige
         var los = Antwort(reihe, v.Art switch { Art.Laden => "Aufladen", Art.Abladen => "Abladen", Art.Kaufen => "Kaufen …", _ => "Verkaufen …" }, haupt: true, () => { });
         Antwort(reihe, "Abbrechen", haupt: false, FrageSchliessen);
 
+        // Eine Menge über dem Höchstwert (getippt, oder der Bestand ist inzwischen gesunken) bleibt stehen, rot, bis man neu wählt
         void Zeigen()
         {
-            menge = Math.Clamp(menge, 0, hoechst);
-            var text = menge.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            if (!feld.HasFocus() && feld.Text != text) feld.Text = text;
+            var gilt = menge >= 1 && menge <= hoechst;
             weniger.Disabled = menge <= 1;
             mehr.Disabled = menge >= hoechst;
-            los.Disabled = menge <= 0;
+            los.Disabled = !gilt;
+            zeilen[2].ThemeTypeVariation = gilt ? "KarrenBlattText" : "KarrenBlattWarnung";
+            Setzen(zeilen[2], gilt ? $"Höchstens {Zahlenformat.Ganz(hoechst)}." : $"Geht nicht: nur 1 bis {Zahlenformat.Ganz(hoechst)}.");
         }
         void Setze(int n)
         {
@@ -172,14 +176,14 @@ public partial class KarrenTischAnzeige
             feld.Text = menge.ToString(System.Globalization.CultureInfo.InvariantCulture);
             Zeigen();
         }
-        weniger.Pressed += () => Setze(menge - 1);
+        weniger.Pressed += () => Setze(Math.Min(menge - 1, hoechst));
         mehr.Pressed += () => Setze(menge + 1);
         alles.Pressed += () => Setze(hoechst);
-        feld.TextChanged += t => { menge = int.TryParse(t, out var n) ? Math.Clamp(n, 0, hoechst) : 0; Zeigen(); };
-        feld.TextSubmitted += _ => Setze(menge);
+        feld.TextChanged += t => { menge = int.TryParse(t, out var n) ? n : 0; Zeigen(); };
+        feld.TextSubmitted += _ => feld.ReleaseFocus();
         los.Pressed += () =>
         {
-            if (_simulation?.Wirtschaft is not { } jetzt || menge <= 0) return;
+            if (_simulation?.Wirtschaft is not { } jetzt || menge <= 0 || menge > hoechst) return;
             FrageSchliessen();
             if (Pruefen(jetzt, v, menge, geld: true, out var n) is { } nein) Abbruch(nein);
             else Ausfuehren(v, n);
@@ -195,10 +199,9 @@ public partial class KarrenTischAnzeige
             {
                 Art.Laden => $"Im Lager: {Zahlenformat.Ganz(v.Lager!.ImLager(v.Ware))}",
                 Art.Abladen => $"Im Lager ist Platz für {Zahlenformat.Ganz(Karrenrechnung.Lagerplatz(v.Lager!, v.Ware))}.",
-                Art.Kaufen => $"Kostet {Zahlenformat.Kommazahl(jetzt.KarrenKaufpreis(v.Ware, Math.Max(0, menge)))} {geld}.",
-                _ => $"Bringt {Zahlenformat.Kommazahl(jetzt.KarrenHandelBarerloes(v.Karren, v.Ware, Math.Max(0, menge)))} {geld} nach Steuer.",
+                Art.Kaufen => $"Kostet {Zahlenformat.Kommazahl(jetzt.KarrenKaufpreis(v.Ware, Math.Clamp(menge, 0, hoechst)))} {geld}.",
+                _ => $"Bringt {Zahlenformat.Kommazahl(jetzt.KarrenHandelBarerloes(v.Karren, v.Ware, Math.Clamp(menge, 0, hoechst)))} {geld} nach Steuer.",
             });
-            Setzen(zeilen[2], $"Höchstens {Zahlenformat.Ganz(hoechst)}.");
             Zeigen();
         }
         _frageAuffrischen = Auffrischen;

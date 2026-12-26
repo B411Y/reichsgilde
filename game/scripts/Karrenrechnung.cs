@@ -67,6 +67,22 @@ public static class Karrenrechnung
     /// <summary>Freier Platz für diese Ware im Lager (kein Stück mehr, wenn es voll oder übervoll ist).</summary>
     public static int Lagerplatz(Betrieb lager, string ware) => Math.Max(0, lager.LagerKapazitaetJeWare - lager.ImLager(ware));
 
+    /// <summary>„Alles abladen“: je Ware so viel, wie ins Lager passt; der Rest bleibt auf dem Karren.</summary>
+    public static Dictionary<string, int> Abladbar(Betrieb lager, Karren karren) =>
+        karren.Ladung.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => (x.Key, Menge: Math.Min(x.Value, Lagerplatz(lager, x.Key))))
+            .Where(x => x.Menge > 0).ToDictionary(x => x.Key, x => x.Menge);
+
+    /// <summary>Was von der Ladung keinen Platz im Lager hat (leer: alles passt). Solange etwas übrig bliebe, ist der Verkauf des Karrens gesperrt.</summary>
+    public static List<(string Ware, int Menge)> OhnePlatz(Betrieb lager, Karren karren) =>
+        karren.Ladung.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => (x.Key, x.Value - Lagerplatz(lager, x.Key))).Where(x => x.Item2 > 0).ToList();
+
+    /// <summary>
+    /// Diese Karren mit ihren Nummern von JETZT: Auswahl, Häkchen und Fragen hängen am Karren selbst, die Nummer (sie verschiebt sich beim
+    /// Verkauf) wird erst beim Senden bestimmt. Verkaufte fehlen.
+    /// </summary>
+    public static List<Eintrag> Von(Stadtwirtschaft w, Konto konto, IReadOnlyCollection<Karren> karren) =>
+        Meine(w, konto).Where(e => karren.Contains(e.Karren)).ToList();
+
     /// <summary>
     /// Vom Karren ins Lager: höchstens <paramref name="gewaehlt"/> (die angefasste Ladefläche) und nicht mehr, als ins Lager passt
     /// (Entscheidung des Nutzers 26.12.: der Rest bleibt auf dem Karren).

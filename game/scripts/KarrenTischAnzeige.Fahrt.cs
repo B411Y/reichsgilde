@@ -15,6 +15,7 @@ public partial class KarrenTischAnzeige
     private (Geleitwahl Liste, List<Karrenrechnung.Eintrag> Wahl, Label Umland)? _geleit;
 
     private (string Schluessel, string? Ware, int Menge)? _fracht { get => _merker.Fracht; set => _merker.Fracht = value; }
+    private Karren? _frachtKarren; // für wen die Fracht gedacht ist – der Karren selbst, der Schlüssel im Merker veraltet beim Verkauf
 
     /// <summary>Die Wahl des Ziels im Bild beginnt (true) oder endet (false) – für die Stadtansicht.</summary>
     public event Action<bool>? ZielWahlImBild;
@@ -51,7 +52,8 @@ public partial class KarrenTischAnzeige
     public void Vorbereiten(Betrieb b, int nr, string? ware = null, int menge = 0)
     {
         var schluessel = $"{b.Name}#{nr}";
-        Vorwaehlen(schluessel);
+        _frachtKarren = nr >= 0 && nr < b.Karren.Count ? b.Karren[nr] : null;
+        if (_frachtKarren is { } karren) Vorwaehlen(karren);
         (_ziel, _hafen) = (null, false);
         _merker.Vorbereiten(schluessel, ware, menge);
     }
@@ -66,22 +68,11 @@ public partial class KarrenTischAnzeige
         ZielWahlImBild?.Invoke(false);
     }
 
-    private static string? Heute(Stadtwirtschaft w, string? schluessel) =>
-        schluessel?.LastIndexOf('#') is int i and > 0 ? w.AktuellerName(schluessel[..i]) + schluessel[i..] : schluessel;
-
-    /// <summary>
-    /// Gemerktes Ziel und gewählte Karren auf den heutigen Stand: Ein ausgebauter Betrieb heißt anders; gibt es das Ziel nicht mehr, gilt „Markt“.
-    /// </summary>
+    /// <summary>Gemerktes Ziel auf den heutigen Stand: Gibt es den Betrieb nicht mehr, gilt „Markt“. (Die Karren merkt das Fenster selbst.)</summary>
     private void GemerktesNachfuehren(Stadtwirtschaft w)
     {
         _ziel = w.BetriebMitName(_ziel) is { InDerStadt: true } ziel && ziel.Konto == _spieler ? ziel.Name : null;
         if (_ziel is not null || !w.Schiffahrt.KarrenZumHafen) _hafen = false;
-        _vorwahl = Heute(w, _vorwahl);
-        _autoHaken = Heute(w, _autoHaken);
-        if (_fracht is { } f) _fracht = (Heute(w, f.Schluessel)!, f.Ware, f.Menge);
-        var karren = _gewaehlt.Select(k => Heute(w, k)!).ToList();
-        _gewaehlt.Clear();
-        _gewaehlt.UnionWith(karren);
     }
 
     private void FahrenBauen(Stadtwirtschaft w, Betrieb b, (int Liste, int Waren) rollen)
@@ -95,7 +86,7 @@ public partial class KarrenTischAnzeige
         _warenRolle?.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, rollen.Waren);
 
         var alle = Karrenrechnung.Meine(w, _spieler!);
-        var wahl = alle.Where(e => _gewaehlt.Contains(e.Schluessel)).ToList();
+        var wahl = alle.Where(e => _gewaehlt.Contains(e.Karren)).ToList();
         FrachtZeile(w, wahl);
         var umland = Schrift("", "TischDunkelLeise");
         umland.ClipText = true;
@@ -168,6 +159,7 @@ public partial class KarrenTischAnzeige
         geleit.Liste.ClipText = true;
         _geleit = (geleit, wahl, umland);
         GeleitAnzeigen();
+        _zeitlich.Add(GeleitAnzeigen);
 
         var gruppen = wahl.GroupBy(e => e.Heimat).ToList();
         var eskorte = EskorteWahl(w, wahl);
@@ -180,7 +172,8 @@ public partial class KarrenTischAnzeige
         zurueck.TooltipText = zurueckGrund ?? "Zurück zum Heimatbetrieb.";
         zurueck.Pressed += () =>
         {
-            foreach (var g in gruppen) Befehlen(new KarrenZurueck(g.Key.Name, g.Select(e => e.Nr).ToList(), eskorte));
+            foreach (var g in JetztJeBetrieb(wahl.Select(e => e.Karren).ToList()))
+                Befehlen(new KarrenZurueck(g.Key.Name, g.Select(e => e.Nr).ToList(), eskorte));
             _gewaehlt.Clear();
             _karren = null; // der nächste Karren bekommt Rahmen und Häkchen
         };
@@ -192,15 +185,35 @@ public partial class KarrenTischAnzeige
         los.TooltipText = losGrund ?? "Am Ziel wartet der Karren auf den nächsten Befehl.";
         los.Pressed += () => Losschicken(wahl, eskorte);
         zeile.AddChild(los);
+        // Sperren können sich auch ohne Neuaufbau ändern (Tageszeit, Tor, Wetter)
+        _zeitlich.Add(() =>
+        {
+            if (_simulation?.Wirtschaft is not { } jetzt || !IsInstanceValid(los)) return;
+            var da = Karrenrechnung.Von(jetzt, _spieler!, wahl.Select(e => e.Karren).ToList()).GroupBy(e => e.Heimat).ToList();
+            void Sperre(Button knopf, string? ziel, bool hafen, string frei)
+            {
+                var grund = da.Count == 0 ? "Erst Karren ankreuzen."
+                    : da.Select(g => jetzt.KarrenLosschickenVerboten(_spieler!, g.Key, g.Select(e => e.Nr).ToList(), ziel ?? (knopf == zurueck ? g.Key.Name : null), eskorte, hafen))
+                        .FirstOrDefault(x => x is not null);
+                knopf.Disabled = grund is not null;
+                knopf.TooltipText = grund ?? frei;
+            }
+            Sperre(zurueck, null, false, "Zurück zum Heimatbetrieb.");
+            Sperre(los, _ziel, _hafen, "Am Ziel wartet der Karren auf den nächsten Befehl.");
+        });
     }
 
     private void Losschicken(List<Karrenrechnung.Eintrag> wahl, string? eskorte)
     {
         if (_simulation?.Wirtschaft is not { } w) return;
-        var fahrten = wahl.GroupBy(e => e.Heimat).Select(g => new KarrenLosschicken(g.Key.Name, g.Select(e => e.Nr).ToList(), _ziel, eskorte, _hafen)).ToList();
-        void Los() { foreach (var fahrt in fahrten) Befehlen(fahrt); }
+        var (karren, ziel, hafen) = (wahl.Select(e => e.Karren).ToList(), _ziel, _hafen);
+        // Die Nummern gelten erst beim Senden: nach dem Laden kann ein Karren verkauft sein
+        void Los()
+        {
+            foreach (var g in JetztJeBetrieb(karren)) Befehlen(new KarrenLosschicken(g.Key.Name, g.Select(e => e.Nr).ToList(), ziel, eskorte, hafen));
+        }
         // Erst laden, dann losfahren; wird das Laden abgelehnt, bleibt der Karren stehen
-        if (FrachtKarren(w, wahl) is { } f && FrachtMenge(f) is > 0 and var menge)
+        if (FrachtKarren(w, Karrenrechnung.Von(w, _spieler!, karren)) is { } f && FrachtMenge(f) is > 0 and var menge)
             Befehlen(new KarrenBeladen(f.Karren.Heimat.Name, f.Karren.Nr, new Dictionary<string, int> { [_fracht!.Value.Ware!] = menge }), Los);
         else Los();
         _gewaehlt.Clear();
@@ -208,16 +221,24 @@ public partial class KarrenTischAnzeige
         _karren = null; // der nächste Karren bekommt Rahmen und Häkchen
     }
 
+    private List<IGrouping<Betrieb, Karrenrechnung.Eintrag>> JetztJeBetrieb(IReadOnlyCollection<Karren> karren) =>
+        _simulation?.Wirtschaft is { } w ? Karrenrechnung.Von(w, _spieler!, karren).GroupBy(e => e.Heimat).ToList() : new();
+
     private string? EskorteWahl(Stadtwirtschaft w, List<Karrenrechnung.Eintrag> wahl) => _eskorte ?? wahl.FirstOrDefault()?.Karren.Eskorte;
 
-    /// <summary>Jedes Bild: Preise, Tagesphase und Wache können wechseln, während das Fenster offen ist.</summary>
+    /// <summary>Viermal je Sekunde: Preise, Tagesphase und Wache können wechseln, während das Fenster offen ist.</summary>
     private void GeleitAnzeigen()
     {
         if (_geleit is not { } geleit || _simulation?.Wirtschaft is not { } w || _spieler is null || !IsInstanceValid(geleit.Umland)) return;
         var ziel = _ziel is null ? null : w.BetriebMitName(_ziel);
         var ladung = new Geleitladung();
+        var fracht = FrachtKarren(w, geleit.Wahl);
         foreach (var e in geleit.Wahl)
-            ladung = ladung.Dazu(w, e.Karren, ziel?.Ort == Arbeitsort.Umland || e.Karren.StandortVon(w)?.Ort == Arbeitsort.Umland);
+        {
+            var geplant = fracht is { } f && f.Karren.Karren == e.Karren ? FrachtMenge(f) : 0;
+            ladung = ladung.Dazu(w, e.Karren, ziel?.Ort == Arbeitsort.Umland || e.Karren.StandortVon(w)?.Ort == Arbeitsort.Umland,
+                geplant > 0 ? _fracht!.Value.Ware : null, geplant);
+        }
         var stand = Geleitvorschau.Lesen(w, _spieler, ladung);
         var wahl = EskorteWahl(w, geleit.Wahl);
         geleit.Liste.Anzeigen(w, stand, wahl, geleit.Wahl.Count > 0);
@@ -242,7 +263,7 @@ public partial class KarrenTischAnzeige
 
     /// <summary>Der angekreuzte Karren, für den die Fracht gedacht ist, mit dem Lager, an dem er steht – oder null.</summary>
     private (Karrenrechnung.Eintrag Karren, Betrieb Lager)? FrachtKarren(Stadtwirtschaft w, List<Karrenrechnung.Eintrag> wahl) =>
-        _fracht is { } f && wahl.FirstOrDefault(e => e.Schluessel == f.Schluessel) is { Karren.Zustand: KarrenZustand.AmBetrieb } e
+        _fracht is not null && wahl.FirstOrDefault(e => e.Karren == _frachtKarren) is { Karren.Zustand: KarrenZustand.AmBetrieb } e
         && e.Karren.StandortVon(w) is { } lager ? (e, lager) : null;
 
     /// <summary>Wie viel von der vorgeschlagenen Ware jetzt wirklich geladen würde.</summary>

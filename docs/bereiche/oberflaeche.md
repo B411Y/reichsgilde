@@ -77,7 +77,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 - (Würfeln um die Startplätze) Mehrspieler: `StartplatzVerfallen` mit den Fristen zählt die Oberfläche noch nicht. Würfelcontroller nur nach Code geprüft.
 - (Bautafel) Bei 200 % auf 1280 × 800 rollt die Tafel „Euer Platz in der Stadt“ stark (alter Stil, nicht Teil des Würfelns).
-- Karrenfenster: „Alles abladen“ und der Verkauf eines beladenen Karrens laden noch über die Lagergrenze ab. Sobald kern das begrenzt, die Hinweise im Fenster nachziehen.
+- Karrenfenster: Die Lagergrenze beim Abladen und beim Verkauf eines beladenen Karrens sperrt nur das Fenster (die Verkaufen-Knöpfe der Betriebs-Kurzübersicht noch nicht). Sobald kern das begrenzt, die Sperren und Hinweise nachziehen.
+- Karrenfenster: „Handeln …“ führt ins Marktfenster, das ohne Rückfrage kauft und verkauft. Frage an den Nutzer, ob dort auch gefragt werden soll.
 
 ## Entscheidungen
 
@@ -330,5 +331,6 @@ der Kasten je Ware (gemaltes Holz statt getönter Eichenfläche), Lagerbrett als
 | Aufbau | Ein Fenster statt drei Tafeln: links die Karren nach Standort, rechts Lager bzw. Marktwaren, Ware ziehen; Rechtsklick wählt die Menge (statt Umschalttaste). Karren unterwegs nur ansehen. | 26.12.2026 |
 | Plätze und Balken | Lager- und Karrenplätze gleich groß, keine Zeile „… Ladeflächen belegt“; Balken von unten, grün mit Platz, rot wenn voll. | 26.12.2026 |
 | Markt | Kauf und Verkauf fragen nach; reicht das Geld nicht, Abbruch mit Meldung als Fenster. | 26.12.2026 |
-| Abladen | Nur so viel ins Lager, wie hineinpasst, der Rest bleibt auf dem Karren (Kern folgt). | 26.12.2026 |
+| Abladen | Nur so viel ins Lager, wie hineinpasst, der Rest bleibt auf dem Karren (auch „Alles abladen“; Kern folgt). | 26.12.2026 |
+| Kaufen eines Karrens | Bei Geldmangel gesperrt, der Fehlbetrag steht im Hinweis (wie in der früheren Tafel). | 26.12.2026 |
 

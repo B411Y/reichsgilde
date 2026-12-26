@@ -18,6 +18,7 @@ public partial class KarrenTischAnzeige : TischFenster
     private Konto? _spieler;
     private Betrieb? _betrieb;
     private bool _gebaut, _sofort;
+    private int _partie;
     private double _seit;
     private string _reiter = Fahren, _struktur = "";
     private Vector2 _groesse;
@@ -42,7 +43,10 @@ public partial class KarrenTischAnzeige : TischFenster
     {
         (_simulation, _spieler, _betrieb, _karren, _struktur) = (simulation, spieler, null, null, "");
         _gewaehlt.Clear();
-        (_ziel, _hafen, _eskorte, _autoHaken) = (null, false, null, null);
+        (_ziel, _hafen, _eskorte, _autoHaken, _vorwahl, _frachtKarren) = (null, false, null, null, null, null);
+        _merker.Fracht = null;
+        _wartetVerkauf.Clear();
+        _partie++; // Antworten auf Befehle der alten Partie werden verworfen
         FrageSchliessen();
         Hide();
     }
@@ -126,7 +130,6 @@ public partial class KarrenTischAnzeige : TischFenster
         ZugPruefen();
         FragePruefen();
         _seit += delta;
-        GeleitAnzeigen();
         if (_sofort || _seit >= 0.25) Aktualisieren();
     }
 
@@ -150,7 +153,7 @@ public partial class KarrenTischAnzeige : TischFenster
     private void Geschlossen()
     {
         ImBildBeenden();
-        if (_zug is not null) ZugAbbrechen("Ziehen abgebrochen: Das Karrenfenster wurde geschlossen.");
+        if (_zug is not null) ZugAbbrechen("✗ Abgebrochen: Das Karrenfenster wurde geschlossen.");
         FrageSchliessen();
     }
 
@@ -161,7 +164,13 @@ public partial class KarrenTischAnzeige : TischFenster
     {
         _seit = 0;
         if (!_gebaut || !Visible || _simulation?.Wirtschaft is not { } w || _spieler is null || _betrieb is not { } b) return;
-        if (!w.Betriebe.Contains(b) || b.Konto != _spieler) { Hide(); return; } // verkauft
+        if (!w.Betriebe.Contains(b) || b.Konto != _spieler) // verkauft: nie still zugehen, wenn gerade gezogen oder gefragt wird
+        {
+            if (_zug is not null || FrageOffen) Gemeldet?.Invoke("✗ Abgebrochen: " + (_letzterGrund ?? $"{b.Name} gehört nicht mehr zum Haus."));
+            ZugAbbrechen(null);
+            Hide();
+            return;
+        }
         if (GetViewport().GuiIsDragging()) return; // auch nach einem Befehl nie unter einem laufenden Ziehen
         if (!_sofort && (Input.IsMouseButtonPressed(MouseButton.Left) || PopupOffen(_leib))) return;
         var automatisch = Automatisch(w);
@@ -175,12 +184,18 @@ public partial class KarrenTischAnzeige : TischFenster
         Setzen(_kasse, Zahlenformat.Ganz(_spieler.Vermoegen));
         if (_reiter == Fahren) Waehlen(w, b);
         var stand = Stand(w, b);
-        if (stand == _struktur) { _sofort = false; return; }
+        if (stand == _struktur)
+        {
+            _sofort = false;
+            foreach (var zeitlich in _zeitlich) zeitlich(); // Restzeiten, Sperren und Geleit ohne Neuaufbau
+            return;
+        }
         (_struktur, _sofort) = (stand, false);
         var pfad = Tooltips.QuellePfad(_leib);
         var rollen = (_listenRolle is { } l && IsInstanceValid(l) ? l.ScrollVertical : 0, _warenRolle is { } r && IsInstanceValid(r) ? r.ScrollVertical : 0);
         UiHilfe.KinderEntfernen(_leib);
         _zielflaechen.Clear();
+        _zeitlich.Clear();
         if (_hofRolle is { } hof && IsInstanceValid(hof)) _hofStand = hof.ScrollVertical;
         (_listenRolle, _warenRolle, _geleit, _hofRolle) = (null, null, null, null);
         if (_reiter == Fahren) FahrenBauen(w, b, rollen);
@@ -203,22 +218,28 @@ public partial class KarrenTischAnzeige : TischFenster
     /// <summary>Alles, was das Fenster zeigt, als Zeichenkette – ändert sie sich, wird neu gebaut.</summary>
     private string Stand(Stadtwirtschaft w, Betrieb b)
     {
-        var teile = new List<string> { _reiter, b.Name, _groesse.ToString(), Zahlenformat.Ganz(_spieler!.Vermoegen), w.HausFaehrtAutomatisch(_spieler).ToString() };
+        var teile = new List<string> { _reiter, b.Name, _groesse.ToString(), Zahlenformat.Ganz(Math.Floor(_spieler!.Vermoegen)), _wartetVerkauf.Count.ToString(), w.HausFaehrtAutomatisch(_spieler).ToString() };
         foreach (var e in Karrenrechnung.Meine(w, _spieler))
         {
             var k = e.Karren;
-            teile.Add($"{e.Schluessel}:{k.Name}:{k.ZustandText(_simulation!.Zeit)}:{Karrenrechnung.Ort(w, e)}:{string.Join(",", k.Ladung.OrderBy(x => x.Key, StringComparer.Ordinal))}:{k.Eskorte}:{k.NachtsFahren}:{k.Vormerkung is not null}");
+            teile.Add($"{e.Schluessel}:{k.Name}:{k.Zustand}:{k.Unterwegs}:{OhneZahlen(k.ZustandText(_simulation!.Zeit))}:{Karrenrechnung.Ort(w, e)}:{string.Join(",", k.Ladung.OrderBy(x => x.Key, StringComparer.Ordinal))}:{k.Eskorte}:{k.NachtsFahren}:{k.Vormerkung is not null}");
         }
         foreach (var x in w.Betriebe.Where(x => x.Konto == _spieler))
             teile.Add($"{x.Name}:{x.LagerKapazitaetJeWare}:{string.Join(",", x.Lager.OrderBy(y => y.Key, StringComparer.Ordinal))}");
         if (_karren is { Zustand: KarrenZustand.AmMarkt })
-            teile.Add(MarktOffen(w) + string.Join(",", w.Markt.Staende.Select(s => Zahlenformat.Ganz(Math.Round(w.KarrenKaufpreis(s.Ware, 1))))));
+            teile.Add(MarktOffen(w) + string.Join(",", w.Markt.Staende.Select(s => Zahlenformat.Kommazahl(w.KarrenKaufpreis(s.Ware, 1)))));
         teile.Add(_karren is null ? "-" : Karrenrechnung.Meine(w, _spieler).FirstOrDefault(e => e.Karren == _karren)?.Schluessel ?? "-");
-        teile.Add(string.Join(",", _gewaehlt.OrderBy(x => x, StringComparer.Ordinal)));
+        teile.Add(string.Join(",", Karrenrechnung.Von(w, _spieler, _gewaehlt).Select(e => e.Schluessel)));
         teile.Add($"{_ziel}|{_hafen}|{_eskorte}|{_imBild}|{_merker.Fracht}|{w.Schiffahrt.KarrenZumHafen}|{w.Schiffahrt.HafenOffen}");
         teile.Add(string.Join(",", w.Daten.Logistik.Eskorten.Keys.Where(w.Wache.EskorteVerfuegbar)));
         return string.Join(";", teile);
     }
+
+    /// <summary>Die Restminuten ändern sich laufend; neu gebaut wird nur, wenn sich sonst etwas am Zustand ändert.</summary>
+    private static string OhneZahlen(string text) => new(text.Where(z => !char.IsDigit(z)).ToArray());
+
+    /// <summary>Texte, Sperren und Vorschauen, die sich ohne Neuaufbau nachziehen (viermal je Sekunde).</summary>
+    private readonly List<Action> _zeitlich = new();
 
     private static Label Schrift(string text, string typ, bool zentriert = false) => new()
     {
@@ -234,10 +255,13 @@ public partial class KarrenTischAnzeige : TischFenster
     };
 
     /// <summary>Befehl an den Kern; wird er abgelehnt, nennt ein kleines Fenster den Grund.</summary>
-    private void Befehlen(Befehl befehl, Action? danach = null)
+    private void Befehlen(Befehl befehl, Action? danach = null, Action? beantwortet = null)
     {
+        var partie = _partie;
         UiHilfe.Befehlen(_simulation, _spieler, befehl, this, e =>
         {
+            if (partie != _partie) return; // Antwort aus einer früheren Partie
+            beantwortet?.Invoke();
             Gemeldet?.Invoke(UiHilfe.MeldungText(e));
             (_struktur, _sofort) = ("", true);
             if (!e.Erfolg) Abbruch(e.Meldung);

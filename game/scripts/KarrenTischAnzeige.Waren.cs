@@ -65,7 +65,7 @@ public partial class KarrenTischAnzeige
     {
         var seite = KMass("klein");
         var reihe = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        reihe.AddThemeConstantOverride("separation", 2);
+        reihe.AddThemeConstantOverride("separation", KMass("eng"));
         var halter = new Control { CustomMinimumSize = new Vector2(seite, seite), SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
         reihe.AddChild(halter);
         Control inhalt = ware is null
@@ -142,6 +142,11 @@ public partial class KarrenTischAnzeige
         var gross = Schrift(char.ToUpperInvariant(stand[0]) + stand[1..], "KarrenGross", zentriert: true);
         gross.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         mitte.AddChild(gross);
+        _zeitlich.Add(() =>
+        {
+            var neu = e.Karren.ZustandText(_simulation!.Zeit);
+            Setzen(gross, char.ToUpperInvariant(neu[0]) + neu[1..]);
+        });
         mitte.AddChild(Schrift($"{e.Karren.Name} ist unterwegs –\nBefehle erst, wenn er am Ziel steht.", "TischDunkelText", zentriert: true));
         mitte.AddChild(Schrift("Hier gibt es solange kein Lager: nur ansehen.", "TischDunkelLeise", zentriert: true));
     }
@@ -188,7 +193,7 @@ public partial class KarrenTischAnzeige
     {
         var hinweis = Schrift(text, "TischDunkelLeise");
         hinweis.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        hinweis.CustomMinimumSize = new Vector2(100, 0);
+        hinweis.CustomMinimumSize = new Vector2(KMass("mindestbreite"), 0);
         spalte.AddChild(hinweis);
     }
 
@@ -223,7 +228,7 @@ public partial class KarrenTischAnzeige
             Kachel(platz, ware, new Zug(Quelle.Markt, ware, null, null, 0), $"{ware}\nZiehen oder Rechtsklick: auf den Karren kaufen (mit Rückfrage).");
             var block = Ware(platz, ware, seite);
             var preis = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore };
-            preis.AddThemeConstantOverride("separation", 3);
+            preis.AddThemeConstantOverride("separation", KMass("eng"));
             preis.AddChild(Schrift($"ab {Zahlenformat.Kommazahl(w.KarrenKaufpreis(ware, 1))}", "KarrenPreis"));
             preis.AddChild(Tisch.Muenze());
             block.AddChild(preis);

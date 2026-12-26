@@ -82,6 +82,58 @@ public static class KarrenrechnungTests
             haus.Einlagern("Eisen", 9); // übervoll
             Pruefe.Gleich(0, Karrenrechnung.Abladmenge(haus, karren, "Eisen", 10));
         });
+        yield return ("Karrenfenster: Teilabladen als echter Befehl lässt den Rest auf dem Karren und das Lager an der Grenze", () =>
+        {
+            var (_, w, k, haus, _) = Aufbau();
+            var karren = haus.Karren[0];
+            var max = haus.LagerKapazitaetJeWare;
+            haus.Einlagern("Eisen", 10);
+            haus.Einlagern("Silber", 3);
+            Ok(w.Ausfuehren(k, new KarrenBeladen(haus.Name, 0, new Dictionary<string, int> { ["Eisen"] = 10, ["Silber"] = 3 })));
+            haus.Einlagern("Eisen", max - 4);
+            Pruefe.Gleich("Eisen 6", string.Join(",", Karrenrechnung.OhnePlatz(haus, karren).Select(x => $"{x.Ware} {x.Menge}")));
+            Ok(w.Ausfuehren(k, new KarrenAbladen(haus.Name, 0, Karrenrechnung.Abladbar(haus, karren))));
+            Pruefe.Gleich(max, haus.ImLager("Eisen"));
+            Pruefe.Gleich(3, haus.ImLager("Silber"));
+            Pruefe.Gleich(6, karren.Ladung.GetValueOrDefault("Eisen"));
+            Pruefe.Gleich(0, karren.Ladung.GetValueOrDefault("Silber"));
+            Pruefe.Gleich(0, Karrenrechnung.Abladbar(haus, karren).Count);
+        });
+        yield return ("Karrenfenster: Auswahl bleibt am Karren, wenn ein anderer davor verkauft wird; gesendet wird die neue Nummer", () =>
+        {
+            var (_, w, k, haus, _) = Aufbau();
+            var (vorn, gewaehlt, hinten) = (haus.Karren[0], haus.Karren[1], haus.Karren[2]);
+            var auswahl = new HashSet<Karren> { gewaehlt };
+            Ok(w.Ausfuehren(k, new KarrenVerkaufen(haus.Name, 0)));
+            var jetzt = Karrenrechnung.Von(w, k, auswahl).Single();
+            Pruefe.Gleich(0, jetzt.Nr);
+            Ok(w.Ausfuehren(k, new KarrenLosschicken(haus.Name, new[] { jetzt.Nr }, null)));
+            Pruefe.Wahr(gewaehlt.Unterwegs, "der gewählte fährt");
+            Pruefe.Wahr(!hinten.Unterwegs && !vorn.Unterwegs, "kein anderer");
+            Pruefe.Gleich(0, Karrenrechnung.Von(w, k, new HashSet<Karren> { vorn }).Count);
+        });
+        yield return ("Karrenfenster: Ziehen auf einen anderen Karren lädt dessen Menge", () =>
+        {
+            var (_, w, k, haus, _) = Aufbau();
+            var (pferd, hand) = (haus.Karren[0], haus.Karren[1]);
+            haus.Einlagern("Eisen", 30);
+            var (beimGewaehlten, beimZiel) = (Karrenrechnung.Lademenge(haus, hand, "Eisen"), Karrenrechnung.Lademenge(haus, pferd, "Eisen"));
+            Pruefe.Gleich(hand.Daten.KapazitaetJeSorte, beimGewaehlten);
+            Pruefe.Gleich(30, beimZiel);
+            var ziel = Karrenrechnung.Von(w, k, new[] { pferd }).Single();
+            Ok(w.Ausfuehren(k, new KarrenBeladen(ziel.Heimat.Name, ziel.Nr, new Dictionary<string, int> { ["Eisen"] = beimZiel })));
+            Pruefe.Gleich(30, pferd.Ladung.GetValueOrDefault("Eisen"));
+            Pruefe.Gleich(0, hand.Ladung.Count);
+        });
+        yield return ("Karrenfenster: eine geplante Fracht zählt in der Geleitvorschau als Ladung", () =>
+        {
+            var (_, w, _, haus, _) = Aufbau();
+            var karren = haus.Karren[0];
+            Pruefe.Gleich(0, new Geleitladung().Dazu(w, karren, true).Beladen);
+            var mit = new Geleitladung().Dazu(w, karren, true, "Eisen", 5);
+            Pruefe.Gleich(1, mit.Beladen);
+            Pruefe.Wahr(mit.WertImUmland > 0, "Wert der Fracht");
+        });
         yield return ("Karrenfenster: Balken grün mit Platz, rot wenn voll", () =>
         {
             Pruefe.Gleich((0.5f, false), Karrenrechnung.Balken(10, 20));

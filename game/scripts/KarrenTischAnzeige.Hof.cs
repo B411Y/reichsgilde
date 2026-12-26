@@ -67,7 +67,7 @@ public partial class KarrenTischAnzeige
         karte.AddChild(spalte);
         var name = Schrift(karren.Name, "KarrenName", zentriert: true);
         name.ClipText = true;
-        name.CustomMinimumSize = new Vector2(100, 0);
+        name.CustomMinimumSize = new Vector2(KMass("mindestbreite"), 0);
         name.TooltipText = $"{karren.Name}: einer der Karren dieses Betriebs.";
         spalte.AddChild(name);
         var bildreihe = new HBoxContainer();
@@ -76,9 +76,10 @@ public partial class KarrenTischAnzeige
         var zustand = Schrift(karren.ZustandText(_simulation!.Zeit), karren.Unterwegs ? "KarrenHinweis" : "TischDunkelText");
         zustand.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         zustand.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        zustand.CustomMinimumSize = new Vector2(60, 0);
+        zustand.CustomMinimumSize = new Vector2(KMass("zustand_breite"), 0);
         zustand.TooltipText = "Zustand des Karrens: wartet, ist unterwegs oder auf dem Rückweg.";
         bildreihe.AddChild(zustand);
+        _zeitlich.Add(() => Setzen(zustand, karren.ZustandText(_simulation!.Zeit)));
 
         if (b.Ort == Arbeitsort.Umland)
         {
@@ -87,32 +88,66 @@ public partial class KarrenTischAnzeige
             zeile.AddChild(Schrift("Geleit", "TischDunkelLeise"));
             var verdeckt = new VBoxContainer { Visible = false };
             spalte.AddChild(verdeckt);
-            var geleit = new Geleitwahl(zeile, verdeckt, w, stufe => Befehlen(new EskorteWaehlen(b.Name, nummer, stufe)));
+            var geleit = new Geleitwahl(zeile, verdeckt, w, stufe => Umstellen(b, karren, nr => new EskorteWaehlen(b.Name, nr, stufe)));
             geleit.Liste.FitToLongestItem = false;
             geleit.Liste.ClipText = true;
             geleit.Anzeigen(w, Geleitvorschau.Lesen(w, b.Konto, Geleitladung.Betriebsfahrt(w, karren)), karren.Eskorte);
             var nachts = new CheckBox { ThemeTypeVariation = "KarrenHaken", Text = "nachts fahren", FocusMode = FocusModeEnum.None, ButtonPressed = karren.NachtsFahren };
-            nachts.Toggled += an => Befehlen(new NachtfahrtErlauben(b.Name, nummer, an));
+            nachts.Toggled += an => Umstellen(b, karren, nr => new NachtfahrtErlauben(b.Name, nr, an));
             nachts.TooltipText = "Auch in der Dunklen Nacht ins Umland fahren (doppeltes Überfallrisiko)" + (w.Daten.Logistik.Tore is { } tore
                 ? $". {Zahlenformat.Ganz(tore.Torgeld)} {w.Daten.Allgemein.Waehrung} Torgeld je Durchfahrt nach Torschluss ({tore.SchliessenUm} Uhr). Ohne Erlaubnis wartet der Karren bis zum Morgen vor dem Tor."
                 : "");
             spalte.AddChild(nachts);
+            if (karren.Unterwegs)
+            {
+                geleit.Liste.Disabled = nachts.Disabled = true;
+                geleit.Liste.TooltipText = nachts.TooltipText = $"{karren.Name} ist unterwegs: Geleit und Nachtfahrt lassen sich erst am Ziel ändern.";
+            }
         }
         else name.TooltipText += "\n" + Geleitvorschau.Stadt;
 
         var erloes = Zahlenformat.Ganz(w.KarrenErloes(karren));
         var waehrung = w.Daten.Allgemein.Waehrung;
         var grund = w.KarrenVerkaufVerboten(_spieler!, b, nummer);
+        // Mit Ladung, die nicht ins Lager passt, gäbe es Überbestand: gesperrt, bis Platz ist
+        var lager = karren.StandortVon(w) ?? b;
+        if (grund is null && Karrenrechnung.OhnePlatz(lager, karren) is { Count: > 0 } rest)
+            grund = $"Erst Platz im Lager von {lager.Name} schaffen: {Posten(rest)} passen nicht hinein.";
         var tipp = grund ?? (karren.Startkarren
                        ? $"{karren.Name} abgeben: Startausstattung, bringt nichts. Geht nur, solange der Karren am Betrieb steht."
                        : $"{erloes} {waehrung} ({Zahlenformat.Ganz(w.Daten.Logistik.KarrenVerkaufAnteil * 100)} % des Kaufpreises). Geht nur, solange der Karren am Betrieb steht.") +
                    (karren.Vormerkung is not null ? " Der vorgemerkte Auftrag verfällt." : "");
-        var verkaufen = Geldknopf(karren.Startkarren ? "Abgeben (bringt nichts)" : $"Verkaufen {erloes}", !karren.Startkarren, haupt: false);
-        verkaufen.Disabled = grund is not null;
+        var verkaufen = Geldknopf(karren.Startkarren ? "Abgeben" : $"Verkaufen {erloes}", !karren.Startkarren, haupt: false);
+        verkaufen.Disabled = grund is not null || _wartetVerkauf.Contains(karren);
         verkaufen.TooltipText = tipp;
-        verkaufen.Pressed += () => Befehlen(new KarrenVerkaufen(b.Name, nummer));
+        verkaufen.Pressed += () =>
+        {
+            // Ein zweiter Klick vor der Antwort verkauft nichts
+            var nr = Nummer(b, karren);
+            if (nr < 0 || !_wartetVerkauf.Add(karren)) return;
+            verkaufen.Disabled = true;
+            Befehlen(new KarrenVerkaufen(b.Name, nr), beantwortet: () => _wartetVerkauf.Remove(karren));
+        };
         spalte.AddChild(verkaufen);
         return karte;
+    }
+
+    private readonly HashSet<Karren> _wartetVerkauf = new(); // Verkauf gesendet, Antwort steht aus
+
+    private static int Nummer(Betrieb b, Karren karren)
+    {
+        for (var i = 0; i < b.Karren.Count; i++)
+            if (b.Karren[i] == karren) return i;
+        return -1;
+    }
+
+    /// <summary>Geleit und Nachtfahrt nur am stehenden Karren; die Nummer und der Zustand werden beim Senden geprüft.</summary>
+    private void Umstellen(Betrieb b, Karren karren, Func<int, Befehl> befehl)
+    {
+        var nr = Nummer(b, karren);
+        if (nr < 0) return;
+        if (karren.Unterwegs) { Abbruch($"{karren.Name} ist losgefahren."); (_struktur, _sofort) = ("", true); }
+        else Befehlen(befehl(nr));
     }
 
     private Control Kaufkarte(Stadtwirtschaft w, Betrieb b, string typ, KarrenDaten daten)
@@ -132,17 +167,18 @@ public partial class KarrenTischAnzeige
         reihe.AddChild(spalte);
         var name = Schrift(typ, "KarrenName");
         name.ClipText = true;
-        name.CustomMinimumSize = new Vector2(100, 0);
+        name.CustomMinimumSize = new Vector2(KMass("mindestbreite"), 0);
         spalte.AddChild(name);
         var flaechen = Schrift($"{UiHilfe.Anzahl(daten.Sorten, "Ladefläche", "Ladeflächen")} zu {Zahlenformat.Ganz(daten.KapazitaetJeSorte)} Stück", "TischDunkelLeise");
         flaechen.ClipText = true;
-        flaechen.CustomMinimumSize = new Vector2(100, 0);
+        flaechen.CustomMinimumSize = new Vector2(KMass("mindestbreite"), 0);
         spalte.AddChild(flaechen);
-        // Die Höchstzahl sperrt der Kern vorab; das Geld prüft erst der Kauf selbst (dann nennt ein Fenster, was fehlt)
+        // Höchstzahl aus dem Kern; fehlt Geld, ist gesperrt und der Fehlbetrag steht im Hinweis (wie in der früheren Tafel)
         var grenze = w.KarrenKaufVerboten(b);
+        var fehlt = daten.Preis - _spieler!.Vermoegen;
         var kaufen = Geldknopf($"Kaufen {Zahlenformat.Ganz(daten.Preis)}", true, haupt: true);
-        kaufen.Disabled = grenze is not null;
-        kaufen.TooltipText = grenze ?? "";
+        kaufen.Disabled = grenze is not null || fehlt > 0;
+        kaufen.TooltipText = grenze ?? (fehlt > 0 ? $"Dafür fehlen {Zahlenformat.Ganz(Math.Ceiling(fehlt))} {w.Daten.Allgemein.Waehrung}." : "");
         kaufen.Pressed += () => Befehlen(new KarrenKaufen(b.Name, typ));
         spalte.AddChild(kaufen);
         return karte;
