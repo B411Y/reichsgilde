@@ -470,14 +470,19 @@ public partial class Stadtansicht
         public required string Kennung { get; set; }
         public required uint Saat { get; init; }
         public float Stand { get; set; }
+        /// <summary>Höchste Stärke dieses Schlots (1 = wie ein Hausschornstein).</summary>
+        public float Anteil { get; init; } = 1f;
+        /// <summary>Feste Sorte statt der des Betriebs; null = nach dem Betrieb.</summary>
+        public RauchSorte? Sorte { get; init; }
     }
 
     private readonly List<Kamin> _kamine = new();
     private static readonly bool _rauchImmer = OS.GetEnvironment("RG_RAUCHAN") != "";
     private readonly Dictionary<string, Betrieb> _betriebNachName = new();
 
-    /// <summary>Setzt auf jeden Schornstein des Modells einen Kaminrauch (zunächst aus); <paramref name="kennung"/> sagt, wem das Haus gehört.</summary>
-    private void KamineAnbringen(Node3D modell, string datei, string kennung)
+    /// <summary>Setzt auf jeden Schornstein des Modells einen Kaminrauch (zunächst aus); <paramref name="kennung"/> sagt, wem das Haus gehört.
+    /// <paramref name="anteil"/> und <paramref name="sorte"/> für einen kleinen Schlot (Ofen im Hof), sonst wie jeder Kamin des Betriebs.</summary>
+    private void KamineAnbringen(Node3D modell, string datei, string kennung, float anteil = 1f, RauchSorte? sorte = null)
     {
         if (kennung == "Dom") return; // Fialen und Turmhelme sind keine Schornsteine, und eine Kirche heizt nicht
         if (OS.GetEnvironment("RG_OHNERAUCH") != "") return; // nur für Messungen: ohne Kaminrauch
@@ -499,7 +504,7 @@ public partial class Stadtansicht
             rauch.Position = lage;
             rauch.RauchStaerke = 0f;
             teil.AddChild(rauch);
-            _kamine.Add(new Kamin { Rauch = rauch, Kennung = kennung, Saat = saat });
+            _kamine.Add(new Kamin { Rauch = rauch, Kennung = kennung, Saat = saat, Anteil = anteil, Sorte = sorte });
         }
     }
 
@@ -550,7 +555,7 @@ public partial class Stadtansicht
             else if (_betriebNachName.TryGetValue(k.Kennung, out var b))
             {
                 soll = w.IstArbeitszeit(b, zeit) && b.Belegt > 0 && b.Stillstand is null && b.SabotageMinuten == 0;
-                k.Rauch.Sorte = RauchSorteVon(b.Art);
+                k.Rauch.Sorte = k.Sorte ?? RauchSorteVon(b.Art);
             }
             else
             {
@@ -561,7 +566,7 @@ public partial class Stadtansicht
             var stand = Mathf.MoveToward(k.Stand, soll ? 1f : 0f, schritt);
             if (Mathf.IsEqualApprox(stand, k.Stand)) continue;
             k.Stand = stand;
-            k.Rauch.RauchStaerke = stand;
+            k.Rauch.RauchStaerke = stand * k.Anteil;
         }
         if (weg) _kamine.RemoveAll(k => !IsInstanceValid(k.Rauch));
     }

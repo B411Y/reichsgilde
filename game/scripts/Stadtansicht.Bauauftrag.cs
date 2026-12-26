@@ -123,7 +123,7 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Hinter dem Ladebild: eine Baustelle am Blickpunkt ein paar Bilder lang zeigen, damit ihre Modelle, Netze und Pipelines schon da sind, wenn im
-    /// Spiel zum ersten Mal gebaut wird. <c>false</c> räumt sie wieder weg.
+    /// Spiel zum ersten Mal gebaut wird. Dazu der Stoff der Häuser mit eigenem Bild (<see cref="WetterbildVorwaermen"/>). <c>false</c> räumt alles wieder weg.
     /// </summary>
     public void BaustelleVorwaermen(bool an)
     {
@@ -137,9 +137,37 @@ public partial class Stadtansicht
         var stelle = AufFundament(_kameraDrehung.Position with { Y = 0 }, 0, new Vector2(8, 10));
         var ort = new Node3D { Name = "BaustelleVorwaermen", Position = stelle };
         AddChild(ort);
+        WetterbildVorwaermen(ort);
         var bau = RohbauErstellen(ort, NeubauModell(haus, stelle), Transform3D.Identity, 0);
         bau?.Setzen(0.5f, StaubDaemmerung, true, true, _staubZeit, StaubWind, _kamera.Size);
         _bauProbe = (ort, bau);
+    }
+
+    private bool _schmiedeGezeigt; // steht schon eine Schmiede (ModellEinsetzen)?
+
+    /// <summary>
+    /// Kleine Würfel mit einem Stoff mit eigenem Bild (<see cref="Wetterbild"/>): Sonst übersetzte die Grafikkarte die Shader der Schmiede erst beim ersten
+    /// Bau. Immer die Fassung der Baustelle, dazu die des fertigen Hauses, wenn noch keine Schmiede steht (der Kölner Dom hat andere Eckdaten und zählt
+    /// nicht). Je Fassung zwei Netze: nah gepackte, fern (ein einfaches Dach) und im offenen Rohbau ungepackte Eckdaten; jede Art braucht eigene Pipelines.
+    /// </summary>
+    private void WetterbildVorwaermen(Node3D ort)
+    {
+        if (_oberflaeche is not { } details) return;
+        var bild = ImageTexture.CreateFromImage(Image.CreateEmpty(4, 4, true, Image.Format.Rgb8));
+        var stoff = new StandardMaterial3D
+        {
+            AlbedoTexture = bild, NormalEnabled = true, NormalTexture = bild, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+        };
+        stoff.SetMeta(Wetterbild.Merkmal, true);
+        var felder = new BoxMesh().GetMeshArrays(); // Lage, Normale, Tangente, UV und Index wie die Schmiede
+        foreach (var gepackt in new[] { true, false })
+        {
+            var netz = new ArrayMesh();
+            netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, felder, flags: gepackt ? Mesh.ArrayFormat.FlagCompressAttributes : 0);
+            var x = gepackt ? -1f : 1f;
+            ort.AddChild(new MeshInstance3D { Mesh = netz, MaterialOverride = details.RohbauStoff(stoff), Position = new Vector3(x, 9f, 2f) });
+            if (!_schmiedeGezeigt) ort.AddChild(new MeshInstance3D { Mesh = netz, MaterialOverride = stoff, Position = new Vector3(x, 9f, 0f) });
+        }
     }
 
     /// <summary>Beim Verlassen: Angefangenes vergessen.</summary>
