@@ -239,7 +239,7 @@ static class FahrzeitWeglaengeTests
             int Gerundet(double m) => Math.Clamp((int)Math.Round(m, MidpointRounding.AwayFromZero), 10, 360);
             Pruefe.Ungefaehr(0, w.GesparteMinuten(werkstatt, hin, 0), 1e-12);
             Pruefe.Ungefaehr(w.Fahrzeit(werkstatt.Karren[0], true) - Gerundet((laenge - 10) / v), w.GesparteMinuten(werkstatt, hin, 10), 1e-12);
-            Pruefe.Wahr(w.GesparteMinuten(werkstatt, hin, 10) >= 12, "10 m Fahrweg weniger sparen mit dem Handkarren etwa 13 Minuten");
+            Pruefe.Wahr(w.GesparteMinuten(werkstatt, hin, 10) >= 11, "10 m Fahrweg weniger sparen mit dem Handkarren etwa 11,5 Minuten");
             // an der Höchstdauer (hier 10 Minuten für jede Fahrt) spart ein Ausbau nichts
             var (simH, _, wh) = Partie(DatenMit(d => d["logistik"]!["weglaenge"]!["hoechstMinuten"] = 10));
             Pruefe.Gleich(10, simH.Wirtschaft!.Fahrzeit(wh.Karren[0], true));

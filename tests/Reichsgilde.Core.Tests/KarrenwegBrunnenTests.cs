@@ -92,7 +92,9 @@ static class KarrenwegBrunnenTests
             foreach (var (name, punkte, stuecke) in fahrten)
             {
                 Pruefe.Gleich(punkte.Count - 1, stuecke!.Count, name);
-                for (var i = 0; i < stuecke.Count; i++) Pruefe.Ungefaehr(punkte[i].Abstand(punkte[i + 1]), stuecke[i].Laenge, 1e-6);
+                var ring = karte.Marktplaetze.Where(m => m.Katalog == Stadtkarte.MarktringKatalog).Select(m => new Kartenort(m.Punkt[0], m.Punkt[1])).ToList();
+                var amRing = punkte.Any(p => ring.Any(r => r.Abstand(p) < 40)); // auf dem Platz mit Ringfahrbahn oder in einer seiner engen Straßen
+                Testdaten.LaengenPassen(stuecke, punkte, amRing, name);
                 foreach (var m in karte.Marktplaetze)
                 {
                     var d = Kartengeometrie.AbstandLinie(new(m.Punkt[0], m.Punkt[1]), punkte) - Marktmoebel.Brunnenradius;
@@ -118,7 +120,7 @@ static class KarrenwegBrunnenTests
         {
             var karte = Stadtkarte.AusDatei(Datenpfad.Karte("koeln"));
             var netz = Karrennetz.Von(karte, alleWege: true);
-            foreach (var m in karte.Marktplaetze)
+            foreach (var m in Testdaten.AltePlaetze(karte))
             {
                 var (staende, markisen) = KarrenFahrtTests.Staende(m);
                 var moebel = KarrenFahrtTests.Moebel(m);

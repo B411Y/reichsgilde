@@ -33,7 +33,9 @@ static class FesteBrunnenTests
             var maerkte = k.Marktplaetze.ToArray();
             Pruefe.Gleich(3, maerkte.Length);
             Pruefe.Wahr(maerkte.Any(m => m.Name == "Neumarkt" && m.Kennung == "MarktDeutz"), "Neumarkt in Deutz");
-            Pruefe.Wahr(maerkte.All(m => m.Baustein?.Modell == "gebaeude/marktplatz"), "Alle Marktplätze nutzen das Marktmodell");
+            // der Heumarkt hat seit 26.12.2026 den Baustein mit Ringfahrbahn (sein Modell bestimmt der Katalog), die anderen das alte Marktmodell
+            Pruefe.Wahr(maerkte.All(m => m.Katalog == Stadtkarte.MarktringKatalog || m.Baustein?.Modell == "gebaeude/marktplatz"), "Alle anderen Marktplätze nutzen das Marktmodell");
+            Pruefe.Gleich(1, maerkte.Count(m => m.Katalog == Stadtkarte.MarktringKatalog), "ein Platz mit Ringfahrbahn");
             var gassen = k.Gebaeude.Where(g => g.Katalog == "ziehbrunnen").ToArray();
             Pruefe.Gleich(4, gassen.Length);
             Pruefe.Wahr(gassen.All(g => g.Art == Bausteinart.Sonderbau && g.Baustein?.Modell == "gebaeude/ziehbrunnen"), "Fester Sonderbau der Werkstatt");

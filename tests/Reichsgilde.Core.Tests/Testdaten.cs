@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using Reichsgilde.Core.Bauen;
+using Reichsgilde.Core.Kartenwerkstatt;
 using Reichsgilde.Core.Speichern;
 using Reichsgilde.Core.Wirtschaft;
 
@@ -8,6 +9,24 @@ static class Testdaten
 {
     static readonly Lazy<string> Wirtschaftstext = new(() => TestJson.MitLf(File.ReadAllText(Datenpfad.Wirtschaft())));
     public static string WirtschaftJson => Wirtschaftstext.Value;
+
+    /// <summary>
+    /// Die Marktplätze mit dem alten Platzmodell (Baustein „markt“: Brunnen, Kreuz, feste Stände, Halt vor dem Pflaster). Der Platz mit Ringfahrbahn hat
+    /// eigene Bahnen und Halte, sie prüfen MarktringTests, MarktfensterTests und MarktbuchungTests.
+    /// </summary>
+    public static List<Kartengebaeude> AltePlaetze(Stadtkarte karte) => karte.Marktplaetze.Where(m => m.Katalog == Stadtkarte.MarktKatalog).ToList();
+
+    /// <summary>
+    /// Die Stücke einer Fahrt sind so lang wie die Abstände ihrer Punkte. Auf einer Fahrt zum Platz mit Ringfahrbahn (<paramref name="amRing"/>) zählen die
+    /// Meter der gerechneten Bahn (Radachse, Bögen, Rangieren), die Punkte liegen gröber: Dort passt nur die ganze Fahrt, auf 6 m.
+    /// </summary>
+    public static void LaengenPassen(IReadOnlyList<Fahrtstueck> stuecke, IReadOnlyList<Kartenort> punkte, bool amRing, string wer)
+    {
+        Pruefe.Gleich(stuecke.Count + 1, punkte.Count, wer);
+        if (!amRing)
+            for (var i = 0; i < stuecke.Count; i++) Pruefe.Ungefaehr(punkte[i].Abstand(punkte[i + 1]), stuecke[i].Laenge, 1e-6);
+        else Pruefe.Ungefaehr(Enumerable.Range(0, stuecke.Count).Sum(i => punkte[i].Abstand(punkte[i + 1])), stuecke.Sum(s => s.Laenge), 6);
+    }
 
     /// <summary>Nur den entpackten, auf das aktuelle Format gehobenen Text teilen. Jeder Test lädt seine eigene Partie.</summary>
     public static readonly Lazy<string> Greybox1406 = new(() =>

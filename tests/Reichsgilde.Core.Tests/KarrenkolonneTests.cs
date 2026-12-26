@@ -49,7 +49,7 @@ static class PlatzspurTests
     {
         var karte = Stadtkarte.AusDatei(Datenpfad.Karte("koeln"));
         var netz = Karrennetz.Von(karte, alleWege: true);
-        foreach (var m in karte.Marktplaetze)
+        foreach (var m in Testdaten.AltePlaetze(karte))
         {
             var markt = Markt(m);
             var enden = new[] { new Vector2(0, -34), new(0, 34), new(-34, 0), new(34, 0) }.Select(e => markt.Mitte + e).Select(e => new Kartenort(e.X, e.Y)).Where(e => netz.AbstandZumWeg(e) < 8).ToList();
@@ -342,7 +342,7 @@ static class KarrenkolonneTests
         {
             var karte = Stadtkarte.AusDatei(Datenpfad.Karte("koeln"));
             var netz = Karrennetz.Von(karte, alleWege: true);
-            foreach (var m in karte.Marktplaetze)
+            foreach (var m in Testdaten.AltePlaetze(karte))
             {
                 var mitte = new Vector2((float)m.Punkt[0], (float)m.Punkt[1]);
                 var brunnen = KarrenFahrtTests.Moebel(m)[0];

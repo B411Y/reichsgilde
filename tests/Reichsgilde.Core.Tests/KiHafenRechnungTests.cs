@@ -47,6 +47,8 @@ static class KiHafenRechnungTests
     static (Stadtwirtschaft W, KiRivale Ki, Konto K) OhneNeumarkt(double? silberaufschlag = null, bool zumHafen = true)
     {
         var knoten = JsonNode.Parse(HafenAufschlagTests.Daten(silberaufschlag ?? 0.03, zumHafen))!;
+        // mit dem Karrentempo bis Datenversion 116: Seit die Karren schneller sind, schaffen sie von dieser Grube auch ohne Hafen alles weg
+        foreach (var (typ, tempo) in new[] { ("Handkarren", 1.0), ("Pferdekarren", 0.8), ("Großer Pferdekarren", 1.3) }) knoten["logistik"]!["karren"]![typ]!["tempo"] = tempo;
         if (silberaufschlag is not null)
             knoten["schiffshandel"]!["staedte"]!.AsArray().Single(s => (string)s!["name"]! == "Weidenmünd")!["kauft"]!["Silber"] =
                 new JsonObject { ["faktor"] = 1.3, ["menge"] = 50 };

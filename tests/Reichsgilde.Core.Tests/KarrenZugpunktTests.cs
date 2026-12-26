@@ -129,7 +129,7 @@ static class KarrenZugpunktTests
         ("Karren-Zugpunkt: Auf keinem Weg über einen Marktplatz in Köln läuft er rückwärts oder springt, und das Tier dreht bei Tempo 4 höchstens 10 Grad je Bild", () =>
         {
             var karte = Stadtkarte.AusDatei(Datenpfad.Karte("koeln"));
-            var maerkte = karte.Marktplaetze.Select(m =>
+            var maerkte = Testdaten.AltePlaetze(karte).Select(m =>
             {
                 var (staende, markisen) = KarrenFahrtTests.Staende(m);
                 return (Mitte: new Vector2((float)m.Punkt[0], (float)m.Punkt[1]), Sperren: (IReadOnlyList<Rechteck>)staende.Concat(markisen).Concat(KarrenFahrtTests.Moebel(m)).ToList());
