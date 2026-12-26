@@ -24,6 +24,8 @@
     <!-- Wertigkeit der Waren für das Marktfenster (ohne Godot) – WarenwertigkeitTests.cs -->
     <Compile Include="..\..\game\scripts\Warenwertigkeit.cs" Link="Ansagen\Warenwertigkeit.cs" />
     <Compile Include="..\..\game\scripts\Marktrechnung.cs" Link="Ansagen\Marktrechnung.cs" />
+    <!-- Wimpel zum Festmarkt: Durchhang und freie Höhe (ohne Godot) – FestwimpelTests.cs -->
+    <Compile Include="..\..\game\scripts\Festwimpel.cs" Link="Ansagen\Festwimpel.cs" />
     <Compile Include="..\..\game\scripts\Werkstattrechnung.cs" Link="Ansagen\Werkstattrechnung.cs" />
     <Compile Include="..\..\game\scripts\Frachtmerker.cs" Link="Ansagen\Frachtmerker.cs" />
     <Compile Include="..\..\game\scripts\Karrenrechnung.cs" Link="Ansagen\Karrenrechnung.cs" />
