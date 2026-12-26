@@ -77,7 +77,7 @@ public partial class KarrenTischAnzeige
 
         var reihe = Rueckfragefenster.Knopfreihe(spalte);
         var los = Rueckfragefenster.Antwort(reihe, v.Art switch { Art.Laden => "Aufladen", Art.Abladen => "Abladen", Art.Kaufen => "Kaufen …", _ => "Verkaufen …" }, haupt: true, () => { });
-        Rueckfragefenster.Fokus(Rueckfragefenster.Antwort(reihe, "Abbrechen", haupt: false, FrageSchliessen));
+        _frage.Fokus(Rueckfragefenster.Antwort(reihe, "Abbrechen", haupt: false, FrageSchliessen));
 
         // Eine Menge über dem Höchstwert (getippt, oder der Bestand ist inzwischen gesunken) bleibt stehen, rot, bis man neu wählt
         void Zeigen()

@@ -109,7 +109,7 @@ public static class Karrenrechnung
     public static string? VerkaufGrund(Stadtwirtschaft w, Konto konto, Betrieb b, Karren karren)
     {
         var nr = Nummer(b, karren);
-        if (nr < 0 || b.Konto != konto) return $"{karren.Name} gehört nicht mehr zu {b.Name}.";
+        if (nr < 0 || b.Konto != konto || !w.Betriebe.Contains(b)) return $"{karren.Name} gehört nicht mehr zu {b.Name}.";
         if (w.KarrenVerkaufVerboten(konto, b, nr) is { } nein) return nein;
         var lager = karren.StandortVon(w) ?? b;
         return OhnePlatz(lager, karren) is { Count: > 0 } rest ? $"Erst Platz im Lager von {lager.Name} schaffen: {Posten(rest)} passen nicht hinein." : null;

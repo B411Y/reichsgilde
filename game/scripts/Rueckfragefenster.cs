@@ -23,6 +23,8 @@ public partial class Rueckfragefenster : Control
     private ulong _seit;
     private Control? _vorher;  // hatte vor dem Öffnen den Tastaturfokus
     private bool _wegwerfen;   // eigenes Blatt über allem (<see cref="Frei"/>)
+    private Control? _start;    // hier beginnt die Tastatur: „Abbrechen“ bzw. „Schließen“
+    private bool _verdeckt;     // etwas liegt über dem Blatt: keine Taste
 
     /// <summary>Der Karren, um den die offene Rückfrage geht.</summary>
     public Karren? Gegenstand { get; private set; }
@@ -85,6 +87,7 @@ public partial class Rueckfragefenster : Control
         Auffrischen = null;
         LetzterGrund = null;
         Gegenstand = null;
+        (_start, _verdeckt) = (null, false);
         if (IsInsideTree() && GetViewport().GuiGetFocusOwner() is { } fokus && IsAncestorOf(fokus)) fokus.ReleaseFocus();
         Visible = false;
         UiHilfe.KinderEntfernen(_blatt);
@@ -94,7 +97,47 @@ public partial class Rueckfragefenster : Control
 
     public override void _Process(double delta)
     {
-        if (_wegwerfen && Offen) Pruefen(); // die Blätter in den Fenstern prüft das Fenster selbst
+        if (!Offen) return;
+        if (Abdeckung()) return;
+        if (_wegwerfen) Pruefen(); // die Blätter in den Fenstern prüft das Fenster selbst
+    }
+
+    /// <summary>
+    /// Liegt etwas über dem Blatt (Hilfe, Menü, Lexikon, Brief …)? Dann verliert es den Fokus, sonst träfe Enter den verdeckten Knopf;
+    /// ist es wieder frei, beginnt die Tastatur bei „Abbrechen“.
+    /// </summary>
+    private bool Abdeckung()
+    {
+        var verdeckt = Verdeckt();
+        if (verdeckt && GetViewport().GuiGetFocusOwner() is { } f && IsAncestorOf(f)) f.ReleaseFocus();
+        if (!verdeckt && _verdeckt && _start is { } s) SpaeterFokus(s);
+        return _verdeckt = verdeckt;
+    }
+
+    /// <summary>Ist ein Menü offen, oder liegt etwas später Gezeichnetes, das Klicks fängt, über diesem Blatt?</summary>
+    private bool Verdeckt()
+    {
+        Node ebene = this;
+        while (ebene is not CanvasLayer && ebene.GetParent() is { } eltern) ebene = eltern;
+        var meine = ebene is CanvasLayer l ? l.Layer : 0;
+        var blatt = _blatt.GetGlobalRect();
+        var danach = false;
+        if (Darueber(ebene, meine, meine, blatt, ref danach)) return true;
+        foreach (var kind in GetTree().CurrentScene?.GetChildren() ?? new Godot.Collections.Array<Node>())
+            if (kind != ebene && kind is CanvasLayer hoeher && hoeher.Layer > meine && Darueber(hoeher, hoeher.Layer, meine, blatt, ref danach)) return true;
+        return false;
+    }
+
+    private bool Darueber(Node knoten, int ebene, int meine, Rect2 blatt, ref bool danach)
+    {
+        if (knoten == this) { danach = true; return false; }
+        if (knoten is Window || knoten is CanvasItem { Visible: false } || knoten is CanvasLayer { Visible: false }) return false;
+        // Hilfe, Menü, Lexikon und Briefe zählen immer, auch wenn ein breites Fenster sie halb verdeckt; sonst, was darüber Klicks fängt
+        if (knoten is Control c && (c.IsInGroup(Tooltips.MenueGruppe) || c is LexikonAnzeige or BriefAnzeige or EntscheidungsbriefAnzeige ||
+            (ebene > meine || danach) && c.MouseFilter == MouseFilterEnum.Stop && c.GetGlobalRect().Intersects(blatt))) return true;
+        foreach (var kind in knoten.GetChildren())
+            if (Darueber(kind, ebene, meine, blatt, ref danach)) return true;
+        return false;
     }
 
     /// <summary>Die Tastatur bleibt im Blatt; Esc schließt nur, was oben liegt. Die Leertaste bleibt die Pause.</summary>
@@ -102,6 +145,7 @@ public partial class Rueckfragefenster : Control
     {
         if (!Offen || !IsVisibleInTree() || eingabe is not InputEventKey { Pressed: true } taste) return;
         if (GetParent() is PanelContainer tafel && !Fensterrahmen.IstOberste(tafel)) return;
+        if (Abdeckung()) return; // was darüber liegt, bekommt die Tasten
         var fokus = GetViewport().GuiGetFocusOwner();
         var innen = fokus is not null && IsAncestorOf(fokus);
         var pfeil = taste.Keycode is Key.Left or Key.Right or Key.Up or Key.Down;
@@ -140,8 +184,14 @@ public partial class Rueckfragefenster : Control
         }
     }
 
-    /// <summary>Tastaturfokus auf diesen Knopf, sobald er im Baum steht.</summary>
-    public static void Fokus(Control knopf) => Callable.From(() =>
+    /// <summary>Tastaturfokus auf diesen Knopf, sobald er im Baum steht; nach einer Abdeckung wieder.</summary>
+    public void Fokus(Control knopf)
+    {
+        _start = knopf;
+        SpaeterFokus(knopf);
+    }
+
+    private static void SpaeterFokus(Control knopf) => Callable.From(() =>
     {
         if (IsInstanceValid(knopf) && knopf.IsInsideTree() && knopf.IsVisibleInTree()) knopf.GrabFocus();
     }).CallDeferred();

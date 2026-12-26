@@ -298,6 +298,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
     {
         _simulation = simulation;
         _spieler = spieler;
+        _partie++;
         var w = simulation.Wirtschaft!;
         foreach (var (typ, daten) in w.Daten.Logistik.Karren.OrderBy(k => k.Value.Preis))
         {
@@ -329,6 +330,8 @@ public partial class BetriebsVerwaltung : VBoxContainer
         _bauplan = ""; // erzwingt Neubau der Zeilen
     }
 
+    private int _partie; // zählt in Verbinden hoch
+
     /// <summary>Geleit und Nachtfahrt nur am stehenden Karren, beim Senden geprüft.</summary>
     private void Umstellen(Karren karren, Befehl befehl)
     {
@@ -338,8 +341,10 @@ public partial class BetriebsVerwaltung : VBoxContainer
 
     private void Befehlen(Befehl befehl)
     {
+        var partie = _partie;
         UiHilfe.Befehlen(_simulation, _spieler, befehl, this, ergebnis =>
         {
+            if (partie != _partie) return; // Antwort aus einer früheren Partie
             Gemeldet?.Invoke(UiHilfe.MeldungText(ergebnis));
             Aktualisieren();
         });

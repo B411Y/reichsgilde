@@ -346,3 +346,4 @@ der Kasten je Ware (gemaltes Holz statt getönter Eichenfläche), Lagerbrett als
 | Karren verkaufen oder abgeben | Erst eine Rückfrage mit Karren, Betrieb, Erlös und Ladung (FE-5), im Karrenhof und unter „Umland → Mehr“; beim Bestätigen wird alles neu geprüft. | 23.12.2026 |
 | Preis | Der angezeigte Betrag gilt. Hat er sich beim Klick geändert, wird nicht gehandelt, sondern mit dem neuen Betrag gefragt. | 26.12.2026 |
 | Rückfragen | Nur eine offen; die Tastatur bleibt im Blatt und beginnt auf „Abbrechen“; Esc schließt nur, was oben liegt. Ein zweiter Klick innerhalb von 0,4 s bestätigt nichts. | 26.12.2026 |
+| Abdeckung | Ist Hilfe, Menü, Lexikon oder ein Brief offen oder liegt etwas über der Frage, nimmt sie keine Taste an; danach beginnt die Tastatur wieder auf „Abbrechen“. | 26.12.2026 |

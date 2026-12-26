@@ -44,6 +44,13 @@ public static class RueckfrageTests
             Ok(w.Ausfuehren(k, new KarrenVerkaufen(haus.Name, 0)));
             Pruefe.Wahr(Karrenrechnung.VerkaufGrund(w, k, haus, karren) is not null, "nicht mehr da");
         });
+        yield return ("Rückfrage Karrenverkauf: ein freigegebener Betrieb verkauft nichts mehr", () =>
+        {
+            var (_, w, k, haus, _) = Aufbau();
+            var karren = haus.Karren[0];
+            Ok(w.Ausfuehren(k, new BetriebVerkaufen(haus.Name)));
+            Pruefe.Wahr(Karrenrechnung.VerkaufGrund(w, k, haus, karren) is not null, "Betrieb weg");
+        });
         yield return ("Rückfrage Preis: der angezeigte Betrag gilt, nach einem Wechsel wird mit dem neuen gefragt", () =>
         {
             var (sim, w, k, haus, _) = Aufbau();

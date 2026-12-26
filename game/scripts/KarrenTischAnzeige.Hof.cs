@@ -119,8 +119,9 @@ public partial class KarrenTischAnzeige
         // Erst die Rückfrage; ein zweiter Klick vor der Antwort verkauft nichts
         verkaufen.Pressed += () => _frage.Verkauf(_simulation!, _spieler!, b, karren, befehl =>
         {
+            // Der Knopf von oben kann inzwischen frei sein (Neuaufbau hinter der Frage): nur der Zustand zählt, die Karten baut er neu
             if (!_wartetVerkauf.Add(karren)) return;
-            verkaufen.Disabled = true;
+            (_struktur, _sofort) = ("", true);
             Befehlen(befehl, beantwortet: () => _wartetVerkauf.Remove(karren));
         });
         spalte.AddChild(verkaufen);
