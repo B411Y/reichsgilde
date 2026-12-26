@@ -342,6 +342,7 @@ public partial class Hauptszene : Node
         StadtplanVorzeichnen(); // der Plan unter dem Würfelbrett, im Hintergrund (Hauptszene.Wuerfeln.cs)
         PartieStarten(optionen);
         Ladezeit.Marke("PartieStarten (Startoptionen, Spielmenü)");
+        _stadt.BuesteUhrStellen(_simulation.Zeit); // die Büste beginnt im Licht dieser Partie
         LadeWerteAnzeigen(); // die Büste des Oberhaupts entsteht neben den ersten Bildern der Stadt (BuesteAbwarten)
         _ladePortraet.BuesteEilt();
         await ErsteBilderAbwarten(lade, 0.784f);

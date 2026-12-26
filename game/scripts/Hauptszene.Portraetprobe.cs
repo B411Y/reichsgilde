@@ -11,8 +11,9 @@ namespace Reichsgilde;
 //   --portraetprobe=film:<ordner>   zehn Sekunden der lebendigen Büste, höchstens 25 Bilder je Sekunde
 //   --portraetprobe=messen:<ordner>  Bildzeit mit und ohne Büste, zwölfmal im Wechsel bei stehender Zeit
 //   --portraetprobe=zweite:<ordner>  dreimal hintereinander eine Partie im selben Lauf, immer über das Hauptmenü
-//   --portraetprobe=licht:<ordner>   Büste mit und ohne Raumlicht zu vier Tageszeiten, dazu die Grafikzeit beider Lichter
+//   --portraetprobe=licht:<ordner>   die Büste zu vier Tageszeiten ohne, mit, nur Kerze und nur Fenster; andere Völker und Hausfarben (mit --kopfidle=0)
 //   --portraetprobe=lichtfilm:<ordner> je 250 Bilder vom Flackern und von einem Spieltag (mit --fixed-fps 25 in richtiger Zeit)
+//   --portraetprobe=lichtmessen:<ordner> Grafikzeit des Büstenfensters mit und ohne Raumlicht
 //   --portraetlicht=0               die Büste im gleichmäßigen Licht wie im Editor, zum Vergleichen
 //   --portraetprobe=erbfall:<ordner>  das Oberhaupt stirbt, die Witwe rückt nach (ist es ledig, heiratet es vorher)
 public partial class Hauptszene
@@ -26,7 +27,7 @@ public partial class Hauptszene
             var (art, ordner) = teile.Length == 2 ? (teile[0], teile[1]) : ("koepfe", wahl);
             DirAccess.MakeDirRecursiveAbsolute(ordner);
             await Warten(3);
-            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => LichtProbe(ordner), "lichtfilm" => LichtFilmProbe(ordner), "frisuren" => FrisurenProbe(ordner), _ => KopfProbe(ordner) });
+            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => MitLichtprobe(() => LichtBilder(ordner)), "lichtfilm" => MitLichtprobe(() => LichtFilme(ordner)), "lichtmessen" => MitLichtprobe(LichtMessen), "frisuren" => FrisurenProbe(ordner), _ => KopfProbe(ordner) });
             GD.Print("[portraetprobe] fertig");
         }
         catch (Exception fehler) { GD.PushError($"[portraetprobe] {fehler}"); }
@@ -35,11 +36,15 @@ public partial class Hauptszene
     private async Task Warten(double sekunden) => await ToSignal(GetTree().CreateTimer(sekunden), SceneTreeTimer.SignalName.Timeout);
     private async Task Bild() => await ToSignal(RenderingServer.Singleton, RenderingServerInstance.SignalName.FramePostDraw);
 
-    private void Knipsen(string datei, bool leiste = false) => Aufnahme(leiste).SavePng(datei);
+    private void Knipsen(string datei, bool leiste = false)
+    {
+        using var bild = Aufnahme(leiste);
+        bild.SavePng(datei);
+    }
 
     private Image Aufnahme(bool leiste)
     {
-        var bild = GetViewport().GetTexture().GetImage();
+        using var bild = GetViewport().GetTexture().GetImage();
         var feld = (leiste ? _lade : _ladePortraetfach).GetGlobalTransformWithCanvas() * new Rect2(Vector2.Zero, (leiste ? _lade : _ladePortraetfach).Size);
         feld = new Rect2(feld.Position * GetWindow().ContentScaleFactor, feld.Size * GetWindow().ContentScaleFactor);
         return bild.GetRegion((Rect2I)feld.Intersection(new Rect2(Vector2.Zero, bild.GetSize())));
@@ -165,83 +170,107 @@ public partial class Hauptszene
         PortraetAnzeige.Probe = null;
     }
 
-    private async Task LichtProbe(string ordner)
+    /// <summary>Lässt die Büste dieses Kopfs bauen; bricht ab, bevor ein falscher Kopf beschriftet würde.</summary>
+    private async Task BuesteZeigen(string kopf, string frisur, string bart)
     {
-        async Task Zeigen(string kopf, string frisur, string bart)
+        PortraetAnzeige.Probe = (kopf, frisur, bart);
+        _ladePortraet.NeuBauen();
+        var anfang = Time.GetTicksMsec();
+        while (_ladePortraet.BuesteLaedt)
         {
-            PortraetAnzeige.Probe = (kopf, frisur, bart);
-            _ladePortraet.NeuBauen();
-            var anfang = Time.GetTicksMsec();
-            while (_ladePortraet.BuesteLaedt && Time.GetTicksMsec() - anfang < 60000) await Bild();
-            await Warten(1);
+            if (Time.GetTicksMsec() - anfang > 60000) throw new TimeoutException($"Büste {kopf} nach 60 s nicht fertig");
+            await Bild();
         }
-        await LichtBilder(ordner, Zeigen);
-        await LichtMessen(Zeigen);
-        PortraetAnzeige.Probe = null;
+        await Warten(1);
     }
 
-    private async Task LichtBilder(string ordner, Func<string, string, string, Task> zeigen)
+    /// <summary>Die Prüfläufe zum Raumlicht stellen Uhr, Bildrate, VSync und Probewerte am Ende wieder her.</summary>
+    private async Task MitLichtprobe(Func<Task> lauf)
     {
-        var zeiten = new (string Name, float Stunde)[] { ("morgen", 6f), ("mittag", 12f), ("abend", 18f), ("nacht", 22f) };
-        foreach (var (kopf, frisur, bart) in new[] { ("mensch_m1", "m01", ""), ("mensch_w1", "f03", ""), ("mensch_m2", "m04", "mensch_vollbart"), ("mensch_w2", "f04", "") })
+        var (uhr, fps, vsync) = (_stadt.LichtUhrErzwungen, Engine.MaxFps, DisplayServer.WindowGetVsyncMode());
+        try { await lauf(); }
+        finally
         {
-            await zeigen(kopf, frisur, bart);
-            foreach (var (name, stunde) in zeiten)
+            _stadt.LichtUhrVorgeben(uhr);
+            Engine.MaxFps = fps;
+            DisplayServer.WindowSetVsyncMode(vsync);
+            (PortraetAnzeige.Probe, PortraetAnzeige.ProbeWappen, KopfVorschau.ProbeFlamme, KopfVorschau.ProbeLichter) = (null, null, null, (true, true));
+        }
+    }
+
+    private static readonly (string Name, float Stunde)[] Probezeiten = [("morgen", 6f), ("mittag", 12f), ("abend", 18f), ("nacht", 22f)];
+
+    /// <summary>Jede Tageszeit mit gleicher Haltung (<c>--kopfidle=0</c>) und gleicher Flamme: ohne, mit, nur Kerze, nur Fenster; dazu die anderen Völker und Hausfarben.</summary>
+    private async Task LichtBilder(string ordner)
+    {
+        KopfVorschau.ProbeFlamme = 3.0;
+        async Task Zeiten(string stamm, bool einzeln, bool ganz)
+        {
+            foreach (var (name, stunde) in Probezeiten)
             {
                 _stadt.LichtUhrVorgeben(stunde);
-                await Warten(3);
-                Knipsen($"{ordner}/{kopf}_{name}_nachher.png");
-                GetViewport().GetTexture().GetImage().SavePng($"{ordner}/{kopf}_{name}_ganz.png");
+                await Warten(2);
+                Knipsen($"{ordner}/{stamm}_{name}_nachher.png");
+                if (ganz)
+                {
+                    using var bild = GetViewport().GetTexture().GetImage();
+                    bild.SavePng($"{ordner}/{stamm}_{name}_ganz.png");
+                }
+                if (!einzeln) continue;
+                foreach (var (art, lichter) in new[] { ("kerze", (true, false)), ("fenster", (false, true)) })
+                {
+                    KopfVorschau.ProbeLichter = lichter;
+                    _ladePortraet.RaumlichtSetzen(true);
+                    await Warten(.3);
+                    Knipsen($"{ordner}/{stamm}_{name}_{art}.png");
+                }
+                KopfVorschau.ProbeLichter = (true, true);
                 _ladePortraet.RaumlichtSetzen(false);
-                await Warten(.5);
-                Knipsen($"{ordner}/{kopf}_{name}_vorher.png");
+                await Warten(.3);
+                Knipsen($"{ordner}/{stamm}_{name}_vorher.png");
                 _ladePortraet.RaumlichtSetzen(true);
             }
         }
-        await zeigen("mensch_m1", "m01", "");
+        foreach (var (kopf, frisur, bart) in new[] { ("mensch_m1", "m01", ""), ("mensch_w1", "f03", ""), ("mensch_m2", "m04", "mensch_vollbart"), ("mensch_w2", "f04", "") })
+        {
+            await BuesteZeigen(kopf, frisur, bart);
+            await Zeiten(kopf, einzeln: true, ganz: kopf == "mensch_m1");
+        }
+        foreach (var (kopf, bart) in new[] { ("zwerg_m1", "zwerg_vollbart_41d"), ("elb_w1", ""), ("halbling_m1", "halbling_kurzbart") })
+        {
+            await BuesteZeigen(kopf, KopfVorschau.FormFuer(kopf[..^1], 100), bart);
+            await Zeiten(kopf, einzeln: false, ganz: false);
+        }
+        await BuesteZeigen("mensch_m1", "m01", "");
         foreach (var (farbe, vorlage) in new[] { ("blau", 3), ("gruen", 6) })
         {
             PortraetAnzeige.ProbeWappen = Reichsgilde.Core.Dynastie.Wappen.Vorlagen[vorlage];
             _ladePortraet.Hauswappen = PortraetAnzeige.ProbeWappen;
-            foreach (var (name, stunde) in zeiten)
-            {
-                _stadt.LichtUhrVorgeben(stunde);
-                await Warten(3);
-                Knipsen($"{ordner}/farbe_{farbe}_{name}.png");
-            }
+            await Zeiten($"farbe_{farbe}", einzeln: false, ganz: false);
         }
-        PortraetAnzeige.ProbeWappen = null;
     }
 
-    /// <summary>Die Bilder samt anderen Hausfarben, dann zwei Filme zu je 250 Bildern: das Flackern bei Nacht und ein Spieltag im Zeitraffer. Mit <c>--fixed-fps 25</c> laufen sie in richtiger Zeit, gleich wie schnell gezeichnet wird.</summary>
-    private async Task LichtFilmProbe(string ordner)
+    /// <summary>Zwei Filme zu je 250 Bildern: das Flackern bei Nacht und ein Spieltag im Zeitraffer. Mit <c>--fixed-fps 25</c> laufen sie in richtiger Zeit, gleich wie schnell gezeichnet wird.</summary>
+    private async Task LichtFilme(string ordner)
     {
-        await LichtBilder(ordner, async (kopf, frisur, bart) =>
-        {
-            PortraetAnzeige.Probe = (kopf, frisur, bart);
-            _ladePortraet.NeuBauen();
-            while (_ladePortraet.BuesteLaedt) await Bild();
-            await Warten(1);
-        });
+        await BuesteZeigen("mensch_m1", "m01", "");
         _stadt.LichtUhrVorgeben(22);
         await Warten(3);
         await Filmen($"{ordner}/flackern", leiste: false);
         _stadt.LichtUhrVorgeben(4);
         await Warten(3);
         await Filmen($"{ordner}/tageslauf", leiste: true, jeBild: anteil => _stadt.LichtUhrVorgeben(4 + 19 * anteil));
-        _stadt.LichtUhrVorgeben(null);
-        PortraetAnzeige.Probe = null;
     }
 
     /// <summary>Grafikzeit des kleinen Fensters mit Raumlicht (samt Schattenkarte und Leuchter) und ohne, im Wechsel gemessen.</summary>
-    private async Task LichtMessen(Func<string, string, string, Task> zeigen)
+    private async Task LichtMessen()
     {
         Engine.MaxFps = 0;
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         _stadt.LichtUhrVorgeben(22);
         foreach (var (kopf, frisur) in new[] { ("mensch_m1", "m01"), ("mensch_m1", "m04"), ("mensch_w1", "f04"), ("mensch_w1", "f03") })
         {
-            await zeigen(kopf, frisur, "");
+            await BuesteZeigen(kopf, frisur, "");
             if (_ladePortraet.Bildfenster is not { } rid) continue;
             RenderingServer.ViewportSetMeasureRenderTime(rid, true);
             var (gpu, cpu) = (new List<double>[] { [], [] }, new List<double>[] { [], [] });
@@ -271,14 +300,18 @@ public partial class Hauptszene
     {
         DirAccess.MakeDirRecursiveAbsolute(stamm);
         var bilder = new List<Image>(); // erst am Ende speichern: das Packen kostet mehr als ein Bild
-        for (var i = 0; i < 250; i++)
+        try
         {
-            jeBild?.Invoke(i / 249f);
-            await Bild();
-            bilder.Add(Aufnahme(leiste));
+            for (var i = 0; i < 250; i++)
+            {
+                jeBild?.Invoke(i / 249f);
+                await Bild();
+                bilder.Add(Aufnahme(leiste));
+            }
+            for (var i = 0; i < bilder.Count; i++) bilder[i].SavePng($"{stamm}/film_{i:D3}.png");
+            GD.Print($"[portraetprobe] Film {stamm}: {bilder.Count} Bilder");
         }
-        for (var i = 0; i < bilder.Count; i++) bilder[i].SavePng($"{stamm}/film_{i:D3}.png");
-        GD.Print($"[portraetprobe] Film {stamm}: {bilder.Count} Bilder");
+        finally { foreach (var bild in bilder) bild.Dispose(); }
     }
 
     private async Task FilmProbe(string ordner)

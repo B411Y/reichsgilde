@@ -268,10 +268,18 @@ public partial class PortraetAnzeige : Control
     {
         _modell?.QueueFree();
         _modell = bild;
+        if (Bueste && bild is null) WandBeleuchten(null);
         _person.Visible = bild is null;
         _silhouette.Visible = bild is null && _person.Texture is null;
         if (bild is null) return;
         bild.Visible = true;
+        if (Bueste)
+        {
+            // Wand und Kopf aus demselben Stand, auch beim Erbfall (KopfVorschau.Raumlicht.cs)
+            Modulate = Colors.White;
+            bild.WandGeaendert = WandBeleuchten;
+            bild.RaumlichtAbgleichen();
+        }
         if (IsNodeReady()) VersehrungAnwenden(); // der 3D-Kopf entsteht erst hier: Klappe ans Modell, Ebene wieder obenauf
     }
 
@@ -332,12 +340,14 @@ public partial class PortraetAnzeige : Control
     {
         if (_schein == null)
         {
+            var flamme = KopfVorschau.FlammeImBild;
+            var schein = new Vector2(0.5f + flamme.X, 0.5f - flamme.Y);
             var verlauf = new Gradient();
             verlauf.SetColor(0, Colors.White);
             verlauf.SetColor(1, new Color(1, 1, 1, 0));
             _schein = new TextureRect
             {
-                Texture = new GradientTexture2D { Gradient = verlauf, Width = 128, Height = 128, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.11f, 0.72f), FillTo = new Vector2(0.75f, 0.72f) },
+                Texture = new GradientTexture2D { Gradient = verlauf, Width = 128, Height = 128, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = schein, FillTo = schein + new Vector2(0.64f, 0) },
                 Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add },
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 MouseFilter = MouseFilterEnum.Ignore,
@@ -346,7 +356,7 @@ public partial class PortraetAnzeige : Control
             AddChild(_schein);
             MoveChild(_schein, _grund.GetIndex() + 1); // vor der Wand, hinter der Person
         }
-        _grund.Modulate = licht?.Wand ?? Colors.White;
+        if (_grund.Modulate != (licht?.Wand ?? Colors.White)) _grund.Modulate = licht?.Wand ?? Colors.White;
         _schein.Visible = licht != null;
         if (licht is { } l) _schein.SelfModulate = l.Schein;
     }
@@ -475,11 +485,9 @@ public partial class PortraetAnzeige : Control
         _material.SetShaderParameter("nicken", nicken);
         _versehrungsebene?.Mitgehen(atmen, nicken); // Klappe geht mit dem Gesicht (VS-1)
 
-        // Die Büste mit Raumlicht flackert selbst; hier folgt nur die Wand dahinter. Sonst gilt das Flackern der gemalten Bilder.
-        var wand = Bueste ? _modell?.Wandlicht : null;
-        if (Bueste) WandBeleuchten(wand);
-        if (wand != null) Modulate = Colors.White;
+        // Die Büste mit Raumlicht flackert selbst. Sonst gilt das Flackern der gemalten Bilder.
         // Kerzenlicht: zwei unregelmäßige Wellen, warm getönt; in der Stufe Niedrig aus
+        if (_modell is { HatRaumlicht: true }) Modulate = Colors.White;
         else if (Kerzenlicht)
         {
             var f = 0.5f + 0.5f * (float)(Math.Sin(t * 5.3) * 0.5 + Math.Sin(t * 12.1 + 1.7) * 0.3 + Math.Sin(t * 2.1) * 0.2);

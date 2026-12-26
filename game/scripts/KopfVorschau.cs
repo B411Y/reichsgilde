@@ -410,7 +410,7 @@ public partial class KopfVorschau : SubViewportContainer
     {
         BewegungSchritt(delta);
         FigurAbwarten();
-        if (IsVisibleInTree()) RaumlichtSchritt(delta);
+        if (_kerze != null && IsVisibleInTree()) RaumlichtSchritt(delta);
         if (_kopf is null || _platzhalter || !IsVisibleInTree()) return;
         var neu = _idle.Schritt(delta);
         if (_figur != null) _haltung.Transform = _figur.Stellen(new Vector3(neu.Nicken, neu.Gier, neu.Schraeg), _idle.Atem, (float)delta);

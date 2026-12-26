@@ -20,6 +20,7 @@ static class PortraetlichtTests
             var (morgen, abend) = (Portraetlicht.Fuer(6 * 60, Jahreszeit.Fruehling), Portraetlicht.Fuer(18 * 60, Jahreszeit.Fruehling));
             Pruefe.Wahr(morgen.Fenster > morgen.Kerze && morgen.Wand.B > morgen.Wand.R, "der Morgen ist kühl");
             Pruefe.Wahr(abend.Kerze > abend.Fenster && abend.Wand.R > abend.Wand.B, "abends führt die Kerze, warm");
+            Pruefe.Wahr(abend.Fenster > 3 * nacht.Fenster, "abends bleibt Fensterlicht, nachts fast keines");
         }),
         ("Porträtlicht: weicher Übergang über den ganzen Spieltag, auch morgens und abends", () =>
         {

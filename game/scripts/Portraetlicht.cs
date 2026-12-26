@@ -17,27 +17,27 @@ public static class Portraetlicht
     /// </summary>
     public readonly record struct Stimmung(float Kerze, float Fenster, float Umgebung, float FensterSeite, float Augen, float Schein, Ton FensterTon, Ton UmgebungTon, Ton Wand);
 
-    public static readonly Stimmung Nacht = new(1.35f, 0.12f, 0.42f, 100, 0.08f, 0.30f, new(0.66f, 0.75f, 0.95f), new(0.52f, 0.50f, 0.55f), new(0.38f, 0.35f, 0.36f));
-    public static readonly Stimmung Morgen = new(0.45f, 0.95f, 0.55f, 60, 0.05f, 0.10f, new(0.66f, 0.77f, 0.98f), new(0.55f, 0.58f, 0.66f), new(0.62f, 0.66f, 0.74f));
+    public static readonly Stimmung Nacht = new(1.30f, 0.08f, 0.42f, 100, 0.08f, 0.30f, new(0.66f, 0.75f, 0.95f), new(0.52f, 0.50f, 0.55f), new(0.38f, 0.35f, 0.36f));
+    public static readonly Stimmung Morgen = new(0.45f, 0.95f, 0.65f, 50, 0.05f, 0.10f, new(0.80f, 0.85f, 0.97f), new(0.63f, 0.61f, 0.60f), new(0.62f, 0.66f, 0.74f));
     public static readonly Stimmung Mittag = new(0.30f, 1.15f, 0.90f, 35, 0.03f, 0.06f, new(0.90f, 0.92f, 0.97f), new(0.62f, 0.62f, 0.63f), new(1f, 1f, 1f));
-    public static readonly Stimmung Abend = new(1.10f, 0.40f, 0.48f, 80, 0.07f, 0.22f, new(0.70f, 0.76f, 0.95f), new(0.57f, 0.54f, 0.56f), new(0.70f, 0.58f, 0.50f));
+    public static readonly Stimmung Abend = new(1.05f, 0.62f, 0.50f, 68, 0.07f, 0.22f, new(0.70f, 0.77f, 0.96f), new(0.58f, 0.55f, 0.56f), new(0.70f, 0.58f, 0.50f));
 
     // Der Lichtpunkt: fast nur Glanz (fast kein Streulicht, sonst leuchtet das Weiß im Auge) auf einer dafür glatteren Hornhaut.
-    public const float AugenGlanz = 16, HornhautRauheit = 0.12f;
+    public const float AugenGlanz = 6, HornhautRauheit = 0.08f;
     public static readonly Ton KerzeTon = new(1f, 0.89f, 0.78f), ScheinTon = new(1f, 0.62f, 0.28f);
 
-    // Die Kerze als Lichtquelle: links vorn neben dem Gesicht (Grad von vorn nach links, Grad über Augenhöhe, Abstand in Metern, Öffnung des Kegels).
-    public const float KerzeSeite = 48, KerzeHoch = 14, KerzeAbstand = 0.8f, KerzeKegel = 32, KerzeReichweite = 2.5f;
-    /// <summary>So stark verschiebt das Flackern die Lichtquelle (Meter je Einheit der Flammenneigung): Die Schatten atmen mit.</summary>
-    public const float KerzeWandern = 0.12f;
-    public const float SchattenWeichheit = 2.5f;
-    public const int SchattenKante = 1024; // Atlas der Büste; die eine Karte nutzt ein Viertel (512)
+    // Die Kerze als Lichtquelle sitzt in ihrer sichtbaren Flamme (KopfVorschau.Raumlicht.cs); nur ihre Tiefe vor der Person ist frei, das Bild hat keinen Fluchtpunkt.
+    public const float KerzeTiefe = 0.22f, KerzeKegel = 55, KerzeReichweite = 2.5f;
+    /// <summary>Wohin die Kerze zielt: so weit über der Bildmitte (Anteil der Bildhöhe), etwa auf die Nase.</summary>
+    public const float KerzeZiel = 0.02f;
+    public const float SchattenWeichheit = 1.2f;
+    public const int SchattenKante = 2048; // Atlas der Büste; die eine Karte nutzt ein Viertel (1024)
 
     // Das Fenster rechts: nachts leicht hinter der Person, mittags schräg vorn (Grad von oben; die Seite steht je Tageszeit oben). Ohne Schatten.
     public const float FensterHoch = 18;
 
     // Der Leuchter im Bild, in Anteilen der Bildhöhe: Größe samt Flamme, Mitte neben der Bildmitte, Fuß unter der Bildmitte.
-    public const float LeuchterHoehe = 0.34f, LeuchterX = -0.39f, LeuchterFuss = -0.50f;
+    public const float LeuchterHoehe = 0.60f, LeuchterX = -0.39f, LeuchterFuss = -0.50f;
     public const float LeuchterEigenlicht = 0.45f;
 
     /// <summary>Wie schnell die Büste einem Sprung der Uhr folgt (1 je Sekunde): 23 → 04 Uhr, Laden, Spulen.</summary>
@@ -49,9 +49,19 @@ public static class Portraetlicht
     public static float Minute { get; private set; } = 12 * 60;
     public static Jahreszeit Jahreszeit { get; private set; }
 
-    public static void UhrStellen(float minute, Jahreszeit jahreszeit) => (Minute, Jahreszeit) = (minute, jahreszeit);
+    /// <summary>Das Licht dieser Uhrzeit; nur neu gerechnet, wenn die Uhr sich bewegt hat.</summary>
+    public static Stimmung Jetzt { get; private set; } = Mittag;
 
-    public static Stimmung Jetzt => Fuer(Minute, Jahreszeit);
+    public static void UhrStellen(float minute, Jahreszeit jahreszeit)
+    {
+        if (minute == Minute && jahreszeit == Jahreszeit) return;
+        (Minute, Jahreszeit) = (minute, jahreszeit);
+        Jetzt = Fuer(minute, jahreszeit);
+    }
+
+    /// <summary>So nah, dass ein Übergang als beendet gilt: danach wird nichts mehr geschrieben.</summary>
+    public static bool Nahe(Stimmung a, Stimmung b) =>
+        Math.Abs(a.Kerze - b.Kerze) + Math.Abs(a.Fenster - b.Fenster) + Math.Abs(a.Umgebung - b.Umgebung) + Math.Abs(a.FensterSeite - b.FensterSeite) / 100 + Math.Abs(a.Wand.R - b.Wand.R) + Math.Abs(a.Wand.B - b.Wand.B) < 0.005f;
 
     /// <summary>0 = Nacht, 1 = heller Tag: steigt von der Dämmerung bis eine Stunde nach Aufgang, fällt von einer Stunde vor Untergang bis zur Dunkelheit.</summary>
     public static float Tagesanteil(float minute, Jahreszeit jahreszeit)
