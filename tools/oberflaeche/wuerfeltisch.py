@@ -5,6 +5,8 @@ Aufruf: python3 tools/oberflaeche/wuerfeltisch.py game/assets/texturen/wuerfel
 Braucht numpy und Pillow. Keine Quelle, keine Bild-KI: alles aus eigenem Rauschen. Das Bild (4096 × 2048, Normale halb so groß) kachelt in beide Richtungen und zeigt
 14 × 7 Einheiten der Würfelbühne (1,40 × 0,70 m), die Bohlen laufen waagerecht. Zeichnung wie am Würfelbrett: Jahresringe als wellige
 Linien, Poren als dunkle Striche daran entlang, weiche Pinselflächen, dunkle Fugen mit abgegriffener heller Kante.
+Dazu sparsame Spuren vom Gebrauch (Nutzer, WU-27): der dunkle Rand eines Bechers, einige Kerben, feine Kratzer; nichts Rundes und Dunkles, das wie ein Würfelauge oder ein
+Loch aussähe. Sie liegen dort, wo neben Stadtplan und Brett Holz im Licht zu sehen ist (Orte in Bühneneinheiten, x nach rechts, z zum Betrachter, Brettmitte ist 0).
 """
 import sys
 import numpy as np
@@ -84,8 +86,57 @@ bild += (kante * 0.085)[..., None] * np.array([1.0, 0.78, 0.55])  # abgegriffene
 offen = 1 - stufe(0.012, 0.042, rand)
 bild = bild * (1 - offen)[..., None] + np.array([0.028, 0.018, 0.012]) * offen[..., None]
 
+# ── Spuren vom Gebrauch ──
+tiefe = np.zeros((H, W), dtype=np.float32)
+
+
+def fenster(x0, z0, x1, z1):
+    """Ausschnitt des Bildes zu einem Rechteck des Tisches und die Orte seiner Bildpunkte; die Tischplatte (32 × 16) beginnt bei −16, −8."""
+    links, oben = int(((x0 + 16) % 14) * EINHEIT), int(((z0 + 8) % 7) * EINHEIT)
+    b, h = int((x1 - x0) * EINHEIT), int((z1 - z0) * EINHEIT)
+    xs = x0 + (np.arange(b, dtype=np.float32) + 0.5) / EINHEIT
+    zs = z0 + (np.arange(h, dtype=np.float32) + 0.5) / EINHEIT
+    zeilen, spalten = (oben + np.arange(h)) % H, (links + np.arange(b)) % W
+    return np.ix_(zeilen, spalten), xs[None, :], zs[:, None]
+
+
+def becherrand(mx, mz, radius):
+    """Dunkler Rand, den ein nasser Becher hinterlassen hat: ungleich stark, mit einer Lücke, innen läuft er aus."""
+    ort, xs, zs = fenster(mx - radius - 0.2, mz - radius - 0.2, mx + radius + 0.2, mz + radius + 0.2)
+    winkel = np.arctan2(zs - mz, xs - mx)
+    r = np.hypot(xs - mx, zs - mz) + 0.006 * np.sin(2 * winkel + 0.7) + 0.004 * np.sin(5 * winkel)
+    stark = np.clip(0.62 + 0.30 * np.cos(winkel - 2.3) + 0.16 * np.cos(3 * winkel + 1.0) + 0.10 * np.cos(7 * winkel), 0, 1) * stufe(0.10, 0.42, np.abs(np.angle(np.exp(1j * (winkel - 0.35)))))
+    saum = np.exp(-(((r - radius) / 0.017) ** 2)) + 0.45 * np.exp(-np.maximum(radius - r, 0) / 0.05) * (r < radius)
+    fleck = np.clip(saum, 0, 1) * stark * (0.75 + 0.5 * rauschen(230, 260, 21)[ort])
+    bild[ort] = bild[ort] * (1 - 0.62 * np.clip(fleck, 0, 1))[..., None] * np.array([1.0, 0.985, 0.97])
+    tiefe[ort] -= 0.0008 * fleck  # das Holz ist dort leicht aufgequollen und stumpf
+
+
+def strich(x0, z0, x1, z1, bogen, breit, tief, dunkel_, hell_):
+    """Kratzer (schmal, hell) oder Kerbe (breit, innen dunkel, mit heller Kante): ein Bogen von Punkt zu Punkt, zu den Enden hin flacher und schmaler."""
+    luft = 0.12
+    ort, xs, zs = fenster(min(x0, x1) - luft, min(z0, z1) - luft, max(x0, x1) + luft, max(z0, z1) + luft)
+    laenge = np.hypot(x1 - x0, z1 - z0)
+    ex, ez = (x1 - x0) / laenge, (z1 - z0) / laenge
+    t = ((xs - x0) * ex + (zs - z0) * ez) / laenge
+    ab = (xs - x0) * -ez + (zs - z0) * ex - bogen * 4 * t * (1 - t)
+    druck = np.clip(np.sin(np.pi * np.clip(t, 0, 1)), 0, 1) ** 0.6
+    b = breit * (0.35 + 0.65 * druck) + 1e-4
+    rille = np.exp(-((ab / b) ** 2)) * druck
+    kante = np.exp(-(((ab - 1.5 * b) / (0.7 * b)) ** 2)) * druck
+    bild[ort] = bild[ort] * (1 - dunkel_ * rille)[..., None] + (hell_ * (rille if dunkel_ == 0 else kante) * (0.6 + 0.8 * rauschen(260, 300, 22)[ort]))[..., None] * np.array([1.0, 0.78, 0.55])
+    tiefe[ort] -= tief * rille
+
+
+becherrand(-3.12, 0.70, 0.36)
+for k in [(-3.02, 1.74, -2.74, 1.88, 0.012), (-2.60, 1.70, -2.45, 1.80, -0.005), (3.02, -1.72, 3.22, -1.60, 0.008), (3.16, -1.82, 3.27, -1.70, -0.004)]:
+    strich(*k, breit=0.011, tief=0.012, dunkel_=0.62, hell_=0.10)
+for k in [(-3.75, -1.72, -3.05, -1.52, 0.03), (-3.62, -1.95, -3.12, -1.90, -0.02), (-3.70, 1.42, -3.18, 1.62, 0.02), (-2.35, 1.72, -1.72, 1.90, 0.03), (2.45, -2.30, 3.25, -2.12, -0.04),
+          (2.62, -1.95, 2.98, -2.08, 0.01), (-1.35, -2.62, -0.62, -2.50, 0.03), (0.95, -2.42, 1.62, -2.60, -0.03), (3.05, 1.12, 3.52, 1.35, 0.02)]:
+    strich(*k, breit=0.0042, tief=0.003, dunkel_=0, hell_=0.085)
+
 # ── Höhe und Normale (OpenGL-Format) ──
-hoehe = 0.035 * stufe(0.0, 0.09, rand) - 0.0042 * linie - 0.0040 * pore + 0.010 * (rauschen(5, 26, 16) - 0.5) - 0.006 * ast
+hoehe = 0.035 * stufe(0.0, 0.09, rand) - 0.0042 * linie - 0.0040 * pore + 0.010 * (rauschen(5, 26, 16) - 0.5) - 0.006 * ast + tiefe
 gx = (np.roll(hoehe, -1, 1) - np.roll(hoehe, 1, 1)) * EINHEIT / 2
 gy = (np.roll(hoehe, -1, 0) - np.roll(hoehe, 1, 0)) * EINHEIT / 2
 n = np.stack([-gx, gy, np.ones_like(gx)], -1)
