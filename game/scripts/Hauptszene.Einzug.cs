@@ -82,22 +82,23 @@ public partial class Hauptszene
     }
 
     /// <summary>
-    /// Wartet unter dem Ladebildschirm, bis die gebackenen Körper aller Völker unter den Einwohnern fertig sind (Zwerge, Elben, Halblinge; sonst stockte
-    /// das Spiel beim ersten Auftritt), höchstens <see cref="Koerperwarteregel.Hoechstens"/> ms je Partie. Was dann noch fehlt, bäckt die Stadt wie im
+    /// Wartet unter dem Ladebildschirm, bis die gebackenen Körper aller Völker unter den Einwohnern und danach ihre Stadtkleidung fertig sind (Zwerge, Elben,
+    /// Halblinge; sonst stockte das Spiel beim ersten Auftritt), beides zusammen höchstens <see cref="Koerperwarteregel.Hoechstens"/> ms je Partie. Was dann noch fehlt, bäckt die Stadt wie im
     /// laufenden Spiel in kleinen Schritten je Bild weiter (auch eine halb fertige Art), bis dahin bleibt das Skelett sichtbar.
     /// Vor der Platzwahl gibt es noch keine Einwohner; eine schon angeforderte Art (etwa der Zwerg aus <c>ErsteBilderAbwarten</c>) kann trotzdem in Arbeit
     /// sein, dann wird auch auf sie gewartet, und das zehrt an der gemeinsamen Grenze.
     /// </summary>
     private async Task KoerperAbwarten()
     {
-        _stadt.KoerperAnfordern();
-        if (!_stadt.KoerperOffen) return;
-        var anfang = Time.GetTicksMsec();
+        var anfang = Time.GetTicksMsec(); // vor dem Anfordern, damit alles hier zur Grenze zählt
         var vorher = _koerperGewartet;
+        _stadt.KoerperAnfordern();
+        _koerperGewartet = vorher + (Time.GetTicksMsec() - anfang);
+        if (!_stadt.KoerperOffen) return;
         var bild = 0;
         while (Koerperwarteregel.Weiter(_stadt.KoerperOffen, _koerperGewartet))
         {
-            try { _stadt.KoerperBacken(); }
+            try { _stadt.KoerperBacken(_koerperGewartet); }
             catch (Exception fehler) // wie im laufenden Spiel nur melden, nicht ins Hauptmenü (LadenGescheitert)
             {
                 _stadt.StoerungMelden("Körper der Passanten", fehler);

@@ -42,7 +42,8 @@ public partial class Stadtansicht
     /// </summary>
     private sealed class Fernkoerper
     {
-        public required KleiderVat Vat { get; init; }
+        public required Kleidersatz Satz { get; init; }
+        public KleiderVat Vat => Satz.Vat;
         public required MeshInstance3D Fern { get; init; }
         /// <summary>Skelett des Arbeitsmodells, verborgen, solange die gebackene Fassung zu sehen ist.</summary>
         public required Skeleton3D Arbeit { get; init; }
@@ -368,6 +369,7 @@ public partial class Stadtansicht
 
 
     // Geprüfte Standpose der Stufe 20. Gegenüberliegende Gangphasen mitteln, Arme etwas vom Becken lösen.
+    // Geht in die Ablage der Kleidung ein: bei Änderung KleiderAblage.Fassung erhöhen.
     private static Transform3D[] Standpose(Skeleton3D sk, AnimationPlayer spieler, double dauer)
     {
         var pose = new Transform3D[sk.GetBoneCount()];
@@ -392,6 +394,12 @@ public partial class Stadtansicht
         float ziel = f.KiKlip == "Gehen" ? 1 : 0;
         return bisher < 0 ? ziel : Mathf.MoveToward(bisher, ziel, (float)sekunden / .23f);
     }
+
+    /// <summary>
+    /// Lahm und in Stadtkleidung, aber sein gebackener Satz fehlt noch: Bis dahin hinkt das Arbeitsmodell am Skelett, auch in der gebackenen Stufe.
+    /// Die gebackenen Arbeitsfiguren kennen nur den gesunden Gang.
+    /// </summary>
+    private static bool HinktAmSkelett(Figur f) => f.Hinkt is not null && f.Koerper is null && f.Fernleib is null && Stadtgewand(f);
 
     private static bool KoerperStellen(Figur f, double sekunden, bool gebacken)
     {
@@ -424,7 +432,11 @@ public partial class Stadtansicht
         else if (f.Koerper is null && f.NahBald) NahkoerperWuenschen(f);
         if (fern)
         {
-            if ((f.Fernleib ??= f.FernBauen!(true)) is not { } leib) return true; // seine Kleidung ist im nächsten Bild gebacken
+            if ((f.Fernleib ??= f.FernBauen!(true)) is not { } leib)
+            {
+                f.NahWartet = false; // seine Kleidung entsteht noch: bis dahin geht das Arbeitsmodell, gebacken oder am Skelett
+                return gebacken;
+            }
             if (f.GehtFrei) leib.Phase = f.Phase / f.Dauer * leib.Dauer;
             leib.Ganganteil = GangMischen(f, leib.Ganganteil, sekunden);
             if (f.Koerper is { } nah)

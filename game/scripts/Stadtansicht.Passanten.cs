@@ -216,6 +216,18 @@ public partial class Stadtansicht
     /// <summary>Wie viele Figuren der Einwohner höchstens in einem Bild neu gebaut werden (der Rest folgt in den nächsten Bildern).</summary>
     private const int PassantenNeuJeBild = 24;
 
+    /// <summary>Zeigt das Modell oder überlässt die Figur dem MultiMesh, und schaltet danach ihr Licht: beides im selben Bild, sonst fehlte die Laterne kurz.</summary>
+    private void ModellUndLichtZeigen(Passant p, Einwohner e, bool viele)
+    {
+        // In großen Städten ist das Modell weit außerhalb des Bildes ausgeblendet (kein Schatten, kein Zeichnen); die Figur selbst läuft weiter
+        if (p.Figur is { } modell && (!viele || p.Knoten.Visible))
+        {
+            var zeigen = (!viele || ImBild(p.Knoten.Position, 30f)) && !(modell.Probe && _probeVat && !modell.ProbeNah && ProbeArtGebacken(modell.ProbeArt) && !HinktAmSkelett(modell)); // gebackene Probe: das MultiMesh zeichnet sie (außer nah vor der Ego-Kamera)
+            if (modell.Modell.Visible != zeigen) modell.Modell.Visible = zeigen;
+        }
+        PassantLichtStellen(p, e); // Laterne oder Fackel im Dunkeln (Stadtansicht.Nachtlichter.cs)
+    }
+
     private void PassantenAktualisieren(double minuteGenau, double delta)
     {
         _passantenUhr.Restart();
@@ -289,6 +301,7 @@ public partial class Stadtansicht
                 if (p.Stand is null && p.Knoten.Visible && p.Pfad.Length > 0) Laufen(p, e.Nummer, minuteGenau, ticksJeSekunde);
                 else if (p.Stand is not null && p.Figur is { Bewegung: "Reden" } redend && !NochGespraech(p)) BewegungSetzen(redend, "Stehen"); // der Partner ist gegangen
                 if (p.Stand is { Item1.Ort: Stadtort.Gasse or Stadtort.Markt } && !SpurAlt) StehenGemessen(p, (float)sekunden);
+                ModellUndLichtZeigen(p, e, viele); // auch jetzt kann er vom Skelett zur gebackenen Fassung wechseln
                 if (p.Knoten.Visible && p.Figur is { } wartend) FigurImBildBewegen(wartend, p.Knoten.Position, sekunden);
                 continue;
             }
@@ -410,13 +423,7 @@ public partial class Stadtansicht
                 Laufen(p, e.Nummer, minuteGenau, ticksJeSekunde);
                 Profil(3); // laufen
             }
-            // In großen Städten ist das Modell weit außerhalb des Bildes ausgeblendet (kein Schatten, kein Zeichnen); die Figur selbst läuft weiter
-            if (p.Figur is { } modell && (!viele || p.Knoten.Visible))
-            {
-                var zeigen = (!viele || ImBild(p.Knoten.Position, 30f)) && !(modell.Probe && _probeVat && !modell.ProbeNah && ProbeArtGebacken(modell.ProbeArt)); // gebackene Probe: das MultiMesh zeichnet sie (außer nah vor der Ego-Kamera)
-                if (modell.Modell.Visible != zeigen) modell.Modell.Visible = zeigen;
-            }
-            PassantLichtStellen(p, e); // Laterne oder Fackel im Dunkeln (Stadtansicht.Nachtlichter.cs)
+            ModellUndLichtZeigen(p, e, viele);
             Profil(4); // Licht
             if (p.Knoten.Visible && p.Figur is { } figur)
                 FigurImBildBewegen(figur, p.Knoten.Position, sekunden);

@@ -430,7 +430,7 @@ public partial class Stadtansicht
     private void FernlichtSchalten(Passant p, Einwohner e, bool soll)
     {
         if (p.Licht is not { } licht || p.Figur is not { } figur) return;
-        var fern = soll && figur.Probe && _probeVat && !figur.ProbeNah && ProbeArtGebacken(figur.ProbeArt);
+        var fern = soll && figur.Probe && _probeVat && !figur.ProbeNah && ProbeArtGebacken(figur.ProbeArt) && !HinktAmSkelett(figur);
         if (licht.Fern is null)
         {
             if (!fern || figur.Modell.GetParent() is not { } eltern || LichtKnoten(licht.Art, e.Nummer, wandert: true) is not { } lampe) return;

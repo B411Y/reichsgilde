@@ -473,7 +473,7 @@ public partial class Stadtansicht : Node3D
         foreach (var anteil in KoerperLaden())
             yield return new Ladeschritt(0.87f + 0.01f * anteil, "Die Leute ziehen sich an …");
         Ladezeit.Marke("Szene: Körper der Passanten geladen");
-        // Kleidung der gesunden Menschen backen, ein Satz je Schritt, sonst stockte das Spiel bei der ersten Figur (Stadtansicht.Einkleiden.cs)
+        // Kleidung der gesunden Menschen lesen oder backen, ein Satz je Schritt, sonst fehlte sie den ersten Figuren (Stadtansicht.Einkleiden.cs)
         foreach (var anteil in KleidungVorbacken())
             yield return new Ladeschritt(0.88f + 0.01f * anteil, "Die Leute ziehen sich an …");
         Ladezeit.Marke("Szene: Kleidung der Passanten gebacken");
@@ -526,6 +526,7 @@ public partial class Stadtansicht : Node3D
         FelderAufgeben(); // zuerst: die Hintergrundrechnung der Äcker, falls beim Laden beendet wird (Stadtansicht.Rand.cs)
         _probeArtLauf?.Dispose(); // ein angefangenes Nachbacken gibt sein Modell frei (Stadtansicht.Passantenprobe.cs)
         _probeArtLauf = null;
+        KleidungAufgeben(); // halbe Kleidung verwerfen (Stadtansicht.Kleiderablage.cs)
         Nachbackt = Vorwaermt = false;
         BauauftraegeAufgeben(); // Baustellen im Aufbau (Stadtansicht.Bauauftrag.cs)
         Fenster.BloomGeaendert -= BloomNachfuehren;

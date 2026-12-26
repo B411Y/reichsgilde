@@ -33,6 +33,8 @@ public partial class Stadtansicht
         public Reichsgilde.Core.Dynastie.Koerperseite? Hinkt { get; set; }
         public Vector3? LetzterSchritt { get; set; }
         public string Gehclip { get; set; } = "Gehen";
+        /// <summary>Dauer des Clips „Gehen“ am Arbeitsmodell. Ihn zeigen dort alle ohne eigenen Gehclip, gleich welche Gangart sie haben.</summary>
+        public double GehenDauer { get; set; } = 1;
         /// <summary>Alle Teile, die gezeigt werden können – zum Hervorheben bekommen sie eine helle Schicht.</summary>
         public List<MeshInstance3D> Teile { get; } = new();
         public MeshInstance3D? Hacke { get; set; }
@@ -262,14 +264,20 @@ public partial class Stadtansicht
     private static void FigurBewegen(Figur f, double sekunden, float? weg = null)
     {
         bool vat = f.Probe && !f.ProbeInnen && _probeVat && !f.ProbeNah && _probeArtFertigStatisch[f.ProbeArt];
+        // In der gebackenen Stufe fordert ProbeVatEintragen seinen Satz an, hier läuft bis dahin nur das Skelett
+        bool hinktAmSkelett = vat && HinktAmSkelett(f);
+        if (hinktAmSkelett) vat = false;
         if (f.GehtFrei)
         {
             // Tatsächlicher Weg nach Ausweichen und Bremsen. Bei Erstkontakt
             // und Ortswechsel aus dem Takt der Bewegungsplanung fortsetzen.
             double meter = weg ?? sekunden * f.Takt * ProbeArten[f.ProbeArt].GehTempo * f.Modell.Scale.Y;
             var profil = PassantenGang.Profil(f.ProbeArt, f.Gang);
+            // Der Takt gehört zum gezeigten Clip: Am Arbeitsmodell ist das „Gehen“, solange die Figur keinen eigenen Gehclip hat (gebacken: GangZeile).
+            bool stadtkoerper = Stadtgewand(f) && (f.Koerper is not null || f.Fernleib is not null);
             // Hinkend sind Schrittpaar und Dauer kürzer; die gebackenen Arbeitsfiguren kennen nur den gesunden Gang.
-            double umlauf = f.Hinkt is not null && (!vat || Stadtgewand(f)) ? Hinkgang.Aus(profil).Fortschritt(meter, GangMass(f)) : profil.Fortschritt(meter, GangMass(f));
+            double umlauf = !stadtkoerper && (vat ? f.ProbeArt < 2 : f.Gehclip == "Gehen") ? meter / (ProbeArten[f.ProbeArt].GehTempo * f.GehenDauer * f.Modell.Scale.Y)
+                : f.Hinkt is not null ? Hinkgang.Aus(profil).Fortschritt(meter, GangMass(f)) : profil.Fortschritt(meter, GangMass(f));
             f.Phase = (f.Phase + f.Dauer * umlauf) % f.Dauer;
         }
         else f.Phase = (f.Phase + sekunden * f.Takt) % f.Dauer;
@@ -280,7 +288,7 @@ public partial class Stadtansicht
             f.Neu = false;
             return;
         }
-        if (KoerperStellen(f, sekunden, false)) { f.Neu = false; return; }
+        if (!hinktAmSkelett && KoerperStellen(f, sekunden, false)) { f.Neu = false; return; }
         f.Spieler.Seek(f.Anfang + f.Phase, true);
         f.Zipfel?.Stellen((float)sekunden, f.Neu);
         StoffNachPose(f); // nach einem Clipwechsel beginnt die Stofffeder aus der gebackenen Haltung (Stadtansicht.Stoff.cs)

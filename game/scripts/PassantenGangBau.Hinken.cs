@@ -5,7 +5,7 @@ namespace Reichsgilde;
 // Der Hinkgang (VS-1): eigener Clip je Körper, Gangart und Seite aus dem gesunden Gang. Zeitplan und Wege rechnet Hinkgang.cs.
 internal sealed partial class PassantenGangBau
 {
-    private readonly Dictionary<(int Art, int Gang, bool Arbeit, bool Links, int Mass), Animation> _hinkvorrat = new();
+    private readonly Einmalvorrat<(int Art, int Gang, bool Arbeit, bool Links, int Mass), Animation> _hinkvorrat = new();
 
     /// <summary>
     /// Legt den Hinkclip an und gibt seinen Namen zurück. <paramref name="mass"/>: Maßstab des Skeletts gegen die Gangmaße (Arbeitsmodell: Koerperfaktor).
@@ -13,22 +13,35 @@ internal sealed partial class PassantenGangBau
     /// </summary>
     internal string HinkenEinrichten(Skeleton3D sk, AnimationPlayer spieler, int art, int gang, bool links, float mass = 1)
     {
+        var name = new Ergebnis<string>();
+        HinkenSchritte(sk, spieler, art, gang, links, name, mass).Durchlaufen();
+        return name.Wert;
+    }
+
+    /// <summary>Dasselbe in Schritten, wie <see cref="EinrichtenSchritte"/>.</summary>
+    internal IEnumerable<string> HinkenSchritte(Skeleton3D sk, AnimationPlayer spieler, int art, int gang, bool links, Ergebnis<string> aus, float mass = 1)
+    {
         var arbeit = sk.FindBone("Hips") >= 0;
         var name = $"Hinken{gang}{(links ? "l" : "r")}";
-        if (spieler.HasAnimation(name + "/Schritt")) return name + "/Schritt";
+        aus.Wert = name + "/Schritt";
+        if (spieler.HasAnimation(aus.Wert)) yield break;
         var key = (art, gang, arbeit, links, Mathf.RoundToInt(mass * 10000));
-        if (!_hinkvorrat.TryGetValue(key, out var clip))
-            _hinkvorrat[key] = clip = HinkenBauen(sk, spieler.GetAnimation(arbeit ? "Gehen" : art % 2 == 0 ? "Walk_M" : "Walk_W"), art, gang, arbeit, links, mass);
+        if (!_hinkvorrat.Da(key, out var clip))
+        {
+            var neu = new Ergebnis<Animation>();
+            foreach (var schritt in HinkenBauen(sk, spieler.GetAnimation(arbeit ? "Gehen" : art % 2 == 0 ? "Walk_M" : "Walk_W"), art, gang, arbeit, links, mass, neu)) yield return schritt;
+            clip = _hinkvorrat.Ablegen(key, neu.Wert);
+        }
         var bib = new AnimationLibrary();
         bib.AddAnimation("Schritt", clip);
         spieler.AddAnimationLibrary(name, bib);
-        return name + "/Schritt";
     }
 
     /// <summary>Fuß eines Beins im gesunden Clip: Lage im Skelettraum, Ballenhaltung und Knierichtung.</summary>
     private readonly record struct Fussbild(Transform3D Fuss, Vector3 Ballen, Quaternion Zehen, Vector3 Knie);
 
-    private static Animation HinkenBauen(Skeleton3D sk, Animation quelle, int art, int gang, bool arbeit, bool links, float mass)
+    // Geht in die Ablage der Kleidung ein: bei Änderung KleiderAblage.Fassung erhöhen.
+    private static IEnumerable<string> HinkenBauen(Skeleton3D sk, Animation quelle, int art, int gang, bool arbeit, bool links, float mass, Ergebnis<Animation> aus)
     {
         const int bilder = 128;
         var gesund = PassantenGang.Profil(art, gang);
@@ -166,9 +179,10 @@ internal sealed partial class PassantenGangBau
                 if (typ == Animation.TrackType.Position3D) clip.PositionTrackInsertKey(n, t, sk.GetBonePosePosition(k));
                 if (typ == Animation.TrackType.Scale3D) clip.ScaleTrackInsertKey(n, t, sk.GetBonePoseScale(k));
             }
+            yield return "Hinkclip";
         }
         for (var i = 0; i < vorher.Length; i++) sk.SetBonePose(i, vorher[i]);
-        return clip;
+        aus.Wert = clip;
     }
 
     /// <summary>

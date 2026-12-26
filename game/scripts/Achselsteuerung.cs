@@ -4,7 +4,8 @@ using System;
 namespace Reichsgilde;
 
 /// <summary>Pro Figur an einen eigenen Knoten unter der Figur haengen.
-/// Das originale GLB-Rig hat die lokale Laengsachse +Y, im Skelett ist +Y oben.</summary>
+/// Das originale GLB-Rig hat die lokale Laengsachse +Y, im Skelett ist +Y oben.
+/// Die Korrektur geht in die Ablage der Kleidung ein: bei Änderung KleiderAblage.Fassung erhöhen.</summary>
 public partial class Achselsteuerung : Node
 {
     [Export] public Skeleton3D Skelett { get; set; } = null!;

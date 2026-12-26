@@ -430,8 +430,9 @@ public partial class Stadtansicht
             {
                 var kopfschnitt = stadtbarett ? HaarRuhe.Schnitt.Barett : schnitt;
                 figur.KoerperBauen = () => KoerperAnlegen(figur, koerper, frisur, aussehen.Haar, bartnetz, bartton, kopfschnitt);
-                figur.FernBauen = einerJeBild => FernkoerperAnlegen(figur, koerper, frisur, kopfschnitt, bartnetz, bartton, einerJeBild);
+                figur.FernBauen = inSchritten => FernkoerperAnlegen(figur, koerper, frisur, kopfschnitt, bartnetz, bartton, inSchritten);
             }
+            figur.GehenDauer = spieler.GetAnimation("Gehen").Length;
             if (art is 2 or 3 && !figur.ProbeRuecklast)
             {
                 figur.Gehclip = _gangbau.Einrichten(sk, spieler, art, figur.Gang); // dasselbe Skelett wie oben
@@ -699,7 +700,7 @@ public partial class Stadtansicht
     /// </summary>
     public IEnumerable<float> ProbeVatBackenSchritte()
     {
-        if (Wasserarten.Startoption("probecachetest") is "1") ProbeCacheSelbsttest();
+        if (Wasserarten.Startoption("probecachetest") is "1") { ProbeCacheSelbsttest(); KleiderablageSelbsttest(); }
         if (!ProbeAktiv || ProbeStufe == "skelett" || _probeVatVersucht) yield break;
         _probeVatVersucht = true;
         var uhr = Stopwatch.StartNew();
@@ -843,26 +844,50 @@ public partial class Stadtansicht
     public void KoerperAnfordern()
     {
         if (_probeVatNetze is null || _simulation?.Wirtschaft?.Einwohnerschaft is not { IstAktiv: true } ew) return;
-        foreach (var art in ew.Einwohner.Select(e => ProbeArtVon(ProbeVolkErzwingen ?? e.Volk, ProbeFrauenErzwingen || e.Geschlecht == Geschlecht.Frau)).Distinct().Order())
+        var arten = ew.Einwohner.Select(e => ProbeArtVon(ProbeVolkErzwingen ?? e.Volk, ProbeFrauenErzwingen || e.Geschlecht == Geschlecht.Frau)).Distinct().Order().ToList();
+        foreach (var art in arten)
             ProbeArtAnfordern(art);
+        if (!EinkleidenSchlange) return;
+        KleiderdateienVormerken(arten); // die großen Dateien zuerst, im Spiel stockte jede einmal
+        // Erst ein Gang für jeden Körper, dann die übrigen: Oberteil und Stoffe entstehen je Körper mit dem ersten Satz
+        for (var gang = 0; gang < PassantenGang.Zahl; gang++)
+            foreach (var art in arten)
+                if (FigurenLod.Gewand(art) is not null && Koerperarten[art] is not null && !_kleider.ContainsKey(new Satzwahl(art, gang, null, false)))
+                    _kleidungsreihe.Anfordern(new Satzwahl(art, gang, null, false), dringend: false);
     }
 
-    /// <summary>Wartet noch eine Art auf das Backen (oder wird sie gerade gebacken)?</summary>
-    public bool KoerperOffen => _probeVatNetze is not null && !Fenster.WirdBeendet && (_probeArtLauf is not null || _probeArtWarteschlange.Count > 0);
+    /// <summary>Wartet noch eine Art oder eine Kleidung auf das Backen (oder wird sie gerade gebacken)?</summary>
+    public bool KoerperOffen => _probeVatNetze is not null && !Fenster.WirdBeendet && (_probeArtLauf is not null || _probeArtWarteschlange.Count > 0 || KleidungOffen);
 
-    /// <summary>Ein großes Stück weiterbacken (nur hinter dem Ladebildschirm).</summary>
-    public void KoerperBacken() => ProbeNachbacken(ProbeNachbackenLadebildMs);
+    /// <summary>Ein großes Stück weiterbacken (nur hinter dem Ladebildschirm), höchstens bis zur gemeinsamen Grenze.</summary>
+    /// <param name="gewartet">Millisekunden, die in dieser Partie schon gewartet wurde.</param>
+    public void KoerperBacken(ulong gewartet)
+    {
+        _ruht = true;
+        try { ProbeNachbacken(Koerperwarteregel.Scheibe(ProbeNachbackenLadebildMs, gewartet)); }
+        finally { _ruht = false; }
+    }
 
-    /// <summary>Jedes Bild: die wartende Art ein Stück weiterbacken (höchstens <see cref="ProbeNachbackenMs"/>), ohne Ruckler.</summary>
+    /// <summary>
+    /// Jedes Bild: die wartende Art ein Stück weiterbacken, dann die Stadtkleidung, zuletzt fertige Kleidung auf die Platte schreiben. Alles zusammen
+    /// höchstens <see cref="ProbeNachbackenMs"/>, ohne Ruckler (Reihenfolge: <see cref="Kleidungsregel.Naechste"/>).
+    /// </summary>
     private void ProbeNachbacken(double hoechstensMs = ProbeNachbackenMs)
     {
-        if (_probeVatNetze is null) return;
         var uhr = Stopwatch.StartNew();
         while (uhr.Elapsed.TotalMilliseconds < hoechstensMs)
         {
+            if (_kleiderdateien.Count > 0 && !Fenster.WirdBeendet) { SchrittAus(_kleiderdateien); continue; }
             if (_probeArtLauf is null)
             {
-                if (Fenster.WirdBeendet || !_probeArtWarteschlange.TryDequeue(out var art)) return;
+                if (Fenster.WirdBeendet) return;
+                switch (Kleidungsregel.Naechste(_probeVatNetze is not null && _probeArtWarteschlange.Count > 0, KleidungOffen, _ablegen.Count, _ruht))
+                {
+                    case Nachbackarbeit.Nichts: return;
+                    case Nachbackarbeit.Kleidung: KleidungSchritt(); continue;
+                    case Nachbackarbeit.Ablegen: SchrittAus(_ablegen); continue;
+                }
+                var art = _probeArtWarteschlange.Dequeue();
                 Nachbackt = true;
                 _probeArtLaeuft = art;
                 _probeArtLauf = ProbeVatBackenArt(art).GetEnumerator();
@@ -1407,10 +1432,14 @@ public partial class Stadtansicht
         if (!_probeTrachten.TryGetValue(f, out var tracht) || !ImBild(lage, 2f)) return;
         var artFertig = ProbeArtGebacken(f.ProbeArt);
         if (Stadtgewand(f) && artFertig && !EinkleidenFern && f.Koerper is null) NahkoerperBauen(f);
-        // Backt die Kleidung erst im nächsten Bild, steht bis dahin das gebackene Arbeitsmodell weiter unten
+        // Solange die Kleidung noch entsteht, steht das gebackene Arbeitsmodell weiter unten (wie in KoerperStellen)
+        bool hinkte = _probeVat && f.Modell.Visible && HinktAmSkelett(f);
         if (Stadtgewand(f) && artFertig && (f.Fernleib ??= f.FernBauen!(true)) is { } leib)
         {
+            if (hinkte) return; // sein Satz ist eben fertig: dieses Bild noch am Skelett, ab dem nächsten wechseln Figur und Laterne zusammen
             var fern = leib.Fern;
+            leib.Arbeit.Visible = false; // auch am Bildrand, wo KoerperStellen nicht mehr läuft: nie beide Fassungen
+            if (_probeVat && f.Modell.Visible) f.Modell.Visible = false; // bis eben hinkte er noch am Skelett
             fern.GlobalTransform = f.Modell.GlobalTransform * new Transform3D(Basis.FromScale(Vector3.One * Koerperfaktor(f.ProbeArt)), Vector3.Zero);
             var kopf = leib.Vat.Zeigen(fern, leib.Phase / leib.Dauer, leib.Ganganteil < 0 ? (f.KiKlip == "Gehen" ? 1 : 0) : leib.Ganganteil);
             if (leib.Bart is { } bart) bart.Transform = kopf;
@@ -1425,6 +1454,11 @@ public partial class Stadtansicht
             return;
         }
         if (!Passantendeckel.ZeichnetGebacken(_probeVat, artFertig)) return;
+        if (HinktAmSkelett(f))
+        {
+            f.Modell.Visible = true;
+            return;
+        }
         var klip = f.GehtFrei ? GangZeile(f) : Array.IndexOf(ProbeKlips, f.KiKlip);
         if (klip < 0) klip = 0;
         var netzName = $"{tracht.Art}:{(_probeFern ? "Fern" : "Nah")}_{ProbeArten[tracht.Art].Varianten[tracht.Variante]}";
