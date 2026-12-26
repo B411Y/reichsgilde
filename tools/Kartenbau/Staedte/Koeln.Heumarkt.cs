@@ -45,6 +45,7 @@ public sealed partial class Koeln
                     "einmuendung": {
                         "weg": "Bayenstraße",
                         "kante_x": 34.5,
+                        "pferdewagen_fest": [24.3, 18.5],
                         "hinein": {
                             "ab": [30.865, 57.9],
                             "blick": 90,
@@ -138,6 +139,7 @@ public sealed partial class Koeln
                     "einmuendung": {
                         "weg": "Kartäuserwall",
                         "kante_x": 34.5,
+                        "pferdewagen_fest": [4.8, 5.0],
                         "hinein": {
                             "ab": [30.865, 138.9],
                             "blick": 90,

@@ -116,7 +116,7 @@ public sealed class Klappbruecke
     public bool FuehrtUeber(IReadOnlyList<Fahrtstueck> fahrt) => ErstesStueck(fahrt) is not null;
 
     /// <summary>Das erste Stück der Fahrt auf der Brücke (null: keins).</summary>
-    private int? ErstesStueck(IReadOnlyList<Fahrtstueck> fahrt)
+    internal int? ErstesStueck(IReadOnlyList<Fahrtstueck> fahrt)
     {
         var bruecken = Bruecken;
         for (var i = 0; i < fahrt.Count; i++)

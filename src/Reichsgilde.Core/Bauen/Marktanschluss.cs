@@ -144,6 +144,13 @@ public sealed class Markteinmuendung
     [JsonPropertyName("kante_z"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? KanteZ { get; init; }
 
+    /// <summary>
+    /// Pferdewagen biegen hier eckig ab. Ihre Bahn ist erst so viele Meter vor der Platzkante fest: [hinein, hinaus]; davor zeichnet das Bild die Ecke auf der
+    /// Straßenmitte. Fehlt es: ab der Seitenstraße.
+    /// </summary>
+    [JsonPropertyName("pferdewagen_fest"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double[]? PferdewagenFest { get; init; }
+
     public Marktbahn Hinein { get; init; } = new();
     public Marktbahn Hinaus { get; init; } = new();
 }

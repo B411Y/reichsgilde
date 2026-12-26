@@ -360,7 +360,7 @@ public sealed partial class Stadtwirtschaft
         if (karrenNr < 0 || karrenNr >= betrieb.Karren.Count) return $"{betrieb.Name} hat keinen Karren Nr. {karrenNr + 1}.";
         var karren = betrieb.Karren[karrenNr];
         if (VerwalterhandelVerboten(betrieb.Konto) is { } selbst) return selbst;
-        if (karren.Zustand != KarrenZustand.AmBetrieb && !vormerken) return $"{karren.Name} ist unterwegs – erst wenn er wieder am Betrieb steht.";
+        if ((karren.Zustand != KarrenZustand.AmBetrieb || karren.Buchung is not null) && !vormerken) return $"{karren.Name} ist unterwegs – erst wenn er wieder am Betrieb steht.";
         // Er lädt am Heimatbetrieb: Von einem anderen Betrieb aus spränge er samt Ladung ohne Fahrt heim
         if (karren.StandortBetrieb is { } dort) return $"{karren.Name} steht an {dort} – erst wenn er wieder an {betrieb.Name} steht.";
         var verkaufen = verkauf.Where(x => x.Value > 0).ToList();
@@ -382,6 +382,16 @@ public sealed partial class Stadtwirtschaft
             if (danach > betrieb.LagerKapazitaetJeWare)
                 return $"Das Lager fasst nur {betrieb.LagerKapazitaetJeWare} {ware} – danach wären es {danach}.";
         }
+        if (!vormerken && HinfahrtBrauchtBuchung(karren))
+        {
+            // Karte mit Ringfahrbahn: Es zählt die gebuchte Ankunft, sie muss in der Marktzeit desselben Tages liegen.
+            if (HinfahrtSuchen(karren, Uhr.VergangeneMinuten) is not var (hinZiel, suche)) return $"Für {karren.Name} ist an keinem Markt ein Halt frei.";
+            var an = suche.Buchung?.Ankunft ?? Uhr.VergangeneMinuten + (WegOhneHalt(karren, Fahrziel.Betrieb(betrieb), hinZiel) is { } w ? Reisezeit(w, karren) : 0);
+            var um = new Spielzeit(an).UhrzeitInMinuten;
+            if (an / Spielzeit.MinutenProTag != Uhr.VergangeneMinuten / Spielzeit.MinutenProTag || um < h.MarktVon * 60 || um > h.MarktBis * 60)
+                return $"Der Markt hat von {h.MarktVon} bis {h.MarktBis} Uhr offen – der Karren käme {UmText(an, Uhr.VergangeneMinuten)} an.";
+            vormerken = true; // die Marktzeit ist damit geprüft
+        }
         var ankunft = AnkunftAmMarkt(karren);
         if (!vormerken && (ankunft < h.MarktVon * 60 || ankunft > h.MarktBis * 60))
             return $"Der Markt hat von {h.MarktVon} bis {h.MarktBis} Uhr offen – der Karren käme um {ankunft / 60:00}:{ankunft % 60:00} an.";
@@ -394,7 +404,8 @@ public sealed partial class Stadtwirtschaft
     private Befehlsergebnis HandelsauftragAusfuehren(Betrieb betrieb, Handelsauftrag befehl)
     {
         // Ist der Karren unterwegs, wird der Auftrag vorgemerkt: Er startet, sobald der Karren zurück ist.
-        var unterwegs = befehl.Karren >= 0 && befehl.Karren < betrieb.Karren.Count && betrieb.Karren[befehl.Karren].Zustand != KarrenZustand.AmBetrieb;
+        var unterwegs = befehl.Karren >= 0 && befehl.Karren < betrieb.Karren.Count
+            && (betrieb.Karren[befehl.Karren].Zustand != KarrenZustand.AmBetrieb || betrieb.Karren[befehl.Karren].Buchung is not null); // auch, wer auf seine Abfahrt wartet
         if (HandelsauftragVerboten(betrieb, befehl.Karren, befehl.Verkauf, befehl.Kauf, vormerken: unterwegs) is { } grund)
             return Befehlsergebnis.Abgelehnt(grund);
         var karren = betrieb.Karren[befehl.Karren];
@@ -402,6 +413,7 @@ public sealed partial class Stadtwirtschaft
         {
             var zurueck = karren.ZurueckEtwa(this);
             var um = Uhr.UhrzeitInMinuten + (int)(zurueck - Uhr.VergangeneMinuten);
+            if (Marktring is not null && zurueck / Spielzeit.MinutenProTag != Uhr.VergangeneMinuten / Spielzeit.MinutenProTag) um = new Spielzeit(zurueck).UhrzeitInMinuten;
             karren.Vormerkung = new Vormerkung(new Dictionary<string, int>(befehl.Verkauf), new Dictionary<string, int>(befehl.Kauf));
             return Befehlsergebnis.Ok($"{karren.Name} ist unterwegs – der Auftrag ist vorgemerkt und startet, sobald er zurück ist (etwa {um / 60:00}:{um % 60:00}).");
         }
@@ -431,8 +443,9 @@ public sealed partial class Stadtwirtschaft
         foreach (var ware in gehalten) betrieb.Zurueckhalten(ware, true);
         var schaetzung = kauf.Where(x => x.Value > 0).Sum(x => HandKaufpreis(betrieb.Konto, x.Key, x.Value));
         karren.AuftragAnnehmen(verkauf, kauf, Uhr, this);
-        var ankunft = Uhr.UhrzeitInMinuten + (int)(karren.Ankunft - Uhr.VergangeneMinuten);
-        return Befehlsergebnis.Ok($"{karren.Name} fährt mit dem Auftrag zum Markt (an {ankunft / 60:00}:{ankunft % 60:00})." +
+        var ankunft = Uhr.UhrzeitInMinuten + (int)((karren.Buchung?.Ankunft ?? karren.Ankunft) - Uhr.VergangeneMinuten);
+        var wartet = karren.Buchung is { Losgefahren: false } b ? $"wartet und fährt {UmText(b.Abfahrt, Uhr.VergangeneMinuten)}" : "fährt";
+        return Befehlsergebnis.Ok($"{karren.Name} {wartet} mit dem Auftrag zum Markt (an {ankunft / 60:00}:{ankunft % 60:00})." +
                                   (schaetzung > 0 ? $" Einkauf heute etwa {Zahlenformat.Ganz(schaetzung)} {waehrung}." : "") +
                                   (gehalten.Count > 0 ? $" {string.Join(", ", gehalten)} {(gehalten.Count == 1 ? "wird" : "werden")} im Lager zurückgehalten." : ""));
     }
@@ -640,7 +653,7 @@ public sealed partial class Stadtwirtschaft
 
         startkarren ??= betrieb.Artdaten.Startkarren;
         if (startkarren != "")
-            betrieb.KarrenHinzufuegen(startkarren).Startkarren = true; // geschenkt: beim Verkauf ohne Erlös
+            KarrenMitNummer(betrieb.KarrenHinzufuegen(startkarren)).Startkarren = true; // geschenkt: beim Verkauf ohne Erlös
         return betrieb;
     }
 
@@ -710,6 +723,7 @@ public sealed partial class Stadtwirtschaft
 
         // Fairness: Wer in derselben Minute am Markt ankommt, ist in zufälliger Reihenfolge dran.
         // Sonst hätte immer der zuerst eröffnete Betrieb den besseren Preis (im Multiplayer: wer zuerst beitritt).
+        KarrennummernGeben();
         _alleKarren.Clear();
         foreach (var betrieb in _betriebe)
         {
@@ -725,6 +739,7 @@ public sealed partial class Stadtwirtschaft
         }
         foreach (var karren in _alleKarren)
             karren.Tick(zeit, this);
+        AnfragenBuchen(zeit); // Karten mit Ringfahrbahn: erst alle Karren, dann buchen (die Mischung oben entscheidet dort nicht)
         Schiffahrt.Minute(zeit); // Schiffe legen ab, kommen an, kehren heim
 
         Wohnen.Minute(zeit); // fertige Ausbauten der Wohnhäuser
@@ -1343,7 +1358,7 @@ public sealed partial class Stadtwirtschaft
         if (betrieb.Konto.Vermoegen < daten.Preis)
             return Befehlsergebnis.Abgelehnt(
                 $"Für einen {LogistikDaten.KarrenartAkkusativ(typ)} fehlen {Zahlenformat.Ganz(daten.Preis - betrieb.Konto.Vermoegen)} {Daten.Allgemein.Waehrung}.");
-        var karren = betrieb.KarrenKaufen(typ);
+        var karren = KarrenMitNummer(betrieb.KarrenKaufen(typ));
         return Befehlsergebnis.Ok($"{karren.Name} für {betrieb.Name} gekauft ({Zahlenformat.Ganz(daten.Preis)} {Daten.Allgemein.Waehrung}).");
     }
 
@@ -1357,6 +1372,7 @@ public sealed partial class Stadtwirtschaft
         var abgeladen = karren.Abladen(karren.StandortVon(this) ?? betrieb); // ins Lager wie bei jeder Heimkehr – auch über die Lagergrenze, die Werkstatt verkauft den Rest später
         var erloes = KarrenErloes(karren);
         if (erloes > 0) betrieb.Konto.Verkauf(erloes);
+        Marktbuchungen.Freigeben(karren);
         betrieb.KarrenEntfernen(karren);
         var zusatz = (abgeladen.Count > 0 ? $" Die Ladung ({string.Join(", ", abgeladen.Select(x => $"{x.Value} {x.Key}"))}) liegt im Lager." : "") +
                      (vorgemerkt ? " Der vorgemerkte Handelsauftrag verfällt." : "");
@@ -1454,6 +1470,7 @@ public sealed partial class Stadtwirtschaft
         WerkstattWuerfe = Werkstaetten.Wuerfe,
         Wegebau = Wegebau.Sichern(k => _konten.IndexOf(k)),
         Schiffahrt = Schiffahrt.Sichern(k => _konten.IndexOf(k)),
+        Marktbuchungen = Marktring is null ? null : Marktbuchungen.Sichern(),
         Stadtkasse = Kasse.Sichern(),
         Ratsantraege = Kasse.IstAktiv ? Ratsantraege.Sichern(k => _konten.IndexOf(k)) : null,
         Befugnisse = Kasse.IstAktiv ? Befugnisse.Sichern(k => _konten.IndexOf(k)) : null,
@@ -1537,6 +1554,7 @@ public sealed partial class Stadtwirtschaft
         Werkstaetten.Wiederherstellen(s.WerkstattWuerfe);
         Wegebau.Wiederherstellen(s.Wegebau, _konten);
         Schiffahrt.Wiederherstellen(s.Schiffahrt, _konten);
+        Marktbuchungen.Wiederherstellen(s.Marktbuchungen); // nach Betrieben, Karren und Plätzen
         Kasse.Wiederherstellen(s.Stadtkasse); // alte Spielstände: Startbestand der Karte, Steuersatz aus den Daten
         Ratsantraege.Wiederherstellen(s.Ratsantraege, _konten);
         Befugnisse.Wiederherstellen(s.Befugnisse, _konten);

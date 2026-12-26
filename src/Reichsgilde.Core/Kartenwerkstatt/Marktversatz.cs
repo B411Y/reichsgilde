@@ -65,7 +65,7 @@ internal sealed class Marktversatz
             var (wert, istX) = e.KanteX is { } x ? (x, true) : (e.KanteZ ?? 0, false);
             var neu = Wert(wert, istX);
             var bleibtX = istX == (_cos != 0);
-            return new() { Weg = e.Weg, KanteX = bleibtX ? neu : null, KanteZ = bleibtX ? null : neu, Hinein = Bahn(e.Hinein), Hinaus = Bahn(e.Hinaus) };
+            return new() { Weg = e.Weg, KanteX = bleibtX ? neu : null, KanteZ = bleibtX ? null : neu, PferdewagenFest = e.PferdewagenFest, Hinein = Bahn(e.Hinein), Hinaus = Bahn(e.Hinaus) };
         }
         return new Marktanschluss
         {

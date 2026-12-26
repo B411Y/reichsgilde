@@ -28,6 +28,14 @@ public readonly record struct Karrenmasse(double Laenge, double Vorn, double Bre
     public static Karrenklasse Klasse(string karrenTyp) =>
         karrenTyp == "Handkarren" ? Karrenklasse.Handkarren : karrenTyp == "Pferdekarren" ? Karrenklasse.Pferdekarren : Karrenklasse.GrosserWagen;
 
+    /// <summary>Der Karrentyp der Wirtschaftsdaten zu einer Klasse.</summary>
+    internal static string Typ(Karrenklasse k) => k switch
+    {
+        Karrenklasse.Handkarren => "Handkarren",
+        Karrenklasse.Pferdekarren => "Pferdekarren",
+        _ => "Großer Pferdekarren",
+    };
+
     public static Karrenmasse Von(Karrenklasse k) => k switch
     {
         Karrenklasse.Handkarren => new(3.815, 0.30, 1.60, 0.90),
@@ -323,6 +331,10 @@ public sealed partial class Marktring
         }
         return 0;
     }
+
+    /// <summary>So viele Meter vor der Platzkante ist die Bahn eines Pferdewagens aus bzw. in die Seitenstraße dieses Anschlusses fest (null: ab der Seitenstraße).</summary>
+    internal double? FestAusSeitenstrasse(int anschluss, bool hinein) =>
+        Anschluesse[anschluss].Stellplatz?.Einmuendung?.PferdewagenFest is { Length: 2 } f ? f[hinein ? 0 : 1] : null;
 
     /// <summary>Meter auf <paramref name="bahn"/> hinein (vom Anfang) bzw. hinaus bis zur Tiefe vor der Platzkante des Anschlusses.</summary>
     internal double MeterInTiefe(Ringbahn bahn, int anschluss, double tiefe, bool hinein) => MeterBei(bahn, _seiten[anschluss], tiefe, hinein);
