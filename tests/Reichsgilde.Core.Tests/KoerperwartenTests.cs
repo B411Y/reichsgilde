@@ -5,6 +5,14 @@ public static class KoerperwartenTests
 {
     public static IEnumerable<(string, Action)> Alle()
     {
+        yield return ("Körper warten: nur solange etwas offen und die Grenze nicht erreicht ist", () =>
+        {
+            const ulong grenze = Koerperwarteregel.Hoechstens;
+            Pruefe.Wahr(Koerperwarteregel.Weiter(true, 0) && Koerperwarteregel.Weiter(true, grenze - 1), "unter der Grenze wird gewartet");
+            Pruefe.Wahr(!Koerperwarteregel.Weiter(true, grenze) && !Koerperwarteregel.Weiter(true, grenze + 500), "an der Grenze geht das Laden weiter");
+            Pruefe.Wahr(!Koerperwarteregel.Weiter(false, 0), "nichts offen: kein Warten");
+        });
+
         yield return ("Körper warten: neue Partie und Spielstand warten vor dem Ende des Ladebildschirms", () =>
         {
             var einzug = UmzugKameraTests.Skript("Hauptszene.Einzug.cs");

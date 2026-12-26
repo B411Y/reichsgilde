@@ -30,6 +30,7 @@ public partial class Hauptszene
 
     private bool _einzugHaelt;
     private bool _einzugLaeuft;
+    private ulong _koerperGewartet; // Millisekunden, beide Aufrufstellen von KoerperAbwarten teilen sich die Grenze
 
     /// <summary>Hält der Einzug gerade die Zeit an?</summary>
     private bool EinzugHaelt => _einzugHaelt && DarfAnhalten && !_simulation.IstBeendet;
@@ -82,22 +83,28 @@ public partial class Hauptszene
 
     /// <summary>
     /// Wartet unter dem Ladebildschirm, bis die gebackenen Körper aller Völker unter den Einwohnern fertig sind (Zwerge, Elben, Halblinge; sonst stockte
-    /// das Spiel beim ersten Auftritt). Vor der Platzwahl gibt es noch keine Einwohner, dann passiert hier nichts.
+    /// das Spiel beim ersten Auftritt), höchstens <see cref="Koerperwarteregel.Hoechstens"/> ms je Partie. Was dann noch fehlt, bäckt die Stadt wie im
+    /// laufenden Spiel in kleinen Schritten je Bild weiter (auch eine halb fertige Art), bis dahin bleibt das Skelett sichtbar.
+    /// Vor der Platzwahl gibt es noch keine Einwohner, dann passiert hier nichts.
     /// </summary>
     private async Task KoerperAbwarten()
     {
         _stadt.KoerperAnfordern();
         if (!_stadt.KoerperOffen) return;
         var anfang = Time.GetTicksMsec();
+        var vorher = _koerperGewartet;
         var bild = 0;
-        while (_stadt.KoerperOffen)
+        while (Koerperwarteregel.Weiter(_stadt.KoerperOffen, _koerperGewartet))
         {
             _stadt.KoerperBacken();
             await Ladebildschirm.Bild(GetTree());
             if (Verlassen) return;
+            _koerperGewartet = vorher + (Time.GetTicksMsec() - anfang);
             bild++;
         }
-        if (Ladezeit.An) GD.Print($"Ladezeit: Körper der Passanten: {Time.GetTicksMsec() - anfang} ms, {bild} Bilder");
+        if (Ladezeit.An)
+            GD.Print($"Ladezeit: Körper der Passanten: {Time.GetTicksMsec() - anfang} ms, {bild} Bilder, "
+                     + (_stadt.KoerperOffen ? $"Grenze {Koerperwarteregel.Hoechstens} ms erreicht, Rest im laufenden Spiel" : "Grenze nicht erreicht"));
     }
 
     /// <summary>
