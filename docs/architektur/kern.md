@@ -62,6 +62,14 @@ Alle Zahlen stehen in **`game/daten/wirtschaft.json`**, nicht im Code. So lässt
 
 **Zufall mit festem Startwert:** Alle Zufallsereignisse kommen aus einem einzigen Zufallsgenerator mit festem Startwert (`Partieeinstellungen.Zufallsstartwert`). Gleicher Startwert und gleiche Eingaben ergeben exakt denselben Spielverlauf. Das ist die Voraussetzung für den Multiplayer, bei dem alle Rechner dasselbe sehen müssen, und für Tests, die sich wiederholen lassen.
 
+**Marktplatz mit Ringfahrbahn und Buchungen** (Heumarkt in Köln, Datenversion 117; HM-1, HM-2). Nur auf Karten mit `markt_ring`, alle anderen behalten Wege und Zufallsfolge.
+- **Bahnen** (`Bauen/Marktring*.cs`): `Marktring.Fuer(karte)`; `Bewegung(art, von, halt, nach)` gibt den Weg des Zugpunkts von der Straße über den Ring zum Halt und zurück, `Stellplatz(anschluss)` die Rangierbahnen der Handkarren mit Höfen und Seitenstraße, `Sperren(a, b)` die verbotenen Abstände zweier Ringfahrten (gemerkt). `Marktring.Pruefen` sind die Kartenregeln.
+- **Wege** (`Bauen/Marktwege.cs`, `Stadtwirtschaft.Marktwege.cs`): je Karrenart und Halt der kürzeste Hin- und Rückweg (`Platzfahrt`). Handkarren fahren nie über den Platz.
+- **Buchungen** (`Wirtschaft/Marktbuchungen.cs`, `Marktbuchung.cs`): Eine `Marktbuchung` ist Hinfahrt, Halt und (gebuchte) Ausfahrt mit ihren Zeitfenstern in der engen Straße und im Rangierbereich. `Suchen` findet die früheste Fahrt, die sich mit allen anderen verträgt (Halt frei, kein Gegenverkehr, Abstand hintereinander, Rangierbereich getrennt, Ring frei); sie ändert nichts. `HaltBis` leer heißt: steht, bis der Spieler ihn wegschickt.
+- **Ablauf:** Automatische Karren fragen in ihrem Tick an, gebucht wird nach allen Karren einer Minute (`AnfragenBuchen`: Rückfahrten zuerst, dann nach `Karrennummer`) – die ausgeloste Reihenfolge entscheidet nicht. Befehle suchen in Prüfung und Ausführung gleich, nur die Ausführung trägt ein. Bekommt ein automatischer Karren keinen Halt, weicht er zum nächsten anderen Handelsort aus (`HinfahrtSuchen`).
+- **Bild:** `Stadtwirtschaft.Karrenbahn(karren)` liefert die ganze Fahrt als Punkte mit Minute, Blick, vorwärts/rückwärts und „fest“ (im Bereich der festen Bahn genau so zu fahren).
+- **Spielstand:** Karrennummer, Kennung des Markts, Ladezeit und alle Buchungen.
+
 ## Befehle: der einzige Weg, etwas zu ändern
 
 Spieler und KI ändern ihre Betriebe nicht direkt, sondern schicken **Befehle** (`src/Reichsgilde.Core/Wirtschaft/Befehle.cs`) an `Stadtwirtschaft.Ausfuehren(absender, befehl)`:
