@@ -15,6 +15,7 @@ Gerechnet wird direkt auf den glTF-Daten (numpy, ohne Blender), deshalb gibt es 
   3. Beine und Arme mit zwei Gelenken auf Knöchel und Handgelenk gestellt, Knie- und Ellbogenachse aus der Quelle.
 """
 import json
+import os
 import struct
 import sys
 from pathlib import Path
@@ -25,7 +26,7 @@ D = Path(__file__).resolve().parent
 sys.path.insert(0, str(D))
 GAME = D.parents[1] / "game"
 FIG = GAME / "assets/modelle/figuren"
-ID = "m_m1"
+ID = os.environ.get("RAUM_KOERPER", "m_m1")  # raumhaltung/basis.py rechnet mit m_w1
 SITZFLAECHE, LUFT, KANTE = .44, .01, .175      # FigurenBaukasten.Sitzflaeche, SitzLuft und Vorderkante der Stubenbank
 TYP = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 BREIT = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}

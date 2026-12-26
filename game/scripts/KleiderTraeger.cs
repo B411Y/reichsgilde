@@ -23,12 +23,13 @@ internal sealed class KleiderTraeger
     internal readonly KleiderVat Vat;
     private readonly Raumsitz? _sitz;
     private readonly Vector3[] _saum = [];
+    private readonly Basis[]? _saumDrehung;
 
     internal KleiderTraeger(Node3D modell, Skeleton3D sk, MeshInstance3D rumpf,
         AnimationPlayer spieler, double dauer, Transform3D[] stand, FigurenLod.Gewandsatz satz, KleiderVat? vorrat, Kleidmass mass, Vector4 auswahl=default, bool barett=false, bool nurNah=false,
-        bool raum=false, Raumsitz? sitz=null)
+        bool raum=false, Raumsitz? sitz=null, bool haube=false)
     {
-        // raum: Figur im Haus mit freiem Kopf, ohne Gangbahn und ohne Fernfassung (RaumStellen). sitz: Saumlage im Sitzen, sonst folgt er den Beinen.
+        // raum: Figur im Haus ohne Gangbahn und ohne Fernfassung (RaumStellen), mit freiem Kopf oder Haube. sitz: Saumlage im Sitzen, sonst folgt er den Beinen.
         _sitz = sitz;
         _modell = modell;
         Sk = sk;
@@ -55,8 +56,8 @@ internal sealed class KleiderTraeger
         if (!raum && !nurNah && !barett && mass.Kopfschnitt != null && KleiderZubehoer.Zipfelbahn(mass.Kopfschnitt) is { Length: > 0 } bahn) _zipfel = new GugelKette(sk, bahn);
         Teile=[new KleiderZubehoer(sk,satz,mass).Schuhe(),beine,KleiderNetz.Saum(sk,satz,saummass,Ruhe,Erster,true),
             Saum];
-        // Ohne eigenen Kopfschnitt bleibt der fünfte Platz leer, ebenso im Raum und im Editor: Dort soll die Frisur sichtbar sein.
-        if (!raum && !nurNah && mass.Kopfschnitt != null) Teile=[..Teile,new KleiderZubehoer(sk,satz,mass).Kopf(barett)];
+        // Ohne eigenen Kopfschnitt bleibt der fünfte Platz leer, ebenso im Editor und im Raum ohne Haube: Dort soll die Frisur sichtbar sein.
+        if ((raum ? haube : !nurNah) && mass.Kopfschnitt != null) Teile=[..Teile,new KleiderZubehoer(sk,satz,mass).Kopf(barett)];
         foreach (var teil in Teile.Append(rumpf)) teil.SetInstanceShaderParameter("wahl",Auswahl);
         _stand = Ruhe;
         if (raum)
@@ -64,6 +65,7 @@ internal sealed class KleiderTraeger
             _grund = [];
             Vat = null!;
             if (sitz != null) _saum = sitz.Saum.Select(p => new Vector3(p[0],p[1],p[2])).ToArray();
+            _saumDrehung = sitz?.Drehung?.Select(q => new Basis(new Quaternion(q[0],q[1],q[2],q[3]).Normalized())).ToArray();
             return;
         }
         int n=(int)Math.Round(dauer*30);
@@ -138,7 +140,7 @@ internal sealed class KleiderTraeger
         for (int i=0;i<_saum.Length;i++)
         {
             if (i%4==0) eltern = Sk.GetBoneGlobalPose(_becken);
-            var lage = new Transform3D(new Basis(Vector3.Right,_sitz.Neigung[i%4]),_saum[i]);
+            var lage = new Transform3D(_saumDrehung?[i] ?? new Basis(Vector3.Right,_sitz.Neigung[i%4]),_saum[i]);
             Sk.SetBonePose(Erster+i,eltern.AffineInverse()*lage);
             eltern = lage;
         }

@@ -13,10 +13,10 @@ public static class RaumfigurWahl
     /// <summary>Kennung des Körpers (figuren/koerper, figuren/bewegungen, daten/raumsitz_…) oder null für die bisherige Figur.</summary>
     /// <param name="wohnstube">Der Aufruf kommt aus der Wohnstube, alt oder neu gebaut. Bewusst nicht aus der Rolle oder dem gezeigten Raum abgeleitet.</param>
     public static string? Koerper(bool wohnstube, Volk volk, bool frau, bool kind, string? bewegung) =>
-        wohnstube && volk == Volk.Mensch && !frau && !kind && bewegung is ("Sitzen" or "Stehen") ? "m_m1" : null;
+        wohnstube && volk == Volk.Mensch && !kind && bewegung is ("Sitzen" or "Stehen") ? (frau ? "m_w1" : "m_m1") : null;
 }
 
-/// <summary>Sitzhaltung eines Körpers (game/daten/raumsitz_&lt;id&gt;.json, Werkzeug tools/modelle/raumbewegungen.py), Meter im Modellraum.</summary>
+/// <summary>Sitzhaltung eines Körpers (game/daten/raumsitz_&lt;id&gt;.json, Werkzeuge tools/modelle/raumbewegungen.py und raumhaltung_frau.py), Meter im Modellraum.</summary>
 public sealed record Raumsitz
 {
     public required string Koerper { get; init; }
@@ -30,11 +30,14 @@ public sealed record Raumsitz
     public required float[] Neigung { get; init; }
     /// <summary>Lage der acht Rockbahnen mit je vier Reihen.</summary>
     public required float[][] Saum { get; init; }
+    /// <summary>Drehung je Saumpunkt (Quaternion x, y, z, w) für den langen Rock der Frau. Fehlt sie, gilt <see cref="Neigung"/> für die ganze Reihe.</summary>
+    public float[][]? Drehung { get; init; }
 
     public static Raumsitz Lesen(string json)
     {
         var s = JsonSerializer.Deserialize<Raumsitz>(json) ?? throw new InvalidDataException("Raumsitz ist leer");
-        if (s.Huefte.Length != 2 || s.Neigung.Length != 4 || s.Saum.Length != 32 || System.Array.Exists(s.Saum, p => p.Length != 3))
+        if (s.Huefte.Length != 2 || s.Neigung.Length != 4 || s.Saum.Length != 32 || System.Array.Exists(s.Saum, p => p.Length != 3)
+            || s.Drehung is { } d && (d.Length != 32 || System.Array.Exists(d, q => q.Length != 4)))
             throw new InvalidDataException($"Raumsitz {s.Koerper} ist unvollständig");
         return s;
     }

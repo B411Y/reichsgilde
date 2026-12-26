@@ -182,7 +182,7 @@ public partial class Stadtansicht
     /// aus, damit der Raum sie wie die übrigen Besucher zeigt und wegräumt; der Arm ist ein leerer Knoten, denn das Modell bewegt sich selbst.
     /// Wer sitzt (<paramref name="sitzhoehe"/>), hat die Hüfte auf der Sitzfläche (kleine Völker sitzen höher, Kinder tiefer).
     /// </summary>
-    /// <param name="wohnstube">Platz in der Wohnstube: Menschenmänner bekommen dort den Stufe-20-Körper (<see cref="RaumfigurWahl"/>).</param>
+    /// <param name="wohnstube">Platz in der Wohnstube: Erwachsene Menschen bekommen dort den Stufe-20-Körper (<see cref="RaumfigurWahl"/>).</param>
     private Arbeiterfigur InnenFigurBauen(InnenAnsicht a, Arbeitsplatz platz, FigurRezept r, string bewegung, string? probeBewegung, float? sitzhoehe = null,
         float hoehe = 0, float vorderkante = 0.30f, Node3D? eltern = null, Vector3? mitte = null, bool wohnstube = false)
     {

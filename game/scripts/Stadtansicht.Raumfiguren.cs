@@ -7,8 +7,8 @@ namespace Reichsgilde;
 //  Raumfiguren mit Stufe-20-Körper (N2-12, Weg 2)
 //
 //  Ein Körper, ein Kopf, ein Skelett. Anders als auf der Straße (Stadtansicht.Koerper.cs) hängt kein Arbeitsmodell darunter und es gibt
-//  keine Fernfassung. Die Haltungen kommen aus figuren/bewegungen/<id>.glb (tools/modelle/raumbewegungen.py), der Saum im Sitzen aus
-//  daten/raumsitz_<id>.json. Wer so gebaut wird, entscheidet RaumfigurWahl. Bisher: der Menschenmann in der Wohnstube.
+//  keine Fernfassung. Die Haltungen kommen aus figuren/bewegungen/<id>.glb (tools/modelle/raumbewegungen.py, raumhaltung_frau.py), der Saum im Sitzen aus
+//  daten/raumsitz_<id>.json. Wer so gebaut wird, entscheidet RaumfigurWahl. Bisher: Menschenmann und Menschenfrau in der Wohnstube.
 // ═════════════════════════════════════════════════════════════════════════════
 
 public partial class Stadtansicht
@@ -44,8 +44,9 @@ public partial class Stadtansicht
         foreach (var name in clips.GetAnimationList()) clips.GetAnimation(name).LoopMode = Animation.LoopModeEnum.Linear;
         spieler.AddAnimationLibrary(Raumclips, clips);
         skelett.ResetBonePoses();
+        var haube = r.Frau && r.Tracht.Kopf == Kopfbedeckung.Haube; // wie draußen: langes Haar und Zöpfe hängen darunter heraus
         var kleid = new KleiderTraeger(modell, skelett, rumpf, spieler, 0, [], satz, null, KleidmassFuer(koerper), KleiderKatalog.Wahl(r.Nummer, Streuung),
-            raum: true, sitz: sitzt ? sitz : null);
+            raum: true, sitz: sitzt ? sitz : null, haube: haube);
         var figur = new Figur
         {
             Modell = modell, Spieler = spieler, Nummer = r.Nummer, Probe = true, ProbeArt = art, ProbeInnen = true,
@@ -60,13 +61,13 @@ public partial class Stadtansicht
         }
         figur.Teile.AddRange(kleid.Teile);
         if (r.Tracht.Gewand is { } farbe) GewandFaerben(Farbe(farbe), rumpf, kleid.Saum);
-        // Drinnen ist der Kopf frei: das volle Haar der Person, mit TressFX, sonst als Karten.
+        // Ohne Haube ist der Kopf frei (das Barett bleibt draußen): das volle Haar der Person, mit TressFX, sonst als Karten.
         var frisur = KopfVorschau.FormFuer(HaarSitze[art].Gruppe, r.Erbgut.SichtbarerWert("frisur"));
-        FrisurAnlegen(figur, skelett, frisur, HaarFarbe.Kopfhaar(r), innen: true, nah: true, HaarRuhe.Schnitt.Frei);
+        FrisurAnlegen(figur, skelett, frisur, HaarFarbe.Kopfhaar(r), innen: true, nah: true, haube ? HaarRuhe.Schnitt.Haube : HaarRuhe.Schnitt.Frei);
         VersehrungAnlegen(figur, r.Versehrung, rumpf);
         if (sitzt) modell.Position = new Vector3(-sitz.Huefte[0], 0, sitz.Vorruecken(vorderkante) - sitz.Huefte[1]); // Hüfte über den Sitzpunkt, Blick nach +Z
         BewegungSetzen(figur, bewegung, takt);
-        GD.Print(FormattableString.Invariant($"[raumfigur] {r.Kennung} {r.Rolle}: {koerper} {bewegung} {figur.Dauer:0.00} s, Frisur {frisur}, {figur.Teile.Count} Teile, Gewand {(r.Tracht.Gewand is null ? "Katalog" : "Hausfarbe")}, Skelette {eltern.FindChildren("*", nameof(Skeleton3D), true, false).Count}"));
+        GD.Print(FormattableString.Invariant($"[raumfigur] {r.Kennung} {r.Rolle}: {koerper} {bewegung} {figur.Dauer:0.00} s, Frisur {frisur}{(haube ? " unter der Haube" : "")}, {figur.Teile.Count} Teile, Gewand {(r.Tracht.Gewand is null ? "Katalog" : "Hausfarbe")}, Skelette {eltern.FindChildren("*", nameof(Skeleton3D), true, false).Count}"));
         return figur;
     }
 
