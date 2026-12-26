@@ -182,6 +182,7 @@ public partial class KarrenTischAnzeige
         {
             foreach (var g in gruppen) Befehlen(new KarrenZurueck(g.Key.Name, g.Select(e => e.Nr).ToList(), eskorte));
             _gewaehlt.Clear();
+            _karren = null; // der nächste Karren bekommt Rahmen und Häkchen
         };
         zeile.AddChild(zurueck);
 
@@ -204,6 +205,7 @@ public partial class KarrenTischAnzeige
         else Los();
         _gewaehlt.Clear();
         _autoHaken = null;
+        _karren = null; // der nächste Karren bekommt Rahmen und Häkchen
     }
 
     private string? EskorteWahl(Stadtwirtschaft w, List<Karrenrechnung.Eintrag> wahl) => _eskorte ?? wahl.FirstOrDefault()?.Karren.Eskorte;

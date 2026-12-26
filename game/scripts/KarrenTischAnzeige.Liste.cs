@@ -17,6 +17,8 @@ public partial class KarrenTischAnzeige
     public void Vorwaehlen(string schluessel) => _vorwahl = schluessel;
 
     /// <summary>Gewählter Karren und Häkchen auf den heutigen Stand (verkauft, losgefahren, Betrieb ausgebaut).</summary>
+    private bool _warUnterwegs; // der markierte Karren fuhr beim letzten Blick noch
+
     private void Waehlen(Stadtwirtschaft w, Betrieb b)
     {
         GemerktesNachfuehren(w);
@@ -29,11 +31,18 @@ public partial class KarrenTischAnzeige
         }
         _vorwahl = null;
         _gewaehlt.RemoveWhere(k => alle.All(e => e.Schluessel != k || e.Karren.Unterwegs));
-        if (_karren is not null && alle.Any(e => e.Karren == _karren)) return;
+        if (_karren is not null && alle.FirstOrDefault(e => e.Karren == _karren) is { } markiert)
+        {
+            // Angekommen: Rahmen und Häkchen gehören zusammen
+            if (_warUnterwegs && !_karren.Unterwegs) Anhaken(w, markiert);
+            _warUnterwegs = _karren.Unterwegs;
+            return;
+        }
         // Noch keiner gewählt: ein Karren, der hier steht, sonst der erste
         var erster = alle.FirstOrDefault(e => !e.Karren.Unterwegs && e.Karren.Zustand == KarrenZustand.AmBetrieb && e.Karren.StandortVon(w) == b)
                      ?? alle.FirstOrDefault(e => !e.Karren.Unterwegs) ?? alle.FirstOrDefault();
         _karren = erster?.Karren;
+        _warUnterwegs = _karren?.Unterwegs == true;
         if (erster is not null) Anhaken(w, erster);
     }
 
@@ -72,15 +81,22 @@ public partial class KarrenTischAnzeige
     {
         var k = e.Karren;
         var offen = k == _karren;
-        var hoehe = offen ? KMass("zeile") + KMass("kachel") + KMass("wahl_rand") + 16 : KMass("zeile");
+        // Am Markt und unterwegs steht bei mehreren Betrieben der eigene dabei
+        var mehrere = Karrenrechnung.Meine(w, _spieler!).Select(x => x.Heimat).Distinct().Count() > 1;
+        var betrieb = mehrere && (k.Unterwegs || k.Zustand == KarrenZustand.AmMarkt) ? e.Heimat.Name : "";
+        var zweizeilig = k.Unterwegs || betrieb.Length > 0;
+        var hoehe = (offen ? KMass("zeile") + KMass("kachel") + KMass("wahl_rand") + 16 : KMass("zeile")) + (zweizeilig ? KMass("zweite") : 0);
         var knopf = Tisch.NurTastenfokus(new Button { ThemeTypeVariation = offen ? "KarrenZeileWahl" : "KarrenZeile", CustomMinimumSize = new Vector2(0, hoehe) });
         knopf.MouseFilter = MouseFilterEnum.Pass;
         knopf.TooltipText = $"{k.Name}: {k.Typ}, {UiHilfe.Anzahl(k.Daten.Sorten, "Ladefläche", "Ladeflächen")} zu je {Zahlenformat.Ganz(k.Daten.KapazitaetJeSorte)} Stück." +
                             $"\nHeimat: {e.Heimat.Name}\n{k.ZustandText(_simulation!.Zeit)}";
         knopf.Pressed += () =>
         {
-            if (_karren == k) return;
+            // Die angeklickte Zeile ist gewählt, samt Häkchen; weitere Karren kommen über ihr Kästchen dazu
+            if (_karren == k && _gewaehlt.Contains(e.Schluessel)) return;
             _karren = k;
+            _gewaehlt.Clear();
+            _autoHaken = null;
             Anhaken(w, e);
             (_struktur, _sofort) = ("", true);
         };
@@ -110,20 +126,27 @@ public partial class KarrenTischAnzeige
         var name = Schrift(k.Name, "KarrenName");
         name.MouseFilter = MouseFilterEnum.Ignore;
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        name.ClipText = true;
-        name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         zeile.AddChild(name);
-        // In der Gruppe „Unterwegs“ braucht das Wort nicht noch einmal in der Zeile zu stehen
-        var rechts = k.Unterwegs ? k.ZustandText(_simulation.Zeit).Replace("unterwegs ", "") : k.Zustand == KarrenZustand.AmMarkt ? e.Heimat.Name : "";
+        // In der Gruppe „Unterwegs“ reicht „zum Markt · noch 20 Min.“
+        var rechts = k.Unterwegs ? FahrtKurz(k.ZustandText(_simulation.Zeit)) : "";
         if (rechts.Length > 0)
         {
-            var angabe = Schrift(rechts, k.Unterwegs ? "KarrenHinweis" : "TischDunkelLeise");
+            var angabe = Schrift(rechts, "KarrenHinweis");
             angabe.MouseFilter = MouseFilterEnum.Ignore;
-            angabe.ClipText = true;
-            angabe.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            angabe.HorizontalAlignment = HorizontalAlignment.Right;
-            angabe.CustomMinimumSize = new Vector2(Math.Min(KMass("links") * (offen ? 0.3f : 0.45f), angabe.GetThemeFont("font", "Label").GetStringSize(rechts, fontSize: 17).X + 8), 0);
             zeile.AddChild(angabe);
+        }
+        HBoxContainer? zweite = null;
+        if (zweizeilig)
+        {
+            zweite = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(0, KMass("zweite")) };
+            zweite.AddChild(new Control { CustomMinimumSize = new Vector2(KMass("haken") + KMass("zeichen"), 0), MouseFilter = MouseFilterEnum.Ignore });
+            var ort = Schrift(betrieb, "TischDunkelLeise");
+            ort.MouseFilter = MouseFilterEnum.Ignore;
+            ort.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            ort.ClipText = true;
+            ort.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            zweite.AddChild(ort);
+            innen.AddChild(zweite);
         }
         if (offen)
         {
@@ -143,10 +166,17 @@ public partial class KarrenTischAnzeige
         }
         else
         {
-            foreach (var (ware, menge) in Karrenrechnung.Flaechen(k)) zeile.AddChild(KleinerPlatz(w, ware, menge, k.Daten.KapazitaetJeSorte));
+            foreach (var (ware, menge) in Karrenrechnung.Flaechen(k)) (zweite ?? zeile).AddChild(KleinerPlatz(w, ware, menge, k.Daten.KapazitaetJeSorte));
         }
         Ablegeziel(knopf, z => ZielKarren(w, z, e), k);
         return knopf;
+    }
+
+    /// <summary>„unterwegs zum Markt (noch 20 Min.)“ wird zu „zum Markt · noch 20 Min.“.</summary>
+    private static string FahrtKurz(string zustand)
+    {
+        var text = zustand.StartsWith("unterwegs ", StringComparison.Ordinal) ? zustand["unterwegs ".Length..] : zustand;
+        return text.Contains(" (noch ") && text.EndsWith(')') ? text[..^1].Replace(" (noch ", " · noch ") : text;
     }
 
     private void AllesAbladenKnopf(Stadtwirtschaft w, Karrenrechnung.Eintrag e, HBoxContainer zeile)

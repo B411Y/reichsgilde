@@ -2063,6 +2063,7 @@ KarrenFenster/constants/quadrat = 40
 KarrenFenster/constants/ziel = 170
 KarrenFenster/constants/geleit = 232
 KarrenFenster/constants/wahl_rand = 6
+KarrenFenster/constants/zweite = 22
 KarrenFenster/constants/unterwegs_bild = 170
 KarrenFenster/constants/ziehbild = 76
 KarrenFenster/colors/platz = Color(0.45, 0.62, 0.28, 1)
