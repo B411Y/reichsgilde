@@ -773,6 +773,14 @@ public sealed class Betrieb
 
     // ── Karren ──────────────────────────────────────────────────────────────
 
+    /// <summary>Vergibt die Kennung jedes neuen Karrens (setzt die Stadtwirtschaft; <see cref="Karren.Kennung"/>).</summary>
+    internal Func<int>? NeueKarrenkennung { get; init; }
+
+    /// <summary>
+    /// So viel passt von dieser Ware noch ins Lager (0: voll – oder schon mehr da, als hineinpasst).
+    /// </summary>
+    public int FreierLagerplatz(string ware) => Math.Max(0, LagerKapazitaetJeWare - ImLager(ware));
+
     /// <summary>Stellt einen Karren in Dienst, ohne ihn zu bezahlen (Startausstattung).</summary>
     internal Karren KarrenHinzufuegen(string typ)
     {
@@ -781,7 +789,7 @@ public sealed class Betrieb
         // Nummer wie bisher die Zahl der Karren + 1 – nach einem Verkauf die nächste freie, damit kein Name doppelt vorkommt.
         var nummer = _karren.Count + 1;
         while (_karren.Any(k => k.Name == $"{typ} {nummer}")) nummer++;
-        var karren = new Karren($"{typ} {nummer}", typ, daten, this);
+        var karren = new Karren($"{typ} {nummer}", typ, daten, this) { Kennung = NeueKarrenkennung?.Invoke() ?? 0 };
         _karren.Add(karren);
         return karren;
     }

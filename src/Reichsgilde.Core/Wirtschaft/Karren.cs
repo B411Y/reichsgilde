@@ -42,6 +42,12 @@ public sealed partial class Karren
     private long? _wareWartetSeit;
 
     public string Name { get; }
+
+    /// <summary>
+    /// Feste Kennung in dieser Partie, nie zweimal vergeben – anders als die Nummer im Betrieb (verschiebt sich beim Verkauf) und der Name (kann wiederkehren).
+    /// Befehle nennen sie, damit sie genau diesen Karren treffen. 0: noch keine (nur vor dem Eintritt in eine Stadtwirtschaft).
+    /// </summary>
+    public int Kennung { get; internal set; }
     public string Typ { get; }
     public KarrenDaten Daten { get; }
     public Betrieb Heimat { get; }
@@ -306,7 +312,8 @@ public sealed partial class Karren
             else StandortBetrieb = null;
             return;
         }
-        // Steht er daheim noch beladen (eben noch selbst gefahren), kommt die Ladung erst ins Lager – der Verwalter lädt einen leeren Karren.
+        // Steht er daheim noch beladen (eben noch selbst gefahren, oder das Lager war voll), kommt ins Lager, was jetzt hineinpasst. Der Rest wartet auf dem
+        // Karren auf Platz und fährt sonst bei der nächsten Fahrt mit zum Markt (KF-10).
         if (_ladung.Count > 0) AbladenIn(Heimat, null);
 
         // Ein vorgemerkter Handelsauftrag geht dem Verwalter vor.
@@ -330,6 +337,9 @@ public sealed partial class Karren
         // Ins Umland nachts nur, wenn ausdrücklich erlaubt.
         if (Heimat.Ort == Arbeitsort.Umland && zeit.Tagesphase == Tagesphase.DunkleNacht && !NachtsFahren)
             return false;
+        // Alle Ladeflächen voll mit Ware, die er nicht verkaufen soll und für die das Lager keinen Platz hat: Eine Fahrt brächte nichts.
+        if (Flaechen(_ladung.Where(x => Heimat.HaeltZurueck(x.Key))) >= Daten.Sorten)
+            return false;
 
         if (Heimat.ZutatenReichweite < l.NachkaufUnterStueck)
             return true;
@@ -349,18 +359,26 @@ public sealed partial class Karren
         var lagerFastVoll = ware.Max(x => Heimat.ImLager(x.Ware)) >= Heimat.LagerKapazitaetJeWare * l.AbfahrtAbFuellgrad;
         if (lagerFastVoll) return true;
         var genugFuerFahrt = Math.Ceiling(Daten.Gesamtkapazitaet * l.AbfahrtAbFuellgrad);
-        return ware.Sum(x => x.Stueck) >= genugFuerFahrt && LadePlan(ware).Values.Sum() >= genugFuerFahrt;
+        var geladen = _ladung.Values.Sum(); // der Rest vom letzten Abladen fährt mit
+        return geladen + ware.Sum(x => x.Stueck) >= genugFuerFahrt && geladen + LadePlan(ware).Values.Sum() >= genugFuerFahrt;
     }
 
     /// <summary>
     /// Verteilt Waren auf die Ladeflächen: Jede Fläche bekommt die Ware, von der gerade
-    /// am meisten übrig ist. Eine Ware darf mehrere Flächen belegen.
+    /// am meisten übrig ist. Eine Ware darf mehrere Flächen belegen. Liegt noch ein Rest auf dem Karren, wird dessen Fläche zuerst aufgefüllt.
     /// </summary>
     private Dictionary<string, int> LadePlan(IEnumerable<(string Ware, int Stueck)> ware)
     {
         var rest = ware.ToDictionary(x => x.Ware, x => x.Stueck);
         var plan = new Dictionary<string, int>();
-        for (var flaeche = 0; flaeche < Daten.Sorten; flaeche++)
+        foreach (var (ware2, menge) in _ladung)
+        {
+            var dazu = Math.Min(rest.GetValueOrDefault(ware2), (Daten.KapazitaetJeSorte - menge % Daten.KapazitaetJeSorte) % Daten.KapazitaetJeSorte);
+            if (dazu <= 0) continue;
+            plan[ware2] = dazu;
+            rest[ware2] -= dazu;
+        }
+        for (var flaeche = BelegteFlaechen; flaeche < Daten.Sorten; flaeche++)
         {
             var naechste = rest.Where(r => r.Value > 0)
                 .OrderByDescending(r => r.Value)
@@ -378,7 +396,7 @@ public sealed partial class Karren
     private void Beladen(LogistikDaten l)
     {
         foreach (var (ware, stueck) in LadePlan(Heimat.Verkaufsware()))
-            _ladung[ware] = Heimat.Auslagern(ware, stueck);
+            _ladung[ware] = _ladung.GetValueOrDefault(ware) + Heimat.Auslagern(ware, stueck);
         _wareWartetSeit = null;
     }
 
@@ -531,7 +549,7 @@ public sealed partial class Karren
     /// </summary>
     internal void AuftragAnnehmen(IReadOnlyDictionary<string, int> verkauf, IReadOnlyDictionary<string, int> kauf, Spielzeit zeit, Stadtwirtschaft w)
     {
-        if (_ladung.Count > 0) AbladenIn(Heimat, null); // noch beladen (eben noch selbst gefahren): geprüft sind die Ladeflächen für einen leeren Karren
+        if (_ladung.Count > 0) AbladenIn(Heimat, null); // noch beladen: ins Lager, was hineinpasst; mit dem Rest sind die Ladeflächen geprüft
         foreach (var (ware, stueck) in verkauf.Where(x => x.Value > 0))
             _ladung[ware] = _ladung.GetValueOrDefault(ware) + Heimat.Auslagern(ware, stueck);
         Auftrag = new Handelsplan(kauf.Where(x => x.Value > 0).ToDictionary(x => x.Key, x => x.Value));
@@ -591,10 +609,12 @@ public sealed partial class Karren
                 return;
             }
 
-            // Alles verkaufen ...
-            foreach (var (ware, stueck) in _ladung)
+            // Alles verkaufen, nur zurückgehaltene Ware nicht (ein Rest, der nicht mehr ins Lager passte) ...
+            foreach (var (ware, stueck) in _ladung.Where(x => !Heimat.HaeltZurueck(x.Key)).ToList())
+            {
                 Heimat.Verkaufen(ware, stueck, w.Markt, Faktor(ware), w.SteuersatzMarkt(Heimat.Konto));
-            _ladung.Clear();
+                _ladung.Remove(ware);
+            }
 
             // ... und knappe Zutaten einkaufen.
             ZutatenEinkaufen(zeit, w);
@@ -612,9 +632,7 @@ public sealed partial class Karren
                 w.Melden(Meldungsart.KarrenAngekommen, $"{Name} ({Heimat.Name}) ist an {ziel.Name} angekommen{LadungsText()}.", betrieb: ziel);
                 return;
             }
-            foreach (var (ware, stueck) in _ladung)
-                ziel.Einlagern(ware, stueck);
-            _ladung.Clear();
+            AbladenIn(ziel, null); // was nicht hineinpasst, bleibt auf dem Karren (KF-10)
         }
     }
 
@@ -643,7 +661,7 @@ public sealed partial class Karren
         var budget = Math.Max(0, (Heimat.Konto.Vermoegen - w.OffeneJahreskosten(Heimat.Konto)) * l.ZutatenAnteilKasse);
         var stockt = Heimat.ZutatenReichweite < l.NachkaufUnterStueck;
         var nurNoetigstes = false;
-        for (var flaeche = 0; flaeche < Daten.Sorten; flaeche++)
+        for (var flaeche = BelegteFlaechen; flaeche < Daten.Sorten; flaeche++)
         {
             var knappste = Heimat.Zutaten
                 .Select(z => (Zutat: z.Key, Menge: z.Value, Bestand: Heimat.ImLager(z.Key) + _ladung.GetValueOrDefault(z.Key)))
@@ -706,7 +724,10 @@ public sealed partial class Karren
         _ganzesJahr = true;
     }
 
-    /// <summary>Vor dem Verkauf: Die Ladung kommt ins Lager des Betriebs, an dem er steht (wie bei jeder Heimkehr), ein vorgemerkter Auftrag verfällt.</summary>
+    /// <summary>
+    /// Vor dem Verkauf des Karrens oder Betriebs: Die ganze Ladung kommt ins Lager, ein vorgemerkter Auftrag verfällt. Ohne Lagergrenze: Beim Karren ist vorher
+    /// geprüft, dass alles passt, beim Betrieb wird das Lager samt Ladung ausgezahlt.
+    /// </summary>
     internal Dictionary<string, int> Abladen(Betrieb ort)
     {
         var abgeladen = new Dictionary<string, int>(_ladung);
@@ -721,7 +742,7 @@ public sealed partial class Karren
 
     internal KarrenStand Sichern() => new()
     {
-        Name = Name, Typ = Typ, Zustand = Zustand, Ankunft = Ankunft, Ladung = new(_ladung),
+        Name = Name, Kennung = Kennung, Typ = Typ, Zustand = Zustand, Ankunft = Ankunft, Ladung = new(_ladung),
         Eskorte = Eskorte, NachtsFahren = NachtsFahren, WareWartetSeit = _wareWartetSeit,
         TorWartenBis = TorWartenBis, RueckfahrtWartet = _rueckfahrtWartet, BrueckeWartenAb = BrueckeWartenAb, BrueckeWartenBis = BrueckeWartenBis,
         VerweiltBis = VerweiltBis, StandortBetrieb = StandortBetrieb, ZielBetrieb = ZielBetrieb, VonBetrieb = VonBetrieb,
@@ -737,6 +758,7 @@ public sealed partial class Karren
 
     internal void Wiederherstellen(KarrenStand s)
     {
+        Kennung = s.Kennung;
         Zustand = s.Zustand;
         Ankunft = s.Ankunft;
         _ladung.Clear();
