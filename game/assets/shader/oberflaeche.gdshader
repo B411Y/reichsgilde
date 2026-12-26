@@ -161,14 +161,10 @@ uniform float innen_oben = 0.5;                  // ab dieser Höhe (0 bis 1) li
 uniform float innen_ao_oben = 1.0;               // Verdeckung auf den Steinen, dort dunkelt sie nichts ab
 uniform float innen_normale = 1.0;
 uniform float innen_kachel = 1.0;                // Meter je Kachel
-uniform vec2 innen_abstand = vec2(0.0);          // Verschiebung des Netzes: voll bis x, null ab y Meter vor innen_auge (y = 0: kein Netz)
-uniform vec3 innen_auge = vec3(0.0);             // Raumkamera, auch im Schattendurchlauf
 varying float innen_rand;                        // 0 am Rand der Fläche ... 1
-varying float innen_netz;                        // Anteil der Tiefe, den schon das Netz zeigt
 const float INNEN_WEICH = 2.0;                   // Farbe höchstens so fein wie zwei Bildpunkte der Textur: gemalte Flächen statt Fotokorn
 const float INNEN_FUGE = 0.35;                   // so viel dunkler am Grund der Fuge
 const float INNEN_AO_UMGEBUNG = 0.5;
-const float INNEN_MIP_NETZ = 2.5;                // Höhe für das Netz so grob gelesen wie sein Raster
 
 // 0 auf den Steinen ... 1 am tiefsten Punkt (Höhe 0). Mal rel_tiefe · innen_oben sind das Meter; Gegenstück: Innenflaeche.Hub
 float innen_tiefe(float hoehe) { return clamp((innen_oben - hoehe) / innen_oben, 0.0, 1.0); }
@@ -226,12 +222,6 @@ void vertex() {
 #endif
 #ifdef INNENRELIEF
 	innen_rand = UV2.x;
-	innen_netz = 0.0;
-	if (innen_abstand.y > 0.0 && innen_rand > 0.0) {
-		innen_netz = innen_rand * (1.0 - smoothstep(innen_abstand.x, innen_abstand.y, distance(welt, innen_auge)));
-		float hoehe = textureLod(rel_farbe, vec3(UV, float(rel_schicht[bib] - 1)), INNEN_MIP_NETZ).a;
-		VERTEX -= NORMAL * innen_tiefe(hoehe) * innen_oben * rel_tiefe[bib] * innen_netz;
-	}
 #endif
 	v_zone = int(round(UV.x));
 	v_reihen = zonen ? 0 : int(round(UV.x));   // 1: Dachfläche ohne Modellreihen (bausteine.py, Netz.objekt) – der Shader zeichnet sie
@@ -313,7 +303,7 @@ void fragment() {
 	float innen_mpp = max(length(innen_gx), length(innen_gy)) * innen_kachel;   // Meter je Bildpunkt
 	if (bib_pom > 0) {
 		vec3 blick = vec3(dot(VIEW, TANGENT), dot(VIEW, -BINORMAL), dot(VIEW, NORMAL));   // entlang U, entlang V, aus der Fläche
-		float weit = (1.0 - smoothstep(REL_POM_NAH, REL_POM_FERN, innen_mpp)) * smoothstep(0.12, 0.32, blick.z) * innen_rand * (1.0 - innen_netz);
+		float weit = (1.0 - smoothstep(REL_POM_NAH, REL_POM_FERN, innen_mpp)) * smoothstep(0.12, 0.32, blick.z) * innen_rand;
 		if (weit > 0.0) {
 			vec2 ganz = blick.xy / max(blick.z, 0.12) * (rel_tiefe[bib] * innen_oben / innen_kachel * weit);
 			innen_uv += innen_versatz(UV, innen_gx, innen_gy, ganz, innen_schicht, bib_pom);

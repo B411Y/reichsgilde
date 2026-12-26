@@ -25,10 +25,10 @@ internal readonly record struct Innenrelief(int Parallax, bool Pixel, bool NurPo
 /// <param name="Oben">Höhe (0 bis 1), ab der ein Stein auf der heutigen Fläche liegt. Alles darunter geht in die Tiefe, nichts darüber hinaus.</param>
 /// <param name="AoOben">Verdeckung auf den Steinen: dort dunkelt sie nichts ab.</param>
 /// <param name="NormaleMittel">Stärke der Normalkarte ohne Parallax.</param>
-/// <param name="NormaleNah">Stärke der Normalkarte, wenn Parallax oder Netz die Tiefe zeigen.</param>
+/// <param name="NormaleNah">Stärke der Normalkarte, wenn Parallax die Tiefe zeigt.</param>
 internal sealed record Reliefstoff(string Schicht, (float R, float G, float B) Ton, float Oben, float AoOben, float NormaleMittel, float NormaleNah);
 
-internal enum Reliefstufe { Aus, Normal, Parallax, Netz }
+internal enum Reliefstufe { Aus, Normal, Parallax }
 
 /// <summary>Regeln für Wand und Boden der Schmiede Stufe 1 im Raum (kennt Godot nicht, InnenreliefTests.cs).</summary>
 internal static class Innenflaeche
@@ -49,10 +49,8 @@ internal static class Innenflaeche
 
     /// <param name="boden">Einstellung „Boden“: 0 Niedrig, 1 Mittel, 2 Hoch.</param>
     /// <param name="parallax">Parallax-Schritte: 0, 4 (Hoch) oder 8 (Ultra).</param>
-    public static Reliefstufe Stufe(int boden, int parallax, bool pixel, bool nurPom, bool alt) =>
-        alt || pixel || boden <= 0 ? Reliefstufe.Aus
-        : boden == 1 || parallax <= 0 ? Reliefstufe.Normal
-        : parallax >= 8 && !nurPom ? Reliefstufe.Netz : Reliefstufe.Parallax;
+    public static Reliefstufe Stufe(int boden, int parallax, bool pixel, bool alt) =>
+        alt || pixel || boden <= 0 ? Reliefstufe.Aus : boden == 1 || parallax <= 0 ? Reliefstufe.Normal : Reliefstufe.Parallax;
 
     /// <summary>Lage der Oberfläche in Metern, nie über 0. Dieselbe Rechnung wie <c>innen_tiefe</c> in <c>oberflaeche.gdshader</c>.</summary>
     public static float Hub(float hoehe, float oben, float tiefe) => -tiefe * oben * Math.Clamp((oben - hoehe) / oben, 0f, 1f);

@@ -205,6 +205,8 @@ public partial class Stadtansicht
         public List<StandardMaterial3D> Hausfarben { get; } = new();
         /// <summary>Flächen, die im Raum die Reliefbibliothek bekommen (<see cref="Innenflaeche.Stoff"/>, Schmiede Stufe 1).</summary>
         public List<(MeshInstance3D Teil, int Flaeche, Reliefstoff Regel)> Reliefflaechen { get; } = new();
+        /// <summary>Ihr gemeinsames Netz, einmal je Raum gebaut (Stadtansicht.Oberflaechendetails.cs).</summary>
+        public Innenmauer? Innenmauer { get; set; }
         public Node3D?[] Stufen { get; } = new Node3D?[4];
         public Dictionary<string, Node3D> Einrichtung { get; } = new();
         /// <summary>Feste Teile, die eine gekaufte Einrichtung ersetzt (Holztür, kleiner Blasebalg; <see cref="Schmiedmodell.ErsetztDurch"/>): Knoten und Kennung der Einrichtung.</summary>

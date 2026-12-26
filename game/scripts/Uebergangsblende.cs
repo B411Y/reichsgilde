@@ -30,6 +30,9 @@ public partial class Uebergangsblende : CanvasLayer
     private ColorRect _flaeche = null!;
     private readonly Queue<(string Name, Action Tat)> _schritte = new();
 
+    /// <summary>Arbeit nach den Schritten, die über mehrere Bilder läuft: wird im Schwarzen einmal je Bild gerufen, bis sie wahr meldet.</summary>
+    public Func<bool>? Nacharbeit { get; set; }
+
     /// <summary>Ein Übergang läuft (Eingaben in die Stadt sind gesperrt).</summary>
     public bool Laufend => Ablauf.Laufend;
 
@@ -60,6 +63,7 @@ public partial class Uebergangsblende : CanvasLayer
         _klinkeGespielt = klinkeDa;
         KlangOberflaeche.Spielen(KlangTuerModell.Fuer(richtung) == TuerKlang.Auf ? KlangOberflaeche.Ereignis.TuerAuf : KlangOberflaeche.Ereignis.TuerZu); // Tür auf beim Drücken der Klinke / Start der Blende hinein, Tür zu beim Hinausgehen
         _schritte.Clear();
+        Nacharbeit = null;
         foreach (var s in schritte) _schritte.Enqueue(s);
         _flaeche.MouseFilter = Control.MouseFilterEnum.Stop;
         _flaeche.Visible = true;
@@ -81,7 +85,9 @@ public partial class Uebergangsblende : CanvasLayer
                 tat();
                 if (Messen) GD.Print($"[innenmessung] Schritt {name}: {uhr.Elapsed.TotalMilliseconds:0.0} ms");
             }
-            if (_schritte.Count == 0) Ablauf.LadenFertig(gezeichnet);
+            else if (Nacharbeit?.Invoke() == false) { }
+            else Nacharbeit = null;
+            if (_schritte.Count == 0 && Nacharbeit is null) Ablauf.LadenFertig(gezeichnet);
         }
         Ablauf.Schritt(delta, gezeichnet);
         Laeuft = Ablauf.Laufend;

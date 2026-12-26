@@ -31,14 +31,13 @@ static class InnenreliefTests
                          (Schmiedmodell.Zwei, "Raum_Werk", "Schmied_Stein"), (Schmiedmodell.AltInnen, "Raum_Werk", "Schmied_Stein") })
                 Pruefe.Wahr(Innenflaeche.Stoff(datei, knoten, stoff) is null, $"{datei} {knoten} {stoff} bleibt");
         }),
-        ("Innenrelief: Niedrig, Pixel-Look und alt aus, Mittel ohne Parallax, Netz nur in Ultra", () =>
+        ("Innenrelief: Niedrig, Pixel-Look und alt aus, Mittel ohne Parallax, Hoch und Ultra mit", () =>
         {
-            Reliefstufe S(int boden, int parallax, bool pixel = false, bool pom = false, bool alt = false) => Innenflaeche.Stufe(boden, parallax, pixel, pom, alt);
+            Reliefstufe S(int boden, int parallax, bool pixel = false, bool alt = false) => Innenflaeche.Stufe(boden, parallax, pixel, alt);
             Pruefe.Gleich(Reliefstufe.Aus, S(0, 0));
             Pruefe.Gleich(Reliefstufe.Normal, S(1, 0));
             Pruefe.Gleich(Reliefstufe.Parallax, S(2, 4));
-            Pruefe.Gleich(Reliefstufe.Netz, S(2, 8));
-            Pruefe.Gleich(Reliefstufe.Parallax, S(2, 8, pom: true));
+            Pruefe.Gleich(Reliefstufe.Parallax, S(2, 8));
             Pruefe.Gleich(Reliefstufe.Aus, S(2, 8, pixel: true));
             Pruefe.Gleich(Reliefstufe.Aus, S(2, 8, alt: true));
         }),

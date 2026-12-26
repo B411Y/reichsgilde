@@ -5,152 +5,136 @@ using NVector3 = System.Numerics.Vector3;
 namespace Reichsgilde;
 
 /// <summary>
-/// Wand und Boden der Schmiede Stufe 1 im Raum mit der Reliefbibliothek (Regeln: <see cref="Innenflaeche"/>). Die Flächen, die man im Raum sehen kann,
-/// kommen aus den Netzen des Modells in ein gemeinsames Netz (je Schicht eine Fläche), der Rest behält seinen Stoff. Ab Hoch zeigt der Shader die Fugen
-/// mit Parallax, in Ultra bekommen die Blöcke vor der Kamera wie bei <see cref="Innenstein"/> ein Raster, das er verschiebt
-/// (höchstens 24.000 Dreiecke, <see cref="Reliefnetz"/>). Außenmodell, Fernstufe und Baustelle benutzen eigene Knoten und bleiben unberührt.
+/// Wand und Boden der Schmiede Stufe 1 im Raum mit der Reliefbibliothek (Regeln: <see cref="Innenflaeche"/>). Ihre Flächen kommen aus den Netzen des Modells
+/// in ein gemeinsames Netz (je Schicht eine Fläche, <see cref="Reliefnetz"/>), die Fugen zeigt der Shader. Das Netz entsteht einmal je Raum in kleinen
+/// Schritten und bleibt danach fest: Kamera und Grafikstufe ändern nur Werte des Stoffs. Außenmodell, Fernstufe und Baustelle benutzen eigene Knoten.
 /// </summary>
 internal sealed class Innenmauer
 {
-    private const int MaxZellen = 12000;
-    private const float Spiel = 0.25f; // so weit darf sich die Kamera bewegen, ehe die Blöcke neu gewählt werden
+    private readonly MeshInstance3D _raum;
+    private readonly IReadOnlyList<(MeshInstance3D Teil, int Flaeche, Reliefstoff Regel)> _flaechen;
+    private readonly List<NVector3> _augen;
+    private readonly List<(MeshInstance3D Teil, Mesh Alt, Mesh Neu)> _teile = new();
+    private readonly List<Reliefstoff> _regeln = new();
+    private readonly IEnumerator<int> _aufbau;
+    private readonly Oberflaechendetails _details;
+    private MeshInstance3D? _mauer;
+    private (Reliefstufe Stufe, int Schritte) _gezeigt;
+    private int _bilder;
+    private double _laengstes, _summe;
 
-    private readonly Reliefstufe _stufe;
-    private readonly MeshInstance3D _raum, _mauer;
-    private readonly Reliefnetz _netz = new();
-    private readonly List<(MeshInstance3D Teil, Mesh Original)> _teile = new();
-    private readonly List<(Reliefstoff Regel, ShaderMaterial Stoff)> _stoffe = new();
-    private readonly bool _protokoll = OS.GetCmdlineUserArgs().Contains("--innenlog=1");
-    private HashSet<Reliefnetz.Stueck>? _fein;
-    private Transform3D _blick;
-    private Vector2 _bild;
-
-    private Innenmauer(MeshInstance3D raum, Reliefstufe stufe)
-    {
-        _raum = raum;
-        _stufe = stufe;
-        _mauer = new MeshInstance3D { Name = "Innenmauer", Layers = raum.Layers, CastShadow = raum.CastShadow, GIMode = raum.GIMode };
-        _mauer.SetMeta(Oberflaechendetails.OhneKanten, true);
-    }
+    public bool Fertig { get; private set; }
 
     /// <param name="flaechen">Knoten, Fläche und Regel aus <see cref="Innenflaeche.Stoff"/>.</param>
-    /// <param name="blicke">Alle Blickpunkte des Raums (Welt): Was von keinem aus zu sehen ist, bleibt im alten Netz.</param>
-    public static Innenmauer? Anlegen(MeshInstance3D raum, IReadOnlyList<(MeshInstance3D Teil, int Flaeche, Reliefstoff Regel)> flaechen,
-        IReadOnlyList<Vector3> blicke, Oberflaechendetails details, Reliefstufe stufe)
+    /// <param name="blicke">Alle Blickpunkte des Raums (Welt): Was von keinem aus zu sehen ist, bekommt kein Relief.</param>
+    public Innenmauer(MeshInstance3D raum, IReadOnlyList<(MeshInstance3D Teil, int Flaeche, Reliefstoff Regel)> flaechen, IEnumerable<Vector3> blicke, Oberflaechendetails details)
     {
-        var uhr = System.Diagnostics.Stopwatch.StartNew();
-        var mauer = new Innenmauer(raum, stufe);
+        (_raum, _flaechen, _details) = (raum, flaechen, details);
         var nachRaum = raum.GlobalTransform.AffineInverse();
-        var augen = blicke.Select(p => Zahlen(nachRaum * p)).ToList();
-        foreach (var gruppe in flaechen.GroupBy(f => f.Teil))
+        _augen = blicke.Select(p => Zahlen(nachRaum * p)).ToList();
+        _aufbau = Aufbauen().GetEnumerator();
+    }
+
+    /// <summary>Arbeitet am Aufbau weiter, höchstens <paramref name="ms"/> Millisekunden (ein angefangener Schritt läuft zu Ende). Wahr, wenn alles steht.</summary>
+    public bool Weiter(double ms)
+    {
+        if (Fertig) return true;
+        var uhr = System.Diagnostics.Stopwatch.StartNew();
+        do Fertig = !_aufbau.MoveNext(); while (!Fertig && uhr.Elapsed.TotalMilliseconds < ms);
+        _bilder++;
+        _summe += uhr.Elapsed.TotalMilliseconds;
+        _laengstes = Math.Max(_laengstes, uhr.Elapsed.TotalMilliseconds);
+        if (Fertig && OS.GetCmdlineUserArgs().Contains("--innenlog=1"))
+            GD.Print($"[innenmauer] {_raum.Name}: {Dreiecke()} Dreiecke, Aufbau {_summe:F1} ms in {_bilder} Bildern, längstes {_laengstes:F1} ms");
+        return Fertig;
+    }
+
+    private int Dreiecke()
+    {
+        int summe = 0;
+        for (int i = 0; _mauer?.Mesh is ArrayMesh netz && i < netz.GetSurfaceCount(); i++) summe += netz.SurfaceGetArrayIndexLen(i) / 3;
+        return summe;
+    }
+
+    private IEnumerable<int> Aufbauen()
+    {
+        var netz = new Reliefnetz();
+        var nachRaum = _raum.GlobalTransform.AffineInverse();
+        foreach (var gruppe in _flaechen.GroupBy(f => f.Teil))
         {
             var teil = gruppe.Key;
             if (teil.Mesh is not ArrayMesh original || teil.Skin != null || original.GetBlendShapeCount() != 0) continue;
             var lage = nachRaum * teil.GlobalTransform;
-            var neu = new Dictionary<int, Godot.Collections.Array>();
+            var leer = new Dictionary<int, Godot.Collections.Array>();
             foreach (var (_, flaeche, regel) in gruppe)
             {
-                int schicht = mauer._stoffe.FindIndex(s => s.Regel == regel);
-                if (schicht < 0)
-                {
-                    if (details.InnenreliefStoff(regel, stufe) is not { } stoff) continue;
-                    schicht = mauer._stoffe.Count;
-                    mauer._stoffe.Add((regel, stoff));
-                }
+                if (_details.InnenreliefStoff(regel) is null) continue;
                 var a = original.SurfaceGetArrays(flaeche);
                 if (a[(int)Mesh.ArrayType.TexUV].VariantType == Variant.Type.Nil) continue;
+                if (!_regeln.Contains(regel)) _regeln.Add(regel);
                 var orte = a[(int)Mesh.ArrayType.Vertex].AsVector3Array();
                 var ind = a[(int)Mesh.ArrayType.Index];
                 var index = ind.VariantType == Variant.Type.Nil ? Enumerable.Range(0, orte.Length).ToArray() : ind.AsInt32Array();
-                var genommen = mauer._netz.Dazu(orte.Select(p => Zahlen(lage * p)).ToArray(),
+                netz.Dazu(orte.Select(p => Zahlen(lage * p)).ToArray(),
                     a[(int)Mesh.ArrayType.Normal].AsVector3Array().Select(n => Zahlen(lage.Basis * n)).ToArray(),
-                    a[(int)Mesh.ArrayType.TexUV].AsVector2Array().Select(u => new NVector2(u.X, u.Y)).ToArray(), index, schicht, augen);
-                var rest = index.Where((_, i) => !genommen[i / 3]).ToArray();
-                if (rest.Length == index.Length) continue;
-                // Leere Flächen gibt es nicht: Ein Dreieck ohne Ausdehnung hält den Platz, damit die übrigen Flächen ihre Nummer behalten.
-                a[(int)Mesh.ArrayType.Index] = rest.Length > 0 ? rest : new[] { index[0], index[0], index[0] };
-                neu[flaeche] = a;
+                    a[(int)Mesh.ArrayType.TexUV].AsVector2Array().Select(u => new NVector2(u.X, u.Y)).ToArray(), index, _regeln.IndexOf(regel), _augen);
+                // Ein Dreieck ohne Ausdehnung hält den Platz, damit die übrigen Flächen des Netzes ihre Nummer behalten.
+                a[(int)Mesh.ArrayType.Index] = new[] { index[0], index[0], index[0] };
+                leer[flaeche] = a;
+                yield return 0;
             }
-            if (neu.Count == 0) continue;
-            var netz = new ArrayMesh();
+            if (leer.Count == 0) continue;
+            var rest = new ArrayMesh();
             for (int i = 0; i < original.GetSurfaceCount(); i++)
             {
-                netz.AddSurfaceFromArrays(original.SurfaceGetPrimitiveType(i), neu.TryGetValue(i, out var a) ? a : original.SurfaceGetArrays(i),
+                rest.AddSurfaceFromArrays(original.SurfaceGetPrimitiveType(i), leer.TryGetValue(i, out var a) ? a : original.SurfaceGetArrays(i),
                     flags: original.SurfaceGetFormat(i));
-                netz.SurfaceSetMaterial(i, original.SurfaceGetMaterial(i));
+                rest.SurfaceSetMaterial(i, original.SurfaceGetMaterial(i));
+                yield return 0;
             }
-            mauer._teile.Add((teil, original));
-            Tauschen(teil, netz, details);
+            _teile.Add((teil, original, rest));
         }
-        if (mauer._teile.Count == 0)
+        if (_teile.Count == 0) yield break;
+        foreach (int schritt in netz.Bauen()) yield return schritt;
+        var mauer = new ArrayMesh();
+        for (int i = 0; i < _regeln.Count; i++)
         {
-            mauer._mauer.Free();
-            return null;
+            if (netz.Fertig(i) is not { } teil || _details.InnenreliefStoff(_regeln[i]) is not { } stoff) continue;
+            stoff.SetShaderParameter("innen_kachel", netz.Kachel(i));
+            mauer.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, Felder(teil));
+            mauer.SurfaceSetMaterial(mauer.GetSurfaceCount() - 1, stoff);
+            yield return 0;
         }
-        mauer._netz.Fertig();
-        for (int i = 0; i < mauer._stoffe.Count; i++)
-            if (mauer._netz.Stuecke.Find(s => s.Schicht == i) is { } erstes) mauer._stoffe[i].Stoff.SetShaderParameter("innen_kachel", erstes.Kachel);
-        raum.AddChild(mauer._mauer);
-        if (mauer._protokoll)
-            GD.Print($"[innenmauer] {raum.Name}: Stufe {stufe}, {mauer._teile.Count} Teile, {mauer._netz.Stuecke.Count} Blöcke, angelegt in {uhr.Elapsed.TotalMilliseconds:F1} ms");
-        return mauer;
+        _mauer = new MeshInstance3D { Name = "Innenmauer", Mesh = mauer, Visible = false, Layers = _raum.Layers, CastShadow = _raum.CastShadow, GIMode = _raum.GIMode };
+        _mauer.SetMeta(Oberflaechendetails.OhneKanten, true);
+        _raum.AddChild(_mauer);
+    }
+
+    /// <summary>Schaltet zwischen dem alten Aussehen (Aus) und dem Relief um. Erst wirksam, wenn der Aufbau fertig ist.</summary>
+    public void Zeigen(Reliefstufe stufe, int schritte)
+    {
+        if (!Fertig || _mauer is null || !GodotObject.IsInstanceValid(_mauer) || _gezeigt == (stufe, schritte)) return;
+        bool an = stufe != Reliefstufe.Aus;
+        if (an != _mauer.Visible)
+            foreach (var (teil, alt, neu) in _teile)
+                if (GodotObject.IsInstanceValid(teil)) Tauschen(teil, an ? neu : alt);
+        _mauer.Visible = an;
+        _gezeigt = (stufe, schritte);
+        foreach (var regel in _regeln)
+            if (_details.InnenreliefStoff(regel) is { } stoff)
+            {
+                stoff.SetShaderParameter("bib_pom", stufe == Reliefstufe.Parallax ? schritte : 0);
+                stoff.SetShaderParameter("innen_normale", stufe == Reliefstufe.Parallax ? regel.NormaleNah : regel.NormaleMittel);
+            }
     }
 
     // Ein neues Netz fängt die Überschreibungen der Stoffe neu an (Eckquader, Fenster): vorher merken, nachher wieder setzen.
-    private static void Tauschen(MeshInstance3D teil, Mesh netz, Oberflaechendetails details)
+    private void Tauschen(MeshInstance3D teil, Mesh netz)
     {
         var stoffe = Enumerable.Range(0, teil.GetSurfaceOverrideMaterialCount()).Select(teil.GetSurfaceOverrideMaterial).ToArray();
         teil.Mesh = netz;
         for (int i = 0; i < stoffe.Length; i++) teil.SetSurfaceOverrideMaterial(i, stoffe[i]);
-        details.Umstellen(teil, kantenVorhanden: true);
-    }
-
-    public void Zuruecksetzen(Oberflaechendetails details)
-    {
-        if (!GodotObject.IsInstanceValid(_raum)) return;
-        _mauer.Visible = false;
-        _mauer.QueueFree();
-        foreach (var (teil, original) in _teile)
-            if (GodotObject.IsInstanceValid(teil)) Tauschen(teil, original, details);
-    }
-
-    public void Aktualisieren(Camera3D kamera)
-    {
-        bool netz = _stufe == Reliefstufe.Netz;
-        if (_mauer.Mesh != null && !netz) return;
-        var blick = kamera.GlobalTransform;
-        if (netz)
-            foreach (var (_, stoff) in _stoffe) stoff.SetShaderParameter("innen_auge", blick.Origin);
-        var bild = kamera.GetViewport().GetVisibleRect().Size;
-        if (_mauer.Mesh != null && bild == _bild && blick.Origin.DistanceSquaredTo(_blick.Origin) < Spiel * Spiel
-            && blick.Basis.Z.Dot(_blick.Basis.Z) > 0.998f) return;
-        _blick = blick;
-        _bild = bild;
-        var fein = new HashSet<Reliefnetz.Stueck>();
-        if (netz)
-        {
-            var lokal = _raum.GlobalTransform.AffineInverse();
-            var ebenen = kamera.GetFrustum().Select(e => lokal * e).ToArray();
-            fein = _netz.Waehlen(Zahlen(lokal * blick.Origin), Innenrelief.Fern, Spiel, MaxZellen,
-                s => ebenen.All(e => e.DistanceTo(new Vector3(s.Mitte.X, s.Mitte.Y, s.Mitte.Z)) < s.Radius + 0.3f), out float fern);
-            foreach (var (_, stoff) in _stoffe) stoff.SetShaderParameter("innen_abstand", new Vector2(fern * 0.6f, fern));
-            if (_fein != null && _fein.SetEquals(fein)) return;
-        }
-        _fein = fein;
-        var uhr = System.Diagnostics.Stopwatch.StartNew();
-        var neu = new ArrayMesh();
-        int dreiecke = 0;
-        for (int i = 0; i < _stoffe.Count; i++)
-        {
-            var teil = _netz.Bauen(i, fein);
-            if (teil.Index.Count == 0) continue;
-            neu.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, Felder(teil));
-            neu.SurfaceSetMaterial(neu.GetSurfaceCount() - 1, _stoffe[i].Stoff);
-            dreiecke += teil.Index.Count / 3;
-        }
-        _mauer.Mesh = neu;
-        if (_protokoll)
-            GD.Print($"[innenmauer] {_raum.Name}: {dreiecke} Dreiecke, davon {fein.Count} feine Blöcke, gebaut in {uhr.Elapsed.TotalMilliseconds:F1} ms");
+        _details.Umstellen(teil, kantenVorhanden: true);
     }
 
     private static Godot.Collections.Array Felder(Reliefnetz.Teil teil)

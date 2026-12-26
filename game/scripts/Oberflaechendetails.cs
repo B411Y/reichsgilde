@@ -274,8 +274,8 @@ internal sealed class Oberflaechendetails
         if (quelle is null) return null;
         if (_abgeleitet.TryGetValue(quelle, out var vorhanden)) return vorhanden;
         var ziel = Erzeugen(quelle);
-        // Ein Bild ohne Merkmal nicht merken: Der Raum kann denselben Stoff zeigen, bevor das Haus draußen ihn kennzeichnet (Stadtansicht.Modelle.cs)
-        if (ziel is not null || quelle is not BaseMaterial3D { AlbedoTexture: not null } || quelle.HasMeta(Wetterbild.Merkmal)) _abgeleitet[quelle] = ziel;
+        if (Wetterbild.Merken(quelle is BaseMaterial3D, ziel is not null, quelle is BaseMaterial3D { AlbedoTexture: not null }, quelle.HasMeta(Wetterbild.Merkmal)))
+            _abgeleitet[quelle] = ziel;
         return ziel;
     }
 
@@ -340,16 +340,19 @@ internal sealed class Oberflaechendetails
     }
 
     private Shader? _innenreliefShader;
+    private readonly Dictionary<Reliefstoff, ShaderMaterial> _innenrelief = new();
 
-    /// <summary>Stoff für Wand und Boden der neuen Häuser im Raum (<see cref="Innenmauer"/>): die Relief-Schicht im Ton des Hauses. Null, wenn die Schicht fehlt.</summary>
-    public ShaderMaterial? InnenreliefStoff(Reliefstoff regel, Reliefstufe stufe)
+    /// <summary>
+    /// Stoff für Wand und Boden der neuen Häuser im Raum (<see cref="Innenmauer"/>): die Relief-Schicht im Ton des Hauses, einer je Regel für alle Räume.
+    /// Null, wenn die Schicht fehlt.
+    /// </summary>
+    public ShaderMaterial? InnenreliefStoff(Reliefstoff regel)
     {
-        // Alle Materialnamen der Bibliothek zeigen auf Schichten; einer davon genügt, um die Nummer zu finden
-        string name = regel == Innenflaeche.Pflaster ? "Pflaster" : "Bruchstein";
+        if (_innenrelief.TryGetValue(regel, out var ziel)) return ziel;
+        string name = regel == Innenflaeche.Pflaster ? "Pflaster" : "Bruchstein"; // ein Materialname, der in der Bibliothek auf die Schicht zeigt
         if (_relFarbe is null || _relNormalen is null || !_bibliothek.TryGetValue(name, out var schicht) || _relSchicht[schicht.Nummer] == 0) return null;
-        var ziel = Neu("Innenrelief " + regel.Schicht, _innenreliefShader ??= new Shader { Code = "#define INNENRELIEF\n" + _shader.Code });
+        ziel = Neu("Innenrelief " + regel.Schicht, _innenreliefShader ??= new Shader { Code = "#define INNENRELIEF\n" + _shader.Code });
         ziel.SetShaderParameter("bib", schicht.Nummer);
-        ziel.SetShaderParameter("bib_pom", stufe == Reliefstufe.Normal ? 0 : _parallax);
         ziel.SetShaderParameter("rel_farbe", _relFarbe);
         ziel.SetShaderParameter("rel_nr", _relNormalen);
         ziel.SetShaderParameter("rel_schicht", _relSchicht);
@@ -357,8 +360,7 @@ internal sealed class Oberflaechendetails
         ziel.SetShaderParameter("innen_ton", new Vector3(regel.Ton.R, regel.Ton.G, regel.Ton.B));
         ziel.SetShaderParameter("innen_oben", regel.Oben);
         ziel.SetShaderParameter("innen_ao_oben", regel.AoOben);
-        ziel.SetShaderParameter("innen_normale", stufe == Reliefstufe.Normal ? regel.NormaleMittel : regel.NormaleNah);
-        return ziel;
+        return _innenrelief[regel] = ziel;
     }
 
     private ShaderMaterial? Erzeugen(Material quelle, float pflanzenhoehe = 0f, Shader? variante = null)
