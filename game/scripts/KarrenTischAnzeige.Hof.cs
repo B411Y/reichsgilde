@@ -7,10 +7,15 @@ namespace Reichsgilde;
 /// <summary>Reiter „Karrenhof“: die Karren dieses Betriebs (Geleit und Nachtfahrt im Umland, verkaufen) und neue Karren kaufen.</summary>
 public partial class KarrenTischAnzeige
 {
+    private ScrollContainer? _hofRolle;
+    private int _hofStand;
+
     private void HofBauen(Stadtwirtschaft w, Betrieb b)
     {
         var rolle = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, SizeFlagsVertical = SizeFlags.ExpandFill };
         _leib.AddChild(rolle);
+        _hofRolle = rolle;
+        rolle.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, _hofStand); // ein Kauf baut neu, die Ansicht bleibt stehen
         var spalte = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         spalte.AddThemeConstantOverride("separation", KMass("warenluecke"));
         rolle.AddChild(spalte);
@@ -86,7 +91,7 @@ public partial class KarrenTischAnzeige
             geleit.Liste.FitToLongestItem = false;
             geleit.Liste.ClipText = true;
             geleit.Anzeigen(w, Geleitvorschau.Lesen(w, b.Konto, Geleitladung.Betriebsfahrt(w, karren)), karren.Eskorte);
-            var nachts = new CheckBox { Text = "nachts fahren", FocusMode = FocusModeEnum.None, ButtonPressed = karren.NachtsFahren };
+            var nachts = new CheckBox { ThemeTypeVariation = "KarrenHaken", Text = "nachts fahren", FocusMode = FocusModeEnum.None, ButtonPressed = karren.NachtsFahren };
             nachts.Toggled += an => Befehlen(new NachtfahrtErlauben(b.Name, nummer, an));
             nachts.TooltipText = "Auch in der Dunklen Nacht ins Umland fahren (doppeltes Überfallrisiko)" + (w.Daten.Logistik.Tore is { } tore
                 ? $". {Zahlenformat.Ganz(tore.Torgeld)} {w.Daten.Allgemein.Waehrung} Torgeld je Durchfahrt nach Torschluss ({tore.SchliessenUm} Uhr). Ohne Erlaubnis wartet der Karren bis zum Morgen vor dem Tor."

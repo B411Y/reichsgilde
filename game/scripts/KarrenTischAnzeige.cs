@@ -181,7 +181,8 @@ public partial class KarrenTischAnzeige : TischFenster
         var rollen = (_listenRolle is { } l && IsInstanceValid(l) ? l.ScrollVertical : 0, _warenRolle is { } r && IsInstanceValid(r) ? r.ScrollVertical : 0);
         UiHilfe.KinderEntfernen(_leib);
         _zielflaechen.Clear();
-        (_listenRolle, _warenRolle, _geleit) = (null, null, null);
+        if (_hofRolle is { } hof && IsInstanceValid(hof)) _hofStand = hof.ScrollVertical;
+        (_listenRolle, _warenRolle, _geleit, _hofRolle) = (null, null, null, null);
         if (_reiter == Fahren) FahrenBauen(w, b, rollen);
         else HofBauen(w, b);
         Tooltips.QuelleWiederfinden(_leib, pfad);

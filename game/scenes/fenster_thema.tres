@@ -1102,6 +1102,12 @@ FensterFlach/colors/font_hover_pressed_color = Color(0.353, 0.114, 0.078, 1)
 FensterFlach/colors/font_focus_color = Color(0.141, 0.094, 0.051, 1)
 FensterFlach/colors/font_disabled_color = Color(0.333, 0.251, 0.122, 1)
 ; Häkchen und Schalter erben sonst die Holzfläche der Knöpfe (CheckBox ist in Godot ein Button): ohne Fläche, Schrift in Tinte
+KarrenHaken/base_type = &"CheckBox"
+KarrenHaken/colors/font_color = Color(1, 0.945, 0.824, 1)
+KarrenHaken/colors/font_hover_color = Color(1, 0.945, 0.824, 1)
+KarrenHaken/colors/font_pressed_color = Color(1, 0.945, 0.824, 1)
+KarrenHaken/colors/font_hover_pressed_color = Color(1, 0.945, 0.824, 1)
+KarrenHaken/colors/font_focus_color = Color(1, 0.945, 0.824, 1)
 CheckBox/styles/normal = SubResource("Leer")
 CheckBox/styles/hover = SubResource("Leer")
 CheckBox/styles/pressed = SubResource("Leer")
