@@ -265,7 +265,7 @@ internal sealed class Oberflaechendetails
     /// <summary>
     /// Das Material mit Struktur zu einem Ausgangsmaterial – oder null, wenn es bleiben soll: Glut, Fenster, Glas und Wasser
     /// (Namen), alles Leuchtende, Durchsichtige und Unbeschattete (Auswahlring, Baumodus, Hilfslinien), Materialien mit Textur
-    /// und Materialien ohne Struktur (Art „keine“, etwa Putz, Eisen, Leder). Auch fremde Shader bleiben (Fahnen); das
+    /// (außer an Gebäuden, <see cref="BildStoff"/>) und Materialien ohne Struktur (Art „keine“, etwa Putz, Eisen, Leder). Auch fremde Shader bleiben (Fahnen); das
     /// Figurenmaterial (<c>figur.gdshader</c>) hängt von der Figur ab und kommt aus <see cref="FigurStoff"/>.
     /// Je Ausgangsmaterial wird nur einmal abgeleitet.
     /// </summary>
@@ -273,7 +273,10 @@ internal sealed class Oberflaechendetails
     {
         if (quelle is null) return null;
         if (_abgeleitet.TryGetValue(quelle, out var vorhanden)) return vorhanden;
-        return _abgeleitet[quelle] = Erzeugen(quelle);
+        var ziel = Erzeugen(quelle);
+        // Ein Bild ohne Merkmal nicht merken: Der Raum kann denselben Stoff zeigen, bevor das Haus draußen ihn kennzeichnet (Stadtansicht.Modelle.cs)
+        if (ziel is not null || quelle is not BaseMaterial3D { AlbedoTexture: not null } || quelle.HasMeta(Wetterbild.Merkmal)) _abgeleitet[quelle] = ziel;
+        return ziel;
     }
 
     // Baustelle (S2-16): dieselbe Oberfläche mit dem Schnitt des Rohbaus. Eine Fassung des Shaders für alle, je Baustelle eine Kopie
@@ -341,8 +344,9 @@ internal sealed class Oberflaechendetails
         if (quelle is not BaseMaterial3D stoff) return null; // auch das Figurenmaterial: das hängt von der Figur ab (FigurStoff)
         var name = stoff.ResourceName;
         if (Behalten.Contains(name) || stoff.Transparency != BaseMaterial3D.TransparencyEnum.Disabled
-            || stoff.ShadingMode == BaseMaterial3D.ShadingModeEnum.Unshaded || stoff.EmissionEnabled || stoff.AlbedoTexture is not null)
+            || stoff.ShadingMode == BaseMaterial3D.ShadingModeEnum.Unshaded || stoff.EmissionEnabled)
             return null;
+        if (stoff.AlbedoTexture is not null) return pflanzenhoehe == 0f && stoff.HasMeta(Wetterbild.Merkmal) ? BildStoff(stoff, variante is not null) : null;
         var jeFlaeche = JeFlaeche.Contains(name);
         var art = ArtVon(name);
         var inBibliothek = _bibliothek.TryGetValue(name, out var schicht);
@@ -387,6 +391,60 @@ internal sealed class Oberflaechendetails
         ziel.SetShaderParameter("bib_stufe", _stufe);
         ziel.SetShaderParameter("bib_pom", _parallax);
         ziel.SetShaderParameter("bib_pixel", _pixel);
+        _spiegel.Add(new Spiegel { Quelle = stoff, Ziel = ziel, Zuletzt = stoff.AlbedoColor });
+        return ziel;
+    }
+
+    private Shader? _bildShader, _bildRohbauShader;
+
+    /// <summary>
+    /// Stoff eines Gebäudes mit eigenem Bild (Kölner Dom, Schmieden; Regeln in <see cref="Wetterbild"/>): dieselben Bilder und Werte wie im Ausgangsmaterial,
+    /// gezeichnet von der Fassung <c>EIGENES_BILD</c> des Shaders, die Schnee und Nässe kennt. Ohne Wetter sieht er aus wie vorher, darum auch kein Moos.
+    /// <paramref name="rohbau"/>: dazu der Schnitt der Baustelle (<see cref="RohbauStoff"/>). Null mit Warnung, wenn der Stoff etwas nutzt, das die Fassung nicht kann.
+    /// </summary>
+    private ShaderMaterial? BildStoff(BaseMaterial3D stoff, bool rohbau)
+    {
+        var name = stoff.ResourceName;
+        var hoehenkarte = stoff.HeightmapTexture is not null;
+        if (!Wetterbild.Geeignet(true, false, stoff.CullMode == BaseMaterial3D.CullModeEnum.Disabled, hoehenkarte) || stoff.Uv1Scale != Vector3.One
+            || stoff.Uv1Offset != Vector3.Zero || stoff.Uv1Triplanar || stoff.TextureFilter != BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps)
+        {
+            if (!hoehenkarte) GD.PushWarning($"Wetterbild: „{name}“ bleibt ohne Schnee und Nässe (nicht doppelseitig, eigene UV-Lage oder anderer Filter).");
+            return null;
+        }
+        var ziel = Neu(name, rohbau
+            ? _bildRohbauShader ??= new Shader { Code = "#define ROHBAU\n#define EIGENES_BILD\n" + _shader.Code }
+            : _bildShader ??= new Shader { Code = "#define EIGENES_BILD\n" + _shader.Code });
+        ziel.SetShaderParameter("farbe", stoff.AlbedoColor);
+        ziel.SetShaderParameter("eckenfarbe", stoff.VertexColorUseAsAlbedo);
+        ziel.SetShaderParameter("ecken_linear", !stoff.VertexColorIsSrgb);
+        ziel.SetShaderParameter("rauheit", stoff.Roughness);
+        ziel.SetShaderParameter("metall", stoff.Metallic);
+        ziel.SetShaderParameter("glanz", stoff.MetallicSpecular);
+        ziel.SetShaderParameter("bild_farbe", stoff.AlbedoTexture!);
+        if (stoff.RoughnessTexture is { } rau) ziel.SetShaderParameter("bild_rau", rau);
+        if (stoff.MetallicTexture is { } metall) ziel.SetShaderParameter("bild_metall", metall);
+        if (stoff.NormalEnabled && stoff.NormalTexture is { } normale)
+        {
+            ziel.SetShaderParameter("bild_normale", normale);
+            ziel.SetShaderParameter("bild_normale_staerke", stoff.NormalScale);
+        }
+        if (stoff.AOEnabled && stoff.AOTexture is { } verdeckung)
+        {
+            ziel.SetShaderParameter("bild_ao", verdeckung);
+            ziel.SetShaderParameter("bild_ao_uv2", stoff.AOOnUV2);
+            ziel.SetShaderParameter("bild_ao_licht", stoff.AOLightAffect);
+        }
+        ziel.SetShaderParameter("s7_auftrag", new Vector2(0f, 0.62f)); // Schnee wie auf den übrigen Dächern, kein Moos
+        if (Wetterbild.Schicht(name) is { } deckung && _bibliothek.TryGetValue(deckung, out var schicht))
+        {
+            ziel.SetShaderParameter("bib", schicht.Nummer);
+            ziel.SetShaderParameter("bib_projektion", _bibProjektion);
+            ziel.SetShaderParameter("bib_reihe", _bibReihe);
+            ziel.SetShaderParameter("rel_schicht", _relSchicht);
+            ziel.SetShaderParameter("rel_nass", _relNass);
+        }
+        ziel.SetShaderParameter("bib_stufe", _stufe);
         _spiegel.Add(new Spiegel { Quelle = stoff, Ziel = ziel, Zuletzt = stoff.AlbedoColor });
         return ziel;
     }
@@ -553,11 +611,11 @@ internal sealed class Oberflaechendetails
         return kopie ?? netz;
     }
 
-    /// <summary>Liegt auf mindestens einer Fläche ein Stoff der Bibliothek (mit Schicht je Fläche oder nach Namen), aber keine Figur?</summary>
+    /// <summary>Liegt auf mindestens einer Fläche ein Stoff der Bibliothek (mit Schicht je Fläche oder nach Namen), aber keine Figur und kein eigenes Bild?</summary>
     private bool HatBibliotheksstoff(Mesh netz)
     {
         for (var i = 0; i < netz.GetSurfaceCount(); i++)
-            if (netz.SurfaceGetMaterial(i) is BaseMaterial3D { } m && Ableiten(m) is not null && m.ResourceName != "Figur"
+            if (netz.SurfaceGetMaterial(i) is BaseMaterial3D { AlbedoTexture: null } m && Ableiten(m) is not null && m.ResourceName != "Figur"
                 && (JeFlaeche.Contains(m.ResourceName) || _bibliothek.ContainsKey(m.ResourceName))) return true;
         return false;
     }

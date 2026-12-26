@@ -57,9 +57,11 @@ internal static class KleiderNetz
             instance uniform bool kopf_frei;
             varying vec2 schnitt;
             varying float kragen;
+            varying vec2 webe;
             void vertex() {
                 schnitt = UV2;
                 kragen = CUSTOM0.x;
+                webe = CUSTOM0.zw;
                 zone = nahzone;
                 schicht = 0;
                 maske = 0.;
@@ -83,6 +85,8 @@ internal static class KleiderNetz
                 }
                 // Eine gemeinsame VAT für beide Varianten (Frisuren FR-5): bei freiem Kopf die Dreiecke von Gugel oder Leinenhaube auf einen Punkt legen.
                 if (zone==4 && kopf_frei) VERTEX = vec3(0.);
+                // Nur das Oberteil hat ein eigenes Stoffmuster, alle übrigen Teile weben über ihr Schnittmaß.
+                if (zone!=1) webe = schnitt;
             }
             float streifen(float x, float mitte, float breite) {
                 return 1.-smoothstep(breite,breite+max(.001,fwidth(x)),abs(x-mitte));
@@ -98,8 +102,8 @@ internal static class KleiderNetz
                 // Fünf voneinander unabhängige Farben, dieselbe Auswahl in der VAT.
                 int code = int(round(wahl.w));
                 vec3 wolle = palette3[code%5].rgb;
-                vec3 tuch = wolle*texture(muster3,p*3.).r/.753;
-                vec3 leinen = palette2[int(round(wahl.z))].rgb*texture(muster2,p*4.).r/.753;
+                vec3 tuch = wolle*texture(muster3,webe*3.).r/.753;
+                vec3 leinen = palette2[int(round(wahl.z))].rgb*texture(muster2,webe*4.).r/.753;
                 if (zone==1 || zone==6) {
                     float y = p.y;
                     float x = abs(p.x);
@@ -161,6 +165,53 @@ internal static class KleiderNetz
                 ROUGHNESS = .87;
             }
             """ };
+    }
+
+    private static Shader? _editorprogramm;
+
+    /// <summary>
+    /// Kopie eines nahen Stoffs für den Charaktereditor. Hände und Halsansatz zeigen die gewählte Hautfarbe und das Normalbild des Körpers,
+    /// Gewand und Borten zwei freie Farben (<c>haupt</c>, <c>akzent</c>). Das Programm der Stadt bleibt unverändert.
+    /// </summary>
+    internal static ShaderMaterial Editorstoff(ShaderMaterial stoff)
+    {
+        string Tausch(string text, string alt, string neu) => text.Contains(alt, StringComparison.Ordinal) ? text.Replace(alt, neu, StringComparison.Ordinal)
+            : throw new InvalidOperationException("Der Stoffshader hat sich geändert, die Editorfassung passt nicht mehr: " + alt);
+        if (_editorprogramm == null)
+        {
+            var code = Tausch(Programm(0).Code, "void vertex() {", """
+                #include "res://assets/shader/hautfarbe.gdshaderinc"
+                uniform sampler2D normal_bild : hint_normal, filter_linear_mipmap;
+                uniform float rauheit = .9;
+                uniform vec3 hautbezug_oklab = vec3(.7,.05,.05);
+                uniform vec4 zielfarbe : source_color = vec4(1.);
+                uniform bool haut_saum;
+                uniform vec4 haupt : source_color = vec4(1.);
+                uniform vec4 akzent : source_color = vec4(1.);
+                void vertex() {
+                """);
+            code = Tausch(code, "vec3 farbe = basis.rgb;", "vec3 farbe = basis.rgb; bool haut_hier = zone==1;");
+            code = Tausch(code, "if (x<bund && kragen>0.) {", "if (x<bund && kragen>0.) { haut_hier = false;");
+            code = Tausch(code, "vec3 wolle = palette3[code%5].rgb;", "vec3 wolle = haupt.rgb;");
+            code = Tausch(code, "vec3 leinen = ", "vec3 borte = akzent.rgb*texture(muster3,webe*3.).r/.753;\nvec3 leinen = ");
+            // Die Borten der Stadt sind schmale Zierlinien. Aus der Nähe tragen sie als gewebtes Band die Zweitfarbe.
+            code = Tausch(code, "farbe = mix(tuch,band,max(streifen(kragen,kragen_borte,.003),streifen(x,bund-aermel_borte,.005)));",
+                "farbe = mix(tuch,borte,max(1.-smoothstep(kragen_borte+.014,kragen_borte+.0155,kragen),smoothstep(bund-aermel_borte-.0175,bund-aermel_borte-.016,x)));");
+            code = Tausch(code, "farbe = mix(farbe,band,streifen(saum,.024,.004)+.62*streifen(saum,.011,.002));",
+                "farbe = mix(farbe,borte*(.94+.06*cos(6.283185*p.x*12.)),1.-smoothstep(.030,.0315,saum));");
+            code = Tausch(code, "ROUGHNESS = .87;", """
+                ROUGHNESS = .87;
+                if (haut_hier) {
+                    ALBEDO = haut_umfaerben(farbe, zielfarbe.rgb, hautbezug_oklab, 1., haut_saum);
+                    ROUGHNESS = rauheit;
+                    NORMAL_MAP = texture(normal_bild, UV).rgb;
+                }
+                """);
+            _editorprogramm = new Shader { Code = code };
+        }
+        var neu = (ShaderMaterial)stoff.Duplicate();
+        neu.Shader = _editorprogramm;
+        return neu;
     }
 
     internal static ShaderMaterial Stoff(FigurenLod.Gewandsatz satz, Kleidmass mass, int zone, BaseMaterial3D? original = null, int schichten = 0)
@@ -242,8 +293,8 @@ internal static class KleiderNetz
         return teil;
     }
 
-    /// <summary>CUSTOM0.x als eine Kommazahl: Weg zur Innenlinie des Kragens.</summary>
-    internal const Mesh.ArrayFormat WegFormat = (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
+    /// <summary>CUSTOM0 als vier Kommazahlen: Weg zur Innenlinie des Kragens, Zone und zwei für das Stoffmuster in Metern.</summary>
+    internal const Mesh.ArrayFormat WegFormat = (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
 
     // Glättung und Kragen rechnen je Körper dasselbe Ergebnis. Netz und Bindung gehören danach allen Figuren dieses Körpers.
     private static readonly Dictionary<(ulong Rumpf, ulong Kopf, Kleidmass, FigurenLod.Gewandsatz, int), (ArrayMesh Netz, Skin Bindung, ArrayMesh Kopf)> Oberteile = new();
@@ -263,7 +314,7 @@ internal static class KleiderNetz
     }
 
     /// <summary>
-    /// Baut immer neu, wenn möglich aus den fertigen Netzen in game/daten. Tauscht am Rumpf die Bindung und am Kopf das Netz.
+    /// Baut immer neu, wenn möglich aus der Kleiderdatei, sonst aus den fertigen Netzen in game/daten. Tauscht am Rumpf die Bindung und am Kopf das Netz.
     /// Außer <see cref="Oberteil"/> ruft das nur die Kleiderprobe auf.
     /// </summary>
     /// <param name="rechnen">Fertige Netze nicht verwenden.</param>
@@ -283,7 +334,7 @@ internal static class KleiderNetz
         var skelett = rumpf.GetNode<Skeleton3D>(rumpf.Skeleton);
         var kopf = KleiderKragen.Kopf(rumpf);
         var kopfAlt = (ArrayMesh)kopf.Mesh;
-        if (!rechnen && KleiderVorrat.Laden(alt, kopfAlt, mass, ruhe) is var (oberteil, kopfFertig))
+        if (!rechnen && (KleiderDatei.Laden(alt, kopf, skin, skelett, mass, ruhe) ?? KleiderVorrat.Laden(alt, kopfAlt, mass, ruhe)) is var (oberteil, kopfFertig))
         {
             for (int i = 0; i < oberteil.GetSurfaceCount(); i++)
                 oberteil.SurfaceSetMaterial(i, Stoff(satz, mass, 1, alt.SurfaceGetMaterial(int.Parse(oberteil.SurfaceGetName(i))) as BaseMaterial3D));
@@ -346,7 +397,7 @@ internal static class KleiderNetz
             if (f.Farben != null) a[(int)A.Color]=f.Farben.ToArray();
             if (f.Uv != null) a[(int)A.TexUV]=f.Uv.ToArray();
             a[(int)A.TexUV2]=System.Array.ConvertAll(ursprung,p => new Vector2(p.X,p.Y));
-            a[(int)A.Custom0]=weg;
+            a[(int)A.Custom0]=Kleiderausweis.Kanal<Vector2>(weg,a[(int)A.TexUV2].AsVector2Array(),1);
             a[(int)A.Bones]=knochen;
             a[(int)A.Weights]=gewichte;
             a[(int)A.Index]=rest.ToArray();
