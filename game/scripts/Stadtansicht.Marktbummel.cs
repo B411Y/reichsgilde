@@ -107,8 +107,10 @@ public partial class Stadtansicht
         // Stellen zum Schauen: frei auf dem Platz, mit Abstand zu allem anderen (fest: am weitesten von den schon gewählten, höchstens zehn)
         var belegt = _marktstellen.Where(s => s.Platz == platz).Select(s => new Vector2(s.Ort.X, s.Ort.Z)).ToList();
         var kandidaten = new List<Vector2>();
-        for (var u = -platz.Halb + 2.5f; u <= platz.Halb - 2.5f; u += 1.5f)
-            for (var v = -platz.Halb + 2.5f; v <= platz.Halb - 2.5f; v += 1.5f)
+        // Auf dem Ringplatz nur auf der Insel zwischen den Halten, nie auf Fahrbahn oder Halt (wie FreierPunktAufDemMarkt)
+        var (weitU, weitV) = platz.HatRing ? (MarktplatzAnsicht.InselX, MarktplatzAnsicht.InselZ) : (platz.Halb - 2.5f, platz.Halb - 2.5f);
+        for (var u = -weitU; u <= weitU; u += 1.5f)
+            for (var v = -weitV; v <= weitV; v += 1.5f)
             {
                 var (x, z) = flaeche.Welt(u, v);
                 if (flaeche.Abstand(x, z) < 1.4f || belegt.Any(q => q.DistanceTo(new Vector2(x, z)) < 2.2f)) continue;
