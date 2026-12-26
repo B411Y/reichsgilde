@@ -85,6 +85,15 @@ static class InnenreliefTests
             var code = File.ReadAllText(Path.Combine(ordner, "game", "scripts", "Innenmauer.cs"));
             Pruefe.Wahr(code.Contains("foreach (var regel in _regeln) _details.InnenreliefStellen(regel, stufe, schritte);") && !code.Contains("_gezeigt"), "Innenmauer.Zeigen");
         }),
+        ("Innenrelief: Sehtiefe vertieft nur den Seheindruck, höchstens bis 35 mm, und dunkelt die Fugen", () =>
+        {
+            foreach (var stoff in new[] { Innenflaeche.Stein, Innenflaeche.Pflaster })
+            {
+                float tiefe = -Innenflaeche.Hub(0, stoff.Oben, 0.035f) * stoff.Sehtiefe;
+                Pruefe.Wahr(tiefe is >= 0.02f and <= 0.035f, $"{stoff.Schicht}: {tiefe * 1000:0.0} mm");
+                Pruefe.Wahr(stoff.Fuge is > 0 and <= 0.5f, "Fuge");
+            }
+        }),
         ("Schwarzbild: fertiger Raum ohne Zusatzbild, Nacharbeit beginnt im Bild des letzten Schritts", () =>
         {
             int Bilder(int nacharbeit) // so viele Bilder braucht die Nacharbeit; 0 = Raum steht schon, −1 = keine

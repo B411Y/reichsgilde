@@ -163,7 +163,8 @@ uniform float innen_normale = 1.0;
 uniform float innen_kachel = 1.0;                // Meter je Kachel
 varying float innen_rand;                        // 0 am Rand der Fläche ... 1
 const float INNEN_WEICH = 2.0;                   // Farbe höchstens so fein wie zwei Bildpunkte der Textur: gemalte Flächen statt Fotokorn
-const float INNEN_FUGE = 0.35;                   // so viel dunkler am Grund der Fuge
+uniform float innen_fuge = 0.35;                 // so viel dunkler am Grund der Fuge
+uniform float innen_sehtiefe = 1.0;              // so viel tiefer als gemessen wirkt das Relief (nur Parallax, das Netz bleibt)
 const float INNEN_AO_UMGEBUNG = 0.5;
 
 // 0 auf den Steinen ... 1 am tiefsten Punkt (Höhe 0). Mal rel_tiefe · innen_oben sind das Meter; Gegenstück: Innenflaeche.Hub
@@ -305,7 +306,7 @@ void fragment() {
 		vec3 blick = vec3(dot(VIEW, TANGENT), dot(VIEW, -BINORMAL), dot(VIEW, NORMAL));   // entlang U, entlang V, aus der Fläche
 		float weit = (1.0 - smoothstep(REL_POM_NAH, REL_POM_FERN, innen_mpp)) * smoothstep(0.12, 0.32, blick.z) * innen_rand;
 		if (weit > 0.0) {
-			vec2 ganz = blick.xy / max(blick.z, 0.12) * (rel_tiefe[bib] * innen_oben / innen_kachel * weit);
+			vec2 ganz = blick.xy / max(blick.z, 0.12) * (rel_tiefe[bib] * innen_oben / innen_kachel * weit) * innen_sehtiefe;
 			innen_uv += innen_versatz(UV, innen_gx, innen_gy, ganz, innen_schicht, bib_pom);
 		}
 	}
@@ -313,7 +314,7 @@ void fragment() {
 	vec4 innen_fh = textureGrad(rel_farbe, vec3(innen_uv, innen_schicht), innen_gx * innen_grob, innen_gy * innen_grob);
 	vec4 innen_nr = textureGrad(rel_nr, vec3(innen_uv, innen_schicht), innen_gx, innen_gy);
 	float innen_ao = clamp(innen_nr.a / innen_ao_oben, 0.0, 1.0);
-	grund *= innen_fh.rgb * innen_ton * mix(1.0, innen_ao, REL_AO_FARBE) * (1.0 - INNEN_FUGE * innen_tiefe(innen_fh.a));
+	grund *= innen_fh.rgb * innen_ton * mix(1.0, innen_ao, REL_AO_FARBE) * (1.0 - innen_fuge * innen_tiefe(innen_fh.a));
 	// Weiche große Tonunterschiede in Weltkoordinaten, damit die Kachel nicht auffällt
 	vec2 innen_f1 = vec2(welt.x + welt.y * 0.6, welt.z - welt.y * 0.4) / FLECKEN_GROESSE;
 	vec2 innen_f2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * innen_f1 * 2.64;

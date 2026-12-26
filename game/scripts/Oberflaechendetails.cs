@@ -361,6 +361,8 @@ internal sealed class Oberflaechendetails
         ziel.SetShaderParameter("innen_ton", new Vector3(regel.Ton.R, regel.Ton.G, regel.Ton.B));
         ziel.SetShaderParameter("innen_oben", regel.Oben);
         ziel.SetShaderParameter("innen_ao_oben", regel.AoOben);
+        ziel.SetShaderParameter("innen_sehtiefe", regel.Sehtiefe);
+        ziel.SetShaderParameter("innen_fuge", regel.Fuge);
         return _innenrelief[regel] = ziel;
     }
 
