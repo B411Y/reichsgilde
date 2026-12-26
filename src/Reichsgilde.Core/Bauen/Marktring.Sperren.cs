@@ -41,13 +41,22 @@ public sealed partial class Marktring
         var (sa, sb) = (Stellen(a, meterA), Stellen(b, meterB));
         var nah = (Karrenmasse.Von(a.Art).Breite + Karrenmasse.Von(b.Art).Breite) / 2 + Seitenluft;
         var liste = new List<(double Von, double Bis)>();
-        foreach (var p in sa)
-            foreach (var q in sb)
+        // Blöcke von Stellen mit Mitte und Reichweite: Weit entfernte fallen am Stück weg (die erste Buchung rechnet viele Paare)
+        var (ba, bb) = (Bloecke(sa), Bloecke(sb));
+        foreach (var (a0, a1, ax, az, ar) in ba)
+            foreach (var (b0, b1, bx, bz, br) in bb)
             {
-                var (dx, dz) = (p.X - q.X, p.Z - q.Z);
-                if (dx * dx + dz * dz >= nah * nah) continue;
-                var gleich = p.Rx * q.Rx + p.Rz * q.Rz > 0.5;
-                liste.Add((q.Von - (gleich ? p.BisGleich : p.Bis), (gleich ? q.BisGleich : q.Bis) - p.Von));
+                var weit = nah + ar + br + 1e-6;
+                if ((ax - bx) * (ax - bx) + (az - bz) * (az - bz) > weit * weit) continue;
+                for (var i = a0; i < a1; i++)
+                    for (var j = b0; j < b1; j++)
+                    {
+                        var (p, q) = (sa[i], sb[j]);
+                        var (dx, dz) = (p.X - q.X, p.Z - q.Z);
+                        if (dx * dx + dz * dz >= nah * nah) continue;
+                        var gleich = p.Rx * q.Rx + p.Rz * q.Rz > 0.5;
+                        liste.Add((q.Von - (gleich ? p.BisGleich : p.Bis), (gleich ? q.BisGleich : q.Bis) - p.Von));
+                    }
             }
         liste.Sort((x, y) => x.Von != y.Von ? x.Von.CompareTo(y.Von) : x.Bis.CompareTo(y.Bis));
         var ergebnis = new List<Sperre>();
@@ -57,6 +66,26 @@ public sealed partial class Marktring
             else ergebnis.Add(new Sperre(von, bis));
         }
         return ergebnis;
+    }
+
+    /// <summary>Je 12 aufeinanderfolgende Stellen (3 m) ein Kreis, in dem sie alle liegen.</summary>
+    private static List<(int Von, int Bis, double X, double Z, double Radius)> Bloecke(List<Stelle> stellen)
+    {
+        const int groesse = 12;
+        var liste = new List<(int, int, double, double, double)>();
+        for (var von = 0; von < stellen.Count; von += groesse)
+        {
+            var bis = Math.Min(stellen.Count, von + groesse);
+            var mitte = stellen[(von + bis) / 2];
+            var radius = 0.0;
+            for (var i = von; i < bis; i++)
+            {
+                var (dx, dz) = (stellen[i].X - mitte.X, stellen[i].Z - mitte.Z);
+                radius = Math.Max(radius, Math.Sqrt(dx * dx + dz * dz));
+            }
+            liste.Add((von, bis, mitte.X, mitte.Z, radius));
+        }
+        return liste;
     }
 
     /// <summary>Die Stellen einer Bewegung alle 0,25 m mit der Zeit, in der sie belegt sind (Minuten gegen den Anker der Bewegung).</summary>

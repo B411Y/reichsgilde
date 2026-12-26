@@ -213,25 +213,27 @@ public sealed class Marktwege
         {
             if (f is not null && (best is null || f.Kosten < best.Kosten - 1e-9)) best = f;
         }
+        // die übrigen engen Straßen erst an der gewählten Fahrt: An den Kosten ändern sie nichts
+        Platzfahrt? Fertig() => best is null ? null : MitTeilstuecken(best, von, nach);
         if (nach.Halt >= 0)
         {
             if (von.Halt >= 0) return null;
             for (var i = 0; i < n; i++)
                 if (!hand || i == nach.Halt - Marktring.LangeHalte) Pruefen(Hinein(von, i, nach.Halt, art));
-            return best;
+            return Fertig();
         }
         if (von.Halt >= 0)
         {
             for (var j = 0; j < n; j++)
                 if (!hand || j == von.Halt - Marktring.LangeHalte) Pruefen(Hinaus(von.Halt, j, nach, art));
-            return best;
+            return Fertig();
         }
         Pruefen(Direkt(von, nach));
-        if (hand) return best; // nie über den Platz
+        if (hand) return Fertig(); // nie über den Platz
         for (var i = 0; i < n; i++)
             for (var j = 0; j < n; j++)
                 if (i != j) Pruefen(Durch(von, i, j, nach, art));
-        return best;
+        return Fertig();
     }
 
     /// <summary>Über das Netz, ohne den neuen Platz.</summary>
@@ -248,10 +250,14 @@ public sealed class Marktwege
                 f = MitHofAmEnde(_netz.FahrtMitVerlauf(steht, nach.Hof), nach);
         }
         else if (von.Ort is { } a && nach.Ort is { } b)
-            f = von.Steht is { } halt ? _netz.FahrtMitVerlauf(halt, Mitte(b)) : _netz.FahrtMitVerlauf(Mitte(a), nach.Steht ?? Mitte(b));
+        {
+            // am Markt ab bzw. bis zum Halt (die Mitte ist der Brunnen), am Hafen der Weg vor seiner Mitte – wie auf Karten ohne Ringfahrbahn
+            Kartenort Stelle(Kartengebaeude ort, Kartenort? steht) => Stadtkarte.IstMarkt(ort.Katalog) ? steht ?? Mitte(ort) : Mitte(ort);
+            f = _netz.FahrtMitVerlauf(Stelle(a, von.Steht), Stelle(b, nach.Steht));
+        }
         else
             f = MitHofAmEnde(Zubringer(_netz.FahrtMitVerlauf(von.Hof, nach.Hof), von.Anker, von.Hof), nach);
-        return f.Stuecke.Count == 0 ? null : MitTeilstuecken(new Platzfahrt(f.Stuecke, f.Punkte), von, nach);
+        return f.Stuecke.Count == 0 ? null : new Platzfahrt(f.Stuecke, f.Punkte);
     }
 
     private Netzfahrt MitHofAmEnde(Netzfahrt f, Fahrort nach)
@@ -265,6 +271,19 @@ public sealed class Marktwege
 
     /// <summary>Vom Ort bis zur Platzkante eines Anschlusses – in dieser Richtung gerechnet, auch für den Weg hinaus.</summary>
     private Kantenfahrt? BisZurKante(Fahrort ort, int anschluss, Karrenklasse art, bool hinaus)
+    {
+        // jeder der vier Halte und jede Durchfahrt fragt nach denselben Wegen
+        lock (_kanten)
+        {
+            if (_kanten.TryGetValue((ort, anschluss, art, hinaus), out var k)) return k;
+            if (_kanten.Count >= 64) _kanten.Clear();
+            return _kanten[(ort, anschluss, art, hinaus)] = BisZurKanteRechnen(ort, anschluss, art, hinaus);
+        }
+    }
+
+    private readonly Dictionary<(Fahrort, int, Karrenklasse, bool), Kantenfahrt?> _kanten = new();
+
+    private Kantenfahrt? BisZurKanteRechnen(Fahrort ort, int anschluss, Karrenklasse art, bool hinaus)
     {
         var kante = Ring.Kantenpunkt(anschluss);
         if (ort.Ort is null) return ZurKante(Zubringer(_netz.FahrtMitVerlauf(ort.Hof, kante), ort.Anker, ort.Hof), ort.Hof, anschluss, art, hinaus, haustuer: false);
@@ -436,19 +455,19 @@ public sealed class Marktwege
         var kante = punkte.Count - 1;
         var teil = EngeStrasse(k, i, hinein: true, art, versatz: 0);
         if (art == Karrenklasse.Handkarren)
-            return MitTeilstuecken(new Platzfahrt(stuecke, punkte)
+            return new Platzfahrt(stuecke, punkte)
             {
                 Von = i, Halt = halt, Teile = new[] { teil }, Bahnen = new[] { new Bahnteil(k.Ab, stuecke.Count, k.Bahn!, k.BahnVon, k.BahnBis) },
-            }, von, null);
+            };
         var b = Pferdebewegung(art, i, halt, -1, k.Hof, null);
         var ring = Ringstuecke(b);
         stuecke.AddRange(ring.Stuecke);
         punkte.AddRange(ring.Punkte.Skip(1));
-        return MitTeilstuecken(new Platzfahrt(stuecke, punkte)
+        return new Platzfahrt(stuecke, punkte)
         {
             Von = i, Halt = halt, Teile = new[] { teil }, Ring = Ring.Bewegung(art, i, halt, -1), KantePunkt = kante,
             Bahnen = new[] { new Bahnteil(k.Ab, kante, b.Ganz, b.KanteHinein - k.Meter, b.KanteHinein), new Bahnteil(kante, stuecke.Count, b.Ganz, b.KanteHinein, b.Ganz.Laenge) },
-        }, von, null);
+        };
     }
 
     private Platzfahrt? Hinaus(int halt, int j, Fahrort nach, Karrenklasse art)
@@ -457,21 +476,21 @@ public sealed class Marktwege
         var weg = Umgekehrt(new Netzfahrt(k.Stuecke, k.Punkte));
         var bis = k.Stuecke.Count - k.Ab; // so viele Stücke liegen in der engen Straße
         if (art == Karrenklasse.Handkarren)
-            return MitTeilstuecken(new Platzfahrt(weg.Stuecke, weg.Punkte)
+            return new Platzfahrt(weg.Stuecke, weg.Punkte)
             {
                 Halt = halt, Nach = j, Teile = new[] { EngeStrasse(k, j, hinein: false, art, versatz: 0) },
                 Bahnen = new[] { new Bahnteil(0, bis, k.Bahn!, k.BahnVon, k.BahnBis) },
-            }, null, nach);
+            };
         var b = Pferdebewegung(art, -1, halt, j, null, k.Hof);
         var (stuecke, punkte) = Ringstuecke(b);
         var kante = stuecke.Count;
         stuecke.AddRange(weg.Stuecke);
         punkte.AddRange(weg.Punkte.Skip(1));
-        return MitTeilstuecken(new Platzfahrt(stuecke, punkte)
+        return new Platzfahrt(stuecke, punkte)
         {
             Halt = halt, Nach = j, Teile = new[] { EngeStrasse(k, j, hinein: false, art, versatz: kante) }, Ring = Ring.Bewegung(art, -1, halt, j), KantePunkt = 0,
             Bahnen = new[] { new Bahnteil(0, kante, b.Ganz, 0, b.KanteHinaus), new Bahnteil(kante, kante + bis, b.Ganz, b.KanteHinaus, b.KanteHinaus + k.Meter) },
-        }, null, nach);
+        };
     }
 
     private Platzfahrt? Durch(Fahrort von, int i, int j, Fahrort nach, Karrenklasse art)
@@ -488,7 +507,7 @@ public sealed class Marktwege
         stuecke.AddRange(weg.Stuecke);
         punkte.AddRange(weg.Punkte.Skip(1));
         var bis = kanteAus + aus.Stuecke.Count - aus.Ab;
-        return MitTeilstuecken(new Platzfahrt(stuecke, punkte)
+        return new Platzfahrt(stuecke, punkte)
         {
             Von = i, Nach = j, Ring = Ring.Bewegung(art, i, -1, j), KantePunkt = kanteEin,
             Teile = new[] { EngeStrasse(ein, i, hinein: true, art, versatz: 0), EngeStrasse(aus, j, hinein: false, art, versatz: kanteAus) },
@@ -498,7 +517,7 @@ public sealed class Marktwege
                 new Bahnteil(kanteEin, kanteAus, b.Ganz, b.KanteHinein, b.KanteHinaus),
                 new Bahnteil(kanteAus, bis, b.Ganz, b.KanteHinaus, b.KanteHinaus + aus.Meter),
             },
-        }, von, nach);
+        };
     }
 
     /// <summary>Das Stück enge Straße vor der Platzkante bzw. am Stellplatz.</summary>
