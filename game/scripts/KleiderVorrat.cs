@@ -7,7 +7,7 @@ namespace Reichsgilde;
 /// <summary>
 /// Fertige Oberteile je Körper (<c>game/daten/oberteil_&lt;Körper&gt;.res</c>) und dazu das Kopfnetz mit angepasster Halsbindung
 /// (<c>hals_&lt;Körper&gt;.res</c>). Sie sparen beim ersten Auftritt Glättung, Teilung, Bindung und die fünf Achselformen.
-/// Eine Kennung aus Körpernetz, Maßen und <see cref="KleiderKragenplan.Fassung"/> verwirft veraltete Dateien, dann baut KleiderNetz wie ohne Vorrat.
+/// Körper mit Kleiderdatei haben keine, ihre Kleidung läge sonst doppelt im Spiel. Eine Kennung aus Körpernetz, Maßen und <see cref="KleiderKragenplan.Fassung"/> verwirft veraltete Dateien, dann baut KleiderNetz wie ohne Vorrat.
 /// Neu schreiben: tools/modelle/g1_kragendatei.py.
 /// </summary>
 internal static class KleiderVorrat
@@ -20,7 +20,7 @@ internal static class KleiderVorrat
     {
         // Die Bundellipse hängt am Skelett, auf 1/100 mm gerundet
         var bund = string.Join(' ', new[] { ruhe[0], ruhe[8], ruhe[16] }.SelectMany(p => new[] { p.X, p.Y, p.Z }).Select(x => Mathf.RoundToInt(x * 1e5f)));
-        string text = KleiderKragenplan.Fassung + bund + KleiderKragen.Netzsumme(rumpf, kopf, mass) + System.Text.Json.JsonSerializer.Serialize(mass);
+        string text = KleiderKragenplan.Fassung + bund + KleiderKragen.Netzsumme(rumpf, kopf, mass).Summe + System.Text.Json.JsonSerializer.Serialize(mass);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
     }
 

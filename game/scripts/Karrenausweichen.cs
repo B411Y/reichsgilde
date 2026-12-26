@@ -48,7 +48,7 @@ internal static class Karrenausweichen
     internal const float Geduld = 10f;
 
     /// <summary>In so vielen Sekunden ihres Gehtempos bremst sie vor dem Halt weich ab.</summary>
-    const float Bremszeit = 0.8f;
+    internal const float Bremszeit = 0.8f;
 
     /// <summary>Ein Ort auf dem Weg der Figur und die Richtung nach rechts (Länge 1).</summary>
     internal readonly record struct Probe(float X, float Z, float Rx, float Rz);
@@ -62,10 +62,13 @@ internal static class Karrenausweichen
         /// <summary>Seine Fahrt vorausgerechnet; null: Er steht auf seinem Platz (<see cref="Karrenvorschau"/>).</summary>
         internal Karrenvorlauf? Vorlauf;
 
+        /// <summary>Wartet er noch verborgen am Start: In so vielen Sekunden erscheint er dort (nur für Stehende, <see cref="Karrenbeiseite"/>); sonst 0.</summary>
+        internal float Ab;
+
         internal void Leeren()
         {
             Teile.Clear();
-            Vorlauf = null;
+            (Vorlauf, Ab) = (null, 0f);
         }
 
         internal void Umfassen(float x, float z)
@@ -241,7 +244,7 @@ internal static class Karrenausweichen
     internal const float Stueck = 1f;
 
     // Frei: die Lücke um q. Gesperrt: die Ränder der zusammenhängenden Sperre um q (Lücken unter 0,3 m zählen als zu)
-    static (bool Frei, float Von, float Bis) Luecke(List<(float Von, float Bis, int Meter, bool Wagen)> sperren, float q, float links, float rechts)
+    internal static (bool Frei, float Von, float Bis) Luecke(List<(float Von, float Bis, int Meter, bool Wagen)> sperren, float q, float links, float rechts)
     {
         var (von, bis) = (q, q);
         for (var geaendert = true; geaendert;)
@@ -260,7 +263,7 @@ internal static class Karrenausweichen
     }
 
     // Welche seitlichen Lagen an diesem Ort das Huelle samt Körper und Luft sperrt
-    static (float Von, float Bis)? Quer(in Probe p, in Huelle r, float radius, float luft = Luft)
+    internal static (float Von, float Bis)? Quer(in Probe p, in Huelle r, float radius, float luft = Luft)
     {
         var (dx, dz) = (p.X - r.X, p.Z - r.Z);
         var (von, bis) = (float.MinValue, float.MaxValue);
@@ -276,6 +279,36 @@ internal static class Karrenausweichen
         if (a > b) (a, b) = (b, a);
         (von, bis) = (Math.Max(von, a), Math.Min(bis, b));
         return bis > von;
+    }
+
+    /// <summary>Wer wartet, tritt erst ab so viel Restweg (Meter) zur Seite, dann in einem Zug, bis weniger als <see cref="TrittBis"/> fehlen: Kleines Nachrücken sähe wie Zucken aus.</summary>
+    internal const float TrittAb = 0.1f, TrittBis = 0.02f;
+
+    /// <summary>Tritt sie (weiter) zur Seite, wenn bis zu ihrem Ziel noch <paramref name="rest"/> Meter fehlen?</summary>
+    internal static bool TrittWeiter(bool laeuft, float rest) => Math.Abs(rest) >= (laeuft ? TrittBis : TrittAb);
+
+    /// <summary>
+    /// Ein Bild einer Wartenden, die andere schieben (<paramref name="rueckt"/>): Macht sie dabei Schritte? Erst, wenn sie seit dem letzten Stehen <see cref="TrittAb"/> weit
+    /// gerückt ist, dann solange sie rückt (sonst zuckte die Gehbewegung bei jedem Zentimeter). <paramref name="von"/> ist ihre seitliche Lage beim letzten Stehen; wartet sie
+    /// nicht oder tritt sie ohnehin zur Seite (<paramref name="anders"/>), zählt es von hier.
+    /// </summary>
+    internal static bool SchubSchritte(bool ging, ref float von, float quer, bool rueckt, bool anders)
+    {
+        var geht = !anders && rueckt && (ging || Math.Abs(quer - von) >= TrittAb);
+        if (anders || ging && !geht) von = quer;
+        return geht;
+    }
+
+    /// <summary>
+    /// Restweg des Seitschritts im Stehen (Meter, seitlich neben der Spur, rechts positiv): wie weit ihr Ausweichen noch zum <paramref name="ziel"/> hat. Steht sie
+    /// schon dort, auch nur durch den Schritt vor anderen Figuren (<paramref name="seitlich"/>), ist er null: Sonst wanderte sie um diesen Schritt immer weiter.
+    /// Ist sie am Ziel und wird nur von anderen weggeschoben, hält sie nicht dagegen.
+    /// </summary>
+    internal static float TrittRest(float ziel, float ausweichen, float seitlich, float links, float rechts)
+    {
+        float Klemmen(float v) => Math.Max(links, Math.Min(rechts, v));
+        var (z, a) = (Klemmen(ziel), Klemmen(ausweichen));
+        return Math.Abs(z - Klemmen(a + seitlich)) < TrittBis ? 0f : z - a;
     }
 
     /// <summary>
