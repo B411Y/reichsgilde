@@ -408,6 +408,7 @@ public partial class Stadtansicht
     private Wegauftrag _wegAuftrag;
     private IEnumerator<Vector3[]?>? _wegArbeit;
     private int _wegStand, _wegFehlt;
+    private int _wegeFertig; // so viele Wege sind ausgeholt; erst dann lohnt es, eine gebuchte Fahrt neu zu rechnen
     private readonly Dictionary<Wegauftrag, Vector3[]> _karrenPaarwege = new();
 
     // Der Weg wird gebraucht, ehe er ausgeholt ist (ein eben eröffneter Betrieb): Er kommt als nächster dran
@@ -475,6 +476,7 @@ public partial class Stadtansicht
         if (!_wegArbeit.MoveNext()) { _wegArbeit = null; return true; }
         if (_wegArbeit.Current is not { } fertig) return true;
         _wegArbeit = null;
+        _wegeFertig++;
         // Derselbe Weg bleibt dasselbe Feld: Fahrten und Zufahrten hängen daran
         if (_wegAuftrag.Nach is not null)
         {

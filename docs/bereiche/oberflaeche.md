@@ -77,6 +77,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 - (Würfeln um die Startplätze) Mehrspieler: `StartplatzVerfallen` mit den Fristen zählt die Oberfläche noch nicht. Würfelcontroller nur nach Code geprüft.
 - (Bautafel) Bei 200 % auf 1280 × 800 rollt die Tafel „Euer Platz in der Stadt“ stark (alter Stil, nicht Teil des Würfelns).
+- (von Darstellung, 26.12.2026) „Losschicken“ zeigt „kein Halt frei“ nur dann rechtzeitig, wenn der gemerkte Stand der Tafel auch `Marktbuchungen.FreieHalte(karren)` enthält (heute in `KarrenFahrtAnzeige.cs`). Wird die Tafel durch das neue Karrenfenster ersetzt, muss das mit hinüber.
 
 ## Entscheidungen
 

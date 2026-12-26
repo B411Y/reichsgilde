@@ -21,6 +21,8 @@ public partial class Stadtansicht
         public required Vector3[][] Wege { get; init; }
         /// <summary>Sind die Ecken am Hof schon ausgeholt? Sonst wird sie neu gerechnet, solange er verborgen ist oder das Spiel lädt.</summary>
         public required bool Ausgeholt { get; init; }
+        /// <summary>So viele Wege waren beim Rechnen ausgeholt; vorher noch einmal zu rechnen gäbe dasselbe.</summary>
+        public required int WegeFertig { get; init; }
         /// <summary>Wo er in diesem Bild steht (Meter der ganzen Fahrt).</summary>
         public float Meter { get; set; }
     }
@@ -49,13 +51,13 @@ public partial class Stadtansicht
         }
         // Eine neue Buchung: gleich, wenn die alte Fahrt nur weitergeht (die Ausfahrt vom Halt ist dazugekommen) oder ihn keiner sieht; sonst blendet die alte erst zu Ende
         if (bahn is not null && (bild is null || !ReferenceEquals(bild.Bahn, bahn) && (verborgen || bahn[0] == bild.Bahn[0])
-                || !bild.Ausgeholt && ReferenceEquals(bild.Bahn, bahn) && (WegeLaden || verborgen)))
+                || !bild.Ausgeholt && bild.WegeFertig != _wegeFertig && ReferenceEquals(bild.Bahn, bahn) && (WegeLaden || verborgen)))
         {
             var fehlte = _wegFehlt;
             var fahrt = BuchungsfahrtRechnen(karren, ansicht, gezeigt, buchung!, bahn);
             gezeigt.Gebucht = bild = new()
             {
-                Bahn = bahn, Fahrt = fahrt, Ausgeholt = _wegFehlt == fehlte,
+                Bahn = bahn, Fahrt = fahrt, Ausgeholt = _wegFehlt == fehlte, WegeFertig = _wegeFertig,
                 Wege = fahrt.Abschnitte.Select(a => Array.ConvertAll(fahrt.Linie(a), p => new Vector3(p.X, 0, p.Y))).ToArray(),
             };
             gezeigt.SonderNummer++;
