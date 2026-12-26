@@ -1,6 +1,6 @@
-"""Haltung -> Netze (npz) für die Bilder und Prüfungen. python figur.py sitz_a sitz_b stand_a stand_b
+"""Haltung -> Netze (npz) für die Bilder und Prüfungen. python figur.py sitz_a sitz_b stand_a stand_b --kleiderprobe=PFAD/m_w1_g0
 Schreibt <NETZ><Name><FASSUNG>.npz und überschreibt nichts (Umgebungsvariablen NETZ = Ordner mit / am Ende, FASSUNG = Endung)."""
-import os, pickle
+import os, json
 from rock import *
 NZ, FASSUNG = os.environ.get('NETZ', './'), os.environ.get('FASSUNG', '_3')
 NS, NSH = saumnetz(SITZFALTEN, 0), saumnetz(SITZFALTEN, 0, True, FS=3)
@@ -83,7 +83,12 @@ def mann_sitz():
     return p, *W.rock_sitz(q)[:1], np.tile(W.rock_sitz(q)[1], (8, 1))
 
 
-STADT = pickle.load(open(EIN / 'stadtstand.pkl', 'rb'))[:2]
+def stadtstand():
+    j = json.load(open(HIER / 'stadtstand.json', encoding='utf8')); j.pop('_')
+    return {k: np.array(x['Drehung'], 'f4').reshape(3, 3) for k, x in j.items()}, {k: np.array(x['Ort']) for k, x in j.items()}
+
+
+STADT = stadtstand()
 
 
 def eigendrehung(p, s):
@@ -105,7 +110,7 @@ if __name__ == '__main__':
         if n.startswith('sitz_mann'): p, ort, neig = mann_sitz()
         elif n.startswith('sitz'): p, ort, neig, info = bau_sitz(n.split('_')[1]); print(*info, sep=chr(10))
         elif n == 'stand_stadt':
-            p = Pose(); p.G, p.O = pickle.load(open(EIN / 'stadtstand.pkl', 'rb')); ort, neig = rockform(p.O), np.zeros((8, 4))
+            p = Pose(); p.G, p.O = stadtstand(); ort, neig = rockform(p.O), np.zeros((8, 4))
         elif n == 'stand_mann': p, ort, neig = mann_stand()
         elif n.startswith('stand'): p, ort, neig = bau_stand(n.split('_')[1])
         T = netze(p, ort, neig, n.startswith('sitz')); print(n); bericht(p, T); speichern(n + FASSUNG, T, p, huefte=p.O['thigh_l'][2])

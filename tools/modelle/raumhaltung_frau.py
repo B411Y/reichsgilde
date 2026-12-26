@@ -1,5 +1,6 @@
 """Bewegungen der Menschenfrau (m_w1) für Räume (N2-12, Weg 2), gerechnet mit den Teilen in raumhaltung/ (NumPy, ohne Blender).
-    python raumhaltung_frau.py AUSGABEORDNER      schreibt m_w1.glb (Clips „Sitzen“ 36 s, „Stehen“ 16 s) und raumsitz_m_w1.json, überschreibt nichts
+    python raumhaltung_frau.py AUSGABEORDNER --kleiderprobe=PFAD/m_w1_g0
+schreibt m_w1.glb (Clips „Sitzen“ 36 s, „Stehen“ 16 s) und raumsitz_m_w1.json, überschreibt nichts. Die Kleiderprobe liegt nicht im Repo, Herkunft im Kopf von raumhaltung/basis.py.
 Im Spiel liegen sie in game/assets/modelle/figuren/bewegungen/ und game/daten/. Gleiche Prüfsumme nur mit gleichem numpy (2.5.4).
 
 Sitzen, eine Schleife: Hände übereinander (a), ab 16,0 s Wechsel, eine Hand auf jedem Oberschenkel (b), ab 33,2 s zurück. Je Handhaltung verlagert sie den Oberkörper

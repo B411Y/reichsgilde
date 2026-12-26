@@ -1,10 +1,13 @@
-"""Frau m_w1: Körper und Kleiderdatei aus dem Spiel (Oberteil, Hals), Rock, Strumpf und Schuh aus der Kleiderprobe (eingang/m_w1_g0) verformen. Nur lesend, numpy.
+"""Frau m_w1: Körper und Kleiderdatei aus dem Spiel (Oberteil, Hals), Rock, Strumpf und Schuh aus der Kleiderprobe verformen. Nur lesend, numpy.
+Aufruf jedes Skripts mit  --kleiderprobe=PFAD/m_w1_g0  (ohne Endung). Gemeint sind m_w1_g0.json (Verzeichnis) und m_w1_g0.bin (6,4 MB, Zahlen): die Laufzeitnetze der
+Stadtkleidung von m_w1 samt Bindung und Gangposen, geschrieben vom Spiel selbst (game/scripts/Kleiderprobe.cs, --kleiderprobe=ORDNER, dort steht der Aufruf). Sie liegen nicht
+im Repo, weil sie sich daraus neu erzeugen lassen.
 Rechenteile (Zweigelenk, Rahmen, Achselformen) aus tools/modelle/raumbewegungen.py."""
 import sys, json, os
 from pathlib import Path
 import numpy as np
 sys.dont_write_bytecode = True
-HIER = Path(__file__).resolve().parent; MODELLE = HIER.parent; GAME = MODELLE.parents[1] / 'game'; FIG = GAME / 'assets/modelle/figuren'; EIN = HIER / 'eingang'
+HIER = Path(__file__).resolve().parent; MODELLE = HIER.parent; GAME = MODELLE.parents[1] / 'game'; FIG = GAME / 'assets/modelle/figuren'
 sys.path[:0] = [str(HIER), str(MODELLE)]
 os.environ['RAUM_KOERPER'] = 'm_w1'
 import raumbewegungen as W   # Rechenteile und übertragene Haltung vom Mann als Vergleich, gerechnet mit m_w1
@@ -14,7 +17,10 @@ Z, ZR, ZO, ELTERN, FOLGE = W.Z, W.ZR, W.ZO, W.ELTERN, W.FOLGE
 MASS = json.load(open(GAME / 'daten/kleidmass_m_w1.json', encoding='utf8'))
 X, Y, V = np.eye(3)
 FU = ('index', 'middle', 'ring', 'pinky')
-KP = Probe(str(EIN / 'm_w1_g0'))          # Ausgabe der Kleiderprobe: Haut, Strumpf, Schuh
+_probe = [a for a in sys.argv if a.startswith('--kleiderprobe=')]
+if not _probe: raise SystemExit('--kleiderprobe=PFAD/m_w1_g0 fehlt, siehe Kopf von raumhaltung/basis.py')
+sys.argv = [a for a in sys.argv if a not in _probe]
+KP = Probe(_probe[0].split('=', 1)[1])          # Ausgabe der Kleiderprobe: Haut, Strumpf, Schuh
 G5 = W.Glb(FIG / 'koerper/m_w1.glb')
 KL = W.Glb(FIG / 'kleidung/kleid_m_w1.glb')
 

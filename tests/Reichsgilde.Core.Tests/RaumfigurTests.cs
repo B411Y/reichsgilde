@@ -71,7 +71,8 @@ static class RaumfigurTests
         ("Raumfigur: das Oberhaupt trägt die Hausfarbe", () =>
         {
             var farbe = new Farbwert(.2f, .3f, .6f);
-            Pruefe.Gleich<Farbwert?>(farbe, FigurenBaukasten.Tracht("Oberhaupt", false, farbe).Gewand);
+            foreach (var frau in new[] { false, true })
+                Pruefe.Gleich<Farbwert?>(farbe, FigurenBaukasten.Tracht("Oberhaupt", frau, farbe).Gewand);
         }),
         ("Raumfigur: Sitzmaße passen zur Bank der Wohnstube", () =>
         {
