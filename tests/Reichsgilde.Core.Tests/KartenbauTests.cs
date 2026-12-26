@@ -100,7 +100,7 @@ static class KartenbauTests
                 // seit dem Neubau-Dom in der Greybox (Paket 3 der Dome, 12.12.2026): Greybox vorher 3 / 77 / 1.522 / −8.045.581
                 // Domweg zum Westportal (15.12.2026): unveränderte Anzahlen, andere Lage der Plätze.
                 // Bisher Probestadt −2.453.200, Messstadt −12.538.926.
-                ("koeln", 0, 100, 2488, -29638848L), ("greybox", 3, 76, 1492, -6475669L), ("probestadt", 0, 99, 2432, -2792513L), ("messstadt", 0, 100, 2488, -13212332L),
+                ("koeln", 0, 100, 2488, -29568960L) /* seit dem neuen Heumarkt (26.12.2026), vorher -29638848 */, ("greybox", 3, 76, 1492, -6475669L), ("probestadt", 0, 99, 2432, -2792513L), ("messstadt", 0, 100, 2488, -13212332L),
             };
             var gemessen = erwartet.Select(x =>
             {
