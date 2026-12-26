@@ -59,6 +59,7 @@ internal sealed class Buchungsfahrt
     {
         _verborgen = tor;
         _amHalt = ende == Fahrtende.Halt;
+        bahn = OhneKehre(bahn, start == Fahrtende.Hof, ende == Fahrtende.Hof);
         for (var i = 0; i < bahn.Count;)
         {
             var j = i;
@@ -73,7 +74,7 @@ internal sealed class Buchungsfahrt
         // Abschnitte zwischen den Standzeiten: Hinfahrt und Heimfahrt
         var ab = 0f;
         for (var i = 1; i < _punkte.Count; i++)
-            if (_punkte[i].Fest && _punkte[i - 1].Fest && _punkte[i].Minute - _punkte[i - 1].Minute > 0 && _punkte[i].Meter - _punkte[i - 1].Meter < 0.002f)
+            if (_punkte[i].Fest && _punkte[i - 1].Fest && _punkte[i].Minute - _punkte[i - 1].Minute > 0.5 && _punkte[i].Meter - _punkte[i - 1].Meter < 0.002f)
             {
                 _abschnitte.Add((ab, _punkte[i].Meter));
                 ab = _punkte[i].Meter;
@@ -99,6 +100,27 @@ internal sealed class Buchungsfahrt
     private static Vector2 Rechts(Vector2 kurs) => new(-kurs.Y, kurs.X);
     private static Vector2 Ort(Bahnpunkt p) => new((float)p.X, (float)p.Z);
     private static float Glatt(float t) { t = Math.Clamp(t, 0f, 1f); return t * t * (3 - 2 * t); }
+
+    /// <summary>
+    /// Die festen Bahnen der Höfe an den engen Straßen beginnen und enden schon am Hof. Liegt der Hofanker des Betriebs in der anderen Richtung, liefe der Zugpunkt erst dorthin und kehrte
+    /// auf der Stelle um: Dieses kurze Stück (höchstens 8 m) fällt im Bild weg, der Karren kommt gleich auf der festen Bahn heraus.
+    /// </summary>
+    private static IReadOnlyList<Bahnpunkt> OhneKehre(IReadOnlyList<Bahnpunkt> bahn, bool vorn, bool hinten)
+    {
+        var (von, bis) = (0, bahn.Count - 1);
+        var (erster, letzter) = (0, bahn.Count - 1);
+        while (erster < bahn.Count && !bahn[erster].Fest) erster++;
+        while (letzter >= 0 && !bahn[letzter].Fest) letzter--;
+        if (erster >= letzter) return bahn;
+        bool Kehrt(int hof, int fest, float hinaus)
+        {
+            var weg = (Ort(bahn[fest]) - Ort(bahn[hof])) * hinaus;
+            return weg.Length() is > 0.05f and < 8f && Vector2.Dot(weg, Richtung(bahn[fest].Blick)) < 0;
+        }
+        if (vorn && Kehrt(0, erster, 1f)) von = erster;
+        if (hinten && Kehrt(bis, letzter, -1f)) bis = letzter;
+        return von == 0 && bis == bahn.Count - 1 ? bahn : bahn.Skip(von).Take(bis - von + 1).ToList();
+    }
 
     private void Dazu(Vector2 ort, Vector2 kurs, double minute, bool zurueck, bool fest)
     {
@@ -160,6 +182,7 @@ internal sealed class Buchungsfahrt
             ort += anfang * (1 - Glatt(s / gleiten)) + ende * (1 - Glatt((laenge - s) / gleiten));
             Dazu(ort, kurs, minute, false, false);
         }
+        var erster = _punkte.Count;
         // Das feste Stück setzt seinen eigenen Punkt: Der Anfang bzw. das Ende dort entfällt hier
         if (davor is null) { Setzen(0f, knoten[0].An); if (knoten[0].Weiter > knoten[0].An) Setzen(0f, knoten[0].Weiter); }
         var schritte = Math.Max(1, (int)MathF.Ceiling(laenge / Abtastung));
@@ -176,6 +199,20 @@ internal sealed class Buchungsfahrt
             Setzen(s, v.Stelle > u.Stelle ? u.Weiter + (v.An - u.Weiter) * Math.Clamp((s - u.Stelle) / (v.Stelle - u.Stelle), 0f, 1f) : v.An);
         }
         if (danach is null && knoten[^1].Weiter > knoten[^1].An) Setzen(laenge, knoten[^1].Weiter);
+        KursBeruhigen(erster);
+    }
+
+    // Der Kurs wird über einen Meter gemittelt: An einer Straßenecke gleich vor der festen Bahn drehte das Tier sonst ruckartig. Der Ort bleibt, wie er ist.
+    private void KursBeruhigen(int erster)
+    {
+        const int weit = 2; // Punkte vor und zurück, je Abtastung
+        var kurse = _punkte.Skip(erster).Select(p => p.Kurs).ToArray();
+        for (var i = weit; i < kurse.Length - weit; i++)
+        {
+            var summe = Vector2.Zero;
+            for (var j = i - weit; j <= i + weit; j++) summe += kurse[j];
+            if (summe.LengthSquared() > 1e-4f) _punkte[erster + i] = _punkte[erster + i] with { Kurs = Vector2.Normalize(summe) };
+        }
     }
 
     // Der Punkt auf der Straßenmitte neben dem Anfang bzw. Ende eines festen Stücks: Die Straße geht dort gerade auf den nächsten Eckpunkt zu

@@ -187,14 +187,17 @@ static class BuchungsfahrtTests
             var (vorn, hinten) = Karrenabstand.KarrenGespann(typ);
             Pruefe.Wahr(Math.Abs(f.Bereich.Von - (vorn + hinten)) < 0.05f, $"{name}: sichtbar ab {f.Bereich.Von:0.00} m");
             Rechteck[] haus = [new(8.5f, 119f, 1, 0, 8, 6)]; // Grundstück 16 × 14 m, Hauswand 2 m hinter der Straßenkante (z 113)
-            var (lauf, luft, wo) = (Wegbogen.Gespann(typ), float.MaxValue, 0f);
+            var (lauf, wagen, ladung) = (Wegbogen.Gespann(typ), float.MaxValue, float.MaxValue);
             for (var s = f.Bereich.Von; s <= f.Bereich.Bis; s += 0.05f)
             {
                 f.Stellen(lauf, s);
-                var a = Marktparkraum.Abstand(Marktparkraum.Huellen(lauf, typ), [("Haus", haus[0])], 1f).Abstand;
-                if (a < luft) (luft, wo) = (a, s);
+                wagen = Math.Min(wagen, Marktparkraum.Abstand(Wegbogen.Umrisse(lauf, typ), [("Haus", haus[0])], 1f).Abstand);
+                ladung = Math.Min(ladung, Marktparkraum.Abstand(Marktparkraum.Huellen(lauf, typ), [("Haus", haus[0])], 1f).Abstand);
             }
-            Pruefe.Wahr(luft > 0.05f, $"{name}: Abstand zur Hauswand {luft:0.00} m bei Meter {wo:0.0} von {f.Bereich.Von:0.0} bis {f.Bereich.Bis:0.0}");
+            // Der Kern verlangt 0,10 m bis zur eigenen Wand (WandAbstandEigen in Marktring.Pruefung.cs); die höchste Ladung ragt hinten 0,47 m weiter hinaus
+            Pruefe.Wahr(wagen >= 0.10f, $"{name}: Wagen {wagen:0.00} m vor der Hauswand");
+            Pruefe.Wahr(ladung > 0f, $"{name}: Die Ladung steckt in der Hauswand");
+            Console.WriteLine($"        {name}: Wagen {wagen:0.00} m, mit höchster Ladung {ladung:0.00} m vor der eigenen Hauswand");
         }),
 
         ("Buchungsfahrt: Kein Wagen berührt auf dem Heumarkt Stände oder Brunnen", () => FreiAmRing()),
