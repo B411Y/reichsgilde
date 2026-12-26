@@ -26,7 +26,9 @@ internal static class KleiderDatei
         try
         {
             wurzel = ResourceLoader.Load<PackedScene>(pfad)?.Instantiate() ?? throw new InvalidDataException("lässt sich nicht laden");
-            var teile = wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().ToDictionary(t => t.Name.ToString());
+            var teile = new Dictionary<string, MeshInstance3D>(StringComparer.Ordinal);
+            foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+                if (!teile.TryAdd(teil.Name.ToString(), teil)) throw new InvalidDataException($"Knoten {teil.Name} steht doppelt darin");
             var ausweis = teile.TryGetValue(Kleiderausweis.Oberteil, out var stoff) && stoff.HasMeta("extras")
                 ? Kleiderausweis.Lesen(Json.Stringify(stoff.GetMeta("extras"))) : null;
             var kopfnetz = (ArrayMesh)kopf.Mesh;
@@ -36,7 +38,8 @@ internal static class KleiderDatei
             Bundpruefen(oberteil, bindung.GetBindCount() - 1, ruhe, mass);
             return (oberteil, Hals(teile[Kleiderausweis.Hals], kopf, sk));
         }
-        catch (InvalidDataException fehler)
+        // InvalidCastException: Unter dem Pfad liegt keine Szene. Alles andere wäre ein Fehler im Programm und bleibt sichtbar.
+        catch (Exception fehler) when (fehler is InvalidDataException or InvalidCastException)
         {
             if (Gemeldet.Add(mass.Koerper))
                 GD.PushWarning($"[Stadtgewand] {pfad} wird nicht benutzt: {fehler.Message}. Die Kleidung entsteht wie ohne Datei.");
@@ -69,13 +72,14 @@ internal static class KleiderDatei
         .Select(b => skin.GetBindBone(b) >= 0 ? sk.GetBoneName(skin.GetBindBone(b)) : skin.GetBindName(b).ToString()).ToArray();
 
     // Nummern der Datei → Nummern der Bindung im Spiel, über die Knochennamen. Nur benutzte Knochen müssen vorkommen und gleich liegen.
-    private static int[] Umnummern(int[] knochen, float[] gewichte, MeshInstance3D teil, Skin ziel, Skeleton3D sk)
+    private static int[] Umnummern(int ecken, int[] knochen, float[] gewichte, MeshInstance3D teil, Skin ziel, Skeleton3D sk)
     {
         var quelle = teil.Skin ?? throw new InvalidDataException($"{teil.Name} hat keine Bindung");
         // Die Datei hat ihr eigenes Skelett, darum zählen nur Namen (skins/use_named_skins)
         var namen = Enumerable.Range(0, quelle.GetBindCount()).Select(b => quelle.GetBindName(b).ToString()).ToArray();
         var platz = Kleiderausweis.Plaetze(namen, Knochen(ziel, sk), out _);
         var geprueft = new bool[namen.Length];
+        if (Kleiderausweis.Gewichtsfehler(ecken, knochen, gewichte, namen.Length) is { } grund) throw new InvalidDataException($"{teil.Name}: {grund}");
         var neu = new int[knochen.Length];
         for (int i = 0; i < neu.Length; i++)
         {
@@ -94,9 +98,12 @@ internal static class KleiderDatei
         return neu;
     }
 
+    private static ArrayMesh Netz(MeshInstance3D teil) =>
+        teil.Mesh is ArrayMesh netz && netz.GetSurfaceCount() > 0 ? netz : throw new InvalidDataException($"{teil.Name} hat kein Netz");
+
     private static ArrayMesh Oberteil(MeshInstance3D teil, ArrayMesh rumpf, Skin bindung, Skeleton3D sk)
     {
-        var netz = (ArrayMesh)teil.Mesh;
+        var netz = Netz(teil);
         if (netz.BlendShapeMode != rumpf.BlendShapeMode) throw new InvalidDataException("Formschlüssel sind anders gespeichert als am Körper");
         string[] Formen(ArrayMesh m) => Enumerable.Range(0, m.GetBlendShapeCount()).Select(j => m.GetBlendShapeName(j).ToString()).ToArray();
         var namen = Formen(rumpf);
@@ -117,7 +124,7 @@ internal static class KleiderDatei
             var a = new Godot.Collections.Array();
             a.Resize((int)A.Max);
             foreach (var kanal in new[] { A.Vertex, A.Normal, A.TexUV, A.TexUV2, A.Custom0, A.Weights, A.Index }) a[(int)kanal] = alt[(int)kanal];
-            a[(int)A.Bones] = Umnummern(alt[(int)A.Bones].AsInt32Array(), gewichte, teil, bindung, sk);
+            a[(int)A.Bones] = Umnummern(ecken, alt[(int)A.Bones].AsInt32Array(), gewichte, teil, bindung, sk);
             var formen = netz.SurfaceGetBlendShapeArrays(i);
             var sortiert = new Godot.Collections.Array<Godot.Collections.Array>();
             foreach (int p in platz)
@@ -138,9 +145,9 @@ internal static class KleiderDatei
     private static ArrayMesh Hals(MeshInstance3D teil, MeshInstance3D kopf, Skeleton3D sk)
     {
         var alt = (ArrayMesh)kopf.Mesh;
-        var (quelle, ziel) = (teil.Mesh.SurfaceGetArrays(0), alt.SurfaceGetArrays(0));
+        var (quelle, ziel) = (Netz(teil).SurfaceGetArrays(0), alt.SurfaceGetArrays(0));
         var gewichte = quelle[(int)A.Weights].AsFloat32Array();
-        var knochen = Umnummern(quelle[(int)A.Bones].AsInt32Array(), gewichte, teil, kopf.Skin, sk);
+        var knochen = Umnummern(quelle[(int)A.Vertex].AsVector3Array().Length, quelle[(int)A.Bones].AsInt32Array(), gewichte, teil, kopf.Skin, sk);
         var (lage, punkte) = (quelle[(int)A.Vertex].AsVector3Array(), ziel[(int)A.Vertex].AsVector3Array());
         int je = gewichte.Length / lage.Length;
         var (punkt, schluessel) = KleiderKragenplan.Nummerieren([Zahlen(lage), Zahlen(punkte)]);

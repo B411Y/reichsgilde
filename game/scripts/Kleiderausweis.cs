@@ -39,6 +39,20 @@ internal sealed record Kleiderausweis(
         return null;
     }
 
+    /// <summary>
+    /// Warum die Gewichte eines Netzes unbrauchbar sind, null wenn sie passen. Eine kaputte Datei soll hier auffallen und nicht erst als Zugriff
+    /// hinter das Ende eines Felds.
+    /// </summary>
+    internal static string? Gewichtsfehler(int ecken, ReadOnlySpan<int> knochen, ReadOnlySpan<float> gewichte, int bindungen)
+    {
+        if (ecken <= 0) return "keine Ecken";
+        if (gewichte.Length != ecken * 4 && gewichte.Length != ecken * 8) return $"{gewichte.Length} Gewichte für {ecken} Ecken";
+        if (knochen.Length != gewichte.Length) return $"{knochen.Length} Knochennummern für {gewichte.Length} Gewichte";
+        for (int i = 0; i < knochen.Length; i++)
+            if (gewichte[i] != 0 && (knochen[i] < 0 || knochen[i] >= bindungen)) return $"Knochennummer {knochen[i]} bei {bindungen} Bindungen";
+        return null;
+    }
+
     /// <summary>Je Name aus <paramref name="ziel"/> sein Platz in <paramref name="quelle"/>. Fehlt einer, steht er in <paramref name="fehlt"/>.</summary>
     internal static int[] Plaetze(IReadOnlyList<string> ziel, IReadOnlyList<string> quelle, out string? fehlt)
     {

@@ -105,7 +105,8 @@ public partial class KopfVorschau
     private void FigurAnlegen()
     {
         if (!MitFigur) return;
-        var zeile = _platzhalter || _kopf == null || _kopfhaut == null || _editorhaut == null ? null : Figurbueste.Fuer(_kopfName);
+        // Ein gescheiterter Kopf bekommt keinen Körper: Ihn zu verbinden, rechnete ihn noch einmal, diesmal ohne Fang.
+        var zeile = _platzhalter || _kopf == null || _kopfhaut == null || _editorhaut == null || _gescheitert.Contains(_kopfName) ? null : Figurbueste.Fuer(_kopfName);
         if (_auftrag != null && _auftrag.Daten != zeile) AuftragBeenden(); // sein Körper wird nicht mehr gebraucht
         if (_figur != null && _figur.Daten != zeile)
         {
@@ -123,7 +124,7 @@ public partial class KopfVorschau
             _figur.WappenSetzen(_hauswappen);
             _figur.HautSetzen(_haut);
         }
-        _angefragt = zeile != null && !_gescheitert.Contains(_kopfName) && _figur?.KopfBereit(_kopfName) != true;
+        _angefragt = zeile != null && _figur?.KopfBereit(_kopfName) != true;
         // Nur beim Kopfwechsel auf demselben Körper bleibt das letzte Bild stehen, sonst schwebte der neue Kopf kurz über dem alten Hals.
         _verdeckt = _angefragt && _figur != null;
         _fenster.RenderTargetUpdateMode = _verdeckt ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.WhenVisible;

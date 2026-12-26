@@ -55,6 +55,18 @@ static class KleiderausweisTests
 
     public static IEnumerable<(string, Action)> Alle() =>
     [
+        ("Kleiderdatei: kaputte Gewichte fallen auf, bevor sie hinter ein Feld greifen", () =>
+        {
+            float[] w = [1, 0, 0, 0, .5f, .5f, 0, 0];
+            int[] k = [2, 99, -1, 0, 0, 1, 0, 0]; // ohne Gewicht darf eine Nummer beliebig sein
+            Pruefe.Wahr(Kleiderausweis.Gewichtsfehler(2, k, w, 3) == null, "passt");
+            Pruefe.Wahr(Kleiderausweis.Gewichtsfehler(0, [], [], 3) != null, "leeres Netz");
+            Pruefe.Wahr(Kleiderausweis.Gewichtsfehler(3, k, w, 3) != null, "Gewichte fehlen");
+            Pruefe.Wahr(Kleiderausweis.Gewichtsfehler(2, k.AsSpan(0, 4), w, 3) != null, "Knochen fehlen");
+            Pruefe.Wahr(Kleiderausweis.Gewichtsfehler(2, k, w, 2) != null, "Nummer zu groß");
+            k[0] = -1;
+            Pruefe.Wahr(Kleiderausweis.Gewichtsfehler(2, k, w, 3) != null, "Nummer negativ");
+        }),
         ("Kleiderdatei: gilt nur mit Fassung, Körper, Prüfsumme und Punkten des Körpers", () =>
         {
             Pruefe.Wahr(Grund(Text, Knoten) == null, "passt");
