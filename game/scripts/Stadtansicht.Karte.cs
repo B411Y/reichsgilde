@@ -123,7 +123,6 @@ public partial class Stadtansicht
     {
         if (_karteGebaut) yield break;
         _karteGebaut = true;
-        if (karte is not null) RestflaechenVorladen(karte); // Baukästen im Hintergrund laden (Stadtansicht.Restflaechen.cs)
         _karte = karte;
         if (karte is null)
         {

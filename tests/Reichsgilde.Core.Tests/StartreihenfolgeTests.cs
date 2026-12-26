@@ -14,16 +14,18 @@ using Reichsgilde.Core.Zeit;
 /// </summary>
 static class StartreihenfolgeTests
 {
-    static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()));
+    internal static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()));
     static readonly Dictionary<string, Stadtkarte> Karten = new();
-    static Stadtkarte Karte(string kennung) => Karten.TryGetValue(kennung, out var k) ? k : Karten[kennung] = Stadtkarte.AusDatei(Datenpfad.Karte(kennung));
+    internal static Stadtkarte Karte(string kennung) => Karten.TryGetValue(kennung, out var k) ? k : Karten[kennung] = Stadtkarte.AusDatei(Datenpfad.Karte(kennung));
 
-    static (Simulation Sim, Konto Spieler) Partie(string karte, int startwert = 7, int rivalen = 3, Schwierigkeit schwierigkeit = Schwierigkeit.Normal) =>
+    internal static (Simulation Sim, Konto Spieler) Partie(string karte, int startwert = 7, int rivalen = 3, Schwierigkeit schwierigkeit = Schwierigkeit.Normal,
+        KiStaerke staerke = KiStaerke.Normal) =>
         Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = startwert, Schwierigkeit = schwierigkeit },
-            Daten.Value, new NeuePartie(Rivalen: rivalen, Wuerfeln: true), karte: Karte(karte));
+            Daten.Value, new NeuePartie(Rivalen: rivalen, KiStaerke: staerke, Wuerfeln: true), karte: Karte(karte));
 
     /// <summary>Eine Partie mit mehreren Menschen: Der Partieaufbau kennt nur einen, darum stellt der Test die Häuser selbst auf.</summary>
-    static Simulation MehrereMenschen(string karte, int menschen, int rivalen, int startwert)
+    /// <param name="staerken">Die Stärke der Rivalen, der Reihe nach (fehlt sie: jede Stelle gleich wahrscheinlich).</param>
+    internal static Simulation MehrereMenschen(string karte, int menschen, int rivalen, int startwert, params KiStaerke[] staerken)
     {
         var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = startwert }, null, Daten.Value);
         var w = sim.Wirtschaft!;
@@ -34,16 +36,17 @@ static class StartreihenfolgeTests
         {
             var k = w.KontoEroeffnen($"Haus {(char)('A' + i)}");
             w.Familien.Gruenden(k, Volk.Mensch, Geschlecht.Mann);
-            haeuser.Add(new Startteilnehmer(k, arten[i % arten.Length], i < menschen ? null : KiProfil.Standard, i < menschen ? null : $"Werkstatt {(char)('A' + i)}"));
+            haeuser.Add(new Startteilnehmer(k, arten[i % arten.Length], i < menschen ? null : KiProfil.Standard, i < menschen ? null : $"Werkstatt {(char)('A' + i)}",
+                Staerke: i >= menschen && i - menschen < staerken.Length ? staerken[i - menschen] : null));
         }
         Startreihenfolge.Eroeffnen(w, startwert, haeuser, Startortlos.DichteOrte(Karte(karte), Daten.Value, haeuser.Count));
         return sim;
     }
 
-    static void Gelingt(Befehlsergebnis e, string wo = "") => Pruefe.Wahr(e.Erfolg, wo + e.Meldung);
+    internal static void Gelingt(Befehlsergebnis e, string wo = "") => Pruefe.Wahr(e.Erfolg, wo + e.Meldung);
     static void Scheitert(Befehlsergebnis e, string text) => Pruefe.Wahr(!e.Erfolg && e.Meldung.Contains(text), $"erwartet „{text}“, war „{e.Meldung}“");
 
-    static void Auswuerfeln(Stadtwirtschaft w)
+    internal static void Auswuerfeln(Stadtwirtschaft w)
     {
         var s = w.Startreihenfolge!;
         while (s.Phase == Startphase.Wuerfeln)
@@ -51,7 +54,7 @@ static class StartreihenfolgeTests
     }
 
     /// <summary>Setzt bis zum Ende: Rivalen mit RivalSetzen, Menschen mit der Stelle, die <paramref name="wahl"/> aus den erlaubten nimmt.</summary>
-    static void Aussetzen(Stadtwirtschaft w, Func<IReadOnlyList<BauBefehl>, BauBefehl> wahl, Action? nachher = null)
+    internal static void Aussetzen(Stadtwirtschaft w, Func<IReadOnlyList<BauBefehl>, BauBefehl> wahl, Action? nachher = null)
     {
         var s = w.Startreihenfolge!;
         var mensch = s.Haeuser.First(s.IstMensch);
@@ -70,7 +73,7 @@ static class StartreihenfolgeTests
         Pruefe.Gleich(Startphase.Fertig, s.Phase);
     }
 
-    static void AlleStehen(Stadtwirtschaft w, string wo)
+    internal static void AlleStehen(Stadtwirtschaft w, string wo)
     {
         foreach (var k in w.Konten)
         {
@@ -84,7 +87,7 @@ static class StartreihenfolgeTests
         static Rechteck OhneVorplatz(Rechteck r) => r with { Ax = r.Ax + r.Tx * 2, Az = r.Az + r.Tz * 2, Tiefe = r.Tiefe - 2 };
     }
 
-    static string Text(Stadtwirtschaft w)
+    internal static string Text(Stadtwirtschaft w)
     {
         var s = w.Startreihenfolge!;
         var t = new StringBuilder();
@@ -95,13 +98,13 @@ static class StartreihenfolgeTests
     }
 
     /// <summary>
-    /// Für den Gleichheitstest: drei Menschen (einer verfällt) und zwei Rivalen in Köln und ein Mensch auf der Greybox würfeln und setzen, danach
+    /// Für den Gleichheitstest: drei Menschen (einer verfällt) und zwei Rivalen (Schwer und Normal) in Köln und ein Mensch auf der Greybox würfeln und setzen, danach
     /// laufen 300 Minuten. Mit <paramref name="laden"/> wird nach jedem Schritt gespeichert und geladen.
     /// </summary>
     public static string Ablauf(bool laden)
     {
         var text = new StringBuilder();
-        foreach (var sim0 in new[] { MehrereMenschen("koeln", 3, 2, 11), Partie("greybox", 5).Sim })
+        foreach (var sim0 in new[] { MehrereMenschen("koeln", 3, 2, 11, KiStaerke.Schwer, KiStaerke.Normal), Partie("greybox", 5).Sim })
         {
             var sim = sim0;
             void Neu() { if (laden) sim = Speicherung.Laden(Speicherung.Speichern(sim, sim.Wirtschaft!.Konten[0], DateTime.UnixEpoch)).Simulation; }

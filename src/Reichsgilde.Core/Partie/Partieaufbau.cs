@@ -24,7 +24,8 @@ namespace Reichsgilde.Core.Partie;
 /// (<see cref="Aussehenspalette.Verboten"/>).</param>
 /// <param name="Aufstellung">Gelost (wie im Spiel: Beruf, Volk und Glaube der KI-Häuser gelost, jeder Beruf einmal, <see cref="Startaufstellung"/>) oder
 /// Vorgabe (jedes KI-Haus wie in der Startbelegung der Karte – nur für Tests und Vergleiche).</param>
-/// <param name="KiStaerke">Stärke der KI-Gegner (11.11.2026): Leicht, Normal (wie bisher), Schwer – Startgeld und Profil (<see cref="Partiebesetzung.Profil"/>).</param>
+/// <param name="KiStaerke">Stärke der KI-Gegner (11.11.2026): Leicht, Normal (wie bisher), Schwer – Startgeld und Profil (<see cref="Partiebesetzung.Profil"/>),
+/// mit <paramref name="Wuerfeln"/> auch, wie nah sie zur Stadtmitte setzen (<see cref="KiStaerkeDaten.Stadtmitte"/>).</param>
 /// <param name="KiVorgaben">„Erweitert“ (11.11.2026): je KI-Haus in Kontoreihenfolge, was festgelegt ist (Name, Wappen, Volk, Glaube, Beruf);
 /// null oder ein null-Eintrag = alles gewürfelt. Nur mit <see cref="Aufstellungsart.Gelost"/>.</param>
 /// <param name="ZugWurf">Die Persönlichkeitszüge des Spielers aus dem Startbildschirm: Wurf Nummer n (<see cref="Partiebesetzung.SpielerZuege"/>,
@@ -312,7 +313,7 @@ public static class Partieaufbau
         }
         if (teilnehmer is null) w.KiAnmelden(konto, profil);
         else if (werkstatt is var (werkstattname, wb))
-            teilnehmer.Add(new Startteilnehmer(konto, wb.Art, profil, werkstattname, wb.Produkt, zugaben.Count == 0 ? null : zugaben));
+            teilnehmer.Add(new Startteilnehmer(konto, wb.Art, profil, werkstattname, wb.Produkt, zugaben.Count == 0 ? null : zugaben, staerke));
         else throw new ArgumentException($"{h.Name} hat keine Werkstatt in der Stadt – um die Startplätze lässt sich so nicht würfeln.");
     }
 }

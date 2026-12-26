@@ -233,6 +233,9 @@ public partial class Ladebildschirm : CanvasLayer
         if (Ladezeit.An) GD.Print($"Ladezeit: Balken {anteil:0.000} „{text}“ bei {Time.GetTicksMsec()} ms"); // Eichung der Anteile: die Zeit bis zur nächsten Zeile ist der Abschnitt
     }
 
+    /// <summary>Der Text des Abschnitts, der gerade läuft (fürs Protokoll, Ladewache.cs).</summary>
+    public string Abschnitt => _balken.Text;
+
     /// <summary>
     /// Läuft die Abschnitte durch – je Abschnitt ein Bild, damit Balken und Text zu sehen sind, während er rechnet –, der Balken von
     /// <paramref name="von"/> bis <paramref name="bis"/>. Der Abschnitt rechnet beim nächsten <c>MoveNext</c>, sein Text steht schon da.

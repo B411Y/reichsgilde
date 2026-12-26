@@ -48,6 +48,7 @@ static class LangsameTests
         ("FuellhausplanTests", "Füllhäuser über zehn Jahre", 1),                            // 3,4 s, zehn Jahre Köln mit allen KI-Häusern
         ("GesundheitTests", "Etwa 15 % der Familienmitglieder erkranken", 1),               // 5,5 s, Erkrankungen über 60 Startwerte
         ("GleichheitTests", "Startwert", 4),                                                // 4,8–7,4 s, je drei Läufe mit Ländereinstellung und Ladepunkten
+        ("GleichheitTests", "Würfeln um die Startplätze", 1),                               // 24 s (25.12.2026, im ganzen Lauf), drei Läufe mit je zwei Partien, einer mit Laden nach jedem Zug
         // Einzeln gemessen am 23.12.2026 bei voller NAS (Last 17–25, Median aus drei Starts samt Kartenladen; frei etwa ein Drittel davon)
         ("DauertestFundeTests", "Fund Brand", 1),                                           // 20,8 s
         ("DauertestFundeTests", "Fund Entwicklertod", 1),                                   // 15,8 s
@@ -81,6 +82,8 @@ static class LangsameTests
         ("PruefungInkrementellTests", "ein halbes Netz der Startwege", 1),                  // 2,9 s, Teilnetz nach Boden- und Wegänderungen
         ("PruefungInkrementellTests", "Startwege in Häppchen Zahl für Zahl", 1),            // 5,6 s, Kölner Startwege je Runde zweimal rechnen
         ("PruefungInkrementellTests", "zufälligen Änderungen (auch mitten im Lauf)", 1),    // 28,0 s, volle Prüfung nach jeder zufälligen Änderung
+        ("RivalenStadtmitteTests", "Der Weg einer Stelle", 1),                              // 5,4 s (24.12.2026), lädt Köln mit seinem Wegenetz
+        ("RivalenStadtmitteTests", "Je schwerer, desto näher", 1),                          // 4,1 s (24.12.2026), sechs Kölner Partien gesetzt
         ("StartreihenfolgeTests", "Speichern und Laden nach jedem Schritt", 1),              // 18 s, zwei Partien mit Laden nach jedem Zug
         ("StartreihenfolgeTests", "Die Partie beginnt ohne Häuser", 1),                      // 12 s, zwölf Kölner Partien
         ("StartreihenfolgeTests", "Gleichstand – nur die Gleichen", 1),                      // 10 s, 80 Aufstellungen
