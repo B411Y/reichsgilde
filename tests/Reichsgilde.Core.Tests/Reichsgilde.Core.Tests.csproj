@@ -151,6 +151,10 @@
     <Compile Include="..\..\game\scripts\HandschuhModell.cs" Link="Handschuh\HandschuhModell.cs" />
     <!-- Augenlage, Startdrehung und Gültigkeit der Würfelbühne kennen kein Godot – WuerfelModellTests.cs -->
     <Compile Include="..\..\game\scripts\WuerfelModell.cs" Link="Wuerfel\WuerfelModell.cs" />
+    <!-- Der Stadtplan unter dem Würfelbrett und die Regeln der Tischklänge auch nicht – StadtplanTests.cs, KlangWuerfelTests.cs -->
+    <Compile Include="..\..\game\scripts\Planblatt.cs" Link="Wuerfel\Planblatt.cs" />
+    <Compile Include="..\..\game\scripts\Stadtplanzeichnung.cs" Link="Wuerfel\Stadtplanzeichnung.cs" />
+    <Compile Include="..\..\game\scripts\KlangWuerfelModell.cs" Link="Wuerfel\KlangWuerfelModell.cs" />
     <Compile Include="..\..\game\scripts\InnenPropKatalog.cs" Link="Innenraum\InnenPropKatalog.cs" />
     <!-- Zustandsautomat der Schwarzblende beim Betreten und Verlassen von Innenräumen – InnenraumUebergangTests.cs -->
     <Compile Include="..\..\game\scripts\InnenraumUebergang.cs" Link="Handschuh\InnenraumUebergang.cs" />

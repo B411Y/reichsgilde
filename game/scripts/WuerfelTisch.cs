@@ -39,7 +39,7 @@ public sealed partial class WuerfelTisch : Control
     /// <summary>Die Hand hat den Becher genommen: Ein Hinweis zum vorigen Wurf ist jetzt überholt.</summary>
     public event Action? Genommen;
 
-    /// <summary>Der Becher wirft von selbst, sobald er darf (Klicktest <c>--wurfauto=1</c>).</summary>
+    /// <summary>Der Becher wirft von selbst, sobald er darf und die Kerze brennt (Klicktest <c>--wurfauto=1</c>).</summary>
     public bool Selbst { get; set; }
 
     /// <summary>Über dem Tisch steht ein Menü: Der Becher bleibt stehen, bis es wieder zu ist.</summary>
@@ -58,6 +58,7 @@ public sealed partial class WuerfelTisch : Control
         _flaeche.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _flaeche.Texture = Buehne.Bild;
         Buehne.WurfEnde += gueltig => (gueltig ? Gewuerfelt : Ungueltig)?.Invoke();
+        AddChild(new KlangWuerfel(Buehne) { Name = "Klang" });
     }
 
     public override void _ExitTree() => HandschuhZeiger.Fuehrung = null;
@@ -132,7 +133,7 @@ public sealed partial class WuerfelTisch : Control
         var skala = GetWindow().GetFinalTransform().Scale;
         Buehne.Groesse(IsVisibleInTree() ? (Vector2I)(Size * skala).Round() : Vector2I.Zero);
         if (Size.X < 1 || Size.Y < 1) return;
-        if (Selbst && _halter == Halter.Niemand && Buehne.Bereit && Darf) Nehmen(Halter.Selbst);
+        if (Selbst && _halter == Halter.Niemand && Buehne.Bereit && Buehne.HellGenug && Darf) Nehmen(Halter.Selbst);
         if (_halter != Halter.Niemand) Fuehren(delta);
         HandZeigen();
     }

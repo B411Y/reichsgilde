@@ -33,7 +33,18 @@ public static class WuerfelModell
     /// <summary>Hier steht die Kerze: links hinter dem Brett, weg von Wurf und Becher. Der Leuchter (<c>kerzenleuchter.glb</c>, 584 mm bis zum Docht) steht in einem Viertel seiner
     /// Größe da, also 146 mm hoch; die Flamme ist 44 mm hoch.</summary>
     public static readonly Vector3 Kerzenplatz = new(-BrettBreite / 2 - RandBreite - 0.72f, -TischTiefe, -BrettTiefe / 2 * 0.66f);
-    public const float KerzeMassstab = 0.25f, KerzeHoehe = 0.584f * Massstab * KerzeMassstab, KerzeRadius = 0.132f * Massstab * KerzeMassstab, FlammeHoehe = 0.44f;
+    public const float KerzeMassstab = 0.25f, KerzeHoehe = 0.584f * Massstab * KerzeMassstab, KerzeRadius = 0.132f * Massstab * KerzeMassstab, FlammeHoehe = 0.44f, FlammeBreite = 0.062f;
+
+    /// <summary>
+    /// Der alte Stadtplan unter dem Brett (Nutzer, WU-25): 530 × 360 mm, ein wenig verdreht und nach links gerückt. Dort schaut er am weitesten hervor, im hellsten Licht; Kerze
+    /// und Becher stehen mit auf ihm. Oben und unten bleibt Holz frei für Titel und Zeile. Die Falten: <see cref="Stadtplanzeichnung.FaltenSenkrecht"/>.
+    /// </summary>
+    public const float PlanBreite = 5.3f, PlanTiefe = 3.6f, PlanDrehungGrad = 2.5f;
+    public static readonly Vector3 Planmitte = new(-0.3f, -TischTiefe + 0.004f, -0.3f);
+
+    /// <summary>Wo eine Stelle des Plans (0 bis 1, von links oben) auf dem Tisch liegt.</summary>
+    public static Vector3 PlanOrt(Vector2 stelle) =>
+        Planmitte + Vector3.Transform(new Vector3((stelle.X - 0.5f) * PlanBreite, 0, (stelle.Y - 0.5f) * PlanTiefe), Quaternion.CreateFromAxisAngle(Vector3.UnitY, PlanDrehungGrad * MathF.PI / 180));
 
     /// <summary>Tischplatte: größer als alles, was die Kamera sieht, auch in sehr breiten Bildern (Test).</summary>
     public const float TischBreite = 32f, TischLaenge = 16f;
@@ -191,6 +202,43 @@ public static class WuerfelModell
     }
 
     private const float Luftzugabstand = 7f;
+
+    /// <summary>Wie weit die Kerze nach dem Anzünden ist: Helligkeit und Höhe der Flamme (1: sie brennt ganz) und wie weit ihr Licht schon über den Tisch reicht (0 bis 1).</summary>
+    public readonly record struct Zuendstand(float Helle, float Hoehe, float Weite);
+
+    /// <summary>So lange liegt der Tisch nach dem Laden im Dunkeln, so lange braucht die Kerze danach, bis sie ganz brennt (Nutzer, WU-24: zusammen 2 bis 3 Sekunden).</summary>
+    public const float Dunkelzeit = 0.6f, Anzuendzeit = 2f;
+
+    /// <summary>
+    /// Die Kerze geht an, <paramref name="seit"/> Sekunden nach dem Zünden (davor: dunkel). Der Docht flammt auf, die Flamme wird noch einmal klein, bis der Talg schmilzt, und
+    /// wächst dann zu voller Größe; dabei breitet sich das Licht von der Kerze her über den Tisch aus. Ohne Sprünge (Test).
+    /// </summary>
+    public static Zuendstand Anzuenden(float seit) => new(
+        Kurve(seit, (0, 0), (0.35f, 0.4f), (0.75f, 0.24f), (Anzuendzeit, 1)),
+        Kurve(seit, (0, 0), (0.35f, 0.62f), (0.75f, 0.42f), (Anzuendzeit, 1)),
+        Kurve(seit, (0, 0), (Anzuendzeit, 1)));
+
+    /// <summary>Weich durch die Stützpunkte: an jedem hält die Kurve kurz inne, davor und dahinter bleibt sie stehen.</summary>
+    private static float Kurve(float t, params (float T, float W)[] punkte)
+    {
+        if (t <= punkte[0].T) return punkte[0].W;
+        for (var i = 1; i < punkte.Length; i++)
+            if (t < punkte[i].T)
+            {
+                var k = (t - punkte[i - 1].T) / (punkte[i].T - punkte[i - 1].T);
+                return punkte[i - 1].W + (punkte[i].W - punkte[i - 1].W) * k * k * (3 - 2 * k);
+            }
+        return punkte[^1].W;
+    }
+
+    /// <summary>Nach „Weiter“ (Nutzer, WU-25): So lange dauert die Fahrt auf den Stadtplan, so lange schiebt sich davon das Brett nach hinten, so weit und mit so viel Drehung.</summary>
+    public const float Planfahrt = 3f, Schubzeit = 1.4f, Schubweg = 3.9f, SchubdrehungGrad = -5f;
+
+    /// <summary>Der Blick am Ende der Fahrt: nah und fast senkrecht über dem Plan.</summary>
+    public const float PlanAbstand = 2.3f, PlanNeigung = 80f;
+
+    /// <summary>Wie weit das Brett (0 bis 1) und die Kamera (0 bis 1) auf der Fahrt nach <paramref name="zeit"/> Sekunden sind. Beide fahren sanft an und ab.</summary>
+    public static (float Brett, float Kamera) Fahrtstand(float zeit) => (Kurve(zeit, (0, 0), (Schubzeit, 1)), Kurve(zeit, (0.1f, 0), (Planfahrt, 1)));
 
     /// <summary>
     /// Wie weit die Kamera mindestens vom Blickpunkt weg sein muss, damit alle Punkte im Bild liegen. Punkte in Achsen der Kamera, vom Blickpunkt aus (Z zur Kamera hin);
