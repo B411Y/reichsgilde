@@ -240,10 +240,45 @@ static class WuerfeltafelTests
         Pruefe.Wahr(schwarz < Stadtblende.Hoechstens * 1000 + 1000, $"schwarz für {schwarz:0} ms");
     }
 
+    /// <summary>
+    /// Ein Bild dauert 9 s (Ruhezustand, langer Hänger), an jeder Stelle im Schwarzen einmal. Die Hauptszene gibt die Stadt nur im Schwarzen frei: Würde es vorher hell, bliebe
+    /// sie für den Rest der Partie ohne Bild und ohne Eingabe.
+    /// </summary>
+    static void LangesBildImSchwarzen(int stelle)
+    {
+        var b = new Stadtblende();
+        var (bild, frei, ruhig) = (0, false, 0);
+        for (var i = 0; b.Lage != Stadtblende.Stufe.Fertig; i++)
+        {
+            Pruefe.Wahr(i < 2000, "es bleibt schwarz");
+            var ms = b.Lage == Stadtblende.Stufe.Schwarz && ++bild == stelle ? 9000 : 16;
+            if (frei && b.Lage == Stadtblende.Stufe.Schwarz) ruhig++;
+            b.Schritt(ms / 1000.0, ms);
+            frei |= b.Lage == Stadtblende.Stufe.Schwarz && b.StadtZeichnet; // so fragt Hauptszene.TischVerlassen
+            Pruefe.Wahr(frei || b.Schwaerze >= 1 || b.Lage == Stadtblende.Stufe.Fahrt, "es wird hell, und die Stadt steht noch");
+        }
+        Pruefe.Wahr(bild >= stelle, "das lange Bild kam nie vor");
+        // Lag es vor dem ersten Bild der Stadt, zählt es nicht als Wartezeit auf sie: Sie bekommt trotzdem ihre ruhigen Bilder
+        if (stelle <= Stadtblende.SchwarzeBilder) Pruefe.Gleich(Stadtblende.RuhigeBilder, ruhig, "Bilder der Stadt im Schwarzen");
+    }
+
+    static void AmEndeDerBlendeIstDieStadtFrei()
+    {
+        var verlassen = UmzugKameraTests.Methode(UmzugKameraTests.Skript("Hauptszene.Wuerfeln.cs"), "private void TischVerlassen(double delta, bool verdeckt)");
+        var fertig = verlassen.IndexOf("if (b.Lage != Stadtblende.Stufe.Fertig) return;", StringComparison.Ordinal);
+        Pruefe.Wahr(fertig >= 0 && verlassen.IndexOf("StadtAnhalten(false);", fertig, StringComparison.Ordinal) > fertig, verlassen);
+    }
+
     public static IEnumerable<(string, Action)> Alle()
     {
         yield return ("Würfeltafel: Nach „Weiter“ beginnt die Stadt erst im Schwarzen zu zeichnen, und hell wird es, wenn sie rund läuft", StadtBeginntErstImSchwarzen);
         yield return ("Würfeltafel: Das Schwarz bleibt nie stehen", SchwarzBleibtNieStehen);
+        for (var stelle = 1; stelle <= Stadtblende.SchwarzeBilder + Stadtblende.RuhigeBilder; stelle++)
+        {
+            var hier = stelle;
+            yield return ($"Würfeltafel: Bild {hier} im Schwarzen dauert 9 s, die Stadt kommt trotzdem", () => LangesBildImSchwarzen(hier));
+        }
+        yield return ("Würfeltafel: Am Ende der Schwarzblende ist die Stadt in jedem Fall frei", AmEndeDerBlendeIstDieStadtFrei);
         yield return ("Würfeltafel: Mitten in der Platzwahl geladen, läuft die Zeit nach dem letzten Gebäude von selbst und die Bürger ziehen ein", NachDemLadenInDerPlatzwahlLaeuftDieZeitWeiter);
         yield return ("Würfeltafel: Nach dem letzten Gebäude, vor dem ersten Takt: Die Pause des Spielers ruht, bis die Bürger einziehen, und gilt dann wieder", VorDemErstenTaktRuhtDiePause);
         yield return ("Würfeltafel: Die Ergebnisse passen in jedes Bild", ErgebnisPasstInsBild);

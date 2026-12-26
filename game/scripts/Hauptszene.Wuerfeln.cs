@@ -165,6 +165,7 @@ public partial class Hauptszene
             _setzMessung = ("Schwarzblende weg", -1, 0, _letztesBild + 1_000_000);
         }
         if (b.Lage != Stadtblende.Stufe.Fertig) return;
+        StadtAnhalten(false); // längst geschehen; zur Sicherheit, denn später gäbe sie bis zum Einzug niemand mehr frei
         (_wuerfelGesehen, _blende) = (true, null);
         _wuerfeln.Schliessen();
         if (!_hilfeNachWuerfeln) return;

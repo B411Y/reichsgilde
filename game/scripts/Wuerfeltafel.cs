@@ -101,11 +101,11 @@ public sealed class Stadtblende
     /// <summary>Sekunden ab dem Aufbruch: ab hier wird es dunkel, hier ist es schwarz (kurz vor dem Ende der Kamerafahrt, damit man sie nie stehen sieht). So lange dauert das Aufhellen.</summary>
     public const double DunkelAb = 1.8, Dunkel = 2.7, Aufhellen = 0.8;
 
-    /// <summary>So viele Bilder waren ganz schwarz zu sehen, bevor die Stadt zu zeichnen beginnt; so viele ruhige Bilder in Folge braucht sie; so viele Sekunden wird höchstens gewartet.</summary>
+    /// <summary>So viele Bilder waren ganz schwarz zu sehen, bevor die Stadt zu zeichnen beginnt; so viele ruhige Bilder in Folge braucht sie; so viele Sekunden wird höchstens auf sie gewartet.</summary>
     public const int SchwarzeBilder = 2, RuhigeBilder = 3;
     public const double Hoechstens = 8;
 
-    private double _zeit, _kuerzestes = double.MaxValue;
+    private double _zeit, _stadtMs, _kuerzestes = double.MaxValue; // _stadtMs: so lange zeichnet die Stadt schon im Schwarzen
     private int _schwarz, _ruhig;
 
     public Stufe Lage { get; private set; }
@@ -139,10 +139,12 @@ public sealed class Stadtblende
                     // Ruhig ist ein kurzes Bild oder, auf einem langsamen Rechner, eines, das nicht mehr aus der Reihe fällt
                     _ruhig = bildMs < 50 || (m.Bilder > 2 && bildMs < 1.35 * _kuerzestes) ? _ruhig + 1 : 0;
                     _kuerzestes = Math.Min(_kuerzestes, bildMs);
+                    _stadtMs += bildMs;
                 }
                 Messung = m;
                 StadtZeichnet = ++_schwarz >= SchwarzeBilder;
-                if (_ruhig >= RuhigeBilder || m.Schwarz > Hoechstens * 1000) (Lage, _zeit) = (Stufe.Hell, 0);
+                // Gewartet wird erst ab dem ersten Bild der Stadt: Ein langes Bild davor (Ruhezustand) ließe es hell werden, bevor sie überhaupt frei ist
+                if (_ruhig >= RuhigeBilder || _stadtMs > Hoechstens * 1000) (Lage, _zeit) = (Stufe.Hell, 0);
                 return;
             case Stufe.Hell:
                 _zeit += Math.Min(delta, 0.05);
