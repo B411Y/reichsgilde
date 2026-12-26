@@ -275,7 +275,8 @@ static class KarrenAbladenTests
             var vorher = (k.Vermoegen, b.Ladung["Eisen"], w.Markt["Eisen"].Preis);
             Nein(w.Ausfuehren(k, new KarrenHandeln("G", 2, D(("Eisen", 10)), Leer, b.Kennung, Mindesterloes: erloes)), "bringt nur noch");
             Nein(w.Ausfuehren(k, new KarrenHandeln("G", 2, Leer, D(("Holz", 5)), b.Kennung, Hoechstkosten: kosten)), "kostet jetzt");
-            Nein(w.Ausfuehren(k, new KarrenHandeln("G", 2, D(("Eisen", 10)), Leer, Mindesterloes: double.NaN)), "Preis hat sich geändert");
+            Nein(w.Ausfuehren(k, new KarrenHandeln("G", 2, D(("Eisen", 10)), Leer, Mindesterloes: double.NaN)), "keine Zahl");
+            Nein(w.Ausfuehren(k, new KarrenHandeln("G", 2, D(("Eisen", 10)), Leer, Hoechstkosten: double.PositiveInfinity)), "keine Zahl");
             Pruefe.Gleich(vorher, (k.Vermoegen, b.Ladung["Eisen"], w.Markt["Eisen"].Preis));
             Ok(w.Ausfuehren(k, new KarrenHandeln("G", 2, D(("Eisen", 10)), Leer, b.Kennung, Mindesterloes: w.KarrenHandelBarerloes(b, "Eisen", 10))));
             Ok(w.Ausfuehren(k, new KarrenHandeln("G", 2, Leer, D(("Holz", 5)), b.Kennung, Hoechstkosten: w.KarrenKaufpreis("Holz", 5))));

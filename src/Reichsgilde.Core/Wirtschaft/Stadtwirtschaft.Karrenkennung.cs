@@ -73,9 +73,10 @@ public sealed partial class Stadtwirtschaft
     {
         const double Rundung = 1e-6;
         var waehrung = Daten.Allgemein.Waehrung;
-        if (mindestens is { } min && !(erloes >= min - Rundung))
+        if (mindestens is { } m && !double.IsFinite(m) || hoechstens is { } h && !double.IsFinite(h)) return "Der bestätigte Preis ist keine Zahl.";
+        if (mindestens is { } min && erloes < min - Rundung)
             return $"Der Preis hat sich geändert: Der Verkauf bringt nur noch {Zahlenformat.Kommazahl(erloes)} statt {Zahlenformat.Kommazahl(min)} {waehrung}.";
-        if (hoechstens is { } max && !(kosten <= max + Rundung))
+        if (hoechstens is { } max && kosten > max + Rundung)
             return $"Der Preis hat sich geändert: Der Einkauf kostet jetzt {Zahlenformat.Kommazahl(kosten)} statt {Zahlenformat.Kommazahl(max)} {waehrung}.";
         return null;
     }
