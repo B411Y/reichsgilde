@@ -260,6 +260,9 @@ public sealed record StartteilnehmerStand
     public string? Werkstattname { get; init; }
     public string? Produkt { get; init; }
     public List<Partie.Startzugabe>? Zugaben { get; init; }
+
+    /// <summary>Die Stärke des Rivalen: wie nah er zur Stadtmitte setzt (null: ein Mensch).</summary>
+    public Partie.KiStaerke? Staerke { get; init; }
 }
 
 public sealed record StartwurfStand
