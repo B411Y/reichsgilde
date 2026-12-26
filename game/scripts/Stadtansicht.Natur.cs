@@ -260,15 +260,42 @@ public partial class Stadtansicht
     private void LaubMelden(BaseMaterial3D stoff)
     {
         if (!Herbstlaub.ContainsKey(stoff.ResourceName) || _laubStoffe.ContainsKey(stoff)) return;
-        _laubStoffe[stoff] = stoff.AlbedoColor;
-        LaubFaerben(stoff, _laubStoffe[stoff]);
+        // Die Materialien kommen aus zwischengespeicherten Modellen und überleben den Szenenwechsel: die Farbe kann noch die einer
+        // früheren Partie sein. Darum steht die Sommerfarbe am Material selbst.
+        var sommer = stoff.HasMeta(MetaSommerfarbe) ? stoff.GetMeta(MetaSommerfarbe).AsColor() : stoff.AlbedoColor;
+        stoff.SetMeta(MetaSommerfarbe, sommer);
+        _laubStoffe[stoff] = sommer;
+        LaubFaerben(stoff, sommer);
     }
 
-    /// <summary>Wie <see cref="LaubMelden(BaseMaterial3D)"/> für alle Flächen eines Netzes.</summary>
+    private const string MetaSommerfarbe = "laub_sommerfarbe";
+    private const string MetaWindQuelle = "wind_quelle";
+
+    /// <summary>
+    /// Wie <see cref="LaubMelden(BaseMaterial3D)"/> für alle Flächen eines Netzes. Trägt das (zwischengespeicherte) Netz schon Wind- oder
+    /// Baumfassungen aus einer früheren Partie, werden diese wieder angemeldet, sonst blieben sie in deren Jahreszeit.
+    /// </summary>
     private void LaubMelden(Mesh netz)
     {
         for (var i = 0; i < netz.GetSurfaceCount(); i++)
-            if (netz.SurfaceGetMaterial(i) is BaseMaterial3D stoff) LaubMelden(stoff);
+            switch (netz.SurfaceGetMaterial(i))
+            {
+                case BaseMaterial3D stoff: LaubMelden(stoff); break;
+                case ShaderMaterial fassung when fassung.HasMeta(MetaWindQuelle):
+                    if (fassung.GetMeta(MetaWindQuelle).As<BaseMaterial3D>() is not { } quelle) break;
+                    LaubMelden(quelle);
+                    WindFassungMerken(quelle, fassung);
+                    break;
+                case ShaderMaterial baum: BaumFassungMelden(netz, i, baum); break;
+            }
+    }
+
+    private void WindFassungMerken(BaseMaterial3D quelle, ShaderMaterial fassung)
+    {
+        if (!_baumWindStoffe.TryGetValue(quelle, out var liste)) _baumWindStoffe[quelle] = liste = new();
+        if (liste.Contains(fassung)) return;
+        liste.Add(fassung);
+        fassung.SetShaderParameter("farbe", quelle.AlbedoColor);
     }
 
     private void LaubFaerben(BaseMaterial3D stoff, Color sommer)
@@ -315,8 +342,8 @@ public partial class Stadtansicht
             if (halme) m.SetShaderParameter("halme", true);
             m.SetShaderParameter("flattern", quelle.Transparency == BaseMaterial3D.TransparencyEnum.AlphaScissor ? 1f : 0f); // Blätter und Nadeln
             netz.SurfaceSetMaterial(i, m);
-            if (!_baumWindStoffe.TryGetValue(quelle, out var liste)) _baumWindStoffe[quelle] = liste = new();
-            liste.Add(m);
+            m.SetMeta(MetaWindQuelle, quelle);
+            WindFassungMerken(quelle, m);
         }
     }
 
