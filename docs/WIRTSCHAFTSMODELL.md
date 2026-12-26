@@ -3433,3 +3433,45 @@ Drei Arten zu spielen: „normal geführt“ lebt von den Taschendieben und bric
 - **Gegenprobe zum Versuch:** Sorgt jeder Rivale immer vor (Chance 100 %, Schwelle genau 1.000 Gulden; Greybox, Normal, Spieler bricht nie ein, 80 Partien je Stand), sinkt der Raub um 21 % [33 … 6]. Der Versuch, auf den sich die Frage bezog, nannte 34 % ohne Fehlerbereich.
 
 **Nicht gemessen:** vorsichtige oder wagemutige Rivalen, andere Völker, mehr als 20 Jahre. Es spielt eine KI, kein Mensch.
+
+## Neuer Heumarkt in Köln: Fahrtdauer und Vermögen (Datenversion 117, 26.12.2026)
+
+Gemessen auf main 47c036ced + dieser PR (Stand f6852f32b), Köln, 20 Jahre, je Fall 48 Partien (Startwerte 101 bis 4.848 in Schritten von 101). In eckigen Klammern steht der 95-%-Bereich.
+
+**Zwei Zählweisen**
+
+- **Plan:** Jede Rundfahrt der Karren aus der Stadt gegen dieselbe Rundfahrt vom selben Hof auf der alten Karte, mit Warten auf andere, ohne Standzeit und Stadttor. Soll: höchstens +10 %.
+- **Ganzes Spiel:** Mittlere Rundfahrt aller Stadtkarren der Rivalen auf der alten gegen die neue Karte. Hier zählt auch, dass die Betriebe jetzt woanders stehen.
+
+**Zählweise des Plans**
+
+| Rivalen | Schwierigkeit | Fall | Jahre 1–5 | Jahre 16–20 |
+|---|---|---|---|---|
+| 7 | Normal | alle automatisch | −2,3 % | +9,7 % [+6,0 … +14,0] |
+| 7 | Normal | ein Haus selbst gefahren | −1,9 % | **+10,5 %** [+6,4 … +14,5] |
+| 7 | Schwer | alle automatisch | −2,3 % | +9,7 % [+5,8 … +14,2] |
+| 7 | Schwer | ein Haus selbst gefahren | −1,7 % | **+10,4 %** [+6,4 … +14,4] |
+| 3 | Normal | automatisch / selbst | −4,6 / −3,4 % | +2,2 / +3,5 % |
+| 3 | Schwer | automatisch / selbst | −4,8 / −3,6 % | +3,5 / +4,6 % |
+
+**Ganzes Spiel, Schritt für Schritt** (Normal, 7 Rivalen, automatisch; Minuten je Rundfahrt, Vermögen der Rivalen nach 20 Jahren)
+
+| Schritt | Jahre 1–5 | Jahre 16–20 | Jahre 1–20 | Vermögen |
+|---|---|---|---|---|
+| alte Karte | 236 | 109 | 150 | 57.400 |
+| alle Karren 10 % schneller | −20 | −10 | −13 | +2.100 [+800 … +3.400] |
+| Betriebe stehen weiter weg | +23 | +25 | +23 | −3.700 [−5.700 … −1.800] |
+| längerer Weg am Platz | +11 | +8 | +13 | −2.900 [−4.000 … −1.700] |
+| Warten | +7 | +12 | +11 | −1.250 [−2.400 … −80] |
+| neuer Heumarkt | 257 | 144 | 184 | 51.600 |
+
+**Befund**
+
+- **Vermögen der Rivalen:** bei 7 Rivalen auf Normal −5.800 Gulden (−10 %) [−8.000 … −3.500], auf Schwer −3.400 (−5 %) [−6.000 … −700]. Bei 3 Rivalen ist kein Unterschied belegt. Bürger werden sie auf Normal im Mittel 0,3 Jahre später (8,9 → 9,2, Ziel 8 bis 12).
+- **Spieler:** kein Unterschied im Vermögen belegt. In der Messung wird er auch auf der alten Karte nie Bürger; über sein Bürgerjahr sagt sie also nichts.
+- **Woran sie warten:** an den engen Straßen, nicht an den Halten. Jahre 16–20: Der Malzbüchel ist 59 % des Tages belegt, der vollste Halt 17 %. Eine Rundfahrt eines Großen Pferdekarrens belegt die enge Straße rund eine Stunde, den Halt 26 Minuten. Pferdewagen warten daheim im Mittel 81 Minuten, jeder zehnte über 214. Ankünfte ballen sich nur kurz um 4 Uhr, sonst verteilen sie sich über den Tag.
+- **Gegenprobe:** Das Warten einzeln abgeschaltet (Zählweise des Plans, Jahre 16–20): ohne Halt +10,6 %, ohne Ring +6,3 %, ohne enge Straßen +3,8 %, ohne alles +0,1 %.
+- **Warum weiter weg:** An jeder engen Straße hat nur noch ein Betrieb Platz, am Rand des Platzes fielen Bauplätze weg. Betriebe mit höchstens 100 Minuten Rundweg zum Heumarkt (Handkarren): 2,1 → 0,4 je Partie.
+- **Abhilfen, probeweise gerechnet, nicht eingebaut:** Kein Gegenverkehr-Warten im Malzbüchel: +3,9 % nach Plan, Vermögen +1.600 [+300 … +2.800]. Karren weichen zum anderen Markt aus, wenn sie so früher daheim sind: +7,5 %, Vermögen +800 [+40 … +1.500].
+
+**Nicht gemessen:** andere Städte mit dem neuen Karrentempo (dort ändern sich nur die 10 % Tempo), mehr als 20 Jahre, ein Mensch als Spieler.
