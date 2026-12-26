@@ -14,6 +14,9 @@ namespace Reichsgilde.Core.Partie;
 //    • Gleichstand: Nur die Gleichen würfeln in der nächsten Runde weiter und verteilen ihre Plätze unter sich. Mehrere Gruppen würfeln zugleich.
 //    • Setzen: Reihum setzt jedes Haus Wohnhaus und Werkstatt. Der Mensch mit dem Baubefehl (Startform, Bauwesen.Start.cs), ein Rivale mit
 //      RivalSetzen – je Befehl ein Gebäude, damit die Oberfläche das Tempo bestimmt.
+//    • Rivalen losen ihre Stelle. Leicht: jede gleich wahrscheinlich. Normal und Schwer: je kürzer der Weg zum Markt, desto wahrscheinlicher
+//      (kiStaerke.stadtmitteNormal und stadtmitteSchwer) – es zählt die Stärke des einzelnen Hauses. Ein Mensch, dessen Platz verfällt, wird immer
+//      gleich wahrscheinlich gelost.
 //    • Wartet ein Mensch zu lang, stellt StartplatzVerfallen sein Haus ans Ende, und sein Platz wird gelost. Wann das ist, entscheidet die
 //      Oberfläche bzw. der Gastgeber: Uhrzeit gehört nicht in den Kern.
 //    • Platz für alle: Bauwesen.Startreserve.cs hält jedem Haus, das noch setzt, eine Stelle frei.
@@ -72,8 +75,9 @@ public sealed record Startzugabe(string Name, Betriebsart Art, string? Produkt, 
 /// <param name="Profil">Die KI des Rivalen; null: ein Mensch.</param>
 /// <param name="Werkstattname">Fester Name der Werkstatt (Rivalen); null: nach der Straße, an der sie steht.</param>
 /// <param name="Produkt">Was die Werkstatt zuerst herstellt; null: die Voreinstellung.</param>
+/// <param name="Staerke">Die Stärke des Rivalen: wie nah er zur Stadtmitte setzt; null (ein Mensch): jede Stelle gleich wahrscheinlich.</param>
 internal sealed record Startteilnehmer(Konto Konto, Betriebsart Werkstatt, KiProfil? Profil = null, string? Werkstattname = null, string? Produkt = null,
-    IReadOnlyList<Startzugabe>? Zugaben = null)
+    IReadOnlyList<Startzugabe>? Zugaben = null, KiStaerke? Staerke = null)
 {
     public bool IstMensch => Profil is null;
 }
@@ -110,6 +114,7 @@ public sealed class Startreihenfolge
         foreach (var t in teilnehmer) w.Bauen.StartwahlEroeffnen(t.Konto, t.Werkstatt);
         w.Bauen.StartreserveAnlegen(teilnehmer.Select(t => (t.Konto, t.Werkstatt)).ToList(), plaetze);
         w.Startreihenfolge = s;
+        s.WegeVorrechnen();
         s.RundenAbschliessen();
         return s;
     }
@@ -218,7 +223,7 @@ public sealed class Startreihenfolge
     internal void ZuMenschen(int anzahl)
     {
         for (var i = 0; i < _teilnehmer.Count && anzahl > 0; i++)
-            if (!_teilnehmer[i].IstMensch) (_teilnehmer[i], anzahl) = (_teilnehmer[i] with { Profil = null }, anzahl - 1);
+            if (!_teilnehmer[i].IstMensch) (_teilnehmer[i], anzahl) = (_teilnehmer[i] with { Profil = null, Staerke = null }, anzahl - 1);
     }
 
     // ── Setzen ───────────────────────────────────────────────────────────────
@@ -251,6 +256,7 @@ public sealed class Startreihenfolge
     /// <summary>Die Werkstatt eines Rivalen steht: Startprodukt und die Betriebe, die er dazubekommt.</summary>
     internal void WerkstattAusstatten(Betrieb werkstatt)
     {
+        KarrenwegeVorrechnen(werkstatt);
         if (Teilnehmer(werkstatt.Konto) is not { } t) return;
         if (t.Produkt is { } produkt) werkstatt.Produkt = produkt;
         foreach (var z in t.Zugaben ?? Array.Empty<Startzugabe>())
@@ -271,25 +277,75 @@ public sealed class Startreihenfolge
         {
             var wahl = _w.Bauen.StartwahlVon(haus)!;
             var los = new Zufallsquelle(Zugwuerfel.Mischen(_startwert, PlatzSchluessel + (wahl.WohnhausOffen ? 0 : 1), Kontonummer(haus)));
+            var zug = Stadtmitte(Teilnehmer(haus)!);
             // erst im Stadtinneren; nur wenn dort nichts mehr frei ist, vor der Mauer (Nutzer 23.12.2026)
             var ort = Waehlen(_w.Bauen.Startvorrat(wahl.Vorlage, nurInnen: true)) ?? Waehlen(_w.Bauen.Startvorrat(wahl.Vorlage, nurInnen: false));
             return ort is null ? Befehlsergebnis.Abgelehnt($"Für {haus.Inhaber} ist kein Platz mehr frei.") : _w.Bauen.Bauen(haus, ort, _w.Uhr);
 
-            // Hier wird später je Stärke der Rivalen eine Stelle nahe der Stadtmitte bevorzugt (eigener Schritt mit Messung). Bis dahin: jede gleich
-            // wahrscheinlich, wie beim Startortlos.
             BauBefehl? Waehlen(IReadOnlyList<BauBefehl> orte)
             {
                 var rest = orte.ToList();
+                var gewichte = zug > 1 && rest.Select(MinutenZurStadtmitte).ToList() is var minuten && !minuten.Contains(null)
+                    ? Gewichte(minuten.ConvertAll(m => m!.Value), zug) : null; // null: jede gleich wahrscheinlich, wie beim Startortlos
                 while (rest.Count > 0)
                 {
-                    var i = los.Next(rest.Count);
+                    var i = gewichte is null ? los.Next(rest.Count) : Ziehen(los, gewichte);
                     if (_w.Bauen.BauVerboten(haus, rest[i]) is null) return rest[i];
                     rest.RemoveAt(i);
+                    gewichte?.RemoveAt(i);
                 }
                 return null;
             }
         }
         finally { _setztGerade = false; }
+    }
+
+    // ── Näher zur Stadtmitte ─────────────────────────────────────────────────
+
+    /// <summary>Wie stark es dieses Haus zur Stadtmitte zieht (<see cref="KiStaerkeDaten.StadtmitteNormal"/>; 1: gar nicht, so auch jeder Mensch).</summary>
+    private double Stadtmitte(Startteilnehmer t) => _w.Daten.KiStaerke?.Stadtmitte(t.Staerke) ?? 1;
+
+    private int? MinutenZurStadtmitte(BauBefehl ort) => _w.MinutenZurStadtmitte(_w.Bauen.Flaeche(ort));
+
+    /// <summary>
+    /// Was die Stellen im Los wiegen: halb so langer Weg = <paramref name="zug"/>-mal so viel. Es zählt das Verhältnis der Wege, denn von 300 auf 150
+    /// Minuten bringt etwa so viel Vermögen wie von 150 auf 75 (docs/WIRTSCHAFTSMODELL.md, „Startplatz je nach Stärke“). Die nächste Stelle wiegt 10.000,
+    /// jede mindestens 1 und behält so eine Chance. Ganze Zahlen, damit das Los auf jedem Rechner gleich fällt.
+    /// </summary>
+    internal static List<int> Gewichte(IReadOnlyList<int> minuten, double zug)
+    {
+        var hoch = DetMathe.Log(zug) / DetMathe.Log(2);
+        double naechste = minuten.DefaultIfEmpty(1).Min();
+        return minuten.Select(m => Math.Max(1, (int)Math.Round(10_000 * DetMathe.Pow(naechste / m, hoch), MidpointRounding.AwayFromZero))).ToList();
+    }
+
+    /// <summary>Zieht eine Stelle nach ihrem Gewicht (ein Wurf).</summary>
+    internal static int Ziehen(Zufallsquelle los, List<int> gewichte)
+    {
+        var rest = los.Next(gewichte.Sum());
+        var i = 0;
+        while (rest >= gewichte[i]) rest -= gewichte[i++];
+        return i;
+    }
+
+    /// <summary>
+    /// Rechnet vorweg, was sonst mitten im Setzen das Bild anhielte (Partieaufbau und Laden laufen hinter dem Ladebildschirm): das Wegenetz der Stadt,
+    /// die Karrenwege schon gesetzter Werkstätten und, wenn es einen Rivalen zur Stadtmitte zieht, die Wege aller Startstellen. Ändert kein Ergebnis.
+    /// </summary>
+    private void WegeVorrechnen()
+    {
+        if (_w.Karrennetz is null) return;
+        foreach (var b in _w.Betriebe) KarrenwegeVorrechnen(b);
+        if (_teilnehmer.FirstOrDefault(t => Stadtmitte(t) > 1) is not { } rivale) return;
+        foreach (var vorlage in new BauBefehl[] { new WohnhausBauen(rivale.Konto.WohnhausStufe, 0, 0, 0), new WerkstattBauen(rivale.Werkstatt, 0, 0, 0) })
+            foreach (var ort in _w.Bauen.Startvorrat(vorlage, nurInnen: true)) MinutenZurStadtmitte(ort);
+    }
+
+    /// <summary>Die Wege der Karren zu Markt und Hafen, gleich beim Setzen gesucht – sonst suchte sie die KI nach dem letzten Zug für alle Häuser auf einmal.</summary>
+    private void KarrenwegeVorrechnen(Betrieb betrieb)
+    {
+        _w.Fahrten(betrieb);
+        _w.FahrtenZumHafen(betrieb);
     }
 
     private Befehlsergebnis Verfallen(string name)
@@ -331,7 +387,7 @@ public sealed class Startreihenfolge
         Runde = Runde,
         Teilnehmer = _teilnehmer.Select(t => new StartteilnehmerStand
         {
-            Konto = nummer(t.Konto), Werkstatt = t.Werkstatt, Profil = t.Profil, Werkstattname = t.Werkstattname, Produkt = t.Produkt, Zugaben = t.Zugaben?.ToList(),
+            Konto = nummer(t.Konto), Werkstatt = t.Werkstatt, Profil = t.Profil, Werkstattname = t.Werkstattname, Produkt = t.Produkt, Zugaben = t.Zugaben?.ToList(), Staerke = t.Staerke,
         }).ToList(),
         Gruppen = _gruppen.Select(g => g.Select(nummer).ToList()).ToList(),
         Verfallen = _verfallen.Select(nummer).ToList(),
@@ -345,7 +401,7 @@ public sealed class Startreihenfolge
     {
         if (s is null) return null;
         var konten = w.Konten;
-        var r = new Startreihenfolge(w, s.Startwert, s.Teilnehmer.Select(t => new Startteilnehmer(konten[t.Konto], t.Werkstatt, t.Profil, t.Werkstattname, t.Produkt, t.Zugaben)))
+        var r = new Startreihenfolge(w, s.Startwert, s.Teilnehmer.Select(t => new Startteilnehmer(konten[t.Konto], t.Werkstatt, t.Profil, t.Werkstattname, t.Produkt, t.Zugaben, t.Staerke)))
         {
             Phase = s.Phase,
             Runde = s.Runde,
@@ -355,6 +411,7 @@ public sealed class Startreihenfolge
         r._wuerfe.AddRange(s.Wuerfe.Select(x => new Startwurf(konten[x.Konto], x.Runde, new Augen(x.Hoch, x.Tief))));
         r._setzungen.AddRange(s.Setzungen.Select(x => new Startsetzung(konten[x.Konto], w.Bauen.Grundstuecke.Single(g => g.Nummer == x.Grundstueck))));
         w.Bauen.StartreserveWiederherstellen(s.Reserve, konten);
+        r.WegeVorrechnen();
         return r;
     }
 }
