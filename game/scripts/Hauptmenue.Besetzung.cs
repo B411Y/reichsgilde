@@ -220,9 +220,9 @@ public partial class Hauptmenue
     private void KiStaerkeHinweisZeigen() =>
         _kiStaerkeHinweis.Text = (KiStaerke)_kiStaerke.GetSelectedId() switch
         {
-            KiStaerke.Leicht => "Die Rivalen starten mit weniger Gulden und wirtschaften vorsichtiger.",
-            KiStaerke.Schwer => "Die Rivalen starten mit mehr Gulden und wirtschaften schneller.",
-            _ => "Die Rivalen starten und wirtschaften wie bisher.",
+            KiStaerke.Leicht => "Weniger Gulden, vorsichtiger. Starten irgendwo, sichern ihr Lager selten.",
+            KiStaerke.Schwer => "Mehr Gulden, schneller. Starten oft nah am Markt, sichern ihr Lager meistens.",
+            _ => "Starten etwas öfter nah am Markt, sichern ihr Lager manchmal.",
         };
 
     /// <summary>Eine Zeile je möglichem KI-Haus für „Erweitert“; gezeigt werden so viele, wie KI-Gegner gewählt sind.</summary>

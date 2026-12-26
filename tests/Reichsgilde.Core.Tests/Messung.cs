@@ -17,6 +17,7 @@ using Reichsgilde.Core.Wirtschaft;
 ///          … -- messen bauorte [Karte …]   (Fahrzeit an jedem Werkstatt-Bauort, siehe Bauortmessung.cs)
 ///          … -- messen eimerkette werkstatt 40   (nur Treffer in der eigenen Werkstatt)
 ///          … -- messen eimerkette 20 20   (gleiche Partien mit und ohne Löschkette)
+///          … -- messen startplatz 20 20 [--karten=…] [--rivalen=3,7]   (Rivalen nahe der Stadtmitte, Würfelstart, siehe Startplatzmessung.cs)
 ///          … -- messen blitz 20 8 [--karten=…] [--berufe=…]   (Blitzschaden mit/ohne, Sprünge je Partie, siehe Blitzmessung.cs)
 ///          … -- messen meldungen 20 8 [--karten=…] [--rollen=…]   (Meldungen je Spieljahr nach Art und Stufe, siehe Meldungsmessung.cs)
 ///          … -- messen hafen 20 4 [--karten=…] [--ohne-hafenziel] [--handgeld=N]   (Karren zum Hafen und Handgeld, siehe Hafenmessung.cs)
@@ -47,6 +48,10 @@ static class Messung
             return Bauortmessung.Erstellen(args[1..]);
         if (args.Length > 0 && args[0] == "eimerkette")
             return Eimerkettenmessung.Erstellen(args[1..]);
+        // Wie nah die Rivalen beim Würfelstart zur Stadtmitte setzen (24.12.2026): … -- messen startplatz [Jahre] [Startwerte] [--karten=…]
+        // [--rivalen=3,7] [--stufen=Normal:1,Normal:1.2,…] – siehe Startplatzmessung.cs
+        if (args.Length > 0 && args[0] == "startplatz")
+            return Startplatzmessung.Erstellen(args[1..]);
         // Blitzschaden und Übersprung (3.11.2026): … -- messen blitz [Jahre] [Startwerte] [--karten=…] [--berufe=…] – siehe Blitzmessung.cs
         if (args.Length > 0 && args[0] == "blitz")
             return Blitzmessung.Erstellen(args[1..]);

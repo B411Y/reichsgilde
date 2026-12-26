@@ -70,6 +70,21 @@ public partial class Stadtansicht
     /// </summary>
     private bool KoerperDa(Koerperdaten art) => Modell($"figuren/koerper/{art.Datei}") is not null;
 
+    /// <summary>
+    /// Lädt Körper und Arbeitsmodell aller Völker hinter dem Ladebild, ein Volk und Geschlecht je Schritt; der Wert ist der Fortschritt 0–1. Ein Körper trägt gut
+    /// ein Dutzend Bilder und braucht einige Zehntelsekunden: Sonst stockte das Spiel, sobald die erste Figur eines Volks auftritt.
+    /// </summary>
+    private IEnumerable<float> KoerperLaden()
+    {
+        for (var art = 0; ProbeAktiv && art < Koerperarten.Length; art++)
+        {
+            if (Koerperarten[art] is not { } koerper) continue;
+            yield return (float)art / Koerperarten.Length;
+            KoerperDa(koerper);
+            Modell(ProbeArten[art].Datei);
+        }
+    }
+
     private static float GangMass(Figur f) => f.Modell.Scale.Y * Koerperfaktor(f.ProbeArt);
 
     private Nahkoerper KoerperAnlegen(Figur f, Koerperdaten art, string frisur, Color haar, string? bartnetz, Color bartton, HaarRuhe.Schnitt schnitt)
