@@ -1025,6 +1025,7 @@ public sealed class Stadtkarte
                 f.Add($"{wer}: Ein Baustein der Art „{g.Baustein.Art}“ ({g.Katalog}) steht nicht unter gebaeude.");
             if (!Punkt(g.Punkt)) f.Add($"{wer}: punkt hat genau zwei Zahlen [x, z].");
             if (g.Massstab <= 0) f.Add($"{wer}: massstab muss größer als 0 sein.");
+            if (g.Katalog == MarktringKatalog && g.Anschluesse is { } anschluesse) f.AddRange(Marktring.Unvollstaendig(anschluesse).Select(a => $"{wer}: {a.Text}"));
             if (g.Art == Bausteinart.Umlandbetrieb && string.IsNullOrWhiteSpace(g.Betrieb))
                 f.Add($"{wer}: Ein Umlandbetrieb braucht den Namen seines Betriebs als betrieb.");
         }

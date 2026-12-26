@@ -97,7 +97,7 @@ static class MarktringTests
                     Nah(soll[4 * a + 1], hin.KanteHinein - r.MeterInTiefe(hin.Ganz, s, tiefe, true), 0.3, $"{art} Hof {x}/{z} hinein im Rangierbereich");
                     Nah(soll[4 * a + 2], heim.Ganz.Laenge - heim.KanteHinaus, 0.3, $"{art} Hof {x}/{z} hinaus");
                     Nah(soll[4 * a + 3], r.MeterInTiefe(heim.Ganz, s, tiefe, false) - heim.KanteHinaus, 0.3, $"{art} Hof {x}/{z} hinaus im Rangierbereich");
-                    Pruefe.Wahr(Knick(hin.Ganz, a == 0 ? 3.94 : 4.265) <= 30 && Knick(heim.Ganz, a == 0 ? 3.94 : 4.265) <= (a == 0 ? 25.4 : 27.5), $"{art} Hof {x}/{z}: Knick {Knick(hin.Ganz, a == 0 ? 3.94 : 4.265):0.0} / {Knick(heim.Ganz, a == 0 ? 3.94 : 4.265):0.0}");
+                    Pruefe.Wahr(Math.Max(Knick(hin.Ganz, a == 0 ? 3.94 : 4.265), Knick(heim.Ganz, a == 0 ? 3.94 : 4.265)) <= (a == 0 ? 25.3 : 27.4), $"{art} Hof {x}/{z}: Knick {Knick(hin.Ganz, a == 0 ? 3.94 : 4.265):0.0} / {Knick(heim.Ganz, a == 0 ? 3.94 : 4.265):0.0}");
                 }
         });
 
@@ -153,8 +153,8 @@ static class MarktringTests
                 for (var h = 0; h < 4; h++)
                     foreach (var (art, deichsel) in new[] { (P, 3.94), (G, 4.265) })
                     {
-                        Pruefe.Wahr(Knick(r.Bewegung(art, a, h, -1).Ganz, deichsel) <= 30, $"{art} von {a} zum Halt {h}: Knick über 30 Grad");
-                        Pruefe.Wahr(Knick(r.Bewegung(art, -1, h, a).Ganz, deichsel) <= 30, $"{art} vom Halt {h} nach {a}: Knick über 30 Grad");
+                        Pruefe.Wahr(Knick(r.Bewegung(art, a, h, -1).Ganz, deichsel) <= (art == P ? 25.3 : 27.4), $"{art} von {a} zum Halt {h}: Knick über der Grenze des Plans");
+                        Pruefe.Wahr(Knick(r.Bewegung(art, -1, h, a).Ganz, deichsel) <= (art == P ? 25.3 : 27.4), $"{art} vom Halt {h} nach {a}: Knick über der Grenze des Plans");
                     }
             }
         });

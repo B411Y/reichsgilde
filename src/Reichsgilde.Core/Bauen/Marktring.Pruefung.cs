@@ -52,6 +52,9 @@ public sealed partial class Marktring
                 Rot("Keine Straße ist angeschlossen.", mitte);
                 return _befunde;
             }
+            var fehlt = Unvollstaendig(_platz.Anschluesse);
+            foreach (var (nummer, text) in fehlt) Rot(text, OrtDesAnschlusses(_platz.Anschluesse, nummer, mitte, _platz.Drehung));
+            if (fehlt.Count > 0) return _befunde;
             Marktring ring;
             try
             {
@@ -59,15 +62,27 @@ public sealed partial class Marktring
             }
             catch (KartenFehler e)
             {
-                Rot(e.Message, mitte);
+                Rot(string.Join(" ", e.Fehler), mitte);
                 return _befunde;
             }
             WaendeSammeln();
             for (var a = 0; a < ring.Anschluesse.Count; a++)
             {
                 if (!Strasse(ring, a)) continue;
-                Pferdewagen(ring, a);
-                Handkarren(ring, a);
+                if (ring._seiten[a].Ringfehler() is { } daneben)
+                {
+                    Rot(daneben, ring.Kantenpunkt(a));
+                    continue;
+                }
+                try
+                {
+                    Pferdewagen(ring, a);
+                    Handkarren(ring, a);
+                }
+                catch (KartenFehler e)
+                {
+                    Rot($"„{ring.Anschluesse[a].Weg}“: {string.Join(" ", e.Fehler)}", ring.Kantenpunkt(a));
+                }
                 HoefeUndSeitenstrassen(ring, a);
             }
             NurUeberDenPlatz(ring);
@@ -198,22 +213,6 @@ public sealed partial class Marktring
 
         // ── Bahnen ──────────────────────────────────────────────────────────
 
-        /// <summary>Streifen einer Bahn von Meter bis Meter (ein Vieleck je halben Meter).</summary>
-        private static List<IReadOnlyList<Kartenort>> Streifen(Ringbahn bahn, double von, double bis, double breite)
-        {
-            var liste = new List<IReadOnlyList<Kartenort>>();
-            for (var s = Math.Max(0, von); s < bis - 1e-6; s += 0.5)
-            {
-                var (p, q) = (bahn.Bei(s), bahn.Bei(Math.Min(bis, s + 0.5)));
-                var (dx, dz) = (q.X - p.X, q.Z - p.Z);
-                var l = Math.Sqrt(dx * dx + dz * dz);
-                if (l < 1e-6) continue;
-                var (nx, nz) = (-dz / l * breite / 2, dx / l * breite / 2);
-                liste.Add(new[] { new Kartenort(p.X + nx, p.Z + nz), new Kartenort(q.X + nx, q.Z + nz), new Kartenort(q.X - nx, q.Z - nz), new Kartenort(p.X - nx, p.Z - nz) });
-            }
-            return liste;
-        }
-
         /// <summary>Umrisse des Handkarrens auf seiner Bahn, je halben Meter einer (vom Mann an der Deichsel bis zum Heck).</summary>
         private static List<IReadOnlyList<Kartenort>> Umrisse(Ringbahn bahn)
         {
@@ -243,16 +242,47 @@ public sealed partial class Marktring
             var tiefe = ring.Tiefe(a);
             foreach (var art in new[] { Karrenklasse.Pferdekarren, Karrenklasse.GrosserWagen })
             {
-                var breite = Karrenmasse.Von(art).Breite;
                 var name = art == Karrenklasse.Pferdekarren ? "Pferdekarren" : "großer Wagen";
                 for (var h = 0; h < LangeHalte; h++)
                 {
                     var (hin, heim) = (ring.Bewegung(art, a, h, -1), ring.Bewegung(art, -1, h, a));
                     if (hin.Laenge <= 0 || heim.Laenge <= 0) Rot($"„{ring.Anschluesse[a].Weg}“: Ein {name} kommt nicht zum Halt {h + 1} und zurück.", ring.Kantenpunkt(a));
                 }
+                var strasse = $"„{ring.Anschluesse[a].Weg}“, {name}";
                 var (ein, aus) = (ring.Bewegung(art, a, 0, -1), ring.Bewegung(art, -1, 0, a));
-                Wand(Streifen(ein.Ganz, ring.MeterInTiefe(ein.Ganz, a, tiefe, true), ein.KanteHinein, breite), null, WandAbstand, $"„{ring.Anschluesse[a].Weg}“, {name} hinein", ring.Strassenpunkt(a, tiefe / 2));
-                Wand(Streifen(aus.Ganz, aus.KanteHinaus, ring.MeterInTiefe(aus.Ganz, a, tiefe, false), breite), null, WandAbstand, $"„{ring.Anschluesse[a].Weg}“, {name} hinaus", ring.Strassenpunkt(a, tiefe / 2));
+                // erst wenn auch sein Heck in der engen Straße ist: Davor stehen die Häuser an einer gewöhnlichen Straße, dort gelten deren Abstände
+                var masse = Karrenmasse.Von(art);
+                Wand(Wagenumrisse(ein.Ganz, art, ring.MeterInTiefe(ein.Ganz, a, tiefe, true) + masse.Laenge - masse.Vorn, ein.KanteHinein), null, WandAbstand, $"{strasse} hinein", ring.Strassenpunkt(a, tiefe / 2));
+                Wand(Wagenumrisse(aus.Ganz, art, aus.KanteHinaus, ring.MeterInTiefe(aus.Ganz, a, tiefe, false)), null, WandAbstand, $"{strasse} hinaus", ring.Strassenpunkt(a, tiefe / 2));
+                // von und zu Höfen an der engen Straße fahren sie eigene Bögen. Im Bild ist der Wagen erst zu sehen, wenn er eine ganze Länge gefahren ist, und
+                // heimwärts, bis sein Kopf am Hofpunkt ist
+                foreach (var h in ring.Stellplatz(a).Hoefe)
+                {
+                    var hof = $"Hof {M(h.Hof.X)}/{M(h.Hof.Z)}, {name}";
+                    var (vomHof, zumHof) = (ring.Hofbewegung(art, a, 0, -1, h.Hof, null), ring.Hofbewegung(art, -1, 0, a, null, h.Hof));
+                    Wand(Wagenumrisse(vomHof.Ganz, art, masse.Laenge, vomHof.KanteHinein), h.Hof, WandAbstandHof, $"{hof} hinein", h.Hof);
+                    Wand(Wagenumrisse(zumHof.Ganz, art, zumHof.KanteHinaus, zumHof.Ganz.Laenge - masse.Vorn), h.Hof, WandAbstandHof, $"{hof} hinaus", h.Hof);
+                }
+            }
+        }
+
+        /// <summary>Alle Wege der Pferdewagen am Platz: von jeder Straße zu jedem Halt und zurück, die Durchfahrten und die Bögen der Höfe an dieser Straße.</summary>
+        private static IEnumerable<Ringbewegung> AlleFahrwege(Marktring ring, Karrenklasse art, int a)
+        {
+            var n = ring.Anschluesse.Count;
+            for (var i = 0; i < n; i++)
+            {
+                for (var h = 0; h < LangeHalte; h++)
+                {
+                    yield return ring.Bewegung(art, i, h, -1);
+                    yield return ring.Bewegung(art, -1, h, i);
+                }
+                for (var j = 0; j < n; j++) if (i != j) yield return ring.Bewegung(art, i, -1, j);
+            }
+            foreach (var h in ring.Stellplatz(a).Hoefe)
+            {
+                yield return ring.Hofbewegung(art, a, 0, -1, h.Hof, null);
+                yield return ring.Hofbewegung(art, -1, 0, a, null, h.Hof);
             }
         }
 
@@ -265,13 +295,9 @@ public sealed partial class Marktring
                 var steht = Umriss(platz.Hinein.Bahn.Bei(platz.Hinein.Laenge));
                 var nah = double.MaxValue;
                 foreach (var art in new[] { Karrenklasse.Pferdekarren, Karrenklasse.GrosserWagen })
-                    for (var h = 0; h < LangeHalte; h++)
-                    {
-                        var (ein, aus) = (ring.Bewegung(art, a, h, -1), ring.Bewegung(art, -1, h, a));
-                        var breite = Karrenmasse.Von(art).Breite;
-                        foreach (var s in Streifen(ein.Ganz, ring.MeterInTiefe(ein.Ganz, a, 15, true), ein.Ganz.Laenge, breite).Concat(Streifen(aus.Ganz, 0, ring.MeterInTiefe(aus.Ganz, a, 15, false), breite)))
-                            if (s[0].Abstand(platz.Punkt) < 12) nah = Math.Min(nah, Kartengeometrie.Ueberlappen(steht, s, 1e-6) ? 0 : Kartengeometrie.AbstandVielecke(steht, s));
-                    }
+                    foreach (var b in AlleFahrwege(ring, art, a))
+                        foreach (var u in Wagenumrisse(b.Ganz, art, 0, b.Ganz.Laenge, platz.Punkt))
+                            nah = Math.Min(nah, Kartengeometrie.Ueberlappen(steht, u, 1e-6) ? 0 : Kartengeometrie.AbstandVielecke(steht, u));
                 if (nah < StellplatzAbstand - 0.005) Rot($"„{weg}“: Der Stellplatz liegt {M(nah)} m neben dem Weg der Pferdewagen, nötig sind {M(StellplatzAbstand)} m.", platz.Punkt);
                 Wand(new[] { steht }, null, WandAbstand, $"„{weg}“, Stellplatz", platz.Punkt);
             }

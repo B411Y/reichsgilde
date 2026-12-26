@@ -105,7 +105,7 @@ public sealed partial class Marktring
     }
 
     /// <summary>Ein Anschluss in seinen eigenen Maßen: Tiefe vor der Platzkante, Meter rechts der Platzmitte (Fahrtrichtung zum Platz).</summary>
-    private sealed class Seite
+    private sealed partial class Seite
     {
         private readonly Marktring _r;
         public Marktanschluss Daten { get; }
@@ -459,6 +459,8 @@ public sealed partial class Marktring
     {
         if (Platz.Baustein?.Stellplatz is not { } v)
             throw new KartenFehler(new[] { $"Marktplatz {Platz.Kennung}: Der Anschluss {s.Daten.Weg} hat keinen Stellplatz, und die Vorlage hat auch keinen." });
+        if (!Zwei(v.Hinein?.Ab) || !Zwei(v.Hinaus?.Bis) || v.Hinein!.Stuecke is not { Count: > 0 } || v.Hinaus!.Stuecke is not { Count: > 0 })
+            throw new KartenFehler(new[] { $"Marktplatz {Platz.Kennung}: Der Stellplatz der Vorlage ist unvollständig (hinein mit ab, hinaus mit bis, beide mit stuecke)." });
         double[] Ort(double tiefe, double rechts)
         {
             var w = s.Welt(tiefe, s.Grundachse + rechts);

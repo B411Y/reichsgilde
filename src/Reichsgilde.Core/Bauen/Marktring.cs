@@ -165,6 +165,7 @@ public sealed partial class Marktring
     {
         Platz = platz;
         Anschluesse = platz.Anschluesse!;
+        if (Unvollstaendig(Anschluesse) is { Count: > 0 } fehlt) throw new KartenFehler(fehlt.Select(f => $"Marktplatz {platz.Kennung}: {f.Text}").ToList());
         var groesse = platz.Baustein?.Groesse is { Length: 2 } g ? g : new double[] { 36, 38 };
         (HalbQuer, HalbLaengs) = (groesse[0] / 2, groesse[1] / 2);
         _seiten = Anschluesse.Select(a => new Seite(this, karte, a)).ToArray();
@@ -232,7 +233,7 @@ public sealed partial class Marktring
         if (nach < 0)
         {
             var blick = halt < 2 ? 180 : 0;
-            while ((zug.Kurs + 90) % 360 != blick) Ecke(zug, RingQuer);
+            EckenBis(zug, () => (zug.Kurs + 90) % 360 == blick, von, nach);
             var quer = HaltQuer[halt];
             Ecke(zug, Math.Abs(quer));
             zug.Bis(quer, blick == 180 ? vorn : -vorn);
@@ -240,7 +241,7 @@ public sealed partial class Marktring
         else
         {
             var ziel = _seiten[nach];
-            while (!ziel.Passt(zug)) Ecke(zug, RingQuer);
+            EckenBis(zug, () => ziel.Passt(zug), von, nach);
             ziel.HinausFahren(zug, m.Spur, hofNach);
         }
         var bahn = InWelt(zug);
@@ -251,6 +252,21 @@ public sealed partial class Marktring
         for (var i = 0; i * Raster < laenge; i++) punkte.Add(bahn.Bei(hinein + i * Raster) with { Meter = i * Raster });
         punkte.Add(bahn.Bei(hinaus) with { Meter = laenge });
         return new Ringbewegung(art, von, halt, nach, punkte, laenge, bahn, hinein, hinaus);
+    }
+
+    /// <summary>
+    /// Fährt um den Ring, bis er passt – höchstens eine ganze Runde und die Ecke, an der sie begann. Danach wiederholt sich jede Stelle: Was er bis dahin nicht
+    /// erreicht hat, erreicht er nie (eine Ausfahrt neben der Geraden, siehe <see cref="Seite.Ringfehler"/>).
+    /// </summary>
+    /// <exception cref="KartenFehler">Wenn er dort nie vorbeikommt.</exception>
+    private void EckenBis(Zug zug, Func<bool> passt, int von, int nach)
+    {
+        for (var ecken = 0; !passt(); ecken++)
+        {
+            if (ecken >= 5)
+                throw new KartenFehler(new[] { $"Marktplatz {Platz.Kennung}: Die Ausfahrt zur Straße „{Anschluesse[nach >= 0 ? nach : von].Weg}“ liegt nicht auf dem Ring, die Wagen kommen dort nie vorbei." });
+            Ecke(zug, RingQuer);
+        }
     }
 
     /// <summary>Fährt gerade bis zur nächsten Ringecke und rechts herum; <paramref name="quer"/>: Abstand der senkrechten Geraden, auf die er kommt oder auf der er fährt.</summary>

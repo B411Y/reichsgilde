@@ -113,7 +113,7 @@ public static class Rasterbauzonen
             .Select(z => (Ecken: z.Ecken, Rand: z.Ecken.Append(z.Ecken[0]).ToList(), Rahmen: Rahmen(z.Ecken, 1))).ToList();
         // Marktplatz mit Ringfahrbahn: Freihalteflächen seiner Straßen und die Buchten der Handkarren sind kein Bauland
         var frei = e.Gebaeude.SelectMany(g => g.Anschluesse ?? Array.Empty<Marktanschluss>())
-            .SelectMany(a => new[] { a.Freihalten, a.Stellplatz?.Bucht }).OfType<List<double[]>>().Where(v => v.Count >= 3)
+            .SelectMany(a => new[] { a?.Freihalten, a?.Stellplatz?.Bucht }).OfType<List<double[]>>().Where(v => v.Count >= 3 && v.All(p => p is { Length: >= 2 }))
             .Select(v => v.Select(p => new Kartenort(p[0], p[1])).ToList()).Select(ecken => (Ecken: ecken, Rahmen: Rahmen(ecken, 0))).ToList();
         var hang = e.Gelaendeform;
         var wasser = e.Wasserform;

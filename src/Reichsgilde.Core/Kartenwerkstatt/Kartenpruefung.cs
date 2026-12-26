@@ -744,6 +744,16 @@ public static class Kartenpruefung
         /// <summary>Die Regeln des Marktplatzes mit Ringfahrbahn (<see cref="Marktring.Pruefen"/>), auf der Karte, wie der Kern sie läse (ohne Höhen).</summary>
         private IEnumerable<int> Marktringe()
         {
+            // Ein unvollständiger Anschluss lässt sich nicht einlesen: hier mit seinem Ort melden, auch neben anderen Fehlern
+            var vollstaendig = true;
+            foreach (var g in _e.Gebaeude)
+                if (g.Katalog == Stadtkarte.MarktringKatalog && g.Anschluesse is { } anschluesse)
+                    foreach (var (nummer, text) in Marktring.Unvollstaendig(anschluesse))
+                    {
+                        Fehler("marktring", $"{Wer(g)}: {text}", Marktring.OrtDesAnschlusses(anschluesse, nummer, g.Punkt, g.Drehung), g.Kennung);
+                        vollstaendig = false;
+                    }
+            if (!vollstaendig) yield break;
             Stadtkarte? karte = null;
             try
             {
