@@ -162,7 +162,8 @@ public partial class KarrenTischAnzeige : TischFenster
         _seit = 0;
         if (!_gebaut || !Visible || _simulation?.Wirtschaft is not { } w || _spieler is null || _betrieb is not { } b) return;
         if (!w.Betriebe.Contains(b) || b.Konto != _spieler) { Hide(); return; } // verkauft
-        if (!_sofort && (Input.IsMouseButtonPressed(MouseButton.Left) || PopupOffen(_leib) || GetViewport().GuiIsDragging())) return;
+        if (GetViewport().GuiIsDragging()) return; // auch nach einem Befehl nie unter einem laufenden Ziehen
+        if (!_sofort && (Input.IsMouseButtonPressed(MouseButton.Left) || PopupOffen(_leib))) return;
         var automatisch = Automatisch(w);
         if (automatisch) _reiter = Hof;
         _reiterFahren.Visible = !automatisch;

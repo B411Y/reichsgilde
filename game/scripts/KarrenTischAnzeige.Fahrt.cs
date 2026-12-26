@@ -219,6 +219,14 @@ public partial class KarrenTischAnzeige
         var stand = Geleitvorschau.Lesen(w, _spieler, ladung);
         var wahl = EskorteWahl(w, geleit.Wahl);
         geleit.Liste.Anzeigen(w, stand, wahl, geleit.Wahl.Count > 0);
+        // Im schmalen Feld nur Name und Lohn; Risiko und Verlust stehen in der Liste und im Tooltip
+        if (geleit.Wahl.Count > 0)
+        {
+            var (liste, stufe) = (geleit.Liste.Liste, geleit.Liste.Gewaehlt);
+            liste.Text = stand.Kurz(w.Daten.Logistik, stufe, w.Daten.Allgemein.Waehrung);
+            var (voll, tipp) = stand.Zeile(w.Daten.Logistik, stufe, w.Daten.Allgemein.Waehrung);
+            liste.TooltipText = voll + "\n" + tipp;
+        }
         // Ins Umland steht das Risiko lesbar über der Leiste, nicht nur in der schmalen Liste
         var umland = ladung.Umland && geleit.Wahl.Count > 0;
         geleit.Umland.Visible = umland;

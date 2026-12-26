@@ -88,6 +88,10 @@ public readonly record struct Geleitvorschau(Geleitladung Ladung, bool Nacht, do
     /// <summary>Der Name in Auswahl und Zeilen hinter „Geleit:“; die Stufe „Keine“ der Daten heißt dort „keins“.</summary>
     public static string Anzeigename(string name) => name == "Keine" ? "keins" : name;
 
+    /// <summary>Name und Lohn dieser Fahrt, für schmale Felder.</summary>
+    public string Kurz(LogistikDaten daten, string name, string geld) =>
+        $"{Anzeigename(name)} · {Zahlenformat.Ganz(Rechnen(daten, daten.Eskorten[name]).Kosten)} {geld}";
+
     public (string Text, string Tipp) Zeile(LogistikDaten daten, string name, string geld)
     {
         var eskorte = daten.Eskorten[name];

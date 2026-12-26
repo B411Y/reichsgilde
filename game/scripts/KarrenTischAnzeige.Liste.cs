@@ -61,7 +61,7 @@ public partial class KarrenTischAnzeige
         {
             var kopf = new HBoxContainer { MouseFilter = MouseFilterEnum.Pass };
             kopf.AddChild(Schrift($"{gruppe.Titel} ({Zahlenformat.Ganz(gruppe.Karren.Count)})", "KarrenGruppe"));
-            kopf.AddChild(new HSeparator { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter });
+            kopf.AddChild(new HSeparator { ThemeTypeVariation = "KarrenLinie", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter });
             spalte.AddChild(kopf);
             foreach (var e in gruppe.Karren) spalte.AddChild(KarrenZeile(w, e));
         }
@@ -72,7 +72,7 @@ public partial class KarrenTischAnzeige
     {
         var k = e.Karren;
         var offen = k == _karren;
-        var hoehe = offen ? KMass("zeile") + KMass("kachel") + 16 : KMass("zeile");
+        var hoehe = offen ? KMass("zeile") + KMass("kachel") + KMass("wahl_rand") + 16 : KMass("zeile");
         var knopf = Tisch.NurTastenfokus(new Button { ThemeTypeVariation = offen ? "KarrenZeileWahl" : "KarrenZeile", CustomMinimumSize = new Vector2(0, hoehe) });
         knopf.MouseFilter = MouseFilterEnum.Pass;
         knopf.TooltipText = $"{k.Name}: {k.Typ}, {UiHilfe.Anzahl(k.Daten.Sorten, "Ladefläche", "Ladeflächen")} zu je {Zahlenformat.Ganz(k.Daten.KapazitaetJeSorte)} Stück." +
@@ -87,7 +87,7 @@ public partial class KarrenTischAnzeige
         var innen = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         innen.AddThemeConstantOverride("separation", 4);
         innen.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, 0);
-        (innen.OffsetLeft, innen.OffsetRight, innen.OffsetTop) = (6, -6, 1);
+        (innen.OffsetLeft, innen.OffsetRight, innen.OffsetTop) = (6, -6, offen ? KMass("wahl_rand") : 1);
         knopf.AddChild(innen);
         var zeile = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(0, KMass("zeile") - 2) };
         innen.AddChild(zeile);

@@ -172,7 +172,8 @@ public partial class KarrenTischAnzeige
 
     private static VBoxContainer Ware(Control platz, string name, int seite)
     {
-        var spalte = new VBoxContainer { MouseFilter = MouseFilterEnum.Pass, SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
+        // Expand: die Spalten teilen sich die Breite des Rasters, rechts bleibt keine Lücke
+        var spalte = new VBoxContainer { MouseFilter = MouseFilterEnum.Pass, SizeFlagsHorizontal = SizeFlags.ShrinkCenter | SizeFlags.Expand };
         spalte.AddThemeConstantOverride("separation", 0);
         spalte.AddChild(platz);
         var wort = Schrift(name, "KarrenStueck", zentriert: true);

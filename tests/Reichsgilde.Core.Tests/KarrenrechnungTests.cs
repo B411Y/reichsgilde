@@ -45,7 +45,7 @@ public static class KarrenrechnungTests
         {
             foreach (var typ in new[] { "Handkarren", "Pferdekarren", "Großer Pferdekarren" })
             {
-                var (_, w, k, haus, _) = Aufbau();
+                var (_, w, k, _, haus) = Aufbau();
                 haus.Einlagern("Eisen", 500);
                 haus.Einlagern("Silber", 3);
                 var nr = haus.Karren.Count;

@@ -389,6 +389,9 @@ content_margin_bottom = 0.0
 [sub_resource type="StyleBoxLine" id="Linie"]
 color = Color(0.235, 0.157, 0.04, 0.28)
 
+[sub_resource type="StyleBoxLine" id="KarrenLinie"]
+color = Color(0.96, 0.76, 0.3, 0.45)
+
 [sub_resource type="StyleBoxLine" id="LinieHoch"]
 color = Color(0.235, 0.157, 0.04, 0.28)
 vertical = true
@@ -1169,6 +1172,8 @@ TabBar/colors/font_unselected_color = Color(0.141, 0.094, 0.051, 1)
 TabBar/colors/font_hovered_color = Color(0.353, 0.114, 0.078, 1)
 TabBar/colors/font_disabled_color = Color(0.333, 0.251, 0.122, 1)
 HSeparator/styles/separator = SubResource("Linie")
+KarrenLinie/base_type = &"HSeparator"
+KarrenLinie/styles/separator = SubResource("KarrenLinie")
 VSeparator/styles/separator = SubResource("LinieHoch")
 ProgressBar/styles/background = SubResource("BalkenGrund")
 ProgressBar/styles/fill = SubResource("BalkenFuellung")
@@ -2056,7 +2061,8 @@ KarrenFenster/constants/blatt_bild = 72
 KarrenFenster/constants/menge = 90
 KarrenFenster/constants/quadrat = 40
 KarrenFenster/constants/ziel = 170
-KarrenFenster/constants/geleit = 200
+KarrenFenster/constants/geleit = 232
+KarrenFenster/constants/wahl_rand = 6
 KarrenFenster/constants/unterwegs_bild = 170
 KarrenFenster/constants/ziehbild = 76
 KarrenFenster/colors/platz = Color(0.45, 0.62, 0.28, 1)
