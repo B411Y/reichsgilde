@@ -5,7 +5,13 @@
 // Die Strukturen werden dreiseitig in Objektkoordinaten projiziert: Die Modelle brauchen keine UV-Abwicklung, und an laufenden
 // Figuren, fahrenden Karren und gedrehten Häusern bleibt das Muster auf dem Modell, statt durch die Welt zu „schwimmen“.
 shader_type spatial;
-render_mode cull_disabled;   // Die Modelle aus Blender sind doppelseitig (wie figur.gdshader)
+// Die Modelle aus Blender sind doppelseitig (wie figur.gdshader). Mit eigenem Bild Licht wie in Godots Standardmaterial (ohne Angabe gilt Lambert).
+// Nur ein render_mode in der Datei: Ditherblende.cs hängt den Kopf des Rasters dahinter.
+render_mode cull_disabled
+#ifdef EIGENES_BILD
+	, diffuse_burley, specular_schlick_ggx
+#endif
+	;
 
 // Wetter (PR #195): Laub im Wind, Schnee auf Dächern, Nässe – nur die drei markierten Stellen unten
 #include "res://assets/shader/wetter.gdshaderinc"
@@ -36,6 +42,20 @@ uniform bool bart = false; // Zone 6 (Bart): Haarfarbe statt Haut
 uniform float rauheit = 1.0;
 uniform float metall = 0.0;
 uniform float glanz = 0.5;
+
+#ifdef EIGENES_BILD
+// Gebäude mit eigenem Bild (Kölner Dom, Schmieden; Oberflaechendetails.cs, BildStoff): die Bilder des alten Materials statt Bibliothek und Struktur,
+// gerechnet wie in Godots Standardmaterial. bib nennt dann nur die Dachdeckung, der Schnee und Nässe folgen (−1 = keine Deckung).
+uniform sampler2D bild_farbe : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D bild_rau : hint_default_white, repeat_enable, filter_linear_mipmap;        // Rauheit in G
+uniform sampler2D bild_metall : hint_default_white, repeat_enable, filter_linear_mipmap;     // Metall in B
+uniform sampler2D bild_normale : hint_roughness_normal, repeat_enable, filter_linear_mipmap;
+uniform float bild_normale_staerke = 0.0;
+uniform sampler2D bild_ao : hint_default_white, repeat_enable, filter_linear_mipmap;         // Verdeckung in R
+uniform bool bild_ao_uv2 = false;
+uniform float bild_ao_licht = 0.0;
+uniform bool ecken_linear = false;   // die Eckenfarben der Datei sind schon linear
+#endif
 
 // Material-Bibliothek (Modell-Texturen, tools/oberflaeche/materialien_blender.py, game/daten/materialbibliothek.json): gebackene
 // 1024-px-Materialien (Bruchstein, Quader, Putz, Holz, Ziegel, Schiefer, Stroh …). bib ≥ 0 ist die Schicht, sonst gilt die Struktur
@@ -134,7 +154,11 @@ varying float netzanteil;
 void vertex() {
 	// Eckenfarben stehen als sRGB-Werte in der GLB: Der Compatibility-Renderer rechnet in sRGB, Forward+ linear (wie figur.gdshader)
 	eckfarbe = COLOR.rgb;
+#ifdef EIGENES_BILD
+	if (!OUTPUT_IS_SRGB && !ecken_linear) {
+#else
 	if (!OUTPUT_IS_SRGB) {
+#endif
 		eckfarbe = mix(pow((COLOR.rgb + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), COLOR.rgb * (1.0 / 12.92), lessThan(COLOR.rgb, vec3(0.04045)));
 	}
 	kante_d = CUSTOM0.xyz;
@@ -230,6 +254,12 @@ void fragment() {
 	float kantenabstand = 1e6;
 	float tiefe = 0.5;     // Tiefe der Textur der Bibliothek (0 oben … 1 Fuge, Rinne); das Wetter hält dort das Wasser länger
 	float ao_aus = 1.0;    // Verdeckung der Relief-Textur (AO)
+#ifdef EIGENES_BILD
+	grund *= texture(bild_farbe, UV).rgb;
+	rau *= texture(bild_rau, UV).g;
+	float metall_bild = texture(bild_metall, UV).b;
+	float schnee_bild = 0.0;   // Schneedeckung: Darunter verschwinden Normalbild und Metall
+#else
 	int b = (art_aus_uv && v_bib >= 0) ? v_bib : bib;
 	if (gebaelk && b >= 0) b = v_reihen == -3 ? 4 : 2; // Fachwerkholz und Kalkputz
 	if (b >= 0 && b < BIB_MAX && bib_stufe > 0) {
@@ -434,6 +464,7 @@ void fragment() {
 			NORMAL = normalize(NORMAL + sicht * RELIEF[i]);
 		}
 	}
+#endif
 	float s7_matt = 0.0;
 	if (!zonen) {
 		// Wetter: Schnee und Nässe. Der Schnee liegt in der Ebene der Fläche (wie die Reihen der Bibliothek): u waagerecht, v hinauf; Reihenhöhe
@@ -455,6 +486,19 @@ void fragment() {
 		vec3 trocken = grund;
 		bool auflage = s7_aktiv() && (s7_mauer || dachstoff > 0.0);
 		vec3 oben_n = normalize(MODEL_NORMAL_MATRIX * ort_n);
+#ifdef EIGENES_BILD
+		// Die Reihen der Deckung sind bei den Schmieden Stufen im Modell (Schiefer 9 mm). Ihre senkrechte Stirn bliebe ohne Schnee und gäbe von oben, kleiner als
+		// ein Bildpunkt, dunkle Punktreihen im Weiß. Dort gilt für den Schnee eine Fläche mit 45 Grad Neigung in dieselbe Richtung.
+		if (dachstoff > 0.75 && oben_n.y > -0.35 && oben_n.y < 0.25 && wetter_dach > 0.001 && wetter_flaechen > 0.5) {
+			float mpp = 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y) * (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : -VERTEX.z);   // Meter je Bildpunkt
+			float stirn = smoothstep(0.012, 0.05, mpp) * smoothstep(-0.35, -0.2, oben_n.y) * (1.0 - smoothstep(0.1, 0.25, oben_n.y))
+					* smoothstep(0.2, 0.4, (mat3(INV_VIEW_MATRIX) * VIEW).y) * smoothstep(0.0, 0.4, wetter_dach);
+			oben_n = normalize(mix(oben_n, normalize(vec3(normalize(oben_n.xz), 1.0).xzy), stirn));
+			wnorm = oben_n;
+			wnorm_neu = oben_n;
+			NORMAL = normalize(mat3(VIEW_MATRIX) * oben_n);
+		}
+#endif
 		wetter_flaeche(grund, rau, wnorm_neu, gl, wnorm, oben_n, welt, vec2(dot(ort, su), dot(ort, sv)) * smass, sreihe, dachstoff,
 				tiefe, ort.y * smass, TIME, bib_stufe >= 1, auflage);
 		if (sb >= 0 && sb < BIB_MAX && bib_stufe >= 1 && rel_schicht[sb] > 0) grund = mix(trocken, grund, rel_nass[sb]);   // Relief-Stoffe: Nässe je Stoff weniger dunkel
@@ -464,6 +508,18 @@ void fragment() {
 			s7_matt = max(anteil.x, anteil.y);
 			wnorm_neu = normalize(mix(wnorm_neu, oben_n, anteil.y * (s7_mauer ? 1.0 : s7_dach_glattung)));
 		}
+#ifdef EIGENES_BILD
+		// ohne Auflage liegt der Schnee aus wetter_flaeche (steile Flächen bleiben frei)
+		schnee_bild = auflage ? s7_matt : wetter_flaechen * clamp(wetter_dach * 1.5 - 0.3, 0.0, 1.0) * smoothstep(0.32, 0.55, wnorm.y);
+		if (schnee_bild > 0.0 && dachstoff <= 0.0) {
+			// Kölner Dom, Stoffe ohne Deckung: Die geschlossene Decke gilt nur bei Schneefall (wetter_dach um 0,98). An einem klaren Wintertag (0,62) liegt der
+			// Schnee wie auf den Nachbardächern dünn und in Flecken, das Bild des Hauses scheint durch.
+			float fleck = 0.6 * w_rausch(welt.xz * 0.4 + welt.y * vec2(0.15, -0.21)) + 0.4 * w_rausch(welt.xz * 1.3 + 7.1);
+			float menge = mix(0.14 + 0.27 * smoothstep(0.22, 0.75, fleck), 1.0, smoothstep(0.68, 0.92, wetter_dach));
+			grund = mix(trocken * (1.0 - 0.36 * wetter_naesse), grund, menge);
+			schnee_bild *= menge;
+		}
+#endif
 		EMISSION += gl;
 		if (wnorm_neu != wnorm) NORMAL = normalize(mat3(VIEW_MATRIX) * wnorm_neu);   // Regentropfen auf flachen Flächen
 	}
@@ -473,9 +529,17 @@ void fragment() {
 	grund = bau_farbe(grund, welt, bau_normale, bau_rest, FRONT_FACING);
 #endif
 	ALBEDO = grund;
+#ifdef EIGENES_BILD
+	AO = texture(bild_ao, bild_ao_uv2 ? UV2 : UV).r;
+	AO_LIGHT_AFFECT = bild_ao_licht;
+	METALLIC = metall * metall_bild * (1.0 - schnee_bild);
+	NORMAL_MAP = texture(bild_normale, UV).rgb;
+	NORMAL_MAP_DEPTH = bild_normale_staerke * (1.0 - schnee_bild);
+#else
 	AO = mix(1.0, ao_aus, REL_AO_UMGEBUNG);
 	AO_LIGHT_AFFECT = 0.0;
-	ROUGHNESS = rau;
 	METALLIC = metall * (1.0 - s7_matt);
+#endif
+	ROUGHNESS = rau;
 	SPECULAR = glanz * (1.0 - s7_matt);
 }
