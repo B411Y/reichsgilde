@@ -92,9 +92,18 @@ static class KarrenwegBrunnenTests
             foreach (var (name, punkte, stuecke) in fahrten)
             {
                 Pruefe.Gleich(punkte.Count - 1, stuecke!.Count, name);
-                var ring = karte.Marktplaetze.Where(m => m.Katalog == Stadtkarte.MarktringKatalog).Select(m => new Kartenort(m.Punkt[0], m.Punkt[1])).ToList();
-                var amRing = punkte.Any(p => ring.Any(r => r.Abstand(p) < 40)); // auf dem Platz mit Ringfahrbahn oder in einer seiner engen Straßen
-                Testdaten.LaengenPassen(stuecke, punkte, amRing, name);
+                // Auf dem Platz mit Ringfahrbahn und in seinen engen Straßen (bis 58 m von der Mitte) zählen die Meter der gerechneten Bahn (KarrenwegTests), sonst
+                // ist jedes Stück genau so lang wie der Abstand seiner Punkte
+                var ring = karte.Marktplaetze.Single(m => m.Katalog == Stadtkarte.MarktringKatalog);
+                var mitte = new Kartenort(ring.Punkt[0], ring.Punkt[1]);
+                var (sehnen, meter) = (0.0, 0.0);
+                for (var i = 0; i < stuecke.Count; i++)
+                {
+                    var sehne = punkte[i].Abstand(punkte[i + 1]);
+                    if (Math.Min(punkte[i].Abstand(mitte), punkte[i + 1].Abstand(mitte)) >= 58) Pruefe.Ungefaehr(sehne, stuecke[i].Laenge, 1e-6);
+                    else (sehnen, meter) = (sehnen + sehne, meter + stuecke[i].Laenge);
+                }
+                Pruefe.Ungefaehr(meter, sehnen, 6);
                 foreach (var m in karte.Marktplaetze)
                 {
                     var d = Kartengeometrie.AbstandLinie(new(m.Punkt[0], m.Punkt[1]), punkte) - Marktmoebel.Brunnenradius;

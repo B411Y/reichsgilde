@@ -162,11 +162,11 @@ static class MarktplaetzeTests
             Pruefe.Wahr(sued[1] > 100 && nord[1] < -100 && Math.Abs(sued[0] - 39) < 1 && Math.Abs(nord[0] - 37) < 1, $"Süden {sued[0]} | {sued[1]}, Norden {nord[0]} | {nord[1]}");
             Pruefe.Wahr(deutz[0] > 130 && Math.Abs(deutz[1]) < 40, $"Deutz {deutz[0]} | {deutz[1]}");
             // Zwischen Mauer und Platz eine Hausreihe (Wunsch des Nutzers 1.11.2026; bis dahin stieß der Platz an Wallstraße und Tor): Der äußere
-            // Rand des Platzes (24 × 24 m) liegt mindestens 25 m vor dem Tor (z = ±150), und zu beiden Seiten der Rheingasse (bis 15 m von ihr) liegt
+            // Rand des Platzes (24 × 24 m, der Heumarkt mit Ringfahrbahn 39 × 38 m) liegt mindestens 25 m vor dem Tor (z = ±150), und zu beiden Seiten der Rheingasse (bis 15 m von ihr) liegt
             // dazwischen eine Parzelle der Häuserzeilen (seit 22.11.2026 statt eines Einwohnerplatzes bzw. Kulissenhauses)
-            foreach (var (platz, richtung) in new[] { (sued, 1), (nord, -1) })
+            foreach (var (platz, richtung, halb) in new[] { (sued, 1, 19), (nord, -1, 12) })
             {
-                var rand = richtung * platz[1] + 12;
+                var rand = richtung * platz[1] + halb;
                 Pruefe.Wahr(150 - rand >= 25, $"Platz bei z = {platz[1]}: {150 - rand:0.#} m vom Tor");
                 foreach (var seite in new[] { -1, 1 })
                     Pruefe.Wahr(karte.Fronten.Parzellen.Any(p => Math.Sign(p.X - platz[0]) == seite && Math.Abs(p.X - platz[0]) < 15
@@ -179,12 +179,17 @@ static class MarktplaetzeTests
             var werkstaetten = w.Betriebe.Where(b => b.InDerStadt && w.Fahrten(b) is { Hin.Count: > 0 }).ToList();
             Pruefe.Gleich(8, werkstaetten.Count);
             // vom Halteplatz am Modell (er liegt je Beruf links oder rechts vom Tor) über den Hof zur Ecke und bis zum Halt vor dem Pflaster
-            // (S2 steht seit dem neuen Heumarkt an der Hohen Straße: In den engen Straßen hat je Straße nur ein Hof Platz, der Weg ist rund 118 m lang)
-            var weit = werkstaetten.Single(b => w.Fahrten(b)!.Value.Hin.Sum(s => s.Laenge) > 100);
-            Pruefe.Gleich("MarktSued", w.MarktplatzVon(weit)!.Kennung);
-            var laengen = werkstaetten.Where(b => b != weit).Select(b => w.Fahrten(b)!.Value.Hin.Sum(s => s.Laenge)).ToList();
-            foreach (var b in werkstaetten.Where(b => b != weit))
-                Pruefe.Wahr(w.Fahrten(b)!.Value.Hin.Sum(s => s.Laenge) is >= 19 and <= 24.5, $"{b.Name}: {w.Fahrten(b)!.Value.Hin.Sum(s => s.Laenge):0.0} m zum {w.MarktplatzVon(b)!.Name}");
+            // Alle acht liegen fest: sieben fast gleich weit (4,5 m), nur S2 steht seit dem neuen Heumarkt (26.12.2026) an der Hohen Straße, denn an einer engen Straße hat nur
+            // ein Hof Platz. S3 am Malzbüchel fährt 19,2 m, von seinem Hof geradewegs in die Bucht am Platz; für alle anderen gelten die alten Grenzen 19,5 bis 24,5 m
+            double Laenge(Betrieb b) => w.Fahrten(b)!.Value.Hin.Sum(s => s.Laenge);
+            Betrieb An(int nr) => werkstaetten.Single(b => w.Bauen.PlatzVon(b.Name) is { } p && Karrenweg.Start(p, b, karte.Katalog).Hof is var hof
+                && FesteStartorte.Fuer("koeln", 8)[nr].Werkstatt is var s && Math.Abs(hof.X - s.X) < 10 && Math.Abs(hof.Z - s.Z) < 10);
+            var (s2, s3) = (An(1), An(2));
+            Pruefe.Wahr(w.MarktplatzVon(s2)!.Kennung == "MarktSued" && Math.Abs(Laenge(s2) - 118.2) < 0.5, $"S2 {s2.Name}: {Laenge(s2):0.0} m zum {w.MarktplatzVon(s2)!.Name}");
+            Pruefe.Wahr(w.MarktplatzVon(s3)!.Kennung == "MarktSued" && Math.Abs(Laenge(s3) - 19.2) < 0.1, $"S3 {s3.Name}: {Laenge(s3):0.0} m zum {w.MarktplatzVon(s3)!.Name}");
+            foreach (var b in werkstaetten.Where(b => b != s2 && b != s3))
+                Pruefe.Wahr(Laenge(b) is >= 19.5 and <= 24.5, $"{b.Name}: {Laenge(b):0.0} m zum {w.MarktplatzVon(b)!.Name}");
+            var laengen = werkstaetten.Where(b => b != s2).Select(Laenge).ToList();
             Pruefe.Wahr(laengen.Max() - laengen.Min() <= 4.5, $"Werkstattwege {laengen.Min():0.0}–{laengen.Max():0.0} m");
             var jePlatz = werkstaetten.GroupBy(b => w.MarktplatzVon(b)!.Kennung).ToDictionary(g => g.Key, g => g.Count());
             Pruefe.Gleich((3, 2, 3), (jePlatz["MarktSued"], jePlatz["MarktNord"], jePlatz["MarktDeutz"]));

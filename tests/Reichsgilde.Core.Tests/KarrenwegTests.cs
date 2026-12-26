@@ -104,7 +104,8 @@ static class KarrenwegTests
                     var punkte = w.Karrenverlauf(b);
                     Pruefe.Wahr(punkte is not null, $"{wer}: kein Verlauf");
                     Pruefe.Gleich(hin.Count + 1, punkte!.Count, wer);
-                    Testdaten.LaengenPassen(hin, punkte, w.MarktplatzVon(b)!.Katalog == Stadtkarte.MarktringKatalog, wer);
+                    var ring = w.MarktplatzVon(b)!.Katalog == Stadtkarte.MarktringKatalog ? w.MarktwegVon(b, b.Karren.Count > 0 ? b.Karren[0].Typ : "Handkarren")!.Hin : null;
+                    Testdaten.LaengenPassen(hin, punkte, ring, wer);
                     // Start am Halteplatz, bei einer Werkstatt dann der Hof; von dort gerade an den nächsten Weg der Karte (jeder Klasse)
                     var (anker, hof) = Karrenweg.Start(w.Bauen.PlatzVon(b.Name)!, b, karte.Katalog);
                     Pruefe.Ungefaehr(0, punkte[0].Abstand(anker), 1e-9);
@@ -120,11 +121,14 @@ static class KarrenwegTests
                     if (!amHalt)
                     {
                         Pruefe.Wahr(punkte[k].Abstand(naechster) < 0.01, $"{wer}: Anschluss {punkte[k]} statt {naechster} ({abstand:0.0} m vom Hof)");
-                        // (an einer engen Straße des Platzes mit Ringfahrbahn führt vom Hof schon dessen Bahn, die zur Straße zählt)
-                        Pruefe.Wahr(w.MarktplatzVon(b)!.Katalog == Stadtkarte.MarktringKatalog || hin.Take(k).All(s => s.Weg < 0 && s.Art == Fahrbahn.Strasse), $"{wer}: der Zubringer gehört zu keinem Weg (Halteplatz {anker}, Hof {hof}, nächster Weg {naechster}, Stücke {string.Join(" ", hin.Take(k + 1).Select((s, i) => $"{punkte[i]}/{s.Weg}/{s.Laenge:0.00}"))})");
-                        Pruefe.Wahr(w.MarktplatzVon(b)!.Katalog == Stadtkarte.MarktringKatalog || abstand <= 1e-9 || Math.Abs(hin[k - 1].Laenge - abstand) < 0.01, $"{wer}: Zubringer {abstand:0.00} m"); // liegt der Hof auf dem Weg, gibt es keinen
+                        // an einer engen Straße des Platzes mit Ringfahrbahn führt vom Hof schon dessen eigene Bahn, die zur Straße zählt: Dort beginnt sie genau am
+                        // Hof. Überall sonst, auch auf dem Weg zum Ring, gilt der Zubringer wie immer
+                        var abHof = ring?.Bahnen[0].VonStueck < k;
+                        if (abHof) Pruefe.Wahr(ring!.Teile[0].AmHof && punkte[ring.Bahnen[0].VonStueck].Abstand(hof) < 0.01, $"{wer}: Die Bahn beginnt bei {punkte[ring.Bahnen[0].VonStueck]} statt am Hof {hof}");
+                        Pruefe.Wahr(hin.Take(abHof ? ring!.Bahnen[0].VonStueck : k).All(s => s.Weg < 0 && s.Art == Fahrbahn.Strasse), $"{wer}: der Zubringer gehört zu keinem Weg");
+                        Pruefe.Wahr(abHof || abstand <= 1e-9 || Math.Abs(hin[k - 1].Laenge - abstand) < 0.01, $"{wer}: Zubringer {abstand:0.00} m"); // liegt der Hof auf dem Weg, gibt es keinen
                     }
-                    if (w.MarktplatzVon(b)!.Katalog == Stadtkarte.MarktringKatalog)
+                    if (ring is not null)
                     {
                         // am Platz mit Ringfahrbahn endet die Fahrt am Halt des Rings, und der Rückweg ist ein anderer (MarktringTests)
                         geprueft++;
@@ -164,7 +168,15 @@ static class KarrenwegTests
                             var punkte = w.Karrenverlauf(b, typ)!;
                             var laenge = 0.0; // so lang ist der Weg im Bild; am Platz mit Ringfahrbahn zählen die Meter der gerechneten Bahn
                             for (var i = 0; i + 1 < punkte.Count; i++) laenge += punkte[i].Abstand(punkte[i + 1]);
-                            if (w.Marktring is not null && w.MarktplatzVon(b, typ)!.Katalog == Stadtkarte.MarktringKatalog) laenge = fahrt.Sum(s => s.Laenge);
+                            if (w.Marktring is not null && w.MarktplatzVon(b, typ)!.Katalog == Stadtkarte.MarktringKatalog)
+                            {
+                                // Das Bild fährt die Bahn des Kerns: außerhalb des Rings die Abstände der Punkte, darauf die Meter der Bahn
+                                var weg = w.MarktwegVon(b, typ)!;
+                                var f = zumMarkt ? weg.Hin : weg.Zurueck;
+                                laenge = f.Bahnen.Sum(x => Math.Abs(x.BisMeter - x.VonMeter));
+                                for (var i = 0; i + 1 < f.Punkte.Count; i++)
+                                    if (!f.Bahnen.Any(x => x.VonStueck <= i && i < x.BisStueck)) laenge += f.Punkte[i].Abstand(f.Punkte[i + 1]);
+                            }
                             var bild = new Fahrprofil(Karrentempo.Stuecke(fahrt, w.Zeitfaktor, wasser.FurtMinuten, wasser.FaehreMinuten), laenge, w.Daten.Logistik.Karren[typ].MeterJeMinute);
                             if (bild.Dauer < grenzen.MindestMinuten || bild.Dauer > grenzen.HoechstMinuten) continue; // an den Grenzen fährt das Bild schneller bzw. wartet
                             var kern = w.Fahrzeit(b, typ, zumMarkt);

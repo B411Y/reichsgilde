@@ -17,15 +17,23 @@ static class Testdaten
     public static List<Kartengebaeude> AltePlaetze(Stadtkarte karte) => karte.Marktplaetze.Where(m => m.Katalog == Stadtkarte.MarktKatalog).ToList();
 
     /// <summary>
-    /// Die Stücke einer Fahrt sind so lang wie die Abstände ihrer Punkte. Auf einer Fahrt zum Platz mit Ringfahrbahn (<paramref name="amRing"/>) zählen die
-    /// Meter der gerechneten Bahn (Radachse, Bögen, Rangieren), die Punkte liegen gröber: Dort passt nur die ganze Fahrt, auf 6 m.
+    /// Jedes Stück einer Fahrt ist so lang wie der Abstand seiner Punkte. Nur auf den fertigen Bahnen am Platz mit Ringfahrbahn (<paramref name="ring"/>: die
+    /// Fahrt dorthin, ihre <see cref="Platzfahrt.Bahnen"/>) zählen die Meter der gerechneten Bahn: Dort ist jede Bahn zusammen so lang wie ihre Meter, und
+    /// ihre Punkte (der Zugpunkt, er schwenkt weiter aus als die Radachse) liegen zusammen höchstens 6 m weiter auseinander (gemessen in Köln −0,9 bis +5,4 m).
     /// </summary>
-    public static void LaengenPassen(IReadOnlyList<Fahrtstueck> stuecke, IReadOnlyList<Kartenort> punkte, bool amRing, string wer)
+    public static void LaengenPassen(IReadOnlyList<Fahrtstueck> stuecke, IReadOnlyList<Kartenort> punkte, Platzfahrt? ring, string wer)
     {
         Pruefe.Gleich(stuecke.Count + 1, punkte.Count, wer);
-        if (!amRing)
-            for (var i = 0; i < stuecke.Count; i++) Pruefe.Ungefaehr(punkte[i].Abstand(punkte[i + 1]), stuecke[i].Laenge, 1e-6);
-        else Pruefe.Ungefaehr(Enumerable.Range(0, stuecke.Count).Sum(i => punkte[i].Abstand(punkte[i + 1])), stuecke.Sum(s => s.Laenge), 6);
+        var bahnen = ring?.Bahnen ?? Array.Empty<Bahnteil>();
+        for (var i = 0; i < stuecke.Count; i++)
+            if (!bahnen.Any(b => b.VonStueck <= i && i < b.BisStueck)) Pruefe.Ungefaehr(punkte[i].Abstand(punkte[i + 1]), stuecke[i].Laenge, 1e-6);
+        foreach (var b in bahnen)
+        {
+            var meter = stuecke.Skip(b.VonStueck).Take(b.BisStueck - b.VonStueck).Sum(s => s.Laenge);
+            Pruefe.Wahr(Math.Abs(Math.Abs(b.BisMeter - b.VonMeter) - meter) < 1e-6, $"{wer}, Bahn ab Stück {b.VonStueck}: {meter:0.000} m statt {Math.Abs(b.BisMeter - b.VonMeter):0.000} m");
+            var punktweg = Enumerable.Range(b.VonStueck, b.BisStueck - b.VonStueck).Sum(i => punkte[i].Abstand(punkte[i + 1]));
+            Pruefe.Ungefaehr(meter, punktweg, 6);
+        }
     }
 
     /// <summary>Nur den entpackten, auf das aktuelle Format gehobenen Text teilen. Jeder Test lädt seine eigene Partie.</summary>
