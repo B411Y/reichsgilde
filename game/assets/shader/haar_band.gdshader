@@ -161,7 +161,8 @@ void vertex() {
     quer = dot(quer, quer) < 1e-8 ? INV_VIEW_MATRIX[0].xyz : normalize(quer);
     float r = fiber_radius * breite * length(MODEL_MATRIX[0].xyz);
     // Breite Wurzeln schließen den Scheitel.
-    r *= mix(flaum ? 0.42 : 0.80, 1.0, smoothstep(0.0, 0.15, u)) * (1.0 - 0.50 * u) * (1.0 - 0.93 * smoothstep(0.82, 1.0, u));
+    r *= mix(flaum ? 0.42 : 0.66, 1.0, smoothstep(0.0, 0.15, u)) * (1.0 - 0.50 * u) * (1.0 - 0.93 * smoothstep(0.82, 1.0, u));
+    if (!flaum && !kinnanker) { r *= mix(1.0, mix(0.30, 0.62, smoothstep(0.0, 0.4, u)), UV2.y); }
     if (!flaum) {
         // Im kleinen Porträt ist ein Band schmaler als ein Bildpunkt und flimmert. Es wird dort so breit wie ein halber.
         float bildpunkt = (PROJECTION_MATRIX[3][3] == 1.0 ? 1.0 : distance(p, INV_VIEW_MATRIX[3].xyz))

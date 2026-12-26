@@ -102,6 +102,19 @@ public sealed partial class HaarBartPhysik : Node
                 if (Math.Abs(netz.Kennung[i].Y) < 1.5f) gruppe = HaarLicht.Gruppe(netz.Ort[i]); // an der Wurzel, gilt für das ganze Band
                 ton[i] = ton[i + 1] = new Vector2(gruppe, 0);
             }
+            // Haar, das viel kürzer ist als die Frisur (an der Stirn), wird feiner gezeichnet.
+            var baender = new List<(int Ab, int Bis, float Lang)>();
+            for (int ab = 0, i = 2; i <= durch.Length; i += 2)
+            {
+                if (i < durch.Length && Math.Abs(netz.Kennung[i].Y) >= 1.5f) continue;
+                float lang = 0;
+                for (int j = ab + 2; j < i; j += 2) lang += V.Distance(netz.Ort[j], netz.Ort[j - 2]);
+                baender.Add((ab, i, lang));
+                ab = i;
+            }
+            float ueblich = baender.Count == 0 ? 1 : baender.Select(b => b.Lang).OrderBy(l => l).ElementAt(baender.Count * 7 / 10);
+            foreach (var (ab, bis, lang) in baender)
+                for (int i = ab; i < bis; i++) ton[i].Y = 1 - Mathf.SmoothStep(.3f, .6f, lang / Math.Max(ueblich, 1e-6f));
             daten[(int)Mesh.ArrayType.Color] = durch;
             daten[(int)Mesh.ArrayType.TexUV2] = ton;
         }

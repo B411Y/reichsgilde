@@ -168,9 +168,11 @@ def straehnen(form, p, fest, kopf):
         weg = np.linalg.norm(np.diff(p, axis=1), axis=2).sum(1)
         lange = np.where(frei & (weg > .09))[0]
         def anlegen(q, soll):
+            # Die Haut kommt als Punktwolke; ohne Glätten zittern die Strähnen im Zentimetertakt
             for _ in range(3):
                 h, n, d = kopf.hoehe(q)
                 q = q + n * np.where(d < .03, soll - h, 0)[..., None]
+                for _ in range(6): q[:, 1:-1] = (q[:, :-2] + 2 * q[:, 1:-1] + q[:, 2:]) / 4
             return q
         # Vom Ansatz bis zum zehnten Punkt in einem Zug über den Schädel, ohne Schlaufe
         t = np.linspace(0, 1, 10)[None, :, None]
@@ -305,8 +307,11 @@ def ansatz(alt, kopf, wurzeln, p, form):
     # Von jeder Wurzel läuft ein gemaltes Haar ein Stück mit; die Deckung an der Wurzel selbst (Pflicht, siehe unten) stünde sonst als dunkler Punkt da
     punkte = np.zeros((N, N)); punkte[xy[:, 1], xy[:, 0]] = 1
     neu = np.maximum(neu, np.clip(ziehen(ndimage.gaussian_filter(punkte, .55), 9, vor=False) * 26, 0, .85) * ndimage.binary_dilation(kopf.auf, iterations=2))
-    # nach außen ein weicher Hauch aus Flaum statt einer Kante
-    neu = np.maximum(neu, ndimage.gaussian_filter(neu * kopf.auf, 1.7) * (.55 + .45 * haare))
+    # Um die Wurzeln schließt sich die Deckung und läuft nach außen über gut einen Zentimeter in feinen Haaren aus; so sieht man weder Zacken noch eine Kante.
+    fern = ndimage.distance_transform_edt(punkte < .5) * np.clip(mm, .3, 3)
+    fern = ndimage.gaussian_filter(np.minimum(fern, 40), 1.6) + 1.2 * rauschen(4)
+    hauch = np.exp(-(np.maximum(fern - 1.5, 0) / 7.5) ** 1.3)
+    neu = np.maximum(neu, hauch * (.55 + .40 * haare) * ndimage.binary_dilation(kopf.auf, iterations=2) * (1 if form not in GESCHOREN else 0))
     if form == "m01":
         # Topfschnitt: Unter der Kante sind Schläfen und Nacken kurz geschoren, die Stoppeln laufen zum Ohr hin aus
         seite = np.nan_to_num(np.maximum(weich(.046, .060, np.abs(kopf.ort[..., 0])), weich(.02, -.01, kopf.ort[..., 2])))
