@@ -654,7 +654,7 @@ public partial class Stadtansicht
         foreach (var weg in _probeTrachten.Keys.Where(f => !IsInstanceValid(f.Modell)).ToList()) _probeTrachten.Remove(weg);
         foreach (var f in _probeTrachten.Keys)
         {
-            f.Modell.Visible = !(vat && ProbeArtGebacken(f.ProbeArt));
+            f.Modell.Visible = !Passantendeckel.ZeichnetGebacken(vat, ProbeArtGebacken(f.ProbeArt));
             f.Neu = true; // beim Zurück zum Skelett gleich die richtige Pose
             f.NurStufe = true; // derselbe Ort: der Schritttakt misst weiter (Stadtansicht.Figuren.cs)
         }
@@ -1383,10 +1383,11 @@ public partial class Stadtansicht
     private void ProbeVatEintragen(Figur f, Vector3 lage, bool kette = false)
     {
         if (!_probeTrachten.TryGetValue(f, out var tracht) || !ImBild(lage, 2f)) return;
-        if (Stadtgewand(f) && ProbeArtGebacken(f.ProbeArt))
+        var artFertig = ProbeArtGebacken(f.ProbeArt);
+        if (Stadtgewand(f) && artFertig && !EinkleidenFern && f.Koerper is null) NahkoerperBauen(f);
+        // Backt die Kleidung erst im nächsten Bild, steht bis dahin das gebackene Arbeitsmodell weiter unten
+        if (Stadtgewand(f) && artFertig && (f.Fernleib ??= f.FernBauen!(true)) is { } leib)
         {
-            if (!EinkleidenFern && f.Koerper is null) NahkoerperBauen(f);
-            if ((f.Fernleib ??= f.FernBauen!(true)) is not { } leib) return; // backt im nächsten Bild
             var fern = leib.Fern;
             fern.GlobalTransform = f.Modell.GlobalTransform * new Transform3D(Basis.FromScale(Vector3.One * Koerperfaktor(f.ProbeArt)), Vector3.Zero);
             var kopf = leib.Vat.Zeigen(fern, leib.Phase / leib.Dauer, leib.Ganganteil < 0 ? (f.KiKlip == "Gehen" ? 1 : 0) : leib.Ganganteil);
@@ -1400,7 +1401,7 @@ public partial class Stadtansicht
             _probeGezeichnet++;
             return;
         }
-        if (!_probeVat) return;
+        if (!Passantendeckel.ZeichnetGebacken(_probeVat, artFertig)) return;
         var klip = f.GehtFrei ? GangZeile(f) : Array.IndexOf(ProbeKlips, f.KiKlip);
         if (klip < 0) klip = 0;
         var netzName = $"{tracht.Art}:{(_probeFern ? "Fern" : "Nah")}_{ProbeArten[tracht.Art].Varianten[tracht.Variante]}";
