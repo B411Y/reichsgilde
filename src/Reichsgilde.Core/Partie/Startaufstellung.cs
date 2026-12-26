@@ -223,12 +223,30 @@ public static class Startaufstellung
             });
         }
 
+        var neueNamen = namen.ToDictionary(n => n.Platz, n => (string?)n.Name, StringComparer.Ordinal);
+        if (karte is not null) PlatznamenTauschen(karte, neueNamen);
         var frei = umland.Where(x => !belegt.Contains(x))
-            .Select(x => (karte!.GebaeudeMit(x.Platz)?.Betrieb ?? $"{daten.Art(x.Art).Name} {x.Platz}", x.Art)).ToList();
+            .Select(x => (neueNamen.GetValueOrDefault(x.Platz) ?? karte!.GebaeudeMit(x.Platz)?.Betrieb ?? $"{daten.Art(x.Art).Name} {x.Platz}", x.Art)).ToList();
         var belegung = new Startbelegung { Spieler = start.Spieler, Haeuser = haeuser };
-        var neueKarte = karte?.MitBelegung(belegung, namen.ToDictionary(n => n.Platz, n => (string?)n.Name, StringComparer.Ordinal));
+        var neueKarte = karte?.MitBelegung(belegung, neueNamen);
         string? meldung = ohne.Count == 0 ? null
             : $"Für {string.Join(", ", ohne)} war kein Beruf mehr frei (jeder Beruf nur einmal je Partie) – {(ohne.Count == 1 ? "dieses Haus spielt" : "diese Häuser spielen")} nicht mit.";
         return new Ergebnis(belegung, neueKarte, frei, meldung);
+    }
+
+    /// <summary>
+    /// Ein Betriebsname steht nur an einem Platz der Karte (sonst weist das Laden den Spielstand ab, <see cref="Stadtkarte.Pruefen"/>): Trägt ein
+    /// Platz, den kein Haus bekam, schon den Namen, den ein Haus an einem anderen Platz mitbringt („Grube Scherfgin“ für das Haus Scherfgin an
+    /// der Grube Overstolz), bekommt er den dort frei gewordenen Namen. Alle Namen der Karte bleiben so erhalten.
+    /// </summary>
+    private static void PlatznamenTauschen(Stadtkarte karte, Dictionary<string, string?> neueNamen)
+    {
+        var vergeben = karte.Gebaeude.Where(g => neueNamen.ContainsKey(g.Kennung)).ToList(); // Plätze der Häuser, mit ihrem alten Namen
+        foreach (var g in karte.Gebaeude.Where(g => g.Betrieb is not null && !neueNamen.ContainsKey(g.Kennung)).ToList())
+        {
+            var name = g.Betrieb;
+            while (name is not null && vergeben.FirstOrDefault(x => neueNamen[x.Kennung] == name) is { } anderer) name = anderer.Betrieb; // (endet: jeder Name steht nur einmal)
+            if (name != g.Betrieb) neueNamen[g.Kennung] = name;
+        }
     }
 }

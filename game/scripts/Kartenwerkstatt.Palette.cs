@@ -25,7 +25,7 @@ public partial class Kartenwerkstatt
         new("flaechen", "Flächen und Natur", "flaechen", Key.Key6, "Bauzonen, Wald, Streu, Felder und Aussparungen; Pinsel, Radierer und einzelne Pflanzen.", true),
         new("gebaeude", "Gebäude", "gebaeude", Key.Key7, "Werkstatt- und Wohnhausplätze, Sonderbauten, Kulissen und Umland.", true),
         new("mauer", "Mauer und Tore", "mauer", Key.Key8, "Stadtmauern ziehen und Tore hineinsetzen.", true),
-        new("start", "Start", "start", Key.Key9, "Startbelegung: wo der Spieler und die KI-Häuser am Start wohnen und arbeiten.", false),
+        new("start", "Start", "start", Key.Key9, "Startbelegung: wo der Spieler und die Rivalen am Start wohnen und arbeiten.", false),
         new("pruefen", "Prüfen", "pruefen", Key.Key0, "Die Prüfliste ein- oder ausblenden. Der Zähler zeigt Fehler und Hinweise der Karte nach den Kartenregeln (läuft nach jeder Änderung von selbst).", false),
     };
 
@@ -396,7 +396,7 @@ public partial class Kartenwerkstatt
         Kopf("Flächen");
         foreach (var lage in new[] { Lage.Kern, Lage.Mauerring, Lage.Vorstadt, Lage.Umland })
             Eintrag("bauzone:" + lage.ToString().ToLowerInvariant(), $"Bauzone {Stadtansicht.LageName(lage)}",
-                "Hier dürfen Spieler und KI bauen – Ecken klicken (auf dem 2-m-Raster), Doppelklick schließt", Werkstattwerkzeug.Bauzone, "bauzone_" + lage.ToString().ToLowerInvariant(),
+                "Hier dürfen Spieler und Rivalen bauen – Ecken klicken (auf dem 2-m-Raster), Doppelklick schließt", Werkstattwerkzeug.Bauzone, "bauzone_" + lage.ToString().ToLowerInvariant(),
                 () => _stadt.WerkstattZonenlage = lage);
         Eintrag("wald", "Waldfläche", "Mischwald (Tanne, Eiche, Buche) – Ecken klicken, Doppelklick schließt; rechts Dichte und Mischung", Werkstattwerkzeug.Wald, "wald");
         Eintrag("streu", "Streufläche", "Büsche, Gras, Steine und Holz locker verstreut – Ecken klicken, Doppelklick schließt", Werkstattwerkzeug.Streu, "streu");

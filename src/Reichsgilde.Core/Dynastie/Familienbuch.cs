@@ -815,7 +815,7 @@ public sealed partial class Familienbuch
                               $"Das Haus {f.Nachname} ist erloschen{(waisen > 0 ? $"; {(waisen == 1 ? "1 unmündiges Kind bleibt" : $"{waisen} unmündige Kinder bleiben")} zurück" : "")}.", Meldungsart.TodOberhaupt, tot);
             f.Konto.IstErloschen = true;
             _w.Stilllegen(f.Konto);
-            Erloschen?.Invoke(f.Konto);
+            _w.Zuhoerer.Rufen(Erloschen, f.Konto);
             return;
         }
 
@@ -830,7 +830,7 @@ public sealed partial class Familienbuch
         _w.Rat.Neuanfang(f.Konto);
         Ereignis(f.Konto, $"{tot.OberhauptTitel} {tot.Name} ist mit {tot.Alter(Jahr)} Jahren{(tot.Todesursache is { } u2 ? " " + u2 : "")} gestorben. {wieErbe} ({erbe.Alter(Jahr)} Jahre). " +
                           "Ämter und Gunst im Rat beginnen von vorn.", Meldungsart.TodOberhaupt, tot);
-        Erbfall?.Invoke(f, tot, erbe);
+        _w.Zuhoerer.Rufen(Erbfall, f, tot, erbe);
     }
 
     /// <summary>Für Tests und Szenarien: ein Kind des Oberhaupts (etwa aus einer früheren Ehe) mit diesem Alter.</summary>

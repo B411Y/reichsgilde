@@ -20,7 +20,7 @@ public static partial class TalentbaumAnsicht
     private static readonly Dictionary<string, string> Ersatz = new()
     {
         ["Werkzeug1"] = "werkzeug", ["Werkzeug2"] = "werkzeug", ["Regale"] = "schrank", ["Ladentheke"] = "truhe", ["Lehrlingsstube"] = "schemel",
-        ["Schuerzen"] = "lumpen", ["Handschuhe"] = "lumpen", ["Eisentuer"] = "beschlag", ["Riegel"] = "beschlag", ["Loeschfass"] = "holz",
+        ["Schuerzen"] = "stoff", ["Handschuhe"] = "stoff", ["Eisentuer"] = "beschlag", ["Riegel"] = "beschlag", ["Loeschfass"] = "holz",
         ["Hausapotheke"] = "heilsalbe", ["Vorratskammer"] = "roggen", ["Kueche"] = "kraeuter", ["Stube"] = "schemel", ["Bibliothek"] = "psalter",
         ["Hauswaechter"] = "armbrust", ["Hauswappen"] = "prunkschwert", ["Hunde"] = "armbrust", ["Kettenhemd"] = "silberkette",
     };
@@ -110,6 +110,7 @@ public static partial class TalentbaumAnsicht
             MouseDefaultCursorShape = kaufbar ? Control.CursorShape.PointingHand : Control.CursorShape.Arrow,
             TooltipText = texte is not null ? texte.Tipp(s) : Tipp(baum, s, waehrung),
         };
+        if (s.Zustand == Baumzustand.Gekauft) knopf.SetMeta(Mauszeiger.NurLesen, true); // abgeschaltet, aber nicht gesperrt: nur zum Lesen
         if (kaufbar) knopf.Pressed += () => klick(s);
         platz.AddChild(knopf);
         var rand = new MarginContainer { ThemeTypeVariation = "BaumPolster", MouseFilter = Control.MouseFilterEnum.Ignore };

@@ -37,7 +37,7 @@ public sealed class Ratsherr : ICharakter
         Daten = daten;
         var vorname = daten.Name.Split(' ')[0];
         Geschlecht = daten.Geschlecht
-                     ?? (vorname.EndsWith('a') || vorname.EndsWith('e') || vorname.EndsWith("ind") ? Geschlecht.Frau : Geschlecht.Mann);
+                     ?? (vorname.EndsWith('a') || vorname.EndsWith('e') || vorname.EndsWith("ind", StringComparison.Ordinal) ? Geschlecht.Frau : Geschlecht.Mann);
         Aussehen = daten.Aussehen?.Wert ?? AusDemNamen(daten.Name, daten.Volk);
         Zuege = ZuegeWuerfeln(daten, zuege);
     }

@@ -144,7 +144,7 @@ public partial class GaunerAnzeige : PanelContainer
         }
         var gericht = w.Justiz;
         _kerker = gericht.IstAktiv && gericht.ImKerker(_spieler)
-            ? $"Euer Oberhaupt sitzt bis Ende {gericht.KerkerBis(_spieler)} im Kerker – aus der Zelle heraus heuert niemand eine Bande an."
+            ? $"⚠ Oberhaupt im Kerker bis Ende {gericht.KerkerBis(_spieler)}: keine Bande."
             : null;
         var haeuser = w.Konten.Where(k => k != _spieler && k.IstAktiv).ToList();
         var ziel = haeuser.FirstOrDefault(h => h.Inhaber == _ziel) ?? haeuser.FirstOrDefault();
@@ -184,8 +184,8 @@ public partial class GaunerAnzeige : PanelContainer
         bandSpalte.AddChild(new Control { CustomMinimumSize = new Vector2(0, HinterzimmerStil.Mass("kopf_frei")) });
         var kopf = HinterzimmerStil.Container<VBoxContainer>(HinterzimmerStil.Container<MarginContainer>(bandSpalte, "HzBandkopf"), "HzDicht");
         HinterzimmerStil.Text(kopf, "Hinterzimmer", "HzEinbandTitel",
-            tipp: $"Bei Nacht und Nebel: Bestellt wird jetzt, ausgeführt heute Nacht ab 20 Uhr, bezahlt im Voraus. Jedes Gaunerstück hinterlässt eine Spur fürs Gericht, " +
-                  $"und mit {Prozent(g.ZeugenChance)} Chance (bei einem Wächter {Prozent(g.ZeugenChanceWaechter)}) erkennt euch ein Zeuge. Der Hehler zahlt {Prozent(g.HehlerAnteil)} des Marktwerts.");
+            tipp: $"Bestellt jetzt, ausgeführt heute Nacht ab 20 Uhr, bezahlt im Voraus. Jedes Gaunerstück hinterlässt eine Spur; " +
+                  $"mit {Prozent(g.ZeugenChance)} (bei einem Wächter {Prozent(g.ZeugenChanceWaechter)}) erkennt euch ein Zeuge. Der Hehler zahlt {Prozent(g.HehlerAnteil)} des Marktwerts.");
         HinterzimmerStil.Text(kopf, $"Aktionspunkte: {_spieler.Aktionspunkte.Vorrat}", "HzEinbandText",
             tipp: $"Viele Taten kosten Aktionspunkte. Zum Jahreswechsel kommen {w.AktionspunkteJeRunde} dazu.");
         HinterzimmerStil.Text(kopf, $"Bestellt: {bestellt.Count}", bestellt.Count > 0 ? "HzEinbandGold" : "HzEinbandText",
@@ -223,18 +223,19 @@ public partial class GaunerAnzeige : PanelContainer
         var zeile = HinterzimmerStil.Container<HBoxContainer>(spalte, "HzZeile");
         if (_kerker is not null)
         {
-            HinterzimmerStil.Text(zeile, "Nächster Schritt: abwarten. Briefe an euch könnt ihr weiter beantworten, die Betriebe laufen weiter.", "HzText", "schritt_breite");
+            HinterzimmerStil.Text(zeile, "Im Kerker: abwarten.", "HzText", "schritt_breite",
+                "Briefe an euch könnt ihr weiter beantworten; die Betriebe laufen weiter.");
             return;
         }
         var wohnen = _w.Wohnen;
         var raum = wohnen.RaumFuerBefehl(gesperrt[0].Muster)!;
         var hindernis = wohnen.RaumAnbauenVerboten(_spieler!, raum.Kennung);
         var schritt = hindernis is null
-            ? $"Am Wohnhaus den Raum „{raum.Name}“ anbauen ({Gulden(_w.Baupreis(_spieler!, raum.Preis))}, endgültig)."
+            ? $"Raum „{raum.Name}“ anbauen ({Gulden(_w.Baupreis(_spieler!, raum.Preis))}, endgültig)."
             : wohnen.FreiePlaetze(_spieler!) == 0 ? $"das Wohnhaus ausbauen. {hindernis}" : hindernis;
-        var oder = raum.BerufStattRaum is { } beruf ? $"Oder einen Betrieb als {beruf} führen – von dort geht es auch ohne den Raum." : "";
+        var oder = raum.BerufStattRaum is { } beruf ? $"Oder Betrieb als {beruf} führen: von dort geht es auch ohne den Raum." : "";
         HinterzimmerStil.Text(zeile, "Nächster Schritt: " + schritt, "HzText", "schritt_breite", oder).SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        HinterzimmerStil.Knopf(zeile, "Zum Wohnhaus", () => WohnhausGewuenscht?.Invoke(), tipp: "Öffnet die Tafel eures Wohnhauses: Ausbau und Räume.")
+        HinterzimmerStil.Knopf(zeile, "Zum Wohnhaus", () => WohnhausGewuenscht?.Invoke())
             .SizeFlagsVertical = SizeFlags.ShrinkCenter;
     }
 
@@ -308,7 +309,7 @@ public partial class GaunerAnzeige : PanelContainer
         var haupt = Hauptsperre(muster);
         var ap = _w.ApKosten(_spieler!, muster);
         if (bestellt is null && haupt is null && grund is null && ap > 0 && !_spieler!.Aktionspunkte.Reicht(ap))
-            grund = $"Nicht genug Aktionspunkte: {ap} nötig, {_spieler.Aktionspunkte.Vorrat} übrig.";
+            grund = $"{ap} AP nötig, {_spieler.Aktionspunkte.Vorrat} übrig";
         if (bestellt is not null || haupt is not null) grund = null;
         var zu = bestellt is null && (haupt is not null || grund is not null);
 

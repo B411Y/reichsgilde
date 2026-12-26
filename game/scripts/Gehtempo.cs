@@ -250,6 +250,9 @@ public sealed class Karrenzug
     /// <summary>Der Kern hat eine Fahrt begonnen, die der Zug noch nicht gefahren ist.</summary>
     public bool FahrtOffen { get; private set; }
 
+    /// <summary>Nummer der letzten Fahrt (hin und zurück), die der Zug begonnen hat: Das Bild zeigt jede genau einmal (<see cref="Karrenblende.Fahren"/>).</summary>
+    public int Fahrt { get; private set; }
+
     private KarrenZustand _kern = KarrenZustand.AmBetrieb;
 
     /// <summary>Lässt den Zug <paramref name="minuten"/> Spielminuten weiterfahren; <paramref name="kern"/> ist der Zustand des Karrens im Kern.
@@ -266,6 +269,7 @@ public sealed class Karrenzug
                 case Etappe.Hof:
                     if (!FahrtOffen) return;
                     FahrtOffen = false;
+                    Fahrt++;
                     (Etappe, Minute) = (Etappe.Hin, 0);
                     break;
                 case Etappe.Hin:

@@ -71,13 +71,13 @@ public partial class Hauptszene
 
         // ── Links: Fächer – in der Stadt Familie, Betriebe, Bauen; drinnen Personal, Produktion, Lager ──
         var stadtLinks = Faecher(links);
-        _fachFamilie = Fach(stadtLinks, "familie", "Familie", "Eure Familie: Oberhaupt, Ehepartner, Kinder, Stammbaum", () => FachOeffnen("familie", FamilieInhalt));
+        _fachFamilie = Fach(stadtLinks, "familie", "Familie", "", () => FachOeffnen("familie", FamilieInhalt));
         _fachBetriebe = Fach(stadtLinks, "betriebe", "Betriebe", "Eure Betriebe: Zustand, hineingehen, hinfahren", () => FachOeffnen("betriebe", BetriebeInhalt));
         _fachBauen = Fach(stadtLinks, "bauen", "Bauen", "Wohnhaus ausbauen, Wohnhaus oder Werkstatt bauen, Wege ausbauen", () => FachOeffnen("bauen", BauenInhalt));
         var innenLinks = Faecher(links);
         _fachPersonal = Fach(innenLinks, "personal", "Personal", "Das Personal dieser Werkstatt", () => FachOeffnen("personal", PersonalInhalt));
-        _fachProduktion = Fach(innenLinks, "produktion", "Produktion", "Was diese Werkstatt herstellt", () => FachOeffnen("produktion", ProduktionInhalt));
-        _fachLager = Fach(innenLinks, "lager", "Lager", "Das Lager dieser Werkstatt", () => FachOeffnen("lager", LagerInhalt));
+        _fachProduktion = Fach(innenLinks, "produktion", "Produktion", "Was diese Werkstatt herstellt", () => GrossesFach("produktion"));
+        _fachLager = Fach(innenLinks, "lager", "Lager", "Das Lager dieser Werkstatt", () => GrossesFach("lager"));
 
         // ── Rechts: Schiene mit den Aktionspunkten und den kleinen Knöpfen Markt, Hinterzimmer, Menü ──
         var schieneRechts = Schiene(rechts);
@@ -85,14 +85,14 @@ public partial class Hauptszene
         var luft = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         schieneRechts.AddChild(luft);
         var klein = LadeStil.Behaelter<HBoxContainer>(schieneRechts, "LadeReihe");
-        KleinerKnopf(klein, "markt", "Markt", "Der Markt der Stadt: Preise eurer Waren, Markt öffnen (M)", () => FachOeffnen("markt", MarktInhalt));
-        KleinerKnopf(klein, "hinterzimmer", "Hinterzimmer", "Das Hinterzimmer: was das Licht scheut (H)", HinterzimmerOeffnen);
-        KleinerKnopf(klein, "menue", "Menü", "Spielmenü: Speichern, Laden, Einstellungen, Hilfe (Esc)", SpielmenueOeffnen);
+        KleinerKnopf(klein, "markt", "Markt", "", () => FachOeffnen("markt", MarktInhalt));
+        KleinerKnopf(klein, "hinterzimmer", "Hinterzimmer", "", HinterzimmerOeffnen);
+        KleinerKnopf(klein, "menue", "Menü", "", () => { if (!RueckfrageSperrt) SpielmenueOeffnen(); });
 
         // ── Rechts: Fächer – in der Stadt Rat, Bericht, Lexikon; drinnen Karren, Talentbaum, Zur Stadt ──
         var stadtRechts = Faecher(rechts);
-        _fachRat = Fach(stadtRechts, "rat", "Rat", "Der Rat der Stadt: nächste Sitzung, euer Amt, Ämter, Anträge, Kasse (R öffnet die Ratskammer)", () => FachOeffnen("rat", RatInhalt));
-        _fachBericht = Fach(stadtRechts, "bericht", "Bericht", "Das Jahr bisher, Jahresrechnung, Rivalen, Umsätze und alle Meldungen zum Nachlesen",
+        _fachRat = Fach(stadtRechts, "rat", "Rat", "", () => FachOeffnen("rat", RatInhalt));
+        _fachBericht = Fach(stadtRechts, "bericht", "Bericht", "",
             () => FachOeffnen("bericht", BerichtInhalt));
         _fachLexikon = Fach(stadtRechts, "lexikon", "Lexikon", "Begriffe und Regeln des Spiels nachschlagen (L)", () => FachOeffnen("lexikon", LexikonInhalt));
         _fachLexikon.Zustand.Text = "Nachschlagen";
@@ -108,7 +108,7 @@ public partial class Hauptszene
         _ladePortraetfach = new Control
         {
             MouseFilter = Control.MouseFilterEnum.Stop, MouseDefaultCursorShape = Control.CursorShape.PointingHand, Visible = false,
-            TooltipText = "Euer Oberhaupt – ein Klick öffnet die Charakterseite: Stand, Gulden, AP, Stress, Amt, Talente, Charakterzüge, Familie",
+            
         };
         _ladePortraetfach.GuiInput += eingabe =>
         {
@@ -147,7 +147,7 @@ public partial class Hauptszene
     /// <summary>Klick aufs Porträt: die Charakterseite des eigenen Oberhaupts (ein zweiter Klick schließt sie).</summary>
     private void CharakterseiteOeffnen()
     {
-        if (_simulation.Wirtschaft is not { } w || _spieler is null || w.Familien.Von(_spieler)?.Oberhaupt is not { } oberhaupt) return;
+        if (RueckfrageSperrt || _simulation.Wirtschaft is not { } w || _spieler is null || w.Familien.Von(_spieler)?.Oberhaupt is not { } oberhaupt) return;
         var offen = _charakter.Visible;
         TafelnSchliessen();
         if (!offen) _charakter.Oeffnen(oberhaupt);
@@ -190,7 +190,6 @@ public partial class Hauptszene
         Posten("[[umsatzsteuer|Umsatzsteuer]]", -l.Steuer);
         Posten("Fahrten", -l.Transport);
         Posten("Schaden", -l.Schaden);
-        zeilen.Add("Löhne und Unterhalt werden am Jahresende fällig.");
         zeilen.Add(WohnhausAnzeige.VermoegenTeile(konto, waehrung));
         return string.Join("\n", zeilen);
     }
@@ -367,6 +366,7 @@ public partial class Hauptszene
         var eigener = _stadt.InnenBetrieb is { } innen && innen.Konto == _spieler ? innen : null;
         foreach (var fach in new[] { _fachPersonal, _fachProduktion, _fachLager, _fachKarren })
             FachFreigeben(fach, eigener is not null);
+        _fachProduktion.Knopf.Visible = eigener is null || eigener.IstWerkstatt; // Wache, Geldleihe und Diebe stellen nichts her
         FachFreigeben(_fachTalentbaum, eigener is not null || ImEigenenWohnhaus);
         Setzen(_fachProduktion.Zustand, eigener is { IstWerkstatt: true } ? eigener.Produkt : "");
 
@@ -377,7 +377,7 @@ public partial class Hauptszene
                      (_fachLexikon, "lexikon"), (_fachPersonal, "personal"), (_fachProduktion, "produktion"), (_fachLager, "lager"), (_fachKarren, "karren"),
                      (_fachTalentbaum, "talentbaum"), (_fachStadt, "") })
         {
-            var offen = name.Length > 0 && _ladeFenster.Visible && _ladeFenster.Fach == name;
+            var offen = name is "lager" or "produktion" ? GrossesFachOffen(name) : name.Length > 0 && _ladeFenster.Visible && _ladeFenster.Fach == name;
             if (fach.Knopf.ButtonPressed == offen) continue;
             fach.Knopf.SetPressedNoSignal(offen);
             fach.Knopf.QueueRedraw();

@@ -52,6 +52,7 @@ static class HafenRuhtTests
     {
         // Karren zum Hafen und Handgeld (Datenversion 73) wie vor dem Schalter abschalten
         json = Datenpfad.WieVorHafenziel(json);
+        json = Datenpfad.WieVorBalancing4(json); // Holzwaren, Waren des Predigers, Ablass, Amtsgehälter und Beute der Taschendiebe (Datenversionen 112 und 113) wie vor dem Schalter
         json = Datenpfad.WieVorBalancingHandgeld(json); // Fang der Taschendiebe, Moschus- und Fechterduft (Datenversion 75) wie vor dem Schalter
         json = json.Replace("Verstärkte Eichentür", "Eisentür"); // nur der Anzeigename (22.12.2026), er steht in Texten des Spielstands
         // Blitzschaden (Datenversion 71) wie vor dem Schalter abschalten: alte Blitzwerte (Reparatur 0, keine Anteile, kein Sprung)
@@ -67,6 +68,7 @@ static class HafenRuhtTests
         knoten.AsObject().Remove("geheimnisse"); // Geheimnisse (Datenversion 78) ebenso wenig
         knoten["werkstatt"]!.AsObject().Remove("jedeWirkungRechnen"); // Gulden-Rechnung jeder Wirkung (Datenversion 79) ebenso wenig
         knoten["wohnen"]!.AsObject().Remove("raeume"); // Räume im Wohnhaus (Datenversion 87) ebenso wenig
+        knoten["ki"]!.AsObject().Remove("tuervorsorge"); // Vorsorge der KI gegen Diebe (Datenversion 115) ebenso wenig
         VersehrteEntfernen(knoten); // Versehrungen (Datenversion 89) ebenso wenig
         var daten = Wirtschaftsdaten.AusJson(knoten.ToJsonString());
         var (sim, spieler) = Partieaufbau.Erstellen(
@@ -101,6 +103,7 @@ static class HafenRuhtTests
             Spielstandfelder.Ohne(n, Spielstandfelder.Startkarren); // Merkmal am geschenkten Karren (22.12.2026): nur das Feld
             Spielstandfelder.MitAltenKarrennamen(n); // Karrenarten ohne Ochsen (Datenversion 99): nur die Namen und das Format
             Spielstandfelder.Ohne(n, Spielstandfelder.Kundschaft); // Eröffnungsjahre der Bankbetriebe (Datenversion 101): ohne „kundschaft“ ohne Wirkung
+            n = Spielstandfelder.MitLumpen(n); // „Stoff“ statt „Lumpen“ (Datenversion 111): nur der Name
             summen.Add(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(n.ToJsonString()))).ToLowerInvariant());
         }
         summen[0] += $" → {w.Schiffahrt.Schiffe.Count}, Fahrten {w.Schiffahrt.Schiffe.Sum(s => s.Fahrten)}";
@@ -139,7 +142,7 @@ static class HafenRuhtTests
         ("Hafen ruht: Datenversion 70, der Schalter schiffshandel.aktiv steht in wirtschaft.json auf false; ohne Angabe läuft der Schiffshandel (alte Daten)", () =>
         {
             var d = Wirtschaftsdaten.AusJson(Json.Value);
-            Pruefe.Gleich(110, d.Version);
+            Pruefe.Gleich(116, d.Version);
             Pruefe.Wahr(d.Schiffshandel is { Aktiv: false }, "schiffshandel.aktiv: false");
             Pruefe.Wahr(Wirtschaftsdaten.AusJson(Datenpfad.MitSchiffshandel(Json.Value)).Schiffshandel is { Aktiv: true }, "MitSchiffshandel: an");
             var ohne = Json.Value.Replace("\"schiffshandel\": {\n    \"aktiv\": false,", "\"schiffshandel\": {");

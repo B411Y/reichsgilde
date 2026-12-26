@@ -39,7 +39,7 @@ public partial class Stadtansicht
     /// <summary>Welche Datei den Innenraum eines Werkstils stellt (null: noch der alte Raum aus Grundkörpern). Pro neuem Beruf eine Zeile mehr.</summary>
     private static string? InnenModellDatei(Werkstil stil, int stufe) => stil switch
     {
-        Werkstil.Giesserei => Schmiedmodell.Innen(Modellstufe(stufe), _schmiedAlt), // Stufe 1 und 2: dieselbe Szene wie draußen (Schmiedmodell.cs)
+        Werkstil.Giesserei => Schmiedmodell.Innen(Modellstufe(stufe), _schmiedAlt), // alle drei Stufen: dieselbe Szene wie draußen (Schmiedmodell.cs)
         Werkstil.Tischlerei => "innen/tischler_innen",
         Werkstil.Maurerei => "innen/steinmetz_innen",
         Werkstil.Tinkturei => "innen/alchimist_innen",
@@ -170,6 +170,9 @@ public partial class Stadtansicht
         public required CollisionShape3D Klick { get; init; }
         /// <summary>Goldener Ring auf dem Boden: zeigt, wer ausgewählt ist (die helle Schicht der Figur allein fällt im dunklen Raum kaum auf).</summary>
         public required MeshInstance3D Ring { get; init; }
+        /// <summary>Volk und Geschlecht der Figur: Daran hängt, wohin der Zuggriff am Blasebalg der Schmiede kommt.</summary>
+        public required Volk Volk { get; init; }
+        public required bool Frau { get; init; }
         public string Bewegung { get; set; } = "";
     }
 
@@ -308,12 +311,14 @@ public partial class Stadtansicht
                 if (Schmiedmodell.InnenAus(teil.Name.ToString())) teil.Visible = false;
         }
         EichentuerEinsetzen(wurzel, aussen: false); // die Verstärkte Eichentür an die Stelle der alten Eisentür (Stadtansicht.Eichentuer.cs); vor dem Durchlauf, damit auch Stufe 1 des Schmieds den Knoten hat
+        var ausstattung = SchmiedAusstattungEinhaengen(wurzel, datei); // die feine Einrichtung der Stufe 2 (Stadtansicht.SchmiedAusstattung.cs), vor Flammen und Stoffen
         var md = new ModellRaumDaten { Wurzel = wurzel };
         a.Modellraum = md;
 
         var dauerfeuer = wurzel.FindChild("AnimationPlayer", true, false) is AnimationPlayer { } feuerspieler && feuerspieler.HasAnimation("Feuer"); // ein Kamin, der immer brennt (Empfang der Geldleihe)
         var altFlammen = KegelflammenErsetzen(wurzel); // die alten Kegel der Kamine und Kerzen fallen weg, echtes Feuer kommt in InnenFlammenAnlegen (Stadtansicht.Feuer.cs)
         InnenModellStoffe(md, wurzel, dauerfeuer);
+        if (schmiedNeu) SchmiedHolzHell(wurzel); // wie außen (Stadtansicht.Modelle.cs)
         foreach (var knoten in wurzel.FindChildren("*", nameof(Node3D), true, false).OfType<Node3D>())
             InnenModellKnoten(a, md, knoten);
         if (wurzel.FindChild("AnimationPlayer", true, false) is AnimationPlayer spieler && spieler.HasAnimation("Arbeit"))
@@ -377,7 +382,8 @@ public partial class Stadtansicht
         md.Auslageplaetze.Sort((x, y) => NummerImNamen(x).CompareTo(NummerImNamen(y)));
         if (!schmiedNeu) FestePropsAnlegen(md, a.Betrieb.Artdaten.Beruf);
         RaumEbeneUebernehmen(wurzel); // alles, was bis hier im Modell steht, auch Lichter, Werkstücke, Dampf und Flammen
-        if (!schmiedNeu) InnenBuecherAnlegen(a, md, wurzel, datei); // Lesepult mit Personalbuch, Schreibpult mit Kontorbuch (Stadtansicht.Innenbuecher.cs)
+        if (!schmiedNeu || ausstattung is not null) InnenBuecherAnlegen(a, md, wurzel, datei); // Lesepult mit Personalbuch, Schreibpult mit Kontorbuch (Stadtansicht.Innenbuecher.cs)
+        if (ausstattung is not null) SchmiedAusstattungFertig(wurzel, ausstattung);
 
         // Räume in der Reihenfolge der Raumleiste (Mitte, Maße und Wände stehen im Modell). Ein Raum mit „stufe“ (Sägehalle, Bauhütte, Laden, Laborturm, Duftpavillon) steht erst ab dieser Stufe in der Leiste.
         foreach (var (kennung, schluessel, name, vorgabe) in ModellRaeume(stil)) // die Vorgabe gilt, wenn die „extras“ fehlen
@@ -971,6 +977,9 @@ public partial class Stadtansicht
             {
                 arbeiter.Bewegung = bewegung;
                 BewegungSetzen(arbeiter.Figur, bewegung, takt > 0 ? 1f : (float)Mathf.Clamp(zeile.TempoFaktor, 0.5, 1.5), eigene ? arbeiter.Platz.Werkzeug : null);
+                // Schmiede: Der Zuggriff am Blasebalg kommt zur Hand, solange jemand zieht, sonst hängt er senkrecht (Stadtansicht.SchmiedAusstattung.cs).
+                if (arbeiter.Platz.Bewegung == "Blasebalg")
+                    SchmiedBalgGriffStellen(md.Wurzel, arbeiter.Figur.Probe ? Schmiedmodell.BalgGriffHand(arbeiter.Volk, arbeiter.Frau, bewegung) : null);
             }
             if (da && takt > 0)
             {
@@ -1031,7 +1040,7 @@ public partial class Stadtansicht
             // Aussehen aus dem Baukasten (Rezept des echten Arbeiters). Schmiede (Gießerei), Menschen: die Passanten-Figur mit Skelett und der
             // Arbeitsbewegung samt Werkzeug (tools/modelle/passanten_arbeit.py; ersetzt seit 14.11.2026 den KI-Schmied); alle übrigen Arbeiter
             // vorerst im alten Rig
-            var rezept = FigurProbeRezept(FigurenBaukasten.Von(zeile, a.Betrieb.Name), zeile.Nummer); // Prüfhilfe --figurprobe: Volk und Geschlecht der Option
+            var rezept = FigurProbeRezept(FigurenBaukasten.Von(zeile, _wirtschaft?.UrsprungsName(a.Betrieb.Name) ?? a.Betrieb.Name), zeile.Nummer); // Prüfhilfe --figurprobe: Volk und Geschlecht der Option
             var aussehen = AussehenAusRezept(rezept);
             var passant = a.Stil == Werkstil.Giesserei && aussehen.Volk == Volk.Mensch || FigurProbeOption is not null;
             if ((passant ? BaukastenFigurEinsetzen(halter, rezept, platz.Bewegung, platz.Bewegung) : FigurEinsetzen(halter, aussehen, rezept.Nummer)) is not { } figur)
@@ -1057,8 +1066,12 @@ public partial class Stadtansicht
             };
             halter.AddChild(ring);
             RaumEbeneUebernehmen(halter);
-            md.Arbeiter[zeile.Nummer] = new ModellArbeiter { Nummer = zeile.Nummer, Figur = figur, Halter = halter, Platz = platz, Klick = form, Ring = ring };
+            md.Arbeiter[zeile.Nummer] = new ModellArbeiter
+            {
+                Nummer = zeile.Nummer, Figur = figur, Halter = halter, Platz = platz, Klick = form, Ring = ring, Volk = aussehen.Volk, Frau = aussehen.Frau,
+            };
         }
+        SchmiedBalgGriffStellen(md.Wurzel, null); // senkrecht, bis jemand zieht (InnenArbeiterAktualisieren)
         BaukastenMelden($"Werkstatt {a.Betrieb.Name}", md.Arbeiter.Count);
         if (_gewaehlt.RemoveWhere(n => !md.Arbeiter.ContainsKey(n)) > 0) ArbeiterAuswahlGeaendert?.Invoke(); // Gegangene sind nicht mehr gewählt
     }
@@ -1340,7 +1353,7 @@ public partial class Stadtansicht
                     "Produktion" => "Klick: Waren herstellen und Arbeiter zuteilen",
                     "Lager" when teile[2] == "Waffen" => "Klick: Waffenkammer und ihre Wirkung auf den Sold",
                     "Lager" when teile[2] == "Tresor" => "Klick: Tresor – Kasse und was sie schützt",
-                    "Lager" => "Klick: Bestand und Zurückhalten",
+                    "Lager" => a.Betrieb.IstWerkstatt ? "Klick: Lager der Werkstatt" : "Klick: Bestand und Zurückhalten",
                     "Karren" => "Klick: Karren des Hauses",
                     "Einrichten" => "Klick: Einrichtung kaufen",
                     _ => "",

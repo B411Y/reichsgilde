@@ -1,14 +1,17 @@
+using System.Numerics;
+using Reichsgilde.Core;
+
 namespace Reichsgilde;
 
 /// <summary>
 /// Welches Modell der Schmied je Betriebsstufe zeigt und welche Knoten der Neubau-Modelle in der Stadt zu sehen sind
 /// (nur Darstellung, kennt Godot nicht – SchmiedmodellTests.cs). Stufe 1 (Gießerei) ist <c>schmied_s1_flach</c>, Stufe 2 (Schmiede)
-/// <c>schmied_s2</c>, beide je eine Szene für Stadt und Räume. Stufe 3 (Goldschmiede) nutzt weiter die alten getrennten Modelle.
-/// <c>--schmiedalt=1</c> zeigt nur auf Stufe 1 den Vorgänger zum Vergleich.
+/// <c>schmied_s2</c>, Stufe 3 (Goldschmiede) <c>schmied_s3</c>, alle je eine Szene für Stadt und Räume.
+/// <c>--schmiedalt=1</c> zeigt nur auf Stufe 1 den Vorgänger (alte getrennte Modelle) zum Vergleich.
 /// </summary>
 public static class Schmiedmodell
 {
-    /// <summary>Das alte Außenmodell der Gießerei bzw. Goldschmiede (Knoten „Stufe1“ bis „Stufe3“).</summary>
+    /// <summary>Das alte Außenmodell (Knoten „Stufe1“ bis „Stufe3“), zugleich der Schlüssel im Katalog.</summary>
     public const string AltAussen = "gebaeude/schmied";
     /// <summary>Der alte Innenraum (eigene Datei).</summary>
     public const string AltInnen = "innen/schmied_innen";
@@ -16,6 +19,45 @@ public static class Schmiedmodell
     public const string Eins = "gebaeude/neubau/schmied_s1_flach";
     /// <summary>Stufe 2 mit Ostflügel, Quergiebel und Gaube (Nutzer, 22.12.2026).</summary>
     public const string Zwei = "gebaeude/neubau/schmied_s2";
+    /// <summary>Stufe 3 mit zweiter Gaube, zweitem Schornstein und zweiter Esse (Nutzer N1-10 bis N1-12, 22.12.2026).</summary>
+    public const string Drei = "gebaeude/neubau/schmied_s3";
+
+    /// <summary>Die feine Einrichtung im Raum der Stufe 2 (Stadtansicht.SchmiedAusstattung.cs).</summary>
+    public const string Ausstattung = "innen/schmied_s2_ausstattung";
+
+    /// <summary>Welche Knoten des Raums das Netz welches Knotens der Ausstattung bekommen: der Blasebalg klein und groß und die Schürzen.</summary>
+    public static readonly (string Raum, string Ersatz)[] AusstattungsTausch =
+        [("Grundausstattung", "Blasebalg_Klein"), ("Einrichtung_Blasebalg", "Blasebalg_Gross"), ("Einrichtung_Schuerzen", "Schuerzen")];
+
+    /// <summary>
+    /// Wohin die rechte Hand am Zuggriff des Blasebalgs greift (Raum der Stufe 2): nur wer zieht (Bewegung „Blasebalg“), sonst null – dann hängt
+    /// der Griff senkrecht, wie er gebaut ist. X und Z sind der Versatz neben der Aufhängung des Riemens am Hebel, Y die Höhe im Raum (Meter), je
+    /// Volk und Geschlecht am Netz der Figuren gemessen (25.12.2026). Orks greifen ohne Versatz.
+    /// </summary>
+    public static Vector3? BalgGriffHand(Volk volk, bool frau, string bewegung) => bewegung != "Blasebalg" ? null : (volk, frau) switch
+    {
+        (Volk.Mensch, false) => new(-0.04f, 1.68f, 0.03f), (Volk.Mensch, true) => new(-0.03f, 1.51f, 0.10f),
+        (Volk.Elb, false) => new(-0.07f, 1.69f, 0.08f), (Volk.Elb, true) => new(-0.05f, 1.58f, 0.13f),
+        (Volk.Halbling, false) => new(0.02f, 1.52f, 0.10f), (Volk.Halbling, true) => new(0.01f, 1.52f, 0.10f),
+        (Volk.Zwerg, false) => new(0.04f, 1.70f, -0.06f), (Volk.Zwerg, true) => new(0.04f, 1.68f, -0.04f),
+        _ => null,
+    };
+
+    /// <summary>
+    /// Riemen und Griff als ein gerader Zug vom Aufhängepunkt am Hebel zur Hand: beide um dieselbe Drehung aus der Senkrechten geneigt, die Mitte des
+    /// Griffs an der Hand, der Riemen füllt den Rest. Ohne Hand senkrecht wie gebaut. Die Maße kommen aus den Netzen: Oberkante und halbe Höhe des
+    /// Griffs und Länge des Riemens (er reicht ein Stück in den Griff).
+    /// </summary>
+    /// <returns>Drehung, neue Länge des Riemens und neuer Ort der Oberkante des Griffs (auf seiner Achse).</returns>
+    public static (Quaternion Drehung, float Riemen, Vector3 GriffOben) BalgZug(Vector3 aufhaengung, Vector3? hand, float griffOben, float griffHalb, float riemenLaenge)
+    {
+        if (hand is not { } h) return (Quaternion.Identity, riemenLaenge, new(aufhaengung.X, griffOben, aufhaengung.Z));
+        var weg = new Vector3(h.X, h.Y - aufhaengung.Y, h.Z);
+        var richtung = Vector3.Normalize(weg);
+        var riemen = MathF.Max(weg.Length() - griffHalb, 0.04f);
+        var ueberlappung = riemenLaenge - (aufhaengung.Y - griffOben);
+        return (Griffgeometrie.Ausrichten(-Vector3.UnitY, richtung), riemen, aufhaengung + richtung * (riemen - ueberlappung));
+    }
 
     /// <summary>Wie ein Knoten des Neubaus in der Stadt zu sehen ist.</summary>
     public enum Stadtsicht { NachZustand, NurNah, NurFern, Nie }
@@ -26,6 +68,7 @@ public static class Schmiedmodell
         {
             1 when !alt => Eins,
             2 => Zwei,
+            3 => Drei,
             _ => AltAussen,
         };
 
@@ -34,15 +77,28 @@ public static class Schmiedmodell
     {
         1 when !alt => Eins,
         2 => Zwei,
+        3 => Drei,
         _ => AltInnen,
     };
 
     /// <summary>Ein Neubau-Modell (eine Szene für Stadt und Räume, Nah- und Fernteile, Wappenschild)?</summary>
-    public static bool IstNeubau(string datei) => datei is Eins or Zwei;
+    public static bool IstNeubau(string datei) => datei is Eins or Zwei or Drei;
+
+    /// <summary>
+    /// Faktor des hellen Holzstoffs der Goldschmiede (linear). Muss zu <c>ZIER_F</c> in <c>tools/modelle/schmied_s3/zier_farbe.py</c> passen:
+    /// Dort steht das bisherige Holz mit 1/Faktor in der Eckenfarbe, das Schnitzwerk höher.
+    /// </summary>
+    public const float HolzFaktor = 3.5f;
+
+    /// <summary>
+    /// Bekommt diese Fläche den hellen Holzstoff? Nur Honigholz mit Eckenfarbe (Goldschmiede). Stufe 1 und 2 haben keine Eckenfarbe und
+    /// bleiben beim Stoff aus der Datei.
+    /// </summary>
+    public static bool HellesHolz(string material, bool eckenfarbe) => eckenfarbe && material == "Schmied_Honig";
 
     /// <summary>
     /// Muss das Haus beim Stufenwechsel neu gebaut werden? Nur wenn sich die Datei ändert: Der Vergleich der aufgelösten Pfade erkennt
-    /// auch den Wechsel 1 → 2, bei dem beide Stufen Neubauten sind.
+    /// auch den Wechsel zwischen zwei Neubauten.
     /// </summary>
     public static bool Wechselt(int alteStufe, int neueStufe, bool alt) =>
         Aussen(AltAussen, alteStufe, alt) != Aussen(AltAussen, neueStufe, alt);
@@ -64,6 +120,13 @@ public static class Schmiedmodell
         if (name.StartsWith("Bedienung_") || name.StartsWith("Einrichtung_") || name == "Grundausstattung") return Stadtsicht.Nie;
         return Stadtsicht.NachZustand;
     }
+
+    /// <summary>
+    /// Welche Netze auf der Baustelle mitwachsen: das ganze Haus der Nahstufe, ohne Ferndach, Bedienziele und Einrichtung und ohne alles, was erst
+    /// zum fertigen Betrieb gehört (Schild, Fahne, Gerüst des Umbaus, Bretter des Leerstands).
+    /// </summary>
+    public static bool ImRohbau(string name) =>
+        Sicht(name) is Stadtsicht.NachZustand or Stadtsicht.NurNah && name is not ("Geruest" or "Leerstand" or "Wappen" or "Fahne");
 
     /// <summary>
     /// Welche gekaufte Einrichtung einen festen Knoten ersetzt (Kennung der Einrichtung), sonst null: die Eisentür die Holztür, der Große Blasebalg den kleinen

@@ -148,7 +148,8 @@ public partial class RatAnzeige : PanelContainer
 
         // ── Antrag zum Statut ──
         _inhalt.AddChild(new HSeparator());
-        Hauptmenue.Text(_inhalt, "Antrag zum Fron- und Sklavenstatut", 16);
+        Hauptmenue.Text(_inhalt, "Antrag zum Fron- und Sklavenstatut", 16).MitTipp("Ratsherren stimmen für ihre Haltung. Einem Nachbarstatut stimmen sie nur zu, wenn ihre Meinung über euch " +
+                                                                               $"mindestens {Zahlenformat.Ganz(rat.Daten.Gunst.SchwelleNachbarstatut)} beträgt.");
         if (rat.Antrag is { } antrag)
         {
             var (ja, nein, enthaltung, bm) = rat.AbstimmungsPrognose(antrag.Antragsteller, antrag.Statut);
@@ -178,8 +179,6 @@ public partial class RatAnzeige : PanelContainer
             UiHilfe.ApKosten(stellen, w, _spieler, new StatutBeantragen(default));
             zeile.AddChild(stellen);
         }
-        Hauptmenue.Text(_inhalt, "Ratsherren stimmen ihrer Haltung zu – einem Nachbarstatut nur, wenn ihre Meinung über euch " +
-                                 $"mindestens {Zahlenformat.Ganz(rat.Daten.Gunst.SchwelleNachbarstatut)} beträgt.", 12, Grau, umbruchBreite: 670);
 
         if (w.Wegebau.IstAktiv)
             WegbauAbschnitt(w, rat, eigenesAmt);
@@ -211,8 +210,8 @@ public partial class RatAnzeige : PanelContainer
         var waehrung = w.Daten.Allgemein.Waehrung;
         _inhalt.AddChild(new HSeparator());
         Hauptmenue.Text(_inhalt, "Wegbau der Stadt", 16);
-        Hauptmenue.Text(_inhalt, $"Wegekasse: {Zahlenformat.Ganz(bau.Wegekasse)} {waehrung}. Die Stadt bessert ihr Pflaster aus und pflastert Hauptstraßen und Markt, wo am meisten gefahren wird.",
-            14, null, umbruchBreite: 670);
+        Hauptmenue.Text(_inhalt, $"Wegekasse: {Zahlenformat.Ganz(bau.Wegekasse)} {waehrung}", 14)
+            .MitTipp("Die Stadt bessert ihr Pflaster aus und pflastert Hauptstraßen und Markt, wo am meisten gefahren wird.");
         if (bau.Antrag is { } antrag && w.Karte is { } karte)
         {
             var (ja, nein, enthaltung, bm) = bau.AntragPrognose(antrag.Antragsteller, antrag.Weg, antrag.Von, antrag.Bis);
@@ -223,9 +222,8 @@ public partial class RatAnzeige : PanelContainer
                 14, durch ? Gruen : Rot, umbruchBreite: 670);
         }
         else
-            Hauptmenue.Text(_inhalt, eigenesAmt is null ? "Es liegt kein Antrag vor. Anträge stellen nur Mitglieder des Rates."
-                : "Es liegt kein Antrag vor. Klickt in der Stadt einen Weg an: Dort stellt ihr den Antrag „Pflaster“ (Ansehen +" + Zahlenformat.Ganz(bau.Daten!.Rat.AntragAnsehen) + ", wenn er angenommen wird).",
-                13, Grau, umbruchBreite: 670);
+            Hauptmenue.Text(_inhalt, "Kein Antrag.", 13, Grau).MitTipp(eigenesAmt is null ? "Anträge stellen nur Mitglieder des Rates."
+                : "Pflaster beantragen: in der Stadt einen Weg anklicken. Wird er angenommen: Ansehen +" + Zahlenformat.Ganz(bau.Daten!.Rat.AntragAnsehen) + ".");
     }
 
     /// <summary>Antrag zum Stadtglauben – wie das Statut, aber Ratsherren stimmen nach ihrem Glauben.</summary>
@@ -264,9 +262,9 @@ public partial class RatAnzeige : PanelContainer
             zeile.AddChild(stellen);
         }
         var d = gw.Daten.Stadtglaube;
-        Hauptmenue.Text(_inhalt, "Ratsherren stimmen für ihren eigenen Glauben; für Glaubensfreiheit, wenn ein fremder gilt (sonst ab " +
-                                 $"{Zahlenformat.Ganz(d.SchwelleFrei)} Meinung); für einen fremden Glauben erst ab {Zahlenformat.Ganz(d.SchwelleFremd)} Meinung. " +
-                                 "Gilt ein Stadtglaube, ist jede Messe und Bekehrungspredigt anderen Glaubens Ketzerei.", 12, Grau, umbruchBreite: 670);
+        Hauptmenue.Text(_inhalt, "⚠ Gilt ein Stadtglaube, ist jede andere Messe oder Bekehrungspredigt Ketzerei.", 12, Grau, umbruchBreite: 670)
+            .MitTipp("Ratsherren stimmen für ihren eigenen Glauben. Für Glaubensfreiheit stimmen sie, wenn ein fremder gilt, sonst ab " +
+                     $"{Zahlenformat.Ganz(d.SchwelleFrei)} Meinung; für einen fremden Glauben ab {Zahlenformat.Ganz(d.SchwelleFremd)} Meinung.");
     }
 
     /// <summary>Die Stimme zu einem Antrag (Statut oder Stadtglaube): Dafür / Dagegen / Enthaltung, oder der Grund, warum nicht.</summary>
@@ -284,7 +282,6 @@ public partial class RatAnzeige : PanelContainer
         foreach (var (text, wert) in new (string, bool?)[] { ("Dafür", true), ("Dagegen", false), ("Enthaltung", null) })
         {
             var knopf = new Button { Text = text, ToggleMode = true, ButtonPressed = aktuell == wert, FocusMode = FocusModeEnum.None };
-            knopf.TooltipText = wert is null ? "Ohne Stimme gilt die Enthaltung – sie ändert die Prognose nicht." : "Gilt bis zur Ratssitzung am Jahresende; bis dahin änderbar.";
             knopf.Pressed += () => setzen(wert);
             zeile.AddChild(knopf);
         }

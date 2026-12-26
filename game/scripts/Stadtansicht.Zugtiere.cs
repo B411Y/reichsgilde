@@ -581,6 +581,7 @@ public partial class Stadtansicht
         foreach (var karren in _karren.Values)
         {
             if (!karren.Wurzel.Visible || !ImBild(karren.Wurzel.Position, 4f)) continue;
+            _vatBlende = karren.Deckkraft; // in der Blende gerastert, wie der Wagen (Eintragen, Ditherblende)
             if (karren.Fahrer is { } fahrer && karren.FahrerSichtbar) ProbeVatEintragen(fahrer, karren.Wurzel.Position);
             foreach (var tier in karren.Tiere)
             {
@@ -600,5 +601,6 @@ public partial class Stadtansicht
                 _probeGezeichnet++;
             }
         }
+        _vatBlende = 1f;
     }
 }

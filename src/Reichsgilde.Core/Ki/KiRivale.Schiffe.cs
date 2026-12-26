@@ -36,7 +36,7 @@ public sealed partial class KiRivale
             var geleit = BestesGeleit(schiff, v);
             if (geleit != schiff.Geleit)
             {
-                Befehlen(new SchiffGeleitWaehlen(schiff.Name, geleit), $"{schiff.Name} fährt nun mit Geleit „{geleit}“ statt „{schiff.Geleit}“.");
+                Befehlen(new SchiffGeleitWaehlen(schiff.Name, geleit), $"{schiff.Name} fährt nun {GeleitWechsel(geleit, schiff.Geleit)}.");
                 if (Kalkulation.BesteSchiffsfahrt(_w, Konto, schiff.Daten, budget, schiff.Geleit, Vorsicht) is not { } neu) continue;
                 v = neu;
             }

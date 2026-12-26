@@ -50,7 +50,7 @@ public sealed partial class Stadtwirtschaft
     public IEnumerable<LiegenschaftDaten> FreieLiegenschaften =>
         Daten.Liegenschaften.Where(l => _abgegeben.All(a => a.Name != l.Name))
             .Concat(_abgegeben)
-            .Where(l => _betriebe.All(b => b.Name != l.Name) && !_ohnePlatz.Contains(l.Name));
+            .Where(l => _betriebe.All(b => b.Name != l.Name) && !_ohnePlatz.Contains(l.Name) && !IstFruehererName(l.Name)); // ausgebaut heißt sie anders
 
     /// <summary>Werkstätten zum Kauf, für die die Karte keinen Platz mehr hat (alte Spielstände) – sie sind nicht mehr zu haben.</summary>
     private readonly HashSet<string> _ohnePlatz = new();
@@ -88,7 +88,7 @@ public sealed partial class Stadtwirtschaft
     /// </summary>
     public event Action<Betrieb, LiegenschaftDaten>? BetriebAbgegeben;
 
-    private LiegenschaftDaten? Liegenschaft(string name) => _ohnePlatz.Contains(name) ? null
+    private LiegenschaftDaten? Liegenschaft(string name) => _ohnePlatz.Contains(name) || IstFruehererName(name) ? null
         : _abgegeben.FirstOrDefault(x => x.Name == name) ?? Daten.Liegenschaften.FirstOrDefault(x => x.Name == name);
 
     /// <summary>Warum dieses Haus die Liegenschaft nicht erwerben kann (null = es geht).</summary>
@@ -127,7 +127,7 @@ public sealed partial class Stadtwirtschaft
         Melden(l.IstPacht
             ? $"{konto.Inhaber} pachtet {name} ({Zahlenformat.Ganz(Daten.Fixkosten(l.Art))} {waehrung} Pacht im Jahr)."
             : $"{konto.Inhaber} kauft {name} für {Zahlenformat.Ganz(l.Kaufpreis)} {waehrung}.");
-        BetriebErworben?.Invoke(betrieb);
+        Zuhoerer.Rufen(BetriebErworben, betrieb);
         return Befehlsergebnis.Ok($"{name} gehört nun {konto.Inhaber}. Jetzt Personal einstellen!");
     }
 
@@ -168,7 +168,7 @@ public sealed partial class Stadtwirtschaft
     /// Werkstätten in der Stadt stehen seit Datenversion 40 nicht mehr unter „liegenschaften“ – für sie gibt es meist keine (dann Bürger).
     /// </summary>
     internal LiegenschaftDaten? Vorbild(string name, Betriebsart grundart) =>
-        Daten.Liegenschaften.FirstOrDefault(l => l.Name == name)
+        Daten.Liegenschaften.FirstOrDefault(l => l.Name == name || l.Name == UrsprungsName(name))
         ?? Daten.Liegenschaften.Where(l => l.Art == grundart).OrderBy(l => l.Kaufpreis).ThenBy(l => l.Name, StringComparer.Ordinal).FirstOrDefault();
 
     /// <summary>
@@ -178,7 +178,7 @@ public sealed partial class Stadtwirtschaft
     /// </summary>
     internal double Grundpreis(string name, Betriebsart grundart)
     {
-        if (Daten.Liegenschaften.FirstOrDefault(l => l.Name == name) is { } gleichnamig) return gleichnamig.Kaufpreis;
+        if (Daten.Liegenschaften.FirstOrDefault(l => l.Name == name || l.Name == UrsprungsName(name)) is { } gleichnamig) return gleichnamig.Kaufpreis;
         var art = Daten.Art(grundart);
         if (!art.InDerStadt) return 0;
         if (art.Kaufpreis > 0) return art.Kaufpreis;
@@ -286,7 +286,7 @@ public sealed partial class Stadtwirtschaft
         Melden(vorschau.IstPacht
             ? $"{konto.Inhaber} kündigt die Pacht für {betrieb.Name}."
             : $"{konto.Inhaber} verkauft {betrieb.Name} ({betrieb.Artdaten.Name}) für {Zahlenformat.Ganz(vorschau.Gebaeudeerloes)} {waehrung}.");
-        BetriebAbgegeben?.Invoke(betrieb, frei);
+        Zuhoerer.Rufen(BetriebAbgegeben, betrieb, frei);
         return Befehlsergebnis.Ok(vorschau.IstPacht
             ? $"Die Pacht für {betrieb.Name} ist gekündigt{ware}{abzug}. Personal und Karren gehen mit."
             : $"{betrieb.Name} ist verkauft: {Zahlenformat.Ganz(vorschau.Gebaeudeerloes)} {waehrung} für das Haus{ware}{abzug}. " +
@@ -321,7 +321,7 @@ public sealed partial class Stadtwirtschaft
     /// Betriebe bankrotter oder erloschener Häuser stehen zum Verkauf wie verkaufte Werkstätten (Entscheidung vom 17.10.2026) –
     /// ohne Erlös: Die Gläubiger bzw. die Stadt nehmen sie. Personal ist schon fort (<see cref="Stilllegen"/>), Lager und Karren gehen mit.
     /// </summary>
-    private void ToteBetriebeFreigeben()
+    internal void ToteBetriebeFreigeben()
     {
         if (_betriebe.All(b => b.Konto.IstAktiv)) return;
         foreach (var gruppe in _betriebe.Where(b => !b.Konto.IstAktiv).GroupBy(b => b.Konto).ToList())
@@ -329,7 +329,7 @@ public sealed partial class Stadtwirtschaft
             foreach (var betrieb in gruppe)
             {
                 var frei = Freigeben(betrieb, Betriebswert(betrieb)); // nicht im Aufruf: „?.Invoke“ wertet ohne Zuhörer die Argumente nicht aus
-                BetriebAbgegeben?.Invoke(betrieb, frei);
+                Zuhoerer.Rufen(BetriebAbgegeben, betrieb, frei);
             }
             Melden($"Die Betriebe von {gruppe.Key.Inhaber} stehen nun zum Verkauf: {string.Join(", ", gruppe.Select(b => b.Name))}.");
         }
@@ -354,7 +354,7 @@ public sealed partial class Stadtwirtschaft
     }
 
     /// <summary>Eine neue Werkstatt ist fertig gebaut – für die Darstellung wie ein Kauf (<see cref="BetriebErworben"/>).</summary>
-    internal void ErworbenMelden(Betrieb betrieb) => BetriebErworben?.Invoke(betrieb);
+    internal void ErworbenMelden(Betrieb betrieb) => Zuhoerer.Rufen(BetriebErworben, betrieb);
 
     // ── Speichern ───────────────────────────────────────────────────────────
 

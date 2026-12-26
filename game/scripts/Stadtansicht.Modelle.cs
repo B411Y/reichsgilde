@@ -29,7 +29,7 @@ public partial class Stadtansicht
     /// (<c>gebaeude/schmied</c>, wie <c>modell</c> im Gebäudekatalog). Fehlt die Datei, meldet das Spiel einen Fehler
     /// (der Rauchtest schlägt an) und gibt null zurück – es gibt keinen Rückfall auf Grundkörper.
     /// </summary>
-    private PackedScene? Modell(string datei)
+    private static PackedScene? Modell(string datei)
     {
         // Nur den Ladepfad umschalten. Katalog, Streuung, Kollision und Sichtweite behalten ihre Kennungen.
         if (LithiFelsen && datei is "natur/natur_felsen" or "natur/natur_felswand" or "natur/natur_kit_steine" or "natur/natur_steine" or "wasser/wasser_steine")
@@ -146,7 +146,7 @@ public partial class Stadtansicht
     /// </summary>
     private ModellInstanz? ModellEinsetzen(string datei, Node3D eltern, Vector3 lage, ModellZustand zustand, string? ankerKennung = null)
     {
-        datei = Schmiedmodell.Aussen(datei, zustand.Stufe, _schmiedAlt); // Gießerei und Schmiede: Neubau je Stufe (Schmiedmodell.cs)
+        datei = Schmiedmodell.Aussen(datei, zustand.Stufe, _schmiedAlt); // Gießerei, Schmiede und Goldschmiede: Neubau je Stufe (Schmiedmodell.cs)
         var schmiedNeu = Schmiedmodell.IstNeubau(datei);
         if (Modell(datei) is not { } szene) return null;
         var modell = szene.Instantiate<Node3D>();
@@ -245,7 +245,11 @@ public partial class Stadtansicht
                 }
             }
         }
-        if (schmiedNeu) EichentuerEinsetzen(modell, aussen: true); // Türblatt der Eisentür in der Zarge, Nah- und Fernfassung (Stadtansicht.Eichentuer.cs)
+        if (schmiedNeu)
+        {
+            EichentuerEinsetzen(modell, aussen: true); // Türblatt der Eisentür in der Zarge, Nah- und Fernfassung (Stadtansicht.Eichentuer.cs)
+            SchmiedHolzHell(modell); // Goldschmiede: Schnitzwerk heller als das übrige Holz
+        }
         if (!schmiedNeu) NeubauEinkleiden(datei, modell); // Neubau der Gebäude: Trim-Sheet-Shader und Farben je Haus (Stadtansicht.Neubau.cs); andere Modelle unberührt
         reet?.SetSurfaceOverrideMaterial(0, ZeilenStrohStoff());
         BodenfleckAnlegen(datei, modell); // Bodenübergang je Gebäudeart: Decal rund um die Grundfläche (Stadtansicht.Bodenfleck.cs)
@@ -361,6 +365,36 @@ public partial class Stadtansicht
         stoff.HeightmapMaxLayers = stoff.HeightmapMinLayers * 2;
     }
 
+    // Goldschmiede: eine helle Kopie des Honigholzes je Stoff der Datei, für Stadt und Räume geteilt. Die Stoffe der Datei bleiben unberührt
+    // (die Baustelle zeichnet damit ohne Eckenfarbe im gewohnten Ton).
+    private readonly Dictionary<Material, StandardMaterial3D> _schmiedHonigHell = new();
+
+    /// <summary>
+    /// Flächen mit <see cref="Schmiedmodell.HellesHolz"/> rechnen den Stoff mit <see cref="Schmiedmodell.HolzFaktor"/> hoch: Das bisherige Holz
+    /// kommt mit seiner Eckenfarbe (1/Faktor) wieder auf den alten Ton, das Schnitzwerk wird heller. Erst nach der Eichentür aufrufen, damit auch
+    /// ihre Zarge und die umgehängten Teile den Stoff bekommen.
+    /// </summary>
+    private void SchmiedHolzHell(Node wurzel)
+    {
+        foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+        {
+            if (teil.Mesh is not ArrayMesh netz) continue;
+            for (var i = 0; i < netz.GetSurfaceCount(); i++)
+            {
+                if (netz.SurfaceGetMaterial(i) is not StandardMaterial3D stoff
+                    || !Schmiedmodell.HellesHolz(stoff.ResourceName, netz.SurfaceGetFormat(i).HasFlag(Mesh.ArrayFormat.FormatColor))) continue;
+                if (!_schmiedHonigHell.TryGetValue(stoff, out var hell))
+                {
+                    _schmiedHonigHell[stoff] = hell = (StandardMaterial3D)stoff.Duplicate();
+                    hell.VertexColorUseAsAlbedo = true;
+                    hell.VertexColorIsSrgb = false; // die Eckenfarben der glb sind linear
+                    hell.AlbedoColor = new Color(Schmiedmodell.HolzFaktor, Schmiedmodell.HolzFaktor, Schmiedmodell.HolzFaktor).LinearToSrgb();
+                }
+                teil.SetSurfaceOverrideMaterial(i, hell);
+            }
+        }
+    }
+
     // Drehachse im GLB durch beide Ringe. Ein schweres Schild pendelt in rund 1,7 s.
     private readonly List<MeshInstance3D> _nasenschilder = new();
     private double _schildZeit;
@@ -387,7 +421,7 @@ public partial class Stadtansicht
         }
     }
 
-    // Torbogen flach (vom Nutzer abgenommen, 21.12.2026); schmied_s1.glb (Korbbogen) und schmied_s1_gerade.glb bleiben als Dateien, werden nicht genutzt.
+    // Torbogen flach (vom Nutzer abgenommen, 21.12.2026); die Fassungen mit Korbbogen und geradem Sturz sind gelöscht (23.12.2026).
     // Stufe 2 (schmied_s2.glb, Nutzer 22.12.2026) wie Stufe 1 eine Szene für Stadt und Räume; Pfadwahl und Ausblendregel in Schmiedmodell.cs.
     private static readonly bool _schmiedAlt = OS.GetCmdlineUserArgs().Contains("--schmiedalt=1");
     private readonly List<(MeshInstance3D Teil, bool Nah)> _schmiedDetails = new();

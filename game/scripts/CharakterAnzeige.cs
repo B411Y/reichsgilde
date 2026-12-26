@@ -51,6 +51,22 @@ public partial class CharakterAnzeige : PanelContainer
         Hide();
     }
 
+    /// <summary>
+    /// Klicks auf Porträts führen hierher, solange das Fenster im Baum steht; danach hält der statische Verweis die verlassene Partie nicht im Speicher. An- und
+    /// abgemeldet wird paarweise, weil <see cref="Fensterrahmen"/> das Fenster auch mitten in der Partie umhängt (dabei verlässt es kurz den Baum).
+    /// </summary>
+    public override void _EnterTree()
+    {
+        PortraetAnzeige.PersonOeffnen = Oeffnen;
+        PortraetAnzeige.RatsherrOeffnen = Oeffnen;
+    }
+
+    public override void _ExitTree()
+    {
+        if (PortraetAnzeige.PersonOeffnen?.Target == this) PortraetAnzeige.PersonOeffnen = null;
+        if (PortraetAnzeige.RatsherrOeffnen?.Target == this) PortraetAnzeige.RatsherrOeffnen = null;
+    }
+
     public void Verbinden(Simulation simulation, Konto spieler)
     {
         _simulation = simulation;
@@ -238,7 +254,7 @@ public partial class CharakterAnzeige : PanelContainer
                 : $"Bestechlichkeit: Geschenke wirken {(faktor > 1 ? "+" : "−")}{Zahlenformat.Ganz(Math.Abs(faktor - 1) * 100)} %";
             var zeile = Hauptmenue.Text(daten, text, 14, faktor > 1.01 ? Rot : faktor < 0.99 ? Gruen : Grau, umbruchBreite: Breite - PortraetAnzeige.Gross - 70);
             zeile.MouseFilter = MouseFilterEnum.Stop;
-            zeile.TooltipText = "Je geschenktem Gulden gewinnt Ihr bei diesem Ratsherrn mehr oder weniger Meinung über Euer Haus, je nach seinen [[charakterzuege|Charakterzügen]].";
+            zeile.TooltipText = "Je geschenktem Gulden gewinnt ihr bei diesem Ratsherrn mehr oder weniger Meinung über euer Haus, je nach seinen [[charakterzuege|Charakterzügen]].";
         }
         _inhalt.AddChild(new HSeparator());
         ZuegeBauen(w, r.Zuege, true, false);
@@ -256,7 +272,7 @@ public partial class CharakterAnzeige : PanelContainer
             return;
         }
         if (kind)
-            Hauptmenue.Text(_inhalt, "Die Persönlichkeit entwickelt sich erst mit der Volljährigkeit.", 13, Grau, umbruchBreite: Breite - 50);
+            Hauptmenue.Text(_inhalt, "Persönlichkeit erst mit der Volljährigkeit.", 13, Grau, umbruchBreite: Breite - 50);
         foreach (var art in new[] { Zugart.Persoenlichkeit, Zugart.Angeboren, Zugart.Erworben })
         {
             var gruppe = zuege.Where(z => z.Art == art).ToList();

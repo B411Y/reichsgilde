@@ -233,17 +233,21 @@ public partial class Ladebildschirm : CanvasLayer
         if (Ladezeit.An) GD.Print($"Ladezeit: Balken {anteil:0.000} „{text}“ bei {Time.GetTicksMsec()} ms"); // Eichung der Anteile: die Zeit bis zur nächsten Zeile ist der Abschnitt
     }
 
+    /// <summary>Der Text des Abschnitts, der gerade läuft (fürs Protokoll, Ladewache.cs).</summary>
+    public string Abschnitt => _balken.Text;
+
     /// <summary>
     /// Läuft die Abschnitte durch – je Abschnitt ein Bild, damit Balken und Text zu sehen sind, während er rechnet –, der Balken von
     /// <paramref name="von"/> bis <paramref name="bis"/>. Der Abschnitt rechnet beim nächsten <c>MoveNext</c>, sein Text steht schon da.
     /// </summary>
-    public async Task Durchlaufen(IEnumerable<Ladeschritt> schritte, float von, float bis)
+    public async Task Durchlaufen(IEnumerable<Ladeschritt> schritte, float von, float bis, Func<bool>? abbrechen = null)
     {
         foreach (var schritt in schritte)
         {
             Fortschritt(von + (bis - von) * schritt.Anteil, schritt.Text);
             var uhr = Ladezeit.Uhr();
             await Bild(GetTree());
+            if (!IsInsideTree() || abbrechen?.Invoke() == true) return; // die Szene, für die aufgebaut wird, geht gerade
             Ladezeit.Dazu("Bild zwischen den Abschnitten", uhr);
         }
         Fortschritt(bis, _balken.Text);

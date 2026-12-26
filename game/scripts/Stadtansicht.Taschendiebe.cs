@@ -829,7 +829,7 @@ public partial class Stadtansicht
             return "Verdächtige Gestalt\n\nIn dunklem Gewand, die Gugel tief im Gesicht, drängt sie sich durch die Leute am Markt. Wem sie dient, weiß niemand."
                    + (d.Sichtbar ? "" : "\nGerade ist sie im Gedränge verschwunden.");
         return string.Join("\n", $"{(a.Name is { Length: > 0 } n ? n : a.Arbeitskraft + " Nr. " + a.Nummer)}", "",
-            $"{a.Arbeitskraft} in {d.Betrieb} – Euer Taschendieb.",
+            $"{a.Arbeitskraft} in {d.Betrieb} – euer Taschendieb.",
             $"Auftrag: Taschendiebstahl am Markt – {(d.Sichtbar ? d.Zustand : "mischt sich unter die Leute am Markt")}.",
             $"Laune {Reichsgilde.Core.Zahlenformat.Ganz(a.Laune)}");
     }

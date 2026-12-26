@@ -132,7 +132,7 @@ public partial class RatssitzungAnzeige : Control
         var spalte = RatStil.Container<VBoxContainer>(band, "RatSpalte");
 
         _kopf = RatStil.Text(spalte, "", "RatHinweis", umbrechen: true, breite: "spruchband_breite");
-        _kopf.TooltipText = "Die Ratssitzung am Jahresende: Der Rat entscheidet über Anträge und Wahlen, die Mehrheit zählt, der Bürgermeister gibt bei Gleichstand den Ausschlag.";
+        _kopf.TooltipText = "Ratssitzung am Jahresende: Die Mehrheit entscheidet über Anträge und Wahlen. Bei Gleichstand gibt der Bürgermeister den Ausschlag.";
         // Der Tagesordnungspunkt steht auf dem Holzschnitt-Spruchband (leeres Band, Schrift dunkel aus dem Thema), mittig über dem Text
         var titelband = RatStil.Spruchband(spalte, "", out _titel);
         titelband.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
@@ -203,7 +203,6 @@ public partial class RatssitzungAnzeige : Control
         _anzahl = _wiederholung.Count;
         _gerade = gerade;
         _ueberspringen.Text = gerade ? "Überspringen" : "Schließen";
-        _ueberspringen.TooltipText = gerade ? "Die übrigen Punkte nicht mehr zeigen – das Ergebnis steht schon fest" : "Die Wiederholung beenden";
         Beginnen();
         PunktBeginnen(_wiederholung[0]);
     }

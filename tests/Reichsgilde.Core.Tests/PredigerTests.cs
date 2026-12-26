@@ -64,10 +64,10 @@ static class PredigerTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Daten: Klosterhof liefert Lumpen und Wachs; Kapelle → Kirche → Stadtkirche (Kennungen Kirche → Dom → Kathedrale); die Hetzschrift braucht Farbe", () =>
+        ("Daten: Klosterhof liefert Stoff und Wachs; Kapelle → Kirche → Stadtkirche (Kennungen Kirche → Dom → Kathedrale); die Hetzschrift braucht Farbe", () =>
         {
             var d = Daten.Value;
-            Pruefe.Wahr(d.Art(Betriebsart.Klosterhof).Rohstoffe.SequenceEqual(new[] { "Lumpen", "Wachs" }), "Klosterhof");
+            Pruefe.Wahr(d.Art(Betriebsart.Klosterhof).Rohstoffe.SequenceEqual(new[] { "Stoff", "Wachs" }), "Klosterhof");
             Pruefe.Wahr(d.Art(Betriebsart.Kirche).Produkte.SequenceEqual(new[] { "Papier", "Kerze", "Lehrschrift" }), "Kirche");
             Pruefe.Gleich(Betriebsart.Dom, d.Art(Betriebsart.Kirche).Ausbau);
             Pruefe.Gleich(Betriebsart.Kathedrale, d.Art(Betriebsart.Dom).Ausbau);
@@ -105,7 +105,7 @@ static class PredigerTests
             Pruefe.Gleich(0.0, kw.DiesesJahr(leer).Glaeubige);
         }),
 
-        ("Ablass: 250 Gulden + halber Wert der Tat; die Tat verfällt mit allen Beweisen dafür; nicht in der eigenen Kirche", () =>
+        ("Ablass: 80 Gulden + 15 % vom Wert der Tat; die Tat verfällt mit allen Beweisen dafür; nicht in der eigenen Kirche", () =>
         {
             var sim = NeueSimulation();
             var (w, prediger, kirche) = Prediger(sim);
@@ -114,7 +114,7 @@ static class PredigerTests
             var spur = w.Justiz.SpurenVon(suender).Single();
             w.Justiz.BeweisGeben(zeuge, spur);
             Pruefe.Gleich(1, w.Justiz.Beweise(zeuge, suender).Count());
-            Pruefe.Ungefaehr(250 + 0.5 * 100, w.Kirchenwesen.Ablasspreis(spur), 1e-9);
+            Pruefe.Ungefaehr(80 + 0.15 * 100, w.Kirchenwesen.Ablasspreis(spur), 1e-9);
 
             var e = w.Ausfuehren(prediger, new AblassKaufen(kirche.Name));
             Pruefe.Wahr(!e.Erfolg, "Ablass in der eigenen Kirche");
@@ -125,8 +125,8 @@ static class PredigerTests
             var umsatz = prediger.Laufend.Umsatz;
             e = w.Ausfuehren(suender, new AblassKaufen(kirche.Name));
             Pruefe.Wahr(e.Erfolg, e.Meldung);
-            Pruefe.Ungefaehr(vorher - 300, suender.Vermoegen, 1e-9);
-            Pruefe.Ungefaehr(umsatz + 300, prediger.Laufend.Umsatz, 1e-9);
+            Pruefe.Ungefaehr(vorher - 95, suender.Vermoegen, 1e-9);
+            Pruefe.Ungefaehr(umsatz + 95, prediger.Laufend.Umsatz, 1e-9);
             Pruefe.Gleich(0, w.Justiz.SpurenVon(suender).Count());
             Pruefe.Gleich(0, w.Justiz.Beweise(zeuge, suender).Count());
             Pruefe.Gleich(1, w.Kirchenwesen.DiesesJahr(kirche).Ablaesse);

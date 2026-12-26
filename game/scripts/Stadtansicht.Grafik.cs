@@ -47,6 +47,7 @@ public partial class Stadtansicht
     /// <summary>Bei jeder Änderung der Einstellungen: was nicht jedes Bild nachgezogen wird.</summary>
     private void GrafikNachfuehren()
     {
+        _s2Stufe = null; // Baustellen verteilen ihren Staub neu (Stadtansicht.S2.cs)
         FarbstimmungAnwenden(_umgebung.Environment, true);
         FarbstimmungAnwenden(_raumUmgebung);
         DunstAnwenden();

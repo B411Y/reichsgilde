@@ -55,7 +55,7 @@ public partial class Hauptszene
             w.Schiffahrt.ZustandText(s),
         };
         if (s.Geladen > 0) zeilen.Add("Ladung: " + string.Join(", ", s.Ladung.Where(x => x.Value > 0).Select(x => $"{x.Value} {x.Key}")));
-        zeilen.Add($"Geleit: {s.Geleit}");
+        zeilen.Add($"Geleit: {Geleitvorschau.Anzeigename(s.Geleit)}");
         return string.Join("\n", zeilen);
     }
 
@@ -91,7 +91,7 @@ public partial class Hauptszene
             var offen = w.Schiffahrt.HafenOffen;
             var zu = offen ? "offen" : w.Jahreszeiten.FlussZugefroren ? "zugefroren" : "Winter: zu";
             if (zustand.Text != zu) zustand.Text = zu;
-            var hinweis = offen ? "Hafen: Handel mit dem Markt der Stadt (dieselben Waren und Preise)" : "Hafen: im Winter geschlossen (Eisschollen) – gehandelt wird auf dem Marktplatz";
+            var hinweis = offen ? "" : "Hafen: im Winter geschlossen";
             if (knopf.TooltipText != hinweis) knopf.TooltipText = hinweis;
             return;
         }
@@ -99,8 +99,8 @@ public partial class Hauptszene
         var unterwegs = schiffe.Count(s => s.IstUnterwegs);
         var text = schiffe.Count == 0 ? "kein Schiff" : unterwegs == 0 ? $"{schiffe.Count} am Kai" : $"{unterwegs} von {schiffe.Count} unterwegs";
         if (zustand.Text != text) zustand.Text = text;
-        var tipp = "Hafen: eigene Schiffe, Aufträge und die Preise der fernen Städte\n" +
-                   (schiffe.Count == 0 ? "Noch kein Schiff – am Hafen zu kaufen." : string.Join("\n", schiffe.Select(s => $"{s.Name}: {w.Schiffahrt.ZustandText(s)}")));
+        var tipp = "Hafen: Schiffe, Aufträge, Preise der fernen Städte\n" +
+                   (schiffe.Count == 0 ? "Noch kein Schiff. Kaufen am Hafen." : string.Join("\n", schiffe.Select(s => $"{s.Name}: {w.Schiffahrt.ZustandText(s)}")));
         if (knopf.TooltipText != tipp) knopf.TooltipText = tipp;
     }
 

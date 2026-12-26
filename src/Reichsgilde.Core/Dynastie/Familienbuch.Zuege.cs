@@ -208,7 +208,7 @@ public sealed partial class Familienbuch
         p.ZugHinzufuegen(zug);
         if (konto is not null)
             Ereignis(konto, $"Neuer Charakterzug für {p.Vorname} {p.Familienname}: {zug.Name} – {zug.Beschreibung}");
-        ZugErhalten?.Invoke(p, zug);
+        _w.Zuhoerer.Rufen(ZugErhalten, p, zug);
     }
 
     // ═════════════════════════════════════════════════════════════════════════

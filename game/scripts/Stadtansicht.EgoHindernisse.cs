@@ -34,7 +34,7 @@ public partial class Stadtansicht
     private int _egoKleineZahl;
     /// <summary>Startoption <c>--egokollision=0</c>: nur Gebäude und Mauern zählen, wie vor dem 10.11.2026 (für Vorher-Nachher-Bilder und -Messungen).</summary>
     private readonly bool _egoKleinAus = Wasserarten.Startoption("egokollision") == "0";
-    private (Node? Fuellung, int Dichte, bool Winter) _egoKleinStand;
+    private (int Fuellung, int Dichte, bool Winter) _egoKleinStand;
 
     private static EgoFormArt EgoNaturArt(string datei) => datei switch
     {
@@ -99,7 +99,7 @@ public partial class Stadtansicht
     {
         var uhr = System.Diagnostics.Stopwatch.StartNew();
         EgoKleineLeeren();
-        _egoKleinStand = (_fuellWurzel, Fenster.NaturDichte, _jahreszeit == Jahreszeit.Winter);
+        _egoKleinStand = (_fuellStand, Fenster.NaturDichte, _jahreszeit == Jahreszeit.Winter);
         if (_egoKleinAus) return;
 
         // Natur: je Kopie in einem MultiMesh (die sichtbaren, die Natur-Dichte blendet den Rest aus)
@@ -258,7 +258,7 @@ public partial class Stadtansicht
     /// <summary>Alle paar Sekunden: lesen, wenn sich Natur-Dichte, Füllung oder Jahreszeit geändert haben.</summary>
     private void EgoKleinePruefen()
     {
-        var jetzt = (_fuellWurzel, Fenster.NaturDichte, _jahreszeit == Jahreszeit.Winter);
+        var jetzt = (_fuellStand, Fenster.NaturDichte, _jahreszeit == Jahreszeit.Winter);
         if (jetzt != _egoKleinStand) EgoKleineLesen();
     }
 

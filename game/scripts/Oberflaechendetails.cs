@@ -276,6 +276,27 @@ internal sealed class Oberflaechendetails
         return _abgeleitet[quelle] = Erzeugen(quelle);
     }
 
+    // Baustelle (S2-16): dieselbe Oberfläche mit dem Schnitt des Rohbaus. Eine Fassung des Shaders für alle, je Baustelle eine Kopie
+    // des Materials, weil jede ihre eigene Bauhöhe hat.
+    private Shader? _rohbauShader;
+    private readonly Dictionary<Material, ShaderMaterial?> _rohbau = new();
+
+    public ShaderMaterial? RohbauStoff(Material? quelle)
+    {
+        if (quelle is null) return null;
+        _rohbauShader ??= new Shader { Code = "#define ROHBAU\n" + _shader.Code };
+        if (!_rohbau.TryGetValue(quelle, out var vorlage)) _rohbau[quelle] = vorlage = Erzeugen(quelle, variante: _rohbauShader);
+        return (ShaderMaterial?)vorlage?.Duplicate();
+    }
+
+    /// <summary>Kopien aus <see cref="RohbauStoff"/> nach einem Wechsel der Einstellungen nachziehen.</summary>
+    public void Nachfuehren(ShaderMaterial kopie)
+    {
+        kopie.SetShaderParameter("bib_stufe", _stufe);
+        kopie.SetShaderParameter("bib_pom", _parallax);
+        kopie.SetShaderParameter("bib_pixel", _pixel);
+    }
+
     // Nur die abgetrennten Steinflächen bekommen die Variante mit Höhenabfrage im Vertex-Shader.
     private ShaderMaterial? _innenstein;
     private byte[]? _plattenhoehen;
@@ -455,6 +476,18 @@ internal sealed class Oberflaechendetails
         }
     }
 
+    /// <summary>
+    /// Das Material, das <see cref="Umstellen"/> dem RenderingServer für Fläche <paramref name="flaeche"/> gibt (mit Struktur, sonst das des Knotens bzw. Netzes),
+    /// und ob es als Überschreibung für alle Flächen gilt. Für das gerasterte Blenden der Karren (<see cref="Ditherblende"/>).
+    /// </summary>
+    public (Material? Stoff, bool Alles) Gezeigt(MeshInstance3D knoten, int flaeche)
+    {
+        if (knoten.MaterialOverride is { } alles)
+            return (alles is ShaderMaterial { Shader.ResourcePath: FigurShaderPfad } figur ? FigurStoff(figur) : Ableiten(alles) ?? alles, true);
+        var eigen = knoten.GetSurfaceOverrideMaterial(flaeche) ?? knoten.Mesh?.SurfaceGetMaterial(flaeche);
+        return (Ableiten(eigen) ?? eigen, false);
+    }
+
     private readonly Dictionary<Mesh, Mesh?> _kantenNetze = new();
     private readonly HashSet<Mesh> _kantenKopien = new();
 
@@ -466,9 +499,47 @@ internal sealed class Oberflaechendetails
     /// Tauscht das Netz eines unbewegten Knotens gegen eine Kopie mit Kantendaten (<see cref="OberflaechenKanten"/>), wenn ein Material der Bibliothek darauf liegt. Einmal je Netz
     /// berechnet; Knoten mit Haut oder Formen und alles ohne Bibliotheksstoff bleiben, wie sie sind (der Shader sieht dann Nullen und ändert nichts).
     /// </summary>
+    /// <summary>Metaangabe eines Knotens, dessen Netz keine Kantendaten bekommt (große Netze, die nur fern zu sehen sind).</summary>
+    public const string OhneKanten = "ohne_kanten";
+
     private void KantenEinbauen(MeshInstance3D knoten)
     {
-        if (knoten.Mesh is not { } netz || knoten.Skin is not null || _kantenKopien.Contains(netz)) return;
+        if (knoten.Mesh is not { } netz || knoten.Skin is not null || knoten.HasMeta(OhneKanten)) return;
+        var mit = MitKanten(netz);
+        if (mit != netz) knoten.Mesh = mit;
+    }
+
+    /// <summary>
+    /// Rechnet die Kantendaten vieler Netze auf allen Kernen vor (hinter dem Ladebild kommen Dutzende in einem Bild). Gelesen und gebaut wird im
+    /// Hauptfaden in der Reihenfolge der Knoten, gerechnet dieselbe Rechnung wie einzeln – das Ergebnis ist bitgleich.
+    /// </summary>
+    public void KantenVorrechnen(IEnumerable<MeshInstance3D> knoten)
+    {
+        if (_bibFarbe is null) return;
+        var auftraege = new List<OberflaechenKanten.Auftrag>();
+        var gesehen = new HashSet<Mesh>();
+        foreach (var teil in knoten)
+        {
+            if (_innenstein != null && teil.MaterialOverride == _innenstein) continue;
+            if (teil.Mesh is not { } netz || teil.Skin is not null || teil.HasMeta(OhneKanten)) continue;
+            if (_kantenKopien.Contains(netz) || _kantenNetze.ContainsKey(netz) || !gesehen.Add(netz) || !HatBibliotheksstoff(netz)) continue;
+            if (OberflaechenKanten.Lesen(netz) is { } auftrag) auftraege.Add(auftrag);
+            else _kantenNetze[netz] = null;
+        }
+        if (auftraege.Count < 2) return; // eins allein rechnet MitKanten selbst
+        System.Threading.Tasks.Parallel.ForEach(auftraege, OberflaechenKanten.Rechnen);
+        foreach (var auftrag in auftraege)
+        {
+            var kopie = OberflaechenKanten.Bauen(auftrag, out var anzahl);
+            if (kopie is not null) { _kantenKopien.Add(kopie); KantenNetzeAnzahl++; KantenAnzahl += anzahl; }
+            _kantenNetze[auftrag.Original] = kopie;
+        }
+    }
+
+    /// <summary>Das Netz mit Kantendaten, wenn ein Stoff der Bibliothek darauf liegt, sonst das Netz selbst.</summary>
+    public Mesh MitKanten(Mesh netz)
+    {
+        if (_kantenKopien.Contains(netz)) return netz;
         if (!_kantenNetze.TryGetValue(netz, out var kopie))
         {
             kopie = null;
@@ -479,7 +550,7 @@ internal sealed class Oberflaechendetails
             }
             _kantenNetze[netz] = kopie;
         }
-        if (kopie is not null) knoten.Mesh = kopie;
+        return kopie ?? netz;
     }
 
     /// <summary>Liegt auf mindestens einer Fläche ein Stoff der Bibliothek (mit Schicht je Fläche oder nach Namen), aber keine Figur?</summary>

@@ -275,7 +275,7 @@ public sealed partial class Wohnungswesen
         var stufe = k.WohnhausStufe + 1;
         if (stufe < e.AbStufe) return $"{e.Name} passt erst in ein {d.Stufen[e.AbStufe - 1].Name} – {k.Inhaber} wohnt im {d.Stufen[k.WohnhausStufe].Name}.";
         if (e.Voraussetzung is { } v && d.Stueck(v) is { } vor && !HatEinrichtung(k, vor)) return $"Erst braucht es: {vor.Name}.";
-        if (k.Vermoegen < _w.Baupreis(k, e.Preis)) return $"{e.Name} kostet {Zahlenformat.Ganz(_w.Baupreis(k, e.Preis))} {_w.Daten.Allgemein.Waehrung}.";
+        if (k.Vermoegen < _w.Baupreis(k, e.Preis)) return $"{Wortform.Kostet(e.Name)} {Zahlenformat.Ganz(_w.Baupreis(k, e.Preis))} {_w.Daten.Allgemein.Waehrung}.";
         return null;
     }
 

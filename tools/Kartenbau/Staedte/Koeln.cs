@@ -102,6 +102,7 @@ public sealed partial class Koeln : Stadtskript
         KreuzungenVerbinden();
         LagenVorbereiten();
         Bauzonen();
+        TorstreckenAnlegen();
         Natur();
         Boden();
         Start();
@@ -211,6 +212,7 @@ public sealed partial class Koeln : Stadtskript
         linie.Add(P(50, R));
         // Kölner Mauerbaukasten (Paket 3 der Wahrzeichen): eigene Torburgen für Eigelstein-, Hahnen- und Severinstor, der Bayenturm am Südende
         // am Rhein; die Darstellung wählt das Teil nach dem Namen des Tors (Stadtansicht.Mauer.cs), die übrigen Tore bleiben die allgemeine Torburg
+        // Die fünf Tore des Halbkreises stehen hier noch auf einer Ecke der Linie; TorstreckenAnlegen begradigt die Mauer dort nach den Bauzonen.
         _stadtmauer = E.MauerAnlegen(linie, geschlossen: false, name: "Stadtmauer", katalog: "stadtmauer_koeln");
         foreach (var (name, ort) in new[]
         {
@@ -225,6 +227,52 @@ public sealed partial class Koeln : Stadtskript
         E.TorSetzen(_deutzer, 172, -47, "Deutzer Nordtor");
         E.TorSetzen(_deutzer, 213, -3, "Deutzer Osttor");
         E.TorSetzen(_deutzer, 172, 41, "Deutzer Südtor");
+    }
+
+    /// <summary>So nah neben der Tormitte (Meter) steckt eine Mauerecke noch in der Torburg: im Torbau (am schmalsten am Severinstor, 8 m breit) oder im Rundturm der allgemeinen Torburg.</summary>
+    private const double ImTorbau = 3.8;
+
+    /// <summary>
+    /// Gerade Mauer an den Toren des Halbkreises (25.12.2026): Eigelstein-, Ehren-, Hahnen-, Weyer- und Severinstor stehen auf einer Ecke der Linie.
+    /// Dort kürzt der <see cref="Mauerplan"/> nur eine der beiden Strecken, das erste Mauerstück der anderen stand in der Durchfahrt. Darum kommen
+    /// statt dieser Ecke zwei, links und rechts vom Tor (<see cref="EckeNeben"/>). Tore und Wege bleiben genau an ihrem Ort. Erst nach den Bauzonen:
+    /// Neben den Toren rückt die Mauer bis 0,4 m nach außen (am Eigelsteintor 0,8 m), und der Raster nähme sonst einzelne Felder dazu.
+    /// </summary>
+    /// <remarks>
+    /// Die Mauer im Tor steht quer zum Halbmesser. Nur das Eigelsteintor behält seine Richtung, die Flucht der Mauer zum Rhein hin: 3 Grad weiter
+    /// gedreht, fährt der Große Pferdekarren vom Hof der Gießerei an der Neusser Straße 0,3 statt 0,1 m in die Ecke der Werkstatt (KarrenTorTests).
+    /// </remarks>
+    private void TorstreckenAnlegen()
+    {
+        foreach (var (name, tor) in _stadtmauer.Tore.Select(t => (t.Name, t.Punkt)).ToList())
+        {
+            var ecken = _stadtmauer.Ecken.ToList();
+            var ecke = ecken.FindIndex(p => p.Abstand(tor) < 0.1);
+            if (ecke < 0) continue;   // Kunibertstor und Bayentor stehen schon auf einer geraden Strecke
+            var (x, z) = (-tor.Z / R, (tor.X - Cx) / R);   // Richtung der Mauer im Tor, zur vorigen Ecke hin
+            if (name == "Eigelsteintor")
+            {
+                var (rhein, weit) = (ecken[ecke - 1], ecken[ecke - 1].Abstand(tor));
+                (x, z) = ((rhein.X - tor.X) / weit, (rhein.Z - tor.Z) / weit);
+            }
+            var (davor, danach) = (EckeNeben(tor, x, z), EckeNeben(tor, -x, -z));
+            E.MauerEckeEinfuegen(_stadtmauer, ecke + 1, danach.X, danach.Z);
+            E.MauerEckeEinfuegen(_stadtmauer, ecke, davor.X, davor.Z);
+            E.MauerEckeLoeschen(_stadtmauer, ecke + 1);   // die alte Ecke im Tor
+        }
+    }
+
+    /// <summary>
+    /// Die Mauerecke neben einem Tor in einer Richtung (Einheitsvektor): so weit weg, wie die Mauerstücke vor
+    /// einem Tor enden (<see cref="Mauerplan.TorAbstand"/>). Am Hang steht die Torburg waagrecht, ihr Mauerstumpf hinge auf der Talseite über dem Boden
+    /// (Eigelstein- und Severinstor 0,3 m). Dort läuft die Mauer weiter bis in den Torbau und schließt den Spalt.
+    /// </summary>
+    private Kartenort EckeNeben(Kartenort tor, double x, double z)
+    {
+        Kartenort Bei(double meter) => P(tor.X + x * meter, tor.Z + z * meter);
+        double Boden(Kartenort p) => E.Gelaendeform.Hoehe(p.X, p.Z);
+        var aussen = Bei(Mauerplan.TorAbstand);
+        return Boden(tor) - Boden(aussen) > 0.1 ? Bei(ImTorbau) : aussen;
     }
 
     // ── Straßen ──────────────────────────────────────────────────────────────

@@ -217,7 +217,7 @@ public partial class Kartenwerkstatt
     {
         var raster = ZweiSpalten();
         var wahl = new OptionButton { FocusMode = Control.FocusModeEnum.None,
-            TooltipText = "Im Umriss: der Pinsel unten füllt den Umriss. Voreinstellungen bringen eine Regelkette mit (wie PCG in Unreal): Steinbruch – Wände am Steilhang, " +
+            TooltipText = "Im Umriss: der Pinsel unten füllt den Umriss. Vorgaben bringen eine Regelkette mit (wie PCG in Unreal): Steinbruch – Wände am Steilhang, " +
                           "Blöcke am Hang, Schutt im Flachen und auf den Wänden; Schutthalde – Wände am Steilhang, Brocken und Schutt am Fuß, Schutt im Kies; " +
                           "Felskuppe – Kuppen oben, Blöcke, Schutt auf den Kuppen und unten. Von unten gelten dann Gestein, Boden und Aussparen." };
         wahl.AddItem("Im Umriss (Pinsel)");

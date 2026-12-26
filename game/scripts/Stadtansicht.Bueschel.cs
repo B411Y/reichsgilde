@@ -191,6 +191,8 @@ public partial class Stadtansicht
         {
             if (frei is not null && (frei.AufGebaeude(k.X, k.Y, 0.3) || (!amWeg && frei.AufWeg(k.X, k.Y, 0.2)))) return;
             if (wasser is not null && wasser.IstWasser(k.X, k.Y)) return;
+            foreach (var bau in _rohbauFlaechen)
+                if (NeubauFlaeche.Enthaelt((2 * bau.Halb.X, 2 * bau.Halb.Y), bau.Mitte.X, bau.Mitte.Y, bau.Drehung, k.X, k.Y)) return;
             if (NeubauFlaecheBelegt(k.X, k.Y)) return; // unter Stadtpalais und Stadthof (Stadtansicht.Neubau.cs)
             if (BodenNormale(k.X, k.Y).Y < 0.87f) return; // ab 30° Gefälle ist Fels (boden.gdshaderinc)
             var form = Teil(k.W, 0) < BueschelAnteilGras2 ? 1 : 0;

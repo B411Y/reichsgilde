@@ -68,10 +68,14 @@ public partial class Stadtansicht
         if (Katalog?.Wohnhaus(stufe) is { Modell: { } datei } baustein)
         {
             datei = NeubauModell(datei, mitte, volk); // Probe --neubauprobe=1: neues Wohnhaus statt des Fachwerkhauses, Grundform fest aus dem Platz (Stadtansicht.Neubau.cs)
+            // Ausbau, Sanierung und Instandsetzung nach dem Brand: mit S2 dasselbe Gerüst und derselbe Staub wie beim Neubau (Stadtansicht.S2.cs)
+            var umbau = imBau || (brand && brennt is null);
             var instanz = ModellEinsetzen(datei, g, Vector3.Zero,
-                new ModellZustand(Geruest: imBau || (brand && brennt is null), Leerstand: leer, Brand: brand, Besitzer: farbe), ankerKennung ?? kennung);
+                new ModellZustand(Geruest: umbau && !S2Aktiv, Leerstand: leer, Brand: brand, Besitzer: farbe), ankerKennung ?? kennung);
             if (instanz is not null)
                 instanz.Wurzel.Transform = ModellImPlatz(Hauslage.Wohnhaus(datei, platzBreite, platzTiefe, vorne - ModellFront(baustein)));
+            if (instanz is not null && umbau)
+                UmbauSetzen(instanz.Wurzel, datei, true, (int)(Hauslage.PlatzSaat(mitte.X, mitte.Z) & 0xffff));
             if (instanz is not null)
                 foreach (var (teil, _) in instanz.Fenster)
                     teil.SetInstanceShaderParameter("s3_volk", Stubenwahl.Stil(NeubauVolkFest ?? volk));

@@ -30,13 +30,16 @@ public partial class Hauptszene
     /// <summary>Wählt der Spieler noch den Platz von Wohnhaus oder Werkstatt?</summary>
     private bool StartwahlOffen => _spieler is not null && _simulation.Wirtschaft?.Bauen.StartwahlVon(_spieler) is not null;
 
+    /// <summary>Läuft die Platzwahl noch – die eigene oder, beim Würfeln, die irgendeines Hauses?</summary>
+    private bool PlatzwahlLaeuft => StartwahlOffen || ReihenfolgeOffen;
+
     /// <summary>Hält die Platzwahl die Zeit an? Nur im Einzelspiel und solange die Partie läuft.</summary>
-    private bool StartwahlHaelt => DarfAnhalten && !_simulation.IstBeendet && StartwahlOffen;
+    private bool StartwahlHaelt => DarfAnhalten && !_simulation.IstBeendet && PlatzwahlLaeuft;
 
     /// <summary>Jedes Bild, vor dem Tick: Zeit anhalten, Bautafel offen halten, das Ende der Wahl einmal behandeln.</summary>
     private void StartwahlPflegen()
     {
-        if (!StartwahlOffen)
+        if (!PlatzwahlLaeuft)
         {
             if (!_startwahlLief) return;
             _startwahlLief = false;
@@ -49,8 +52,16 @@ public partial class Hauptszene
         }
         _startwahlLief = true;
         if (StartwahlHaelt) _simulation.Takt.Anhalten(HaltegrundPlatzwahl); // schon vor dem ersten Tick; freigegeben wird in ZeitHalteAbgleichen
+        if (!StartwahlOffen || !SpielerDarfSetzen) // gewartet wird: keine Bautafel, kein Umriss
+        {
+            if (_bau.Aktiv && _bau.Startwahl) _bau.Schliessen();
+            return;
+        }
         if (_bau.Aktiv || _bauFrage.Visible || _spielmenue.Visible || _einstellungen.Tafel.Visible || _hilfe.Visible || _simulation.IstBeendet) return;
         BauenOeffnen(); // die Tafel wählt das Gebäude selbst (BauAnzeige.StartwahlWaehlen)
+        // Klicktest beim Würfeln: --bauort und --bauklick erst, wenn der Spieler dran ist
+        if (Reihenfolge is not null && _startOptionen is not null && _simulation.Wirtschaft!.Bauen.StartwahlVon(_spieler!) is { WohnhausOffen: true })
+            BauOrtAusOptionen(_startOptionen);
         // Klicktest: --bauort2=x,z,drehung setzt den Umriss des zweiten Schritts (Werkstatt) – wie --bauort den des ersten
         if (_startOptionen?.GetValueOrDefault("bauort2") is { } ort && _simulation.Wirtschaft!.Bauen.StartwahlVon(_spieler!) is { WohnhausOffen: false })
         {

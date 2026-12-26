@@ -49,7 +49,7 @@ public partial class Hauptszene
             var (von, bis) = WegAnzeige.Vorwahl(bau, karte.Wege[weg].Laenge, stelle);
             var v = bau.Vorschau(_spieler, weg, von, bis, stufe);
             text += $"\nNächste Stufe: {Wegbelag.Anzeigename(stufe)}\n{Zahlenformat.Ganz(v.Meter)} m: {Zahlenformat.Ganz(v.Kosten)} {waehrung} · {BauAnzeige.BauzeitText(v.BauzeitMinuten)}";
-            if (v.Verboten is not null) text += "\n✗ " + v.Verboten;
+            if (v.Verboten is not null) text += "\n" + v.Verboten;
         }
         else
             text += "\nBesser geht es nicht.";

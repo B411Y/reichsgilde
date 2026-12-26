@@ -104,23 +104,26 @@ public partial class VerkaufAnzeige : PanelContainer
         var abschlag = $"Marktwert −{Zahlenformat.Ganz(d.WarenAbschlag * 100)} %";
 
         FensterStil.Text(_inhalt, v.IstPacht ? $"Pacht kündigen: {v.Betrieb}" : $"{v.Betrieb} verkaufen", "TafelTitelGross", zentriert: true);
-        FensterStil.Text(_inhalt, v.IstPacht
-            ? $"{b.Artdaten.Name} im Umland. Die Pacht wird gekündigt – für den Betrieb selbst gibt es nichts. " +
-              "Danach kann jedes Haus ihn wieder pachten."
-            : $"Stufe {v.Stufe}: {b.Artdaten.Name}. Voller Wert {Zahlenformat.Ganz(v.Wert)} {waehrung} (Kaufpreis der Stufe 1 und alle Ausbauten) – " +
-              $"ihr bekommt {Zahlenformat.Ganz(d.Anteil * 100)} %. Danach steht das Haus mit seiner Stufe zum vollen Wert zum Verkauf.",
+        var erklaerung = FensterStil.Text(_inhalt, v.IstPacht
+            ? "Für den Betrieb gibt es nichts."
+            : $"Stufe {v.Stufe}: {b.Artdaten.Name} · Wert {Zahlenformat.Ganz(v.Wert)} {waehrung} · ihr bekommt {Zahlenformat.Ganz(d.Anteil * 100)} %",
             "TafelLeise", Breite);
+        erklaerung.TooltipText = v.IstPacht
+            ? "Danach kann jedes Haus ihn wieder pachten."
+            : "Voller Wert: Kaufpreis der Stufe 1 und alle Ausbauten. Danach steht das Haus mit seiner Stufe zum vollen Wert zum Verkauf.";
+        erklaerung.MouseFilter = MouseFilterEnum.Pass;
 
         // Warnung: Ware im Lager geht mit Abschlag weg – gut sichtbar, denn das lässt sich oft besser am Markt verkaufen.
         if (v.Lagerware.Count > 0)
         {
             var (kasten, spalte) = Kasten();
             _inhalt.AddChild(kasten);
-            FensterStil.Text(spalte, $"⚠ Im Lager liegen noch Waren – sie werden zum {abschlag} mitverkauft:", "TafelAkzent", Breite - FensterStil.Mass("tafel_kasten_abzug"));
+            var warnung = FensterStil.Text(spalte, $"⚠ Im Lager liegen noch Waren – sie werden zum {abschlag} mitverkauft:", "TafelAkzent", Breite - FensterStil.Mass("tafel_kasten_abzug"));
             var raster = Raster(spalte);
             foreach (var posten in v.Lagerware.OrderByDescending(x => x.Wert))
                 Zeile(raster, $"{posten.Stueck} {posten.Ware}", $"{Zahlenformat.Ganz(posten.Wert)} {waehrung}", "TafelText");
-            FensterStil.Text(spalte, "Wer mehr will, verkauft die Ware vorher selbst am Markt.", "TafelLeise", Breite - FensterStil.Mass("tafel_kasten_abzug"));
+            warnung.TooltipText = "Wer mehr will, verkauft die Ware vorher selbst am Markt.";
+            warnung.MouseFilter = MouseFilterEnum.Pass;
         }
 
         // Die Rechnung
@@ -129,10 +132,10 @@ public partial class VerkaufAnzeige : PanelContainer
             Zeile(rechnung, $"Erlös für das Haus ({Zahlenformat.Ganz(d.Anteil * 100)} % des Werts)", "+" + Zahlenformat.Ganz(v.Gebaeudeerloes));
         Zeile(rechnung, $"Lagerware ({abschlag})", v.Warenerloes > 0 ? "+" + Zahlenformat.Ganz(v.Warenerloes) : "0");
         Zeile(rechnung, v.IstPacht ? "Löhne und Pacht bis heute" : "Löhne und Unterhalt bis heute", v.Abrechnung > 0.5 ? "−" + Zahlenformat.Ganz(v.Abrechnung) : "0");
-        Zeile(rechnung, "= Erlös", $"{Zahlenformat.MitVorzeichen(v.Summe)} {waehrung}", v.Summe >= 0 ? "TafelSummeGut" : "TafelSummeWarnung", "TafelSummeText");
+        Zeile(rechnung, "= Erlös", $"{Zahlenformat.MitVorzeichen(v.Summe)} {waehrung}", v.Summe >= 0 ? "TafelSummeGut" : "TafelSummeWarnung", "TafelSummeText",
+            "Der Erlös zählt nicht zum Gewinn. Im Jahresbericht steht er unter „Außerdem“ als Verkäufe.");
         if (v.Kasse > 0.5)
             Zeile(rechnung, "Kasse der Geldleihe zurück ins Bargeld", $"+{Zahlenformat.Ganz(v.Kasse)} {waehrung}", "TafelText");
-        FensterStil.Text(_inhalt, "Der Erlös zählt nicht zum Gewinn – im Jahresbericht steht er unter „Außerdem“ als Verkäufe.", "TafelLeise", Breite);
 
         // Was mit dem Betrieb weggeht
         var mit = new List<string>();
@@ -170,12 +173,12 @@ public partial class VerkaufAnzeige : PanelContainer
     }
 
     /// <summary>Eine Zeile der Rechnung: Text links, Betrag rechtsbündig. Beide Texte tragen je einen Typ des Themas.</summary>
-    private static void Zeile(GridContainer raster, string text, string betrag, string betragTyp = "TafelText", string textTyp = "TafelText")
+    private static void Zeile(GridContainer raster, string text, string betrag, string betragTyp = "TafelText", string textTyp = "TafelText", string zusatz = "")
     {
         var links = FensterStil.Text(raster, text, textTyp);
         links.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var rechts = FensterStil.Text(raster, betrag, betragTyp);
-        links.TooltipText = rechts.TooltipText = $"{text}: {betrag}. Der Erlös geht ins Bargeld, der Betrieb samt Lager, Karren und Personal wechselt den Besitzer.";
+        links.TooltipText = rechts.TooltipText = $"{text}: {betrag}. Der Erlös geht ins Bargeld. Betrieb samt Lager, Karren und Personal wechselt den Besitzer." + (zusatz == "" ? "" : " " + zusatz);
         rechts.HorizontalAlignment = HorizontalAlignment.Right;
     }
 }

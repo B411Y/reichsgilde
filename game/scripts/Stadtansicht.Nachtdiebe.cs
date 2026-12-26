@@ -202,7 +202,7 @@ public partial class Stadtansicht
     /// <summary>Die Tür des Ziels: Betrieb oder Wohnhaus des Opfers (Anker <c>Anker_Tuer</c>); null, wenn das Modell keinen hat.</summary>
     private Vector3? NachtTuer(Vorfall v)
     {
-        if (v.Ort == Vorfallort.Betrieb && v.Betrieb is { } betrieb) return TuerAnker(betrieb);
+        if (v.Ort == Vorfallort.Betrieb && v.Betrieb is { } betrieb) return TuerAnker(_wirtschaft?.AktuellerName(betrieb) ?? betrieb); // der Vorfall nennt den damaligen Namen
         if (v.Ort == Vorfallort.Wohnhaus && v.Opfer is { } opfer) return TuerAnker(WohnhausKennung(opfer));
         return null;
     }
@@ -218,7 +218,7 @@ public partial class Stadtansicht
 
         // Wege: eigene Diebe kommen aus ihrem Versteck, die übrigen aus der Dunkelheit der Gassen. Der dunkelste Weg ist der Hinweg, der zweitdunkelste die Flucht.
         var wege = new List<Vector3[]>();
-        if (eigen && !bande && v.Taeterbetrieb is { } versteck && TuerAnker(versteck) is { } start && NachtRoute(start, tuer) is { } r0) wege.Add(r0);
+        if (eigen && !bande && v.Taeterbetrieb is { } versteck && TuerAnker(_wirtschaft?.AktuellerName(versteck) ?? versteck) is { } start && NachtRoute(start, tuer) is { } r0) wege.Add(r0);
         var hatVersteck = wege.Count > 0;
         var knoten = _netz.Knoten;
         var passend = Enumerable.Range(0, knoten.Count)
@@ -445,7 +445,7 @@ public partial class Stadtansicht
         if (bande)
             return string.Join("\n", "Bande aus dem Hinterzimmer", "", $"Eure Leute – {anzahl} Mann ohne Namen, für Gold angeheuert.", $"Auftrag: {auftrag} – sie {zustand}.");
         var name = v.TaeterName is { Length: > 0 } n ? n : "Euer Dieb";
-        return string.Join("\n", name, "", $"Dieb aus {(v.Taeterbetrieb ?? "dem Versteck")} – Euer Mann.", $"Auftrag: {auftrag} – er {zustand}.");
+        return string.Join("\n", name, "", $"Dieb aus {(v.Taeterbetrieb ?? "dem Versteck")} – euer Mann.", $"Auftrag: {auftrag} – er {zustand}.");
     }
 
     // ═════════════════════════════════════════════════════════════════════════

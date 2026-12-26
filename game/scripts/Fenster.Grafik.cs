@@ -614,7 +614,7 @@ public partial class Fenster
             GD.Print("Automatische Wahl der Grafik: " + AutomatischErgebnis);
             _auto = null;
             Messen(DynamischeAufloesung > 0 || _messungLaeuft);
-            HinweisZeigen($"Grafik: Voreinstellung „{Name(stufe)}“ gewählt. Ändern unter Einstellungen.", 8);
+            HinweisZeigen($"Grafikstufe „{Name(stufe)}“ gewählt. Ändern unter Einstellungen.", 8);
             return;
         }
         a.Stufe--;
@@ -722,11 +722,12 @@ public partial class Fenster
         int Sichtbare<T>() where T : Node3D => GetTree().Root.FindChildren("*", typeof(T).Name, true, false).Count(k => ((Node3D)k).IsVisibleInTree());
         GD.Print($"Messung Cluster-Elemente (sichtbar): Punktlichter {Sichtbare<OmniLight3D>()}, Spotlichter {Sichtbare<SpotLight3D>()}, Decals {Sichtbare<Decal>()}");
         _messungLaeuft = false;
-        GetTree().Quit();
+        Beenden();
     }
 
     public override void _Process(double delta)
     {
+        Ladewache.Bild();
         AutomatischBild(delta);
         DynamischRegeln(delta);
         MessungBild(delta);
@@ -794,6 +795,7 @@ public partial class Fenster
         if (Zahl("uigroesse", out var uigroesse)) OberflaechengroesseSetzen(uigroesse, speichern: false);
         if (Zahl("uirand", out var uirand)) RandabstandSetzen(uirand, speichern: false);
         if (Art<Farbfilter>("farbfilter", out var farbfilter)) FarbfilterSetzen(farbfilter, speichern: false);
+        if (optionen.TryGetValue("wertigkeitpunkte", out var punkte)) WertigkeitPunkteSetzen(An(punkte), speichern: false);
         ZeigerStartoptionen(optionen); // --zeiger=0|1, --zeigerstufe=1..8 (Fenster.Zeiger.cs)
         PixelStartoptionen(optionen); // --pixellook=0|2|3, --pixelgluehen=0|1 (Fenster.Pixel.cs)
         if (optionen.GetValueOrDefault("automatisch") == "1") AutomatischWaehlen();

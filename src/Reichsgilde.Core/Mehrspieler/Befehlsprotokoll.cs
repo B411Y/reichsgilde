@@ -23,15 +23,23 @@ public sealed record Befehlsprotokoll(string Anfangszustand, IReadOnlyList<Einge
     /// <summary>
     /// Rechnet die Partie nach: Anfangszustand laden, alle Befehle mit ihrem Ziel-Tick einreihen, Ticks bis zum <see cref="Endtick"/>, zuletzt
     /// die Befehle, die danach noch sofort wirkten. Ergebnis: dieselbe Partie wie am Ende der Aufzeichnung – Zeichen für Zeichen derselbe Spielstand.
+    /// Würfeln und setzen die Häuser noch um ihre Startplätze, wirken die sofortigen Befehle gleich beim Einreihen: Ohne sie verginge nie Zeit.
     /// </summary>
     /// <param name="karte">Wie bei <see cref="Speicherung.Laden"/> (nur für Spielstände ohne mitgespeicherte Karte).</param>
-    /// <exception cref="InvalidOperationException">Wenn das Protokoll unvollständig ist.</exception>
+    /// <exception cref="InvalidOperationException">Wenn das Protokoll unvollständig ist oder nach seinen Befehlen nicht alle Startplätze vergeben sind.</exception>
     public Simulation Abspielen(Bauen.Stadtkarte? karte = null)
     {
         if (Luecke is not null) throw new InvalidOperationException("Das Protokoll ist unvollständig: " + Luecke);
         var (simulation, _) = Speicherung.Laden(Anfangszustand, karte);
         foreach (var eintrag in Befehle)
+        {
             simulation.Bote.Empfangen(eintrag);
+            // In der Reihenfolge der Aufzeichnung: Beim Setzen zählt, wer dran ist – die Schlange ordnete die Befehle einer Minute nach dem Haus
+            if (simulation.Wirtschaft is { StartreihenfolgeOffen: true })
+                simulation.Bote.FaelligeAusfuehren(simulation.Zeit.VergangeneMinuten, nurSofortige: true);
+        }
+        if (simulation.Wirtschaft is { StartreihenfolgeOffen: true } && simulation.Zeit.VergangeneMinuten < Endtick)
+            throw new InvalidOperationException("Das Protokoll lässt sich nicht abspielen: Nach seinen Befehlen sind nicht alle Startplätze vergeben, die Zeit beginnt nie.");
         while (simulation.Zeit.VergangeneMinuten < Endtick && !simulation.IstBeendet)
             simulation.Tick();
         // Was nach dem letzten Tick sofort wirkte (z. B. in der Pause oder nach dem Spielende), steht noch mit seinem Ziel-Tick in der Schlange;

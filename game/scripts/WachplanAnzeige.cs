@@ -21,10 +21,10 @@ public sealed class WachplanAnzeige : InnenTafel
     protected override void Aufbauen(Stadtwirtschaft w, Betrieb b)
     {
         var uhr = w.Uhr.UhrzeitInMinuten;
-        Kopf("Wachplan", b, $"Es ist {uhr / 60:00}:{uhr % 60:00} Uhr · Wachwechsel jede gerade Stunde");
+        Kopf("Wachplan", b, $"{uhr / 60:00}:{uhr % 60:00} Uhr · Wachwechsel jede gerade Stunde");
         var stand = w.Wache.AnwesenheitJetzt(b);
         if (stand.Count == 0)
-            Text(Inhalt, "Niemand arbeitet in diesem Haus – die Stadt zahlt keinen Sold.", 14, Grau, 600);
+            Text(Inhalt, "⚠ Niemand im Dienst – kein Sold.", 14, Grau, 600);
         else
         {
             var raster = Raster(2, 18);
@@ -33,9 +33,9 @@ public sealed class WachplanAnzeige : InnenTafel
             {
                 var tipp = titel switch
                 {
-                    "Auf Streife" => "Wer gerade die Gassen der Stadt abgeht: Streifen fassen Taschendiebe und schrecken Gauner ab.",
-                    "Beim Geleit" => "Wer einen Karren ins Umland begleitet; je Karren geht einer mit.",
-                    _ => "Wer gerade im Haus ist und womit er die Zeit verbringt. Zum Wachwechsel jede gerade Stunde wird neu eingeteilt.",
+                    "Auf Streife" => "Streife: geht die Gassen ab, fasst Taschendiebe, schreckt Gauner ab.",
+                    "Beim Geleit" => "Geleit: je Karren ins Umland geht einer mit.",
+                    _ => "Im Haus: wird zum Wachwechsel neu eingeteilt.",
                 };
                 Tipp(Zelle(raster, titel, 14, Grau, 130), tipp);
                 Tipp(Text(raster, inhalt, 14, farbe, 440), tipp);
@@ -51,15 +51,15 @@ public sealed class WachplanAnzeige : InnenTafel
 
         var gefangene = w.Wache.Gefangene(b);
         Inhalt.AddChild(new HSeparator());
-        Tipp(Text(Inhalt, "Arrestzelle", 16, Gold), "Hier sitzen gefasste Taschendiebe bis zum nächsten Gerichtstag.");
+        Tipp(Text(Inhalt, "Arrestzelle", 16, Gold), "Gefasste Taschendiebe sitzen hier bis zum nächsten Gerichtstag.");
         if (gefangene.Count == 0)
-            Text(Inhalt, "Niemand sitzt in der Zelle. Gefasste Taschendiebe kommen hierher, solange das Gericht noch nicht getagt hat.", 13, Grau, 600);
+            Tipp(Text(Inhalt, "Zelle leer.", 13, Grau, 600), "Gefasste Taschendiebe sitzen hier bis zum nächsten Gerichtstag.");
         foreach (var g in gefangene)
             Text(Inhalt, $"Taschendieb im Dienst von {g.Herkunft.Inhaber} – griff {g.Betroffener} in die Tasche ({Zahlenformat.Ganz(g.Betrag)} {w.Daten.Allgemein.Waehrung})", 13, Hell, 600);
 
         Inhalt.AddChild(new HSeparator());
         foreach (var zeile in BetriebsVerwaltung.WacheZeilen(b, w))
-            Text(Inhalt, zeile, 12, Grau, 600);
+            Tipp(Text(Inhalt, zeile, 12, Grau, 600), BetriebsVerwaltung.WacheTipp(b, w));
     }
 
     private static string Taetigkeit(Wachtaetigkeit t) => t switch

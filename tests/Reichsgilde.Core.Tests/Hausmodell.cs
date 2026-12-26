@@ -9,6 +9,10 @@ sealed class Hausmodell
 
     public IEnumerable<string> NetzNamen => ecken.Select(e => e.Name).Distinct();
     public readonly Dictionary<string, List<(Vector3 A, Vector3 B, Vector3 C)>> Dachflaechen = new();
+    /// <summary>Alle Dreiecke je Netz (nur mit <c>mitNetz</c>).</summary>
+    public readonly Dictionary<string, List<(Vector3 A, Vector3 B, Vector3 C)>> Netz = new();
+    /// <summary>Stoff je Dreieck von <see cref="Netz"/>, gleiche Reihenfolge.</summary>
+    public readonly Dictionary<string, List<string>> Stoffe = new();
 
     public bool HatAnker(string name) => knoten.ContainsKey(name);
     public Vector3 Anker(string name) => knoten.TryGetValue(name, out var p) ? p : throw new InvalidDataException($"{Datei}: {name} fehlt");
@@ -17,7 +21,7 @@ sealed class Hausmodell
     public IEnumerable<Vector3> Huelle(Func<string, bool>? auswahl = null) =>
         ecken.Where(e => auswahl is null || auswahl(e.Name)).Select(e => e.Ecke);
 
-    public Hausmodell(string datei, bool mitDach = false)
+    public Hausmodell(string datei, bool mitDach = false, bool mitNetz = false)
     {
         Datei = datei;
         var game = Directory.GetParent(Datenpfad.Wirtschaft())!.Parent!.FullName;
@@ -29,6 +33,7 @@ sealed class Hausmodell
         using var dokument = JsonDocument.Parse(leser.ReadBytes(laenge));
         var d = dokument.RootElement;
         var daecher = new List<(string, JsonElement, Matrix4x4)>();
+        var netze = new List<(string, JsonElement, Matrix4x4)>();
         var giebel = new List<(string, JsonElement, Matrix4x4)>();
         foreach (var id in d.GetProperty("scenes")[d.GetProperty("scene").GetInt32()].GetProperty("nodes").EnumerateArray())
             Besuche(id.GetInt32(), Matrix4x4.Identity);
@@ -36,7 +41,7 @@ sealed class Hausmodell
         // Die Zeilen haben keine eigene Tür-Materialgruppe. zeile_module.py::tuer baut
         // das Blatt als 96 × 215 cm große Holzfläche 12 cm hinter der Schwelle.
         // Beide Dreiecke samt tatsächlicher Außennormale lesen. Ein leerer Marker genügt nicht.
-        if (daecher.Count > 0 || giebel.Count > 0)
+        if (daecher.Count > 0 || giebel.Count > 0 || netze.Count > 0)
         {
             int bytes = leser.ReadInt32();
             if (leser.ReadUInt32() != 0x004E4942) throw new InvalidDataException(datei);
@@ -45,6 +50,13 @@ sealed class Hausmodell
             {
                 if (!Dachflaechen.TryGetValue(name, out var liste)) Dachflaechen[name] = liste = new();
                 liste.AddRange(Dreiecke(teil, transform, bin));
+            }
+            foreach (var (name, teil, transform) in netze)
+            {
+                if (!Netz.TryGetValue(name, out var liste)) (Netz[name], Stoffe[name]) = (liste = new(), new());
+                liste.AddRange(Dreiecke(teil, transform, bin));
+                var stoff = teil.TryGetProperty("material", out var nummer) ? d.GetProperty("materials")[nummer.GetInt32()].GetProperty("name").GetString()! : "";
+                Stoffe[name].AddRange(Enumerable.Repeat(stoff, liste.Count - Stoffe[name].Count));
             }
             foreach (var (name, teile, transform) in giebel)
             {
@@ -115,6 +127,7 @@ sealed class Hausmodell
                 giebel.Add((name, teile, m));
             foreach (var teil in teile.EnumerateArray())
             {
+                if (mitNetz) netze.Add((name, teil, m));
                 if (mitDach && teil.TryGetProperty("material", out var mat) &&
                     d.GetProperty("materials")[mat.GetInt32()].GetProperty("name").GetString() is "Stroh" or "Strohdach" or "Dachziegel" or "Schiefer")
                     daecher.Add((name, teil, m));

@@ -210,6 +210,17 @@ public sealed class Diebeswesen
     private readonly Dictionary<string, List<Diebesauftrag>> _heuteNacht = new(StringComparer.Ordinal);
     private int _heuteNachtJahr = -1;
 
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Die Einträge nach Namen ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        Stadtwirtschaft.Umschluesseln(_heuteNacht, alt, neu);
+        for (var i = 0; i < _auftraege.Count; i++)
+            if (_auftraege[i].Betrieb == alt) _auftraege[i] = _auftraege[i] with { Betrieb = neu };
+        foreach (var liste in _heuteNacht.Values)
+            for (var i = 0; i < liste.Count; i++)
+                if (liste[i].Betrieb == alt) liste[i] = liste[i] with { Betrieb = neu };
+    }
+
     public Diebeswesen(Stadtwirtschaft w, DiebDaten? daten, int zufallsstartwert)
     {
         _w = w;

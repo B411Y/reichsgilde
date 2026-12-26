@@ -5,6 +5,7 @@ using Reichsgilde.Core.Kartenwerkstatt;
 using Reichsgilde.Core.Partie;
 using Reichsgilde.Core.Speichern;
 using Reichsgilde.Core.Wirtschaft;
+using Reichsgilde.Core.Zeit;
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Dolch statt Rapier (PR #232): Alte Spielstände mit der Ware „Rapier“ laden weiter, die Ware heißt danach überall „Dolch“.
@@ -74,6 +75,54 @@ static class WarenumbenennungTests
             var (wieder, _) = Speicherung.Laden(neu);
             var ww = wieder.Wirtschaft!;
             Pruefe.Ungefaehr(6, ww.Meinungen.Taten(ww.Rat.RatsherrNamens("Ulrich Wendelstein")!, ww.Konten[1]), 1e-9);
+        }),
+
+        ("Stoff statt Lumpen: Ein alter Spielstand lädt – Daten, Lager, Ladung, Aufträge, Markt und Beschreibung heißen Stoff, Meldungen behalten ihren Text", () =>
+        {
+            var n = System.Text.Json.Nodes.JsonNode.Parse(Testdaten.Greybox1406.Value)!;
+            const string Meldung = "Klosterhof am Osthang: 12 Lumpen auf dem Weg zum Markt.";
+            var chronik = n["Wirtschaft"]!["Rivalen"]![0]!["Entscheidungen"]!.AsArray();
+            chronik.Add(Meldung);
+            var betrieb = n["Wirtschaft"]!["Betriebe"]!.AsArray().First(b => b!["Karren"]!.AsArray().Count > 0)!;
+            betrieb["Lager"]!["Lumpen"] = 7;
+            var karren = betrieb["Karren"]![0]!;
+            karren["Ladung"]!["Lumpen"] = 3;
+            karren["VormerkungVerkauf"] = new System.Text.Json.Nodes.JsonObject { ["Lumpen"] = 2 }; // vorgemerkter Handelsauftrag
+            karren["VormerkungKauf"] = new System.Text.Json.Nodes.JsonObject();
+            var json = n.ToJsonString();
+            var (sim, spieler) = Speicherung.Laden(json);
+            var w = sim.Wirtschaft!;
+            Pruefe.Wahr(w.Daten.Waren.ContainsKey("Stoff") && !w.Daten.Waren.ContainsKey("Lumpen"), "Daten");
+            Pruefe.Wahr(w.Daten.Waren["Papier"].Zutaten.ContainsKey("Stoff"), "Zutat von Papier");
+            Pruefe.Wahr(w.Daten.Art(Betriebsart.Klosterhof).Rohstoffe.Contains("Stoff"), "Klosterhof");
+            Pruefe.Wahr(w.Markt.Staende.Any(m => m.Ware == "Stoff") && w.Markt.Staende.All(m => m.Ware != "Lumpen"), "Markt");
+            Pruefe.Wahr(w.Betriebe.Any(b => b.ImLager("Stoff") == 7 && b.Karren[0].Ladung.GetValueOrDefault("Stoff") == 3), "Lager und Ladung");
+            Pruefe.Wahr(w.Betriebe.Any(b => b.Karren.Any(k => k.Vormerkung?.Verkauf.GetValueOrDefault("Stoff") == 2)), "vorgemerkter Handelsauftrag");
+            Pruefe.Wahr(w.Daten.Berufe["Prediger"].Beschreibung.StartsWith("Stoff und Bienenwachs"), w.Daten.Berufe["Prediger"].Beschreibung);
+            var neu = Speicherung.Speichern(sim, spieler, DateTime.UnixEpoch);
+            Pruefe.Wahr(neu.Contains(Meldung), "die Chronik behält ihren Text");
+            Pruefe.Gleich(1, Anzahl(neu, "Lumpen"), "Lumpen im neuen Spielstand (nur der alte Text)");
+            var (wieder, ws) = Speicherung.Laden(neu);
+            Pruefe.Gleich(neu, Speicherung.Speichern(wieder, ws, DateTime.UnixEpoch));
+            Ticken(sim, 1200); // läuft weiter
+        }),
+
+        ("Stoff statt Lumpen: Nur der Name – dieselbe Partie mit beiden Namen verläuft bitgleich", () =>
+        {
+            string Partie(string daten)
+            {
+                var (sim, spieler) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 1400 },
+                    Wirtschaftsdaten.AusJson(daten), new NeuePartie(Rivalen: 3, Beruf: "Prediger"), karte: Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+                MitPrediger(sim.Wirtschaft!);
+                Ticken(sim, 5 * Spielzeit.MinutenProTag + 500);
+                var n = System.Text.Json.Nodes.JsonNode.Parse(Speicherung.Speichern(sim, spieler, DateTime.UnixEpoch))!.AsObject();
+                return Spielstandfelder.MitLumpen(n).ToJsonString();
+            }
+            void MitPrediger(Stadtwirtschaft w) => Pruefe.Wahr(w.Betriebe.Any(b => b.Artdaten.Beruf == "Prediger"), "ein Prediger spielt mit");
+            var json = File.ReadAllText(Datenpfad.Wirtschaft());
+            var alt = Regex.Replace(json, @"\bStoff\b", "Lumpen");
+            Pruefe.Wahr(alt != json, "Stoff in den Daten");
+            Pruefe.Gleich(Partie(alt), Partie(json));
         }),
 
         ("Dolch statt Rapier: Umbenannt geladen = nie umbenannt – derselbe Spielstand, Wurf für Wurf gleich weiter", () =>

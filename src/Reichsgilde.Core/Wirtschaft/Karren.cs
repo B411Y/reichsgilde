@@ -81,6 +81,14 @@ public sealed partial class Karren
 
     private Betrieb? BetriebNamens(Stadtwirtschaft w, string name) => w.Betriebe.FirstOrDefault(b => b.Name == name);
 
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Standort, Ziel und Herkunft ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        if (StandortBetrieb == alt) StandortBetrieb = neu;
+        if (ZielBetrieb == alt) ZielBetrieb = neu;
+        if (VonBetrieb == alt) VonBetrieb = neu;
+    }
+
     /// <summary>Der Betrieb, an dem der Karren steht (null: am Markt oder unterwegs).</summary>
     public Betrieb? StandortVon(Stadtwirtschaft w) => Zustand != KarrenZustand.AmBetrieb ? null
         : StandortBetrieb is { } name ? BetriebNamens(w, name) ?? Heimat : Heimat;
@@ -213,7 +221,7 @@ public sealed partial class Karren
     /// das Volk mit der Wahrscheinlichkeit „personal.eigenesVolk“ das des Hauses, sonst eines der vier Bürgervölker.
     /// </summary>
     public Fuhrmann FuhrmannIn(Stadtwirtschaft w) =>
-        Fuhrmann.Ableiten(Heimat.Name, Name, w.Familien.Von(Heimat.Konto)?.Oberhaupt.Volk, w.Personal.Daten?.EigenesVolk ?? 0.6, w.Personal.Daten?.Frauen ?? 0.15);
+        Fuhrmann.Ableiten(w.UrsprungsName(Heimat.Name), Name, w.Familien.Von(Heimat.Konto)?.Oberhaupt.Volk, w.Personal.Daten?.EigenesVolk ?? 0.6, w.Personal.Daten?.Frauen ?? 0.15);
 
     /// <summary>Der Rückweg ins Umland beginnt erst, wenn das Tor aufgeht (Überfall und Eskorte erst dann).</summary>
     private bool _rueckfahrtWartet;
@@ -298,13 +306,8 @@ public sealed partial class Karren
             else StandortBetrieb = null;
             return;
         }
-
-        // Stand er beladen daheim (vorher selbst gefahren), lädt er erst ab – sonst ginge die Ladung beim Beladen verloren.
-        if (_ladung.Count > 0)
-        {
-            foreach (var (ware, stueck) in _ladung) Heimat.Einlagern(ware, stueck);
-            _ladung.Clear();
-        }
+        // Steht er daheim noch beladen (eben noch selbst gefahren), kommt die Ladung erst ins Lager – der Verwalter lädt einen leeren Karren.
+        if (_ladung.Count > 0) AbladenIn(Heimat, null);
 
         // Ein vorgemerkter Handelsauftrag geht dem Verwalter vor.
         if (Vormerkung is { } v)
@@ -528,6 +531,7 @@ public sealed partial class Karren
     /// </summary>
     internal void AuftragAnnehmen(IReadOnlyDictionary<string, int> verkauf, IReadOnlyDictionary<string, int> kauf, Spielzeit zeit, Stadtwirtschaft w)
     {
+        if (_ladung.Count > 0) AbladenIn(Heimat, null); // noch beladen (eben noch selbst gefahren): geprüft sind die Ladeflächen für einen leeren Karren
         foreach (var (ware, stueck) in verkauf.Where(x => x.Value > 0))
             _ladung[ware] = _ladung.GetValueOrDefault(ware) + Heimat.Auslagern(ware, stueck);
         Auftrag = new Handelsplan(kauf.Where(x => x.Value > 0).ToDictionary(x => x.Key, x => x.Value));

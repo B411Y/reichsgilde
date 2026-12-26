@@ -158,8 +158,11 @@ public partial class Stadtansicht : Node3D
     /// </summary>
     private abstract class InnenAnsicht
     {
-        /// <summary>Mitte des Gebäudes (Ziel der Kamera beim Betreten). Das Wohnhaus des Spielers wandert beim Umzug.</summary>
-        public required Vector3 Mitte { get; set; }
+        /// <summary>
+        /// Mitte des Gebäudes (Ziel der Kamera beim Betreten); um sie sind auch die Räume unter der Stadt gebaut, darum steht sie fest. Zieht der Spieler
+        /// um, bleiben Kontor und Wohnstube des Wohnhauses hier. Wo sein Haus jetzt in der Stadt steht, sagt <see cref="StadtortVon"/>.
+        /// </summary>
+        public required Vector3 Mitte { get; init; }
         /// <summary>Kennung wie beim Anklicken („betrieb:…", „Rathaus", „Dom").</summary>
         public abstract string Kennung { get; }
         public abstract string Name { get; }
@@ -228,8 +231,6 @@ public partial class Stadtansicht : Node3D
         public required Betrieb Betrieb { get; init; }
         /// <summary>Wo Karren losfahren und halten: bei Werkstätten mit Modell dessen „Anker_Karren“ (<see cref="KarrenAnker"/>), sonst der Hof vor dem Tor.</summary>
         public required Vector3 Hof { get; set; }
-        /// <summary>Lage der Hofreihe je Weg und Karrenarten (Stadtansicht.KarrenHof.cs): Querlagen, Versatz auf dem Weg, Fahrtrichtung am Hof.</summary>
-        public Dictionary<(Vector3[] Weg, string Typen), (float[] Quer, float Versatz, Vector3 Achse)> KarrenHofLagen { get; } = new();
         /// <summary>
         /// Der Weg der Karren zum Marktplatz ihres Betriebs. Mit Datenversion 65 der Weg des Kerns (<see cref="Stadtwirtschaft.Karrenverlauf"/>: vom Halteplatz
         /// am Modell über Hof und Zubringer bis zum Halt 3,5 m vor dem Pflaster, <see cref="WegVomKern"/>); sonst über das Gassennetz vom Hof bis zur Mitte
@@ -449,6 +450,7 @@ public partial class Stadtansicht : Node3D
         _wirtschaft = w;
         // Verkauf und Kündigung zeigt die Stadt selbst; den Erwerb meldet die Hauptszene (BetriebHinzufuegen).
         w.BetriebAbgegeben += BetriebEntfernen;
+        w.BetriebUmbenannt += BetriebUmbenennen; // neuer Name nach dem Ausbau (Stadtansicht.Umbenennen.cs)
         w.Wegebau.BelagGeaendert += BelagVeraltetMelden; // geänderte Wege neu zeichnen (Stadtansicht.Wegbelag.cs)
     }
 
@@ -464,11 +466,29 @@ public partial class Stadtansicht : Node3D
             yield return schritt with { Anteil = schritt.Anteil * 0.80f };
         // Passanten backen (Vertex-Animation, ein Netz je Schritt; beim zweiten Start aus dem Zwischenspeicher, Stadtansicht.Passantencache.cs)
         foreach (var anteil in ProbeVatBackenSchritte())
-            yield return new Ladeschritt(0.80f + 0.09f * anteil, "Die Leute lernen gehen …");
+            yield return new Ladeschritt(0.80f + 0.07f * anteil, "Die Leute lernen gehen …");
+        // Körper aller Völker laden, sonst stockte das Spiel bei der ersten Figur (Stadtansicht.Koerper.cs)
+        foreach (var anteil in KoerperLaden())
+            yield return new Ladeschritt(0.87f + 0.01f * anteil, "Die Leute ziehen sich an …");
+        Ladezeit.Marke("Szene: Körper der Passanten geladen");
+        // Kleidung der gesunden Menschen backen, ein Satz je Schritt, sonst stockte das Spiel bei der ersten Figur (Stadtansicht.Einkleiden.cs)
+        foreach (var anteil in KleidungVorbacken())
+            yield return new Ladeschritt(0.88f + 0.01f * anteil, "Die Leute ziehen sich an …");
+        Ladezeit.Marke("Szene: Kleidung der Passanten gebacken");
         if (_wirtschaft is not { } w) yield break;
         yield return new Ladeschritt(0.89f, "Werkstätten öffnen ihre Läden …");
         foreach (var betrieb in w.Betriebe)
             Ladezeit.Teil("Betrieb hinzufügen", () => BetriebHinzufuegen(betrieb));
+        foreach (var art in Startwerkstaetten(w)) // beim Würfeln um die Startplätze: die Gebäude, die noch kommen (Stadtansicht.Startwerkstaetten.cs)
+        {
+            Ladezeit.Teil("Werkstatt vorwärmen", () => StartmodellAufstellen(art));
+            yield return new Ladeschritt(0.94f, "Werkstätten öffnen ihre Läden …");
+        }
+        foreach (var volk in Startwohnhaeuser(w))
+        {
+            Ladezeit.Teil("Wohnhaus vorwärmen", () => StartwohnhausAufstellen(volk));
+            yield return new Ladeschritt(0.95f, "Werkstätten öffnen ihre Läden …");
+        }
         Ladezeit.Marke("Szene: Betriebe (Werkstätten, Umland)");
         yield return new Ladeschritt(0.99f, "Die Bürger ziehen ein …");
         foreach (var frei in w.FreieLiegenschaften)
@@ -480,6 +500,9 @@ public partial class Stadtansicht : Node3D
         Ladezeit.Marke("Szene: Räume des Wohnhauses");
         WohnhaeuserPruefen(); // die Wohnhäuser der Karte, wie sie der Kern vergeben hat (sonst erst im ersten Aktualisieren)
         GrundstueckeAktualisieren(); // Baustellen und Bauplätze (Stadtansicht.Bauen.cs)
+        // Werkstätten im Umbau (geladener Spielstand): Das Gerüst sucht seinen Platz zwischen den Nachbarn, darum zuletzt.
+        foreach (var (betrieb, ansicht) in _betriebe)
+            if (betrieb.InDerStadt && betrieb.UmbauMinuten > 0) StufeZeigen(ansicht);
         Ladezeit.Marke("Szene: Wohnhäuser und Grundstücke");
     }
 
@@ -497,6 +520,11 @@ public partial class Stadtansicht : Node3D
 
     public override void _ExitTree()
     {
+        FelderAufgeben(); // zuerst: die Hintergrundrechnung der Äcker, falls beim Laden beendet wird (Stadtansicht.Rand.cs)
+        _probeArtLauf?.Dispose(); // ein angefangenes Nachbacken gibt sein Modell frei (Stadtansicht.Passantenprobe.cs)
+        _probeArtLauf = null;
+        Nachbackt = Vorwaermt = false;
+        BauauftraegeAufgeben(); // Baustellen im Aufbau (Stadtansicht.Bauauftrag.cs)
         Fenster.BloomGeaendert -= BloomNachfuehren;
         Fenster.VerdeckungGeaendert -= VerdeckungNachfuehren;
         GrafikAufgeben();
@@ -505,12 +533,13 @@ public partial class Stadtansicht : Node3D
         _karrenKlang?.Beenden(); // Hufe der Pferdekarren (Stadtansicht.KarrenKlang.cs)
         GlobaleBeleuchtungAufgeben();
         FelsGelaendeAufgeben(); // das Höhenbild der Felsen (Stadtansicht.Felsgelaende.cs)
-        FelderAufgeben(); // die Hintergrundrechnung der Äcker, falls beim Laden beendet wird (Stadtansicht.Rand.cs)
         if (_diebBuch is not null) _diebBuch.Neu -= DiebVorfallNeu; // Taschendiebe (Stadtansicht.Taschendiebe.cs)
         if (_wirtschaft is not null)
         {
             _wirtschaft.BetriebAbgegeben -= BetriebEntfernen;
+            _wirtschaft.BetriebUmbenannt -= BetriebUmbenennen;
             _wirtschaft.Wegebau.BelagGeaendert -= BelagVeraltetMelden;
+            KlangAnsagen.Entwicklermodus = null; // der Verweis hielte die verlassene Partie im Speicher (gesetzt in Hauptszene.Ansagen.cs)
         }
     }
 
@@ -600,11 +629,13 @@ public partial class Stadtansicht : Node3D
     }
 
     /// <summary>Karren, die zu keinem Betrieb mehr gehören: mit dem Betrieb verkauft oder einzeln verkauft (PR #205).</summary>
-    private void KarrenOhneBetriebEntfernen()
+    private void KarrenOhneBetriebEntfernen(bool verkauft = false)
     {
         foreach (var karren in _karren.Keys.Where(k => !_betriebe.Keys.Any(b => b.Karren.Contains(k))).ToList())
         {
-            _karren[karren].Wurzel.QueueFree();
+            // Einzeln verkauft, während das Bild ihn noch heimfahren sieht: Er fährt zu Ende und blendet aus (KarrenAbschiedBewegen)
+            if (verkauft && _karren[karren] is { Deckkraft: > 0f } a) _karrenAbschied.Add((karren, a));
+            else _karren[karren].Wurzel.QueueFree();
             _karren.Remove(karren);
         }
     }
@@ -756,7 +787,7 @@ public partial class Stadtansicht : Node3D
         const float breite = 10, tiefe = 8, dicke = 0.4f;
         if (p.Gebaeude is null) PlatzSockel(p.Mitte, p.Drehung, p.Groesse); // ein Neubau auf einem Grundstück; feste Plätze haben ihren Sockel aus der Karte
         var modell = ModellEinsetzen(WerkstattModellDatei(betrieb.Artdaten.Beruf), this, p.Mitte,
-                                     new ModellZustand(Stufe: Modellstufe(betrieb.Stufe), Geruest: betrieb.UmbauMinuten > 0, Besitzer: besitzer, Hauswappen: betrieb.Konto.Wappen), betrieb.Name);
+                                     new ModellZustand(Stufe: Modellstufe(betrieb.Stufe), Geruest: betrieb.UmbauMinuten > 0 && !S2Aktiv, Besitzer: besitzer, Hauswappen: betrieb.Konto.Wappen), betrieb.Name);
 
         WerkstattEinpassen(modell, p);
         // Klickfläche: das Gebäude des Modells (Halle und Anbauten), nicht der Hof ringsum
@@ -779,12 +810,11 @@ public partial class Stadtansicht : Node3D
             Schild = schild,
             Dach = modell?.Wurzel,
             GezeigteStufe = betrieb.Stufe,
-            GezeigterUmbau = betrieb.UmbauMinuten > 0,
+            GezeigterUmbau = false, // Das Gerüst eines laufenden Umbaus kommt erst, wenn das Haus gedreht ist und die Nachbarn stehen (Aufbauen, sonst BetriebeZeigen).
         };
         // Der eigene Betrieb baut seinen Raum gleich (Kurzbefehle der Oberfläche gehen ohne Blende hinein, z. B. „Personal“ und „Bank“); die anderen erst beim Betreten
-        if (InnenVorab || betrieb.Konto == _spielerKonto) Innenraum(ansicht, stil, breite, tiefe, dicke);
+        if (InnenVorab || betrieb.Konto == _spielerKonto && !_innenSpaeter) Innenraum(ansicht, stil, breite, tiefe, dicke);
         else ansicht.InnenBauer = () => InnenraumSpaeter(ansicht, stil, breite, tiefe, dicke); // erst beim Betreten, im Schwarzen (Stadtansicht.Uebergang.cs)
-        if (betrieb.UmbauMinuten > 0) StufeZeigen(ansicht); // die Beschriftung „(Umbau)“
         return ansicht;
     }
 
@@ -797,7 +827,12 @@ public partial class Stadtansicht : Node3D
         var b = a.Betrieb;
         a.GezeigteStufe = b.Stufe;
         a.GezeigterUmbau = b.UmbauMinuten > 0;
-        if (a.Modell is { } modell) ModellStufeSetzen(modell, Modellstufe(b.Stufe), b.UmbauMinuten > 0);
+        if (a.Modell is { } modell)
+        {
+            ModellStufeSetzen(modell, Modellstufe(b.Stufe), b.UmbauMinuten > 0 && !S2Aktiv);
+            // Mit S2 steht beim Umbau dasselbe Gerüst mit Staub wie beim Neubau (Stadtansicht.S2.cs); danach kommt die neue Stufe.
+            UmbauSetzen(modell.Wurzel, Schmiedmodell.Aussen(WerkstattModellDatei(b.Artdaten.Beruf), Modellstufe(b.Stufe), _schmiedAlt), b.UmbauMinuten > 0, (int)(Hauslage.PlatzSaat(a.Mitte.X, a.Mitte.Z) & 0xffff), BauVerteilt);
+        }
         if (a.Schild is not null)
             a.Schild.Text = b.Name + (b.UmbauMinuten > 0 ? " (Umbau)" : ""); // die Stufe zeigt das Modell – eine zweite Zeile überdeckte die Nachbarn
     }
@@ -810,6 +845,27 @@ public partial class Stadtansicht : Node3D
     {
         Feuer.UhrStellen(delta); // die gemeinsame Uhr aller Flammen und des Rauchs (Feuer.cs), auch wenn kein Feuer ein eigenes Licht hat
         if (_simulation is null) return;
+        var zeit = _simulation.Zeit;
+        // Die Simulation zählt nur ganze Minuten (bei Tempo 1 etwa eine pro Sekunde). Für die Darstellung
+        // nehmen wir den Bruchteil der angebrochenen Minute dazu – sonst springen Sonne, Schatten und Karren
+        // einmal pro Sekunde, statt sich jedes Bild ein Stückchen weiterzubewegen.
+        var bruchteil = _simulation.Takt.AngebrocheneMinute;
+        // Jede Gruppe für sich gefangen: ein Fehler in einer hält die anderen nicht an (Stadtansicht.Stoerung.cs)
+        try { BauenZeigen(delta); } catch (Exception ex) { StoerungMelden("Bauen und Grundstücke", ex); }
+        try { HimmelZeigen(zeit, bruchteil, delta); } catch (Exception ex) { StoerungMelden("Wetter und Licht", ex); }
+        try { LebenZeigen(zeit, bruchteil, delta); } catch (Exception ex) { StoerungMelden("Natur und Tiere", ex); }
+        if (_simulation.Wirtschaft is not { } w)
+        {
+            StoffFedernWaehlen();
+            return;
+        }
+        try { BetriebeZeigen(w, zeit, bruchteil, delta); } catch (Exception ex) { StoerungMelden("Betriebe und Karren", ex); }
+        try { StrasseZeigen(w, zeit, bruchteil, delta); } catch (Exception ex) { StoerungMelden("Hafen, Wachen und Diebe", ex); }
+        try { StadtZeigen(w, zeit, bruchteil, delta); } catch (Exception ex) { StoerungMelden("Feuer und Stadtbau", ex); }
+    }
+
+    private void BauenZeigen(double delta)
+    {
         var uhr = Ladezeit.Uhr(); // --ladezeit=1: was die ersten Bilder kosten (Ladezeit.cs)
         WohnhaeuserPruefen(); // einmal, sobald der Kern die Wohnhäuser vergeben hat
         ZeilenStadtPruefen(); // Häuserzeilen nach einer Änderung im Kern neu (Stadtansicht.Zeilenstadt.cs)
@@ -827,11 +883,10 @@ public partial class Stadtansicht : Node3D
         uhr = Ladezeit.Uhr();
         FahrwegBild();               // Baumodus: Wege der Karren zu den Märkten und Ampeln der Bauorte (Stadtansicht.Fahrweg.cs)
         Ladezeit.Dazu("im Bild: Fahrweg und Ampeln", uhr);
-        var zeit = _simulation.Zeit;
-        // Die Simulation zählt nur ganze Minuten (bei Tempo 1 etwa eine pro Sekunde). Für die Darstellung
-        // nehmen wir den Bruchteil der angebrochenen Minute dazu – sonst springen Sonne, Schatten und Karren
-        // einmal pro Sekunde, statt sich jedes Bild ein Stückchen weiterzubewegen.
-        var bruchteil = _simulation.Takt.AngebrocheneMinute;
+    }
+
+    private void HimmelZeigen(Spielzeit zeit, double bruchteil, double delta)
+    {
         Ladezeit.PhaseStart();
         FensterNachtSetzen(zeit.VergangeneMinuten); // jede Nacht andere Fenster hell (Stadtansicht.Modelle.cs)
         Ladezeit.Phase("im Bild: FensterNacht");
@@ -846,33 +901,42 @@ public partial class Stadtansicht : Node3D
         Ladezeit.Phase("im Bild: Passanten");
         JahreszeitSetzen(GezeigteJahreszeit(zeit.Jahreszeit)); // Laub je Jahreszeit, im Winter kahl (Stadtansicht.Natur.cs)
         Ladezeit.Phase("im Bild: Jahreszeit setzen");
+    }
+
+    private void LebenZeigen(Spielzeit zeit, double bruchteil, double delta)
+    {
         ZeilenDaecherAktualisieren(); // Strohdächer der Zeilen nah/fern (Stadtansicht.Zeilen.cs)
         BaeumeAktualisieren(delta); // Stufe der Originalbäume nach Zoom, fallendes Laub (Stadtansicht.Baeume.cs)
-        VoegelAktualisieren(zeit.UhrzeitInMinuten + (float)bruchteil, delta, _simulation.Takt.IstPausiert); // Stadtansicht.Voegel.cs
+        VoegelAktualisieren(zeit.UhrzeitInMinuten + (float)bruchteil, delta, _simulation!.Takt.IstPausiert); // Stadtansicht.Voegel.cs
         Ladezeit.Phase("im Bild: Vögel");
-        TiereAktualisieren(zeit.UhrzeitInMinuten + (float)bruchteil, delta, _simulation.Takt.IstPausiert); // Hühner, Hunde, Katzen: Stadtansicht.Tiere.cs
+        TiereAktualisieren(zeit.UhrzeitInMinuten + (float)bruchteil, delta, _simulation!.Takt.IstPausiert); // Hühner, Hunde, Katzen: Stadtansicht.Tiere.cs
 
         Ladezeit.Phase("im Bild: Tiere");
-        if (_simulation.Wirtschaft is not { } w)
-        {
-            StoffFedernWaehlen();
-            return;
-        }
-        var arbeitszeit = w.IstArbeitszeit(zeit);
-        if (!_simulation.Takt.IstPausiert) _animationszeit += delta;
+    }
 
+    private void BetriebeZeigen(Stadtwirtschaft w, Spielzeit zeit, double bruchteil, double delta)
+    {
+        if (!_simulation!.Takt.IstPausiert) _animationszeit += delta;
+
+        if (_karren.Keys.Any(k => !k.Heimat.Karren.Contains(k))) KarrenOhneBetriebEntfernen(verkauft: true); // ein Karren ist verkauft: vor den anderen, damit sie ihn gleich beachten
+        MarktplaetzeVergeben(w, zeit.VergangeneMinuten + bruchteil); // Stellplätze am Marktrand nach der Ankunft im Kern (Stadtansicht.Marktparken.cs)
         List<Betrieb>? modellwechsel = null;
         foreach (var (betrieb, ansicht) in _betriebe)
         {
             // Der Stufenwechsel kann auch den Modellpfad und den Raumplan wechseln (1 → 2 → 3: drei Dateien, Vergleich der aufgelösten Pfade).
+            var tauschWartet = false;
             if (betrieb.Stufe != ansicht.GezeigteStufe && betrieb.Artdaten.Beruf == "Schmied"
                 && Schmiedmodell.Wechselt(Modellstufe(ansicht.GezeigteStufe), Modellstufe(betrieb.Stufe), _schmiedAlt))
             {
-                (modellwechsel ??= new()).Add(betrieb);
-                continue;
+                if (ModelltauschBereit(betrieb))
+                {
+                    (modellwechsel ??= new()).Add(betrieb);
+                    continue;
+                }
+                tauschWartet = true; // bis dahin steht und arbeitet das alte Gebäude (Stadtansicht.Bauauftrag.cs)
             }
             var tb = Ladezeit.Uhr();
-            if (betrieb.InDerStadt && (betrieb.Stufe != ansicht.GezeigteStufe || (betrieb.UmbauMinuten > 0) != ansicht.GezeigterUmbau))
+            if (!tauschWartet && betrieb.InDerStadt && (betrieb.Stufe != ansicht.GezeigteStufe || (betrieb.UmbauMinuten > 0) != ansicht.GezeigterUmbau))
                 StufeZeigen(ansicht);
             var hierArbeitszeit = w.IstArbeitszeit(betrieb, zeit); // im Wirtshaus bis 22 Uhr
             var arbeitet = hierArbeitszeit && betrieb.Belegt > 0 && betrieb.Stillstand is null;
@@ -909,16 +973,23 @@ public partial class Stadtansicht : Node3D
                 if (innen) InnenansichtVerlassen();
                 _betriebe.Remove(betrieb);
                 if (alt.Gruppe is { } gruppe) KnotenEntfernen(gruppe);
+                _innenSpaeter = BauVerteilt && !innen; // der Raum folgt ein paar Bilder nach dem Gebäude
                 BetriebHinzufuegen(betrieb);
+                _innenSpaeter = false;
                 if (innen) InnenansichtBetreten(betrieb);
+                else if (betrieb.Konto == _spielerKonto && _betriebe.TryGetValue(betrieb, out var neu)) InnenNachholen(neu);
             }
         Ladezeit.Phase("im Bild: Betriebe und Karren");
-        if (_karren.Keys.Any(k => !k.Heimat.Karren.Contains(k))) KarrenOhneBetriebEntfernen(); // ein Karren ist verkauft
+        KarrenAbschiedBewegen(delta);
         KarrenKlangAbgleichen(delta); // Hufe fahrender Pferdekarren nach Untergrund (Stadtansicht.KarrenKlang.cs)
         var messe = _messeVorgegeben || (w.Kirchenwesen.IstAktiv && zeit.UhrzeitInMinuten / 60 == w.Kirchenwesen.Daten.MesseUm);
         foreach (var kirche in _kirchenFenster) // Dom und Kirchen mit Modell (Köln): schwacher Schein, zur Messe heller
             FenstergruppeSetzen(kirche, messe ? Fenstergruppe.Messe : Fenstergruppe.Kirche);
         Ladezeit.Phase("im Bild: Karrenklang und Dom");
+    }
+
+    private void StrasseZeigen(Stadtwirtschaft w, Spielzeit zeit, double bruchteil, double delta)
+    {
         KlappbrueckeAblauf(w, zeit.VergangeneMinuten + bruchteil);          // Stadtansicht.Klappbruecke.cs: Klappen nach dem Kern
         SchiffeAktualisieren(w, zeit.VergangeneMinuten + bruchteil, delta); // Stadtansicht.Schiffe.cs
         Ladezeit.Phase("im Bild: Schiffe");
@@ -932,6 +1003,10 @@ public partial class Stadtansicht : Node3D
         ProbeVatZeichnen();
         StoffFedernWaehlen(); // erst nach Modellwechsel und Kettenpose, auch bei der Rückkehr aus VAT
         ProbeMelden(delta);
+    }
+
+    private void StadtZeigen(Stadtwirtschaft w, Spielzeit zeit, double bruchteil, double delta)
+    {
         RathausUhrAktualisieren(zeit, bruchteil); // Stundenzeiger der Turmuhr des Kölner Rathauses (Stadtansicht.Rathausuhr.cs)
         Ladezeit.Phase("im Bild: Wachen, Diebe, Blitz");
         FeuerAktualisieren(w, zeit, bruchteil, delta); // Kaminrauch und brennende Häuser (Stadtansicht.Feuer.cs)
@@ -940,7 +1015,7 @@ public partial class Stadtansicht : Node3D
         KarrenZielAktualisieren(); // Karren selbst fahren: Ringe um mögliche Ziele, Ziel unter der Maus (Stadtansicht.Karrenziel.cs)
         Ladezeit.Phase("im Bild: Stadtbau");
         if (_innen is SonderbauAnsicht sonderbau)
-            SonderbauAktualisieren(sonderbau, zeit, arbeitszeit, delta);
+            SonderbauAktualisieren(sonderbau, zeit, w.IstArbeitszeit(zeit), delta);
     }
 
     // ── Innenansicht betreten und verlassen ─────────────────────────────────
@@ -1079,7 +1154,8 @@ public partial class Stadtansicht : Node3D
 
     private void KulisseZeigen()
     {
-        foreach (var teil in _kulisseAusgeblendet) teil.Visible = true;
+        foreach (var teil in _kulisseAusgeblendet)
+            if (IsInstanceValid(teil)) teil.Visible = true; // ein inzwischen freigegebenes Haus darf nicht jedes Bild einen Fehler werfen
         _kulisseAusgeblendet.Clear();
     }
 
@@ -1120,7 +1196,7 @@ public partial class Stadtansicht : Node3D
     /// </summary>
     public bool KameraAufHofstelle(string werkstattKennung, string wohnhausKennung)
     {
-        var mitten = new[] { werkstattKennung, wohnhausKennung }.Select(k => AnsichtZu(k)?.Mitte).OfType<Vector3>().ToList();
+        var mitten = new[] { werkstattKennung, wohnhausKennung }.Select(AnsichtZu).OfType<InnenAnsicht>().Select(StadtortVon).ToList();
         if (mitten.Count == 0) return false;
         var summe = mitten.Aggregate(Vector3.Zero, (a, m) => a + m);
         KameraSetzen(summe.X / mitten.Count, summe.Z / mitten.Count);
@@ -1130,10 +1206,17 @@ public partial class Stadtansicht : Node3D
     /// <summary>Fährt die Kamera sanft zu einem Gebäude (Betriebsleiste der Oberfläche, PR #197), einem Hafen oder Schiff (PR #199), der Zoom bleibt. False, wenn es die Kennung nicht gibt oder man drinnen ist.</summary>
     public bool Hinfahren(string kennung)
     {
-        if (_innen is not null || (AnsichtZu(kennung)?.Mitte ?? HafenOderSchiffMitte(kennung)) is not { } mitte) return false;
+        if (_innen is not null || (AnsichtZu(kennung) is { } a ? StadtortVon(a) : HafenOderSchiffMitte(kennung)) is not { } mitte) return false;
         Kamerafahrt(mitte, _kamera.Size);
         return true;
     }
+
+    /// <summary>
+    /// Wo dieses Gebäude jetzt in der Stadt steht – das Ziel jeder Fahrt der Stadtkamera. Umziehen kann nur das Wohnhaus des Spielers: Seinen Platz sagt
+    /// der Kern, denn die Ansicht behält die Mitte, um die ihre Räume zuerst gebaut wurden (<see cref="InnenAnsicht.Mitte"/>).
+    /// </summary>
+    private Vector3 StadtortVon(InnenAnsicht a) =>
+        a == _wohnhausAnsicht && _spielerKonto is { } k && _simulation?.Wirtschaft?.Bauen.Wohnhaus(k) is { } haus ? Mitte3(haus.Grundriss) : a.Mitte;
 
     /// <summary>Fährt die Kamera zu einem Punkt der Karte (Meter), etwa zum Ort einer Meldung (Blitzschlag). Drinnen nicht.</summary>
     public bool HinfahrenZu(double x, double z)
@@ -1228,7 +1311,8 @@ public partial class Stadtansicht : Node3D
         if (frei || GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit || Input.IsKeyPressed(Key.Ctrl)) return;
         var richtung = Vector2.Zero;
         // WASD schiebt immer; die Pfeiltasten schieben die gewählten Felsen, solange der Gizmo steht (Fels P2, Stadtansicht.Felsauswahl.cs)
-        var pfeile = !PfeileFuerGizmo;
+        // … und in einer Liste eines Fensters wählen sie die Zeile (Marktfenster)
+        var pfeile = !PfeileFuerGizmo && GetViewport().GuiGetFocusOwner()?.IsInGroup("rg_pfeiltasten") != true;
         if (Input.IsKeyPressed(Key.W) || (pfeile && Input.IsKeyPressed(Key.Up))) richtung.Y -= 1;
         if (Input.IsKeyPressed(Key.S) || (pfeile && Input.IsKeyPressed(Key.Down))) richtung.Y += 1;
         if (Input.IsKeyPressed(Key.A) || (pfeile && Input.IsKeyPressed(Key.Left))) richtung.X -= 1;
@@ -1266,6 +1350,25 @@ public partial class Stadtansicht : Node3D
     /// und was kein Knopf verbraucht, käme hier an und zoomte oder wählte ein Gebäude.
     /// </summary>
     public bool MausUeberOberflaeche => UnterTafel || GetViewport().GuiGetHoveredControl() is not null;
+
+    /// <summary>Das Gebäude, dessen Tafel der letzte Linksklick geöffnet hat; null, wenn er etwas anderem galt.</summary>
+    private string? _ersterKlick;
+
+    /// <summary>
+    /// Ein Doppelklick aufs Haus gilt auch dann, wenn die Tafel des ersten Klicks schon unter der Maus liegt. Die des eigenen Wohnhauses geht in der Bildmitte
+    /// auf; der zweite Klick träfe sonst sie (und womöglich einen Knopf darin). Dass er schnell genug und an derselben Stelle kam, sagt Godot (<c>DoubleClick</c>).
+    /// Läuft in <c>_Input</c> (Stadtansicht.Innenkamera.cs), also bevor die Oberfläche den Klick bekommt.
+    /// </summary>
+    private void DoppelklickUnterTafel(InputEvent eingabe)
+    {
+        if (eingabe is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } klick) return;
+        var kennung = _ersterKlick;
+        _ersterKlick = null;
+        if (_raum is not null) return; // seit dem ersten Klick geht es schon in einem Raum weiter, etwa im Ratssaal
+        if (!klick.DoubleClick || kennung is null || KlickRegel.Entscheide(true, HatInnenansicht(kennung), UebergangLaeuft) != KlickFolge.TafelSchliessenUndBetreten) return;
+        DoppelklickAufs(kennung);
+        GetViewport().SetInputAsHandled();
+    }
 
     public override void _UnhandledInput(InputEvent eingabe)
     {
@@ -1344,6 +1447,9 @@ public partial class Stadtansicht : Node3D
     /// <summary>Kennung des Gebäudes oder der Figur unter der Maus (null über Tafeln oder freiem Gelände); der Mauszeiger (Mauszeiger.cs) liest sie.</summary>
     public string? KennungUnterDerMaus => _unterDerMaus;
 
+    /// <summary>Einmal angelegt: Aus einem Text entstünde bei jeder Abfrage (je Schild zweimal, jedes Bild) ein neuer StringName mit Finalisierer.</summary>
+    private static readonly StringName MetaKennung = "kennung";
+
     /// <summary>
     /// Namen in der Stadt nur, wo man sie braucht: unter der Maus, beim ausgewählten Gebäude und – solange Alt
     /// gedrückt ist – überall. Im Innenraum keine (dort zeigen Schilder und Infotafel, was los ist).
@@ -1355,8 +1461,8 @@ public partial class Stadtansicht : Node3D
         var alle = Input.IsKeyPressed(Key.Alt);
         foreach (var label in _beschriftungen)
         {
-            if (!label.HasMeta("kennung")) continue;
-            var kennung = label.GetMeta("kennung").AsString();
+            if (!label.HasMeta(MetaKennung)) continue;
+            var kennung = label.GetMeta(MetaKennung).AsString();
             var sichtbar = _innen is null && _wsEbenen[Werkstattebene.Beschriftungen] && (alle || kennung == _unterDerMaus || kennung == Auswahl);
             if (label.Visible != sichtbar) label.Visible = sichtbar;
         }
@@ -1374,9 +1480,9 @@ public partial class Stadtansicht : Node3D
         var von = kamera.ProjectRayOrigin(bildschirm);
         var bis = von + kamera.ProjectRayNormal(bildschirm) * 500;
         var treffer = GetWorld3D().DirectSpaceState.IntersectRay(PhysicsRayQueryParameters3D.Create(von, bis));
-        if (treffer.Count == 0 || treffer["collider"].As<Node>() is not { } koerper || !koerper.HasMeta("kennung")) return null;
+        if (treffer.Count == 0 || treffer["collider"].As<Node>() is not { } koerper || !koerper.HasMeta(MetaKennung)) return null;
         var raumklick = imHaus && _innen!.Raumklicks.Any(k => IsInstanceValid(k) && k.GetParent() == koerper);
-        return RathausGegenstaende.KlickZaehlt(imHaus, raumklick) ? koerper.GetMeta("kennung").AsString() : null;
+        return RathausGegenstaende.KlickZaehlt(imHaus, raumklick) ? koerper.GetMeta(MetaKennung).AsString() : null;
     }
 
     private void Auswaehlen(Vector2 mausposition, bool doppelklick)
@@ -1393,13 +1499,20 @@ public partial class Stadtansicht : Node3D
         switch (KlickRegel.Entscheide(doppelklick, AnsichtZu(kennung) is { HatInnenraum: true }, UebergangLaeuft))
         {
             case KlickFolge.TafelZeigen:
+                _ersterKlick = kennung;
                 GebaeudeAngeklickt?.Invoke(kennung); // der erste Klick öffnet sofort die Kurzübersicht
                 break;
             case KlickFolge.TafelSchliessenUndBetreten:
-                GebaeudeDoppelklick?.Invoke(kennung); // der Doppelklick schließt sie wieder (Hauptszene), dann Klinke und Blende
-                InnenansichtBetretenMitBlende(kennung);
+                DoppelklickAufs(kennung);
                 break;
         }
+    }
+
+    /// <summary>Der Doppelklick schließt die Tafel des ersten Klicks wieder (Hauptszene), dann Klinke und Blende.</summary>
+    private void DoppelklickAufs(string kennung)
+    {
+        GebaeudeDoppelklick?.Invoke(kennung);
+        InnenansichtBetretenMitBlende(kennung);
     }
 
     // ═════════════════════════════════════════════════════════════════════════

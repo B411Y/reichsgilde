@@ -38,7 +38,7 @@ public partial class Hauptszene
         if (_spieler is null || _buchPhase != BuchPhase.Keine) return;
         if (art is BuchArt.Personal or BuchArt.Kontor && _stadt.InnenBetrieb is { } betrieb && betrieb.Konto != _spieler)
         {
-            Protokollieren($"{betrieb.Name} gehört {betrieb.Konto.Inhaber} – die Bücher und Werkzeuge dort sind nicht für Euch.");
+            Protokollieren($"{betrieb.Name} gehört {betrieb.Konto.Inhaber} – die Bücher und Werkzeuge dort sind nicht für euch.");
             return;
         }
         TafelnSchliessen();

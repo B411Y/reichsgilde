@@ -23,6 +23,24 @@ public partial class Stadtansicht
         return (h & 0xFFFFFF) / 16777216f;
     }
 
+    /// <summary>Ist der Teil im Modell eingeschaltet? Das ganze Modell darf aus sein: Ein Füllhaus zeigt in der Ferne eine leichtere Fassung.</summary>
+    private static bool ImModellSichtbar(Node3D wurzel, Node3D teil)
+    {
+        for (Node? n = teil; n is Node3D k && k != wurzel; n = n.GetParent())
+            if (!k.Visible) return false;
+        return true;
+    }
+
+    /// <summary>Ein Teil der Fensterfläche als Fenster; null, wenn es zu niedrig ist oder nicht zur Seite schaut.</summary>
+    private static FensterAnker? AlsFenster(Bauteil b)
+    {
+        var n = new Vector3(b.Normale.X, 0, b.Normale.Z);
+        if (b.Groesse.Y < 0.3f || Mathf.Abs(b.Normale.Y) > 0.5f || n.LengthSquared() < 0.01f) return null;
+        n = n.Normalized();
+        var quer = Mathf.Abs(n.X) > Mathf.Abs(n.Z) ? b.Groesse.Z : b.Groesse.X;
+        return new FensterAnker(b.Mitte, n, Mathf.Max(quer, 0.4f), b.Groesse.Y);
+    }
+
     /// <summary>
     /// Bis zu <paramref name="anzahl"/> Fenster, in der Reihenfolge, in der sie Feuer fangen: das erste unten vorn (+Z), die weiteren jeweils am weitesten von den
     /// bisherigen entfernt (so sind die Flammen über die Fassaden verteilt), Fenster nach +Z und die oberen Geschosse bevorzugt. Mindestens 2,2 m Abstand.
@@ -32,15 +50,8 @@ public partial class Stadtansicht
         var alle = new List<FensterAnker>();
         foreach (var (teil, flaeche) in modell.Fenster)
         {
-            if (!teil.IsVisibleInTree() || teil.Mesh is not { } netz) continue;
-            foreach (var b in Bauteile(netz, flaeche, LageUnter(modell.Wurzel, teil)))
-            {
-                var n = new Vector3(b.Normale.X, 0, b.Normale.Z);
-                if (b.Groesse.Y < 0.3f || Mathf.Abs(b.Normale.Y) > 0.5f || n.LengthSquared() < 0.01f) continue;
-                n = n.Normalized();
-                var quer = Mathf.Abs(n.X) > Mathf.Abs(n.Z) ? b.Groesse.Z : b.Groesse.X;
-                alle.Add(new FensterAnker(b.Mitte, n, Mathf.Max(quer, 0.4f), b.Groesse.Y));
-            }
+            if (!ImModellSichtbar(modell.Wurzel, teil) || teil.Mesh is not { } netz) continue;
+            alle.AddRange(Bauteile(netz, flaeche, LageUnter(modell.Wurzel, teil)).Select(AlsFenster).OfType<FensterAnker>());
         }
         var gewaehlt = new List<FensterAnker>();
         if (alle.Count == 0 || anzahl <= 0) return gewaehlt;
@@ -67,9 +78,11 @@ public partial class Stadtansicht
     /// <summary>
     /// Bis zu <paramref name="anzahl"/> Stellen auf dem Dach: Punkte auf den Dachflächen (Dreiecke mit Normale nach oben) im oberen Teil, die erste nahe der Mitte des
     /// Dachs, die weiteren weit auseinander (mindestens 2,2 m). Die Anzahl wächst mit der Dachfläche (etwa eine Stelle je 9 m²). Die Flamme ist 0,7- bis 1,25-mal groß.
+    /// Mit <paramref name="obenauf"/> rückt jede Stelle senkrecht auf die oberste Dachfläche: Bei dickem Stroh besteht die Oberseite aus kleinen Dreiecken, gewählt würde die Unterseite.
     /// </summary>
-    private static List<DachAnker> DachAnkerSuchen(ModellInstanz modell, int anzahl, int saat, float groesseMal)
+    private static List<DachAnker> DachAnkerSuchen(ModellInstanz modell, int anzahl, int saat, float groesseMal, bool obenauf = false)
     {
+        var haut = new List<(Vector3 A, Vector3 B, Vector3 C)>();
         var punkte = new List<(Vector3 P, Vector3 N, float Flaeche)>();
         float flaecheGesamt = 0f, hoechste = float.MinValue, tiefste = float.MaxValue;
         foreach (var teil in modell.Wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
@@ -87,6 +100,7 @@ public partial class Stadtansicht
                     var a = lage * ecken[dreiecke[i]];
                     var b = lage * ecken[dreiecke[i + 1]];
                     var c = lage * ecken[dreiecke[i + 2]];
+                    if (obenauf) haut.Add((a, b, c));
                     var kreuz = (b - a).Cross(c - a);
                     var flaeche = kreuz.Length() * 0.5f;
                     if (flaeche < 0.05f) continue;
@@ -133,6 +147,21 @@ public partial class Stadtansicht
             if (bestes is not { } b) break;
             ergebnis.Add(new DachAnker(b.P, b.N, gr * (0.8f + 0.2f * Streu(saat, ergebnis.Count, 5))));
         }
-        return ergebnis;
+        return obenauf ? ergebnis.ConvertAll(d => d with { Punkt = d.Punkt with { Y = Mathf.Max(d.Punkt.Y, HoeheAuf(haut, d.Punkt.X, d.Punkt.Z)) } }) : ergebnis;
+    }
+
+    /// <summary>Höhe der obersten Fläche an der Stelle (x, z); ohne Fläche dort die kleinste Zahl.</summary>
+    private static float HoeheAuf(List<(Vector3 A, Vector3 B, Vector3 C)> flaechen, float x, float z)
+    {
+        var hoechste = float.MinValue;
+        foreach (var (a, b, c) in flaechen)
+        {
+            var nenner = (b.X - a.X) * (c.Z - a.Z) - (c.X - a.X) * (b.Z - a.Z);
+            if (Mathf.Abs(nenner) < 1e-7f) continue; // steht senkrecht
+            var u = ((x - a.X) * (c.Z - a.Z) - (c.X - a.X) * (z - a.Z)) / nenner;
+            var v = ((b.X - a.X) * (z - a.Z) - (x - a.X) * (b.Z - a.Z)) / nenner;
+            if (u >= 0f && v >= 0f && u + v <= 1f) hoechste = Mathf.Max(hoechste, a.Y + u * (b.Y - a.Y) + v * (c.Y - a.Y));
+        }
+        return hoechste;
     }
 }

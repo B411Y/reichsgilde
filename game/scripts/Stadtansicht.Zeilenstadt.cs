@@ -48,9 +48,10 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Die Maße eines Hauses der Zeilen für Brandspuren (Flammenzunge, Rußhülle): Traufhöhe und Firsthöhe über dem Boden, Überstand des Dachs über die Wand
-    /// (Giebelhaus: die halbe Traufgasse) und ob der First in die Tiefe läuft (Giebel zur Gasse) oder entlang der Breite (Traufhaus).
+    /// (Giebelhaus: die halbe Traufgasse), ob der First in die Tiefe läuft (Giebel zur Gasse) oder entlang der Breite (Traufhaus)
+    /// und wie hoch das dicke Strohdach über dieser Dachebene liegt (gemessen 0,3 bis 0,9 m, am First 0,4 m).
     /// </summary>
-    private readonly record struct ZeilenMass(float Traufe, float First, float Ueberstand, bool Giebel);
+    private readonly record struct ZeilenMass(float Traufe, float First, float Ueberstand, bool Giebel, float Stroh = 0f);
     private readonly Dictionary<string, (Node3D Knoten, string Zeichen)> _zeilenAbschnitte = new();
     private readonly HashSet<int> _zeilenEinwohner = new();
     private Zeilenbelegung.Mischung? _zeilenMischung;
@@ -338,7 +339,7 @@ public partial class Stadtansicht
                 if (Zeilenplan.SatzVon(l.Satz) is { } masse)
                 {
                     var giebel = Zeilenplan.StellungVon(l.Modul) == Zeilenplan.Stellung.Giebel;
-                    mass = new ZeilenMass(masse.Traufhoehe, giebel ? masse.Traufhoehe + l.Breite / 2f * masse.NeigungGiebel : Zeilenplan.Firsthoehe(masse), giebel ? Zeilenplan.Ein : 0.3f, giebel);
+                    mass = new ZeilenMass(masse.Traufhoehe, giebel ? masse.Traufhoehe + l.Breite / 2f * masse.NeigungGiebel : Zeilenplan.Firsthoehe(masse), giebel ? Zeilenplan.Ein : 0.3f, giebel, modul.Dach is null ? 0f : 0.6f);
                 }
                 koerperListe.Add((new Transform3D(gerade.Basis, mitte), new Vector2(halb.X, halb.Z), mass));
                 if (h.Einwohnerhaus > 0)

@@ -66,7 +66,9 @@ public partial class HandschuhZeiger
         var hand = (float)_symbol.HandGroesse;
         if (_modell is not null)
         {
-            var s = Math.Max(hand, 0.001f);
+            var stoss = _spielt == "Tippen" && _spieler is { } a && a.CurrentAnimation == "Tippen" && a.CurrentAnimationLength > 0
+                ? (float)ZeigerBewegung.TippGroesse(a.CurrentAnimationPosition / a.CurrentAnimationLength) : 1f;
+            var s = Math.Max(hand * stoss, 0.001f);
             var p = _modellGrund * _spitzeModell;
             _modell.Transform = new Transform3D(Basis.FromScale(Vector3.One * s), p * (1 - s)) * _modellGrund;
             _modell.Visible = hand > 0.001f;
@@ -77,9 +79,10 @@ public partial class HandschuhZeiger
             _textI.Scale = Vector3.One * Math.Max(i, 0.001f);
             _textI.Visible = i > 0.001f;
         }
-        var (frage, rose) = ZeigerMarken.Waehlen(_hilfe, (_verschieben || _verschiebenFest) && _rose is not null);
+        var (frage, rose) = ZeigerMarken.Waehlen(_hilfe && ZeigerRegel.FrageErlaubt(_ziehen, _winkenAktiv, _klinke.Laeuft || Uebergangsblende.Laeuft, _text), (_verschieben || _verschiebenFest) && _rose is not null);
         if (_marke is not null) _marke.Visible = frage;
         if (_markeUmriss is not null) _markeUmriss.Visible = frage;
+        HammerMarke();
         if (_rose is not null)
         {
             _rose.Visible = rose && hand > 0.001f;

@@ -5,9 +5,9 @@ using Reichsgilde.Core.Wirtschaft;
 namespace Reichsgilde;
 
 /// <summary>
-/// Gemeinsame Grundlage der Tafeln, die der Spieler im Innenraum seiner Werkstatt öffnet (PR #152): Personal, Produktion, Lager,
-/// Karren und Einrichten. Jede Tafel gehört zu einem Gegenstand im Raum (Personalbuch, Amboss, Regal, Hoftor, Werkzeugwand) und bedient
-/// den Betrieb, in dem man steht.
+/// Gemeinsame Grundlage der Tafeln, die der Spieler im Innenraum seiner Werkstatt öffnet (PR #152): Personal, Karren, Einrichten,
+/// Wachplan und Bankgeschäft. Jede Tafel gehört zu einem Gegenstand im Raum (Personalbuch, Hoftor, Werkzeugwand …) und bedient den
+/// Betrieb, in dem man steht. Produktion und Lager haben ein eigenes großes Fenster (<see cref="WerkstattTischAnzeige"/>).
 ///
 /// Wichtig wie bei <see cref="BetriebsVerwaltung"/>: Die Tafel ändert NICHTS direkt. Jeder Knopf erzeugt einen Befehl und schickt ihn an
 /// <see cref="Stadtwirtschaft.Ausfuehren"/>; die Antwort geht über <see cref="Gemeldet"/> ins Protokoll. Gesperrte Knöpfe nennen den Grund
@@ -73,7 +73,7 @@ public abstract class InnenTafel
     }
 
     /// <summary>Öffnet die Tafel für diesen Betrieb.</summary>
-    public void Oeffnen(Betrieb betrieb)
+    public virtual void Oeffnen(Betrieb betrieb)
     {
         Betrieb = betrieb;
         _stand = "";
@@ -99,7 +99,7 @@ public abstract class InnenTafel
         }
         if (AufbauHaelt()) return;
         _seitAufbau += delta;
-        var stand = Stand(w, b) + "|" + PreiseStand(w, b); // Marktpreise gehören dazu: die Waren-Tooltips zeigen sie
+        var stand = b.Name + "|" + Stand(w, b) + "|" + PreiseStand(w, b); // Name (Ausbau) und Marktpreise gehören dazu: Titel und Waren-Tooltips zeigen sie
         if (stand == _stand || _seitAufbau < 0.2) return;
         if (Input.IsMouseButtonPressed(MouseButton.Left)) return; // ein Klick läuft: Knopf und Auswahlliste dürfen nicht unter der Maus ersetzt werden (Drücken und Loslassen gehören zum selben Knopf)
         if (PopupOffen(Inhalt)) return; // eine offene Auswahlliste (z. B. die Produktauswahl) bleibt stehen; der Neuaufbau folgt, sobald sie zu ist
@@ -157,11 +157,15 @@ public abstract class InnenTafel
         Hauptmenue.Text(eltern, text, groesse, farbe, umbruchBreite: umbruch);
 
     /// <summary>Eine Überschrift mit goldener Schrift und, rechts, dem Namen des Betriebs.</summary>
-    protected void Kopf(string titel, Betrieb b, string unter)
+    protected void Kopf(string titel, Betrieb b, string unter, string tipp = "")
     {
         Hauptmenue.Text(Inhalt, titel, 24, Gold, zentriert: true);
         Hauptmenue.Text(Inhalt, $"{b.Name} · {b.Artdaten.Name}", 14, Hell, zentriert: true);
-        if (unter != "") Hauptmenue.Text(Inhalt, unter, 12, Grau, zentriert: true);
+        if (unter != "")
+        {
+            var zeile = Hauptmenue.Text(Inhalt, unter, 12, Grau, zentriert: true);
+            if (tipp != "") Tipp(zeile, tipp);
+        }
         Inhalt.AddChild(new HSeparator());
     }
 
@@ -200,7 +204,7 @@ public abstract class InnenTafel
     }
 
     /// <summary>Tooltip einer Ware im Betrieb: Marktpreis, Lager, Zeit, Zutaten samt Kosten und Rohertrag je Stück (nur, was die Abfragen hergeben).</summary>
-    protected static string WarenTipp(Stadtwirtschaft w, Betrieb b, string ware)
+    internal static string WarenTipp(Stadtwirtschaft w, Betrieb b, string ware)
     {
         var waehrung = w.Daten.Allgemein.Waehrung;
         var zeilen = new List<string> { ware };

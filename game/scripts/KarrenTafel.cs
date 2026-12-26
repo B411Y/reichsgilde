@@ -6,7 +6,7 @@ namespace Reichsgilde;
 
 /// <summary>
 /// Gemeinsame Grundlage der zwei Tafeln zum Selbstfahren der Karren (Transportmenü <see cref="KarrenFahrtAnzeige"/>, Ladefenster
-/// <see cref="KarrenLadeAnzeige"/>; gehandelt wird im Marktmenü, <see cref="MarktAnzeige"/>). Wie jede <see cref="InnenTafel"/> ändern sie nichts
+/// <see cref="KarrenLadeAnzeige"/>; gehandelt wird im Marktmenü, <see cref="MarktTischAnzeige"/>). Wie jede <see cref="InnenTafel"/> ändern sie nichts
 /// selbst: jeder Knopf schickt einen Befehl (<see cref="KarrenLosschicken"/>, <see cref="KarrenBeladen"/> …); gesperrte Knöpfe nennen den Grund
 /// aus den Verbots-Abfragen des Kerns. Farben, Breiten und Schriftgrößen kommen aus dem Thema der Fenster (<see cref="FensterStil"/>,
 /// <c>fenster_thema.tres</c>, Maße „karren_…“).
@@ -41,6 +41,10 @@ public abstract class KarrenTafel : InnenTafel
     protected static int Masz(string name) => FensterStil.Mass("karren_" + name);
 
     protected void Weiter(string tafel, Betrieb b, string? schluessel) => Wechseln?.Invoke(tafel, b, schluessel);
+
+    /// <summary>Der gemerkte Schlüssel „Betrieb#Nummer“ mit dem heutigen Betriebsnamen (er wechselt beim Ausbau).</summary>
+    internal static string? HeutigerSchluessel(Stadtwirtschaft w, string? schluessel) =>
+        schluessel?.LastIndexOf('#') is int i and > 0 ? w.AktuellerName(schluessel[..i]) + schluessel[i..] : schluessel;
 
     protected IEnumerable<Eintrag> MeineKarren(Stadtwirtschaft w) =>
         w.Betriebe.Where(b => b.Konto == Spieler).SelectMany(b => b.Karren.Select((k, i) => new Eintrag(b, i, k)));

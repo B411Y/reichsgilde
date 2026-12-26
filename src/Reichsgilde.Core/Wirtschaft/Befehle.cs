@@ -69,6 +69,21 @@ public sealed record WohnhausBauen(int Stufe, double X, double Z, int Drehung) :
 /// </summary>
 public sealed record WerkstattBauen(Betriebsart Art, double X, double Z, int Drehung) : BauBefehl(X, Z, Drehung);
 
+/// <summary>Ein Befehl aus dem Würfeln um die Startplätze (<see cref="Partie.Startreihenfolge"/>) – nur vor dem ersten Tick, kostenlos.</summary>
+public abstract record Startbefehl : Befehl;
+
+/// <summary>Die Würfel dieses Hauses fallen (einmal je Runde, in der es dran ist). Die Augen stehen durch den Startwert der Partie fest.</summary>
+public sealed record StartWerfen : Startbefehl;
+
+/// <summary>Das Haus am Zug setzt sein nächstes Startgebäude von selbst: ein Rivale oder ein Haus, dessen Platz gelost wird. Je Befehl ein Gebäude.</summary>
+public sealed record RivalSetzen : Startbefehl;
+
+/// <summary>
+/// Das Haus eines Spielers, auf das alle warten, kommt ans Ende der Reihenfolge, und sein Platz wird gelost. Wann es so weit ist (Uhrzeit),
+/// entscheidet nicht der Kern, sondern wer den Befehl schickt.
+/// </summary>
+public sealed record StartplatzVerfallen(string Haus) : Startbefehl;
+
 /// <summary>
 /// Einen Abschnitt eines Weges (Nummer in der Karte, <paramref name="Von"/> bis <paramref name="Bis"/> Meter entlang des Verlaufs, auf ganze
 /// Stücke erweitert) mit Kies oder Pflaster ausbauen lassen – Preis je Meter, Bauzeit; gleiche Stufe bessert aus. Karren fahren danach

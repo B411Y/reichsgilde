@@ -98,7 +98,7 @@ static class EichentuerTests
         ("Parfümeur", "innen/parfumeur_innen", Eichentuer.Groesse.Klein, true),
         ("Steinmetz", "innen/steinmetz_innen", Eichentuer.Groesse.Klein, true),
         ("Tischler", "innen/tischler_innen", Eichentuer.Groesse.Klein, true),
-        ("Schmied Stufe 3", "innen/schmied_innen", Eichentuer.Groesse.Klein, false),
+        ("Schmied (alter Raum)", "innen/schmied_innen", Eichentuer.Groesse.Klein, false),
         ("Dieb", "innen/dieb_innen", Eichentuer.Groesse.Klein, true),
         ("Wirt", "innen/wirt_innen", Eichentuer.Groesse.Klein, true),
         ("Gardist", "innen/gardist_innen", Eichentuer.Groesse.Gross, true),
@@ -106,7 +106,7 @@ static class EichentuerTests
         ("Prediger", "innen/prediger_innen", Eichentuer.Groesse.Portal, true),
     };
 
-    static readonly string[] SchmiedNeubauten = { "gebaeude/neubau/schmied_s1_flach", "gebaeude/neubau/schmied_s2" };
+    static readonly string[] SchmiedNeubauten = { "gebaeude/neubau/schmied_s1_flach", "gebaeude/neubau/schmied_s2", "gebaeude/neubau/schmied_s3" };
 
     /// <summary>Der Raum, in dessen Wand die Tür steht: der Elternknoten „Raum_…“ (Mitte aus seiner Hülle).</summary>
     static string RaumDerTuer(Glb g, string tuer)
@@ -164,7 +164,7 @@ static class EichentuerTests
             Pruefe.Wahr(Eichentuer.Waehlen(2.4f, 3.0f, zarge: false) is null, "zu groß: keine Wahl");
             Pruefe.Wahr(Eichentuer.Waehlen(1.5f, 2.0f, zarge: true) is null, "Blatt zu breit für Größe Schmied");
         }),
-        ("Eichentür: Schmied Stufe 1 und 2 – das Blatt in der Zarge passt zur Größe Schmied", () =>
+        ("Eichentür: Schmied Stufe 1 bis 3 – das Blatt in der Zarge passt zur Größe Schmied", () =>
         {
             foreach (var datei in SchmiedNeubauten)
             {
@@ -210,8 +210,8 @@ static class EichentuerTests
         }),
         ("Eichentür: Schmied – in jeder Stufe vor und nach dem Kauf steht genau eine Tür", () =>
         {
-            // Stufe 1: nur die Holztür im Modell, der Lader legt den Knoten Einrichtung_Eisentuer an; Stufe 2: beide Knoten; Stufe 3 (altes Innenmodell): beide Knoten
-            var stufen = new[] { ("Stufe 1", "gebaeude/neubau/schmied_s1_flach", true), ("Stufe 2", "gebaeude/neubau/schmied_s2", false), ("Stufe 3", "innen/schmied_innen", false) };
+            // Stufe 1: nur die Holztür im Modell, der Lader legt den Knoten Einrichtung_Eisentuer an; Stufe 2, Stufe 3 und der alte Raum: beide Knoten
+            var stufen = new[] { ("Stufe 1", "gebaeude/neubau/schmied_s1_flach", true), ("Stufe 2", "gebaeude/neubau/schmied_s2", false), ("Stufe 3", "gebaeude/neubau/schmied_s3", false), ("alter Raum", "innen/schmied_innen", false) };
             foreach (var (name, datei, ergaenzen) in stufen)
             {
                 var namen = new Glb(Path.Combine(Modelle(), datei + ".glb")).Namen.ToList();
@@ -258,7 +258,7 @@ static class EichentuerTests
                 Pruefe.Wahr(gezaehlt >= 4, $"{datei}: {gezaehlt} Flächengruppen geprüft");
             }
         }),
-        ("Bogentor: das Tor passt in die Öffnung des Schmieds (Stufe 1 und 2), die Mauer bleibt stehen", () =>
+        ("Bogentor: das Tor passt in die Öffnung des Schmieds (alle drei Stufen), die Mauer bleibt stehen", () =>
         {
             var tor = new Glb(Path.Combine(Modelle(), Eichentuer.TorDatei + ".glb"));
             var (tmn, tmx) = tor.Huelle(Eichentuer.TorNah);

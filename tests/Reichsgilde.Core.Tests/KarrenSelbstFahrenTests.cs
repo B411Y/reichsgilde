@@ -199,7 +199,7 @@ static class KarrenSelbstFahrenTests
             Nein(w.Ausfuehren(k, new KarrenLosschicken("Grube", new[] { 0, 0 }, null)), "doppelt");
             Nein(w.Ausfuehren(k, new KarrenLosschicken("Grube", Array.Empty<int>(), null)), "Kein Karren");
             Nein(w.Ausfuehren(k, new KarrenLosschicken("Grube", new[] { 0 }, "Nirgendwo")), "gibt es nicht");
-            Nein(w.Ausfuehren(k, new KarrenLosschicken("Grube", new[] { 0 }, null, "Gibtsnicht")), "Eskorte");
+            Nein(w.Ausfuehren(k, new KarrenLosschicken("Grube", new[] { 0 }, null, "Gibtsnicht")), "Geleit");
             Nein(w.Ausfuehren(k, new KarrenBeladen("Grube", 0, D(("Eisen", 41)))), "nur 40 Eisen");
             var daten = grube.Karren[0].Daten;
             if (daten.Sorten * daten.KapazitaetJeSorte < 40)

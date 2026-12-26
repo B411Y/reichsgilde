@@ -66,12 +66,18 @@ public partial class Stadtansicht
         var neu = _oberflaecheNeu.ToList();
         _oberflaecheNeu.Clear();
         if (_oberflaeche is null) return;
+        var uhr = System.Diagnostics.Stopwatch.StartNew();
+        var (netze, kanten) = (_oberflaeche.KantenNetzeAnzahl, _oberflaeche.KantenAnzahl);
+        _oberflaeche.KantenVorrechnen(neu.Where(IsInstanceValid).OfType<MeshInstance3D>());
         foreach (var knoten in neu)
         {
             if (!IsInstanceValid(knoten)) continue;
             if (knoten is MeshInstance3D teil) _oberflaeche.Umstellen(teil);
             else if (knoten is MultiMeshInstance3D vielfach) _oberflaeche.Umstellen(vielfach);
         }
+        // Meldet ein langes Stück, damit ein Hänger durch Kantendaten (OberflaechenKanten) nicht wieder unbemerkt bleibt
+        if (uhr.ElapsedMilliseconds > 50)
+            GD.Print($"[kanten] {uhr.ElapsedMilliseconds} ms in einem Bild: {neu.Count} Knoten, {_oberflaeche.KantenNetzeAnzahl - netze} Netze neu, {_oberflaeche.KantenAnzahl - kanten} Kanten");
     }
 
     /// <summary>Das Netz, das ein MultiMesh jetzt zeigen soll: mit Struktur (Jahreszeitwechsel der Natur).</summary>
@@ -86,6 +92,8 @@ public partial class Stadtansicht
         NeubauPixelSetzen(Fenster.PixelLookAn);     // Neubau-Häuser: gröbere Mip-Stufe des Trim-Sheets (Stadtansicht.Neubau.cs)
         // Parallax der Relief-Texturen nur in Boden Hoch (Voreinstellungen Hoch und Ultra): 4 Schritte, in Ultra 8
         _oberflaeche.Parallax = Fenster.AktuelleBodenqualitaet == Bodenqualitaet.Hoch ? (Fenster.AktuelleVoreinstellung == Voreinstellung.Ultra ? 8 : 4) : 0;
+        foreach (var bau in _rohbauFlaechen)
+            foreach (var stoff in bau.Stoffe) _oberflaeche.Nachfuehren(stoff); // Rohbauten der Werkstätten (Stadtansicht.S2.cs)
         SchmiedReliefNachfuehren();
         DomKoelnReliefNachfuehren(); // Reliefs der Kölner Halle: Parallax nur in Hoch und Ultra (Stadtansicht.Domkoeln.cs)
     }

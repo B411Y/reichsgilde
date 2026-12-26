@@ -124,7 +124,7 @@ public sealed class Personalwesen
     /// </summary>
     internal void Steckbrief(Betrieb b, Arbeiter a)
     {
-        var z = new Zufallsquelle(Startwert($"{b.Name}#{a.Nummer}"));
+        var z = new Zufallsquelle(Startwert($"{_w.UrsprungsName(b.Name)}#{a.Nummer}"));
         var voelker = Namensvoelker();
         var haus = _w.Familien.Von(b.Konto)?.Oberhaupt.Volk;
         var eigen = z.NextDouble();
@@ -286,7 +286,7 @@ public sealed class Personalwesen
     internal IReadOnlyList<string> EigenschaftenZiehen(Betrieb b, Arbeiter a)
     {
         if (Laufbahn(b) is not { } l) return Array.Empty<string>();
-        var z = new Zufallsquelle(Startwert($"{b.Name}#{a.Nummer}#{a.Name}#Eigenschaft"));
+        var z = new Zufallsquelle(Startwert($"{_w.UrsprungsName(b.Name)}#{a.Nummer}#{a.Name}#Eigenschaft"));
         return l.Eigenschaften.Select(g => g.Stuecke[z.Next(g.Stuecke.Count)].Kennung).ToList();
     }
 

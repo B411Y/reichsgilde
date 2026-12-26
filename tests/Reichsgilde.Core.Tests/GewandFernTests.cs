@@ -31,5 +31,14 @@ static class GewandFernTests
                 foreach (float abstand in new[] { 4f, 5f, 7.9f, 6f })
                     Pruefe.Gleich(bisher, FigurenLod.GewandFern(bisher, 25, abstand));
         }),
+        ("Stadtgewand: Ein Nahkörper auf Vorrat entsteht nur im schmalen Band vor der Grenze", () =>
+        {
+            Pruefe.Gleich(true, FigurenLod.NahBald(25, 6.5f));
+            Pruefe.Gleich(false, FigurenLod.NahBald(25, 8));
+            Pruefe.Gleich(false, FigurenLod.NahBald(50, 0));
+            // Wer gerade erst fern geworden ist (ab 29), bekommt nicht gleich wieder einen auf Vorrat.
+            for (float zoom = 20; zoom < 60; zoom += .25f)
+                if (FigurenLod.GewandFern(false, zoom, 0)) Pruefe.Gleich(false, FigurenLod.NahBald(zoom, 0), $"Zoom {zoom}");
+        }),
     };
 }

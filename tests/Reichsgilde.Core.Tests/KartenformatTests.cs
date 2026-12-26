@@ -80,6 +80,8 @@ static class KartenformatTests
             fehlen.RemoveAll(d => d.StartsWith("zeiger/"));
             // Ohne Katalog: Modelle der Oberfläche (oberflaeche/, z. B. die Schriftrolle der Meldungen); die Oberfläche setzt sie, nicht die Karte.
             fehlen.RemoveAll(d => d.StartsWith("oberflaeche/"));
+            // Ohne Katalog: Brett, Becher und Würfel der Würfelbühne (wuerfel/, WuerfelFormen.cs); sie stehen auf dem Tisch beim Partiestart, nicht in der Stadt.
+            fehlen.RemoveAll(d => d.StartsWith("wuerfel/"));
             // Ohne Katalog: die Baukästen der Restflächen-Füllung (props/fuellung_*, props_fuellung_kit); sie stellt die Stadtansicht nach restflaechen.json, nicht die Karte.
             fehlen.RemoveAll(d => d.StartsWith("props/fuellung_") || d == "props/props_fuellung_kit");
             // Ohne Katalog: die Probe zum Neubau der Gebäude (gebaeude/neubau/); sie steht nur mit Startoption (--neubauprobe, Stadtansicht.Neubau.cs), bis der Nutzer den Tausch freigibt.
@@ -193,10 +195,10 @@ static class KartenformatTests
             Pruefe.Wahr(w.Betriebe.Single(b => b.Konto == spieler).Name.StartsWith("Maurerei a", StringComparison.Ordinal), w.Betriebe.Single(b => b.Konto == spieler).Name);
             Pruefe.Wahr(w.Bauen.PlatzVon(w.Betriebe.Single(b => b.Konto == spieler).Name) is { Grundstueck.Kennung: null }, "die Werkstatt des Spielers steht auf einem Grundstück");
 
-            Pruefe.WirftMitMeldung(() => Partieaufbau.Erstellen(Endlos, Daten.Value, new NeuePartie(Rivalen: 3, Aufstellung: Aufstellungsart.Vorgabe), karte: karte), "null bis zwei KI-Häuser");
+            Pruefe.WirftMitMeldung(() => Partieaufbau.Erstellen(Endlos, Daten.Value, new NeuePartie(Rivalen: 3, Aufstellung: Aufstellungsart.Vorgabe), karte: karte), "null bis zwei Rivalen");
             Pruefe.WirftMitMeldung(() => Partieaufbau.Erstellen(Endlos, Daten.Value, new NeuePartie("Steinhauer", Aufstellung: Aufstellungsart.Vorgabe), karte: karte), "Name eines Rivalen");
             Pruefe.WirftMitMeldung(() => Partieaufbau.Erstellen(Endlos, Daten.Value,
-                new NeuePartie(Wappen: new Wappen(Teilung.Geteilt, Tinktur.Rot, Tinktur.Silber, Figur.Turm), Aufstellung: Aufstellungsart.Vorgabe), karte: karte), "KI-Haus");
+                new NeuePartie(Wappen: new Wappen(Teilung.Geteilt, Tinktur.Rot, Tinktur.Silber, Figur.Turm), Aufstellung: Aufstellungsart.Vorgabe), karte: karte), "Rivale");
             // „Haus Eisenbart“ gibt es in dieser Karte nicht mehr – der Name ist frei.
             Pruefe.Gleich("Haus Eisenbart", Partieaufbau.Erstellen(Endlos, Daten.Value, new NeuePartie("Eisenbart", Rivalen: 1, Aufstellung: Aufstellungsart.Vorgabe), karte: karte).Spieler.Inhaber);
         }),

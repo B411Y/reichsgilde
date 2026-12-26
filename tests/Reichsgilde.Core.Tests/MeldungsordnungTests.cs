@@ -58,7 +58,7 @@ static class MeldungsordnungTests
             Pruefe.Gleich("Fehler", o.Einordnen("✗ Dafür fehlt das Geld.").Id);
             Pruefe.Gleich("Tod", o.Einordnen("Trauer im Haus Brendel: Anna ist gestorben.").Id);
             Pruefe.Gleich("Diebstahl", o.Einordnen("Einbruch ins Fachwerkhaus von Haus Brendel: 40 Gulden aus der Truhe gestohlen.").Id);
-            Pruefe.Gleich("Diebstahl", o.Einordnen("Überfall auf dem Weg von Schmiede zum Markt: Die Eskorte schlägt eine Bande „Wegelagerer“ (4 Menschen) in die Flucht.").Id);
+            Pruefe.Gleich("Diebstahl", o.Einordnen("Überfall auf dem Weg von Schmiede zum Markt: Das Geleit schlägt eine Bande „Wegelagerer“ (4 Menschen) in die Flucht.").Id);
             Pruefe.Gleich("Steuer", o.Einordnen("Ratssitzung 1403: Antrag von Haus Brendel – Steuer auf 12 % – ANGENOMMEN (3 dafür, 1 dagegen).").Id);
             Pruefe.Gleich("Rat", o.Einordnen("Wahl 1403 – Marktmeister: Haus Brendel bleibt im Amt.").Id);
             Pruefe.Gleich("Jahreszeit", o.Einordnen("Frühling 1403: die Erdwege sind aufgeweicht.").Id);
@@ -81,7 +81,7 @@ static class MeldungsordnungTests
             Pruefe.Gleich(Meldestufe.Verlauf, Meldungsordnung.Stufe(tod, Betroffenheit.Fremd, "Trauer im Haus X", Meldestufe.Brief), "Fremdes höchstens Verlauf");
             var dieb = o.Art("Diebstahl");
             Pruefe.Gleich(Meldestufe.Brief, Meldungsordnung.Stufe(dieb, Betroffenheit.Eigen, "Einbruch ins Fachwerkhaus von X: 40 Gulden gestohlen.", null));
-            Pruefe.Gleich(Meldestufe.Siegel, Meldungsordnung.Stufe(dieb, Betroffenheit.Eigen, "Überfall auf dem Weg: Die Eskorte schlägt eine Bande in die Flucht.", null));
+            Pruefe.Gleich(Meldestufe.Siegel, Meldungsordnung.Stufe(dieb, Betroffenheit.Eigen, "Überfall auf dem Weg: Das Geleit schlägt eine Bande in die Flucht.", null));
             Pruefe.Gleich(Meldestufe.Verlauf, Meldungsordnung.Stufe(o.Art("KI-Zug"), Betroffenheit.Fremd, "Haus X: kauft", null));
         }),
 

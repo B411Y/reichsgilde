@@ -424,8 +424,12 @@ public partial class Stadtansicht
         {
             bool stadtbarett = FigurenBaukasten.TraegtBarett(art, aussehen.Kopf, daten.Varianten[variante]);
             if (FigurenBaukasten.StadtkoerperErlaubt(art, rolle, aussehen.Kopf, daten.Varianten[variante], frisur, aussehen.Schuerze, aussehen.Last)
-                && art < Koerperarten.Length && Koerperarten[art] is { } koerper)
-                figur.KoerperBauen = () => KoerperAnlegen(figur, koerper, frisur, aussehen.Haar, bartnetz, bartton, stadtbarett ? HaarRuhe.Schnitt.Barett : schnitt);
+                && art < Koerperarten.Length && Koerperarten[art] is { } koerper && KoerperDa(koerper))
+            {
+                var kopfschnitt = stadtbarett ? HaarRuhe.Schnitt.Barett : schnitt;
+                figur.KoerperBauen = () => KoerperAnlegen(figur, koerper, frisur, aussehen.Haar, bartnetz, bartton, kopfschnitt);
+                figur.FernBauen = einerJeBild => FernkoerperAnlegen(figur, koerper, frisur, kopfschnitt, einerJeBild);
+            }
             if (art is 2 or 3 && !figur.ProbeRuecklast)
             {
                 figur.Gehclip = _gangbau.Einrichten(sk, spieler, art, figur.Gang); // dasselbe Skelett wie oben
@@ -518,6 +522,8 @@ public partial class Stadtansicht
             if (p.Eingezogen || p.Figur is not { Probe: true } f) continue;
             var nah = auge is { } a && p.Knoten.IsInsideTree() && (p.Knoten.GlobalPosition - a).LengthSquared() < ProbeEgoNahRadius * ProbeEgoNahRadius;
             if (nah == f.ProbeNah) continue;
+            // Erst wechseln, wenn der Nahkörper steht. Bis dahin zeigt die Ego-Ansicht die gebackene Fassung.
+            if (nah && EinkleidenSchlange && Stadtgewand(f) && f.Koerper is null) { f.Achsabstand = (p.Knoten.GlobalPosition - auge!.Value).Length(); NahkoerperWuenschen(f); continue; }
             f.ProbeNah = nah;
             f.Neu = true; // die Pose sofort setzen
         }
@@ -644,9 +650,10 @@ public partial class Stadtansicht
         if (vat && _probeVatNetze is null) vat = false; // Modell fehlt: beim Skelett bleiben
         if (vat == _probeVat) return;
         _probeVat = vat;
+        // Figuren, die es nicht mehr gibt (Diebe, Wachen auf Streife, Verstorbene), blieben sonst bis zum Ende der Partie in der Liste
+        foreach (var weg in _probeTrachten.Keys.Where(f => !IsInstanceValid(f.Modell)).ToList()) _probeTrachten.Remove(weg);
         foreach (var f in _probeTrachten.Keys)
         {
-            if (!IsInstanceValid(f.Modell)) continue;
             f.Modell.Visible = !(vat && ProbeArtGebacken(f.ProbeArt));
             f.Neu = true; // beim Zurück zum Skelett gleich die richtige Pose
             f.NurStufe = true; // derselbe Ort: der Schritttakt misst weiter (Stadtansicht.Figuren.cs)
@@ -807,6 +814,8 @@ public partial class Stadtansicht
     private bool[] _probeArtFertig => _probeArtFertigStatisch;
     private readonly Queue<int> _probeArtWarteschlange = new();
     private IEnumerator<float>? _probeArtLauf;
+    /// <summary>Läuft gerade ein Nachbacken? (Fenster.Beenden wartet kurz darauf.)</summary>
+    internal static bool Nachbackt { get; private set; }
     private int _probeArtLaeuft = -1;
     private Stopwatch? _probeArtUhr;
     /// <summary>Wie viele Millisekunden je Bild höchstens ins Nachbacken einer Art gehen (ein Netz je Schritt, beim Zwischenspeicher fast nichts).</summary>
@@ -831,7 +840,8 @@ public partial class Stadtansicht
         {
             if (_probeArtLauf is null)
             {
-                if (!_probeArtWarteschlange.TryDequeue(out var art)) return;
+                if (Fenster.WirdBeendet || !_probeArtWarteschlange.TryDequeue(out var art)) return;
+                Nachbackt = true;
                 _probeArtLaeuft = art;
                 _probeArtLauf = ProbeVatBackenArt(art).GetEnumerator();
                 _probeArtUhr = Stopwatch.StartNew();
@@ -841,6 +851,7 @@ public partial class Stadtansicht
             var fertig = _probeArtLaeuft;
             _probeArtLauf.Dispose();
             _probeArtLauf = null;
+            Nachbackt = false;
             _probeArtLaeuft = -1;
             _probeArtFertig[fertig] = true;
             _probePaletteNeu = true;
@@ -1338,7 +1349,7 @@ public partial class Stadtansicht
         if (!_stadtVerdeckt)
         {
             foreach (var p in _passanten.Values)
-                if (!p.Eingezogen && p.Figur is { Probe: true, ProbeNah: false } f && (_probeVat || f.GewandFern) && p.Knoten.Visible)
+                if (!p.Eingezogen && p.Figur is { Probe: true, ProbeNah: false } f && (_probeVat || f.GewandFern || f.NahWartet) && p.Knoten.Visible)
                     ProbeVatEintragen(f, p.Knoten.Position);
             if (_probeVat)
                 foreach (var brand in _blitze.Values)
@@ -1347,7 +1358,7 @@ public partial class Stadtansicht
                             if (!h.Figur.ProbeNah && IsInstanceValid(h.Knoten) && h.Knoten.Visible && ProbeArtGebacken(h.Figur.ProbeArt))
                                 ProbeVatEintragen(h.Figur, h.Knoten.Position, kette: true);
             foreach (var m in _probeMessfiguren)
-                if (_probeVat || m.Figur.GewandFern) ProbeVatEintragen(m.Figur, m.Knoten.Position);
+                if (_probeVat || m.Figur.GewandFern || m.Figur.NahWartet) ProbeVatEintragen(m.Figur, m.Knoten.Position);
             if (_probeVat) KarrenVatEintragen(); // Zieher und Zugtiere der Karren (Stadtansicht.Zugtiere.cs)
         }
         var schatten = _passantenSchatten ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off;
@@ -1374,10 +1385,11 @@ public partial class Stadtansicht
         if (!_probeTrachten.TryGetValue(f, out var tracht) || !ImBild(lage, 2f)) return;
         if (Stadtgewand(f) && ProbeArtGebacken(f.ProbeArt))
         {
-            var k = f.Koerper ??= f.KoerperBauen!();
-            var fern = k.Fern!;
-            fern.GlobalTransform = k.Modell.GlobalTransform;
-            var kopf = k.Kleid!.Vat.Zeigen(fern, k.Phase / k.Dauer, k.Ganganteil < 0 ? (f.KiKlip == "Gehen" ? 1 : 0) : k.Ganganteil);
+            if (!EinkleidenFern && f.Koerper is null) NahkoerperBauen(f);
+            if ((f.Fernleib ??= f.FernBauen!(true)) is not { } leib) return; // backt im nächsten Bild
+            var fern = leib.Fern;
+            fern.GlobalTransform = f.Modell.GlobalTransform * new Transform3D(Basis.FromScale(Vector3.One * Koerperfaktor(f.ProbeArt)), Vector3.Zero);
+            var kopf = leib.Vat.Zeigen(fern, leib.Phase / leib.Dauer, leib.Ganganteil < 0 ? (f.KiKlip == "Gehen" ? 1 : 0) : leib.Ganganteil);
             if (tracht.Frisur.Length > 0)
             {
                 var ton = tracht.HaarTon.SrgbToLinear();
@@ -1414,6 +1426,15 @@ public partial class Stadtansicht
     private void Eintragen(string netzName, Transform3D xf, float bild, float klipUndKopf, float farben, float haar = 0f)
     {
         if (_probeVatNetze is null || !_probeVatNetze.TryGetValue(netzName, out var v)) return;
+        // Karren in der Blende (KarrenVatEintragen): ins eigene MultiMesh mit Raster, die Stufe 1 … 15 steht in INSTANCE_CUSTOM.y (Ditherblende)
+        var stufe = (int)MathF.Round((1f - _vatBlende) * 16f);
+        if (stufe >= 16) return;
+        if (stufe > 0)
+        {
+            if (VatBlendeNetz(netzName, v) is not { } blende) return;
+            v = blende;
+            klipUndKopf += stufe * Ditherblende.VatFaktor;
+        }
         var mm = v.Knoten.Multimesh;
         if (v.Anzahl >= mm.InstanceCount)
         {
@@ -1430,6 +1451,40 @@ public partial class Stadtansicht
         p[i + 4] = b.X.Y; p[i + 5] = b.Y.Y; p[i + 6] = b.Z.Y; p[i + 7] = xf.Origin.Y;
         p[i + 8] = b.X.Z; p[i + 9] = b.Y.Z; p[i + 10] = b.Z.Z; p[i + 11] = xf.Origin.Z;
         p[i + 12] = bild; p[i + 13] = klipUndKopf; p[i + 14] = farben; p[i + 15] = haar;
+    }
+
+    /// <summary>Deckkraft der Figuren, die gerade eingetragen werden: unter 1 nur für Zugtiere und Fuhrmann eines Karrens in der Blende (KarrenVatEintragen).</summary>
+    private float _vatBlende = 1f;
+
+    /// <summary>Gebackene Netze, deren Shader kein Raster bekommt (Ditherblende.VatStoff): Ihre Karren-Figuren fehlen während der Blende.</summary>
+    private readonly HashSet<string> _vatOhneBlende = new();
+
+    /// <summary>Je gebackenem Netz ein zweites MultiMesh mit Raster für Karren in der Blende, Schlüssel „&lt;Netz&gt;#blende“; null, wenn der Shader nicht passt.</summary>
+    private ProbeVatNetz? VatBlendeNetz(string netzName, ProbeVatNetz v)
+    {
+        if (_probeVatNetze!.TryGetValue($"{netzName}#blende", out var vorhanden)) return vorhanden;
+        if (_vatOhneBlende.Contains(netzName)) return null;
+        _ditherblende ??= new Ditherblende();
+        ProbeVatNetz? neu = null;
+        if (v.Knoten.MaterialOverride is ShaderMaterial stoff && _ditherblende.VatStoff(stoff) is { } kopie)
+        {
+            var mm = v.Knoten.Multimesh;
+            var knoten = new MultiMeshInstance3D
+            {
+                Name = $"{v.Knoten.Name}_Blende", TopLevel = true, MaterialOverride = kopie, CastShadow = v.Knoten.CastShadow,
+                Multimesh = new MultiMesh { TransformFormat = mm.TransformFormat, UseCustomData = true, Mesh = mm.Mesh, CustomAabb = mm.CustomAabb },
+            };
+            AddChild(knoten);
+            knoten.GlobalTransform = Transform3D.Identity;
+            neu = new ProbeVatNetz { Name = v.Name, Knoten = knoten, Stoff = kopie };
+            _probeVatNetze[$"{netzName}#blende"] = neu; // zeichnet mit den übrigen (ProbeVatZeichnen)
+        }
+        else
+        {
+            GD.PushWarning($"[blende] kein Raster für das gebackene Netz {netzName}");
+            _vatOhneBlende.Add(netzName);
+        }
+        return neu;
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -1488,6 +1543,7 @@ public partial class Stadtansicht
             aussehen = aussehen with { Volk = volk, Frau = (volk is Volk.Mensch or Volk.Zwerg or Volk.Elb or Volk.Halbling) && aussehen.Frau || ProbeVoelkerMischen == "reihe" && zeile % 2 == 1, Haut = HautVon(volk), Kopf = i % 3 == 0 && ProbeVoelkerMischen != "reihe" ? Kopfbedeckung.Kapuze : aussehen.Kopf };
             if (ProbefigurEinsetzen(knoten, aussehen, nummer, i % 13 == 0 && ProbeVoelkerMischen != "reihe" ? "Bettler" : null) is not { } figur) { knoten.QueueFree(); continue; }
             if (!_passantenSchatten) FigurSchatten(figur, false);
+            figur.InVatListe = true;
             var tempo = art == "Tragen" ? 0.9f : art == "Gehen" && !figur.ProbeRuecklast
                 ? PassantenGang.Profil(figur.ProbeArt, figur.Gang).Tempo * GangMass(figur) : 1.3f;
             _probeMessfiguren.Add(new ProbeMessfigur(knoten, figur, anfang, richtung, Math.Max(strecke, 0.01f), tempo, art));

@@ -114,6 +114,14 @@
           "lizenz": "MIT",
           "hinweis": "Für die Stadtansicht angepasst. Station 7 der Shaderprobe.",
           "pflicht": true
+        },
+        {
+          "werk": "Vertical Dissolve 3D",
+          "autor": "JamScars",
+          "quelle": "https://godotshaders.com/shader/godot-4-vertical-dissolve-shader/",
+          "lizenz": "CC0",
+          "hinweis": "Für die Stadtansicht angepasst. Station 4 der Shaderprobe.",
+          "pflicht": false
         }
       ],
       "dank": ""

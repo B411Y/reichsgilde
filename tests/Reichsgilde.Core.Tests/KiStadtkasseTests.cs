@@ -105,21 +105,21 @@ static class KiStadtkasseTests
             var (sim, w, ki) = Aufbau("Zöllner");
             var r = w.Rivalen.Single();
             var amt = (string name) => w.Rat.AmtNamens(name)!;
-            Pruefe.Gleich(300.0, r.AmtsWert(amt("Stadthauptmann")));
+            Pruefe.Gleich(225.0, r.AmtsWert(amt("Stadthauptmann")));
             for (var i = 0; i < 5; i++) w.BetriebEroeffnen($"KI-Werkstatt {i}", Betriebsart.Giesserei, ki);
-            Pruefe.Gleich(300.0 + 5 * KiRivale.StreifeJeBetrieb, r.AmtsWert(amt("Stadthauptmann")));
-            Pruefe.Gleich(500.0, r.AmtsWert(amt("Stadtrichter")));
+            Pruefe.Gleich(225.0 + 5 * KiRivale.StreifeJeBetrieb, r.AmtsWert(amt("Stadthauptmann")));
+            Pruefe.Gleich(375.0, r.AmtsWert(amt("Stadtrichter")));
             var klaeger = Haus(w, "Kläger");
             w.Justiz.BeweisGeben(klaeger, w.Justiz.TatMelden(ki, Vergehen.Diebstahl, "Kläger", 100)!);
-            Pruefe.Gleich(500.0 + KiRivale.RichterJeSache, r.AmtsWert(amt("Stadtrichter")));
-            Pruefe.Gleich(500.0, r.AmtsWert(amt("Kämmerer")));
-            Pruefe.Gleich(150.0, r.AmtsWert(amt("Gefängniswärter")));
+            Pruefe.Gleich(375.0 + KiRivale.RichterJeSache, r.AmtsWert(amt("Stadtrichter")));
+            Pruefe.Gleich(375.0, r.AmtsWert(amt("Kämmerer")));
+            Pruefe.Gleich(112.0, r.AmtsWert(amt("Gefängniswärter")));
             ki.Steuer(1000);
             JahrBeenden(sim);
             NurAmt(w, "Zöllner", ki); // wurde sie schon in ein höheres Amt gewählt, beginnt sie hier wieder als Zöllner
-            Pruefe.Ungefaehr(300 + ki.Vorjahr!.Steuer * 0.5, r.AmtsWert(amt("Marktmeister")), 1e-9); // ihre Werkstätten zahlen auch Steuer
+            Pruefe.Ungefaehr(225 + ki.Vorjahr!.Steuer * 0.5, r.AmtsWert(amt("Marktmeister")), 1e-9); // ihre Werkstätten zahlen auch Steuer
             Pruefe.Wahr(ki.Vorjahr.Steuer >= 1000, "mindestens die 1.000");
-            // Bewerben: Stufe 2 – der Hauptmann (300 + 500 + ein Viertel der Schäden) vor dem Marktmeister (300 + 500)?
+            // Bewerben: Stufe 2 – der Hauptmann (225 + 500 + ein Viertel der Schäden) vor dem Marktmeister (225 + 500)?
             if (ki.Stand < 1) Ok(w, Wohnhaushilfe.MitWohnhaus(w, ki), new StandErwerben()); // meist ist sie schon Bürgerin
             var hauptmann = r.AmtsWert(amt("Stadthauptmann"));
             var marktmeister = r.AmtsWert(amt("Marktmeister"));
@@ -132,7 +132,7 @@ static class KiStadtkasseTests
             var ki2 = Haus(ohne, "KI ohne Kasse");
             var r2 = ohne.KiAnmelden(ki2);
             for (var i = 0; i < 5; i++) ohne.BetriebEroeffnen($"W {i}", Betriebsart.Giesserei, ki2);
-            Pruefe.Gleich(300.0, r2.AmtsWert(ohne.Rat.AmtNamens("Stadthauptmann")!));
+            Pruefe.Gleich(225.0, r2.AmtsWert(ohne.Rat.AmtNamens("Stadthauptmann")!));
         }),
 
         ("KI-Befugnisse: Stadthauptmann verlegt die Streife zu den eigenen Betrieben; Wärter lässt gegen Kaution frei; Richter straft, wer ihm schadete", () =>

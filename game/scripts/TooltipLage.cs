@@ -29,6 +29,21 @@ public static class TooltipLage
         return (x, y);
     }
 
+    /// <summary>
+    /// Tooltip eines Listeneintrags: in Höhe der Maus rechts neben der Liste (und hinter der Hand, <paramref name="handRechts"/>), sonst links neben ihr,
+    /// nie über ihr, solange eine Seite Platz hat.
+    /// </summary>
+    public static (double X, double Y) NebenListe(double mausY, double breite, double hoehe, double sichtbarBreite, double sichtbarHoehe, Rechteck liste, double? handRechts)
+    {
+        var y = Math.Clamp(mausY - 14, Rand, Math.Max(Rand, sichtbarHoehe - hoehe - Rand));
+        var rechts = Math.Max(liste.Rechts, handRechts ?? liste.Rechts) + Abstand;
+        if (rechts + breite <= sichtbarBreite - Rand) return (rechts, y);
+        var links = liste.X - Abstand - breite;
+        if (links >= Rand) return (links, y);
+        rechts = liste.Rechts + Abstand; // unter der Hand, aber neben der Liste
+        return (rechts + breite <= sichtbarBreite - Rand ? rechts : Math.Max(Rand, sichtbarBreite - breite - Rand), y);
+    }
+
     /// <summary>Lage des Tooltips (linke obere Ecke). <paramref name="hand"/>: das Rechteck des Zeigers oder null (dann <see cref="NebenMaus"/>).</summary>
     public static (double X, double Y) Berechnen(double mausX, double mausY, double breite, double hoehe, double sichtbarBreite, double sichtbarHoehe, Rechteck? hand)
     {

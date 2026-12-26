@@ -1,0 +1,1679 @@
+{
+ "bericht": "Balancing 4, 23.12.2026: vorher gegen nachher",
+ "basis": "b79ca424 (integration/stabil, PR #700)",
+ "messung": "messen bericht 20 60 --teile=1 --karte=<karte> --partien=…",
+ "startwerte": "101, 202 … 6060",
+ "vorher": "Datenversion 111",
+ "nachher": "Datenversion 112",
+ "erklaerung": "abstand = Mittel des Berufs gegen das Mittel aller zehn Berufe derselben Karte und desselben Stils in Prozent, gesamt = Mittel der drei Karten; bereich95 = Bootstrap über die Startwerte; Kasse, Ämter und KI-Häuser: normal geführte Partien, Bankrotte: alle Stile",
+ "berufe": {
+  "ausgewogen": {
+   "vorher": {
+    "mittelJeKarte": {
+     "greybox": 25353,
+     "koeln": 25395,
+     "probestadt": 24313
+    },
+    "berufe": {
+     "Schmied": {
+      "jahre": 9.7095,
+      "jahreFehler": 0.17,
+      "vor8": 36,
+      "in8bis12": 120,
+      "nach12": 23,
+      "nie": 1,
+      "zuwachs": 22705,
+      "abstand": -9.207,
+      "bereich95": [
+       -12.92,
+       -5.8
+      ],
+      "jeKarte": {
+       "greybox": -7.967,
+       "koeln": -13.83,
+       "probestadt": -5.823
+      },
+      "urteil": "knapp"
+     },
+     "Tischler": {
+      "jahre": 11.0955,
+      "jahreFehler": 0.215,
+      "vor8": 17,
+      "in8bis12": 110,
+      "nach12": 51,
+      "nie": 2,
+      "zuwachs": 20796,
+      "abstand": -16.842,
+      "bereich95": [
+       -19.92,
+       -13.91
+      ],
+      "jeKarte": {
+       "greybox": -10.841,
+       "koeln": -25.53,
+       "probestadt": -14.155
+      },
+      "urteil": "verfehlt"
+     },
+     "Steinmetz": {
+      "jahre": 9.257,
+      "jahreFehler": 0.16,
+      "vor8": 41,
+      "in8bis12": 121,
+      "nach12": 17,
+      "nie": 1,
+      "zuwachs": 26835,
+      "abstand": 7.369,
+      "bereich95": [
+       3.49,
+       11.1
+      ],
+      "jeKarte": {
+       "greybox": 8.506,
+       "koeln": -1.715,
+       "probestadt": 15.317
+      },
+      "urteil": "knapp"
+     },
+     "Alchimist": {
+      "jahre": 10.2978,
+      "jahreFehler": 0.214,
+      "vor8": 28,
+      "in8bis12": 121,
+      "nach12": 29,
+      "nie": 2,
+      "zuwachs": 24446,
+      "abstand": -2.311,
+      "bereich95": [
+       -6.07,
+       0.97
+      ],
+      "jeKarte": {
+       "greybox": -1.97,
+       "koeln": -1.664,
+       "probestadt": -3.301
+      },
+      "urteil": "erreicht"
+     },
+     "Wirt": {
+      "jahre": 10.2373,
+      "jahreFehler": 0.215,
+      "vor8": 42,
+      "in8bis12": 108,
+      "nach12": 27,
+      "nie": 3,
+      "zuwachs": 26363,
+      "abstand": 5.449,
+      "bereich95": [
+       0.75,
+       9.52
+      ],
+      "jeKarte": {
+       "greybox": 18.426,
+       "koeln": -12.861,
+       "probestadt": 10.782
+      },
+      "urteil": "erreicht"
+     },
+     "Prediger": {
+      "jahre": 9.5682,
+      "jahreFehler": 0.168,
+      "vor8": 22,
+      "in8bis12": 139,
+      "nach12": 15,
+      "nie": 4,
+      "zuwachs": 27031,
+      "abstand": 7.687,
+      "bereich95": [
+       2.88,
+       11.95
+      ],
+      "jeKarte": {
+       "greybox": 3.321,
+       "koeln": 35.941,
+       "probestadt": -16.2
+      },
+      "urteil": "knapp"
+     },
+     "Dieb": {
+      "jahre": 8.6145,
+      "jahreFehler": 0.166,
+      "vor8": 70,
+      "in8bis12": 100,
+      "nach12": 9,
+      "nie": 1,
+      "zuwachs": 25293,
+      "abstand": 1.239,
+      "bereich95": [
+       -4.79,
+       8.74
+      ],
+      "jeKarte": {
+       "greybox": -3.956,
+       "koeln": -4.134,
+       "probestadt": 11.808
+      },
+      "urteil": "erreicht"
+     },
+     "Parfumeur": {
+      "jahre": 9.257,
+      "jahreFehler": 0.173,
+      "vor8": 48,
+      "in8bis12": 118,
+      "nach12": 13,
+      "nie": 1,
+      "zuwachs": 23555,
+      "abstand": -5.895,
+      "bereich95": [
+       -11.03,
+       -1.23
+      ],
+      "jeKarte": {
+       "greybox": -1.363,
+       "koeln": -7.598,
+       "probestadt": -8.725
+      },
+      "urteil": "knapp"
+     },
+     "Geldleiher": {
+      "jahre": 9.3296,
+      "jahreFehler": 0.06,
+      "vor8": 0,
+      "in8bis12": 179,
+      "nach12": 0,
+      "nie": 1,
+      "zuwachs": 27928,
+      "abstand": 11.59,
+      "bereich95": [
+       7.56,
+       16.41
+      ],
+      "jeKarte": {
+       "greybox": 5.656,
+       "koeln": 19.344,
+       "probestadt": 9.769
+      },
+      "urteil": "knapp"
+     },
+     "Gardist": {
+      "jahre": 8.3833,
+      "jahreFehler": 0.067,
+      "vor8": 19,
+      "in8bis12": 161,
+      "nach12": 0,
+      "nie": 0,
+      "zuwachs": 25254,
+      "abstand": 0.92,
+      "bereich95": [
+       -3.44,
+       5.88
+      ],
+      "jeKarte": {
+       "greybox": -9.813,
+       "koeln": 12.047,
+       "probestadt": 0.527
+      },
+      "urteil": "erreicht"
+     }
+    }
+   },
+   "nachher": {
+    "mittelJeKarte": {
+     "greybox": 26246,
+     "koeln": 26410,
+     "probestadt": 24733
+    },
+    "berufe": {
+     "Schmied": {
+      "jahre": 9.6257,
+      "jahreFehler": 0.167,
+      "vor8": 37,
+      "in8bis12": 120,
+      "nach12": 22,
+      "nie": 1,
+      "zuwachs": 23692,
+      "abstand": -8.079,
+      "bereich95": [
+       -11.78,
+       -4.63
+      ],
+      "jeKarte": {
+       "greybox": -10.068,
+       "koeln": -9.969,
+       "probestadt": -4.201
+      },
+      "urteil": "knapp"
+     },
+     "Tischler": {
+      "jahre": 10.5337,
+      "jahreFehler": 0.201,
+      "vor8": 23,
+      "in8bis12": 120,
+      "nach12": 35,
+      "nie": 2,
+      "zuwachs": 23849,
+      "abstand": -7.542,
+      "bereich95": [
+       -11.17,
+       -4.3
+      ],
+      "jeKarte": {
+       "greybox": -3.618,
+       "koeln": -11.436,
+       "probestadt": -7.571
+      },
+      "urteil": "knapp"
+     },
+     "Steinmetz": {
+      "jahre": 9.2067,
+      "jahreFehler": 0.154,
+      "vor8": 40,
+      "in8bis12": 125,
+      "nach12": 14,
+      "nie": 1,
+      "zuwachs": 27091,
+      "abstand": 5.171,
+      "bereich95": [
+       2.08,
+       8.0
+      ],
+      "jeKarte": {
+       "greybox": 5.952,
+       "koeln": -2.557,
+       "probestadt": 12.118
+      },
+      "urteil": "erreicht"
+     },
+     "Alchimist": {
+      "jahre": 10.3277,
+      "jahreFehler": 0.213,
+      "vor8": 27,
+      "in8bis12": 121,
+      "nach12": 29,
+      "nie": 3,
+      "zuwachs": 24417,
+      "abstand": -5.375,
+      "bereich95": [
+       -9.17,
+       -2.15
+      ],
+      "jeKarte": {
+       "greybox": -5.238,
+       "koeln": -4.236,
+       "probestadt": -6.651
+      },
+      "urteil": "erreicht"
+     },
+     "Wirt": {
+      "jahre": 10.4134,
+      "jahreFehler": 0.231,
+      "vor8": 42,
+      "in8bis12": 102,
+      "nach12": 35,
+      "nie": 1,
+      "zuwachs": 27563,
+      "abstand": 6.988,
+      "bereich95": [
+       3.21,
+       10.44
+      ],
+      "jeKarte": {
+       "greybox": 21.435,
+       "koeln": -12.462,
+       "probestadt": 11.991
+      },
+      "urteil": "knapp"
+     },
+     "Prediger": {
+      "jahre": 9.9887,
+      "jahreFehler": 0.192,
+      "vor8": 21,
+      "in8bis12": 137,
+      "nach12": 19,
+      "nie": 3,
+      "zuwachs": 24004,
+      "abstand": -7.239,
+      "bereich95": [
+       -11.36,
+       -3.35
+      ],
+      "jeKarte": {
+       "greybox": -0.366,
+       "koeln": 0.002,
+       "probestadt": -21.353
+      },
+      "urteil": "knapp"
+     },
+     "Dieb": {
+      "jahre": 8.2123,
+      "jahreFehler": 0.166,
+      "vor8": 94,
+      "in8bis12": 77,
+      "nach12": 8,
+      "nie": 1,
+      "zuwachs": 28119,
+      "abstand": 9.125,
+      "bereich95": [
+       3.17,
+       16.22
+      ],
+      "jeKarte": {
+       "greybox": 0.124,
+       "koeln": 11.642,
+       "probestadt": 15.609
+      },
+      "urteil": "knapp"
+     },
+     "Parfumeur": {
+      "jahre": 9.2626,
+      "jahreFehler": 0.168,
+      "vor8": 48,
+      "in8bis12": 115,
+      "nach12": 16,
+      "nie": 1,
+      "zuwachs": 24288,
+      "abstand": -5.858,
+      "bereich95": [
+       -10.21,
+       -1.61
+      ],
+      "jeKarte": {
+       "greybox": -1.959,
+       "koeln": -8.94,
+       "probestadt": -6.675
+      },
+      "urteil": "knapp"
+     },
+     "Geldleiher": {
+      "jahre": 9.257,
+      "jahreFehler": 0.054,
+      "vor8": 0,
+      "in8bis12": 179,
+      "nach12": 0,
+      "nie": 1,
+      "zuwachs": 29103,
+      "abstand": 12.71,
+      "bereich95": [
+       8.36,
+       18.1
+      ],
+      "jeKarte": {
+       "greybox": 5.472,
+       "koeln": 24.178,
+       "probestadt": 8.48
+      },
+      "urteil": "knapp"
+     },
+     "Gardist": {
+      "jahre": 8.3722,
+      "jahreFehler": 0.063,
+      "vor8": 17,
+      "in8bis12": 163,
+      "nach12": 0,
+      "nie": 0,
+      "zuwachs": 25839,
+      "abstand": 0.1,
+      "bereich95": [
+       -4.32,
+       5.62
+      ],
+      "jeKarte": {
+       "greybox": -11.733,
+       "koeln": 13.779,
+       "probestadt": -1.746
+      },
+      "urteil": "erreicht"
+     }
+    }
+   }
+  },
+  "wagemutig": {
+   "vorher": {
+    "mittelJeKarte": {
+     "greybox": 24051,
+     "koeln": 23195,
+     "probestadt": 22125
+    },
+    "berufe": {
+     "Schmied": {
+      "jahre": 10.264,
+      "jahreFehler": 0.2,
+      "vor8": 34,
+      "in8bis12": 110,
+      "nach12": 34,
+      "nie": 2,
+      "zuwachs": 19884,
+      "abstand": -14.043,
+      "bereich95": [
+       -17.46,
+       -11.05
+      ],
+      "jeKarte": {
+       "greybox": -10.693,
+       "koeln": -17.963,
+       "probestadt": -13.473
+      },
+      "urteil": "verfehlt"
+     },
+     "Tischler": {
+      "jahre": 11.6514,
+      "jahreFehler": 0.224,
+      "vor8": 11,
+      "in8bis12": 101,
+      "nach12": 63,
+      "nie": 5,
+      "zuwachs": 18481,
+      "abstand": -20.12,
+      "bereich95": [
+       -23.41,
+       -17.34
+      ],
+      "jeKarte": {
+       "greybox": -15.453,
+       "koeln": -25.656,
+       "probestadt": -19.252
+      },
+      "urteil": "verfehlt"
+     },
+     "Steinmetz": {
+      "jahre": 9.882,
+      "jahreFehler": 0.207,
+      "vor8": 35,
+      "in8bis12": 112,
+      "nach12": 31,
+      "nie": 2,
+      "zuwachs": 22773,
+      "abstand": -1.489,
+      "bereich95": [
+       -5.52,
+       1.99
+      ],
+      "jeKarte": {
+       "greybox": 1.747,
+       "koeln": -9.081,
+       "probestadt": 2.866
+      },
+      "urteil": "erreicht"
+     },
+     "Alchimist": {
+      "jahre": 10.7753,
+      "jahreFehler": 0.229,
+      "vor8": 22,
+      "in8bis12": 113,
+      "nach12": 43,
+      "nie": 2,
+      "zuwachs": 21562,
+      "abstand": -6.691,
+      "bereich95": [
+       -10.56,
+       -3.18
+      ],
+      "jeKarte": {
+       "greybox": -9.514,
+       "koeln": -5.683,
+       "probestadt": -4.876
+      },
+      "urteil": "knapp"
+     },
+     "Wirt": {
+      "jahre": 10.8596,
+      "jahreFehler": 0.251,
+      "vor8": 36,
+      "in8bis12": 91,
+      "nach12": 51,
+      "nie": 2,
+      "zuwachs": 26013,
+      "abstand": 12.45,
+      "bereich95": [
+       7.05,
+       17.0
+      ],
+      "jeKarte": {
+       "greybox": 24.706,
+       "koeln": -6.79,
+       "probestadt": 19.433
+      },
+      "urteil": "knapp"
+     },
+     "Prediger": {
+      "jahre": 9.9266,
+      "jahreFehler": 0.189,
+      "vor8": 23,
+      "in8bis12": 131,
+      "nach12": 23,
+      "nie": 3,
+      "zuwachs": 24529,
+      "abstand": 5.769,
+      "bereich95": [
+       1.47,
+       9.89
+      ],
+      "jeKarte": {
+       "greybox": 2.195,
+       "koeln": 32.217,
+       "probestadt": -17.106
+      },
+      "urteil": "erreicht"
+     },
+     "Dieb": {
+      "jahre": 9.0447,
+      "jahreFehler": 0.236,
+      "vor8": 65,
+      "in8bis12": 93,
+      "nach12": 21,
+      "nie": 1,
+      "zuwachs": 23056,
+      "abstand": -0.111,
+      "bereich95": [
+       -5.89,
+       6.86
+      ],
+      "jeKarte": {
+       "greybox": -2.363,
+       "koeln": -7.775,
+       "probestadt": 9.806
+      },
+      "urteil": "erreicht"
+     },
+     "Parfumeur": {
+      "jahre": 9.6798,
+      "jahreFehler": 0.189,
+      "vor8": 37,
+      "in8bis12": 118,
+      "nach12": 23,
+      "nie": 2,
+      "zuwachs": 21232,
+      "abstand": -8.29,
+      "bereich95": [
+       -12.28,
+       -4.65
+      ],
+      "jeKarte": {
+       "greybox": -2.077,
+       "koeln": -12.303,
+       "probestadt": -10.491
+      },
+      "urteil": "knapp"
+     },
+     "Geldleiher": {
+      "jahre": 9.0,
+      "jahreFehler": 0.064,
+      "vor8": 1,
+      "in8bis12": 177,
+      "nach12": 0,
+      "nie": 2,
+      "zuwachs": 28995,
+      "abstand": 25.468,
+      "bereich95": [
+       19.87,
+       31.65
+      ],
+      "jeKarte": {
+       "greybox": 20.641,
+       "koeln": 29.196,
+       "probestadt": 26.569
+      },
+      "urteil": "verfehlt"
+     },
+     "Gardist": {
+      "jahre": 8.6889,
+      "jahreFehler": 0.087,
+      "vor8": 9,
+      "in8bis12": 169,
+      "nach12": 2,
+      "nie": 0,
+      "zuwachs": 24711,
+      "abstand": 7.058,
+      "bereich95": [
+       1.74,
+       13.21
+      ],
+      "jeKarte": {
+       "greybox": -9.189,
+       "koeln": 23.838,
+       "probestadt": 6.524
+      },
+      "urteil": "knapp"
+     }
+    }
+   },
+   "nachher": {
+    "mittelJeKarte": {
+     "greybox": 24898,
+     "koeln": 24835,
+     "probestadt": 22768
+    },
+    "berufe": {
+     "Schmied": {
+      "jahre": 10.2514,
+      "jahreFehler": 0.197,
+      "vor8": 35,
+      "in8bis12": 108,
+      "nach12": 36,
+      "nie": 1,
+      "zuwachs": 20832,
+      "abstand": -13.781,
+      "bereich95": [
+       -17.36,
+       -10.24
+      ],
+      "jeKarte": {
+       "greybox": -9.879,
+       "koeln": -18.451,
+       "probestadt": -13.014
+      },
+      "urteil": "verfehlt"
+     },
+     "Tischler": {
+      "jahre": 11.0559,
+      "jahreFehler": 0.219,
+      "vor8": 18,
+      "in8bis12": 115,
+      "nach12": 46,
+      "nie": 1,
+      "zuwachs": 21666,
+      "abstand": -10.517,
+      "bereich95": [
+       -13.39,
+       -7.86
+      ],
+      "jeKarte": {
+       "greybox": -3.705,
+       "koeln": -11.669,
+       "probestadt": -16.178
+      },
+      "urteil": "knapp"
+     },
+     "Steinmetz": {
+      "jahre": 9.8933,
+      "jahreFehler": 0.21,
+      "vor8": 38,
+      "in8bis12": 108,
+      "nach12": 32,
+      "nie": 2,
+      "zuwachs": 24395,
+      "abstand": 1.09,
+      "bereich95": [
+       -2.81,
+       4.66
+      ],
+      "jeKarte": {
+       "greybox": 0.218,
+       "koeln": -3.081,
+       "probestadt": 6.132
+      },
+      "urteil": "erreicht"
+     },
+     "Alchimist": {
+      "jahre": 10.6966,
+      "jahreFehler": 0.217,
+      "vor8": 23,
+      "in8bis12": 116,
+      "nach12": 39,
+      "nie": 2,
+      "zuwachs": 22524,
+      "abstand": -6.725,
+      "bereich95": [
+       -10.48,
+       -3.05
+      ],
+      "jeKarte": {
+       "greybox": -9.543,
+       "koeln": -6.43,
+       "probestadt": -4.201
+      },
+      "urteil": "knapp"
+     },
+     "Wirt": {
+      "jahre": 10.8239,
+      "jahreFehler": 0.258,
+      "vor8": 36,
+      "in8bis12": 94,
+      "nach12": 46,
+      "nie": 4,
+      "zuwachs": 26864,
+      "abstand": 11.287,
+      "bereich95": [
+       6.77,
+       15.33
+      ],
+      "jeKarte": {
+       "greybox": 24.852,
+       "koeln": -7.135,
+       "probestadt": 16.144
+      },
+      "urteil": "knapp"
+     },
+     "Prediger": {
+      "jahre": 10.5029,
+      "jahreFehler": 0.219,
+      "vor8": 12,
+      "in8bis12": 133,
+      "nach12": 30,
+      "nie": 5,
+      "zuwachs": 21871,
+      "abstand": -9.831,
+      "bereich95": [
+       -14.03,
+       -5.76
+      ],
+      "jeKarte": {
+       "greybox": -8.811,
+       "koeln": 0.71,
+       "probestadt": -21.392
+      },
+      "urteil": "knapp"
+     },
+     "Dieb": {
+      "jahre": 8.2865,
+      "jahreFehler": 0.212,
+      "vor8": 85,
+      "in8bis12": 79,
+      "nach12": 14,
+      "nie": 2,
+      "zuwachs": 26207,
+      "abstand": 8.59,
+      "bereich95": [
+       1.68,
+       16.52
+      ],
+      "jeKarte": {
+       "greybox": 0.429,
+       "koeln": 11.892,
+       "probestadt": 13.449
+      },
+      "urteil": "knapp"
+     },
+     "Parfumeur": {
+      "jahre": 9.6369,
+      "jahreFehler": 0.176,
+      "vor8": 34,
+      "in8bis12": 122,
+      "nach12": 23,
+      "nie": 1,
+      "zuwachs": 22346,
+      "abstand": -7.553,
+      "bereich95": [
+       -11.39,
+       -3.88
+      ],
+      "jeKarte": {
+       "greybox": -1.432,
+       "koeln": -13.148,
+       "probestadt": -8.077
+      },
+      "urteil": "knapp"
+     },
+     "Geldleiher": {
+      "jahre": 8.9213,
+      "jahreFehler": 0.061,
+      "vor8": 1,
+      "in8bis12": 177,
+      "nach12": 0,
+      "nie": 2,
+      "zuwachs": 29678,
+      "abstand": 22.794,
+      "bereich95": [
+       17.5,
+       28.59
+      ],
+      "jeKarte": {
+       "greybox": 17.022,
+       "koeln": 29.082,
+       "probestadt": 22.278
+      },
+      "urteil": "verfehlt"
+     },
+     "Gardist": {
+      "jahre": 8.6222,
+      "jahreFehler": 0.076,
+      "vor8": 8,
+      "in8bis12": 171,
+      "nach12": 1,
+      "nie": 0,
+      "zuwachs": 25285,
+      "abstand": 4.647,
+      "bereich95": [
+       -0.07,
+       10.19
+      ],
+      "jeKarte": {
+       "greybox": -9.15,
+       "koeln": 18.231,
+       "probestadt": 4.859
+      },
+      "urteil": "knapp"
+     }
+    }
+   }
+  },
+  "vorsichtig": {
+   "vorher": {
+    "mittelJeKarte": {
+     "greybox": 26485,
+     "koeln": 26038,
+     "probestadt": 25046
+    },
+    "berufe": {
+     "Schmied": {
+      "jahre": 9.9607,
+      "jahreFehler": 0.185,
+      "vor8": 39,
+      "in8bis12": 113,
+      "nach12": 26,
+      "nie": 2,
+      "zuwachs": 23466,
+      "abstand": -9.217,
+      "bereich95": [
+       -13.22,
+       -5.49
+      ],
+      "jeKarte": {
+       "greybox": -8.405,
+       "koeln": -12.5,
+       "probestadt": -6.746
+      },
+      "urteil": "knapp"
+     },
+     "Tischler": {
+      "jahre": 11.8035,
+      "jahreFehler": 0.254,
+      "vor8": 14,
+      "in8bis12": 94,
+      "nach12": 65,
+      "nie": 7,
+      "zuwachs": 21076,
+      "abstand": -18.456,
+      "bereich95": [
+       -21.98,
+       -15.11
+      ],
+      "jeKarte": {
+       "greybox": -11.536,
+       "koeln": -30.926,
+       "probestadt": -12.905
+      },
+      "urteil": "verfehlt"
+     },
+     "Steinmetz": {
+      "jahre": 9.4213,
+      "jahreFehler": 0.166,
+      "vor8": 40,
+      "in8bis12": 118,
+      "nach12": 20,
+      "nie": 2,
+      "zuwachs": 27461,
+      "abstand": 6.279,
+      "bereich95": [
+       2.53,
+       10.1
+      ],
+      "jeKarte": {
+       "greybox": 8.695,
+       "koeln": -2.778,
+       "probestadt": 12.919
+      },
+      "urteil": "knapp"
+     },
+     "Alchimist": {
+      "jahre": 10.382,
+      "jahreFehler": 0.21,
+      "vor8": 29,
+      "in8bis12": 113,
+      "nach12": 36,
+      "nie": 2,
+      "zuwachs": 24877,
+      "abstand": -3.817,
+      "bereich95": [
+       -7.52,
+       -0.32
+      ],
+      "jeKarte": {
+       "greybox": -2.187,
+       "koeln": -4.005,
+       "probestadt": -5.258
+      },
+      "urteil": "erreicht"
+     },
+     "Wirt": {
+      "jahre": 10.608,
+      "jahreFehler": 0.25,
+      "vor8": 40,
+      "in8bis12": 90,
+      "nach12": 46,
+      "nie": 4,
+      "zuwachs": 27894,
+      "abstand": 7.87,
+      "bereich95": [
+       3.36,
+       11.66
+      ],
+      "jeKarte": {
+       "greybox": 20.089,
+       "koeln": -9.159,
+       "probestadt": 12.679
+      },
+      "urteil": "knapp"
+     },
+     "Prediger": {
+      "jahre": 9.7727,
+      "jahreFehler": 0.191,
+      "vor8": 20,
+      "in8bis12": 137,
+      "nach12": 19,
+      "nie": 4,
+      "zuwachs": 28723,
+      "abstand": 10.788,
+      "bereich95": [
+       6.53,
+       14.74
+      ],
+      "jeKarte": {
+       "greybox": 4.033,
+       "koeln": 44.124,
+       "probestadt": -15.795
+      },
+      "urteil": "knapp"
+     },
+     "Dieb": {
+      "jahre": 8.4525,
+      "jahreFehler": 0.161,
+      "vor8": 70,
+      "in8bis12": 101,
+      "nach12": 8,
+      "nie": 1,
+      "zuwachs": 25952,
+      "abstand": 0.494,
+      "bereich95": [
+       -4.92,
+       6.89
+      ],
+      "jeKarte": {
+       "greybox": -2.017,
+       "koeln": -5.536,
+       "probestadt": 9.036
+      },
+      "urteil": "erreicht"
+     },
+     "Parfumeur": {
+      "jahre": 9.6011,
+      "jahreFehler": 0.201,
+      "vor8": 39,
+      "in8bis12": 115,
+      "nach12": 24,
+      "nie": 2,
+      "zuwachs": 24650,
+      "abstand": -4.621,
+      "bereich95": [
+       -9.12,
+       -0.62
+      ],
+      "jeKarte": {
+       "greybox": -1.09,
+       "koeln": -13.176,
+       "probestadt": 0.404
+      },
+      "urteil": "erreicht"
+     },
+     "Geldleiher": {
+      "jahre": 10.0782,
+      "jahreFehler": 0.059,
+      "vor8": 0,
+      "in8bis12": 178,
+      "nach12": 1,
+      "nie": 1,
+      "zuwachs": 28715,
+      "abstand": 11.028,
+      "bereich95": [
+       6.78,
+       16.4
+      ],
+      "jeKarte": {
+       "greybox": 5.413,
+       "koeln": 21.498,
+       "probestadt": 6.172
+      },
+      "urteil": "knapp"
+     },
+     "Gardist": {
+      "jahre": 8.3889,
+      "jahreFehler": 0.061,
+      "vor8": 15,
+      "in8bis12": 165,
+      "nach12": 0,
+      "nie": 0,
+      "zuwachs": 25748,
+      "abstand": -0.348,
+      "bereich95": [
+       -4.61,
+       4.67
+      ],
+      "jeKarte": {
+       "greybox": -12.995,
+       "koeln": 12.458,
+       "probestadt": -0.507
+      },
+      "urteil": "erreicht"
+     }
+    }
+   },
+   "nachher": {
+    "mittelJeKarte": {
+     "greybox": 26338,
+     "koeln": 25911,
+     "probestadt": 24946
+    },
+    "berufe": {
+     "Schmied": {
+      "jahre": 9.9888,
+      "jahreFehler": 0.19,
+      "vor8": 39,
+      "in8bis12": 106,
+      "nach12": 33,
+      "nie": 2,
+      "zuwachs": 23537,
+      "abstand": -8.489,
+      "bereich95": [
+       -12.27,
+       -4.95
+      ],
+      "jeKarte": {
+       "greybox": -8.942,
+       "koeln": -11.165,
+       "probestadt": -5.361
+      },
+      "urteil": "knapp"
+     },
+     "Tischler": {
+      "jahre": 11.2557,
+      "jahreFehler": 0.222,
+      "vor8": 16,
+      "in8bis12": 104,
+      "nach12": 56,
+      "nie": 4,
+      "zuwachs": 22956,
+      "abstand": -10.789,
+      "bereich95": [
+       -14.66,
+       -7.36
+      ],
+      "jeKarte": {
+       "greybox": -4.012,
+       "koeln": -20.442,
+       "probestadt": -7.913
+      },
+      "urteil": "knapp"
+     },
+     "Steinmetz": {
+      "jahre": 9.4213,
+      "jahreFehler": 0.173,
+      "vor8": 41,
+      "in8bis12": 117,
+      "nach12": 20,
+      "nie": 2,
+      "zuwachs": 26982,
+      "abstand": 4.957,
+      "bereich95": [
+       0.73,
+       9.04
+      ],
+      "jeKarte": {
+       "greybox": 5.314,
+       "koeln": -3.486,
+       "probestadt": 13.044
+      },
+      "urteil": "erreicht"
+     },
+     "Alchimist": {
+      "jahre": 10.3034,
+      "jahreFehler": 0.199,
+      "vor8": 29,
+      "in8bis12": 113,
+      "nach12": 36,
+      "nie": 2,
+      "zuwachs": 25288,
+      "abstand": -1.763,
+      "bereich95": [
+       -4.66,
+       1.16
+      ],
+      "jeKarte": {
+       "greybox": -0.563,
+       "koeln": -0.41,
+       "probestadt": -4.318
+      },
+      "urteil": "erreicht"
+     },
+     "Wirt": {
+      "jahre": 10.6989,
+      "jahreFehler": 0.255,
+      "vor8": 41,
+      "in8bis12": 88,
+      "nach12": 47,
+      "nie": 4,
+      "zuwachs": 27254,
+      "abstand": 5.928,
+      "bereich95": [
+       1.88,
+       9.71
+      ],
+      "jeKarte": {
+       "greybox": 17.231,
+       "koeln": -11.421,
+       "probestadt": 11.974
+      },
+      "urteil": "erreicht"
+     },
+     "Prediger": {
+      "jahre": 10.0,
+      "jahreFehler": 0.181,
+      "vor8": 19,
+      "in8bis12": 134,
+      "nach12": 24,
+      "nie": 3,
+      "zuwachs": 24711,
+      "abstand": -4.157,
+      "bereich95": [
+       -8.18,
+       -0.66
+      ],
+      "jeKarte": {
+       "greybox": -3.843,
+       "koeln": 10.56,
+       "probestadt": -19.189
+      },
+      "urteil": "erreicht"
+     },
+     "Dieb": {
+      "jahre": 8.1061,
+      "jahreFehler": 0.163,
+      "vor8": 98,
+      "in8bis12": 73,
+      "nach12": 8,
+      "nie": 1,
+      "zuwachs": 27522,
+      "abstand": 7.043,
+      "bereich95": [
+       1.75,
+       13.55
+      ],
+      "jeKarte": {
+       "greybox": 1.615,
+       "koeln": 7.993,
+       "probestadt": 11.523
+      },
+      "urteil": "knapp"
+     },
+     "Parfumeur": {
+      "jahre": 9.581,
+      "jahreFehler": 0.198,
+      "vor8": 40,
+      "in8bis12": 116,
+      "nach12": 23,
+      "nie": 1,
+      "zuwachs": 24947,
+      "abstand": -3.076,
+      "bereich95": [
+       -6.95,
+       0.53
+      ],
+      "jeKarte": {
+       "greybox": 0.642,
+       "koeln": -6.327,
+       "probestadt": -3.545
+      },
+      "urteil": "erreicht"
+     },
+     "Geldleiher": {
+      "jahre": 9.9553,
+      "jahreFehler": 0.058,
+      "vor8": 0,
+      "in8bis12": 178,
+      "nach12": 1,
+      "nie": 1,
+      "zuwachs": 28658,
+      "abstand": 11.329,
+      "bereich95": [
+       6.91,
+       16.57
+      ],
+      "jeKarte": {
+       "greybox": 5.999,
+       "koeln": 22.433,
+       "probestadt": 5.554
+      },
+      "urteil": "knapp"
+     },
+     "Gardist": {
+      "jahre": 8.3889,
+      "jahreFehler": 0.06,
+      "vor8": 14,
+      "in8bis12": 166,
+      "nach12": 0,
+      "nie": 0,
+      "zuwachs": 25464,
+      "abstand": -0.982,
+      "bereich95": [
+       -4.77,
+       3.91
+      ],
+      "jeKarte": {
+       "greybox": -13.441,
+       "koeln": 12.265,
+       "probestadt": -1.769
+      },
+      "urteil": "erreicht"
+     }
+    }
+   }
+  }
+ },
+ "karten": {
+  "vorher": {
+   "greybox": {
+    "kasseMittelAllerJahre": -5050,
+    "kasseFehler": 118,
+    "kasseEnde": -479,
+    "kassenpostenJeJahr": {
+     "Umsatzsteuer": 1637,
+     "Feuersteuer": 18,
+     "Glaubenszins": 40,
+     "Strafen": 372,
+     "Gebuehren": 16,
+     "Amtsgehaelter": 2155,
+     "Bauvorhaben": 84,
+     "Feste": 16,
+     "Brandschaden": 2
+    },
+    "ablassgeldJeJahr": 354,
+    "amtSpielerJeJahr": 89,
+    "amtsjahreSpieler": 7.2,
+    "amtKiJeJahr": 81,
+    "amtsjahreKi": 5.9,
+    "bankrottSpieler": 0,
+    "bankrottKi": 1,
+    "kiReinvermoegen": 59303,
+    "kiBetriebe": 4.45,
+    "kiJeStartberuf": {
+     "Schmied": {
+      "n": 189,
+      "abstand": 26.09
+     },
+     "Tischler": {
+      "n": 189,
+      "abstand": -26.35
+     },
+     "Steinmetz": {
+      "n": 159,
+      "abstand": 35.64
+     },
+     "Alchimist": {
+      "n": 207,
+      "abstand": -3.25
+     },
+     "Wirt": {
+      "n": 261,
+      "abstand": 1.46
+     },
+     "Prediger": {
+      "n": 172,
+      "abstand": -17.92
+     },
+     "Dieb": {
+      "n": 159,
+      "abstand": 40.49
+     },
+     "Parfumeur": {
+      "n": 164,
+      "abstand": -15.1
+     },
+     "Geldleiher": {
+      "n": 168,
+      "abstand": -45.14
+     },
+     "Gardist": {
+      "n": 132,
+      "abstand": 10.44
+     }
+    }
+   },
+   "koeln": {
+    "kasseMittelAllerJahre": 254,
+    "kasseFehler": 107,
+    "kasseEnde": 7857,
+    "kassenpostenJeJahr": {
+     "Umsatzsteuer": 2847,
+     "Feuersteuer": 35,
+     "Glaubenszins": 102,
+     "Strafen": 303,
+     "Gebuehren": 21,
+     "Amtsgehaelter": 2700,
+     "Bauvorhaben": 412,
+     "Feste": 101,
+     "Brandschaden": 3
+    },
+    "ablassgeldJeJahr": 979,
+    "amtSpielerJeJahr": 93,
+    "amtsjahreSpieler": 5.5,
+    "amtKiJeJahr": 55,
+    "amtsjahreKi": 3.3,
+    "bankrottSpieler": 0,
+    "bankrottKi": 0,
+    "kiReinvermoegen": 56255,
+    "kiBetriebe": 4.42,
+    "kiJeStartberuf": {
+     "Schmied": {
+      "n": 429,
+      "abstand": 5.43
+     },
+     "Tischler": {
+      "n": 436,
+      "abstand": -38.09
+     },
+     "Steinmetz": {
+      "n": 411,
+      "abstand": 16.39
+     },
+     "Alchimist": {
+      "n": 441,
+      "abstand": -6.03
+     },
+     "Wirt": {
+      "n": 468,
+      "abstand": -8.52
+     },
+     "Prediger": {
+      "n": 391,
+      "abstand": 26.1
+     },
+     "Dieb": {
+      "n": 401,
+      "abstand": 8.98
+     },
+     "Parfumeur": {
+      "n": 371,
+      "abstand": 7.54
+     },
+     "Geldleiher": {
+      "n": 414,
+      "abstand": -36.13
+     },
+     "Gardist": {
+      "n": 438,
+      "abstand": 28.64
+     }
+    }
+   },
+   "probestadt": {
+    "kasseMittelAllerJahre": -5821,
+    "kasseFehler": 102,
+    "kasseEnde": -3093,
+    "kassenpostenJeJahr": {
+     "Umsatzsteuer": 1292,
+     "Feuersteuer": 13,
+     "Glaubenszins": 20,
+     "Strafen": 283,
+     "Gebuehren": 12,
+     "Amtsgehaelter": 1887,
+     "Bauvorhaben": 33,
+     "Feste": 6,
+     "Brandschaden": 0
+    },
+    "ablassgeldJeJahr": 183,
+    "amtSpielerJeJahr": 86,
+    "amtsjahreSpieler": 7.7,
+    "amtKiJeJahr": 79,
+    "amtsjahreKi": 6.3,
+    "bankrottSpieler": 0,
+    "bankrottKi": 0,
+    "kiReinvermoegen": 57796,
+    "kiBetriebe": 4.57,
+    "kiJeStartberuf": {
+     "Schmied": {
+      "n": 135,
+      "abstand": 7.25
+     },
+     "Tischler": {
+      "n": 150,
+      "abstand": -35.66
+     },
+     "Steinmetz": {
+      "n": 123,
+      "abstand": 15.91
+     },
+     "Alchimist": {
+      "n": 126,
+      "abstand": 12.96
+     },
+     "Wirt": {
+      "n": 198,
+      "abstand": 26.42
+     },
+     "Prediger": {
+      "n": 119,
+      "abstand": -36.35
+     },
+     "Dieb": {
+      "n": 86,
+      "abstand": 56.51
+     },
+     "Parfumeur": {
+      "n": 95,
+      "abstand": -10.76
+     },
+     "Geldleiher": {
+      "n": 87,
+      "abstand": -58.04
+     },
+     "Gardist": {
+      "n": 81,
+      "abstand": 13.42
+     }
+    }
+   }
+  },
+  "nachher": {
+   "greybox": {
+    "kasseMittelAllerJahre": -378,
+    "kasseFehler": 94,
+    "kasseEnde": 4263,
+    "kassenpostenJeJahr": {
+     "Umsatzsteuer": 1539,
+     "Feuersteuer": 18,
+     "Glaubenszins": 40,
+     "Strafen": 355,
+     "Gebuehren": 16,
+     "Amtsgehaelter": 1615,
+     "Bauvorhaben": 233,
+     "Feste": 50,
+     "Brandschaden": 5
+    },
+    "ablassgeldJeJahr": 182,
+    "amtSpielerJeJahr": 69,
+    "amtsjahreSpieler": 7.4,
+    "amtKiJeJahr": 60,
+    "amtsjahreKi": 5.8,
+    "bankrottSpieler": 0,
+    "bankrottKi": 1,
+    "kiReinvermoegen": 60134,
+    "kiBetriebe": 4.45,
+    "kiJeStartberuf": {
+     "Schmied": {
+      "n": 189,
+      "abstand": 24.95
+     },
+     "Tischler": {
+      "n": 189,
+      "abstand": -19.92
+     },
+     "Steinmetz": {
+      "n": 159,
+      "abstand": 35.48
+     },
+     "Alchimist": {
+      "n": 207,
+      "abstand": -5.17
+     },
+     "Wirt": {
+      "n": 261,
+      "abstand": -0.57
+     },
+     "Prediger": {
+      "n": 172,
+      "abstand": -23.61
+     },
+     "Dieb": {
+      "n": 159,
+      "abstand": 47.24
+     },
+     "Parfumeur": {
+      "n": 164,
+      "abstand": -16.18
+     },
+     "Geldleiher": {
+      "n": 168,
+      "abstand": -44.42
+     },
+     "Gardist": {
+      "n": 132,
+      "abstand": 9.79
+     }
+    }
+   },
+   "koeln": {
+    "kasseMittelAllerJahre": 4662,
+    "kasseFehler": 109,
+    "kasseEnde": 14113,
+    "kassenpostenJeJahr": {
+     "Umsatzsteuer": 2688,
+     "Feuersteuer": 35,
+     "Glaubenszins": 110,
+     "Strafen": 307,
+     "Gebuehren": 22,
+     "Amtsgehaelter": 2024,
+     "Bauvorhaben": 581,
+     "Feste": 147,
+     "Brandschaden": 5
+    },
+    "ablassgeldJeJahr": 474,
+    "amtSpielerJeJahr": 67,
+    "amtsjahreSpieler": 5.3,
+    "amtKiJeJahr": 41,
+    "amtsjahreKi": 3.3,
+    "bankrottSpieler": 0,
+    "bankrottKi": 1,
+    "kiReinvermoegen": 58026,
+    "kiBetriebe": 4.44,
+    "kiJeStartberuf": {
+     "Schmied": {
+      "n": 429,
+      "abstand": 5.41
+     },
+     "Tischler": {
+      "n": 436,
+      "abstand": -27.13
+     },
+     "Steinmetz": {
+      "n": 411,
+      "abstand": 17.4
+     },
+     "Alchimist": {
+      "n": 441,
+      "abstand": -5.97
+     },
+     "Wirt": {
+      "n": 468,
+      "abstand": -11.31
+     },
+     "Prediger": {
+      "n": 391,
+      "abstand": -2.47
+     },
+     "Dieb": {
+      "n": 401,
+      "abstand": 24.56
+     },
+     "Parfumeur": {
+      "n": 371,
+      "abstand": 7.88
+     },
+     "Geldleiher": {
+      "n": 414,
+      "abstand": -32.11
+     },
+     "Gardist": {
+      "n": 438,
+      "abstand": 26.88
+     }
+    }
+   },
+   "probestadt": {
+    "kasseMittelAllerJahre": -1293,
+    "kasseFehler": 82,
+    "kasseEnde": 2988,
+    "kassenpostenJeJahr": {
+     "Umsatzsteuer": 1245,
+     "Feuersteuer": 13,
+     "Glaubenszins": 20,
+     "Amtsgehaelter": 1415,
+     "Bauvorhaben": 128,
+     "Feste": 22,
+     "Strafen": 276,
+     "Gebuehren": 12,
+     "Brandschaden": 1
+    },
+    "ablassgeldJeJahr": 93,
+    "amtSpielerJeJahr": 66,
+    "amtsjahreSpieler": 7.8,
+    "amtKiJeJahr": 60,
+    "amtsjahreKi": 6.5,
+    "bankrottSpieler": 0,
+    "bankrottKi": 0,
+    "kiReinvermoegen": 58846,
+    "kiBetriebe": 4.59,
+    "kiJeStartberuf": {
+     "Schmied": {
+      "n": 135,
+      "abstand": 6.36
+     },
+     "Tischler": {
+      "n": 150,
+      "abstand": -27.84
+     },
+     "Steinmetz": {
+      "n": 123,
+      "abstand": 16.83
+     },
+     "Alchimist": {
+      "n": 126,
+      "abstand": 10.97
+     },
+     "Wirt": {
+      "n": 198,
+      "abstand": 24.33
+     },
+     "Prediger": {
+      "n": 119,
+      "abstand": -38.84
+     },
+     "Dieb": {
+      "n": 86,
+      "abstand": 55.67
+     },
+     "Parfumeur": {
+      "n": 95,
+      "abstand": -9.94
+     },
+     "Geldleiher": {
+      "n": 87,
+      "abstand": -58.89
+     },
+     "Gardist": {
+      "n": 81,
+      "abstand": 11.74
+     }
+    }
+   }
+  }
+ }
+}

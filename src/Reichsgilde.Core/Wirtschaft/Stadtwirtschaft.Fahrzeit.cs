@@ -221,6 +221,20 @@ public sealed partial class Stadtwirtschaft
         return hin ? zeiten.Hin : zeiten.Zurueck;
     }
 
+    /// <summary>
+    /// Wie weit es von einem Gebäude auf dieser Fläche zur Stadtmitte ist: So viele Spielminuten fährt ein Handkarren zum nächsten Marktplatz – Strecke und
+    /// Rechnung wie in <see cref="FahrzeitAmBauort"/>, nur für jedes Gebäude und jeden Beruf gleich (auch für Gardist und Geldleiher, die keinen Karren
+    /// haben) und von der Vorderkante statt vom Halteplatz. Ohne Weg zum Markt die Höchstdauer. Null ohne Karte oder ohne Fahrzeit nach Weglänge
+    /// (alte Daten): Dann ist keine Stelle näher als eine andere. Schnell genug für alle Startstellen auf einmal (<see cref="Partie.Startreihenfolge"/>).
+    /// </summary>
+    internal int? MinutenZurStadtmitte(Hausflaeche gebaeude)
+    {
+        if (Karte is not { } karte || Karrennetz is not { } netz || NachWeglaenge("Handkarren") is not { } handkarren) return null;
+        var (x, z) = gebaeude.Eingang;
+        var tuer = new Kartenort(x, z);
+        return NachLaenge(netz.Marktweg(tuer, () => StreckeWieImBild((tuer, tuer), karte, netz, vomZielGesucht: true).Hin), handkarren, Daten.Logistik.Weglaenge!.HoechstMinuten);
+    }
+
     /// <summary>Die Strecke (hin, zurück), die eine Werkstatt an diesem Bauort hätte – wie <see cref="Fahrten"/> nach dem Bau (für Tests auch mit alten Daten).</summary>
     internal (IReadOnlyList<Fahrtstueck> Hin, IReadOnlyList<Fahrtstueck> Zurueck) StreckeAmBauort(WerkstattBauen ort, BetriebsartDaten artDaten, Stadtkarte karte, Karrennetz netz)
     {
@@ -425,11 +439,13 @@ public sealed partial class Stadtwirtschaft
     /// erste der Karte); ist keiner erreichbar, der erste ohne Stücke (feste Fahrzeit). Ohne Marktplatz in der Karte zum Ursprung, ohne Halt.
     /// </summary>
     /// <param name="ziele">Statt der Marktplätze diese Ziele (die Häfen, Datenversion 73): dieselbe Wahl, derselbe Halt vor ihrer Fläche.</param>
+    /// <param name="vomZielGesucht">Für viele Starts schneller, bei zwei gleich kurzen Wegen vielleicht der andere (<see cref="Karrennetz.FahrtVomZielGesucht"/>).</param>
     internal static (IReadOnlyList<Fahrtstueck> Hin, IReadOnlyList<Fahrtstueck> Zurueck, Kartengebaeude? Markt, IReadOnlyList<Kartenort>? Punkte) StreckeWieImBild(
-        (Kartenort Anker, Kartenort Hof) start, Stadtkarte karte, Karrennetz netz, IReadOnlyList<Kartengebaeude>? ziele = null)
+        (Kartenort Anker, Kartenort Hof) start, Stadtkarte karte, Karrennetz netz, IReadOnlyList<Kartengebaeude>? ziele = null, bool vomZielGesucht = false)
     {
         var (anker, hof) = start;
-        Netzfahrt Zum(Kartenort ziel) => Karrenweg.MitZubringer(netz.FahrtMitVerlauf(hof, ziel), anker, hof, karte.Gelaendeform);
+        Netzfahrt Zum(Kartenort ziel) =>
+            Karrenweg.MitZubringer(vomZielGesucht ? netz.FahrtVomZielGesucht(hof, ziel) : netz.FahrtMitVerlauf(hof, ziel), anker, hof, karte.Gelaendeform);
         var maerkte = ziele ?? karte.Marktplaetze;
         (Netzfahrt Fahrt, Kartengebaeude? Markt, double Kosten) best = (Netzfahrt.Leer, null, double.MaxValue);
         if (maerkte.Count == 0) best = (Zum(default), null, 0);

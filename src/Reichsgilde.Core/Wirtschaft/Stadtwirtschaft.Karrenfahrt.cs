@@ -82,14 +82,15 @@ public sealed partial class Stadtwirtschaft
     }
 
     /// <summary>
-    /// Die Fahrt vom Marktplatz zum Hafen (<paramref name="zumHafen"/>) bzw. zurück für die Karren dieses Betriebs (Mitte zu Mitte über das Netz der
-    /// Wege; K4). Null ohne Karte, ohne Hafen oder ohne Weg. <c>Punkte</c> für die Darstellung.
+    /// Die Fahrt vom Marktplatz zum Hafen (<paramref name="zumHafen"/>) bzw. zurück für die Karren dieses Betriebs (über das Netz der Wege; K4).
+    /// Am Markt beginnt bzw. endet sie am Halt der Karren dieses Betriebs (Ende von <see cref="Karrenverlauf(Betrieb)"/>, KW-22: vorher in der Platzmitte, im
+    /// Brunnen) und führt um den Brunnen herum (<see cref="Marktumfahrt"/>); am Hafen gilt weiter der Weg vor seiner Mitte. Null ohne Karte, ohne Hafen oder ohne Weg. <c>Punkte</c> für die Darstellung.
     /// </summary>
     public Netzfahrt? StreckeZwischenHandelsorten(Betrieb betrieb, bool zumHafen)
     {
         if (!NachWeglaengeGerechnet || Karrennetz is not { } netz || MarktplatzVon(betrieb) is not { } markt || HafenVon(betrieb) is not { } hafen) return null;
-        var (a, b) = zumHafen ? (markt, hafen) : (hafen, markt);
-        var fahrt = netz.FahrtMitVerlauf(Mitte(a), Mitte(b));
+        var halt = Karrenverlauf(betrieb) is { Count: > 0 } weg ? weg[^1] : Mitte(markt);
+        var fahrt = zumHafen ? netz.FahrtMitVerlauf(halt, Mitte(hafen)) : netz.FahrtMitVerlauf(Mitte(hafen), halt);
         return fahrt.Stuecke.Count > 0 ? fahrt : null;
     }
 
@@ -181,7 +182,7 @@ public sealed partial class Stadtwirtschaft
         if (betrieb.Konto != konto) return $"{betrieb.Name} gehört nicht {konto.Inhaber}.";
         if (karrenNr < 0 || karrenNr >= betrieb.Karren.Count) return $"{betrieb.Name} hat keinen Karren Nr. {karrenNr + 1}.";
         var karren = betrieb.Karren[karrenNr];
-        if (FaehrtAutomatisch(karren)) return $"{karren.Name} fährt von selbst (Verwalter) – selbst fahren lassen sich die Karren in dieser Partie nicht.";
+        if (FaehrtAutomatisch(karren)) return $"{karren.Name} fährt in dieser Partie von selbst.";
         if (karren.Unterwegs) return $"{karren.Name} ist unterwegs – Befehle erst, wenn er am Ziel steht.";
         return null;
     }
@@ -197,18 +198,18 @@ public sealed partial class Stadtwirtschaft
         if (karren.Distinct().Count() != karren.Count) return "Ein Karren ist doppelt gewählt.";
         if (hafen && zielBetrieb is not null) return "Ziel ist entweder ein Betrieb oder der Hafen.";
         if (hafen && (!Schiffahrt.KarrenZumHafen || Schiffahrt.Hafengebaeude.Count == 0)) return "In dieser Stadt fahren Karren nicht zum Hafen.";
-        if (hafen && !Schiffahrt.HafenOffen) return "Der Hafen ist geschlossen (Winter oder Eis) – Karren fahren erst wieder hin, wenn er offen ist.";
+        if (hafen && !Schiffahrt.HafenOffen) return "Der Hafen ist zu (Winter oder Eis).";
         Betrieb? ziel = null;
         if (zielBetrieb is not null)
         {
-            ziel = _betriebe.FirstOrDefault(b => b.Name == zielBetrieb);
+            ziel = BetriebMitName(zielBetrieb);
             if (ziel is null) return $"Einen Betrieb „{zielBetrieb}“ gibt es nicht.";
             if (ziel.Konto != konto) return $"{ziel.Name} gehört nicht {konto.Inhaber} – Karren fahren nur zu eigenen Betrieben.";
         }
         if (eskorte is not null)
         {
-            if (!Daten.Logistik.Eskorten.ContainsKey(eskorte)) return $"Die Eskorte „{eskorte}“ gibt es nicht.";
-            if (!Wache.EskorteVerfuegbar(eskorte)) return $"Die {eskorte} gibt Geleitschutz erst, wenn ein Haus ein Wachhaus mit Leuten führt.";
+            if (!Daten.Logistik.Eskorten.ContainsKey(eskorte)) return $"Das Geleit „{eskorte}“ gibt es nicht.";
+            if (!Wache.EskorteVerfuegbar(eskorte)) return $"{eskorte}: nur, solange ein Haus ein Wachhaus mit Leuten führt.";
         }
         foreach (var nr in karren)
         {
@@ -346,13 +347,15 @@ public sealed partial class Stadtwirtschaft
     {
         if (KarrenHandelnVerboten(betrieb.Konto, betrieb, befehl.Karren, befehl.Verkauf, befehl.Kauf) is { } grund) return Befehlsergebnis.Abgelehnt(grund);
         var karren = betrieb.Karren[befehl.Karren];
-        var erloes = karren.Verkaufen(befehl.Verkauf, this);
+        var kasse = betrieb.Konto.Vermoegen;
+        var umsatz = karren.Verkaufen(befehl.Verkauf, this);
+        var bar = betrieb.Konto.Vermoegen - kasse; // was nach Steuer in die Kasse kam (die Meldung nennt das, wie der Knopf)
         // Gekauft wird erst nach dem gebuchten Verkauf und nur, was dann bezahlbar ist (gekürzt wie beim Einkaufszettel des Handelsauftrags).
         var (kosten, gekauft) = karren.Kaufen(befehl.Kauf, this);
         var waehrung = Daten.Allgemein.Waehrung;
         var teile = new List<string>();
-        if (befehl.Verkauf.Any(x => x.Value > 0)) teile.Add($"verkauft {WarenText(befehl.Verkauf)} für {Zahlenformat.Ganz(erloes)} {waehrung}");
-        if (gekauft.Count > 0) teile.Add($"gekauft {WarenText(gekauft)} für {Zahlenformat.Ganz(kosten)} {waehrung}");
+        if (befehl.Verkauf.Any(x => x.Value > 0)) teile.Add($"verkauft {WarenText(befehl.Verkauf)}, +{Zahlenformat.Kommazahl(bar)} {waehrung} ({Zahlenformat.Kommazahl(umsatz - bar)} Steuer)");
+        if (gekauft.Count > 0) teile.Add($"gekauft {WarenText(gekauft)} für {Zahlenformat.Kommazahl(kosten)} {waehrung}");
         var fehlt = befehl.Kauf.Where(x => x.Value > gekauft.GetValueOrDefault(x.Key)).ToDictionary(x => x.Key, x => x.Value - gekauft.GetValueOrDefault(x.Key));
         if (fehlt.Count > 0) teile.Add($"für {WarenText(fehlt)} reichte das Geld nicht");
         return Befehlsergebnis.Ok($"{karren.Name} am {karren.Handelsort}: {string.Join("; ", teile)}.");

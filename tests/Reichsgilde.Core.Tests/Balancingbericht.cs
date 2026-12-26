@@ -15,6 +15,9 @@ using Reichsgilde.Core.Wirtschaft;
 //                                                                          [--teile=1,2,…] [--parallel=n] [--datei=pfad.json]
 //                                                                          [--fairness=greybox,probestadt,koeln] [--voelkerberufe=alle|Schmied,…]
 //                                                                          [--betriebe=datei.csv]   (jeder Betrieb je Jahr, Abschnitt „ausbau“)
+//                                                                          [--partien=datei.jsonl]  (eine Zeile je Partie, zum Nachrechnen; Balancingbericht.Partien.cs)
+//                                                                          [--berufe=Prediger,…] [--stile=ausgewogen]   (Abschnitt 1 nur für diese
+//                                                                          Berufe und ohne die Nebenstile – für Proben; das „Mittel“ gilt dann nur für sie)
 //                                                                          [--schwer=nein]   (KI-Stärke ohne die Partien „Schwer“)
 //                                                                          [--haerte=mild|ueberliefert|hart]   (Härte der Zeit aller Partien)
 //                                                                          [--lagen=aus|ernte|alle]   (Lagen der Rohstoffquellen: keine, nur Ernte, alle; Standard alle)
@@ -109,7 +112,7 @@ static partial class Balancingbericht
 
     /// <summary>Was ein Aufruf misst (aus den Argumenten nach „messen bericht“).</summary>
     sealed record Einstellung(int Jahre, int Startwerte, string Karte, HashSet<int> Teile, int Parallel, string? Datei, string[] Fairness, string[] VoelkerBerufe,
-        bool OhneSchwer = false)
+        bool OhneSchwer, IReadOnlyList<string> Berufe, bool NurAusgewogen)
     {
         public IEnumerable<int> Werte => Enumerable.Range(1, Startwerte).Select(s => s * 101);
         public IReadOnlyList<int> Stich => Stichjahre(Jahre);
@@ -130,7 +133,10 @@ static partial class Balancingbericht
             Schalter("datei"),
             (Schalter("fairness") ?? "greybox,probestadt").Split(','),
             Schalter("voelkerberufe") is { } vb ? (vb == "alle" ? daten0.Berufe.Keys.ToArray() : vb.Split(',')) : Voelkerberufe,
-            Schalter("schwer") == "nein");
+            Schalter("schwer") == "nein",
+            Schalter("berufe") is { } bn ? daten0.Berufe.Keys.Where(bn.Split(',').Contains).ToList() : daten0.Berufe.Keys.ToList(),
+            Schalter("stile") == "ausgewogen");
+        if (e.Berufe.Count == 0) throw new ArgumentException("--berufe=… nennt keinen Beruf aus wirtschaft.json");
         var uhr = Stopwatch.StartNew();
         Messpartie.Haerte = Schalter("haerte") is { } hd ? Enum.Parse<HaerteDerZeit>(hd, ignoreCase: true) : HaerteDerZeit.Ueberliefert; // --haerte=mild|hart
         var lagen = Schalter("lagen") ?? "alle"; // --lagen=aus|ernte|alle (Datenversion 92)
@@ -192,6 +198,7 @@ static partial class Balancingbericht
         if (e.Teile.Contains(7)) bericht["gaunerWacheBank"] = GaunerWacheBank(e, daten, ergebnisse, P, befunde);
         if (e.Teile.Contains(8)) bericht["hafenKasse"] = HafenKasse(e, daten, ergebnisse, P, befunde);
         if (e.Teile.Contains(9)) bericht["statutC"] = StatutC(e, q, daten, befunde);
+        if (Schalter("partien") is { } partienDatei) PartienSchreiben(partienDatei, ergebnisse.Values);
         // Ausbau (Befund H2 der Prüfung von phase5/gehtempo): jeder Betrieb an jedem Jahresende als CSV, die Neubauten zusammengefasst
         if (Schalter("betriebe") is { } betriebeDatei)
         {
@@ -222,10 +229,10 @@ static partial class Balancingbericht
             switch (teil)
             {
                 case 1:
-                    foreach (var b in berufe)
+                    foreach (var b in e.Berufe)
                     {
                         yield return Beruf(e, s, b);
-                        foreach (var c in Nebenstile) yield return Beruf(e, s, b) with { BezugCharakter = c };
+                        foreach (var c in Stile(e)) yield return Beruf(e, s, b) with { BezugCharakter = c };
                     }
                     break;
                 case 2:
@@ -271,6 +278,7 @@ static partial class Balancingbericht
 
     /// <summary>Die Führungsstile neben „ausgewogen“, die Abschnitt 1 für jeden Beruf zusätzlich misst.</summary>
     private static readonly KiCharakter[] Nebenstile = [KiCharakter.Wagemutig, KiCharakter.Vorsichtig];
+    private static KiCharakter[] Stile(Einstellung e) => e.NurAusgewogen ? [] : Nebenstile;
     private static string StilName(KiCharakter c) => c == KiCharakter.Wagemutig ? "wagemutig" : "vorsichtig";
 
     private static Messaufbau Beruf(Einstellung e, int startwert, string beruf) => new(e.Karte, startwert, e.Jahre, Beruf: beruf);
@@ -401,8 +409,8 @@ static partial class Balancingbericht
         var startgeld = daten.Allgemein.Startvermoegen;
         var buergerJeBeruf = new List<string>();
         // Jeder Beruf ausgewogen (zählt ins Mittel) und in den anderen Führungsstilen (Gerechtigkeit je Stil, nicht im Mittel)
-        var reihen = daten.Berufe.Keys.Select(b => (Name: b, Aufbau: (Func<int, Messaufbau>)(s => Beruf(e, s, b)), ImMittel: true))
-            .Concat(daten.Berufe.Keys.SelectMany(b => Nebenstile.Select(c => (Name: $"{b} ({StilName(c)} geführt)",
+        var reihen = e.Berufe.Select(b => (Name: b, Aufbau: (Func<int, Messaufbau>)(s => Beruf(e, s, b)), ImMittel: true))
+            .Concat(e.Berufe.SelectMany(b => Stile(e).Select(c => (Name: $"{b} ({StilName(c)} geführt)",
                 Aufbau: (Func<int, Messaufbau>)(s => Beruf(e, s, b) with { BezugCharakter = c }), ImMittel: false)))).ToList();
         foreach (var (name, aufbau, imMittel) in reihen)
         {

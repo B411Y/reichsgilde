@@ -79,11 +79,9 @@ public partial class FahrwegAnzeige : Control
     {
         var schnell = s.SchnellKarren != "" && s.SchnellKarren != s.Karren
             ? $" Mit dem {s.SchnellKarren}: hin {s.SchnellHin}, zurück {s.SchnellZurueck} min." : "";
-        var andere = plaetze > 1 ? $" Die Wege zu allen {plaetze} Marktplätzen sind in der Stadt eingezeichnet, kräftig der, zu dem die Karren fahren würden (nicht immer der schnellste: Gassen meiden sie)." : "";
-        return $"So lange fährt der {s.Karren} (der Karren, mit dem die Werkstatt anfängt) von hier zum nächsten Marktplatz, {s.Markt}: " +
-               $"hin {s.Hin}, zurück {s.Zurueck} min – {Fahrzeitstufen.Wort(s.Hin)}.{schnell}{andere}\n" +
-               $"Grün bis {Fahrzeitstufen.GruenBis} min: im Rahmen · gelb bis {Fahrzeitstufen.GelbBis} min: weit · darüber rot: fast zu weit. " +
-               "Je kürzer die Fahrt, desto öfter kommen Waren auf den Markt.";
+        var andere = plaetze > 1 ? $" Alle {plaetze} Marktplätze sind eingezeichnet, kräftig der, zu dem die Karren fahren." : "";
+        return $"Hin {s.Hin}, zurück {s.Zurueck} min mit dem {s.Karren} zum Markt {s.Markt}: {Fahrzeitstufen.Wort(s.Hin)}.{schnell}{andere}\n" +
+               $"Grün bis {Fahrzeitstufen.GruenBis} min, gelb bis {Fahrzeitstufen.GelbBis} min, darüber rot. Kürzere Fahrt, öfter Ware am Markt.";
     }
 
     public override void _Process(double delta)

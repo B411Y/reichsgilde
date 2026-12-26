@@ -18,14 +18,13 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Charaktereditor, Feinschliff (Branch phase5/editor-feinschliff, 03.12.2026): Offen: (1) Elbenohr innen bei freier Hautfarbe nicht geklärt (der Shader verschiebt nur Helligkeit und Farbton relativ zum Bezug, eine gemalte rötliche Innenfläche bleibt also rötlicher; `hautbezug_ohr` ändert daran nichts; der Grafik-PC ändert die Ohren ohnehin); (2) Lippen 0,6: bei Zwerg sichtbar (weniger rosa), beim vorläufigen Menschenkopf nicht (Maske); (3) die sechs neuen Gene: Bildpaare 0 gegen 255 an einem Elben-Kopf (alle sechs zugleich, vorn und von der Seite), „Abstehende Ohren“ nach rechts = mehr abstehend (Einzelpaar vorn).
 - Aufklappmenüs (`OptionButton`) erscheinen im Klicktest unter Xvfb/opengl3 nicht auf dem Bildschirmfoto (auch nicht in den Einstellungen, Kantenglättung): Auswahlen lassen sich dort nur per Code prüfen; zu klären, ob es am Rechner oder am Thema liegt
 - Umbau auf den Stil „Zunftlade“ (Entscheidung unten „Stil der Oberfläche“): vor dem Umbau Entwürfe zeigen; dann Tafeln, Fenster, Rahmen, Knöpfe, Symbole und das Hauptmenü nach und nach umstellen.
-- (von Kern) Die Nachfrage der Stadt wächst seit PR #177 mit den Einwohnern (`Marktstand.Grundnachfrage`, `Marktstand.Nachfrage`, `Stadtwirtschaft.Einwohner`); das Marktfenster (`MarktAnzeige.cs`) zeigt noch die Nachfrage aus den Daten (`daten.Nachfrage`). Vorschlag: `Marktstand.Nachfrage` zeigen, dazu die Einwohner der Stadt.
+- (von Kern) Rest aus PR #177, nur ein Vorschlag: neben der Nachfrage auch die Einwohner der Stadt nennen (`Stadtwirtschaft.Einwohner`, heute nirgends angezeigt). Die Nachfrage selbst stimmt, seit das neue Marktfenster `Marktstand.Nachfrage` zeigt.
 - Kartenwerkstatt, Belag (Schritt 5d): Der Abschnitt wird mit zwei Reglern gewählt (goldenes Band im Bild), nicht durch Ziehen mit der Maus am Weg. Wenn das im Gebrauch zu umständlich ist, ein Ziehen im Bild nachrüsten.
 - Grundstruktur (PR #197): Die Reiter von Wohnhaus und Bericht sind je Seite verschieden hoch (die Tafel springt beim Wechsel); beim Umbau auf „Zunftlade“ eine feste Höhe wählen
 - Stadtkasse (PR #200): Strafmaß des Stadtrichters und „Freilassen“ des Gefängniswärters sind im Klicktest nur ohne Verfahren bzw. Gefangenen geprüft (der Text „Zurzeit …“); für einen vollen Klicktest fehlt eine Startoption, die ein Verfahren zwischen zwei KI-Häusern bzw. einen Gefangenen anlegt (bräuchte eine Testhilfe im Kern).
 - Lexikon (PR #214): Die Texte sind eine Erstfüllung aus dem Spielbuch und gehören einmal vom Nutzer gelesen; Zahlen, die nicht in `wirtschaft.json` stehen (Arbeitszeit 8–20 Uhr, Messe um 10 Uhr, Strafmaße der Kirche und des Gerichts), stehen noch fest im Text. Weitere Platzhalter brauchen öffentliche Abfragen des Kerns (Arbeitszeit, Messezeit, Ablass, Wucherschwelle, Pfändung).
 - (von kern) Erbgut (Charakter-Editor, Phase 1): Knopf „Erbgut neu würfeln“ im Entwicklerfenster bei der Person (wie „Geben“/„Entfernen“ beim Zug) – der Befehl `EntwicklerErbgut(Person)` steht im Kern bereit.
 - DirectX 12 im Export: Godot legt `D3D12Core.dll` und `d3d12SDKLayers.dll` nur bei, wenn `application/export_d3d12` der Windows-Vorgabe auf „Yes“ steht oder `project.godot` selbst DirectX 12 nennt (Quelltext 4.5; für 4.7.2 nicht einzeln geprüft). Empfehlung: `application/export_d3d12=1` in `game/export_presets.cfg` (geschützte Datei, der Nutzer entscheidet).
-- Kartenwerkstatt mit `--werkstatt-ausprobieren=<Beruf>`: Die Probepartie startet, während `Kartenwerkstatt._Ready` noch in `ErsteBilderAbwarten` wartet; danach greift es auf die schon freigegebene Werkstatt zu (`ObjectDisposedException` bei `GetTree()`, Kartenwerkstatt.cs:192, einmal im Log). Nur über die Startoption, die Probepartie läuft trotzdem. Vorschlag: nach `StartoptionenAusfuehren` abbrechen, wenn die Werkstatt nicht mehr im Baum ist.
 - (von Kern) Mehrere Marktplätze je Stadt (Köln: Heumarkt, Alter Markt, Neumarkt; Branch phase5/gehtempo): Ein Stadtmarkt mit gemeinsamen Preisen – das Marktfenster gilt für alle Plätze. Karrentafel und Handel von Hand könnten nennen, zu welchem Platz ein Karren fährt (`Stadtwirtschaft.MarktplatzVon(betrieb)?.Name`); die Ankunft (`AnkunftAmMarkt(karren)`) rechnet schon mit dem Weg dorthin.
 - (von Kern) Jahreszeiten mit Folgen (Datenversion 69, `Stadtwirtschaft.Jahreszeiten`): Die Meldungen kommen schon (Jahresbeginn, Festmarkt, „Der Rhein ist zugefroren!“, Eisgang), die Hafentafel zeigt den Grund aus `AuftragVerboten`. Möglich: im Zeitstrahl ein Zeichen für Eis (`FlussZugefroren`, `EisDroht`) und Festmarkt (`FestmarktJetzt`); in der Markttafel bei der Nachfrage den Faktor der Jahreszeit (`Marktstand.Jahreszeitfaktor`, `Angebotsfaktor`); im Tooltip eines Betriebs im Umland die Leistung der Jahreszeit (`Arbeitsfaktor`); in der Wegtafel das Tempo mit Schlamm (`Schlamm(Belagstufe)`).
 - (von Kern) Hafentafel und Schiffsverkehr (`schiffshandel.verkehrBeachten`, Datenversion 69): Der erwartete Gewinn aus `Kalkulation.Schiffsfahrt`/`BesteSchiffsfahrt` rechnet jetzt mit den Schiffen, die schon zur selben Stadt bzw. heim unterwegs sind; Tooltip („zu heutigen Preisen“) und die Preiszeilen „dort/hier“ zeigen den Preis ohne sie. Vorschlag: eine Zeile im Tooltip, z. B. „mit den Schiffen, die schon nach Weidenmünd unterwegs sind bzw. heimkommen“ (eine öffentliche Abfrage der Stückzahlen baut der Kern auf Wunsch).
@@ -38,7 +37,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Geheimnisse 3c) Klicktest auf der NAS steht aus (Schritte im Bericht des PR): `--entwickler=1 --geheimnis=Ehebruch:rivale --charakter=rivale`, `--geheimnis=Ketzerei:ratsherr --charakter=ratsherr`, `--geheimnis=Schulden:oberhaupt --charakter=oberhaupt`; Godot legt beim ersten Öffnen `CharakterAnzeige.Geheimnisse.cs.uid` an (mit einchecken).
 - (von Spiel-KI) Aufschlag am Hafen (Datenversion 80): Verkauft ein Karren am offenen Hafen Ausfuhrware, bringt sie `Schiffahrt.Daten.HafenAufschlag` (3 %) mehr (`Schiffahrt.HafenVerkaufsFaktor(ware)`, Liste über `SchiffshandelDaten.IstAusfuhrware`). Hafentafel (`HafenAnzeige.cs` um Zeile 193) und Hinweis in `Hauptszene.Hafen.cs` (um Zeile 117) sagen noch „dieselben Preise wie auf dem Marktplatz“ – Wunsch: Satz „Karren erzielen hier für Ausfuhrware 3 % mehr (nicht im Winter)“ mit Tooltip der Ausfuhrwaren; die Vorschau „verkaufen ≈“ im Marktfenster rechnet ohne Aufschlag.
 - Entscheidungsbrief: Ton `meldung_entscheidung` (Glockenspiel, vom Nutzer gewählt; die Mahnung hat den eigenen Ton `meldung_mahnung`); der Tooltip-Text „Nicht rückgängig zu machen!“ und die rote Schrift sind die einzige Auszeichnung des Unumkehrbaren (der Tooltip kennt keine Farbe); „Entscheidung/Automatisch“ im Aufklappmenü der Einstellungen ist wie alle Aufklappmenüs im Klicktest nicht im Bild zu sehen (nur per Code geprüft); Mahnung „Betrieb verkaufen“ wählt nur den ersten eigenen Betrieb aus (ein eigener Verkaufsdialog je Betrieb fehlt).
-- (von kern) `BetriebsVerwaltung.cs:345`: Die Warenliste zeigt den Gewinn je Minute ohne Hafen-Aufschlag, der Ausbau-Mehrgewinn (:729) kommt mit Aufschlag; dort `GewinnJeArbeitsminute(w, ware, betrieb)` nutzen.
 
 - (3D-Handschuh, Branch phase5/handschuh3d-einbau) Klicktest auf der NAS steht aus, der Entwickler sah nichts im Fenster (nur headless): Spitze exakt auf dem Klickpunkt bei 48/64 px, Zustandswechsel (Ruhe, Zeigen, Tippen, Greifen), ?-Marke nur bei Tooltip, Rückfall unter 40 FPS, Einstellung an/aus, Overlay fängt keine Klicks, Umriss, Leder und Faltenfarbe, Licht und Blickwinkel (Kamera nach der Entwurfsansicht „zeiger“ geschätzt, Lichtstärken nach den Blender-Werten geschätzt), Tippen-Tempo 1,5 und Ziehschwelle 8 px sind Schätzwerte.
 - (3D-Handschuh) Knöchelreihe nicht klar, Rücken weiter weich, Schlaufe unter dem kleinen Finger, Mulde Daumen/Handballen (Restliste v6, `bewertung_v6`); v7 hat dieselben Knochen- und Aktionsnamen, dann nur die .glb tauschen (Protokollzeile, `glb_faltenfarbe.py`). Die Handschuh-Wahl nach Stand (Farben) gilt für den 3D-Handschuh noch nicht: er hat eine Lederfarbe.
@@ -49,34 +47,40 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - **Ratskammer ins Thema umstellen:** Der Reiter „Ämter“ (Ratsbaum) und die Kurzübersicht sind im Thema `rat_thema.tres`. Die Abschnitte der Reiter „Anträge“, „Stadtglaube“ und „Kasse“ und der Domprediger (`RatAnzeige.Antraege.cs`, `.Kasse.cs`, `.Dom.cs`, Statutantrag und Stadtglaube in `RatAnzeige.cs`) rufen noch `Hauptmenue.Text(…, Größe, Farbe)` auf; sie wandern im Fable-Neudesign in Varianten.
 - Ratsbaum: Ein **freies Amt** (Schatten mit „?“) ließ sich im Klicktest nicht zeigen: Alle Sitze sind zu Beginn besetzt (Nachrücker). Der Schatten ist gebaut, aber nur im Spiel nach einem Rücktritt oder Tod zu sehen.
 - (Zeiger-Symbole, Branch phase5/zeiger-symbole) Klicktest mit Grafik steht aus, belegt ist nur die Blender-Rechenvorschau (kein Spielbild): Stammbaum (Zeigehand mit Windrose, beim Ziehen bleibt die Hand zeigend), Textfeld im Hauptfenster und in einem Dialog/Popup (Hand schrumpft, Messing-I wächst, Einfügemarke zwischen den Buchstaben unter der Mitte des I, Rückweg beim Verlassen), 48/64/80 px, helle und dunkle Tafeln. Kollision mit `fix/testbefunde-1`: dort zeigt die Stammbaum-Fläche `CursorShape.Move` und der 3D-Handschuh die Faust; hier zeigt die Hand (Nutzerwunsch 14.11.), beide setzen Move/Drag in `Mauszeiger` (gleiche Zeilen).
+- (Mauszeiger, Bauhammer) Im Spiel noch nicht gesehen (Prüfliste beim Lieferpaket): Erscheinen aus der Faust, Schlag auf dem Mauspunkt, Ziehen und Klinke. Runde 4 des PCs ist eingebaut (Wiegen seitlich, Nachfassen statt Drehen, mahnendes Schwenken beim unpassenden Platz); der Nutzer hat die neuen Bewegungen im Film freigegeben (MZ-16, 23.12.2026). Das Baumenü schließt nach einem Bauauftrag weiter von selbst (MZ-17, 23.12.2026): der Hammer schlägt und wird weggesteckt. Der Bauton erklingt beim Aufschlag (Befund des PCs, 24.12.2026: vorher etwa 0,3 s zu früh), auch beim Wegebau, der bisher keinen Bauton hatte.
 - (Nur noch Bauzonen, Platzwahl) Mehrspieler: Die Platzwahl läuft dort bei laufender Zeit (kein Haltegrund); die Regel „alle wählen, dann beginnt die Zeit“ fehlt im Kern (siehe kern.md).
 - (Nur noch Bauzonen, Platzwahl) Die Probepartie der Kartenwerkstatt („Karte ausprobieren“) und Starts mit Startoptionen losen das Haus des Spielers weiter; Tafel „Start“ und Hofstellen-Werkzeug der Kartenwerkstatt stehen noch (PR 3 Karten).
 - (Nur noch Bauzonen, Platzwahl) Während der Wahl wirken die Knöpfe für Wohnhaus, Bericht und Hafen nicht (die Bautafel kommt sofort wieder), ohne Hinweis; die Betriebsleiste ist bis zur Werkstatt leer.
-- (Bautafel, schon vor der Platzwahl) Die Zeichen „✔“ und „✗“ vor dem Zustand des Umrisses erscheinen im Klicktest als Kästchen (die Schrift hat sie nicht); betrifft Baumodus und Platzwahl.
 - (von Kern, 16.11.2026, „nur noch Bauzonen“ Teil 4) Kartenwerkstatt, Tafel „Start“: Der Hof-Knopf, „Erweitert“, die Zeilen Hofstelle, Wohnhaus und Startplatz und die Gruppe „Hofstelle“ in den Eigenschaften sind entfernt (`Kartenwerkstatt.Hoefe.cs` und `Kartenwerkstatt.Hofstelle.cs` gelöscht, `Kartenwerkstatt.Start.cs`, `.Tafeln.cs`, `.Palette.cs` angepasst – begründete Ausnahme, der Kern kennt die Felder nicht mehr). Neu: Je KI-Haus die Knöpfe „Werkstatt“ (nur die Betriebsart, ohne Platz) und „Umlandbetrieb“ (Platz in der Karte); die Palette bietet keine Werkstatt- und Wohnhausplätze mehr. Bitte gegenlesen und das Aussehen nachziehen; die zwei Hofstellen-Punkte oben sind damit erledigt.
 - (von Kern) „Härte der Zeit“ stellt seit Datenversion 94 auch den strengen Winter (15 / 20 / 30 % der Winter, Nachfragezuschlag 0,25 / 0,5 / 0,75). Der Tooltip der Auswahl unter „Neue Partie“ (`Hauptmenue.Besetzung.cs`) nennt bisher nur die Ernten; ein Halbsatz zu strengen Wintern fehlt. Keine neue Abfrage nötig.
 - (3D-Briefe) Ein Brief, der das Blatt ganz streckt (ab etwa sieben Zeilen-Blöcken), ist bei 1600 × 900 rund 860 Pixel hoch und überdeckt dann den Zeitstrahl oben und die Betriebsleiste unten, bis er weggelegt ist; kurze Briefe (601 Pixel) lassen beide frei. Falls das stört: Tafel schmaler (`brief_gross_breite`) oder die Höhe früher begrenzen und rollen. Das Siegel des großen Briefs bricht sofort (Clip des Modells: Zeichen weg nach 0,07 s), sein Zeichen ist darum kaum zu sehen. Der Film mit `--write-movie` lief auf der vollen NAS nur mit 6 % der Echtzeit (Klicks ließen sich nicht takten); die Filme sind deshalb Bildschirmaufnahmen in Echtzeit.
 - (Hinterzimmer) Schritt 2: Buchmodell auf dem Kartentisch bzw. vorhandene Buchschau (`BuchAblauf`); die Zeichen sind die schlichten Strichzeichen des Entwurfs; gemalte, plastische Zeichen und das Bildnis im Steckbrief brauchen die lokale Bild-KI. Auswahlliste und Zahlfeld auf den Seiten tragen noch den dunklen Standardstil.
 - (Hinterzimmer) Briefe an euch stehen weiter doppelt (Kapitel „Wachen, Briefe“ mit „Zahlen“/„Ablehnen“ und Entscheidungsbrief). Der Entwurf empfiehlt, im Buch nur noch zu verweisen; nicht entschieden, darum blieb die Antwort im Buch erhalten.
-- (Zunftlade, Teil 3) Aus dem Entwurf der Lade-Fenster nicht umgesetzt, weil das Spiel es nicht kennt (nicht erfunden): Markt „Festmarkt bis 16 Uhr“ als Zeile und die Befehle „Verkaufen“/„Einkaufen“ (ein Befehl „Markt öffnen“); Betriebe „Eisen nachkaufen“ (dafür: hineingehen zur passenden Tafel); Bauen „Freie Plätze: 3“ (seit „nur noch Bauzonen“ gibt es keine Plätze, gezeigt wird die Zahl der Bauzonen) und die Befehle „Lager bauen“, „Zweite Werkstatt“ mit Preis (ein Befehl „Gebäude bauen“ öffnet die Bautafel mit Preisen und Sperrgründen); Rat „Antrag stellen · 2 AP“ mit Sperrgrund (der Reiter „Anträge“ nennt ihn); Lexikon „Zuletzt gelesen“ und „Oft gesucht“ (wird nicht gemerkt); Personal „Befördern“ (im Personalbuch); Produktion „noch 2 Std. · Stück 1 von 3“ und „Danach“ (keine Warteschlange); Lager „Platz: 12 von 40“ als Summe (das Lager zählt je Ware); Karren „zurück 11:30“ und „Ochsenkarren kaufen“ (im Karrenhof). Wer davon etwas will: Abfrage bzw. Regel über den Teamleiter an kern.
-- (Zunftlade, Teil 3) Kein Lade-Fenster haben „Hinterzimmer“ (öffnet seine Tafel direkt, Auftrag: getrennt gebaut) und „Menü“ (bleibt das Spielmenü mit Spielständen und Pause, im neuen Stoff; selbst entschieden).
+- (Zunftlade, Teil 3) Aus dem Entwurf der Lade-Fenster nicht umgesetzt, weil das Spiel es nicht kennt (nicht erfunden): Markt „Festmarkt bis 16 Uhr“ als Zeile und die Befehle „Verkaufen“/„Einkaufen“ (ein Befehl „Markt öffnen“); Betriebe „Eisen nachkaufen“ (dafür: hineingehen zur passenden Tafel); Bauen „Freie Plätze: 3“ (seit „nur noch Bauzonen“ gibt es keine Plätze, gezeigt wird die Zahl der Bauzonen) und die Befehle „Lager bauen“, „Zweite Werkstatt“ mit Preis (ein Befehl „Gebäude bauen“ öffnet die Bautafel mit Preisen und Sperrgründen); Rat „Antrag stellen · 2 AP“ mit Sperrgrund (der Reiter „Anträge“ nennt ihn); Lexikon „Zuletzt gelesen“ und „Oft gesucht“ (wird nicht gemerkt); Personal „Befördern“ (im Personalbuch); Karren „zurück 11:30“ und „Ochsenkarren kaufen“ (im Karrenhof). Wer davon etwas will: Abfrage bzw. Regel über den Teamleiter an kern.
+- (Zunftlade, Teil 3) Kein Lade-Fenster haben „Produktion“ und „Lager“ (öffnen gleich das große Fenster), „Hinterzimmer“ (öffnet seine Tafel direkt, Auftrag: getrennt gebaut) und „Menü“ (bleibt das Spielmenü mit Spielständen und Pause, im neuen Stoff; selbst entschieden).
 - (Zunftlade, Teil 1) Nicht aus dem Entwurf umgesetzt, weil es im Spiel fehlt: Tasten-Kürzel an den kleinen Knöpfen, Wetter als ein Wort mit Zeichen (heute Zeichen mit Aussicht), Meldungen als Schriftrollen (bleiben Faltbriefe, Nutzer).
 - (Zunftlade, Teil 4) Aus dem Entwurf der Charakterseite und des Briefs nicht umgesetzt (nicht erfunden): der Balken „Ansehen 34 von 50“ bis zum nächsten Stand (der Stand hängt am Reinvermögen, nicht am Ansehen; der Tooltip nennt den Weg), die AP als einzelne Punkte, „neue AP um 04:00“ (AP kommen zum Jahreswechsel), beim Brief „Meinung −35“ des Absenders, Kosten je Wahl als eigene Angabe und gesperrte Wahlen mit Grund (der Kern nennt je Wahl nur einen Text der Folgen), der Hinweis „die Zeit steht, solange der Brief offen ist“ steht in der Fristzeile. Die Charakterseite gibt es nur für das eigene Oberhaupt; Ehepartner, Erbe und Fremde behalten das Charakterfenster (selbst entschieden: der Entwurf zeigt nur das Oberhaupt).
 - (Zunftlade, Teil 1) Die Lade verdeckt unten 210 Einheiten des Bildes, auch in der Innenansicht (früher 84 bzw. dort keine Leiste). Darstellung prüft, ob Kamera und Raumausschnitt nachrücken sollen (an Darstellung über den Teamleiter).
 - (Zunftlade, Teil 2) Die alten Tafeln haben ihre festen Farben und Größen weiter im Code (rund 800 Stellen); auf dem Pergament rechnet `FensterStil` sie beim Eintritt in den Baum in Tinte um. Wer eine Tafel neu fasst, nimmt die Farben gleich aus `fenster_thema.tres` (Typ-Varianten) und lässt die festen Farben weg. `Zeitstrahl.cs` und `WetterAnzeige.cs` (auf Holz) sind unverändert.
 - (Zunftlade, Teil 2) Selbst gezeichnete Teile (`_Draw` mit festen hellen Farben) und Farben im BBCode rechnet die Umrechnung nicht um; geprüft und angepasst sind die im PR genannten Fenster, Reste bitte melden.
 - (Zunftlade, Teil 2) Dunkel geblieben: Hauptmenü, Ladebildschirm, Kartenwerkstatt, die Einstellungen im Hauptmenü (im Spiel liegen sie auf Pergament), der 3D-Faltbrief, der Entscheidungsbrief (Teil 4), das Hinterzimmer (eigenes Thema, getrennt gebaut).
-- (von Kern) Seit der Halt der Ratssitzung entfernt ist (30.11.2026): `RatssitzungAnzeige.AmZug` wird nur noch mit `null` ausgelöst (Hervorhebung des Sitzes in `Stadtansicht.Ratssitzung.cs` ungenutzt), und `Hauptszene.SitzungErgebnisAnsagen` fragt `_simulation.Ratssitzung is not null` – das ist zwischen zwei Bildern nie wahr, die Wahl-Ansage des Haushofmeisters kommt in der Wiedergabe darum nie. Entfernen bzw. auf die Wiedergabe am Jahresende (`_wiedergabeJahresende`) umstellen?
+- (von Kern) Seit der Halt der Ratssitzung entfernt ist (30.11.2026), wird `RatssitzungAnzeige.AmZug` nur noch mit `null` ausgelöst (Hervorhebung des Sitzes in `Stadtansicht.Ratssitzung.cs` ungenutzt). Entfernen?
 - (von Kern) Kundschaft des Geldleihers anzeigen (Verwaltung der Wechselstube): `Bankwesen.Kundschaft(betrieb)` (0–1, Anteil des Wechsels; neue Wechselstube 50 %, +10 Punkte je Jahr). Vorschlag: Zeile „Kundschaft 60 % (voll in 4 Jahren)“ unter dem Wechsel.
 - (Häuserzeilen PR 6) Bilder fehlen noch (Fensterläufe waren nicht erlaubt, nur Build geprüft): Bauvorschau über Kulisse und Einwohnerhaus (orange Marken, Text am Umriss), Platzwahl-Tafel und Rückfrage mit Abriss-Geld, dasselbe mit zu wenig Geld (rot, „Es fehlen“), Einrasten schräg an einer Front. Die Farben der Marken stehen im Code wie die des Umrisses (Stadtansicht.Bauen.cs), nicht im Thema.
 - (von Kern) `BauAnzeige.AbrissZeigen`: Bei Werkstätten kann „euer Geld reicht“ neben der roten Ablehnung stehen. Der Kern verlangt zusätzlich ein Jahr Fixkosten (`AbrissGeldFehlt`), die Tafel rechnet sie nicht mit. Bestand schon vor PR #588 (zweite Prüfung, N4).
 - (von Kern) Hauschronik, Urteile (14.12.2026, Branch phase5/hauschronik): neue `Chronikart.Urteil` (Schuldspruch des Stadtgerichts gegen das Haus, öffentlich, mit Oberhaupt als Person). `FamilienAnzeige` zeigt ihn heute über den Rückfall als „Ereignis“ in `TafelLeise`; bitte eigene Bezeichnung „Urteil“ und eine Farbe (Vorschlag `TafelWarnung` wie Geheimnis). Die Designfrage „Frühere Ehen … dauerhafte Hauschronik“ unter „Offen (von Oberfläche, Stammbaum)“ ist mit der Hauschronik (Datenversion 83) erledigt und kann gelöscht werden.
 - (Texte, 22.12.2026) Bei Ratsfrauen steht in den Meinungsgründen noch „ihn“ („Hat ihn verklagt“, „Stimmte im Rat gegen ihn“). Die Sätze stehen in Spielständen und Tests. Auch schreiben Charakterfenster und Bautafel teils „Ihr/Euch“ groß, die übrigen Tafeln klein.
 - (Texte, 22.12.2026) Die Ansage „Das Diebesgut ist fort.“ ist vertont und blieb deshalb unverändert.
+- Marktfenster „Verkaufstisch“: eingebaut, das alte Fenster ist entfernt, der Klicktest am PC ist bestanden.
+- (Zeichen ohne Schrift, 25.12.2026) „⚠“, „✗“ und „✔“ fehlen in Alegreya und Germania One; ohne passende Systemschrift erscheint ein Kästchen. Beim Bauen und Wegebau sind Haken und Kreuz jetzt gezeichnet (`Kreuz.Zeile`). Offen sind noch rund 40 Stellen mit „⚠“ (Rat, Gericht, Hafen, Familie, Hinterzimmer, Betrieb, Jahresbericht, Tooltips am Haus, zwei Kernmeldungen in `Unterwelt.cs`), „✔/⚠“ in `BetriebsUebersicht.cs`, „✗“ in `VerkaufAnzeige.cs` und vor Ablehnungen aus `UiHilfe.MeldungText` (Charakter, Familie, Hinterzimmer, Gericht, Rat, Markt). Die Zeichen am Anfang einer Meldung ordnen zugleich die Meldungen und wählen den Ton (`meldungen.json`, `KlangOberflaeche`), dort also nicht einfach streichen. **Frage an den Nutzer:** eine kleine Zeichenschrift als Ausweichschrift an einer Stelle (`Schriften.cs`, neues Asset mit Protokollzeile; empfohlen) oder Tafel für Tafel gezeichnet?
+- (Lagerfenster, LA-5, vom Nutzer mit ja entschieden) Tresor und Waffenkammer mit Bildern zeigen und die Einrichtung dort kaufen; eigener Schritt, noch nicht gebaut.
+
+- (Würfeln um die Startplätze) Mehrspieler: `StartplatzVerfallen` mit den Fristen zählt die Oberfläche noch nicht. Würfelcontroller nur nach Code geprüft.
+- (Bautafel) Bei 200 % auf 1280 × 800 rollt die Tafel „Euer Platz in der Stadt“ stark (alter Stil, nicht Teil des Würfelns).
 
 ## Entscheidungen
 
-### Karren-Tafeln auch für Umlandbetriebe (PR #…)
+### Karren-Tafeln auch für Umlandbetriebe (PR #675)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -160,7 +164,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Eskorte | Betriebsverwaltung und Transportmenü zeigen je Stufe den Lohn, die Verlustchance je beladener Umlandfahrt und den erwarteten Warenverlust zum aktuellen Marktpreis. Für mehrere Karren werden Lohn und Verlust addiert. Die Prozentzahl gilt für einen Karren. | 20.12.2026 |
 | Hinweise | Die Tafel nennt Tagesphase, Stadtfahrt und fehlende Geleitstube. Der Tooltip nennt nur wirksame Schutzmittel. Die Rechnung nutzt die Gewichte der Banden und alle Faktoren des Zufallsüberfalls. Die Kalkulation der KI bleibt unverändert. | 20.12.2026 |
 
-### Stil der Oberfläche (PR #…)
+### Stil der Oberfläche (PR #695)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -169,7 +173,22 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Symbole | Gemalt und plastisch, passend zur 3D-Welt, wie die Charakterzug-Medaillons. | 23.12.2026 |
 | Text | So wenig Text wie möglich, ohne Wichtiges zu verlieren. | 23.12.2026 |
 | Porträts | 3D-Köpfe mit Oberkörper (in Planung); gemalt bleiben vorerst Kinder. | 23.12.2026 |
+### Mauszeiger: die Hand zeigt, was ein Klick tut (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Lage des „?“ (MZ-3) | Bleibt genau wie heute (`MarkeFaktor`/`MarkeVersatz` unverändert); das Zeichen selbst (längerer Haken, glänzendes Gold) macht der PC. | 23.12.2026 |
+| Bauhammer | Bleibt in der Hand, solange das Baumenü offen ist, auch nach dem Schlag; bei ungültigem Platz wackeln Hammer und Hand stark. | 23.12.2026 |
+| Gesperrt und nur lesen | Ein Klick auf Gesperrtes oder nur Nachlesbares lässt Tooltip und „?“ stehen. Abgeschaltete Knöpfe, die nur informieren (gekauftes Talent, Auskunftszeile), sind nicht gesperrt: Meta `Mauszeiger.NurLesen`. | 23.12.2026 |
+| Finger und „?“ (MZ-1, MZ-13) | Tooltip vorhanden = Zeigefinger mit „?“, ob anklickbar oder nicht (z. B. Charakterzug-Symbole, deren Werte im Tooltip stehen). Anklickbar ohne Tooltip = Zeigefinger ohne „?“. Weder noch = lose Ruhe-Hand. Beim Ziehen, Winken, an der Tür, im Textfeld und auf dem Stammbaum nie ein „?“. Knöpfe sollen an sich keine Tooltips haben: selbsterklärende verlieren ihn (eigener Auftrag eines anderen Mitglieds). | 23.12.2026 |
+| Gesperrt (MZ-2, MZ-6) | Mit Tooltip Zeigefinger mit „?“; ein Klick wackelt kurz „Nein“. | 23.12.2026 |
+| Bauhammer im Einbau (MZ-7 bis MZ-11) | Wechsel zum Hammer beim Öffnen, ein bis drei ruhige Zwischenbewegungen, Schlag beim Bestätigen, Wackeln beim unpassenden Platz. Über Tooltips steht das goldene „?“ aufrecht an seiner gewohnten Stelle vor der Faust. | 23.12.2026 |
+| „?“ bei festgeheftetem Hinweis | Solange die Maus auf der Quelle steht und ihr Hinweis offen ist, auch festgeheftet, bleibt das „?“ (Fehler aus dem PC-Test, Regel MZ-13). | 23.12.2026 |
+| Merge (MZ-12) | Noch nicht mergen: erst mit Bauhammer und goldenem Fragezeichen. | 23.12.2026 |
+| Bewegungen (MZ-4, MZ-5) | Faust am Mauspunkt, Tippen kürzer und deutlicher ohne Verzögern des Klicks, kein Winken im Ladebildschirm. | 23.12.2026 |
+
 ### Texte an die Regeln angepasst (PR #…)
+### Texte an die Regeln angepasst (PR #696)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -183,3 +202,122 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Versehrungsebene | `PortraetAnzeige` merkt den letzten Stand und wendet ihn in `_Ready` und nach dem Entstehen des 3D-Kopfs erneut an; die Ebene liegt immer obenauf, auch wenn `Zeigen` vor `AddChild` aufgerufen wird. Gleicher Stand wird nicht neu gesetzt (die Lade fragt jedes Bild); wechselt ein stehendes Porträt Alter oder Stand, hängt es die Tooltip-Zeile wieder an. Gezeigt: Klappe (gemalte Menschenbilder, 3D-Kopf), Wickelzeichen unten für den Beinbruch; Tooltip nennt beides. | 22.12.2026 |
+
+### Marktfenster „Verkaufstisch“, Bausteine (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Stil | Bruchstein mit Moos als Fensterrand, Pergament mit eingerollten Ecken, keine berechneten Schatten (in die Bilder gemalt), keine runden Ecken, wenig Text. | 23.12.2026 |
+| Stahlrahmen | Der dünne Stahlrahmen am Warenbild ist die einzige Ausnahme von „kein Metallrahmen“ (Nutzerwahl, kein Fehler). Ohne Nieten, Kanten leicht ungerade; Grün und Grau in der kleinen Fassung nachgetönt. | 23.12.2026 |
+| Wertigkeit | Kleinste Werkstattstufe, die die Ware herstellt (schlicht ohne, gut 1, edel 2, kostbar 3); Gold ist als einzige Ausnahme kostbar. Abgeleitet, kein Datenfeld. „Wertigkeit auch als Punkte“ unter Barrierefreiheit, Standard aus. | 23.12.2026 |
+| Tooltips | Im ganzen Spiel eckig, rgba 14,11,9 mit 90 %, 1 px grau (#B9B4A8); nur bei Waren in der Farbe der Wertigkeit. | 23.12.2026 |
+| Aktionspunkte | Bleiben als „AP“ geschrieben, kein Symbol. | 23.12.2026 |
+
+### Marktfenster „Verkaufstisch“, das Fenster (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Altes Fenster | Entfällt ganz, auch für alte Partien mit selbst fahrenden Karren; deren Handelsauftrag ist im Marktfenster nicht mehr zu sehen. Laden bleibt möglich, Kernregeln unverändert. | 23.12.2026 |
+| Kopfzeile | Titel, „Kein Karren am Markt“ mit „Karren schicken“, Ähre und Waage (nur wenn es etwas zu sagen gibt, Text im Tooltip), Uhr, Kasse, Nadel, „?“, „✕“. Beim Wechsel mit/ohne Karren springt nichts. | 23.12.2026 |
+| Zwischenzeilen | Rohstoffe, Zwischenwaren, Fertigwaren klappen per Klick oder Enter zu und auf; gemerkt, solange die Partie läuft, nicht im Spielstand. Grund ganz durchsichtig, darum rollen sie mit, statt oben stehen zu bleiben. | 23.12.2026 |
+| Menge | Ein Feld für Kauf und Verkauf; „alles“ setzt die Menge auf das Geladene. Unter „Verkaufen“ steht der Erlös nach dem eigenen Steuersatz. | 23.12.2026 |
+| Kaufpreis | Wie im Kern: reiner Marktpreis ohne Händlerspanne (der Entwurf rechnete mit Aufschlag). | 23.12.2026 |
+| Karren | Pfeile und Aufklappmenü (Bild, Name, Betrieb, Ladung) erst ab zwei Karren am Markt oder Hafen. | 23.12.2026 |
+| Meldung | Die Verkaufsmeldung des Karrens nennt, was nach Steuer in die Kasse kam, und die Steuer (kleine Textänderung im Kern, Buchung unverändert). | 23.12.2026 |
+| Festgeheftete Tooltips | Schließen, wenn ihr Fenster zugeht oder verdeckt wird oder ein Menü aufgeht; durch Verweilen geheftete auch bei jedem anderen neuen Fenster. | 23.12.2026 |
+| Wenig Platz | Passt das Fenster nicht zwischen Zeitleiste und untere Leiste, bekommt es eine Mindesthöhe und liegt darüber; kleine Bilder, schmale Spalten, zuletzt rollt rechts oben. Menge, Kaufen und Verkaufen bleiben stehen. | 23.12.2026 |
+| Gruppenköpfe | Band in Großbuchstaben über dünner Linie, Grund weiter durchsichtig (Entscheidung oben); zuklappbar. | 23.12.2026 |
+| Hinweise an Knöpfen | Selbsterklärende Knöpfe (alles, ✕, Pfeile, +, −, Kaufen) ohne Tooltip; nur gesperrt steht der Grund da. | 23.12.2026 |
+| Knöpfe | UI-44/45: gebläutes Eisen, außen schnurgerade und eckig; von Hand gehämmert nur die Fase des blauen Eisens (Hauptknopf mit glattem Messingrand), keine Nieten; +, −, Nadel, ?, × und Pfeile quadratisch. Gemalt im Spiel in der gebrauchten Größe (`SchmiedeKasten`, `Schmiedekante`), gilt für alle neuen Fenster. | 23.12.2026 |
+| Vertiefungen | Durchsichtige Kantenbilder ohne eigenes Holz (nur Gulden und das Feld rechts), die Maserung dahinter läuft durch; Licht überall von oben links. Die Eiche im Fenster hat keine Bretterfugen, sonst liefen sie durch Schrift und Knöpfe. | 23.12.2026 |
+| Wahl des Karrens | Gemerkt wird der Karren selbst, nicht seine Nummer. Fährt er weg, sind die Knöpfe gesperrt, bis die neue Wahl steht. | 23.12.2026 |
+
+#### Klicktest am PC
+
+Grundaufruf: `<Godot 4.7.2 mono> --path game -- <Optionen>` (nach `dotnet build game`).
+
+| Zustand | Optionen | Prüfen |
+|---|---|---|
+| Kein Karren | `--markt=1` | Warnung in der Kopfzeile, großes Warenbild; „Karren schicken“ öffnet das Transportmenü |
+| Karren da | `--entwickler=1 --karrenammarkt=Eisen:10 --spulen=300 --markt=1` | Beträge, Ladebalken; kaufen, verkaufen, „alles“; „12“ tippen und gleich klicken; bei Tempo 4 tippen |
+| Nicht bezahlbar | `--vermoegen=20 --entwickler=1 --karrenammarkt=Eisen:5 --spulen=300 --markt=1` | „Es fehlen …“ am Knopf Kaufen |
+| Karren voll | `--entwickler=1 --karrenammarkt=Eisen:15 --spulen=300 --markt=1` | „Karren voll“ |
+| Markt zu | `--entwickler=1 --karrenammarkt=Eisen:5 --spulen=1020 --markt=1` | Uhr in Warnfarbe, „Markt zu bis 8 Uhr“ |
+| Mehrere Karren | `--vermoegen=5000 --karren=Pferdekarren,Großer_Pferdekarren --entwickler=1 --karrenammarkt=Eisen:10 --spulen=400 --markt=1` | Pfeile, Aufklappmenü, Esc schließt nur das Menü |
+| Marktmeister | `--amt=Marktmeister --entwickler=1 --karrenammarkt=Eisen:10 --spulen=300 --markt=1` | Waage mit Tooltip, Steuer im Tooltip von „Verkaufen“ |
+| Ernte und Lagen | `--spulen=1500 --markt=1` | Ähre mit Tooltip (falls Ernte oder Lage vorliegt) |
+| Punkte | zusätzlich `--wertigkeitpunkte=1` | Punkte an den Warenbildern |
+| Größen | Fenster 1280×800 bis 2560×1440; `--uigroesse=150` und `200` | Knöpfe erreichbar, nichts abgeschnitten („Blume der Zwietracht“) |
+
+Dazu: Liste rollen und warten (Stelle bleibt), Rad am Listenende (Stadt zoomt nicht), Zwischenzeile zuklappen (gewählte Ware bleibt), M, Tab, Pfeile (Kamera steht), Enter, Esc, Leertaste nach einem Klick (Pause, kein zweiter Handel), Nadel und dann eine andere Tafel, Tooltip mit T festheften, alten Spielstand mit `--laden=…` öffnen.
+
+### Kurze Interface-Texte (PR #…)
+
+| Frage | Entscheidung |
+|---|---|
+| Wie viel Text? | So wenig wie möglich; Erklärungen als Tooltip, Namen, Kosten, Warnungen und wichtige Zahlen bleiben sichtbar (Nutzer 23.12.2026) |
+| Anrede (UI-24) | In Fenstern und Tooltips ohne Anrede, sonst „ihr“ klein; „Ihr/Euch“ nur in Briefen mit Absender; nie „du“ |
+| Geleit (UI-25) | Überall „Geleit“ in Spielertexten; Namen in Daten, Befehlen und Spielstand bleiben |
+| Aktionspunkte (UI-26) | „AP“, kein Symbol |
+| Hilfe F1 (UI-27) | Nur Tastenliste und Knopf „Lexikon (L)“ |
+| Neue Symbole | Gibt es noch nicht; bis dahin das kurze Wort |
+| Karren | Neue Partien fahren selbst; Lexikon und Tooltips beschreiben das zuerst |
+| Tooltips an Knöpfen (MZ-13, MZ-14) | Nur an gesperrten Knöpfen (mit Grund) und an Knöpfen, deren Folgen, Kosten oder Gefahren nicht draufstehen; Einstellungen mit Wirkung auf Bild oder Leistung zählen dazu; Symbolknöpfe nur, wenn die Bedeutung nicht allgemein bekannt ist. Tooltips an Symbolen, Werten und Anzeigen bleiben (Nutzer 23.12.2026) |
+
+### Würfeln um die Startplätze (Schritt O1-Tafel und O2)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Wann | Jede neue Partie aus dem Menü, auch allein gegen Rivalen; kein Überspringen. Probepartie, Tests und Startoptionen wie bisher (`--wuerfeln=1` zum Einschalten) | 23.12.2026 |
+| Tafel | Nach dem Würfeln alle Häuser mit Wappen, Augen beider Würfel, Meier und Pasch benannt, Reihenfolge, Gleichstand sichtbar; dann „Weiter“ | 23.12.2026 |
+| Setzen | Reihum; gesetzte Häuser stehen sofort richtig da, mit Name und Wappen. Rivalen mit 1 s Pause je Gebäude; die Kamera schwenkt nur, wenn das Gebäude außerhalb des Bildes liegt | 23.12.2026 |
+| Vollansicht | Nutzer: „kein Fenster […], in dem man schon die Spielwelt sieht, sondern […] eine komplette Vollansicht“. Beim Würfeln, Stechen und Ergebnis füllt der Holztisch das ganze Bild, das Brett liegt genau in der Mitte, der Becher rechts, die Kerze links. Keine Spielwelt, keine Leisten; Spielmenü (Esc), Lexikon (L) und der Hinweis am „?“ gehen wie bisher, hinter dem Menü ruht der Becher. Die Stadt kommt erst nach „Weiter“ | 25.12.2026 |
+| Liste | Nutzer, WU-16: erst zum Schluss, als Fenster über dem Tisch. Solange gewürfelt wird, gibt es keine; bei Gleichstand nennt eine Zeile auf dem Tisch, wer sticht. Titel und Zeile verschwinden, solange die Würfel rollen und die Kamera an ihnen steht | 25.12.2026 |
+| Stil | Ergebnisfenster und Leiste aus den Bausteinen des Marktfensters: Steinrand, dunkles Holz, Pergament nur für die Liste, Knopf aus blauem Stahl; Erklärung nur am „?“. Titel und Zeile stehen ohne Kasten auf dem Holztisch, hell mit dunkler Kante | 25.12.2026 |
+| Bildformate | Der Tisch endet nirgends, von 5:4 bis 32:9 (Test). In schmalen Bildern geht die Kamera so weit zurück, dass Becher und Kerze ganz zu sehen sind. Passt das Ergebnisfenster nicht, wird es als Ganzes kleiner gezeichnet, nichts rollt (acht Häuser mit dreimal Stechen bei 200 % auf 1280 × 800: 77 %, ohne Größe nach Fensterhöhe 58 %). Die Leiste beim Setzen nennt auf sehr niedrigen Bildern nur das Haus am Zug beim Namen und liegt auf der Zeitleiste | 25.12.2026 |
+| Ohne Rivalen | Es gibt keine Reihenfolge zu zeigen: Tisch und Ergebnisse entfallen, der Spieler setzt gleich. Gegen Rivalen bleibt es beim Würfeln ohne Überspringen | 24.12.2026 |
+| Ungültiger Wurf | „Der Wurf gilt nicht. Noch einmal.“ steht auf dem Tisch, bis die Hand wieder nach dem Becher greift | 24.12.2026 |
+| Vom Tisch in die Stadt | Nutzer, WU-25: „die Kamera auf diesen Stadtplan zoomt, dann ist das ja aber wie so eine Schwarzblende. Und dann geht die Schwarzblende wieder zurück und man ist dann in der richtigen Spielszene.“ Nach „Weiter“ fährt die Kamera 2,7 s auf den Plan zu, in der letzten knappen Sekunde wird es schwarz. Die Stadt wird nicht gezeichnet, solange der Tisch zu sehen ist; erst nach zwei ganz schwarzen Bildern beginnt sie, und wenn drei ihrer Bilder in Folge ruhig waren, wird es in 0,8 s hell (auf die Stadt wartet es höchstens 8 s, gezählt ab ihrem ersten Bild). Erst dann setzen die Häuser reihum (`Stadtblende`, Test). Der Mauszeiger geht mit dem Bild unter und kommt mit ihm wieder; öffnet der Spieler dabei ein Menü oder Fenster, ist er sofort da. Hinter dem Spielmenü läuft die Blende zu Ende. Der Nutzer hat den Film gesehen (WU-28): „Gefällt dir der Übergang mit dem Stadtplan so?“ – „Ja“ | 25.12.2026 |
+| So lange ist es schwarz | Gemessen in Echtzeit (NAS, Vulkan, 1600 × 900): Köln 0,33 bis 0,37 s, Probestadt 0,43 bis 0,56 s, Greybox-Stadt auf „Niedrig“ 0,13 s; mit voll belegter NAS 2,4 bis 2,8 s; beim allerersten Start (leerer Shader-Speicher) 1,2 s in Köln und 0,3 s in der Probestadt. Danach in Köln kein Bild über 62 ms bis zum ersten Haus. Damit das so bleibt, rechnet die Stadt hinter dem Ladebildschirm fertig, solange er auf Plan und Würfel wartet; vorher backte sie die Füllung der Restflächen erst im Aufhellen (bis 50 ms je Bild, und die Dinge sprangen ins Bild) | 26.12.2026 |
+| Leertaste | Greift nicht nach dem Becher, solange über dem Tisch ein Fenster offen ist (Lexikon, Markt, Rat …); dasselbe gilt für A am Controller. Bewirkt sie am Tisch gerade nichts (die Würfel rollen noch), schaltet sie auch nicht ungesehen die Pause um | 25.12.2026 |
+| Mitten darin geladen | Nach dem Laden steht eine Partie sonst in der Pause des Spielers. Beim Würfeln und Setzen nicht: Dort hält das Spiel die Zeit selbst an, die Leertaste wirkt nicht, und die Bürger kämen nach dem letzten Gebäude nie (`Wuerfeltafel.PauseNachDemLaden`, Test) | 25.12.2026 |
+| Pause vor dem ersten Takt | Öffnet der Spieler gleich nach dem letzten Gebäude das Spielmenü, oder lädt er einen dort gespeicherten Stand, steht die Zeit in seiner Pause. Die Bürger ziehen aber erst mit dem ersten Takt ein: Der Einzug lässt die Pause bis dahin ruhen, danach gilt sie wieder (`Wuerfeltafel.PauseRuhenLassen`, Test) | 25.12.2026 |
+| Ins eigene Haus | Wer schon gesetzt hat, darf hinein, während die anderen noch setzen: Die Rivalen setzen weiter, die Kamera bleibt im Raum, und nach dem Einzug der Bürger steht man noch in der Stube (Klicktest) | 25.12.2026 |
+| Kein Halt beim Setzen | Je Gebäude steht eine Zeile `[platzwahl]` im Protokoll (Rechenzeit des Befehls, längstes Bild). Drei Ursachen, alle vorgewärmt: das erste Modell jeder Werkstatt (Köln, sieben Rivalen, NAS ohne Bild: Bild 4,9 bis 7,2 s, jetzt 0,4 bis 0,9 s) und das erste Wohnhaus je Volk (Probestadt mit Bild, NAS unter Last: 4,6 s, jetzt 1,2 s) stehen hinter dem Ladebildschirm schon einmal in der Stadt; den Beginn der KI beim letzten Gebäude übersetzt .NET erst beim ersten Mal (Befehl 0,54 s, jetzt 0,36 s), das rechnet eine Kopie der Partie während des Würfelns im Hintergrund durch (`Startprobe.cs`; die echte Partie läuft danach Zahl für Zahl gleich, Test). Was bleibt, trifft jedes neue Gebäude (Gärten, Gras, erste Karren und Passanten) und steht als offener Punkt bei der Darstellung | 25.12.2026 |
+
+### Lexikon berichtigt (PR #…)
+
+| Frage | Entscheidung |
+|---|---|
+| Feste Zahlen | Werte aus `wirtschaft.json` als `{wert:…}`; für Spieler unwichtige Zahlen gestrichen |
+| Fehlende Begriffe | Kurze Einträge (höchstens drei Sätze); „Bauplatz“ entfällt, dafür „Bauzone“ |
+
+### Lagerfenster im Stil des Marktfensters (PR #…)
+
+| Frage | Entscheidung des Nutzers (23.12.2026) |
+|---|---|
+| Lager und Produktion | getrennte Fenster (FE-2 nein) |
+| Ein Klick | öffnet gleich das große Fenster (FE-1) |
+| LA-1 bis LA-4 | rechte Seite wie im Entwurf; Regale in der Kopfzeile; „Karren schicken“ bei voller hergestellter Ware; Stern nur Anzeige |
+
+### Werkstattfenster: Produktion und Lager in einem (PR #…)
+
+| Frage | Entscheidung des Nutzers (23.–25.12.2026) |
+|---|---|
+| PF-6 | Entwurf A: je Ware ein Kasten mit Bild, Zutaten, Bestand, Gewinn, Stern und Fortschritt, die Arbeiter darunter |
+| PF-11 | Keine Tischbeine („das sieht auch echt komisch aus“): nur die Kästen je Ware, darunter die Arbeiter als Porträts |
+| PF-8 | Der Knopf „Lager“ öffnet bei Werkstätten dasselbe Fenster (ersetzt FE-2 „getrennte Fenster“) |
+| PF-9 | Zurückhalten als kleines Schloss an der Ware, nur mit Verwalter |
+| PF-10, PF-3 | „Karren schicken“ auch mit leerem Karren, um fehlende Zutaten zu kaufen; der passende Knopf steht neben der Warnung |
+| PF-2 | Arbeiter wie in „Die Gilde 1“ zuteilen: erst den Arbeiter anklicken, dann die Ware |
+| PF-1 | keine Jahresschätzung |
+| PF-4 | Geldleiher und Wache behalten ihr Lagerfenster und bekommen kein Produktionsfenster; „Produktion“ ist dort ausgeblendet |
+| Lager (LA-1 bis LA-4) | Regale im Fenster kaufen (Knopf weg, wenn nichts zu kaufen), „Karren schicken“ bei voller Ware, der Stern zeigt die Hauptware |
+| Farbe | Rot nur für „steht“ oder „fehlt“; eine Zutat, die vielen Waren fehlt, färbt nicht das ganze Fenster |
+
+Nach dem Prüfbericht (Teamleiter, 25.12.2026): Die Lade zählt bei „Lager N Stück“ das ganze Lager; der Raum-Hinweis am Lagerregal einer Werkstatt
+heißt „Klick: Lager der Werkstatt“; der Ladetipp zum Marktfenster nennt die Spalte „Lager“. Bei 1366×768 mit 200 % wird die Lagerleiste flach.
+
+Die Entwürfe B bis H und die alte Produktionstafel sind entfernt. Zu malen wären (bisher im Code gezeichnet, keine neuen Bilder erzeugt):
+der Kasten je Ware (gemaltes Holz statt getönter Eichenfläche), Lagerbrett als Regal, ein gemaltes Schloss (heute das Strichzeichen
+`symbole/schloss.svg`) und ein gemalter Stern (gefüllt und leer).

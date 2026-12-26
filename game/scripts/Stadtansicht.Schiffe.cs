@@ -222,7 +222,7 @@ public partial class Stadtansicht
         var faehrt = schiff.Zustand is SchiffZustand.Hinfahrt or SchiffZustand.Rueckfahrt;
         SchiffSegelUndPlanke(ansicht, faehrt, liegt && paeckchen == 0);
         var kapazitaet = Math.Max(1, schiff.Daten.Gesamtkapazitaet);
-        var stapel = schiff.Geladen <= 0 ? 0 : Math.Clamp((int)Math.Ceiling((double)schiff.Geladen / kapazitaet * ansicht.Ladung.Length), 1, ansicht.Ladung.Length);
+        var stapel = schiff.Geladen <= 0 || ansicht.Ladung.Length == 0 ? 0 : Math.Clamp((int)Math.Ceiling((double)schiff.Geladen / kapazitaet * ansicht.Ladung.Length), 1, ansicht.Ladung.Length);
         if (stapel != ansicht.GezeigteLadung)
         {
             ansicht.GezeigteLadung = stapel;

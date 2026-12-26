@@ -20,7 +20,7 @@ reichsgilde/
 │   │   ├── shader/                 Shader (Fahnen, Figuren, Oberflächendetails, Wasser, Äcker, Randdunst,
 │   │   │                           Farbfilter, Schärfe)
 │   │   ├── oberflaeche/            Spieloberfläche: icons/ (Waren-Icons aus tools/icons), schriften/, wappen/
-│   │   └── audio/                  musik/, geraeusche/ (noch leer)
+│   │   └── audio/                  musik/, geraeusche/, umgebung/, stimmen/
 │   ├── scenes/                     Szenen (.tscn)
 │   └── scripts/                    C#-Skripte, die an Szenen hängen
 ├── src/Reichsgilde.Core/           Simulationskern – die reine Spiellogik, OHNE Godot
@@ -105,6 +105,17 @@ Schalter wirken zusammen: `-- --klasse=Buerger* --filter=Hafen` nimmt nur die Ha
 
 **Testzeit sparen, ohne Aussage zu verlieren:** Die Probestadt als Testkarte kommt aus `Probestadtvorlage.Entwurf(katalog, daten)` (Skript einmal, danach ein frischer Entwurf aus dem Text; nur Tests, die das Skript selbst prüfen, rufen `new Probestadt().Bauen(…)`). Braucht ein Test eine Karte nur, um darauf eine Partie zu starten, nimmt er `Testdaten.Partiekarte("koeln")` statt `Stadtkarte.AusDatei(…)`: jedes Mal eine eigene Partiekarte, ohne die Datei neu zu lesen und das Karrennetz neu zu rechnen; wer Wege, Mauern, Gewässer oder Zonen ändert oder die Geometrie prüft, lädt weiter aus der Datei. Meldungen in Schleifen mit vielen tausend Prüfungen erst im Fehlerfall bauen (`if (!bedingung) Pruefe.Wahr(false, $"…")`): Eine interpolierte Meldung mit Kommazahlen kostet mehr als die Prüfung selbst. Eine Suche, die in jedem Lauf dasselbe findet (z. B. ein passender Startwert), einmal je Lauf in einem `Lazy` merken und den bekannten Treffer zuerst probieren. Jede Kürzung mit Gegenprobe: Ein absichtlicher Fehler im Code muss den Test weiter rot machen.
 
+### Dauertest mit Zufall
+
+Der Dauertest spielt Partien mit zufälligen Startoptionen und zufälligen Befehlen (auch unsinnigen) und sucht Abstürze, verletzte Regeln und Abweichungen nach dem Laden. Im normalen Testlauf steckt nur eine kurze feste Auswahl; der lange Lauf startet eigens:
+
+```bash
+dotnet run -c Release --project tests/Reichsgilde.Core.Tests -- messen dauertest 200 4                  # 200 Startzahlen, je 4 Spieljahre, höchstens 30 Minuten
+dotnet run -c Release --project tests/Reichsgilde.Core.Tests -- messen dauertest 500 6 --ab=1001 --minuten=60 --karten=koeln,greybox
+```
+
+Weitere Schalter: `--befehle=250` (je Jahr, ungefähr), `--parallel=4`, `--menschen=2` (so viele Häuser von Menschen), `--ohne-kuerzen`; `--karten=` ohne Wert spielt ohne Karte. Jeder Fund nennt Startzahl, Minute und die auf das Nötige gekürzte Befehlsfolge; mit `messen dauertest 1 <Jahre> --ab=<Startzahl>` (und denselben Schaltern) kommt er wieder. Rückgabewert 1 heißt: Es gab Funde. Ein neuer Befehl ist von selbst dabei; hat er ein Feld, das der Würfel nicht kennt, sagt der Test, wo es zu ergänzen ist (`Dauertest.Befehle.cs`). Jeder behobene Fund bekommt einen kleinen Test in `DauertestFundeTests.cs`.
+
 ### Parallel testen
 
 `-- --parallel` lässt die Testklassen gleichzeitig laufen, die Tests einer Klasse wie gewohnt nacheinander. Auf der NAS dauert der volle Lauf so etwa 3 bis 3½ Minuten statt knapp 4 (gemessen am 8.11.2026, während andere Mitglieder mit Godot maßen): Die NAS hat nur vier Kerne, unter Last rechnet jeder Test parallel drei- bis viermal so lange, und mit zwei Fäden war der Lauf ebenso schnell wie mit sechs. Auf einem freien Rechner mit mehr Kernen bringt der Schalter mehr. Der Schalter wirkt mit allen anderen zusammen (`-- --parallel --ohne-langsam`, `-- --parallel=2 --klasse=Buerger*`).
@@ -152,6 +163,8 @@ Eine eigene Claude-Code-Sitzung auf dem Windows-PC führt Klicktests und Messung
 1. Einmalig in Godot: **Editor → Exportvorlagen verwalten → Herunterladen und installieren**
 2. **Projekt → Exportieren…** → Vorlage **Windows** oder **Linux** wählen → **Projekt exportieren**
 3. Das fertige Spiel landet im Ordner `build/` (wird nicht ins Repository übernommen)
+
+**Bauvorlagen bleiben draußen:** 120 Texturblätter, aus denen Skripte die fertigen Texturen bauen (Trim-Blätter, AO-Atlanten, rund 320 MB Quelldateien), liegen im Projekt, gehen aber nicht ins Spiel (`exclude_filter` in beiden Vorlagen, `game/export_presets.cfg`). `ExportAusschlussTests` prüft, dass das Spiel nichts davon lädt; eine neue Textur, deren Name auf eines der Muster passt, muss dort auffallen oder anders heißen. Die Größe des Exports steht im CI-Lauf beim Job „Spiel exportieren (Windows + Linux)“: in der Zusammenfassung des Laufs unter „Artifacts“ (`Reichsgilde-Linux`, `Reichsgilde-Windows`) und im Schritt „Exportieren“ (`ls -la`, die `.pck`-Datei).
 
 ## Plattformen und automatische Prüfung
 

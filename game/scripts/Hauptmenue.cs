@@ -43,8 +43,8 @@ public partial class Hauptmenue : Node
     // Seite „Euer Oberhaupt" (PR #211): Volk, Geschlecht, Gesicht, Haar und Augen mit großem Porträt
     private PortraetAnzeige _portraet = null!;
     private readonly List<(Button Knopf, PortraetAnzeige Bild)> _gesichter = new();
-    private HBoxContainer _haarWahl = null!;
-    private HBoxContainer _augenWahl = null!;
+    private Container _haarWahl = null!;
+    private Container _augenWahl = null!;
     private Label _aussehenText = null!;
     private int _gesicht;
     private Haarfarbe _haar = Aussehenspalette.Haarfarben(Volk.Mensch)[0];
@@ -90,7 +90,9 @@ public partial class Hauptmenue : Node
             // Die Greybox hinter dem Menü sähe niemand (spart rund 2,5 s). --menuhintergrund=1 baut sie trotzdem: wie der Weg über das Menü,
             // das dabei Modelle und Shader schon lädt – für Vergleiche der Ladezeit (docs/STARTOPTIONEN.md).
             GetNode<Stadtansicht>("%Stadt").OhneHintergrund = !OS.GetCmdlineUserArgs().Contains("--menuhintergrund=1");
-            if (feuertest)
+            if (BausteinSchauAnzeige.Angefordert)
+                Callable.From(() => AddChild(new BausteinSchauAnzeige())).CallDeferred();
+            else if (feuertest)
                 Callable.From(FeuertestOeffnen).CallDeferred();
             else if (OS.GetCmdlineUserArgs().Any(a => a.StartsWith("--kartenwerkstatt")))
                 CallDeferred(MethodName.WerkstattOeffnen);
@@ -104,6 +106,8 @@ public partial class Hauptmenue : Node
                 Callable.From(() => GetTree().ChangeSceneToFile(Rauchtest.Szene)).CallDeferred();
             else if (Haartest.Angefordert)
                 Callable.From(() => GetTree().ChangeSceneToFile(Haartest.Szene)).CallDeferred();
+            else if (Wuerfeltest.Angefordert)
+                Callable.From(() => GetTree().ChangeSceneToFile(Wuerfeltest.Szene)).CallDeferred();
             else
                 CallDeferred(MethodName.SpielStarten);
             return;
@@ -132,6 +136,13 @@ public partial class Hauptmenue : Node
             mitte.AddChild(tafel);
         oberflaeche.AddChild(EntwicklerHaken());
         Zeigen(_start);
+        if (Partiewahl.Ladefehler is { } ladefehler) // der Aufbau der letzten Partie ist gescheitert
+        {
+            Partiewahl.Ladefehler = null;
+            _liste.Auffrischen();
+            _ladeFehler.Text = ladefehler;
+            Zeigen(_laden);
+        }
         if (stadtwahl) // --stadtwahl=1: gleich die Seite „Stadt wählen“ (für Bildschirmfotos; mit --entwickler=1 auch mit Testkarten)
         {
             _startoptionenGenutzt = true;
@@ -235,12 +246,12 @@ public partial class Hauptmenue : Node
         Knopf(spalte, "Neue Partie", KartenwahlZeigen);
         Knopf(spalte, "Partie laden", () => { _liste.Auffrischen(); _ladeFehler.Text = ""; Zeigen(_laden); });
         Knopf(spalte, "Einstellungen", () => { _einstellungen.Auffrischen(); Zeigen(_einstellungen.Tafel); });
-        Knopf(spalte, "Kartenwerkstatt", WerkstattOeffnen).TooltipText =
-            "Karten bauen und prüfen: Gebäude setzen, verschieben, drehen – Greybox und Köln öffnen (nur lesen), eigene Karten speichern";
-        Knopf(spalte, "Danksagung", DanksagungZeigen).TooltipText = "Wer am Spiel mitgewirkt hat und welches fremde Material in ihm steckt, mit Lizenzen";
-        Knopf(spalte, "Beenden", () => GetTree().Quit());
+        Knopf(spalte, "Kartenwerkstatt", WerkstattOeffnen);
+        Knopf(spalte, "Danksagung", DanksagungZeigen);
+        Knopf(spalte, "Beenden", () => Fenster.Beenden());
 
-        Text(spalte, "Hobby- und Lernprojekt · Open Source (MIT) · Greybox-Grafik", 11, new Color(0.6f, 0.6f, 0.6f), zentriert: true);
+        Text(spalte, "Hobby- und Lernprojekt", 11, new Color(0.6f, 0.6f, 0.6f), zentriert: true)
+            .MitTipp("Code unter MIT-Lizenz; Inhalte siehe Danksagung.");
         return tafel;
     }
 
@@ -291,7 +302,7 @@ public partial class Hauptmenue : Node
         var knopf = new Button
         {
             ToggleMode = true, ButtonGroup = gruppe, FocusMode = Control.FocusModeEnum.None, ButtonPressed = gewaehlt,
-            CustomMinimumSize = new Vector2(34, 34), TooltipText = name,
+            CustomMinimumSize = new Vector2(34, 34),
         };
         var dunkel = new Color(0.05f, 0.04f, 0.04f);
         knopf.AddThemeStyleboxOverride("normal", Kasten(dunkel, 1));
@@ -392,7 +403,7 @@ public partial class Hauptmenue : Node
         zuegeBox.AddThemeConstantOverride("separation", 12);
         zuegeBox.AddChild(_zuegeReihe);
         _zuegeReihe.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        _zuegeNeu = new Button { Text = "Neu würfeln", FocusMode = Control.FocusModeEnum.None, TooltipText = "Würfelt drei andere Persönlichkeitszüge. Gewählt werden sie nicht." };
+        _zuegeNeu = new Button { Text = "Neu würfeln", FocusMode = Control.FocusModeEnum.None };
         _zuegeNeu.Pressed += ZuegeWuerfelnKlick;
         zuegeBox.AddChild(_zuegeNeu);
         _zuegeZeile = Zeile(raster, "Persönlichkeit", zuegeBox);
@@ -404,16 +415,16 @@ public partial class Hauptmenue : Node
         ki.AddThemeConstantOverride("v_separation", 8);
         spalte.AddChild(ki);
         _kiAnzahl = Zahl(0, 1, 1, 0);
-        _kiAnzahl.TooltipText = "Wie viele KI-Häuser mitspielen – null bis zur Zahl der Höfe der Karte minus eins. Beruf, Volk, Glaube, Name und Wappen werden gewürfelt (jeder Beruf kommt nur einmal vor), es sei denn, ihr legt sie unter „Erweitert“ fest.";
+        _kiAnzahl.TooltipText = "Zahl der Rivalen, von null bis zur Zahl der Höfe minus eins. Beruf, Volk, Glaube, Name und Wappen werden gewürfelt, außer ihr legt sie unter „Erweitert“ fest.";
         _kiAnzahl.ValueChanged += _ => KiZeilenZeigen();
-        Zeile(ki, "KI-Gegner", _kiAnzahl);
+        Zeile(ki, "Rivalen", _kiAnzahl);
         _kiStaerke = new OptionButton { FocusMode = Control.FocusModeEnum.None };
         _kiStaerke.AddItem("Leicht", (int)KiStaerke.Leicht);
         _kiStaerke.AddItem("Normal", (int)KiStaerke.Normal);
         _kiStaerke.AddItem("Schwer", (int)KiStaerke.Schwer);
         _kiStaerke.Select(1);
         _kiStaerke.ItemSelected += _ => KiStaerkeHinweisZeigen();
-        Zeile(ki, "Stärke der KI", _kiStaerke);
+        Zeile(ki, "Stärke der Rivalen", _kiStaerke);
         _kiStaerkeHinweis = new Label { CustomMinimumSize = new Vector2(330, 0), AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _kiStaerkeHinweis.AddThemeFontSizeOverride("font_size", 12);
         _kiStaerkeHinweis.AddThemeColorOverride("font_color", new Color(0.72f, 0.72f, 0.72f));
@@ -421,7 +432,6 @@ public partial class Hauptmenue : Node
         KiStaerkeHinweisZeigen();
 
         _erweitertKnopf = Knopf(spalte, "Erweitert anzeigen", ErweitertUmschalten);
-        _erweitertKnopf.TooltipText = "Jede KI einzeln festlegen, KI-Häuser mit Umland, Siegbedingung, Dauer, Startvermögen und mehr";
         _erweitert = ErweitertBauen();
         _erweitert.Visible = false;
         spalte.AddChild(_erweitert);
@@ -432,7 +442,7 @@ public partial class Hauptmenue : Node
         knoepfe.AddThemeConstantOverride("separation", 12);
         spalte.AddChild(knoepfe);
         Knopf(knoepfe, "Zurück", () => Zeigen(_kartenwahl));
-        Knopf(knoepfe, "Weiter: Oberhaupt", SchrittZweiOeffnen).TooltipText = "Schritt 2: Gesicht und Haut eures Oberhaupts. Dort beginnt die Partie.";
+        Knopf(knoepfe, "Weiter: Oberhaupt", SchrittZweiOeffnen);
 
         GlaubeFuellen();
         SiegFelderZeigen();
@@ -465,7 +475,7 @@ public partial class Hauptmenue : Node
             var knopf = new Button
             {
                 ToggleMode = true, ButtonGroup = gruppe, FocusMode = Control.FocusModeEnum.None,
-                CustomMinimumSize = new Vector2(46, 50), TooltipText = vorlage.Beschreibung(),
+                CustomMinimumSize = new Vector2(46, 50),
                 ButtonPressed = vorlage == _wappen,
             };
             var bild = WappenBild.Neu(vorlage, 40);
@@ -487,7 +497,7 @@ public partial class Hauptmenue : Node
         farben.AddChild(new Label { Text = "Figur" });
         _farbe2 = Farbwahl(t => _wappen = _wappen with { Farbe2 = t });
         farben.AddChild(_farbe2);
-        var wuerfeln = new Button { Text = "Würfeln", FocusMode = Control.FocusModeEnum.None, TooltipText = "Ein zufälliges Wappen" };
+        var wuerfeln = new Button { Text = "Würfeln", FocusMode = Control.FocusModeEnum.None };
         wuerfeln.Pressed += () =>
         {
             _wappen = Wappen.Zufall(new Random());
@@ -521,6 +531,7 @@ public partial class Hauptmenue : Node
     private void WappenZeigen()
     {
         _wappenVorschau.Wappen = _wappen;
+        _editor?.WappenSetzen(_wappen);
         KiWappenSperren(); // das Wappen des Spielers ist für die KI-Zeilen vergeben
         _farbe1.Select(_farbe1.GetItemIndex((int)_wappen.Farbe1));
         _farbe2.Select(_farbe2.GetItemIndex((int)_wappen.Farbe2));
@@ -569,15 +580,17 @@ public partial class Hauptmenue : Node
             Volk.Halbling => "zur Hälfte ahtnisch, sonst katholisch oder evangelisch",
             _ => "meist katholisch, sonst evangelisch",
         };
-        _volkHinweis.Text = $"{text} Glaube: {glaube}. Im Rat schätzen Ratsherren Glaubensbrüder (5 katholisch, 5 evangelisch, 1 altahtnisch, 2 neuahtnisch).";
+        _volkHinweis.Text = $"{text} Glaube: {glaube}.";
+        _volkHinweis.TooltipText = "Ratsherren schätzen Glaubensbrüder (5 katholisch, 5 evangelisch, 1 altahtnisch, 2 neuahtnisch).";
+        _volkHinweis.MouseFilter = Control.MouseFilterEnum.Pass;
     }
 
     /// <summary>Was die gewählte Schwierigkeit bedeutet – eine Zeile unter der Auswahl.</summary>
     private void SchwierigkeitHinweisZeigen() =>
         _schwierigkeitHinweis.Text = (Schwierigkeit)_schwierigkeit.GetSelectedId() switch
         {
-            Schwierigkeit.Schwer => "Die KI-Häuser starten mit Vorsprung: Werkstatt und Umlandbetrieb (Grube, Holzschlag, Steinbruch).",
-            _ => "Alle Häuser starten gleich: eine Werkstatt mit einem Lehrling. Die Umlandbetriebe der KI stehen frei zur Pacht.",
+            Schwierigkeit.Schwer => "Die Rivalen starten mit Vorsprung: Werkstatt und Umlandbetrieb (Grube, Holzschlag, Steinbruch).",
+            _ => "Alle Häuser starten gleich: eine Werkstatt mit einem Lehrling. Die Umlandbetriebe der Rivalen stehen frei zur Pacht.",
         };
 
     /// <summary>Endjahr bzw. Zielvermögen nur zeigen, wenn die gewählte Siegbedingung sie braucht.</summary>
@@ -625,6 +638,7 @@ public partial class Hauptmenue : Node
         if (fehler.Count > 0)
         {
             _fehler.Text = _editorFehler.Text = string.Join("\n", fehler); // Schritt 1 und 2 zeigen dieselben Fehler
+            _editor.Anpassen(); // die Fehlerzeile braucht Platz
             return;
         }
 
@@ -637,7 +651,9 @@ public partial class Hauptmenue : Node
                 Glaube: (Konfession)_glaube.GetSelectedId(),
                 Wappen: _wappen, Aussehen: GewaehltesAussehen, // Aussehen = gemaltes 2D-Porträt
                 KiStaerke: (KiStaerke)_kiStaerke.GetSelectedId(), KiVorgaben: vorgaben, ZugWurf: _zugWurf,
-                Startwahl: true))); // „nur noch Bauzonen“: Wohnhaus und Werkstatt setzt der Spieler zu Beginn selbst (Hauptszene.Startwahl.cs)
+                Startwahl: true, // „nur noch Bauzonen“: Wohnhaus und Werkstatt setzt der Spieler zu Beginn selbst (Hauptszene.Startwahl.cs)
+                // Jede neue Partie würfelt um die Reihenfolge (Hauptszene.Wuerfeln.cs); --wuerfeln=0 nur für den Klicktest
+                Wuerfeln: !OS.GetCmdlineUserArgs().Contains("--wuerfeln=0"))));
         SpielStarten();
     }
 
@@ -660,9 +676,9 @@ public partial class Hauptmenue : Node
                 Partiewahl.LadenWaehlen(pfad);
                 SpielStarten();
             }
-            catch (SpielstandFehler fehler)
+            catch (Exception fehler)
             {
-                _ladeFehler.Text = fehler.Message;
+                _ladeFehler.Text = Spielstaende.Ladefehler(fehler);
             }
         };
         _ladeFehler = Text(spalte, "", 14, Rot, umbruchBreite: 460);
@@ -748,4 +764,15 @@ public partial class Hauptmenue : Node
 
     private static SpinBox Zahl(double min, double max, double schritt, double wert, string einheit = "") =>
         new Zahlfeld { MinValue = min, MaxValue = max, Step = schritt, Value = wert, Suffix = einheit.Trim(), Rounded = true };
+}
+
+/// <summary>Tooltip an eine Beschriftung hängen: Labels fangen sonst keine Maus.</summary>
+internal static class TippErweiterung
+{
+    public static Label MitTipp(this Label l, string tipp)
+    {
+        l.TooltipText = tipp;
+        l.MouseFilter = Control.MouseFilterEnum.Pass;
+        return l;
+    }
 }

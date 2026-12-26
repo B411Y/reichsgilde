@@ -17,6 +17,8 @@ public static class Partiewahl
     public static Partieeinstellungen? Einstellungen { get; private set; }
     public static NeuePartie? Neu { get; private set; }
     public static string? LadePfad { get; private set; }
+    /// <summary>Meldung für das Hauptmenü, wenn der Aufbau einer Partie gescheitert ist (Hauptszene.Stoerung.cs).</summary>
+    public static string? Ladefehler { get; set; }
 
     public static void NeuePartieWaehlen(Partieeinstellungen einstellungen, NeuePartie neu)
     {
@@ -64,20 +66,46 @@ public static class Spielstaende
         DirAccess.MakeDirRecursiveAbsolute(Ordner);
         dateiname ??= $"{Bereinigen(spieler?.Inhaber ?? "Partie")}_{simulation.Zeit.Jahr}_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.json";
         var pfad = $"{Ordner}/{dateiname}";
-        using var datei = Godot.FileAccess.Open(pfad, Godot.FileAccess.ModeFlags.Write);
-        if (datei is null)
-            return (null, $"Speichern fehlgeschlagen: {Godot.FileAccess.GetOpenError()}");
-        datei.StoreString(Speicherung.Speichern(simulation, spieler));
+        // Bei jedem Fehler (auch aus dem Kern) bleibt der alte Spielstand erhalten (Dateiersetzen.cs); der Aufrufer meldet ihn und läuft weiter.
+        if (Dateiersetzen.Schreiben(ProjectSettings.GlobalizePath(pfad), () => Speicherung.Speichern(simulation, spieler)) is { } fehler)
+        {
+            GD.PushError($"Speichern von {dateiname}: {fehler}");
+            return (null, $"✗ Speichern fehlgeschlagen. Der bisherige Spielstand bleibt erhalten.{Dateiersetzen.Grund(fehler)}");
+        }
         return (pfad, $"Gespeichert: {dateiname}");
+    }
+
+    /// <summary>
+    /// Hinter dem Ladebild einmal den ganzen Speicherweg gehen (Kern-Abbild, Serialisierer, Datei schreiben und ersetzen): Beim ersten Mal übersetzt
+    /// .NET ihn erst, das kostete beim ersten Jahreswechsel über eine Sekunde. Es entsteht kein Spielstand (eigene Datei außerhalb des Ordners,
+    /// gleich wieder gelöscht), der Kern wird nur gelesen, ein Fehler stört das Laden nicht.
+    /// </summary>
+    /// <returns>Das geschriebene Abbild (null: Speichern ist gerade verboten oder ging nicht).</returns>
+    public static string? Aufwaermen(Simulation simulation, Konto? spieler)
+    {
+        string? stand = null;
+        var uhr = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            if (Speicherung.SpeichernVerboten(simulation) is not null) return null;
+            var pfad = ProjectSettings.GlobalizePath("user://aufwaermen.tmp");
+            if (Dateiersetzen.Schreiben(pfad, () => stand = Speicherung.Speichern(simulation, spieler)) is { } fehler)
+                GD.PushWarning($"Speichern vorwärmen: {fehler.Message}");
+            System.IO.File.Delete(pfad);
+            GD.Print($"[speichern] vorgewärmt in {uhr.ElapsedMilliseconds} ms");
+        }
+        catch (Exception fehler) { GD.PushWarning($"Speichern vorwärmen: {fehler.Message}"); }
+        return stand;
     }
 
     /// <summary>Alle Spielstände, neueste zuerst – mit Titel und Zeitpunkt aus dem Dateikopf.</summary>
     /// <summary>Wie viele Spielstände die letzte <see cref="Liste"/> übersprungen hat, weil sie aus einer älteren Version stammen.</summary>
     public static int Veraltete { get; private set; }
 
-    public static List<(string Pfad, Speicherstand Kopf)> Liste()
+    /// <returns>Kopf null: Die Datei ist beschädigt oder unvollständig (nicht ladbar, nur löschbar); sie steht am Ende.</returns>
+    public static List<(string Pfad, Speicherstand? Kopf)> Liste()
     {
-        var liste = new List<(string, Speicherstand)>();
+        var liste = new List<(string, Speicherstand?)>();
         Veraltete = 0;
         using var ordner = DirAccess.Open(Ordner);
         if (ordner is null) return liste;
@@ -86,25 +114,42 @@ public static class Spielstaende
             var pfad = $"{Ordner}/{name}";
             try
             {
-                liste.Add((pfad, Speicherung.Kopf(Godot.FileAccess.GetFileAsString(pfad))));
+                var json = Godot.FileAccess.GetFileAsString(pfad);
+                var kopf = Speicherung.Kopf(json);
+                liste.Add((pfad, Spielstandpruefung.Vollstaendig(json) ? kopf : null));
             }
-            catch (SpielstandFehler ex)
+            catch (SpielstandFehler ex) when (ex.Message.Contains("älteren Version")) { Veraltete++; }
+            catch (SpielstandFehler ex) when (ex.Message.Contains("neueren Version")) { } // nicht kaputt, nur hier nicht lesbar: nicht zum Löschen anbieten
+            catch (Exception ex)
             {
-                // Kaputte Dateien tauchen in der Liste nicht auf; veraltete werden gezählt, damit die Liste es sagen kann.
-                if (ex.Message.Contains("älteren Version")) Veraltete++;
+                GD.PushWarning($"Spielstand {name}: {ex.Message}");
+                liste.Add((pfad, null));
             }
         }
-        return liste.OrderByDescending(x => x.Item2.Gespeichert).ToList();
+        return liste.OrderByDescending(x => x.Item2?.Gespeichert).ToList();
     }
 
     /// <summary>Lädt einen Spielstand.</summary>
-    /// <exception cref="SpielstandFehler">Wenn die Datei fehlt oder nicht passt.</exception>
-    public static (Simulation Simulation, Konto? Spieler) Laden(string pfad)
+    /// <exception cref="SpielstandFehler">Wenn die Datei fehlt, nicht passt oder etwas fehlt.</exception>
+    public static (Simulation Simulation, Konto Spieler) Laden(string pfad)
     {
         var json = Godot.FileAccess.GetFileAsString(pfad);
         if (string.IsNullOrEmpty(json))
             throw new SpielstandFehler($"Die Datei {pfad} gibt es nicht oder sie ist leer.");
-        return Speicherung.Laden(json, Stadtkarten.Greybox); // die Karte gilt nur für alte Stände ohne eigene
+        var (simulation, spieler) = Speicherung.Laden(json, Stadtkarten.Greybox); // die Karte gilt nur für alte Stände ohne eigene
+        if (spieler is null || simulation.Wirtschaft is null || !Spielstandpruefung.Vollstaendig(json))
+            throw new SpielstandFehler(Beschaedigt);
+        return (simulation, spieler);
+    }
+
+    private const string Beschaedigt = "Dieser Spielstand ist beschädigt und lässt sich nicht laden.";
+
+    /// <summary>Was die Menüs zu einem gescheiterten Laden sagen: die Meldung des Kerns, sonst „beschädigt“ (Einzelheiten im Protokoll).</summary>
+    public static string Ladefehler(Exception fehler)
+    {
+        if (fehler is SpielstandFehler) return fehler.Message;
+        GD.PushError($"Spielstand laden: {fehler}");
+        return Beschaedigt;
     }
 
     /// <summary>Nur Buchstaben, Ziffern und Unterstriche – Dateinamen sollen auf Windows und Linux gültig sein.</summary>

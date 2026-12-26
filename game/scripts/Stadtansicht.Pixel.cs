@@ -272,13 +272,13 @@ public partial class Stadtansicht
         PixelBild();
     }
 
-    /// <summary>Beim Verlassen der Stadt: das Fenster zeichnet wieder 3D, die Zeit der Ansichten fällt aus der Messung.</summary>
+    /// <summary>Beim Verlassen der Stadt: das Fenster zeichnet wieder 3D (auch ohne Pixel-Look: Der Würfeltisch sperrt es), die Zeit der Ansichten fällt aus der Messung.</summary>
     private void PixelAufgeben()
     {
+        GetViewport().Disable3D = false;
         if (_pxWelt is null) return;
         if (_pxBaum is not null && IsInstanceValid(_pxBaum)) _pxBaum.NodeAdded -= PixelKnotenHinzu;
         if (Fenster.PixelGpuZeit == _pxZeitFunktion) Fenster.PixelGpuZeit = null; // nur die eigene Funktion (bei Szenenwechsel kann die neue Stadt schon eine gesetzt haben)
-        GetViewport().Disable3D = false;
     }
 
     // ═══════════════════════════════════════════════════════════════════════

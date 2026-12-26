@@ -28,6 +28,12 @@ public partial class Stadtansicht
     private sealed class Grundstuecksbild
     {
         public Node3D? Modell { get; set; }
+        /// <summary>Die Baustelle, die gerade unsichtbar entsteht (<see cref="BauArbeit"/>), und der Stand, für den sie gilt.</summary>
+        public Node3D? Neu { get; set; }
+        public string NeuStand { get; set; } = "";
+        public Rohbau? Bau { get; set; }
+        /// <summary>Für diesen Neubau fehlt das Modell: Statt des Rohbaus stehen die vier alten Baustufen, sie wachsen über <see cref="Stand"/> mit.</summary>
+        public bool Ersatz { get; set; }
         /// <summary>Was zuletzt gebaut wurde – nur bei Änderung neu bauen.</summary>
         public string Stand { get; set; } = "";
         /// <summary>Wo es steht – ist das Grundstück weg, wird nur dort das Gras neu gerechnet.</summary>
@@ -48,9 +54,23 @@ public partial class Stadtansicht
     // ═════════════════════════════════════════════════════════════════════════
 
     /// <summary>Jedes Bild: Modelle der Grundstücke anlegen, bei Änderungen neu bauen, verschwundene entfernen.</summary>
+    // Der Spieler bleibt drinnen: derselbe Raum im neu gebauten Haus (gibt es ihn dort nicht, die Wohnstube). Ohne Innenraum im Haus der alte Raum unter der Stadt.
+    private void InnenNachNeubau()
+    {
+        if (_innen is not { } hier || _raum is not { } raum) return;
+        var bleibt = Zugaengliche(hier).Any(r => r.Kennung == raum.Kennung);
+        RaumZeigen(bleibt ? raum : hier.Raeume[0], melden: !bleibt);
+        if (bleibt) InnenRaeumeGeaendert?.Invoke(); // das neue Haus kann mehr Räume haben: Raumleiste neu
+    }
+
     private void GrundstueckeAktualisieren()
     {
         if (_simulation?.Wirtschaft is not { } w || !w.Bauen.IstAktiv) return;
+        _staubZeit = BauStaub.Uhr(_staubZeit, GetProcessDeltaTime(), _simulation.Takt.IstPausiert); // Stadtansicht.S2.cs
+        var schicht = Bauschicht(w);
+        S2ProbeSetzen();
+        UmbautenAktualisieren();
+        BauauftraegeWeiter(); // Baustellen entstehen über mehrere Bilder (Stadtansicht.Bauauftrag.cs)
         var minute = _simulation.Zeit.VergangeneMinuten;
         var vorhanden = new HashSet<int>();
         var drinnen = false; // stand der Spieler in einem Innenraum, dessen Haus jetzt neu gebaut wird?
@@ -70,38 +90,48 @@ public partial class Stadtansicht
                     AnWegAnschliessen(new Vector3((float)eingang.X, 0, (float)eingang.Z));
                 }
             }
-            if (bild.Stand == stand) continue;
-            bild.Stand = stand;
-            if (bild.Modell is not null)
+            if (bild.Stand == stand)
             {
-                drinnen |= HausInnenAustragen(bild.Modell);
-                KnotenEntfernen(bild.Modell);
+                if (bild.Neu is { } ueberholt) { if (IsInstanceValid(ueberholt)) KnotenEntfernen(ueberholt); bild.Neu = null; } // der alte Stand gilt wieder
+                if (bild.Bau is { } bau && g.FertigAb is { } ende)
+                    BaustelleSetzen(bau, BauHoehe.Anteil(minute, ende, BauDauer(g, w)), schicht);
+                continue;
             }
-            bild.Modell = GrundstueckModell(g, w, minute);
-            bild.Grundriss = g.Grundriss;
-            GrasGrundstueck(g.Grundriss); // der Grasteppich weicht dem Haus (Stadtansicht.Gras.cs)
+            if (bild.Neu is { } wartet)
+            {
+                if (bild.NeuStand == stand && IsInstanceValid(wartet)) continue; // entsteht schon
+                KnotenEntfernen(wartet); // überholt: der angefangene Aufbau verfällt
+                bild.Neu = null;
+            }
+            var uhr = Ladezeit.Uhr();
+            var (dieses, neuerStand, grundriss) = (bild, stand, g.Grundriss);
+            GrundstueckModell(g, w, minute, BauVerteilt, (modell, bau, ersatz) =>
+            {
+                if (dieses.Bau is { } alt) RohbauFreigeben(alt);
+                var drinnenDort = dieses.Modell is not null && HausInnenAustragen(dieses.Modell);
+                if (dieses.Modell is not null) KnotenEntfernen(dieses.Modell);
+                (dieses.Modell, dieses.Bau, dieses.Ersatz, dieses.Stand, dieses.Grundriss, dieses.Neu) = (modell, bau, ersatz, neuerStand, grundriss, null);
+                if (modell is not null) modell.Visible = true;
+                GrasGrundstueck(grundriss); // der Grasteppich weicht dem Haus (Stadtansicht.Gras.cs)
+                if (drinnenDort) InnenNachNeubau();
+                WohnhausRaeumeAnlegen(); // einmal: Bei der Platzwahl am Start steht das Haus des Spielers erst nach dem Aufbau der Stadt (Stadtansicht.Wohnhaus.cs)
+            }, wurzel => (dieses.Neu, dieses.NeuStand) = (wurzel, neuerStand));
+            Ladezeit.Dazu("Neubau: Grundstück neu (GrundstueckModell)", uhr);
         }
         foreach (var nummer in _grundstuecksbilder.Keys.Where(n => !vorhanden.Contains(n)).ToList())
         {
+            if (_grundstuecksbilder[nummer].Neu is { } wartet && IsInstanceValid(wartet)) KnotenEntfernen(wartet);
+            if (_grundstuecksbilder[nummer].Bau is { } alt) RohbauFreigeben(alt);
             if (_grundstuecksbilder[nummer].Modell is { } modell)
             {
                 drinnen |= HausInnenAustragen(modell);
                 KnotenEntfernen(modell);
             }
             // ein Grundstück ist weg (bebauter Bauplatz, Umzug): nur die Kacheln um seine Fläche neu, nicht der ganze Teppich in einem Bild
-            if (_grundstuecksbilder[nummer].Grundriss is { } alt) GrasGrundstueck(alt);
+            if (_grundstuecksbilder[nummer].Grundriss is { } flaeche) GrasGrundstueck(flaeche);
             _grundstuecksbilder.Remove(nummer);
         }
-        // Zieht der Spieler um, steht seine Wohnstube im neuen Haus: Die Kamera fährt dorthin, wenn er es betritt.
-        if (_wohnhausAnsicht is not null && _spielerKonto is { } spieler && w.Bauen.Wohnhaus(spieler) is { } haus)
-            _wohnhausAnsicht.Mitte = Mitte3(haus.Grundriss);
-        // Der Spieler bleibt drinnen: derselbe Raum im neu gebauten Haus (gibt es ihn dort nicht, die Wohnstube). Ohne Innenraum im Haus der alte Raum unter der Stadt.
-        if (drinnen && _innen is { } hier && _raum is { } raum)
-        {
-            var bleibt = Zugaengliche(hier).Any(r => r.Kennung == raum.Kennung);
-            RaumZeigen(bleibt ? raum : hier.Raeume[0], melden: !bleibt);
-            if (bleibt) InnenRaeumeGeaendert?.Invoke(); // das neue Haus kann mehr Räume haben: Raumleiste neu
-        }
+        if (drinnen) InnenNachNeubau();
     }
 
     /// <summary>
@@ -138,11 +168,23 @@ public partial class Stadtansicht
         var bau = g.Arbeit is null && k is { } b && b.WohnhausFertigAb is { } f && f > minute;
         // Brand: erst brennt es (Flammen, dann Schwelen; Stadtansicht.Feuer.cs), danach steht bis zur Instandsetzung das Gerüst
         var brand = g.Arbeit is null && k is { } b2 && WohnhausBrandStart(b2, w, minute) is { } start ? (BrandLaeuft(WohnhausKennung(b2), start, minute) ? "brennt" : "instand") : "-";
-        var stufe = g.Arbeit is not null ? BaustufeVon(g, w, minute) : -1;
+        var ersatz = _grundstuecksbilder.TryGetValue(g.Nummer, out var bild) && bild.Ersatz;
+        var stufe = g.Arbeit == Bauarbeit.Neubau && S2Aktiv && !ersatz ? -1 : g.Arbeit is not null ? BaustufeVon(g, w, minute) : -1;
         return $"{g.Art}|{g.Zustand}|{g.Arbeit}|{g.Stufe}|{k?.Inhaber}|{k?.IstBankrott}|{k?.IstErloschen}|{bau}|{brand}|{stufe}|{g.Betriebsart}";
     }
 
-    private Node3D? GrundstueckModell(Grundstueck g, Stadtwirtschaft w, long minute)
+    /// <summary>
+    /// Das Bild eines Grundstücks. <paramref name="fertig"/> bekommt es (mit Rohbau und „ohne Rohbaumodell“), sofort oder bei einem verteilten Neubau
+    /// später; dann meldet <paramref name="begonnen"/> vorher den noch unsichtbaren Knoten.
+    /// </summary>
+    private void GrundstueckModell(Grundstueck g, Stadtwirtschaft w, long minute, bool verteilt, Action<Node3D?, Rohbau?, bool> fertig, Action<Node3D> begonnen)
+    {
+        if (g.Zustand == Bauzustand.Baustelle) { BaustellenModell(g, w, minute, verteilt, fertig, begonnen); return; }
+        var ersatz = _grundstuecksbilder[g.Nummer].Ersatz;
+        fertig(StehendesModell(g, w, minute), null, ersatz);
+    }
+
+    private Node3D? StehendesModell(Grundstueck g, Stadtwirtschaft w, long minute)
     {
         var gr = w.Bauen.Flaeche(g);
         switch (g.Zustand)
@@ -158,8 +200,6 @@ public partial class Stadtansicht
                 return SpielhausModell(Mitte3(gr), DrehungY(gr), (float)gr.Breite, (float)gr.Tiefe, HausFront(gr), g.Stufe, bau, brandStart is not null || brennt is not null, leer,
                     leer ? null : Besitzerfarbe(k), WohnhausKennung(k), k.Inhaber, leer ? $"Leerstand, {(k.IstBankrott ? "bankrott" : "erloschen")}" : null, brennt: brennt, volk: NeubauVolk(w, k));
             }
-            case Bauzustand.Baustelle:
-                return BaustellenModell(g, w, minute);
             case Bauzustand.Bauplatz:
                 return BauplatzModell(g, w);
             default:
@@ -241,7 +281,7 @@ public partial class Stadtansicht
     /// Die Baustelle eines Neubaus, einer Sanierung oder eines Abrisses. Neubau: Fundament, Mauern, die mit der Bauzeit hochwachsen,
     /// zuletzt der Dachstuhl, dazu Gerüst und Holzstapel. Sanierung: das Haus selbst mit Gerüst. Abriss: niedrige Mauerreste, Schutt, Gerüst.
     /// </summary>
-    private Node3D BaustellenModell(Grundstueck g, Stadtwirtschaft w, long minute)
+    private void BaustellenModell(Grundstueck g, Stadtwirtschaft w, long minute, bool verteilt, Action<Node3D?, Rohbau?, bool> fertig, Action<Node3D> begonnen)
     {
         var gr = w.Bauen.Flaeche(g);
         var (breite, tiefe) = ((float)gr.Breite, (float)gr.Tiefe);
@@ -258,7 +298,8 @@ public partial class Stadtansicht
             wurzel = SpielhausModell(Mitte3(gr), DrehungY(gr), breite, tiefe, front, g.Stufe, true, false, false, null, kennung, besitzer, titel,
                 ankerKennung: g.Besitzer is { } bk ? WohnhausKennung(bk) : null, volk: NeubauVolk(w, g.Besitzer)); // dieselben Anker wie das bewohnte Haus
             Holzstapel(wurzel, new Vector3(-(Mathf.Min(breite, 10) / 2 - 1.4f), 0, front + 1.0f));
-            return wurzel;
+            fertig(wurzel, null, false);
+            return;
         }
 
         wurzel = new Node3D { Name = $"Baustelle_{g.Nummer}", Position = AufFundament(Mitte3(gr), DrehungY(gr), new Vector2(breite, tiefe)), Rotation = new Vector3(0, DrehungY(gr), 0) };
@@ -277,6 +318,35 @@ public partial class Stadtansicht
         ht = Mathf.Min(ht, tiefe - VorplatzVon(gr) - 0.2f);
         var mitteZ = front - ht / 2;
         var abriss = g.Arbeit == Bauarbeit.Abriss;
+        if (!abriss && S2Aktiv && g.FertigAb is { } ende)
+        {
+            // Der Neubau wächst mit dem Modell, das am Ende dasteht (Gießerei: Schmiedmodell.cs); eine neue Werkstatt beginnt immer mit Stufe 1.
+            var datei = g.Betriebsart is { } art ? Schmiedmodell.Aussen(WerkstattModellDatei(w.Daten.Art(art).Beruf), 1, _schmiedAlt)
+                : NeubauModell(Katalog!.Wohnhaus(g.Stufe)!.Modell!, Mitte3(gr), NeubauVolk(w, g.Besitzer));
+            var lage = g.Art == Grundstuecksart.Werkstatt ? Hauslage.Werkstatt(breite, tiefe)
+                : Hauslage.Wohnhaus(datei, breite, tiefe, front - ModellFront(Katalog!.Wohnhaus(g.Stufe)!));
+            var nummer = g.Nummer;
+            var (schicht, anteil) = (Bauschicht(w), BauHoehe.Anteil(minute, ende, BauDauer(g, w)));
+            if (verteilt) { wurzel.Visible = false; begonnen(wurzel); }
+            BauArbeit(wurzel, RohbauSchritte(wurzel, datei, ModellImPlatz(lage), nummer, verteilt, bau =>
+            {
+                if (bau is null) AlterRohbau(wurzel, breite, tiefe, hb, ht, hh, wand, mitteZ, front, abriss, stufe); // Modell fehlt: die vier alten Baustufen
+                else bau.Setzen(anteil, StaubDaemmerung, schicht.Arbeit, schicht.Stauben, _staubZeit, StaubWind, _kamera.Size);
+                Klickflaeche(kennung, new Vector3(0, 3, 0), new Vector3(breite, 6, tiefe), wurzel);
+                Beschriftung($"{besitzer} ({titel})", new Vector3(0, 11, 0), 40, wurzel, kennung);
+                fertig(wurzel, bau, bau is null);
+            }), verteilt);
+            return;
+        }
+        AlterRohbau(wurzel, breite, tiefe, hb, ht, hh, wand, mitteZ, front, abriss, stufe);
+        Klickflaeche(kennung, new Vector3(0, 3, 0), new Vector3(breite, 6, tiefe), wurzel);
+        Beschriftung($"{besitzer} ({titel})", new Vector3(0, 11, 0), 40, wurzel, kennung);
+        fertig(wurzel, null, _grundstuecksbilder[g.Nummer].Ersatz);
+    }
+
+    private void AlterRohbau(Node3D wurzel, float breite, float tiefe, float hb, float ht, float hh,
+        Color wand, float mitteZ, float front, bool abriss, int stufe)
+    {
         var anteil = abriss ? 0.75f - 0.2f * stufe : 0.2f + 0.25f * stufe; // Abriss: Mauern sinken; Neubau: sie wachsen
         var hoehe = Mathf.Max(0.5f, hh * anteil);
         var dicke = 0.5f;
@@ -304,10 +374,6 @@ public partial class Stadtansicht
             Quader(new Vector3(0, y, front + 0.6f), new Vector3(hb + 0.4f, 0.1f, 0.8f), holz, wurzel);
         Holzstapel(wurzel, new Vector3(hb / 2 - 1.6f, 0, front + 1.3f));
         Quader(new Vector3(-hb / 2 + 0.9f, 0.4f, front + 1.2f), new Vector3(1.4f, 0.8f, 1.0f), Stoff(Bruchstein), wurzel); // Steinhaufen
-
-        Klickflaeche(kennung, new Vector3(0, 3, 0), new Vector3(breite, 6, tiefe), wurzel);
-        Beschriftung($"{besitzer} ({titel})", new Vector3(0, 11, 0), 40, wurzel, kennung);
-        return wurzel;
     }
 
     /// <summary>Ein Stapel Bauholz: drei Lagen Stämme.</summary>
@@ -726,6 +792,9 @@ public partial class Stadtansicht
     /// <summary>Rechtsklick: Der Spieler will das Platzieren abbrechen (Esc meldet die Hauptszene selbst).</summary>
     public event Action? BauAbgebrochen;
 
+    /// <summary>Klick auf einen Platz, der nicht geht (der Grund steht in der Bautafel); der Mauszeiger wackelt dazu.</summary>
+    public event Action? BauPasstNicht;
+
     /// <summary>
     /// Beginnt das Platzieren: Der Umriss des Gebäudes folgt der Maus. <paramref name="erzeuger"/> macht aus Mitte und Drehung den
     /// Auftrag; null beendet das Platzieren.
@@ -775,6 +844,7 @@ public partial class Stadtansicht
                 return true;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } when !BauFest:
                 if (BauAuftrag is { } befehl && BauGrund is null) BauPlatzGewaehlt?.Invoke(befehl);
+                else if (BauGrund is not null) BauPasstNicht?.Invoke();
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Right } rechts:
                 if (rechts.Pressed) _rechtsGezogen = 0;

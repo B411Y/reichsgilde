@@ -504,6 +504,14 @@ public sealed class Bankwesen
         if (IstBankbetrieb(b)) _kundschaftSeit[b.Name] = _w.Jahr;
     }
 
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Die Einträge nach Namen ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        Stadtwirtschaft.Umschluesseln(_kassen, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_hoechststaende, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_kundschaftSeit, alt, neu);
+    }
+
     /// <summary>Der Betrieb gehört niemandem mehr (verkauft, Bankrott): Das Eröffnungsjahr der Kundschaft verfällt.</summary>
     internal void BetriebFreigegeben(Betrieb b) => _kundschaftSeit.Remove(b.Name);
 

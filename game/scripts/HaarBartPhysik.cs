@@ -206,7 +206,8 @@ public sealed partial class HaarBartPhysik : Node
             var stoff = KleiderKatalog.Kollision(_kopf.GetMeta("haar_kleidung").AsString());
             _lokal = [.. HaarRuhe.Lesen(kopf), .. stoff];
             _huelle = new HaarKapsel[_lokal.Length];
-            _koerper = _kopf.GetParent() is BoneAttachment3D halterKopf ? halterKopf.GetParent<Node3D>() : null;
+            _koerper = _kopf.GetParent() is BoneAttachment3D halterKopf ? halterKopf.GetParent<Node3D>()
+                : _kopf.HasMeta("haar_koerper") ? _kopf.GetMeta("haar_koerper").As<Node3D>() : null;
             _mat.SetShaderParameter("fest_ab", eintrag.TryGetProperty("fest_ab", out var festAb) ? festAb.GetInt32() : n);
             _mat.SetShaderParameter("fest_bis", eintrag.TryGetProperty("fest_bis", out var festBis) ? festBis.GetInt32() : n);
         }

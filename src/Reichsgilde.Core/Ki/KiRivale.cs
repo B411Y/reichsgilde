@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Dynastie;
 using Reichsgilde.Core.Glaube;
@@ -27,6 +28,8 @@ namespace Reichsgilde.Core.Ki;
 /// <param name="StatutVorteil">So viele Gulden im Jahr muss ein anderes Statut mehr bringen, damit die KI es beantragt oder dafür stimmt.</param>
 /// <param name="Gaunerei">0 = nie; 1 = selten (ein Diebstahl, eine Sabotage oder ein Einbruch ins Wohnhaus im Jahr, nur gegen Häuser vor ihr);
 /// 2 = oft (zwei Gaunerstücke im Jahr, auch Überfälle, Brandstiftung und Erpressung, gegen jeden).</param>
+/// <param name="Tuervorsorge">Chance je Jahr, vorsorglich eine Verstärkte Eichentür zu kaufen (KiRivale.Tuervorsorge.cs). null = wie die Stärke Normal
+/// (<see cref="KiTuervorsorgeDaten.ChanceNormal"/>, nicht im Spielstand); Leicht und Schwer setzt <see cref="Partie.Partiebesetzung.Profil"/>; 0 = nie.</param>
 public sealed record KiProfil(
     double Reserve = 1500,
     double Wechselschwelle = 0.15,
@@ -38,7 +41,8 @@ public sealed record KiProfil(
     double MaxAmortisationJahre = 6,
     double PolitikAnteil = 0.15,
     double StatutVorteil = 200,
-    int Gaunerei = 1)
+    int Gaunerei = 1,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Tuervorsorge = null)
 {
     public static KiProfil Standard { get; } = new();
 }
@@ -63,6 +67,7 @@ public sealed record KiProfil(
 ///   zum Jahresende      • Karren kaufen, wenn ein Betrieb zu oft stillstand – nach Weglänge die Art, die auf seinem Weg nach dem Durchfluss am meisten
 ///                         einbringt (KiRivale.Karren.cs); einen verkaufen, der das ganze Jahr nicht fuhr
 ///                       • Einrichtung kaufen, die sich schnell bezahlt macht (je Betrieb höchstens ein Stück; dazu eins fürs Wohnhaus)
+///                       • nach Zufall und Stärke vorsorglich eine Verstärkte Eichentür, wenn viel Wert im Lager liegt (KiRivale.Tuervorsorge.cs)
 ///                       • Verlustjahre der Betriebe zählen (verkauft wird in den Stunden danach)
 ///
 /// Jede Entscheidung wird als Meldung ausgegeben, damit der Spieler sie nachvollziehen kann.
@@ -107,7 +112,9 @@ public sealed partial class KiRivale
     {
         Konto = kontoNummer,
         Profil = Profil,
-        StundenSeitWechsel = _stundenSeitWechsel.OrderBy(x => x.Key.Name, StringComparer.Ordinal).ToDictionary(x => x.Key.Name, x => x.Value),
+        // Nur Betriebe, die es noch gibt: Freigegebene (Bankrott, erloschen, oder von einem Befehl verkauft) kennt das Laden nicht mehr, und kaufte
+        // das Haus sie zurück, stünde ihr Name zweimal da – das Speichern bräche ab.
+        StundenSeitWechsel = _stundenSeitWechsel.Where(x => _w.Betriebe.Contains(x.Key)).OrderBy(x => x.Key.Name, StringComparer.Ordinal).ToDictionary(x => x.Key.Name, x => x.Value),
         Entscheidungen = new(_entscheidungen),
         StundenImJahr = _stundenImJahr,
         GaunereienImJahr = _gaunereienImJahr,
@@ -121,6 +128,16 @@ public sealed partial class KiRivale
         Vorrat = Kopie(_vorrat),
         VorratOffen = Kopie(_vorratOffen),
     };
+
+    /// <summary>Ein Betrieb heißt seit dem Ausbau anders: Die Einträge nach Namen ziehen mit.</summary>
+    internal void BetriebUmbenannt(string alt, string neu)
+    {
+        Stadtwirtschaft.Umschluesseln(_verlustjahre, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_lagerwert, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_stundenOhnePersonal, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_vorrat, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_vorratOffen, alt, neu);
+    }
 
     internal void Wiederherstellen(RivaleStand s)
     {
@@ -247,17 +264,18 @@ public sealed partial class KiRivale
         RaumAnbauen(); // Räume im Wohnhaus (Datenversion 87), KiRivale.Raeume.cs
         WegAusbauen();
         SchiffKaufen();
+        TuerVorsorgen(); // zuletzt: Was sich bezahlt macht, geht vor (KiRivale.Tuervorsorge.cs)
     }
 
     private static string Prozent(double anteil) => $"{Zahlenformat.Ganz(anteil * 100)} %";
 
-    private void Entscheiden(string text)
+    private void Entscheiden(string text, bool melden = true)
     {
         var meldung = $"{Konto.Inhaber}: {text}";
         _entscheidungen.Insert(0, meldung);
         if (_entscheidungen.Count > MaxGemerkteEntscheidungen)
             _entscheidungen.RemoveAt(_entscheidungen.Count - 1);
-        _w.Melden(meldung);
+        if (melden) _w.Melden(meldung);
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -265,7 +283,8 @@ public sealed partial class KiRivale
     // ═════════════════════════════════════════════════════════════════════════
 
     // Die Rechnungen stehen in Kalkulation – dieselben, die der Spieler im Bedienfeld sieht.
-    public double GewinnJeArbeitsminute(string ware) => Kalkulation.GewinnJeArbeitsminute(_w, ware);
+    /// <summary>Mit <paramref name="betrieb"/> samt dem Aufschlag am Hafen, den dessen Karren für die Ware bekämen (wie im Bedienfeld des Spielers).</summary>
+    public double GewinnJeArbeitsminute(string ware, Betrieb? betrieb = null) => Kalkulation.GewinnJeArbeitsminute(_w, ware, betrieb);
     public double WertJeArbeitsminute(Betrieb betrieb) => Kalkulation.WertJeArbeitsminute(_w, betrieb);
     public double Jahresertrag(Betrieb betrieb, string arbeitskraft) => Kalkulation.Jahresertrag(_w, betrieb, arbeitskraft);
     public double ErwarteteFahrtkosten(string eskorte, double ladungswert) =>
@@ -282,7 +301,8 @@ public sealed partial class KiRivale
         if (_w.Wohnen.BefehlOhneRaum(Konto, befehl) is not null) return false; // Räume je Stufe: ohne Hinterzimmer keine Banden – still verzichten
         if (StressMeiden(befehl)) return false; // angespannt: nichts, was dem Oberhaupt Stress bringt (KiRivale.Stress.cs) – still, ohne Meldung
         var ergebnis = _w.Ausfuehren(Konto, befehl);
-        Entscheiden(ergebnis.Erfolg ? begruendung : $"wollte, durfte aber nicht: {ergebnis.Meldung}");
+        // Den Ausbau meldet schon der Befehl (wie beim eigenen Haus): hier nur merken, sonst stünde er zweimal im Verlauf
+        Entscheiden(ergebnis.Erfolg ? begruendung : $"wollte, durfte aber nicht: {ergebnis.Meldung}", melden: !(ergebnis.Erfolg && befehl is BetriebAusbauen));
         return ergebnis.Erfolg;
     }
 
@@ -321,8 +341,8 @@ public sealed partial class KiRivale
         // Drei feste Stufen statt einer gleitenden Zahl – so pendelt die Grube nicht bei jeder kleinen Preisbewegung.
         // Nie ganz auf eine Ware setzen: Ein volles Lager würde die Förderung sonst stoppen.
         var (ersterName, zweiterName) = (betrieb.Rohstoffe[0], betrieb.Rohstoffe[1]);
-        var eisen = Math.Max(0.01, GewinnJeArbeitsminute(ersterName));
-        var silber = Math.Max(0.01, GewinnJeArbeitsminute(zweiterName));
+        var eisen = Math.Max(0.01, GewinnJeArbeitsminute(ersterName, betrieb));
+        var silber = Math.Max(0.01, GewinnJeArbeitsminute(zweiterName, betrieb));
         var vorsprung = (silber - eisen) / (silber + eisen); // −1 … +1
         var anteil = Math.Abs(vorsprung) switch
         {
@@ -394,9 +414,14 @@ public sealed partial class KiRivale
             if (!_w.Daten.Logistik.Eskorten.ContainsKey(beste) || beste == karren.Eskorte)
                 continue;
             Befehlen(new EskorteWaehlen(betrieb.Name, nummer, beste),
-                $"{karren.Name} von {betrieb.Name} fährt nun mit Eskorte „{beste}“ statt „{karren.Eskorte}“.");
+                $"{karren.Name} von {betrieb.Name} fährt nun {GeleitWechsel(beste, karren.Eskorte)}.");
         }
     }
+
+    /// <summary>„Keine“ ist kein Geleit: so wie im Befehl des Spielers heißt das „ohne Geleit“.</summary>
+    private static string GeleitWechsel(string neu, string alt) =>
+        neu == "Keine" ? $"ohne Geleit statt mit Geleit „{alt}“"
+        : $"mit Geleit „{neu}“ statt {(alt == "Keine" ? "ohne Geleit" : $"„{alt}“")}";
 
     /// <summary>
     /// Das Reinvermögen, ab dem der nächste Stand erreichbar ist – null ohne weiteren Stand.
@@ -779,8 +804,8 @@ public sealed partial class KiRivale
     /// Zum Jahresende (nach den Löhnen, mit dem Schaden des abgeschlossenen Jahres) Einrichtung kaufen – Entscheidung des Nutzers
     /// (Balancing 1): wenn sich ein Stück in höchstens <see cref="EinrichtungHoechstensJahre"/> Jahren bezahlt macht.
     ///   • Je Betrieb das erlaubte Stück mit der kürzesten Amortisation (<see cref="Werkstattwesen.Amortisationsjahre"/>:
-    ///     Preis ÷ erwarteter Mehrgewinn zu heutigen Preisen). Schutzstücke (Eisentür, Löschfass) rechnen mit dem Schaden
-    ///     des Vorjahres – wer nicht bestohlen wurde, kauft keine Eisentür.
+    ///     Preis ÷ erwarteter Mehrgewinn zu heutigen Preisen). Schutzstücke (Eichentür, Löschfass) rechnen mit dem Schaden
+    ///     des Vorjahres – wer nicht bestohlen wurde, kauft hier keine Eichentür (vorsorglich: <see cref="TuerVorsorgen"/>).
     ///   • Höchstens ein Stück je Betrieb und Jahr, die Betriebe mit der kürzesten Amortisation zuerst.
     ///   • Nach dem Kauf bleibt <c>reserveFaktor</c> × <see cref="KiProfil.Reserve"/> als Bargeld (Löhne, Expansion).
     ///   • Nicht in Not und nicht, solange die Vorsichtige auf den Stand spart (wie Ausbau und Expansion). Ein Betrieb mit
@@ -1719,7 +1744,7 @@ public sealed partial class KiRivale
     private bool HatGeschadet(Konto anderes)
     {
         if (!_w.Justiz.IstAktiv || anderes == Konto) return false;
-        var eigenes = Betriebe.Select(b => b.Name).Append(Unterwelt.WohnhausVon(Konto)).Append(Konto.Inhaber).ToHashSet(StringComparer.Ordinal);
+        var eigenes = Betriebe.SelectMany(_w.NamenVon).Append(Unterwelt.WohnhausVon(Konto)).Append(Konto.Inhaber).ToHashSet(StringComparer.Ordinal);
         return _w.Justiz.Beweise(Konto, anderes).Any(s => eigenes.Contains(s.Betroffener)
             || s.Art == Vergehen.Intrige && s.Betroffener.EndsWith($" gegen {Konto.Inhaber}", StringComparison.Ordinal));
     }

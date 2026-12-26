@@ -134,7 +134,7 @@ def bauen():
    for field,val in ex.items():obs[k][field]=val
   if 'mesh' in r or ex.get('stufe',1)>1:continue
   x,z,v=r.get('translation',(0,0,0));p=(x,-v,z)
-  p={'Licht_1':(-.4,2.39,1.06),'Licht_3':(2.58,3.14,1.79),'Licht_4':(4.39,-2.23,1.79),'Licht_5':(.62,-3.14,1.79),'Licht_6':(2.98,-3.14,1.79),'Licht_7':(4.6,-1.48,4.88),'Licht_8':(-4.6,0,7.27),'Blick_Lager_0':(-2.7,-2.3,5.64),'Blick_Lager_R1':(.8,2.54,5.51)}.get(k,p)
+  p={'Licht_1':(-.4,2.39,1.06),'Licht_3':(2.58,3.14,1.79),'Licht_4':(4.39,-2.23,1.79),'Licht_5':(.62,-3.14,1.79),'Licht_6':(2.98,-3.14,1.79),'Licht_7':(4.6,-1.48,4.88),'Licht_8':(-4.6,0,7.27),'Blick_Lager_0':(-2.7,-2.3,5.64),'Blick_Lager_R1':(.8,-.95,5.51)}.get(k,p)
   # Die Platte der Esse reicht von y=1,72 bis 3,26. Auf den beiden
   # vorderen Ecken neben der Kohle liegt je ein Werkstück (42 × 22 × 8 cm).
   platz={'Arbeit_1_Haemmern':-1,'Arbeit_2_Blasebalg':1}.get(k)

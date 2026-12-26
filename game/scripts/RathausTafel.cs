@@ -108,13 +108,13 @@ public partial class RathausTafel : VBoxContainer
             var kasse = w.Kasse;
             RatStil.Text(seite, $"Stand {Zahlenformat.Ganz(kasse.Stand)} {waehrung} · Umsatzsteuer {kasse.SteuersatzProzent} %", kasse.Stand < 0 ? "RatSchlecht" : "RatText")
                 .TooltipText = "Die Stadtkasse: Einnahmen minus Ausgaben. Den Steuersatz bestimmt der Rat auf Antrag.";
-            Knopf(seite, "Kasse ansehen", () => RatGewuenscht?.Invoke(RatAnzeige.Reiter.Kasse), "Der Haushalt, die Bauten der Stadt und die Anträge zu Steuer, Bau und Fest – in der Ratskammer.");
+            Knopf(seite, "Kasse ansehen", () => RatGewuenscht?.Invoke(RatAnzeige.Reiter.Kasse));
         });
         FeldAufbauen(_seite, "Nächste Ratssitzung", seite =>
         {
             var n = w.Ratsantraege.Tagesordnung.Count;
             RatStil.Text(seite, n == 0 ? "Bisher liegt kein Antrag vor." : n == 1 ? "Ein Antrag auf der Tagesordnung." : $"{n} Anträge auf der Tagesordnung.", n == 0 ? "RatHinweis" : "RatText");
-            Knopf(seite, "Anträge und Stimmen (R)", () => RatGewuenscht?.Invoke(RatAnzeige.Reiter.Antraege), "Dort stellt ihr Anträge (als Mitglied des Rates) und legt eure Stimme fest.");
+            Knopf(seite, "Anträge und Stimmen (R)", () => RatGewuenscht?.Invoke(RatAnzeige.Reiter.Antraege));
             if (w.Rat.LetzteRatssitzung is { Abgehalten.Count: > 0 } letzte)
                 Knopf(seite, $"Letzte Ratssitzung ({letzte.Jahr}) ansehen", () => LetzteSitzungGewuenscht?.Invoke(),
                     "Die Sitzung noch einmal im Ratssaal: Anträge, Begründungen, alle Stimmen und die Ergebnisse. Die Partie steht so lange.");

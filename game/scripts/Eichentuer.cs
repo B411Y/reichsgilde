@@ -39,7 +39,7 @@ public static class Eichentuer
     /// <summary>Breite und Höhe des Tors in m (Hülle von <c>Tor_Nah</c>, Ursprung unten in der Mitte; geprüft in EichentuerTests).</summary>
     public const float TorBreite = 2.22f, TorHoehe = 2.71f;
 
-    /// <summary>Stoff einer Fläche des Haustor-Netzes <c>Haustuer</c> (Schmiede Stufe 1 und 2), die zur Mauer gehört und stehen bleibt (Sandstein, Mörtel); alles andere (Torholz, Eiche, Eisen, Messing) ist das alte Torblatt.</summary>
+    /// <summary>Stoff einer Fläche des Haustor-Netzes <c>Haustuer</c> (Schmiede, alle drei Stufen), die zur Mauer gehört und stehen bleibt (Sandstein, Mörtel); alles andere (Torholz, Eiche, Eisen, Messing) ist das alte Torblatt.</summary>
     public static bool IstTorRahmen(string material) => material is "Schmied_Sand" or "Moertel";
 
     /// <summary>

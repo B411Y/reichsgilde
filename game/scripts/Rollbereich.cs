@@ -20,7 +20,8 @@ public partial class Rollbereich : ScrollContainer
     private Vector2 _gemessen; // die Größe, die das vorige Bild gemessen hat
 
     /// <summary>Luft zwischen Tafel und Fensterrand (je Seite) – wie der Abstand der Ecktafeln.</summary>
-    public float Abstand { get; set; } = 16;
+    public float Abstand { get; set; } = StandardAbstand;
+    internal const float StandardAbstand = 16;
 
     /// <summary>Zusätzlich frei zu haltender Platz oben und unten (Kopfzeile mit Zeitstrahl, Betriebsleiste) – für die Tafeln rechts.</summary>
     public float ObenFrei { get; set; }
@@ -36,13 +37,16 @@ public partial class Rollbereich : ScrollContainer
     public static float EckeHoehe { get; set; }
 
     private const string RechtsMerker = "rg_rechts";
+    private const string VersatzMerker = "rg_versatz"; // so viele Pixel weiter links, weil rechts schon eine Tafel steht
 
     /// <summary>
     /// Heftet eine Tafel rechts an den Rand, unter Kopfzeile und Zeitstrahl und über der Betriebsleiste (PR #197): Dort stehen die Tafeln, die
     /// ein Klick öffnet (Auswahl, Wohnhaus, Bericht, Bauen, Weg). Die Tafel muss schon eingehüllt sein (<see cref="Einhuellen"/>).
+    /// <paramref name="versatz"/>: Platz für eine Tafel, die schon rechts steht (Wegtafel neben der Bautafel).
     /// </summary>
-    public static void RechtsAnheften(PanelContainer tafel)
+    public static void RechtsAnheften(PanelContainer tafel, float versatz = 0)
     {
+        tafel.SetMeta(VersatzMerker, versatz);
         tafel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, 16 + Fenster.Randabstand); // Randabstand: Einstellung für breite Bilder
         tafel.SetMeta(RechtsMerker, true); // der Rollbereich hält den Abstand nach, wenn die Einstellung sich ändert
         tafel.GrowHorizontal = Control.GrowDirection.Begin; // wächst nach links ins Bild
@@ -53,13 +57,15 @@ public partial class Rollbereich : ScrollContainer
             rolle.ObenFrei = KopfHoehe - rolle.Abstand;
             rolle.UntenFrei = LeistenHoehe - rolle.Abstand;
         }
+        tafel.OffsetLeft -= versatz;
+        tafel.OffsetRight -= versatz;
     }
 
     /// <summary>
     /// Legt einen Rollbereich zwischen die Tafel und ihren Inhalt (das einzige Kind, meist ein MarginContainer).
     /// Eine feste Breite der Tafel wandert auf den Inhalt – sonst könnte die Tafel nie schmaler als das Fenster werden.
     /// </summary>
-    public static Rollbereich Einhuellen(PanelContainer tafel, float abstand = 16)
+    public static Rollbereich Einhuellen(PanelContainer tafel, float abstand = StandardAbstand)
     {
         var inhalt = tafel.GetChild<Control>(0);
         var rolle = new Rollbereich { _tafel = tafel, _inhalt = inhalt, Abstand = abstand, Name = "Rollbereich" };
@@ -93,6 +99,8 @@ public partial class Rollbereich : ScrollContainer
         var fenster = GetViewportRect().Size;
         var rahmen = _tafel.GetThemeStylebox("panel").GetMinimumSize();
         var platz = fenster - rahmen - new Vector2(2 * Abstand, 2 * Abstand + ObenFrei + UntenFrei + (UntenFrei > 0 ? EckeHoehe : 0));
+        var versatz = !_tafel.TopLevel && _tafel.HasMeta(VersatzMerker) ? (float)_tafel.GetMeta(VersatzMerker) : 0f;
+        platz.X -= versatz; // neben einer anderen Tafel wird es enger: dann rollt diese waagrecht, statt aus dem Bild zu ragen
         var inhalt = _inhalt.GetCombinedMinimumSize();
         var balkenBreite = GetVScrollBar().GetCombinedMinimumSize().X;
         var balkenHoehe = GetHScrollBar().GetCombinedMinimumSize().Y;
@@ -115,7 +123,7 @@ public partial class Rollbereich : ScrollContainer
         TafelAnpassen();
         // Tafel am rechten Rand: Der Abstand zur Kante folgt der Einstellung „Randabstand rechts“ (nicht mehr, sobald der Spieler sie verschoben hat)
         if (_tafel.TopLevel || !_tafel.HasMeta(RechtsMerker)) return;
-        var rechts = -(16f + Fenster.Randabstand);
+        var rechts = -(16f + Fenster.Randabstand + versatz);
         if (Mathf.IsEqualApprox(_tafel.OffsetRight, rechts)) return;
         var breite = _tafel.Size.X;
         _tafel.OffsetRight = rechts;

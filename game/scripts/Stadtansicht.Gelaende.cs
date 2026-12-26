@@ -504,10 +504,37 @@ public partial class Stadtansicht
     /// </summary>
     private void EinebnungNachziehen()
     {
-        if (_gelaende is not { EinebnungOffen: true } g) return;
-        foreach (var r in g.EinebnungAbholen())
-            if (_entwurf is not null) GelaendeVormerken(r);
-            else if (_bodenGebaut) GelaendeKachelnNeu(r);
+        if (_gelaende is { EinebnungOffen: true } g)
+            foreach (var r in g.EinebnungAbholen())
+                if (_entwurf is not null) GelaendeVormerken(r);
+                else if (!_bodenGebaut) continue;
+                else if (BauVerteilt && BodenKacheln == _bodenGebaut) EinebnungVormerken(r);
+                else GelaendeKachelnNeu(r);
+        if (_einebnungBereiche.Count > 0) EinebnungWeiter();
+    }
+
+    private readonly List<Kartenrechteck> _einebnungBereiche = new();
+    private readonly Dictionary<(int, int), (ArrayMesh Netz, bool Flach)?> _einebnungKacheln = new(); // null: noch zu rechnen
+
+    private void EinebnungVormerken(Kartenrechteck bereich)
+    {
+        _einebnungBereiche.Add(bereich);
+        foreach (var kachel in KachelnIm(bereich)) _einebnungKacheln[kachel] = null; // auch schon gerechnete: das Gelände hat sich wieder geändert
+    }
+
+    /// <summary>Im laufenden Spiel: je Bild das Netz einer Kachel rechnen, dann alle zusammen tauschen (sonst klafften sie dazwischen).</summary>
+    private void EinebnungWeiter()
+    {
+        foreach (var (kachel, netz) in _einebnungKacheln)
+            if (netz is null)
+            {
+                _einebnungKacheln[kachel] = KachelNetz(kachel.Item1, kachel.Item2);
+                return;
+            }
+        foreach (var (kachel, netz) in _einebnungKacheln) GelaendeKachelBauen(kachel.Item1, kachel.Item2, netz);
+        foreach (var bereich in _einebnungBereiche) GelaendeRandNeu(bereich);
+        _einebnungKacheln.Clear();
+        _einebnungBereiche.Clear();
     }
 
     /// <summary>
@@ -523,14 +550,26 @@ public partial class Stadtansicht
             return;
         }
         if (!_bodenGebaut) return;
-        // ein Rand von 3 Rasterpunkten für Normalen und die Zellen am Rand
-        var weit = bereich.Vergroessert((KachelRand - 1) * Hoehenraster.Abstand);
-        var (i0, j0, i1, j1) = KachelBereich(weit);
-        var (a0, b0, a1, b1) = KachelBereich(_grenzen.Aussen);
+        foreach (var (i, j) in KachelnIm(bereich)) GelaendeKachelBauen(i, j);
+        GelaendeRandNeu(bereich);
+    }
+
+    // ein Rand von 3 Rasterpunkten für Normalen und die Zellen am Rand
+    private Kartenrechteck MitKachelRand(Kartenrechteck bereich) => bereich.Vergroessert((KachelRand - 1) * Hoehenraster.Abstand);
+
+    private IEnumerable<(int, int)> KachelnIm(Kartenrechteck bereich)
+    {
+        var (i0, j0, i1, j1) = KachelBereich(MitKachelRand(bereich));
+        var (a0, b0, a1, b1) = KachelBereich(_grenzen!.Aussen);
         for (var j = Math.Max(j0, b0); j <= Math.Min(j1, b1); j++)
             for (var i = Math.Max(i0, a0); i <= Math.Min(i1, a1); i++)
-                GelaendeKachelBauen(i, j);
-        var k = _grenzen.Aussen;
+                yield return (i, j);
+    }
+
+    private void GelaendeRandNeu(Kartenrechteck bereich)
+    {
+        var weit = MitKachelRand(bereich);
+        var k = _grenzen!.Aussen;
         if (weit.X0 <= k.X0 || weit.Z0 <= k.Z0 || weit.X1 >= k.X1 || weit.Z1 >= k.Z1)
             RandnetzeBauen(k, k.Vergroessert(RandZugabe), weit);
     }
@@ -547,11 +586,11 @@ public partial class Stadtansicht
     }
 
     /// <summary>Baut (oder ersetzt) eine Kachel des Bodens.</summary>
-    private void GelaendeKachelBauen(int ti, int tj)
+    private void GelaendeKachelBauen(int ti, int tj, (ArrayMesh Netz, bool Flach)? vorbereitet = null)
     {
         if (_gelaendeKnoten is null || _gelaende is null) return;
         var uhr = Pinselmessung.Uhr();
-        var (netz, flach) = Ladezeit.Zaehlen("Kachel: Netz", () => KachelNetz(ti, tj));
+        var (netz, flach) = vorbereitet ?? Ladezeit.Zaehlen("Kachel: Netz", () => KachelNetz(ti, tj));
         Pinselmessung.Dazu("    Gelände: Netz rechnen (mit Ausschnitt des Kerns)", uhr);
         if (!_gelaendeKacheln.TryGetValue((ti, tj), out var kachel))
         {

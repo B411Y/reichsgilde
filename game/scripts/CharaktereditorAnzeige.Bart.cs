@@ -84,7 +84,7 @@ public partial class CharaktereditorAnzeige
         var ok = _vorschau.FrisurSetzen(_frisur, HaarFarbe.AusWerten(Wahl.Haarfarbe));
         if (_frisurHinweis is null) return;
         _frisurHinweis.Visible = !ok;
-        _frisurHinweis.Text = ok ? "" : "Für die Haarvorschau werden Kopfdaten und TressFX benötigt.";
+        _frisurHinweis.Text = ok ? "" : "Für diesen Kopf gibt es keine Haarvorschau.";
     }
 
     private void BartSeiteBauen()
@@ -206,7 +206,7 @@ public partial class CharaktereditorAnzeige
             {
                 Wahl.BartWieHaar();
                 HaarfarbenZeigen();
-            }, "EdBartKnopf", "Der Bart folgt wieder der Haarfarbe. Alle anderen Einstellungen bleiben erhalten.", breite: "");
+            }, "EdBartKnopf", "", breite: "");
             EditorStil.Text(eltern, "Die Bartfarbe folgt der Haarfarbe, bis ihr sie selbst ändert.", "EdHinweis")
                 .AutowrapMode = TextServer.AutowrapMode.WordSmart;
         }
@@ -221,7 +221,7 @@ public partial class CharaktereditorAnzeige
         var regler = new HSlider
         {
             ThemeTypeVariation = "EdRegler", MaxValue = spanne.Max, MinValue = spanne.Min, Step = EditorStil.Mass("bart_schritt"),
-            Value = wert, Editable = spanne.Max > spanne.Min, FocusMode = FocusModeEnum.All, TooltipText = tipp,
+            Value = wert, Editable = spanne.Max > spanne.Min, FocusMode = FocusModeEnum.All,
             CustomMinimumSize = new Vector2(EditorStil.Mass("regler_breite"), 0),
             SizeFlagsVertical = SizeFlags.ShrinkCenter, SizeFlagsHorizontal = SizeFlags.ExpandFill,
         };

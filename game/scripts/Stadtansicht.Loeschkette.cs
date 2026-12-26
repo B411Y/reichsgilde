@@ -430,7 +430,7 @@ public partial class Stadtansicht
             }
             if (h.Stand == 0 && h.Nebenrolle?.Schwall == null && h.LetzterBlick is { } alt)
                 h.Knoten.Basis = alt.Slerp(h.Knoten.Basis, 1 - Mathf.Exp(-15 * (float)dt));
-            h.LetzterBlick = h.Knoten.Basis;
+            h.LetzterBlick = h.Knoten.Basis.Orthonormalized(); // sonst sammeln sich Rundungsfehler, bis Slerp die Drehung ablehnt
             if (sk != null)
             {
                 if (h.Nebenrolle is { Schwall: null } gaffer && gang == "Stehen")
