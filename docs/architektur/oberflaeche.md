@@ -182,7 +182,7 @@ Festgeheftete Tooltips schließen von selbst (`TooltipSchliessRegel.cs`, ohne Go
 `Tooltips.Merken(steuerelement, titel, farbe)` gibt einem Tooltip eine Titelzeile und bei Waren die Rahmenfarbe; ohne Merker ist der Rahmen grau (`tooltip_thema.tres`).
 
 **Große Fenster und Baumenü:** `Hauptszene.BauWeichen` (aus `TafelnSchliessen`, beim Spielmenü und Lexikon) schließt Baumenü und offene Hinweise, außer bei der Platzwahl am Start und solange die Rückfrage „Neubau“ offen ist. Solange sie offen ist, öffnen Tasten und Leiste auch kein großes Fenster (`RueckfrageSperrt`). Beim Wechsel der Ware schließt `Tooltips.SchliessenAus` die Hinweise der rechten Seite; je Quelle gibt es nie zwei Hinweise.
-- **Rückfrage** bei Kauf und Verkauf: `Rueckfragefenster` (Schleier und Blatt, Prüfung jedes Bild, Abbruch als Fenster), derselbe Baustein wie im Karrenfenster; die Bedingungen stehen in `Rueckfragefenster.HandelPruefen`.
+- **Rückfrage** bei Kauf und Verkauf: `Rueckfragefenster` (Schleier und Blatt, Prüfung jedes Bild, Abbruch als Fenster), derselbe Baustein wie im Karrenfenster; die Bedingungen stehen in `Rueckfragefenster.HandelPruefen`. Auch Verkaufen/Abgeben eines Karrens fragt so (`Verkauf`, ebenso aus `BetriebsVerwaltung`); Sperrgründe und „nur eine offene Frage“ liegen ohne Godot in `Karrenrechnung.cs`. `Rueckfragefenster.Frei` legt ein Blatt über die ganze Oberfläche, wenn das Fenster darunter zugehen muss.
 
 ## Werkstattfenster (Produktion und Lager)
 
