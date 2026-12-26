@@ -11,6 +11,9 @@ render_mode cull_disabled
 #ifdef EIGENES_BILD
 	, diffuse_burley, specular_schlick_ggx
 #endif
+#ifdef INNENRELIEF
+	, diffuse_burley, specular_schlick_ggx
+#endif
 	;
 
 // Wetter (PR #195): Laub im Wind, Schnee auf Dächern, Nässe – nur die drei markierten Stellen unten
@@ -150,6 +153,41 @@ varying flat vec3 kante_n2;
 uniform vec2 stein_abstand;
 varying float netzanteil;
 #endif
+#ifdef INNENRELIEF
+// Wand und Boden der neuen Häuser im Raum (Innenmauer.cs): Die Bilder im Modell sind verkleinerte Fassungen einer Relief-Schicht. Hier kommt dieselbe Schicht
+// an dieselbe Stelle (UV des Modells), im Ton des Hauses, dazu Höhe, Normale und Verdeckung. Die Steine liegen auf der alten Fläche, nur Fugen gehen in die Tiefe.
+uniform vec3 innen_ton = vec3(1.0);              // Faktor auf die Farbe der Schicht (linear): Mittel wie im Bild des Modells, samt dunklerer Fugen
+uniform float innen_oben = 0.5;                  // ab dieser Höhe (0 bis 1) liegt der Stein auf der alten Fläche
+uniform float innen_ao_oben = 1.0;               // Verdeckung auf den Steinen, dort dunkelt sie nichts ab
+uniform float innen_normale = 1.0;
+uniform float innen_kachel = 1.0;                // Meter je Kachel
+uniform vec2 innen_abstand = vec2(0.0);          // Verschiebung des Netzes: voll bis x, null ab y Meter vor innen_auge (y = 0: kein Netz)
+uniform vec3 innen_auge = vec3(0.0);             // Raumkamera, auch im Schattendurchlauf
+varying float innen_rand;                        // 0 am Rand der Fläche ... 1
+varying float innen_netz;                        // Anteil der Tiefe, den schon das Netz zeigt
+const float INNEN_WEICH = 2.0;                   // Farbe höchstens so fein wie zwei Bildpunkte der Textur: gemalte Flächen statt Fotokorn
+const float INNEN_FUGE = 0.35;                   // so viel dunkler am Grund der Fuge
+const float INNEN_AO_UMGEBUNG = 0.5;
+const float INNEN_MIP_NETZ = 2.5;                // Höhe für das Netz so grob gelesen wie sein Raster
+
+// 0 auf den Steinen ... 1 am tiefsten Punkt (Höhe 0). Mal rel_tiefe · innen_oben sind das Meter; Gegenstück: Innenflaeche.Hub
+float innen_tiefe(float hoehe) { return clamp((innen_oben - hoehe) / innen_oben, 0.0, 1.0); }
+
+// Parallax mit Verdeckung wie rel_versatz, aber unter der alten Fläche statt um sie herum
+vec2 innen_versatz(vec2 uv, vec2 gx, vec2 gy, vec2 ganz, float schicht, int schritte) {
+	float lage = 1.0 / float(schritte);
+	float tief = 0.0, tief_alt = 0.0;
+	float ist = innen_tiefe(textureGrad(rel_farbe, vec3(uv, schicht), gx, gy).a), ist_alt = ist;
+	for (int i = 0; i < 16; i++) {
+		if (i >= schritte || tief >= ist) break;
+		tief_alt = tief; ist_alt = ist;
+		tief += lage;
+		ist = innen_tiefe(textureGrad(rel_farbe, vec3(uv - ganz * tief, schicht), gx, gy).a);
+	}
+	float danach = ist - tief, davor = ist_alt - tief_alt;
+	return -ganz * mix(tief, tief_alt, clamp(danach / (danach - davor - 1e-5), 0.0, 1.0));
+}
+#endif
 
 void vertex() {
 	// Eckenfarben stehen als sRGB-Werte in der GLB: Der Compatibility-Renderer rechnet in sRGB, Forward+ linear (wie figur.gdshader)
@@ -184,6 +222,15 @@ void vertex() {
 		if (NORMAL.y > 0.7) hub = max(hub, -0.004);
 		VERTEX += NORMAL * hub * netzanteil;
 		welt = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	}
+#endif
+#ifdef INNENRELIEF
+	innen_rand = UV2.x;
+	innen_netz = 0.0;
+	if (innen_abstand.y > 0.0 && innen_rand > 0.0) {
+		innen_netz = innen_rand * (1.0 - smoothstep(innen_abstand.x, innen_abstand.y, distance(welt, innen_auge)));
+		float hoehe = textureLod(rel_farbe, vec3(UV, float(rel_schicht[bib] - 1)), INNEN_MIP_NETZ).a;
+		VERTEX -= NORMAL * innen_tiefe(hoehe) * innen_oben * rel_tiefe[bib] * innen_netz;
 	}
 #endif
 	v_zone = int(round(UV.x));
@@ -259,6 +306,33 @@ void fragment() {
 	rau *= texture(bild_rau, UV).g;
 	float metall_bild = texture(bild_metall, UV).b;
 	float schnee_bild = 0.0;   // Schneedeckung: Darunter verschwinden Normalbild und Metall
+#elif defined(INNENRELIEF)
+	float innen_schicht = float(rel_schicht[bib] - 1);
+	vec2 innen_uv = UV;
+	vec2 innen_gx = dFdx(UV), innen_gy = dFdy(UV);
+	float innen_mpp = max(length(innen_gx), length(innen_gy)) * innen_kachel;   // Meter je Bildpunkt
+	if (bib_pom > 0) {
+		vec3 blick = vec3(dot(VIEW, TANGENT), dot(VIEW, -BINORMAL), dot(VIEW, NORMAL));   // entlang U, entlang V, aus der Fläche
+		float weit = (1.0 - smoothstep(REL_POM_NAH, REL_POM_FERN, innen_mpp)) * smoothstep(0.12, 0.32, blick.z) * innen_rand * (1.0 - innen_netz);
+		if (weit > 0.0) {
+			vec2 ganz = blick.xy / max(blick.z, 0.12) * (rel_tiefe[bib] * innen_oben / innen_kachel * weit);
+			innen_uv += innen_versatz(UV, innen_gx, innen_gy, ganz, innen_schicht, bib_pom);
+		}
+	}
+	float innen_grob = max(1.0, INNEN_WEICH / (float(textureSize(rel_farbe, 0).x) * max(max(length(innen_gx), length(innen_gy)), 1e-6)));
+	vec4 innen_fh = textureGrad(rel_farbe, vec3(innen_uv, innen_schicht), innen_gx * innen_grob, innen_gy * innen_grob);
+	vec4 innen_nr = textureGrad(rel_nr, vec3(innen_uv, innen_schicht), innen_gx, innen_gy);
+	float innen_ao = clamp(innen_nr.a / innen_ao_oben, 0.0, 1.0);
+	grund *= innen_fh.rgb * innen_ton * mix(1.0, innen_ao, REL_AO_FARBE) * (1.0 - INNEN_FUGE * innen_tiefe(innen_fh.a));
+	// Weiche große Tonunterschiede in Weltkoordinaten, damit die Kachel nicht auffällt
+	vec2 innen_f1 = vec2(welt.x + welt.y * 0.6, welt.z - welt.y * 0.4) / FLECKEN_GROESSE;
+	vec2 innen_f2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * innen_f1 * 2.64;
+	vec4 innen_fl = lesen(innen_f1, dFdx(innen_f1), dFdy(innen_f1), 10.0) * 0.16 + lesen(innen_f2, dFdx(innen_f2), dFdy(innen_f2), 10.0) * 0.28;
+	grund = clamp(grund * (1.0 + innen_fl.r) * (1.0 + 2.0 * innen_fl.g * WARM), 0.0, 1.0);
+	vec2 innen_n = (innen_nr.rg * 2.0 - 1.0) * innen_normale;
+	NORMAL = normalize(NORMAL + TANGENT * innen_n.x + BINORMAL * innen_n.y);
+	ao_aus = mix(1.0, innen_ao, INNEN_AO_UMGEBUNG);
+	rau = clamp(innen_nr.b, 0.04, 1.0);
 #else
 	int b = (art_aus_uv && v_bib >= 0) ? v_bib : bib;
 	if (gebaelk && b >= 0) b = v_reihen == -3 ? 4 : 2; // Fachwerkholz und Kalkputz
@@ -466,6 +540,7 @@ void fragment() {
 	}
 #endif
 	float s7_matt = 0.0;
+#ifndef INNENRELIEF
 	if (!zonen) {
 		// Wetter: Schnee und Nässe. Der Schnee liegt in der Ebene der Fläche (wie die Reihen der Bibliothek): u waagerecht, v hinauf; Reihenhöhe
 		// aus der Bibliothek (Dächer ohne Angabe: 0,3 m)
@@ -523,6 +598,7 @@ void fragment() {
 		EMISSION += gl;
 		if (wnorm_neu != wnorm) NORMAL = normalize(mat3(VIEW_MATRIX) * wnorm_neu);   // Regentropfen auf flachen Flächen
 	}
+#endif
 #ifdef ROHBAU
 	float bau_rest = bau_abstand(welt);
 	if (bau_rest < 0.0) { discard; }
@@ -535,6 +611,10 @@ void fragment() {
 	METALLIC = metall * metall_bild * (1.0 - schnee_bild);
 	NORMAL_MAP = texture(bild_normale, UV).rgb;
 	NORMAL_MAP_DEPTH = bild_normale_staerke * (1.0 - schnee_bild);
+#elif defined(INNENRELIEF)
+	AO = ao_aus;
+	AO_LIGHT_AFFECT = 0.0;
+	METALLIC = metall;
 #else
 	AO = mix(1.0, ao_aus, REL_AO_UMGEBUNG);
 	AO_LIGHT_AFFECT = 0.0;

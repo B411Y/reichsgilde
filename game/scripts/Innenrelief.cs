@@ -15,3 +15,45 @@ internal readonly record struct Innenrelief(int Parallax, bool Pixel, bool NurPo
         return (hoehe - 0.5f) * tiefe * (1 - t * t * (3 - 2 * t));
     }
 }
+
+/// <summary>
+/// Ein Stoff der neuen Häuser, der innen die Reliefbibliothek bekommt. Seine Bilder im Modell sind verkleinerte Fassungen genau dieser Schicht
+/// (deckungsgleich, gemessen 26.12.2026): Lage und Steine bleiben also, dazu kommen Schärfe, Höhe und Verdeckung.
+/// </summary>
+/// <param name="Schicht">Name der Schicht in <c>materialbibliothek.json</c>.</param>
+/// <param name="Ton">Faktoren R, G, B (linear), mit denen die Schicht samt dunklerer Fugen im Mittel so aussieht wie das Bild im Modell.</param>
+/// <param name="Oben">Höhe (0 bis 1), ab der ein Stein auf der heutigen Fläche liegt. Alles darunter geht in die Tiefe, nichts darüber hinaus.</param>
+/// <param name="AoOben">Verdeckung auf den Steinen: dort dunkelt sie nichts ab.</param>
+/// <param name="NormaleMittel">Stärke der Normalkarte ohne Parallax.</param>
+/// <param name="NormaleNah">Stärke der Normalkarte, wenn Parallax oder Netz die Tiefe zeigen.</param>
+internal sealed record Reliefstoff(string Schicht, (float R, float G, float B) Ton, float Oben, float AoOben, float NormaleMittel, float NormaleNah);
+
+internal enum Reliefstufe { Aus, Normal, Parallax, Netz }
+
+/// <summary>Regeln für Wand und Boden der Schmiede Stufe 1 im Raum (kennt Godot nicht, InnenreliefTests.cs).</summary>
+internal static class Innenflaeche
+{
+    public static readonly Reliefstoff Stein = new("bruchstein", (1.2907f, 1.2490f, 1.1881f), 0.75f, 0.95f, 1.5f, 1.2f);
+    // Oben × Tiefe der Schicht (35 mm) = 13,3 mm: Die Fugen bleiben über der Unterseite der 14 mm starken Bodenplatte.
+    public static readonly Reliefstoff Pflaster = new("pflaster", (1.4878f, 1.3898f, 1.2657f), 0.38f, 0.66f, 2.4f, 1.9f);
+
+    /// <summary>
+    /// Nur die Raumhülle, der Boden und die Esse im Raum. „Stufe1“ steht zwar auch im Raummodell, das sind aber die Sockel des Schuppens draußen.
+    /// </summary>
+    public static Reliefstoff? Stoff(string datei, string knoten, string stoff) => datei != Schmiedmodell.Eins ? null : (knoten, stoff) switch
+    {
+        ("Raum_Werk" or "Esse", "Schmied_Stein") => Stein,
+        ("Ausbau_Raum_Werk", "Pflaster") => Pflaster,
+        _ => null,
+    };
+
+    /// <param name="boden">Einstellung „Boden“: 0 Niedrig, 1 Mittel, 2 Hoch.</param>
+    /// <param name="parallax">Parallax-Schritte: 0, 4 (Hoch) oder 8 (Ultra).</param>
+    public static Reliefstufe Stufe(int boden, int parallax, bool pixel, bool nurPom, bool alt) =>
+        alt || pixel || boden <= 0 ? Reliefstufe.Aus
+        : boden == 1 || parallax <= 0 ? Reliefstufe.Normal
+        : parallax >= 8 && !nurPom ? Reliefstufe.Netz : Reliefstufe.Parallax;
+
+    /// <summary>Lage der Oberfläche in Metern, nie über 0. Dieselbe Rechnung wie <c>innen_tiefe</c> in <c>oberflaeche.gdshader</c>.</summary>
+    public static float Hub(float hoehe, float oben, float tiefe) => -tiefe * oben * Math.Clamp((oben - hoehe) / oben, 0f, 1f);
+}

@@ -44,6 +44,9 @@ public partial class Stadtansicht
         _innenstein?.Zuruecksetzen(_oberflaeche);
         _innenstein = null;
         _steinraum = null;
+        _innenmauer?.Zuruecksetzen(_oberflaeche);
+        _innenmauer = null;
+        _mauerraum = null;
         foreach (var teil in FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>()) Oberflaechendetails.Zuruecksetzen(teil);
         foreach (var teil in FindChildren("*", nameof(MultiMeshInstance3D), true, false).OfType<MultiMeshInstance3D>()) _oberflaeche.Zuruecksetzen(teil);
         _oberflaeche = null;
@@ -101,6 +104,11 @@ public partial class Stadtansicht
     private MeshInstance3D? _steinraum;
     private Innenstein? _innenstein;
     private readonly bool _nurInnenPom = OS.GetCmdlineUserArgs().Contains("--innenrelief=pom");
+    private readonly bool _innenAlt = OS.GetCmdlineUserArgs().Contains("--innenrelief=alt");
+    private ModellRaumDaten? _mauerraum;
+    private Reliefstufe _mauerstufe;
+    private int _mauerschritte;
+    private Innenmauer? _innenmauer;
 
     private void OberflaecheBild()
     {
@@ -116,5 +124,23 @@ public partial class Stadtansicht
             _innenstein = raum is null ? null : Innenstein.Anlegen(raum, _oberflaeche, relief);
         }
         _innenstein?.Aktualisieren(_raumKamera);
+        InnenmauerBild(_oberflaeche);
+    }
+
+    /// <summary>Wand und Boden der Schmiede Stufe 1 (<see cref="Innenmauer"/>): einmal je Betreten angelegt, bei einem Wechsel der Grafik neu.</summary>
+    private void InnenmauerBild(Oberflaechendetails details)
+    {
+        var stufe = Innenflaeche.Stufe(details.Stufe, details.Parallax, details.Pixel, _nurInnenPom, _innenAlt);
+        var md = stufe != Reliefstufe.Aus && _innen is BetriebsAnsicht { Modellraum: { Reliefflaechen.Count: > 0 } raum } ? raum : null;
+        if (md != _mauerraum || stufe != _mauerstufe || details.Parallax != _mauerschritte)
+        {
+            _innenmauer?.Zuruecksetzen(details);
+            _innenmauer = null;
+            (_mauerraum, _mauerstufe, _mauerschritte) = (md, stufe, details.Parallax);
+            if (md?.Reliefflaechen.Find(f => f.Teil.Name.ToString().StartsWith("Raum_")).Teil is { } huelle)
+                _innenmauer = Innenmauer.Anlegen(huelle, md.Reliefflaechen,
+                    md.Blicke.GetValueOrDefault(huelle.Name.ToString()[5..])?.Select(b => b.Anker.GlobalPosition).ToList() ?? new(), details, stufe);
+        }
+        if (_raum is { Kennung: RaumWerk }) _innenmauer?.Aktualisieren(_raumKamera);
     }
 }
