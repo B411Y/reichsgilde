@@ -61,6 +61,7 @@
     <Compile Include="..\..\game\scripts\KleiderHaarkapseln.cs" Link="Arbeitertracht\KleiderHaarkapseln.cs" />
     <Compile Include="..\..\game\scripts\KleiderGlaettung.cs" Link="Arbeitertracht\KleiderGlaettung.cs" />
     <Compile Include="..\..\game\scripts\KleiderKragenplan.cs" Link="Arbeitertracht\KleiderKragenplan.cs" />
+    <Compile Include="..\..\game\scripts\Kleiderausweis.cs" Link="Arbeitertracht\Kleiderausweis.cs" />
     <!-- Tritt und Standort der kleinen Völker am Arbeitsplatz (Tabelle game/daten/arbeitstritt.json, ohne Godot) – ArbeitsTrittTests.cs -->
     <Compile Include="..\..\game\scripts\ArbeitsTritt.cs" Link="Arbeitertracht\ArbeitsTritt.cs" />
     <!-- Die festen Geschwindigkeiten von Figuren und Karren (Gehtempo, Karrentempo, Fahrprofil, Karrenzug) – GehtempoTests.cs -->
@@ -195,6 +196,7 @@
     <Compile Include="..\..\game\scripts\Fuellhaeuser.cs" Link="Neubau\Fuellhaeuser.cs" />
     <!-- Behangton der Steinhaus-Stube zur Hausfarbe (gedaempfte Faerberfarben) – BehangfarbeTests.cs -->
     <Compile Include="..\..\game\scripts\Behangfarbe.cs" Link="Neubau\Behangfarbe.cs" />
+    <Compile Include="..\..\game\scripts\Gewandfarbe.cs" Link="Charaktereditor\Gewandfarbe.cs" />
     <Compile Include="..\..\game\scripts\Loeschablauf.cs" Link="Feuer\Loeschablauf.cs" />
     <Compile Include="..\..\game\scripts\Blitztermin.cs" Link="Feuer\Blitztermin.cs" />
     <Compile Include="..\..\game\scripts\Griffgeometrie.cs" Link="Feuer\Griffgeometrie.cs" />

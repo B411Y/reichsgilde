@@ -452,6 +452,14 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (S2, Baugerüst) Am Hang enden die äußeren Pfosten links an der Sockelkante, 15 bis 120 cm über dem Gelände, bei Steinmetz Stufe 3 und Kirche Stufe 2 bis 10 cm frei davor (Köln: 78 von 1314 gerechneten Bauten; das alte Gerüst endete genauso). Ganz gelöst wäre es erst mit Pfosten, die bis auf den Boden reichen.
 - (S2, Baugerüst) Beginnt neben einem schon eingerüsteten Haus ein Neubau auf freiem Land, rückt dessen Gerüst erst beim nächsten Laden zurück (4 von 1222 gerechneten Baustellen, nur Optik).
 - (S2, Baugerüst) `game/assets/modelle/requisiten/s2_geruest.glb` wird nicht mehr benutzt und kann nach der Abnahme weg.
+- (Kleiderdatei, Fernfassung) Beim Mann bleibt hinten rechts in der fernen Borte eine Stufe von 5 mm (Leinenkante) und 7 mm (Außenrand), in der Stadt unter einem Bildpunkt. Ursache ist die Schutzgrenze in `KleiderVat.cs` (Leinenkante + 12 mm). Versuch vom 25.12.2026 mit 50 mm: Stufe 0,0 mm, aber auch die sechs anderen Körper bekämen ein anderes Fernnetz (25 bis 213 andere Dreiecke), darum nicht übernommen. Nachgerechnet, nicht gebaut: Schützt man statt eines festen Bands nur die Ecken der Dreiecke, durch die Leinenkante oder Borte laufen, ist die Stufe ebenfalls weg, und die sechs anderen Körper bleiben Dreieck für Dreieck gleich.
+- (Kleiderdatei, Charaktereditor) Das breite Band am Hals endet 17 bis 18,5 mm hinter der Leinenkante, geglättet ist der Kragenweg nur bis 6 mm. Bei der Frau bleibt hinten links eine Stufe von 3,2 bis 3,6 mm, beim Mann hinten rechts 2,5 mm. Das sieht man nur nah im Editor. Das löst der PC bei Gelegenheit in seinem Bauskript.
+- (Kleiderdatei, Sitzen) In einer Sitzhaltung verdeckt das Hemd den Riemen (Mann vorn 8,9 mm, Frau hinten 9,3 mm). Das gehört an einen Sitzrock; heute sitzt in der Stadt niemand in dieser Kleidung.
+- (Kleiderdatei, Rücken des Manns, 26.12.2026) Mit Lichtstufen (Pixel-Look) und Licht von der Seite stehen laut fünfter Lieferung neben der Naht zwei weiche dunkle Stellen, 145 bis 150 mm über der Gürtelmitte, vermutlich die Rückenfurche. In der vierten Lieferung war das genauso. Ohne Lichtstufen ist in den Nahaufnahmen nichts davon zu sehen.
+- (Charaktereditor, Aufbau der Figur, 26.12.2026) Der größte Einzelschritt beim Aufbau der ganzen Figur dauert auf der NAS bis etwa 0,9 s, so lange steht das Bild einmal. Am PC gegenmessen.
+- (Körper, 26.12.2026) Im Repository doppelt: Jeder der acht Körper trägt die Bilder für Zähne, Zunge und Augen seines Editor-Kopfs noch einmal (je rund 230 KB). Das war schon vor der Kleiderdatei so.
+- (Arbeitsmodell, Tragen, 25.12.2026) Beim Tragen folgt der lange Rock des alten Arbeitsmodells den Beinen nicht: Beim Mann schwebt ein Fuß hinter dem Rock, bei der Frau ragt vorn ein Unterschenkel heraus. Mit der freien Kamera aus 2,3 m gesehen, mit alten und neuen Körpern gleich, kommt also nicht aus der Kleiderdatei. Entfällt, sobald auch Arbeit und Lasten die neuen Körper bekommen.
+- (Porträthaar, 25.12.2026) Im Porträt der unteren Leiste hängt langes Haar (Frisur m07, Startwert 7) in dünnen Strähnen bis auf die Brust und ragt unter dem Hals heraus. Gesehen auf der NAS bei 10 bis 16 Bildern je Sekunde, mit `main` (32ebb6d80) genauso. Am PC bei voller Bildrate gegenprüfen.
 - (Vorladen, 25.12.2026) **Nach jedem Godot-Update neu prüfen:** Der Stillstand beim ersten Start steckt in Godot 4.7.2 (`ShaderRD::version_is_valid` und `version_get_shader` halten das Schloss des Shaders und warten dabei auf freie Arbeitsfäden); 4.8 hat an der Stelle denselben Code. Solange das so ist, laden Modelle, Stoffe und Shader nie im Hintergrund (`Vorladeregel.cs`), und mit TAA, FSR 2.2 oder globaler Beleuchtung kommt vor dem ersten Modell ein leeres 3D-Bild (`Fenster.ErweiterteShaderAnlegen`). Nachstellen: `game/override.cfg` mit `[threading]` und `worker_pool/max_threads=4`, `shader_cache` und `vulkan` in `user://` löschen, Modelle in `Vorladen.Anfordern` zulassen und beim Start anfordern – der alte Stand hing so bei jedem Start.
 - (Vorladen, Vorschlag) Die acht Körper brauchen beim Laden am längsten (NAS je 0,35 bis 0,75 s), weil ihre rund 15 Bilder unkomprimiert in der GLB stecken. Lägen die Bilder daneben, könnten sie im Hintergrund laden (Bilder dürfen) und brauchten im Grafikspeicher etwa ein Viertel. Bei den drei Pferden (`tiere/tier_pferd_*`, je rund 0,5 s) hilft dasselbe: Ihre eingebetteten Bilder werden bei jedem Laden erst umgerechnet.
 - (Vorwärmen, 25.12.2026) Auf langsamen Rechnern bleiben Regen und Schnee unvorgewärmt: Dauern die ersten drei Bilder hinter dem Ladebild zusammen über 5 s, ist danach Schluss (`Vorwaermregel.cs`), Regen war dann ein Bild lang zu sehen, Schnee gar nicht. Der erste Regen oder Schnee kann dort kurz stocken.
@@ -595,6 +603,37 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Nach der Platzwahl | Wohnstube und Kontor entstehen, sobald das Haus des Spielers in der Stadt steht. Vorher geschah das nur beim Aufbau der Stadt, und bei der Platzwahl steht das Haus da noch nicht. Bis zum Speichern und Laden fehlte die Innenansicht, und die Räume standen ersatzweise in der Werkstatt. Andere Räume und Tafeln fragen den Kern laufend und waren nicht betroffen. | 25.12.2026 |
 | Kontor | Unverändert: Das Haus der Stufe 1 ist ein einziger Raum (Nutzer, 14.11.2026), das Kontor gibt es ab dem Bürgerhaus. Wegen des Fehlers stand es bei neuen Partien in der Werkstatt. | 25.12.2026 |
 | Doppelklick | Die Tafel des eigenen Wohnhauses geht beim ersten Klick in der Bildmitte auf. Stand das Haus dort, traf der zweite Klick die Tafel, und man kam nicht hinein. Jetzt gilt der Doppelklick dem Haus. | 25.12.2026 |
+
+### Kleiderdatei je Körper („kd-1“, 24.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Umfang | Erste Fassung nur Oberteil samt Kragen und Halsbindung. Rock, Beine, Schuhe und Kopfteil bleiben gerechnet. |
+| Rückfall | Passt eine Datei nicht, gilt für diesen Körper ganz der alte Weg mit einer Warnung, das Spiel rechnet das Hemd dann selbst. Teile werden nie gemischt. |
+| Halsbindung | Aus dem Knoten `Hals` kommen nur die Gewichte, zugeordnet über die Lage der Punkte. Mimik, Bild und Augen bleiben die des Körpers. |
+| Körper der Menschen | `m_m1` und `m_w1` in der abgenommenen Fassung (KO-6, KO-7) mit Kleiderdatei. Körper, Kleiderdatei und Vorrat gehören zusammen, beim Mann auch `kopfbindung_m_m1.json`; ihr SHA-256 steht jetzt in `kragen_m_m1.json`. |
+| Weite am Bund | Das Hemd darf am Gürtel nicht weiter sein als der Rock (`RockBreite`, `RockTiefe`). Das Spiel warnt, `KleiderausweisTests` lehnt die Datei ab. |
+| Taille (KO-9, Nutzer, 25.12.2026) | „Neu“: Das Hemd zieht sich am Gürtel ein, Gürtel und Rock bleiben wie im Spiel. Am Bund hat es 97,4 % der Weite von Rock und Gürtel, bei Mann und Frau. |
+| Sitz (KO-10, Nutzer, 25.12.2026) | „Ja“: Mann und Frau passen so. |
+| Rücken (fünfte Lieferung, 25.12.2026) | Die dunkle Stelle hinten über dem Gürtel kam nur vom Licht, nicht von der Form: Fünf Ecken je Datei trugen noch die Lichtrichtung der alten, eingedellten Form. Berichtigt mit `punkt_glatt.py` (Frau) und `licht_gruppe.py` (Mann) auf dem PC. Baut `kd_glb_7.py` die Dateien neu, müssen beide wieder als letzter Schritt laufen, sonst kommt die Stelle zurück. |
+| Neue Datei einbauen | Mit `.import` (benannte Bindungen, keine Komprimierung, keine LOD) und Protokollzeile ablegen. `KleiderausweisTests` vergleicht Prüfsumme, Knoten und Importeinstellungen. |
+| Vorrat | Fassung 3g-4 mit vier Zahlen in `CUSTOM0`, übrige Daten bytegleich. Er hängt nur am Körper und seinen Maßen, ein neues Hemd ändert ihn nicht. Körper mit Kleiderdatei haben keine fertigen Netze (`oberteil_*.res`, `hals_*.res`) mehr, denn das wäre dieselbe Kleidung ein zweites Mal. Regel des Nutzers vom 25.12.2026: Alle Figuren teilen sich dieselben Modelle, nichts wird doppelt gespeichert. |
+
+### Ganze Figur im Charaktereditor (CE-2, CE-4, CE-6, 23.12.2026)
+
+| Thema | Entscheidung |
+|---|---|
+| Umfang (Nutzer) | „Wir haben unsere Standardmodelle und die nutzen wir jetzt dafür. Aber trotzdem soll man in dem Charaktereditor auch den ganzen Körper sehen können.“ Kein Dreieck, keine Körperformen, kein Größenregler, keine Kernänderung. |
+| Reihenfolge (CE-4) | Zuerst Mann und Frau der Menschen, die anderen Völker behalten die Kopfansicht. |
+| Kleidung (CE-2) | Stadtkleidung mit Schalter „Leinenwäsche“. Keine Gugel und keine Haube, damit die Frisur sichtbar bleibt. |
+| Farben (CE-6, Nutzer) | „Die Farben des Wappens. Halt die Hauptfarbe nehmen, die es gibt für die großen Teile, und für Akzente halt die Zweitfarbe.“ Hemd, Leder (auch der Gürtel), Beinkleid und Wäsche bleiben natürlich. |
+| Fenster (CE-7) | Aufbau vorerst so angenommen. |
+| Laden | Die Figur entsteht auf dem Hauptfaden, je Bild ein Schritt, und erst, wenn Schritt 2 offen ist. Im Hintergrund darf das Spiel keine Modelle, Stoffe oder Shader laden, sonst bleibt es beim ersten Start stehen (Vorladeregel). Körper und Kleidung sind dieselben Netze wie in der Stadt, die Köpfe des Editors gibt das Spiel beim Schließen wieder frei. |
+| Offenes Haar im Stoff | Offen. Das Haar weicht nur der einen Kapsel am Kragen aus, Brust und Schultern haben keine. Vorschlag: zwei bis drei Kapseln je Körper, an den neuen Körpernetzen gemessen. |
+| Hautton bei dunkler Farbe | Offen. Ein einziger Farbbezug je Körper verschiebt a und b fest und skaliert nur die Helligkeit. Gemalte Unterschiede zwischen Gesicht, Armen und Beinen wirken dadurch bei dunklem Ziel stärker. Vorschlag: die Abweichung von a und b mit der Helligkeit mitskalieren, dazu die Gesichtstönung aus RM-3. |
+| Haltung | Bis die Bewegungen vorliegen, gilt die Standhaltung der Stadt. Rückenrinne und Schultern bearbeitet der PC. |
+| Gemerkte Ansicht | „Ganze Figur“ bleibt über ein Volk ohne Körper und den Reiter „Porträt“ hinweg gemerkt; markiert ist immer der Knopf, der zum Bild passt. |
+| Niedriges Fenster, große Oberfläche | Die Vorschau wird kleiner, Überschrift und Hinweiszeilen fallen weg. Figur und Knöpfe stehen bei 150 % in 1920×1080 und 1280×800 ohne Rollen im Bild. Im Reiter „Porträt“ stehen die fünf Gesichter über die ganze Breite, damit alle Reiter gleich breit sind. |
 
 ### Würfeltisch: Stimmung (PR #…)
 
