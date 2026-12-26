@@ -112,6 +112,32 @@ public sealed partial class HaarBartPhysik : Node
 
     internal static bool ProbeOhneWurf, ProbeOhneBaender; // nur Prüfläufe (--portraetprobe=haar:)
 
+    private int _leitstraehnen;
+
+    /// <summary>Nur für Prüfläufe: Strähnen mit mindestens einem ungültigen Punkt (NaN, unendlich) in der Rechnung und alle Strähnen; Grund = Kennzahl der Suchfassung im vierten Wert.</summary>
+    internal (int Ungueltig, int Alle, Dictionary<int, int> Grund) ProbeUngueltig()
+    {
+        var grund = new Dictionary<int, int>();
+        if (_mat?.GetShaderParameter("positions").AsGodotObject() is not Texture2D tafel || tafel.GetImage() is not { } bild) return (0, 0, grund);
+        var (breite, anzahl, ungueltig) = (bild.GetWidth(), 0, 0);
+        for (int g = 0; g < _leitstraehnen; g++) // dahinter liegen Füllsträhnen und nie beschriebene Bildpunkte
+        {
+            var (schlecht, zahl) = (false, 0);
+            for (int j = 0; j < 32; j++)
+            {
+                var c = bild.GetPixel((g * 32 + j) % breite, (g * 32 + j) / breite);
+                if (float.IsFinite(c.R + c.G + c.B)) continue;
+                schlecht = true;
+                if (float.IsFinite(c.A)) zahl = Math.Max(zahl, (int)(c.A * 10));
+            }
+            anzahl++;
+            if (!schlecht) continue;
+            ungueltig++;
+            grund[zahl] = grund.GetValueOrDefault(zahl) + 1;
+        }
+        return (ungueltig, anzahl, grund);
+    }
+
     /// <summary>Nur für Prüfläufe: wie weit die gerechneten Strähnen von der Ruheform der Frisur abweichen, in Millimetern je Punktnummer.</summary>
     internal string ProbeAbweichung()
     {
@@ -224,7 +250,7 @@ public sealed partial class HaarBartPhysik : Node
         var roh = Godot.FileAccess.GetFileAsBytes(pfad);
         if (rumpf != null) roh = HaarAnpassung.Entpacken(roh);
         if (roh.Length < 160 || BitConverter.ToInt32(roh, 8) != 32) return false;
-        int n = BitConverter.ToInt32(roh, 4), ab = BitConverter.ToInt32(roh, 12);
+        int n = BitConverter.ToInt32(roh, 4), ab = BitConverter.ToInt32(roh, 12); _leitstraehnen = n;
         if (n < 1 || n > 8192 || ab != 160 || ab > roh.Length - 512 * n) return false;
         var punkte = MemoryMarshal.Cast<byte, V4>(roh.AsSpan(ab, n * 512));
         // Am Stufe-20-Körper liegt die Brust weiter vorn als am Vorschaubild.

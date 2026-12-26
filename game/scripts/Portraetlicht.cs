@@ -23,7 +23,7 @@ public static class Portraetlicht
     public static readonly Stimmung Abend = new(1.05f, 0.62f, 0.50f, 68, 0.07f, 0.22f, new(0.70f, 0.77f, 0.96f), new(0.58f, 0.55f, 0.56f), new(0.70f, 0.58f, 0.50f));
 
     // Der Lichtpunkt: fast nur Glanz (fast kein Streulicht, sonst leuchtet das Weiß im Auge) auf einer dafür glatteren Hornhaut.
-    public const float AugenGlanz = 6, HornhautRauheit = 0.08f;
+    public const float AugenGlanz = 4, HornhautRauheit = 0.08f, Augapfel = 0.72f;
     public static readonly Ton KerzeTon = new(1f, 0.89f, 0.78f), ScheinTon = new(1f, 0.62f, 0.28f);
 
     // Die Kerze ist nur Licht, im Bild steht keine (Nutzer, 26.12.2026). Ort in Anteilen der Bildhöhe von der Bildmitte (nach rechts, nach oben), Tiefe vor der Person in Metern.

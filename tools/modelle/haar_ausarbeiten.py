@@ -176,17 +176,28 @@ def straehnen(form, p, fest, kopf):
         t = np.linspace(0, 1, 10)[None, :, None]
         h, _, _ = kopf.hoehe(p[lange][:, [1, 10]])
         soll = np.maximum(h[:, :1], .001) * (1 - t[..., 0]) + np.clip(h[:, 1:], .0025, .009) * t[..., 0] ** .7
-        zug = anlegen(p[lange, 1:2] * (1 - t) + p[lange, 10:11] * t, soll)
+        # An der Stirn geht es erst nach hinten und dann zur Seite, sonst zeichnet das Haar den Ansatz als Linie nach
+        def zurueck(q):
+            _, n, _ = kopf.hoehe(q[:, None]); n = n[:, 0]
+            r = np.array([0, .45, -1.]) - n * (n @ np.array([0, .45, -1.]))[:, None]
+            return r / (np.linalg.norm(r, axis=1, keepdims=True) + 1e-9)
+        stirn = weich(.030, .050, p[lange, 0, 2]) * weich(.060, .080, p[lange, 0, 1])
+        a, b = p[lange, 1:2], p[lange, 10:11]
+        weit = np.linalg.norm(b - a, axis=2)[:, 0]
+        lenk = (a + b) / 2 + (zurueck(p[lange, 0]) * (weit * .32 * stirn)[:, None])[:, None]
+        zug = anlegen(a * (1 - t) ** 2 + 2 * lenk * t * (1 - t) + b * t * t, soll)
         ein = weich(1, .6, t)                               # am Ende in den alten Verlauf über
         p[lange, 1:11] = zug * ein + p[lange, 1:11] * (1 - ein)
-        # Kurzes Haar an der Stirn klebte wie ein Pony nach vorn; es folgt jetzt dem Zug des langen Haars daneben
+        # Kurzes Haar an der Stirn klebte wie ein Pony nach vorn; es läuft jetzt fein nach hinten, ein Stück weit mit dem langen Haar daneben
         kurz = np.where(frei & (weg < .06) & (p[:, 0, 2] > .035) & (p[:, 0, 1] > .072))[0]
         if len(kurz) and len(lange):
             _, nah = cKDTree(p[lange, 0]).query(p[kurz, 0], k=6)
+            hinter = dict(zip(kurz, zurueck(p[kurz, 0])))
             for i, w in zip(kurz, lange[nah[np.arange(len(kurz)), zufall.integers(0, 6, len(kurz))]]):
-                q = p[w] - p[w, 0] + p[i, 0]
-                lauf = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
-                p[i] = np.stack([np.interp(np.linspace(0, zufall.uniform(.025, .055), 32), lauf, q[:, a]) for a in range(3)], 1)
+                mit = p[w, 6] - p[w, 0]; mit /= np.linalg.norm(mit) + 1e-9
+                quer = np.cross(hinter[i], kopf.hoehe(p[i, :1][None])[1][0, 0])
+                r = hinter[i] + mit * zufall.uniform(.7, 1.3) + quer * zufall.normal(0, .10)
+                p[i] = p[i, 0] + r / np.linalg.norm(r) * (u * zufall.uniform(.012, .045))[:, None]
             soll = .0012 + zufall.uniform(.0008, .004, (len(kurz), 1)) * weich(0, .5, u)[None]
             p[kurz] = anlegen(p[kurz], soll)
         p[:, :2] = alt[:, :2]
@@ -282,13 +293,20 @@ def ansatz(alt, kopf, wurzeln, p, form):
     abstand = ndimage.distance_transform_edt(deckt < .5)
     mm = np.linalg.norm(np.linalg.pinv(np.where(kopf.auf[..., None, None], kopf.jac, 1.)), axis=(-2, -1)) / 2 ** .5 * 1000
     abstand = abstand * np.clip(mm, .3, 3)                                            # in Millimetern
-    abstand += 1.6 * ndimage.gaussian_filter(rauschen(4), 1) * (abstand > 0)          # keine gerade Linie
+    abstand += 2.4 * ndimage.gaussian_filter(rauschen(5), 1) * (abstand > 0)          # keine gerade Linie
     haare = np.clip(.5 + .75 * ziehen(rauschen(.5), 7) / .19 * .5, 0, 1)
     weit = 11.
     saum = np.exp(-np.maximum(abstand, 0) / (weit * .42)) * (.35 + .65 * haare) * (1 - weich(weit * .8, weit * 1.9, abstand))
     innen = ndimage.distance_transform_edt(deckt > .5) * np.clip(mm, .3, 3)
-    dicht = 1 - (1 - weich(0, 5, innen)) * .38 * (1 - haare)                          # auch innen beginnt das Haar locker
-    neu = np.where(deckt > .5, rot * dicht, np.maximum(rot, .85 * saum))
+    # Auch innen beginnt das Haar locker: über gut einen Zentimeter schimmert die Haut zwischen den Haaren durch, sonst liest man den Rand einer Kappe.
+    innen = np.maximum(innen + 1.8 * rauschen(5), 0)
+    dicht = 1 - (1 - weich(0, 10, innen)) * (.12 + .62 * (1 - haare))
+    neu = np.where(deckt > .5, rot * dicht, np.maximum(rot, .62 * saum))
+    # Von jeder Wurzel läuft ein gemaltes Haar ein Stück mit; die Deckung an der Wurzel selbst (Pflicht, siehe unten) stünde sonst als dunkler Punkt da
+    punkte = np.zeros((N, N)); punkte[xy[:, 1], xy[:, 0]] = 1
+    neu = np.maximum(neu, np.clip(ziehen(ndimage.gaussian_filter(punkte, .55), 9, vor=False) * 26, 0, .85) * ndimage.binary_dilation(kopf.auf, iterations=2))
+    # nach außen ein weicher Hauch aus Flaum statt einer Kante
+    neu = np.maximum(neu, ndimage.gaussian_filter(neu * kopf.auf, 1.7) * (.55 + .45 * haare))
     if form == "m01":
         # Topfschnitt: Unter der Kante sind Schläfen und Nacken kurz geschoren, die Stoppeln laufen zum Ohr hin aus
         seite = np.nan_to_num(np.maximum(weich(.046, .060, np.abs(kopf.ort[..., 0])), weich(.02, -.01, kopf.ort[..., 2])))
@@ -379,6 +397,10 @@ def main():
             tfx[160:160 + n * 512] = runden(roh.astype("<f4")).tobytes()
             rot, gruen = ansatz(png_lesen(git(ordner + form + ".png")), kopf, wurzeln, p, form)
             blau = schatten(kopf, p)
+            if form in SCHEITEL:
+                # Zurückgekämmtes Haar liegt an der Stirn an und wirft dort kaum Schatten; ein dunkler Saum zeichnete den Rand nach
+                ort = np.nan_to_num(kopf.ort)
+                blau = blau * (1 - .6 * ndimage.gaussian_filter(weich(.030, .055, ort[..., 2]) * weich(.050, .070, ort[..., 1]), 2))
             ziel = w.ziel or os.path.join(WURZEL, ordner)
             os.makedirs(ziel, exist_ok=True)
             png_schreiben(os.path.join(ziel, form + ".png"), stufen(np.stack([rot, gruen, blau], -1)))

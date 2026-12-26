@@ -17,6 +17,7 @@ namespace Reichsgilde;
 //   --portraetprobe=lichtfilm:<ordner> je 250 Bilder vom Flackern und von einem Spieltag (mit --fixed-fps 25 in richtiger Zeit)
 //   --portraetprobe=lichtmessen:<ordner> Grafikzeit des Büstenfensters mit und ohne Raumlicht
 //   --portraetprobe=haar:<ordner>   Kopfhaar mit getrennten Schaltern (nur Haut, nur Ansatz, nur Bänder, beides, mit Schatten), helle und dunkle Haare, andere Völker
+//   --portraetprobe=ungueltig:<ordner>  zählt an allen gerechneten Frisuren Strähnen mit ungültigen Punkten
 //   --portraetprobe=wuchs:<ordner>  langes Haar auf eigenem und fremdem Kopf, in Ruheform und gerechnet, mit der Abweichung in Millimetern
 //   --portraetprobe=haaralle:<ordner> alle 79 Frisuren mit Ansatz allein und fertig
 //   --portraetlicht=0               die Büste im gleichmäßigen Licht wie im Editor, zum Vergleichen
@@ -32,7 +33,7 @@ public partial class Hauptszene
             var (art, ordner) = teile.Length == 2 ? (teile[0], teile[1]) : ("koepfe", wahl);
             DirAccess.MakeDirRecursiveAbsolute(ordner);
             await Warten(3);
-            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => MitLichtprobe(() => LichtBilder(ordner)), "lichtfilm" => MitLichtprobe(() => LichtFilme(ordner)), "lichtmessen" => MitLichtprobe(LichtMessen), "frisuren" => FrisurenProbe(ordner), "bart" => MitLichtprobe(() => BartBilder(ordner)), "wuchs" => MitLichtprobe(() => WuchsBilder(ordner)), "haar" => MitLichtprobe(() => HaarBilder(ordner)), "haaralle" => MitLichtprobe(() => HaarAlle(ordner)), "bartzeiten" => MitLichtprobe(() => BartZeiten(ordner)), _ => KopfProbe(ordner) });
+            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => MitLichtprobe(() => LichtBilder(ordner)), "lichtfilm" => MitLichtprobe(() => LichtFilme(ordner)), "lichtmessen" => MitLichtprobe(LichtMessen), "frisuren" => FrisurenProbe(ordner), "bart" => MitLichtprobe(() => BartBilder(ordner)), "ungueltig" => MitLichtprobe(UngueltigZaehlen), "wuchs" => MitLichtprobe(() => WuchsBilder(ordner)), "haar" => MitLichtprobe(() => HaarBilder(ordner)), "haaralle" => MitLichtprobe(() => HaarAlle(ordner)), "bartzeiten" => MitLichtprobe(() => BartZeiten(ordner)), _ => KopfProbe(ordner) });
             GD.Print("[portraetprobe] fertig");
         }
         catch (Exception fehler) { GD.PushError($"[portraetprobe] {fehler}"); }
@@ -280,6 +281,28 @@ public partial class Hauptszene
         ebene.QueueFree();
     }
 
+    /// <summary>Zählt an allen Frisuren mit Rechnung die Strähnen mit ungültigen Punkten, nach dem Aufbau und nach einigen Sekunden Kopfbewegung.</summary>
+    private async Task UngueltigZaehlen()
+    {
+        var (schlecht, alle, formen) = (0, 0, 0);
+        foreach (var kopf in new[] { "mensch_m1", "mensch_w1", "zwerg_m1", "zwerg_w1", "elb_m1", "elb_w1", "halbling_m1", "halbling_w1" })
+            foreach (var form in KopfVorschau.Frisuren()!.RootElement.GetProperty("koepfe").GetProperty(kopf).GetProperty("unterkante").EnumerateObject())
+            {
+                await BuesteZeigen(kopf, form.Name, kopf == "mensch_m1" ? "mensch_vollbart" : "");
+                var haare = _ladePortraet.FindChildren("*", "", true, false).OfType<HaarBartPhysik>().ToList();
+                var anfang = haare.Sum(h => h.ProbeUngueltig().Ungueltig);
+                await Warten(4);
+                foreach (var haar in haare)
+                {
+                    var (u, a, grund) = haar.ProbeUngueltig();
+                    if (a == 0) continue;
+                    (schlecht, alle, formen) = (schlecht + u, alle + a, formen + 1);
+                    GD.Print($"[portraetprobe] UNGUELTIG {kopf} {form.Name}: {u} von {a} Strähnen (am Anfang {anfang}) {string.Join(" ", grund.Select(g => $"Grund{g.Key}:{g.Value}"))}");
+                }
+            }
+        GD.Print($"[portraetprobe] UNGUELTIG zusammen: {schlecht} von {alle} Strähnen in {formen} Rechnungen");
+    }
+
     private async Task HaarAlle(string ordner)
     {
         _stadt.LichtUhrVorgeben(12);
@@ -352,6 +375,7 @@ public partial class Hauptszene
         _stadt.LichtUhrVorgeben(22);
         await Warten(3);
         await Filmen($"{ordner}/flackern", leiste: false);
+        await BuesteZeigen("mensch_w1", "f03", ""); // langes Haar: zeigt mit --kopfidle=1 auch das Mitschwingen
         _stadt.LichtUhrVorgeben(4);
         await Warten(3);
         await Filmen($"{ordner}/tageslauf", leiste: true, jeBild: anteil => _stadt.LichtUhrVorgeben(4 + 19 * anteil));

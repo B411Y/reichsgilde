@@ -52,6 +52,7 @@ public partial class KopfVorschau
             SpotAngle = Portraetlicht.FensterKegel,
             SpotAttenuation = 0,
             SpotAngleAttenuation = 0.1f,
+            LightSpecular = 0.15f, // mehr malte am Tag einen weißen Fleck auf die nassen Augen
             ShadowEnabled = !ProbeOhneSchatten,
             ShadowBlur = Portraetlicht.SchattenWeichheit,
             LightSize = Portraetlicht.FensterGroesse,
@@ -90,16 +91,17 @@ public partial class KopfVorschau
 
     private readonly List<(MeshInstance3D Netz, int Flaeche, Material Glatt)> _hornhaut = [];
 
-    /// <summary>Beim Laden eines Kopfs, je Augennetz: die Ebene für das Augenlicht und eine glattere Hornhaut, damit dort ein kleiner Lichtpunkt sitzt.</summary>
+    /// <summary>Beim Laden eines Kopfs, je Augennetz: die Ebene für das Augenlicht eine glattere Hornhaut, damit dort ein kleiner Lichtpunkt sitzt, und ein etwas dunklerer Augapfel.</summary>
     private void AugeBinden(MeshInstance3D netz)
     {
         if (_kerze is null) return;
         netz.Layers |= Augenebene;
         for (var i = 0; i < netz.Mesh.GetSurfaceCount(); i++)
-            if (netz.GetActiveMaterial(i) is BaseMaterial3D stoff && stoff.ResourceName.Contains("Hornhaut", StringComparison.Ordinal))
+            if (netz.GetActiveMaterial(i) is BaseMaterial3D stoff)
             {
                 var glatt = (BaseMaterial3D)stoff.Duplicate();
-                glatt.Roughness = Portraetlicht.HornhautRauheit;
+                if (stoff.ResourceName.Contains("Hornhaut", StringComparison.Ordinal)) glatt.Roughness = Portraetlicht.HornhautRauheit;
+                else glatt.AlbedoColor = stoff.AlbedoColor * new Color(Portraetlicht.Augapfel, Portraetlicht.Augapfel, Portraetlicht.Augapfel); // das Weiß im Auge ist nie das Hellste im Gesicht
                 _hornhaut.Add((netz, i, glatt));
             }
         HornhautSetzen();
