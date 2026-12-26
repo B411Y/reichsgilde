@@ -76,6 +76,10 @@ public sealed partial class Stadtwirtschaft
         }
     }
 
+    /// <summary>Halteplatz und Hof des Betriebs, bei dem eine Fahrt beginnt (null: sie beginnt an einem Handelsort).</summary>
+    internal (Kartenort Anker, Kartenort Hof)? HofVon(Fahrziel start, Karren karren) =>
+        start.Art == Fahrzielart.Betrieb && BetriebMitName(start.Name) is { } b ? WegeVon(b, Karrenmasse.Klasse(karren.Typ))?.Start : null;
+
     /// <summary>Die Halte am neuen Platz, die dieser Karren von dort aus erreicht, mit dem Weg hin und dem Weg vom Halt zum eigenen Betrieb.</summary>
     internal IEnumerable<(int Halt, Platzfahrt Hin, Platzfahrt Heim)> HalteFuer(Karren karren, Fahrziel von)
     {
@@ -115,6 +119,8 @@ public sealed partial class Stadtwirtschaft
         if (b.Karren is not { } k) return null;
         if (b.Halt is not { } halt) return vomHalt ? null : WegOhneHalt(k, b.Start, b.Ziel);
         if (vomHalt) return b.OhneEnde ? null : WegVomHalt(k, halt, b.Ziel);
+        // vom gemerkten Hof: Der Startbetrieb kann inzwischen verkauft sein
+        if (b.Starthof is { } start) return PlatzfahrtZwischen(Fahrort.VomHof(start), Fahrort.AmHalt(halt), b.Klasse);
         return HalteFuer(k, b.Start).Where(h => h.Halt == halt).Select(h => h.Hin).FirstOrDefault();
     }
 

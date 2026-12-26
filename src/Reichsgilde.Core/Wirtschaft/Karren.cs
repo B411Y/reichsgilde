@@ -521,7 +521,8 @@ public sealed partial class Karren
         (UeberfallUm, UeberfallEskorte) = (null, null); // eine neue Fahrt: ein offener Überfall der alten verfällt
         if (zustand == KarrenZustand.ZumMarkt) FahrtenImJahr++;
         // Verkehr auf den Wegen (Austritt), auf Karten mit Ringfahrbahn der Weg dieser Fahrt
-        if (gewohnt && w.Gewohnt(this))
+        // – auch zu einem anderen Markt als dem gewohnten (kein freier Halt, vom Spieler hingeschickt)
+        if (gewohnt)
             w.Wegebau.FahrtZaehlen(Heimat, ZielHafen, w.Marktring is null ? null
                 : new Bauen.Fahrtart(Bauen.Karrenmasse.Klasse(Typ), ZielHafen ? null : MarktKennung ?? w.MarktwegVon(Heimat, Typ)?.Ziel.Kennung ?? "", gebucht?.Halt ?? -1, zustand == KarrenZustand.ZumBetrieb));
 

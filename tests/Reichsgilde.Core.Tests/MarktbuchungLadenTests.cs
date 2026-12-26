@@ -84,6 +84,61 @@ static class MarktbuchungLadenTests
             Pruefe.Wahr(mitHeim.Take(vorher.Count).SequenceEqual(vorher), "die Punkte bis zum Halt bleiben");
         }),
 
+        ("Marktbuchung laden: Der Betrieb, von dem die Fahrt kam, wird verkauft, während der Karren am Halt steht – die Bahn bleibt, abgefragt oder nicht, geladen oder nicht, mit und ohne Ausfahrt", () =>
+        {
+            List<Bahnpunkt>? hin = null, ganz = null; // die Bahnen des ersten Laufs: vor dem Verkauf abgefragt
+            foreach (var art in new[] { "Handkarren", "Pferdekarren" })
+            {
+                (hin, ganz) = (null, null);
+                foreach (var (abgefragt, geladen) in new[] { (true, false), (true, true), (false, false), (false, true) })
+                {
+                    var fall = $"{art}, {(abgefragt ? "vorher" : "nicht")} abgefragt, {(geladen ? "geladen" : "nicht geladen")}";
+                    var (sim, w, k) = MitWegebau();
+                    var (a, start) = (Haus(w, k, Sueden, art), Haus(w, k, Westen));
+                    var karren = a.Karren[0];
+                    Ok(Los(w, a, start.Name));
+                    Ticken(sim, karren.Ankunft + 2);
+                    Pruefe.Gleich(start.Name, karren.StandortBetrieb);
+                    Ok(Los(w, a));
+                    var b = w.BuchungVon(karren)!;
+                    Pruefe.Gleich(Fahrziel.Betrieb(start), b.Start);
+                    if (abgefragt)
+                    {
+                        var vorher = w.Karrenbahn(karren)!.ToList();
+                        Pruefe.Wahr(vorher.Count > 10, $"{vorher.Count} Punkte");
+                        if (hin is null) hin = vorher;
+                        else Pruefe.Wahr(hin.SequenceEqual(vorher), $"{fall}: gleicher Ablauf, andere Bahn");
+                    }
+                    Ticken(sim, b.Ankunft + 30);
+                    Ok(w.Ausfuehren(k, new BetriebVerkaufen(start.Name)));
+                    Pruefe.Wahr(w.BetriebMitName(start.Name) is null && w.BuchungVon(karren) is { OhneEnde: true }, $"{fall}: verkauft, der Karren steht weiter");
+
+                    void Laden()
+                    {
+                        // (nur die Buchungen vergleichen: Betriebe ohne Platz bekommen beim Laden erst einen)
+                        string Stand() => System.Text.Json.JsonSerializer.Serialize(w.Marktbuchungen.Sichern());
+                        var vorher = Stand();
+                        (sim, k) = Speicherung.Laden(Speicherung.Speichern(sim, k, Datum));
+                        w = sim.Wirtschaft!;
+                        Pruefe.Gleich(vorher, Stand(), "gleich gespeichert");
+                        a = w.BetriebMitName(a.Name)!;
+                        w.WegeFuerTestSetzen(a, Sueden);
+                        karren = a.Karren[0];
+                    }
+                    if (geladen) Laden();
+                    Pruefe.Wahr(hin!.SequenceEqual(w.Karrenbahn(karren)!), $"{fall}: andere Bahn nach dem Verkauf ({w.Karrenbahn(karren)!.Count} statt {hin!.Count} Punkte)");
+                    Ok(w.Ausfuehren(k, new KarrenZurueck(a.Name, new[] { 0 })));
+                    if (geladen) Laden(); // die Ausfahrt ist gebucht, noch nie abgefragt
+                    var mitHeim = w.Karrenbahn(karren)!.ToList();
+                    Pruefe.Wahr(mitHeim.Count > hin!.Count && mitHeim.Take(hin.Count).SequenceEqual(hin), $"{fall}: die Punkte bis zum Halt bleiben");
+                    if (ganz is null) ganz = mitHeim;
+                    else Pruefe.Wahr(ganz.SequenceEqual(mitHeim), $"{fall}: andere Bahn mit Ausfahrt");
+                    Ticken(sim, w.BuchungVon(karren)!.Daheim!.Value + 2);
+                    Pruefe.Gleich(KarrenZustand.AmBetrieb, karren.Zustand);
+                }
+            }
+        }),
+
         ("Marktbuchung: aus der Stadt aufs Land gilt die Bahn ab der Abfahrt, auch wenn die Fahrzeit gekappt ist", () =>
         {
             var knoten = System.Text.Json.Nodes.JsonNode.Parse(OhneHafen.Value)!.AsObject();

@@ -1,4 +1,5 @@
 using Reichsgilde.Core.Bauen;
+using Reichsgilde.Core.Kartenwerkstatt;
 
 namespace Reichsgilde.Core.Wirtschaft;
 
@@ -188,6 +189,12 @@ public sealed class Marktbuchung
     internal double[]? MinutenHin { get; init; }
     internal double[]? MinutenHeim { get; init; }
 
+    /// <summary>
+    /// Halteplatz und Hof des Betriebs, bei dem die Fahrt beginnt, wie beim Buchen (null: sie beginnt an einem Handelsort). Der Hinweg zu einem Halt folgt daraus,
+    /// auch wenn dieser Betrieb verkauft wird, während der Karren am Halt steht.
+    /// </summary>
+    internal (Kartenort Anker, Kartenort Hof)? Starthof { get; set; }
+
     /// <summary>Gerechnete Bahn (nicht gespeichert, sie folgt ganz aus der Buchung).</summary>
     internal IReadOnlyList<Bahnpunkt>? Bahn { get; set; }
 
@@ -206,7 +213,7 @@ public sealed class Marktbuchung
         Nummer = Nummer, Karrennummer = Karrennummer, Art = Art, Klasse = Klasse, Start = Start, Ziel = ziel, Anfrage = Anfrage, Abfahrt = Abfahrt, Ankunft = Ankunft,
         HaltBis = haltBis, Daheim = daheim, Halt = Halt, Von = Von, Nach = nach, Losgefahren = Losgefahren, Automatisch = Automatisch, TorVon = TorVon, TorBis = TorBis,
         BrueckeVon = bruecke?.Von, BrueckeBis = bruecke?.Bis, FensterHin = FensterHin, Fenster = Fenster.Take(FensterHin).Concat(hinaus).ToList(), Karren = Karren, BahnHin = BahnHin,
-        AbAbfahrt = AbAbfahrt, MinutenHin = MinutenHin, MinutenHeim = minuten,
+        AbAbfahrt = AbAbfahrt, MinutenHin = MinutenHin, MinutenHeim = minuten, Starthof = Starthof,
     };
 
     /// <summary>Bis zu dieser Minute belegt sie noch etwas (null: ohne Ende).</summary>

@@ -1,4 +1,5 @@
 using Reichsgilde.Core.Bauen;
+using Reichsgilde.Core.Kartenwerkstatt;
 using Reichsgilde.Core.Zeit;
 
 namespace Reichsgilde.Core.Wirtschaft;
@@ -403,6 +404,7 @@ public sealed class Marktbuchungen
         _w.KarrennummerGeben(karren); // erst jetzt: Die Suche allein vergibt keine Nummer
         b.Karrennummer = karren.Karrennummer;
         if (b.Nummer == 0) b.Nummer = (_liste.Count == 0 ? 0 : _liste.Max(x => x.Nummer)) + 1;
+        b.Starthof ??= _w.HofVon(b.Start, karren);
         b.Karren = karren;
         karren.Buchung = b;
         var i = _liste.Count;
@@ -462,6 +464,7 @@ public sealed class Marktbuchungen
         Losgefahren = b.Losgefahren, Automatisch = b.Automatisch, Erledigt = b.Erledigt, TorVon = b.TorVon, TorBis = b.TorBis, BrueckeVon = b.BrueckeVon, BrueckeBis = b.BrueckeBis,
         FensterHin = b.FensterHin, Fenster = b.Fenster.ToList(), AbAbfahrt = b.AbAbfahrt,
         MinutenHin = b.Erledigt ? null : b.MinutenHin, MinutenHeim = b.Erledigt ? null : b.MinutenHeim, // wer am Ziel ist, hat keine Bahn mehr
+        Starthof = !b.Erledigt && b.Starthof is var (anker, hof) ? new[] { anker.X, anker.Z, hof.X, hof.Z } : null,
     }).ToList();
 
     internal void Wiederherstellen(IReadOnlyList<MarktbuchungStand>? stand)
@@ -479,6 +482,7 @@ public sealed class Marktbuchungen
                 Anfrage = s.Anfrage, Abfahrt = s.Abfahrt, Ankunft = s.Ankunft, HaltBis = s.HaltBis, Daheim = s.Daheim, Halt = s.Halt, Von = s.Von, Nach = s.Nach,
                 Losgefahren = s.Losgefahren, Automatisch = s.Automatisch, Erledigt = s.Erledigt, TorVon = s.TorVon, TorBis = s.TorBis, BrueckeVon = s.BrueckeVon, BrueckeBis = s.BrueckeBis,
                 FensterHin = s.FensterHin, Fenster = s.Fenster.ToList(), AbAbfahrt = s.AbAbfahrt, MinutenHin = s.MinutenHin, MinutenHeim = s.MinutenHeim,
+                Starthof = s.Starthof is { Length: 4 } h ? (new Kartenort(h[0], h[1]), new Kartenort(h[2], h[3])) : null,
             };
             if (b.Klasse != Karrenklasse.Handkarren) b.Ringfahrten = RingfahrtenVon(b, ring);
             if (!b.Erledigt) k.Buchung = b;
@@ -538,4 +542,7 @@ public sealed class MarktbuchungStand
     /// <summary>Gerechnete Minuten an jedem Punkt der Fahrt zum Halt bzw. Ziel und der Fahrt vom Halt weg, wie beim Buchen.</summary>
     public double[]? MinutenHin { get; init; }
     public double[]? MinutenHeim { get; init; }
+
+    /// <summary>Halteplatz und Hof des Startbetriebs (x, z, x, z); leer, wenn die Fahrt an einem Handelsort begann.</summary>
+    public double[]? Starthof { get; init; }
 }
