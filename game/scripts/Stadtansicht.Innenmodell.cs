@@ -1093,8 +1093,8 @@ public partial class Stadtansicht
     // ═════════════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// Je Ware im Betrieb ein Stapel Kisten an einem <c>Lager_&lt;n&gt;</c>: Holzkisten mit Brandzeichen (<see cref="Warenbehaelter"/>) oder Quader in der Farbe
-    /// der Ware, die Höhe nach dem Anteil am vollen Lager.
+    /// Je Ware im Betrieb ein Stapel Kisten an einem <c>Lager_&lt;n&gt;</c>: Holzkisten mit Brandzeichen, Eisenbündel
+    /// (<see cref="Warenbehaelter"/>) oder Quader in der Farbe der Ware, die Höhe nach dem Anteil am vollen Lager.
     /// Erst Zutaten, dann das Produkt, dann was sonst im Lager liegt (wie bei den alten Räumen).
     /// </summary>
     private void InnenLagerAktualisieren(BetriebsAnsicht a, ModellRaumDaten md, Betrieb b)
@@ -1108,6 +1108,7 @@ public partial class Stadtansicht
                 if (md.Stapel.Count >= md.Lagerplaetze.Count) continue;
                 stapel = StapelBauen(a, md, md.Lagerplaetze[md.Stapel.Count], ware);
                 md.Stapel.Add(stapel);
+                EngeStapelGerade(md, stapel);
             }
             var menge = b.ImLager(ware);
             if (stapel.Klick.Disabled == (menge > 0)) stapel.Klick.Disabled = menge <= 0; // leere Stapel sind nicht anklickbar
@@ -1134,11 +1135,10 @@ public partial class Stadtansicht
             kisten[i] = behaelter.HatModell
                 ? WarenkisteBauen(behaelter, ware, Warenbehaelter.Fassung(NummerImNamen(platz), i))
                 : new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.78f, 0.42f, 0.62f) }, MaterialOverride = stoff };
-            kisten[i].Position = new Vector3(0.02f * (i % 2 == 0 ? 1 : -1), behaelter.Mitte(i), 0);
-            kisten[i].RotationDegrees = new Vector3(0, i % 2 == 0 ? 2 : -3, 0);
             kisten[i].Visible = false;
             platz.AddChild(kisten[i]);
         }
+        StapelStellen(kisten, behaelter, gerade: false);
         var schild = Beschriftung(ware, Vector3.Zero, 18, platz);
         schild.Position = new Vector3(0, 0.7f, 0);
         var koerper = new StaticBody3D();

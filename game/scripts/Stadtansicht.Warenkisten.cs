@@ -3,9 +3,9 @@ using Godot;
 namespace Reichsgilde;
 
 /// <summary>
-/// Die Holzkisten der Warenstapel im Lager – ein Teil der <c>partial class Stadtansicht</c>. Welche Ware in welche Kiste gehört, sagt
-/// <see cref="Warenbehaelter"/>; hier stehen Netze und Stoffe (<c>innen/reisekiste_*.glb</c>, <c>innen/nagelkiste_*.glb</c>, gebaut von
-/// <c>tools/modelle/warenkisten/</c>).
+/// Die Holzkisten und Eisenbündel der Warenstapel im Lager – ein Teil der <c>partial class Stadtansicht</c>. Welche Ware in welche Kiste gehört, sagt
+/// <see cref="Warenbehaelter"/>; hier stehen Netze und Stoffe (<c>innen/reisekiste_*.glb</c>, <c>innen/nagelkiste_*.glb</c>,
+/// <c>innen/eisenbuendel_*.glb</c>, gebaut von <c>tools/modelle/warenkisten/</c>).
 ///
 /// <b>Brandzeichen:</b> Das Zeichenfeld ist ein Stück des Vorderbretts mit eigener zweiter UV-Lage (überall sonst 0/0, dort ist das Bild durchsichtig). Das Bild
 /// der Ware wird als Detail des Holzstoffs daraufgerechnet: keine aufgelegte Fläche, die flimmern könnte, und ein Stoff je Kiste.
@@ -47,10 +47,11 @@ public partial class Stadtansicht
         return _kistenTeile[behaelter] = new KistenTeile(a, new[] { (BaseMaterial3D)a.SurfaceGetMaterial(0), (BaseMaterial3D)b.SurfaceGetMaterial(0) });
     }
 
-    /// <summary>Der Holzstoff mit dem Zeichen der Ware, je Kiste, Farbfassung und Ware einmal.</summary>
+    /// <summary>Der Holzstoff mit dem Zeichen der Ware, je Kiste, Farbfassung und Ware einmal; ohne Zeichen (Eisenbündel) der Stoff des Modells selbst.</summary>
     private static BaseMaterial3D KistenStoff(Warenbehaelter behaelter, string ware, int fassung)
     {
         if (_kistenStoffe.TryGetValue((behaelter, fassung, ware), out var stoff)) return stoff;
+        if (!behaelter.MitZeichen) return _kistenStoffe[(behaelter, fassung, ware)] = KistenTeileVon(behaelter).Holz[fassung];
         stoff = (BaseMaterial3D)KistenTeileVon(behaelter).Holz[fassung].Duplicate();
         stoff.DetailEnabled = true;
         stoff.DetailUVLayer = BaseMaterial3D.DetailUV.UV2;
@@ -60,6 +61,45 @@ public partial class Stadtansicht
         return _kistenStoffe[(behaelter, fassung, ware)] = stoff;
     }
 
-    private static MeshInstance3D WarenkisteBauen(Warenbehaelter behaelter, string ware, int fassung) =>
-        new() { Mesh = KistenTeileVon(behaelter).Netz, MaterialOverride = KistenStoff(behaelter, ware, fassung) };
+    /// <summary>Eine Lage: eine Kiste, oder zwei Bündel unter einem leeren Knoten (vorn und hinten, das hintere gewendet und in der anderen Farbfassung).</summary>
+    private static MeshInstance3D WarenkisteBauen(Warenbehaelter behaelter, string ware, int fassung)
+    {
+        if (behaelter.Stueck == 1) return new() { Mesh = KistenTeileVon(behaelter).Netz, MaterialOverride = KistenStoff(behaelter, ware, fassung) };
+        var lage = new MeshInstance3D();
+        for (var i = 0; i < behaelter.Stueck; i++)
+        {
+            var (quer, drehung) = behaelter.StueckStellung(i);
+            lage.AddChild(new MeshInstance3D
+            {
+                Mesh = KistenTeileVon(behaelter).Netz,
+                MaterialOverride = KistenStoff(behaelter, ware, (fassung + i) % 2),
+                Position = new Vector3(0, 0, quer),
+                RotationDegrees = new Vector3(0, drehung, 0),
+            });
+        }
+        return lage;
+    }
+
+    /// <summary>Stellt die Lagen eines Stapels: leicht versetzt und verdreht, oder gerade.</summary>
+    private static void StapelStellen(MeshInstance3D[] lagen, Warenbehaelter behaelter, bool gerade)
+    {
+        for (var i = 0; i < lagen.Length; i++)
+        {
+            var (versatz, drehung) = behaelter.Stellung(i, gerade);
+            lagen[i].Position = new Vector3(versatz, behaelter.Mitte(i), 0);
+            lagen[i].RotationDegrees = new Vector3(0, drehung, 0);
+        }
+    }
+
+    /// <summary>Steht ein neuer Stapel zu dicht an einem anderen und trägt einer davon Stangenbündel, stehen beide gerade (<see cref="Warenbehaelter.ZuEng"/>).</summary>
+    private static void EngeStapelGerade(ModellRaumDaten md, LagerStapel neu)
+    {
+        foreach (var nachbar in md.Stapel.Where(s => s != neu))
+        {
+            var abstand = nachbar.Wurzel.Position - neu.Wurzel.Position;
+            if (!Warenbehaelter.ZuEng(neu.Behaelter, nachbar.Behaelter, abstand.X, abstand.Z)) continue;
+            StapelStellen(neu.Kisten, neu.Behaelter, gerade: true);
+            StapelStellen(nachbar.Kisten, nachbar.Behaelter, gerade: true);
+        }
+    }
 }
