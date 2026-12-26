@@ -1433,7 +1433,7 @@ public partial class Hauptszene : Node
 
     public override void _Process(double delta)
     {
-        if (Fenster.WirdBeendet && !AufbauLaeuft) return; // „Wird beendet …“: Die Partie steht (Fenster.Beenden.cs)
+        if (!Beendenregel.BildRechnen(Fenster.WirdBeendet, AufbauLaeuft, Stadtansicht.Nachbackt)) return; // „Wird beendet …“: Die Partie steht (Fenster.Beenden.cs)
         Ladezeit.PhaseStart(); // --ladezeit=1|dauer: Abschnitte des Bildes (Ladezeit.cs)
         WuerfelnPflegen(delta); // Würfeln um die Startplätze (Hauptszene.Wuerfeln.cs)
         StartwahlPflegen(); // Platzwahl am Start: vor dem ersten Tick anhalten, Tafel offen halten (Hauptszene.Startwahl.cs)

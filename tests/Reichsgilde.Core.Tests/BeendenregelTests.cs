@@ -25,6 +25,8 @@ static class BeendenregelTests
             Pruefe(JahreswechselGespeichert(wunschVor: int.MaxValue, einzug: false), true); // ohne Wunsch: gespeichert
             Pruefe(JahreswechselGespeichert(wunschVor: 3, einzug: false), false);
             Pruefe(JahreswechselGespeichert(wunschVor: 0, einzug: true), false); // der Einzug rechnet weiter, gespeichert wird trotzdem nicht
+            Pruefe(Beendenregel.BildRechnen(true, false, false), false);
+            Pruefe(Beendenregel.BildRechnen(true, false, true), true); // das Nachbacken wird abgewartet, also muss es auch weitergehen
             Pruefe(Beendenregel.ZeitLaeuft(true, true), true); // sonst bliebe das Laden auf dem ersten Takt stehen
         }),
     };
