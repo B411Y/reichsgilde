@@ -8,7 +8,8 @@ global uniform float wind_staerke;
 uniform float ausschlag = 0.2;
 
 void vertex() {
-	float wirk = clamp(wind_staerke * 20.0, 0.0, 1.0) * (0.3 + wind_staerke);
+	float an = clamp(wind_staerke * 20.0, 0.0, 1.0); // 0 bei abgeschalteten Fahnen: dann ruht auch das Licht auf dem Tuch
+	float wirk = an * (0.3 + wind_staerke);
 	float u = UV.x;
 	float v = UV.y;
 	float phase = COLOR.a * 6.283;
@@ -20,7 +21,7 @@ void vertex() {
 	float drueck = dot(normalize(wind_richtung + vec2(0.0001)), NORMAL.xz) * wind_staerke * g * UV2.x * 0.3;
 	vec3 quer = NORMAL;
 	VERTEX += quer * (aus + drueck);
-	NORMAL = normalize(quer + vec3(0.0, (w * 0.35) * u, 0.0));
+	NORMAL = normalize(quer + vec3(0.0, (w * 0.35) * u * an, 0.0));
 }
 
 void fragment() {
