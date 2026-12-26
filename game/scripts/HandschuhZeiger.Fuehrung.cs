@@ -13,6 +13,9 @@ public sealed partial class HandschuhZeiger
     /// </summary>
     public static (Vector2 Ort, double Groesse)? Fuehrung { get; set; }
 
+    /// <summary>Wie deutlich die Hand zu sehen ist, 0 bis 1 (<see cref="Mauszeiger.Deckkraft"/>).</summary>
+    public static float Deckkraft { get; set; } = 1;
+
     private float _fuehrGewicht;
     private (Vector2 Ort, double Groesse) _fuehrLetzte = (Vector2.Zero, 48);
 

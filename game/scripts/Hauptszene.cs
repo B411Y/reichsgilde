@@ -339,6 +339,7 @@ public partial class Hauptszene : Node
         await Ladebildschirm.Bild(GetTree());
         if (Verlassen) return;
         Ladezeit.Marke("Stadt aufgebaut bis Aufbau-Ende (Bild, Fortschritt)");
+        StadtplanVorzeichnen(); // der Plan unter dem Würfelbrett, im Hintergrund (Hauptszene.Wuerfeln.cs)
         PartieStarten(optionen);
         Ladezeit.Marke("PartieStarten (Startoptionen, Spielmenü)");
         await ErsteBilderAbwarten(lade, 0.784f);
@@ -1190,6 +1191,7 @@ public partial class Hauptszene : Node
             Ladezeit.Marke("Kern: Spielstand lesen");
             SimulationVerbinden(geladen, spielerKonto);
             Wuerfeltafel.PauseNachDemLaden(geladen, spielerKonto);
+            _wuerfeln.KerzeBrennt = true; // nur zu Beginn einer neuen Partie liegt der Würfeltisch im Dunkeln
             Protokollieren($"Geladen: {geladen.Zeit.DatumText}, {geladen.Zeit.UhrzeitText}.{(geladen.Takt.Spielerpause ? " Pause – Leertaste." : "")}");
             return geladen;
         }
