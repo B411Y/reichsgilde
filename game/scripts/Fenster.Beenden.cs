@@ -58,8 +58,7 @@ public partial class Fenster
                 OS.DelayMsec(10); // ohne Zeichnen bremst sonst nichts die Hauptschleife
                 await ToSignal(baum, SceneTree.SignalName.ProcessFrame);
             }
-            if (Schlange.Fehler is { } nicht) GD.PushError($"Beenden: Schlange nicht geprüft: {nicht.Message}");
-            GD.Print($"Beenden: Schlange geprüft nach {(Time.GetTicksMsec() - anfang) / 1000.0:0.00} s");
+            SchlangeMelden($"Schlange geprüft nach {(Time.GetTicksMsec() - anfang) / 1000.0:0.00} s");
         }
         catch (Exception fehler) { GD.PushError($"Beenden: {fehler}"); }
         baum.Quit(rueckgabe);
@@ -93,7 +92,17 @@ public partial class Fenster
         Schlange.VonVorn();
         var anfang = Time.GetTicksMsec();
         while (!Schlange.Pruefen()) OS.DelayMsec(5);
-        GD.Print($"Beenden: letzte Prüfung der Schlange {(Time.GetTicksMsec() - anfang) / 1000.0:0.00} s");
+        SchlangeMelden($"letzte Prüfung der Schlange {(Time.GetTicksMsec() - anfang) / 1000.0:0.00} s");
+    }
+
+    private static bool _schlangenfehlerGemeldet;
+
+    private static void SchlangeMelden(string text)
+    {
+        GD.Print($"Beenden: {text}");
+        if (Schlange.Fehler is not { } fehler || _schlangenfehlerGemeldet) return;
+        _schlangenfehlerGemeldet = true;
+        GD.PushError($"Beenden: Schlange nicht zu Ende geprüft: {fehler.Message}");
     }
 
     private static bool _notgrenze;

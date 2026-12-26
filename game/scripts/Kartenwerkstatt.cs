@@ -402,12 +402,13 @@ public partial class Kartenwerkstatt : Node
     {
         if (Fenster.WirdBeendet) return false; // kein neues Speichern mehr, das Schließen könnte es abbrechen
         DirAccess.MakeDirRecursiveAbsolute(pfad.GetBaseDir());
-        if (Dateiersetzen.Schreiben(ProjectSettings.GlobalizePath(pfad), _entwurf.ZuJson) is { } fehler) // die bisherige Karte bleibt bei jedem Fehler ganz
+        using var datei = Godot.FileAccess.Open(pfad, Godot.FileAccess.ModeFlags.Write);
+        if (datei is null)
         {
-            Melden($"Speichern fehlgeschlagen ({Anzeigepfad(pfad)}). Die bisherige Karte bleibt erhalten.{Dateiersetzen.Grund(fehler)}", fehler: true);
-            GD.PushError($"Karte speichern: {fehler}");
+            Melden($"Speichern fehlgeschlagen ({Anzeigepfad(pfad)}): {Godot.FileAccess.GetOpenError()}", fehler: true);
             return false;
         }
+        datei.StoreString(_entwurf.ZuJson());
         _entwurf.Geschichte.Gespeichert();
         (_pfad, _nurLesen) = (pfad, false);
         Melden(IstSpielkarte(pfad) ? $"Gespeichert: {Anzeigepfad(pfad)} (Spielkarte – „git diff“ zeigt, was sich geändert hat)" : $"Gespeichert: {Anzeigepfad(pfad)}");

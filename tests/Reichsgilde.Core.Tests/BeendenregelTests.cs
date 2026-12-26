@@ -41,12 +41,12 @@ static class BeendenregelTests
             var beenden = Lies("Fenster.Beenden.cs");
             Pruefe(beenden.Contains("highPriority: false"), true); // mit hoher Dringlichkeit überholen die Marker die Schlange
             Reihenfolge(beenden, "Beendenregel.Jetzt(", "Schliesst = true", "baum.Paused = true", "RenderLoopEnabled = false", "Schlange.Pruefen()", "baum.Quit(");
-            Reihenfolge(beenden, "void SchlangeLeeren()", "Schlange.VonVorn()", "Schlange.Pruefen()");
+            Reihenfolge(beenden, "void SchlangeLeeren()", "Schlange.VonVorn()", "Schlange.Pruefen()", "SchlangeMelden(");
             Reihenfolge(Lies("Fenster.cs"), "void _ExitTree()", "Vorladen.AllesAbholen()", "Callable.From(SchlangeLeeren).CallDeferred()", "GC.Collect()");
             Reihenfolge(Lies("Hauptszene.Stoerung.cs"), "void KernRechnen(", "Beendenregel.ZeitLaeuft(Fenster.WirdBeendet", "rechnen()");
             var werkstatt = Lies("Kartenwerkstatt.cs");
             Reihenfolge(werkstatt, "void _Ready()", "EntwurfZeigenSchritte(_entwurf), 0.106f, 0.532f, Geht)", "if (!Fenster.WirdBeendet) StartoptionenAusfuehren(");
-            Reihenfolge(werkstatt, "bool SpeichernNach(", "if (Fenster.WirdBeendet) return false", "Dateiersetzen.Schreiben(");
+            Reihenfolge(werkstatt, "bool SpeichernNach(", "if (Fenster.WirdBeendet) return false", "FileAccess.Open(pfad");
             Reihenfolge(Lies("Hauptmenue.cs"), "Task SzeneHinterLadebild(", "Fenster.WirdBeendet", "ChangeSceneToFile(szene)");
         }),
     };
