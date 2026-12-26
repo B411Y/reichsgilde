@@ -11,6 +11,9 @@ namespace Reichsgilde;
 //   --portraetprobe=film:<ordner>   zehn Sekunden der lebendigen Büste, höchstens 25 Bilder je Sekunde
 //   --portraetprobe=messen:<ordner>  Bildzeit mit und ohne Büste, zwölfmal im Wechsel bei stehender Zeit
 //   --portraetprobe=zweite:<ordner>  dreimal hintereinander eine Partie im selben Lauf, immer über das Hauptmenü
+//   --portraetprobe=licht:<ordner>   Büste mit und ohne Raumlicht zu vier Tageszeiten, dazu die Grafikzeit beider Lichter
+//   --portraetprobe=lichtfilm:<ordner> je 250 Bilder vom Flackern und von einem Spieltag (mit --fixed-fps 25 in richtiger Zeit)
+//   --portraetlicht=0               die Büste im gleichmäßigen Licht wie im Editor, zum Vergleichen
 //   --portraetprobe=erbfall:<ordner>  das Oberhaupt stirbt, die Witwe rückt nach (ist es ledig, heiratet es vorher)
 public partial class Hauptszene
 {
@@ -23,7 +26,7 @@ public partial class Hauptszene
             var (art, ordner) = teile.Length == 2 ? (teile[0], teile[1]) : ("koepfe", wahl);
             DirAccess.MakeDirRecursiveAbsolute(ordner);
             await Warten(3);
-            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "frisuren" => FrisurenProbe(ordner), _ => KopfProbe(ordner) });
+            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => LichtProbe(ordner), "lichtfilm" => LichtFilmProbe(ordner), "frisuren" => FrisurenProbe(ordner), _ => KopfProbe(ordner) });
             GD.Print("[portraetprobe] fertig");
         }
         catch (Exception fehler) { GD.PushError($"[portraetprobe] {fehler}"); }
@@ -160,6 +163,122 @@ public partial class Hauptszene
             GD.Print($"[portraetprobe] WECHSEL {kopf} {frisur} {bart}: ohne {Z(ohne.Order().ElementAt(6))} ms, Büste kostet {Z((unterschiede[5] + unterschiede[6]) / 2)} ms je Bild (mittlere Hälfte {Z(unterschiede[3])} bis {Z(unterschiede[8])})");
         }
         PortraetAnzeige.Probe = null;
+    }
+
+    private async Task LichtProbe(string ordner)
+    {
+        async Task Zeigen(string kopf, string frisur, string bart)
+        {
+            PortraetAnzeige.Probe = (kopf, frisur, bart);
+            _ladePortraet.NeuBauen();
+            var anfang = Time.GetTicksMsec();
+            while (_ladePortraet.BuesteLaedt && Time.GetTicksMsec() - anfang < 60000) await Bild();
+            await Warten(1);
+        }
+        await LichtBilder(ordner, Zeigen);
+        await LichtMessen(Zeigen);
+        PortraetAnzeige.Probe = null;
+    }
+
+    private async Task LichtBilder(string ordner, Func<string, string, string, Task> zeigen)
+    {
+        var zeiten = new (string Name, float Stunde)[] { ("morgen", 6f), ("mittag", 12f), ("abend", 18f), ("nacht", 22f) };
+        foreach (var (kopf, frisur, bart) in new[] { ("mensch_m1", "m01", ""), ("mensch_w1", "f03", ""), ("mensch_m2", "m04", "mensch_vollbart"), ("mensch_w2", "f04", "") })
+        {
+            await zeigen(kopf, frisur, bart);
+            foreach (var (name, stunde) in zeiten)
+            {
+                _stadt.LichtUhrVorgeben(stunde);
+                await Warten(3);
+                Knipsen($"{ordner}/{kopf}_{name}_nachher.png");
+                GetViewport().GetTexture().GetImage().SavePng($"{ordner}/{kopf}_{name}_ganz.png");
+                _ladePortraet.RaumlichtSetzen(false);
+                await Warten(.5);
+                Knipsen($"{ordner}/{kopf}_{name}_vorher.png");
+                _ladePortraet.RaumlichtSetzen(true);
+            }
+        }
+        await zeigen("mensch_m1", "m01", "");
+        foreach (var (farbe, vorlage) in new[] { ("blau", 3), ("gruen", 6) })
+        {
+            PortraetAnzeige.ProbeWappen = Reichsgilde.Core.Dynastie.Wappen.Vorlagen[vorlage];
+            _ladePortraet.Hauswappen = PortraetAnzeige.ProbeWappen;
+            foreach (var (name, stunde) in zeiten)
+            {
+                _stadt.LichtUhrVorgeben(stunde);
+                await Warten(3);
+                Knipsen($"{ordner}/farbe_{farbe}_{name}.png");
+            }
+        }
+        PortraetAnzeige.ProbeWappen = null;
+    }
+
+    /// <summary>Die Bilder samt anderen Hausfarben, dann zwei Filme zu je 250 Bildern: das Flackern bei Nacht und ein Spieltag im Zeitraffer. Mit <c>--fixed-fps 25</c> laufen sie in richtiger Zeit, gleich wie schnell gezeichnet wird.</summary>
+    private async Task LichtFilmProbe(string ordner)
+    {
+        await LichtBilder(ordner, async (kopf, frisur, bart) =>
+        {
+            PortraetAnzeige.Probe = (kopf, frisur, bart);
+            _ladePortraet.NeuBauen();
+            while (_ladePortraet.BuesteLaedt) await Bild();
+            await Warten(1);
+        });
+        _stadt.LichtUhrVorgeben(22);
+        await Warten(3);
+        await Filmen($"{ordner}/flackern", leiste: false);
+        _stadt.LichtUhrVorgeben(4);
+        await Warten(3);
+        await Filmen($"{ordner}/tageslauf", leiste: true, jeBild: anteil => _stadt.LichtUhrVorgeben(4 + 19 * anteil));
+        _stadt.LichtUhrVorgeben(null);
+        PortraetAnzeige.Probe = null;
+    }
+
+    /// <summary>Grafikzeit des kleinen Fensters mit Raumlicht (samt Schattenkarte und Leuchter) und ohne, im Wechsel gemessen.</summary>
+    private async Task LichtMessen(Func<string, string, string, Task> zeigen)
+    {
+        Engine.MaxFps = 0;
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        _stadt.LichtUhrVorgeben(22);
+        foreach (var (kopf, frisur) in new[] { ("mensch_m1", "m01"), ("mensch_m1", "m04"), ("mensch_w1", "f04"), ("mensch_w1", "f03") })
+        {
+            await zeigen(kopf, frisur, "");
+            if (_ladePortraet.Bildfenster is not { } rid) continue;
+            RenderingServer.ViewportSetMeasureRenderTime(rid, true);
+            var (gpu, cpu) = (new List<double>[] { [], [] }, new List<double>[] { [], [] });
+            for (var runde = 0; runde < 12; runde++)
+                foreach (var an in runde % 2 == 0 ? new[] { true, false } : [false, true])
+                {
+                    _ladePortraet.RaumlichtSetzen(an);
+                    for (var i = 0; i < 8; i++) await Bild();
+                    var (g, c) = (0.0, 0.0);
+                    for (var i = 0; i < 50; i++)
+                    {
+                        await Bild();
+                        g += RenderingServer.ViewportGetMeasuredRenderTimeGpu(rid) / 50;
+                        c += RenderingServer.ViewportGetMeasuredRenderTimeCpu(rid) / 50;
+                    }
+                    gpu[an ? 1 : 0].Add(g);
+                    cpu[an ? 1 : 0].Add(c);
+                }
+            _ladePortraet.RaumlichtSetzen(true);
+            RenderingServer.ViewportSetMeasureRenderTime(rid, false);
+            string M(List<double> werte) => werte.Order().ElementAt(werte.Count / 2).ToString("F3", CultureInfo.InvariantCulture);
+            GD.Print($"[portraetprobe] LICHT {kopf} {frisur}: GPU ohne {M(gpu[0])} ms, mit {M(gpu[1])} ms; CPU ohne {M(cpu[0])} ms, mit {M(cpu[1])} ms");
+        }
+    }
+
+    private async Task Filmen(string stamm, bool leiste, Action<float>? jeBild = null)
+    {
+        DirAccess.MakeDirRecursiveAbsolute(stamm);
+        var bilder = new List<Image>(); // erst am Ende speichern: das Packen kostet mehr als ein Bild
+        for (var i = 0; i < 250; i++)
+        {
+            jeBild?.Invoke(i / 249f);
+            await Bild();
+            bilder.Add(Aufnahme(leiste));
+        }
+        for (var i = 0; i < bilder.Count; i++) bilder[i].SavePng($"{stamm}/film_{i:D3}.png");
+        GD.Print($"[portraetprobe] Film {stamm}: {bilder.Count} Bilder");
     }
 
     private async Task FilmProbe(string ordner)

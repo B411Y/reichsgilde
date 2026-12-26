@@ -112,6 +112,7 @@ public partial class PortraetAnzeige : Control
         get => _hauswappen;
         set
         {
+            value = ProbeWappen ?? value;
             if (_hauswappen == value) return;
             _hauswappen = value;
             foreach (var bild in new[] { _modell, _naechstes })
@@ -120,6 +121,7 @@ public partial class PortraetAnzeige : Control
     }
 
     private Wappen? _hauswappen;
+    internal static Wappen? ProbeWappen; // nur Prüfläufe: andere Hausfarben
 
     public override void _Ready()
     {
@@ -288,6 +290,7 @@ public partial class PortraetAnzeige : Control
         if (form == "" || !EditorKoepfe.Vorhanden(kopf)) return null;
         var alsBueste = Bueste && Figurbueste.Fuer(kopf) != null;
         var bild = new KopfVorschau { MitFigur = alsBueste, AlsBueste = alsBueste, VerdecktOben = VerdecktOben };
+        if (Bueste) bild.RaumlichtAnlegen(); // Kerze und Fenster nur in der Leiste (KopfVorschau.Raumlicht.cs)
         if (_hauswappen is { } haus) bild.Hauswappen = haus;
         bild.AlsPortraet(_lebendig && CustomMinimumSize.X >= Mittel);
         AddChild(bild);
@@ -318,6 +321,34 @@ public partial class PortraetAnzeige : Control
         }
         bild.AnsichtSetzen(-13);
         return bild;
+    }
+
+    internal void RaumlichtSetzen(bool an) => _modell?.RaumlichtSetzen(an);
+
+    private TextureRect? _schein;
+
+    /// <summary>Die gemalte Wand hinter der Büste folgt der Tageszeit: dunkler und getönt, mit warmem Schein bei der Kerze.</summary>
+    private void WandBeleuchten((Color Wand, Color Schein)? licht)
+    {
+        if (_schein == null)
+        {
+            var verlauf = new Gradient();
+            verlauf.SetColor(0, Colors.White);
+            verlauf.SetColor(1, new Color(1, 1, 1, 0));
+            _schein = new TextureRect
+            {
+                Texture = new GradientTexture2D { Gradient = verlauf, Width = 128, Height = 128, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.11f, 0.72f), FillTo = new Vector2(0.75f, 0.72f) },
+                Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add },
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            _schein.SetAnchorsPreset(LayoutPreset.FullRect);
+            AddChild(_schein);
+            MoveChild(_schein, _grund.GetIndex() + 1); // vor der Wand, hinter der Person
+        }
+        _grund.Modulate = licht?.Wand ?? Colors.White;
+        _schein.Visible = licht != null;
+        if (licht is { } l) _schein.SelfModulate = l.Schein;
     }
 
     // Die Oberfläche ist auf großen Bildschirmen vergrößert, ein Fenster darin aber nicht: Ohne Ausgleich zeichnete es in 4K so grob wie bei 1600 x 900.
@@ -444,8 +475,12 @@ public partial class PortraetAnzeige : Control
         _material.SetShaderParameter("nicken", nicken);
         _versehrungsebene?.Mitgehen(atmen, nicken); // Klappe geht mit dem Gesicht (VS-1)
 
+        // Die Büste mit Raumlicht flackert selbst; hier folgt nur die Wand dahinter. Sonst gilt das Flackern der gemalten Bilder.
+        var wand = Bueste ? _modell?.Wandlicht : null;
+        if (Bueste) WandBeleuchten(wand);
+        if (wand != null) Modulate = Colors.White;
         // Kerzenlicht: zwei unregelmäßige Wellen, warm getönt; in der Stufe Niedrig aus
-        if (Kerzenlicht)
+        else if (Kerzenlicht)
         {
             var f = 0.5f + 0.5f * (float)(Math.Sin(t * 5.3) * 0.5 + Math.Sin(t * 12.1 + 1.7) * 0.3 + Math.Sin(t * 2.1) * 0.2);
             var a = 0.94f + 0.06f * f;

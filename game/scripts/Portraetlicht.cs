@@ -1,0 +1,84 @@
+using Reichsgilde.Core.Zeit;
+
+namespace Reichsgilde;
+
+/// <summary>
+/// Das Licht der Büste in der unteren Leiste (Nutzer, 26.12.2026): eine Kerze seitlich vorn als Hauptlicht mit Schatten, gegenüber kühles Fensterlicht,
+/// dazu schwaches Umgebungslicht. Alle Werte stehen hier; ohne Godot prüfbar. Die Stadtansicht stellt die Uhr, <see cref="KopfVorschau"/> liest sie.
+/// </summary>
+public static class Portraetlicht
+{
+    /// <summary>Ein Farbton (sRGB, 0–1).</summary>
+    public readonly record struct Ton(float R, float G, float B);
+
+    /// <summary>
+    /// Das Licht zu einer Tageszeit: Energie von Kerze, Fenster und Umgebung, Richtung des Fensters (Grad nach rechts von vorn), Lichtpunkt in den Augen,
+    /// Schein der Kerze an der Wand, Farbton von Fenster und Umgebung und wie die gemalte Wand dahinter getönt wird.
+    /// </summary>
+    public readonly record struct Stimmung(float Kerze, float Fenster, float Umgebung, float FensterSeite, float Augen, float Schein, Ton FensterTon, Ton UmgebungTon, Ton Wand);
+
+    public static readonly Stimmung Nacht = new(1.35f, 0.12f, 0.42f, 100, 0.08f, 0.30f, new(0.66f, 0.75f, 0.95f), new(0.52f, 0.50f, 0.55f), new(0.38f, 0.35f, 0.36f));
+    public static readonly Stimmung Morgen = new(0.45f, 0.95f, 0.55f, 60, 0.05f, 0.10f, new(0.66f, 0.77f, 0.98f), new(0.55f, 0.58f, 0.66f), new(0.62f, 0.66f, 0.74f));
+    public static readonly Stimmung Mittag = new(0.30f, 1.15f, 0.90f, 35, 0.03f, 0.06f, new(0.90f, 0.92f, 0.97f), new(0.62f, 0.62f, 0.63f), new(1f, 1f, 1f));
+    public static readonly Stimmung Abend = new(1.10f, 0.40f, 0.48f, 80, 0.07f, 0.22f, new(0.70f, 0.76f, 0.95f), new(0.57f, 0.54f, 0.56f), new(0.70f, 0.58f, 0.50f));
+
+    // Der Lichtpunkt: fast nur Glanz (fast kein Streulicht, sonst leuchtet das Weiß im Auge) auf einer dafür glatteren Hornhaut.
+    public const float AugenGlanz = 16, HornhautRauheit = 0.12f;
+    public static readonly Ton KerzeTon = new(1f, 0.89f, 0.78f), ScheinTon = new(1f, 0.62f, 0.28f);
+
+    // Die Kerze als Lichtquelle: links vorn neben dem Gesicht (Grad von vorn nach links, Grad über Augenhöhe, Abstand in Metern, Öffnung des Kegels).
+    public const float KerzeSeite = 48, KerzeHoch = 14, KerzeAbstand = 0.8f, KerzeKegel = 32, KerzeReichweite = 2.5f;
+    /// <summary>So stark verschiebt das Flackern die Lichtquelle (Meter je Einheit der Flammenneigung): Die Schatten atmen mit.</summary>
+    public const float KerzeWandern = 0.12f;
+    public const float SchattenWeichheit = 2.5f;
+    public const int SchattenKante = 1024; // Atlas der Büste; die eine Karte nutzt ein Viertel (512)
+
+    // Das Fenster rechts: nachts leicht hinter der Person, mittags schräg vorn (Grad von oben; die Seite steht je Tageszeit oben). Ohne Schatten.
+    public const float FensterHoch = 18;
+
+    // Der Leuchter im Bild, in Anteilen der Bildhöhe: Größe samt Flamme, Mitte neben der Bildmitte, Fuß unter der Bildmitte.
+    public const float LeuchterHoehe = 0.34f, LeuchterX = -0.39f, LeuchterFuss = -0.50f;
+    public const float LeuchterEigenlicht = 0.45f;
+
+    /// <summary>Wie schnell die Büste einem Sprung der Uhr folgt (1 je Sekunde): 23 → 04 Uhr, Laden, Spulen.</summary>
+    public const float Nachziehen = 3f;
+    /// <summary>So lange nach dem Aufgang bzw. vor dem Untergang ist das Fensterlicht noch nicht bzw. nicht mehr voll (Minuten).</summary>
+    public const int Uebergang = 60;
+
+    /// <summary>Die Spieluhr in Minuten nach Mitternacht und die Jahreszeit (Stadtansicht, je Bild). Ohne Partie: Mittag.</summary>
+    public static float Minute { get; private set; } = 12 * 60;
+    public static Jahreszeit Jahreszeit { get; private set; }
+
+    public static void UhrStellen(float minute, Jahreszeit jahreszeit) => (Minute, Jahreszeit) = (minute, jahreszeit);
+
+    public static Stimmung Jetzt => Fuer(Minute, Jahreszeit);
+
+    /// <summary>0 = Nacht, 1 = heller Tag: steigt von der Dämmerung bis eine Stunde nach Aufgang, fällt von einer Stunde vor Untergang bis zur Dunkelheit.</summary>
+    public static float Tagesanteil(float minute, Jahreszeit jahreszeit)
+    {
+        var lauf = Sonnenzeiten.Fuer(jahreszeit);
+        return Math.Min(Weich(lauf.Daemmerung, lauf.Aufgang + Uebergang, minute), 1 - Weich(lauf.Untergang - Uebergang, lauf.Dunkel, minute));
+    }
+
+    /// <summary>Vormittags geht es von der Nacht über den Morgen zum Mittag, nachmittags über den Abend zurück.</summary>
+    public static Stimmung Fuer(float minute, Jahreszeit jahreszeit)
+    {
+        var tag = Tagesanteil(minute, jahreszeit);
+        var halb = minute < 12 * 60 ? Morgen : Abend;
+        return tag < 0.5f ? Mischen(Nacht, halb, tag * 2) : Mischen(halb, Mittag, tag * 2 - 1);
+    }
+
+    public static Stimmung Mischen(Stimmung a, Stimmung b, float t)
+    {
+        float M(float x, float y) => x + (y - x) * t;
+        Ton T(Ton x, Ton y) => new(M(x.R, y.R), M(x.G, y.G), M(x.B, y.B));
+        return new(M(a.Kerze, b.Kerze), M(a.Fenster, b.Fenster), M(a.Umgebung, b.Umgebung), M(a.FensterSeite, b.FensterSeite), M(a.Augen, b.Augen), M(a.Schein, b.Schein),
+            T(a.FensterTon, b.FensterTon), T(a.UmgebungTon, b.UmgebungTon), T(a.Wand, b.Wand));
+    }
+
+    private static float Weich(float von, float bis, float wert)
+    {
+        var t = Math.Clamp((wert - von) / (bis - von), 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+}

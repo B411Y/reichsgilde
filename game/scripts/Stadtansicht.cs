@@ -892,6 +892,7 @@ public partial class Stadtansicht : Node3D
         Ladezeit.Phase("im Bild: FensterNacht");
         WetterAktualisieren(zeit.VergangeneMinuten + bruchteil, zeit.Jahreszeit, delta); // vor dem Licht: Wolken dämpfen es (Stadtansicht.Wetter.cs)
         LichtNachUhrzeit(_lichtUhrVorgabe is { } lichtUhr ? lichtUhr * 60f : zeit.UhrzeitInMinuten + (float)bruchteil, delta, GezeigteJahreszeit(zeit.Jahreszeit)); // Stadtansicht.Licht.cs
+        Portraetlicht.UhrStellen(_letzteLichtUhrzeit, GezeigteJahreszeit(zeit.Jahreszeit)); // die Büste der Leiste folgt derselben Uhr
         Ladezeit.Phase("im Bild: Licht nach Uhrzeit");
         NachtlichterAktualisieren(delta); // Stadtansicht.Nachtlichter.cs
         Ladezeit.Phase("im Bild: Nachtlichter");

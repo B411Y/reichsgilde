@@ -468,6 +468,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Vorwärmen, 26.12.2026) Nur beim ersten Start mit leerem Speicher: Beim Setzen der Häuser und wenige Sekunden nach dem Einzug entstehen je 20 bis 40 neue Pipelines in einem Bild, das Zeichnen wartet darauf (NAS 9 bis 13 s beim Setzen, 11 und 41 s nach dem Einzug, am PC nicht gemessen). Welche Modelle es sind, ist nicht untersucht. Mehr davon hinter den zwei Ladebildern zu zeigen, würde es dorthin verschieben.
 - (Beenden, 25.12.2026) Wer das Spiel nach einem kalten Start beendet, solange noch Shader übersetzt werden, kann es bei „Wird beendet …“ stehen lassen (nicht behoben). Zweimal auf der NAS gesehen: gleich nach dem ersten Bild und einmal 14 Minuten nach dem Start, 25 s nach dem Einzug der Bürger (einer von drei solchen Läufen, gleicher Stapel). Auch das ist ein Fehler in Godot 4.7.2, 4.8 hat denselben Code: Stehen beim Beenden noch Aufgaben niedriger Dringlichkeit in der Schlange (Shader-Varianten nach einem kalten Start), legen sich die übrigen Arbeitsfäden schlafen und werden nie mehr geweckt, `Main::cleanup` wartet für immer (`WorkerThreadPool::exit_languages_threads`). In einem Mini-Projekt ohne das Spiel nachgestellt, 4 von 4. Vorschlag: in `Fenster.Beenden.cs` nach `Quit` eine Notgrenze (etwa 10 s), danach den Prozess hart beenden.
 - (Passanten) Die gebackenen Körper von Zwergen, Elben und Halblingen liest das Spiel erst, wenn die erste Figur des Volks auftritt (`ProbeSofort`, `ProbeNachbacken`; je 34 bis 66 MB in einem Zug). Kommt als eigener Schritt. Einen Stillstand wie beim Vorladen kann das nicht auslösen, es läuft ganz auf dem Hauptfaden.
+- Licht der Büste nachsehen: Zwerge, Elben und Halblinge in der Leiste, Grafikstufe Niedrig, ohne TressFX, 4K; feines Raster im weichen Kerzenschatten an Hals und Bart.
 
 ## Entscheidungen
 
@@ -664,3 +665,14 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Wechsel | Das vorige Bild bleibt stehen, bis die neue Büste fertig ist (Erbfall). | 26.12.2026 |
 | Ohne TressFX | Büste mit Haar in Ruheform statt des gemalten Bilds, nur in der Leiste. | 26.12.2026 |
 | Kosten | NAS (RTX 2000 Ada), 1600 × 900: das kleine Fenster braucht auf der Grafikkarte 0,25 bis 0,85 ms, in 4K 0,2 bis 0,5 ms (die erste Messung gleich nach dem Laden zeigte einmal 1,2 ms). Ganze Bildzeit mit gegen ohne Porträt, zwölfmal im Wechsel: kurzes Haar 0,5 bis 1,3 ms, langes 2,8 bis 3,8 ms; der Kopf allein kostete vorher 1,7 bis 2,9 ms. Grafikspeicher in Köln 4.592 MB statt 4.586 MB, denn dort hat die Stadt den Körper ohnehin geladen. In der Probestadt 3.710 MB statt 3.487 MB, dort lädt ihn erst die Büste. | 26.12.2026 |
+
+### Licht der Büste (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Raumlicht (Nutzer, PB-1 bis PB-3 „ja“) | Die Büste in der Leiste bekommt Licht mit Schatten: eine flackernde Kerze seitlich als Hauptlicht, gegenüber schwaches kühles Fensterlicht, beides folgt der Tageszeit (tagsüber mehr Fenster, abends fast nur Kerze). Die Kerze ist im Bild zu sehen. Bart und Haar bleiben unverändert. PB-4 (Raum mit Tiefe) und PB-5 (Atmen, Blinzeln, Ausdruck) später. | 26.12.2026 |
+| Aufbau | Kerze links vorn als Scheinwerfer mit einer Schattenkarte, Fenster rechts ohne Schatten; Leuchter, Flamme und Flackern wie am Würfeltisch. Charaktereditor und alle anderen Porträts behalten ihr gleichmäßiges Licht. | 26.12.2026 |
+| Tageszeit | Aus den Sonnenzeiten der Jahreszeit: voller Tag eine Stunde nach Aufgang bis eine Stunde vor Untergang, Nacht vor der Dämmerung und ab Dunkelheit. Wetter zählt nicht. Die Kerze brennt auch bei Pause weiter; in der Stufe „Niedrig“ steht sie still. | 26.12.2026 |
+| Augen | Eigenes, fast nur glänzendes Licht auf den Augäpfeln und eine glattere Hornhaut geben auch nachts einen Lichtpunkt. | 26.12.2026 |
+| Wand | Die gemalte Wand hinter der Büste wird je Tageszeit dunkler und getönt, mit warmem Schein bei der Kerze (kein neuer Raum; PB-4 später). | 26.12.2026 |
+| Kosten | NAS (RTX 2000 Ada): das kleine Fenster braucht mit Raumlicht 0,04 bis 0,08 ms mehr auf der Grafikkarte (kurzes und langes Haar, je zwölf Wechsel). CPU des Fensters meist 0,1 ms mehr, ein Ausreißer 1,05 → 2,21 ms auf der belasteten NAS. Schattenkarte 512 px, nur die Kerze. | 26.12.2026 |

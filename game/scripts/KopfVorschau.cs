@@ -233,7 +233,7 @@ public partial class KopfVorschau : SubViewportContainer
         _fenster.Msaa3D = Viewport.Msaa.Msaa4X;
         _fenster.HandleInputLocally = true;
         AddChild(_fenster);
-        _fenster.AddChild(new WorldEnvironment { Environment = new Godot.Environment
+        _fenster.AddChild(new WorldEnvironment { Environment = _umwelt = new Godot.Environment
         {
             BackgroundMode = Godot.Environment.BGMode.Color,
             BackgroundColor = EditorStil.Farbe("vorschau_grund"),
@@ -250,8 +250,15 @@ public partial class KopfVorschau : SubViewportContainer
         Licht(new Vector3(-10, 40, 0), EditorStil.Mass("licht_fuell") / 100f);
     }
 
-    private void Licht(Vector3 gradDrehung, float staerke) =>
-        _fenster.AddChild(new DirectionalLight3D { RotationDegrees = gradDrehung, LightColor = EditorStil.Farbe("licht"), LightEnergy = staerke });
+    private readonly Godot.Environment _umwelt;
+    private readonly List<DirectionalLight3D> _gleichmaessig = [];
+
+    private void Licht(Vector3 gradDrehung, float staerke)
+    {
+        var licht = new DirectionalLight3D { RotationDegrees = gradDrehung, LightColor = EditorStil.Farbe("licht"), LightEnergy = staerke };
+        _gleichmaessig.Add(licht);
+        _fenster.AddChild(licht);
+    }
 
     /// <summary>
     /// Lädt den Kopf dieses Namens (Name der Kopfform im Kern, Dateien laut <see cref="EditorKoepfe"/>) und ersetzt den bisherigen. Fehlt er (keine Zeile, kein Modell), bleibt
@@ -322,6 +329,7 @@ public partial class KopfVorschau : SubViewportContainer
                 if (i >= 0) _mimik.Add((m, i, wert));
             }
             if (m.Name.ToString().EndsWith("_Kopf", StringComparison.Ordinal)) _hautNetz = m;
+            if (m.Name.ToString().Contains("_Auge_", StringComparison.Ordinal)) AugeBinden(m); // Lichtpunkt der Büste (KopfVorschau.Raumlicht.cs)
             // Bei diesen fünf v6-Netzen ziehen einzelne Wimpern beim Blinzeln quer über das Auge.
             // Nur die Wimpern ausblenden, die Lider selbst schließen ganz normal.
             if (m.Name.ToString() is "z_m1_Wimpern" or "z_m2_Wimpern" or "z_w1_Wimpern" or "z_w2_Wimpern" or "z_w3_Wimpern")
@@ -402,6 +410,7 @@ public partial class KopfVorschau : SubViewportContainer
     {
         BewegungSchritt(delta);
         FigurAbwarten();
+        if (IsVisibleInTree()) RaumlichtSchritt(delta);
         if (_kopf is null || _platzhalter || !IsVisibleInTree()) return;
         var neu = _idle.Schritt(delta);
         if (_figur != null) _haltung.Transform = _figur.Stellen(new Vector3(neu.Nicken, neu.Gier, neu.Schraeg), _idle.Atem, (float)delta);
