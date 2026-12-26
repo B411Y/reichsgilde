@@ -66,6 +66,7 @@ static class LangsameTests
         ("HauslageTests", "Messstadt", 2),
         ("HauslageTests", "Probestadt", 2),
         ("KapazitaetInHaeppchenTests", "nach je 40 zufälligen Änderungen", 1),              // 2,8 s, je 40 Änderungen in drei Städten
+        ("KarrenbeiseiteTests", "findet jede der 108 Stellen", 1),                          // 4,5 s, Karren an der Ecke 37/−138 an 108 Stellen vorbei, 25.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KarrenFahrtTests", "zurück in greybox", 1),                                       // 4,5 s, Fahrprobe der Karren, vier Halte, 22.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KarrenFahrtTests", "zurück in koeln", 1),                                         // 13,9 s, Fahrprobe der Karren, drei Märkte mit 13 Halten, 22.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KarrenFahrtTests", "zurück in messstadt", 1),                                     // 15,7 s, Fahrprobe der Karren, vier Halte mit langen Wegen, 22.12.2026 auf dem Grafik-PC mit Idle-Priorität

@@ -479,6 +479,7 @@ public partial class Stadtansicht
         Ladezeit.Dazu("Neubau: 1 Modell laden", uhr);
         uhr = Ladezeit.Uhr();
         var haus = szene.Instantiate<Node3D>();
+        if (Wetterbild.Gebaeude(datei)) WetterbildMerken(haus); // Schmieden verschneien schon im Rohbau
         ort.AddChild(haus);
         haus.Transform = lage;
         Ladezeit.Dazu("Neubau: 2 Modell einsetzen", uhr);
