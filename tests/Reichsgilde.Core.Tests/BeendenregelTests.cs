@@ -18,7 +18,26 @@ static class BeendenregelTests
             Pruefe(Beendenregel.Jetzt(10, false, true, true), false); // Wunsch beim Laden: das Nachbacken wird abgewartet
             Pruefe(Beendenregel.Nachbacken < 0.5, true);
         }),
+        ("Beenden: Die Schlange der Arbeitsfäden wird geleert, nach dem Vorladen und vor Quit (Hänger in Godot, #126038)", () =>
+        {
+            var skripte = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft()))!, "scripts");
+            var beenden = File.ReadAllText(Path.Combine(skripte, "Fenster.Beenden.cs"));
+            Pruefe(beenden.Contains("highPriority: false"), true); // mit hoher Dringlichkeit überholt der Auftrag die Schlange
+            Reihenfolge(beenden, "RenderLoopEnabled = false", "= LetzterAuftrag()", "WaitForTaskCompletion(letzter)", "baum.Quit(");
+            var fenster = File.ReadAllText(Path.Combine(skripte, "Fenster.cs"));
+            Reihenfolge(fenster, "void _ExitTree()", "Vorladen.AllesAbholen()", "SchlangeLeeren()", "GC.Collect()");
+        }),
     };
+
+    private static void Reihenfolge(string code, params string[] stellen)
+    {
+        var ab = 0;
+        foreach (var stelle in stellen)
+        {
+            ab = code.IndexOf(stelle, ab, StringComparison.Ordinal);
+            if (ab < 0) throw new Exception($"„{stelle}“ fehlt oder steht an der falschen Stelle");
+        }
+    }
 
     private static void Pruefe(bool ist, bool soll)
     {

@@ -42,10 +42,39 @@ public partial class Fenster
             do await ToSignal(baum, SceneTree.SignalName.ProcessFrame);
             while (!Beendenregel.Jetzt((Time.GetTicksMsec() - anfang) / 1000.0, Laedt(), Stadtansicht.Nachbackt, beimLaden));
             GD.Print($"Beenden nach {(Time.GetTicksMsec() - anfang) / 1000.0:0.00} s");
+            RenderingServer.RenderLoopEnabled = false; // „Wird beendet …“ bleibt stehen; ohne neue Bilder kommen keine neuen Shader-Aufträge dazu
             for (var i = 0; i < 2; i++) await ToSignal(baum, SceneTree.SignalName.ProcessFrame);
+            anfang = Time.GetTicksMsec();
+            var letzter = LetzterAuftrag();
+            while (!WorkerThreadPool.IsTaskCompleted(letzter))
+            {
+                OS.DelayMsec(10); // ohne Zeichnen bremst sonst nichts die Hauptschleife
+                await ToSignal(baum, SceneTree.SignalName.ProcessFrame);
+            }
+            WorkerThreadPool.WaitForTaskCompletion(letzter); // schon fertig; gibt den Auftrag frei
+            GD.Print($"Beenden: Schlange leer nach {(Time.GetTicksMsec() - anfang) / 1000.0:0.00} s");
         }
         catch (Exception fehler) { GD.PushError($"Beenden: {fehler}"); }
         baum.Quit(rueckgabe);
+    }
+
+    /// <summary>
+    /// Stellt einen leeren Auftrag niedriger Dringlichkeit hinten an. Godot arbeitet diese Schlange der Reihe nach ab: Ist er fertig, wartet keiner mehr darin.
+    /// Nötig wegen eines Fehlers in Godot 4.7.2 (gemeldet als godotengine/godot#126038): Steht beim Herunterfahren noch etwas in der Schlange (nach einem kalten
+    /// Start Shader-Pipelines), schlafen die freien Arbeitsfäden wieder ein, ohne sich als fertig zu melden. Niemand weckt sie mehr, und
+    /// <c>WorkerThreadPool::exit_languages_threads</c> wartet für immer.
+    /// </summary>
+    private static long LetzterAuftrag() => WorkerThreadPool.AddTask(Callable.From(() => { }), highPriority: false, "Beenden");
+
+    /// <summary>
+    /// Letzte Sicherung in <see cref="_ExitTree"/>, für jeden Weg hinaus (auch Testszenen, die selbst <c>Quit</c> rufen, und das letzte Bild nach <c>Quit</c>):
+    /// wartet, bis die Schlange leer ist. Danach zeichnet Godot nicht mehr. Ohne Zeitgrenze: Godot wartet auf dieselbe Arbeit, nur bliebe es dabei stehen.
+    /// </summary>
+    private static void SchlangeLeeren()
+    {
+        var anfang = Time.GetTicksMsec();
+        WorkerThreadPool.WaitForTaskCompletion(LetzterAuftrag());
+        if (Time.GetTicksMsec() - anfang is var ms and > 200) GD.Print($"Beenden: Rest der Schlange nach {ms / 1000.0:0.00} s");
     }
 
     private void BeendenAnzeigen()
