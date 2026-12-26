@@ -88,7 +88,8 @@ public sealed partial class Karren
         var gekauft = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var (ware, wunsch) in kauf.Where(x => x.Value > 0).OrderBy(x => x.Key, StringComparer.Ordinal))
         {
-            var stueck = Math.Min(wunsch, (int)Math.Floor(Math.Max(0, Heimat.Konto.Vermoegen) / Math.Max(w.KarrenKaufpreis(ware, 1), 1e-9)));
+            // Eins mehr als geteilt: Die Division kann knapp unter der ganzen Zahl landen, obwohl das Geld genau reicht. Es entscheidet der Preis der ganzen Menge.
+            var stueck = (int)Math.Min(wunsch, Math.Floor(Math.Max(0, Heimat.Konto.Vermoegen) / Math.Max(w.KarrenKaufpreis(ware, 1), 1e-9)) + 1);
             while (stueck > 0 && w.KarrenKaufpreis(ware, stueck) > Heimat.Konto.Vermoegen) stueck--;
             if (stueck <= 0) continue;
             var kosten = w.KarrenKaufpreis(ware, stueck);
