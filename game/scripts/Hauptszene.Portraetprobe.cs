@@ -27,7 +27,7 @@ public partial class Hauptszene
             var (art, ordner) = teile.Length == 2 ? (teile[0], teile[1]) : ("koepfe", wahl);
             DirAccess.MakeDirRecursiveAbsolute(ordner);
             await Warten(3);
-            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => MitLichtprobe(() => LichtBilder(ordner)), "lichtfilm" => MitLichtprobe(() => LichtFilme(ordner)), "lichtmessen" => MitLichtprobe(LichtMessen), "frisuren" => FrisurenProbe(ordner), "bart" => MitLichtprobe(() => BartBilder(ordner)), _ => KopfProbe(ordner) });
+            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => MitLichtprobe(() => LichtBilder(ordner)), "lichtfilm" => MitLichtprobe(() => LichtFilme(ordner)), "lichtmessen" => MitLichtprobe(LichtMessen), "frisuren" => FrisurenProbe(ordner), "bart" => MitLichtprobe(() => BartBilder(ordner)), "bartzeiten" => MitLichtprobe(() => BartZeiten(ordner)), _ => KopfProbe(ordner) });
             GD.Print("[portraetprobe] fertig");
         }
         catch (Exception fehler) { GD.PushError($"[portraetprobe] {fehler}"); }
@@ -358,7 +358,7 @@ public partial class Hauptszene
 
     /// <summary>
     /// Die Hautschicht der Menschenbärte (mensch_m2, Mittag): jeder Bart mit und ohne TressFX und nur die Haut ohne Strähnen. Dazu die
-    /// Versehrtenprobe beim Kopfwechsel und der Zwergenbart nachts ohne Kerzenschatten.
+    /// Versehrtenprobe beim Kopfwechsel.
     /// </summary>
     private async Task BartBilder(string ordner)
     {
@@ -381,16 +381,6 @@ public partial class Hauptszene
         }
         HaarBartKopf.ProbeOhneHaut = false;
 
-        _stadt.LichtUhrVorgeben(22);
-        foreach (var schatten in new[] { true, false })
-        {
-            KopfVorschau.ProbeOhneSchatten = !schatten;
-            KopfVorschau.ProbeFlamme = 1;
-            await BuesteZeigen("zwerg_m1", KopfVorschau.FormFuer("zwerg", 100), "zwerg_vollbart_41d");
-            Knipsen($"{ordner}/zwerg_{(schatten ? "mit" : "ohne")}schatten.png");
-        }
-        KopfVorschau.ProbeOhneSchatten = false;
-
         // Versehrtenprobe: alter Kopf mit Augenklappe, neuer mit Beinverband; der alte darf den Verband nie tragen
         _stadt.LichtUhrVorgeben(12);
         var vorher = Stadtansicht.VersehrungsProbe;
@@ -411,6 +401,29 @@ public partial class Hauptszene
             Knipsen($"{ordner}/versehrt_9_neu.png");
         }
         finally { Stadtansicht.VersehrungsProbe = vorher; }
+    }
+
+    /// <summary>Die vier Tageszeiten für Mann, Frau und Mann mit Bart, dazu der Zwergenbart nachts mit und ohne Kerzenschatten.</summary>
+    private async Task BartZeiten(string ordner)
+    {
+        foreach (var (stamm, kopf, frisur, bart) in new[] { ("mann", "mensch_m1", "m01", ""), ("frau", "mensch_w1", "f03", ""), ("bart", "mensch_m2", "m04", "mensch_vollbart") })
+        {
+            await BuesteZeigen(kopf, frisur, bart);
+            foreach (var (name, stunde) in Probezeiten)
+            {
+                _stadt.LichtUhrVorgeben(stunde);
+                await Warten(1);
+                Knipsen($"{ordner}/{stamm}_{name}.png");
+            }
+        }
+        _stadt.LichtUhrVorgeben(22);
+        KopfVorschau.ProbeFlamme = 1;
+        foreach (var schatten in new[] { true, false })
+        {
+            KopfVorschau.ProbeOhneSchatten = !schatten;
+            await BuesteZeigen("zwerg_m1", KopfVorschau.FormFuer("zwerg_m", 100), "zwerg_vollbart_41d");
+            Knipsen($"{ordner}/zwerg_{(schatten ? "mit" : "ohne")}schatten.png");
+        }
     }
 
     private async Task ErbfallProbe(string ordner)
