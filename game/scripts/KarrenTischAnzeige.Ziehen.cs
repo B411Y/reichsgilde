@@ -39,6 +39,7 @@ public partial class KarrenTischAnzeige
             return default;
         }
         _zug = zug;
+        Tooltips.AlleSchliessen(); // auch festgeheftete: Sie lägen über den Zielen
         quelle.SetDragPreview(Mitgezogen(w, zug));
         Markieren();
         return 1;

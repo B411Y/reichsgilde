@@ -20,7 +20,8 @@ public partial class KarrenTischAnzeige
     private void HinweiseRaeumen()
     {
         if (!IsInsideTree() || !FrageOffen) return;
-        Tooltips.SchliessenAus(this);
+        // Alle: Die Quelle eines festgehefteten Hinweises kann beim Neuaufbau der Zeile verschwunden sein, SchliessenAus fände ihn dann nicht
+        Tooltips.AlleSchliessen();
         // Die Maus neu melden, damit Godot den Schleier als das Ding unter ihr kennt
         var ort = GetViewport().GetMousePosition();
         GetViewport().PushInput(new InputEventMouseMotion { Position = ort, GlobalPosition = ort }, inLocalCoords: true);

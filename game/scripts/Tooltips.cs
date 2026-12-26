@@ -238,7 +238,8 @@ public partial class Tooltips : Node
     {
         var viewport = GetViewport();
         var maus = viewport.GetMousePosition();
-        QuelleAktualisieren(ListeUnterMaus(maus) ?? viewport.GuiGetHoveredControl(), delta);
+        // Beim Ziehen geht kein neuer Hinweis auf: Er läge über dem Ziel.
+        QuelleAktualisieren(viewport.GuiIsDragging() ? null : ListeUnterMaus(maus) ?? viewport.GuiGetHoveredControl(), delta);
 
         if (_quelle is not null && _quelleSeit >= Verzoegerung && !_unterdrueckt && _quelleText != ""
             && !_tipps.Any(t => t.Eltern is null && t.Quelle == _quelle)) // auch nicht neben einem festgehefteten: nie zwei gleiche
