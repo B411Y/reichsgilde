@@ -185,10 +185,6 @@ class Netz:
         e, t = np.unique(P.reshape(-1, 3).round(6), axis=0, return_inverse=True)
         np.savez("%s/%s_fertig.npz" % (ziel, teil), ecken=e, dreiecke=t.reshape(-1, 3), normalen=NN, uv=U / s.N0, uv2=np.array(s.F))
 
-    def leer(s):
-        """neues Netz mit denselben Karten (Fernstufe)"""
-        n = Netz(s.R); n.karten, n.dichte, n.lage, n.N0 = s.karten, s.dichte, s.lage, s.N0; return n
-
     def kiste(s, x0, x1, y0, y1, z0, z1, karten, null, feld=False, seiten="FBLROU"):
         """einfacher Quader; karten je Seite, null je Seite = Weltpunkt der linken oberen Kartenecke. Vorderseite mit Zeichenfeld auf Wunsch"""
         S = {"F": (lambda u, v: (u, v, z1), x0, x1, y0, y1), "B": (lambda u, v: (-u, v, z0), -x1, -x0, y0, y1), "L": (lambda u, v: (x0, v, u), z0, z1, y0, y1), "R": (lambda u, v: (x1, v, -u), -z1, -z0, y0, y1), "O": (lambda u, v: (u, y1, -v), x0, x1, -z1, -z0), "U": (lambda u, v: (u, y0, v), x0, x1, z0, z1)}

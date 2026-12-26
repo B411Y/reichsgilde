@@ -104,12 +104,4 @@ for (u, v) in fn: N.nagel(VORN(.305), u, v, .0082, .005, "F", NF)
 for (u, v) in bk_n: N.nagel(HINT(-.305), u, v, .0082, .005, "B", NF)
 met = {"F": [(u + .37, YD - v, .0072) for u, v in fn], "B": [(u + .37, YD - v, .0072) for u, v in bk_n], "T": [(x / pt, y / pt, .0085) for x, y in DN]}
 N.fertig(Z, "kiste_a", metall=met)
-ne = dict(F=NF, B=NF, L=(-.2925, YD), R=(-.2925, YD)); ka = dict(F="F", B="B", L="L", R="R")
-for st in (1, 2):
-    M = N.leer(); M.kiste(-.37, .37, -.21, YD, -.305, .305, ka, ne, feld=True, seiten="FBLR"); M.viereck([(-.37, -.21, -.305), (.37, -.21, -.305), (.37, -.21, .305), (-.37, -.21, .305)], [(0, 0), (.74, 0), (.74, .61), (0, .61)], "U")
-    M.kiste(-.372, .372, YD, .21, -.307, .307, dict(F="K", B="K", L="H", R="H", O="T"), dict(F=(-.372, .21), B=(-.372, .21), L=(-.307, .21), R=(-.307, .21), O=TN), seiten="FBLRO")
-    for s in (-1, 1):
-        w = np.radians(np.linspace(0, 180, 7 if st == 1 else 4)); pf = [(s * .380, GH - .125 * np.sin(q) ** .9, -GR * np.cos(q)) for q in w]
-        M.strang(pf, [(s, 0, 0)] * len(pf), .010, .010, "S", PER, teile=2)
-    M.speichern(Z, "kiste_a_fern%d" % st)
 for n, c in (("vorn", F), ("deckel", T), ("seite", S), ("rueck", BK)): cv2.imwrite(Z + "/%s.png" % n, (np.clip(c, 0, 1) * 255).astype(np.uint8))

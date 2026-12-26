@@ -12,11 +12,8 @@ namespace Reichsgilde;
 /// </summary>
 public partial class Stadtansicht
 {
-    /// <summary>Ab diesem Abstand zur Kamera (Meter) steht die erste bzw. zweite Fernstufe. Die Blickpunkte der Lager liegen 0,6 bis 6,8 m vor den Kisten.</summary>
-    private const float KisteFern1Ab = 5f, KisteFern2Ab = 9f;
-
-    /// <summary>Netze einer Kiste (nah, fern 1, fern 2) und der Holzstoff ihrer beiden Farbfassungen.</summary>
-    private sealed record KistenTeile(Mesh[] Netze, BaseMaterial3D[] Holz);
+    /// <summary>Netz einer Kiste und der Holzstoff ihrer beiden Farbfassungen.</summary>
+    private sealed record KistenTeile(Mesh Netz, BaseMaterial3D[] Holz);
 
     private static readonly Dictionary<Warenbehaelter, KistenTeile> _kistenTeile = new();
     private static readonly Dictionary<(Warenbehaelter, int Fassung, string Ware), BaseMaterial3D> _kistenStoffe = new();
@@ -38,16 +35,16 @@ public partial class Stadtansicht
     private static KistenTeile KistenTeileVon(Warenbehaelter behaelter)
     {
         if (_kistenTeile.TryGetValue(behaelter, out var teile)) return teile;
-        static List<Mesh> Netze(string datei)
+        static Mesh Netz(string datei)
         {
             var modell = Modell(datei)!.Instantiate<Node3D>();
-            var netze = modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().OrderBy(x => x.Name.ToString(), StringComparer.Ordinal).Select(x => x.Mesh).ToList();
+            var netz = modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().First().Mesh;
             modell.Free();
-            return netze;
+            return netz;
         }
-        var (a, b, fern) = (Netze(behaelter.Modell("a"))[0], Netze(behaelter.Modell("b"))[0], Netze(behaelter.Modell("fern")));
-        // Beide Farbfassungen haben dasselbe Netz, die Fernstufen tragen keine Bilder und bekommen den Stoff der Nahfassung
-        return _kistenTeile[behaelter] = new KistenTeile(new[] { a, fern[0], fern[1] }, new[] { (BaseMaterial3D)a.SurfaceGetMaterial(0), (BaseMaterial3D)b.SurfaceGetMaterial(0) });
+        var (a, b) = (Netz(behaelter.Modell("a")), Netz(behaelter.Modell("b")));
+        // Beide Farbfassungen haben dasselbe Netz, von b zählt nur der Stoff
+        return _kistenTeile[behaelter] = new KistenTeile(a, new[] { (BaseMaterial3D)a.SurfaceGetMaterial(0), (BaseMaterial3D)b.SurfaceGetMaterial(0) });
     }
 
     /// <summary>Der Holzstoff mit dem Zeichen der Ware, je Kiste, Farbfassung und Ware einmal.</summary>
@@ -63,20 +60,6 @@ public partial class Stadtansicht
         return _kistenStoffe[(behaelter, fassung, ware)] = stoff;
     }
 
-    /// <summary>
-    /// Eine Kiste: das Nahnetz, darunter als Kinder die Fernstufen. Alle drei tragen denselben Umriss, damit sie bei genau demselben Abstand wechseln. Ohne Spielraum
-    /// (Margin): Die Raumkamera steht fest, und eine Kiste, die innerhalb des Spielraums erstmals erscheint, zeigte Godot in keiner Stufe.
-    /// </summary>
-    private static MeshInstance3D WarenkisteBauen(Warenbehaelter behaelter, string ware, int fassung)
-    {
-        var netze = KistenTeileVon(behaelter).Netze;
-        var stoff = KistenStoff(behaelter, ware, fassung);
-        var umriss = netze[0].GetAabb();
-        MeshInstance3D Stufe(int nr, float von, float bis) =>
-            new() { Mesh = netze[nr], MaterialOverride = stoff, CustomAabb = umriss, VisibilityRangeBegin = von, VisibilityRangeEnd = bis };
-        var kiste = Stufe(0, 0, KisteFern1Ab);
-        kiste.AddChild(Stufe(1, KisteFern1Ab, KisteFern2Ab));
-        kiste.AddChild(Stufe(2, KisteFern2Ab, 0));
-        return kiste;
-    }
+    private static MeshInstance3D WarenkisteBauen(Warenbehaelter behaelter, string ware, int fassung) =>
+        new() { Mesh = KistenTeileVon(behaelter).Netz, MaterialOverride = KistenStoff(behaelter, ware, fassung) };
 }

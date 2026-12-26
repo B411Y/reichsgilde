@@ -38,7 +38,7 @@ public sealed record Warenbehaelter(string Name, float Lage, float Sockel)
 
     public bool HatModell => Name != "";
 
-    /// <summary>Modell für <c>Stadtansicht.Modell</c> (ohne Ordner und Endung): <c>a</c> und <c>b</c> sind die Farbfassungen, <c>fern</c> die beiden Fernstufen.</summary>
+    /// <summary>Modell für <c>Stadtansicht.Modell</c> (ohne Ordner und Endung): <paramref name="teil"/> <c>a</c> oder <c>b</c> ist die Farbfassung.</summary>
     public string Modell(string teil) => $"innen/{Name}_{teil}";
 
     /// <summary>Das Brandzeichen einer Ware (Farbe und Deckung).</summary>
@@ -49,7 +49,7 @@ public sealed record Warenbehaelter(string Name, float Lage, float Sockel)
 
     /// <summary>Alles, was es für eine Kiste dieser Ware geben muss.</summary>
     public IEnumerable<string> Dateien(string ware) =>
-        new[] { Zeichen(ware), ZeichenNormale(ware) }.Concat(new[] { "a", "b", "fern" }.Select(teil => $"res://assets/modelle/{Modell(teil)}.glb"));
+        new[] { Zeichen(ware), ZeichenNormale(ware) }.Concat(new[] { "a", "b" }.Select(teil => $"res://assets/modelle/{Modell(teil)}.glb"));
 
     /// <summary>Höhe der Mitte der Kiste <paramref name="lage"/> (0 = unterste) über dem Boden.</summary>
     public float Mitte(int lage) => Sockel + lage * Lage;

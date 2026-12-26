@@ -61,14 +61,12 @@ static class WarenbehaelterTests
             }
             Pruefe.Wahr(Warenbehaelter.Fassung(1, 0) != Warenbehaelter.Fassung(1, 1) && Warenbehaelter.Fassung(1, 0) != Warenbehaelter.Fassung(2, 0), "Farbfassung wechselt nach Platz und Lage");
         }),
-        ("Warenkisten: Modelle stehen lückenlos aufeinander, beide Farbfassungen haben ein Netz, jede Stufe das Zeichenfeld", () =>
+        ("Warenkisten: Modelle stehen lückenlos aufeinander, beide Farbfassungen haben ein Netz mit Zeichenfeld", () =>
         {
             foreach (var kiste in new[] { Warenbehaelter.Reisekiste, Warenbehaelter.Nagelkiste })
             {
-                var teile = new[] { "a", "b", "fern" }.ToDictionary(t => t, t => Netze(Datei($"res://assets/modelle/{kiste.Modell(t)}.glb")));
+                var teile = new[] { "a", "b" }.ToDictionary(t => t, t => Netze(Datei($"res://assets/modelle/{kiste.Modell(t)}.glb")));
                 Pruefe.Gleich(teile["a"].Single(), teile["b"].Single(), kiste.Name);
-                Pruefe.Gleich(2, teile["fern"].Count, kiste.Name);
-                Pruefe.Wahr(teile["fern"][0].Name.EndsWith("_Fern1") && teile["fern"][1].Name.EndsWith("_Fern2"), kiste.Name + ": Reihenfolge der Fernstufen");
                 foreach (var netz in teile.Values.SelectMany(n => n))
                 {
                     Pruefe.Ungefaehr(-kiste.Sockel, netz.Unten, 0.001);

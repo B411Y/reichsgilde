@@ -1,5 +1,5 @@
 # kiste_c.py - verschnuerte Reisekiste C: py kiste_c.py <vorlagen/kiste_c.png> <zielordner> [b]   (b = zweite Farbfassung, gleiches Netz)
-# AUSGABE: kiste_c_fertig.npz, _farbe/_normal 1024, _orm 512, kiste_c_fern1/_fern2_fertig.npz, _blatt.json
+# AUSGABE: kiste_c_fertig.npz, _farbe/_normal 1024, _orm 512, _blatt.json
 import sys, cv2, numpy as np
 from kiste_gemein import *
 V = cv2.imread(sys.argv[1]).astype(np.float32) / 255; Z = sys.argv[2]; B = len(sys.argv) > 3 and sys.argv[3] == "b"; rb = np.random.default_rng(41); R = 655.
@@ -131,30 +131,4 @@ for (u, v) in bk_n: N.nagel(HINT(-.291), u, v, .0085, .005, "B", (-.383, .168))
 for (u, v) in s_n: N.nagel(LINK(-.374), u, v, .0085, .005, "L", (-.266, .168)); N.nagel(RECH(.374), u, v, .0085, .005, "R", (-.266, .168))
 met = {q: [(u - n0, .168 - v, .0075) for u, v in o] for q, o, n0 in (("F", nag_m, -.383), ("B", bk_n, -.383), ("L", s_n, -.266), ("R", s_n, -.266))}
 N.fertig(Z, "kiste_c", metall=met)
-# ---- Fernstufen: geschlossene Quader mit denselben Karten
-ne = dict(F=(-.383, .168), B=(-.383, .168), L=(-.279, .168), R=(-.279, .168), O=TN); ka = dict(F="F", B="B", L="L", R="R", O="T", U="U")
-for st in (1, 2):
-    M = N.leer(); M.kiste(-.383, .383, UB, .168, -.291, .291, ka, ne, feld=True, seiten="FBLR"); kq = dict(F="K", B="K", L="H", R="H", O="T", U="U"); kn = dict(F=(-.39, .19), B=(-.39, .19), L=(-.31, .19), R=(-.31, .19), O=TN, U=(-.39, .31))
-    M.kiste(-.39, .39, .168, .19, -.291, .309, kq, kn, seiten="FBLROU")
-    for x, kk in ((-.305, "L1"), (.305, "L2")):
-        f = lambda a, b, c: (x + b, c, a)
-        M.viereck([f(-.283, -.03, .21), f(.29, -.03, .21), f(.29, .03, .21), f(-.283, .03, .21)], [(0, .06), (.573, .06), (.573, 0), (0, 0)], kk)
-        M.viereck([(x - .03, .19, .29), (x + .03, .19, .29), (x + .03, .21, .29), (x - .03, .21, .29)], [(0, .02), (.06, .02), (.06, 0), (0, 0)], "H")
-        for q in (-1, 1): p = [f(-q * -.283, q * .03, .19), f(-q * .29, q * .03, .19), f(-q * .29, q * .03, .21), f(-q * -.283, q * .03, .21)] if q < 0 else [f(.29, .03, .19), f(-.283, .03, .19), f(-.283, .03, .21), f(.29, .03, .21)]; M.viereck(p, [(0, .02), (.573, .02), (.573, 0), (0, 0)], kk)
-    for a, b in (kerb if st == 1 else [(-.39, .39)]):
-        for z0, z1 in ((.249, .309), (-.31, -.25)): M.kiste(a, b, -.21, UB, z0, z1, dict(F="KU", B="KU", L="H", R="H", O="K", U="U"), dict(F=(-.39, UB + .001), B=(-.39, UB + .001), L=(z0, UB), R=(-z1, UB), O=(-.39, -z0), U=(-.39, .31)), seiten="FBLROU")
-    M.viereck([(-.383, UB, -.25), (.383, UB, -.25), (.383, UB, .249), (-.383, UB, .249)], [(0, 0), (.766, 0), (.766, .499), (0, .499)], "U")
-    if st == 1:                                       # Kerben: Wand hinter dem Seil und Decke
-        for a, b in ((-.265, -.235), (.235, .265)):
-            uv = [(a + .39, .036), (b + .39, .036), (b + .39, .001), (a + .39, .001)]; M.viereck([(a, -.21, .249), (b, -.21, .249), (b, UB, .249), (a, UB, .249)], uv, "KU"); M.viereck([(b, -.21, -.25), (a, -.21, -.25), (a, UB, -.25), (b, UB, -.25)], uv, "KU")
-            for z0, z1 in ((.249, .291), (-.291, -.25)): M.viereck([(a, UB, z0), (b, UB, z0), (b, UB, z1), (a, UB, z1)], [(0, 0), (.03, 0), (.03, z1 - z0), (0, z1 - z0)], "U")
-    for s in (-1, 1):                                 # Seil als Winkel (Dach), in der letzten Stufe als flacher Streifen
-        x = s * SX; pf = [(x, -.2, .2985), (x, -.01, .2985), (x, .185, .2985), (x, .1975, .285), (x, .1975, .095), (x, .1975, -.1), (x, .1975, -.29), (x, .18, -.3025), (x, -.01, -.3025), (x, -.2, -.3025)]; au = [(0, 0, 1)] * 2 + [(0, .5, 1), (0, 1, .5), (0, 1, 0), (0, 1, 0), (0, 1, -.5), (0, .5, -1), (0, 0, -1), (0, 0, -1)]
-        if st == 1:
-            M.strang(pf, au, .0075, .009, "S", PER, teile=2)
-            for (a, b), (c, d) in (((-.031, .084), (.033, .057)), ((-.025, .057), (.023, .092))): M.strang([(x + a, b, .3015), (x + c, d, .3015)], [(0, 0, 1)] * 2, .0075, .0092, "S", PER, teile=2)
-        else:
-            for a, b in ((0, 1), (1, 2), (3, 4), (4, 5), (5, 6)):
-                q, w = np.array(pf[a]), np.array(pf[b]); o = np.array([0, 0, .0075]) if b < 3 else np.array([0, .0075, 0]); e = np.array([.009, 0, 0]); M.viereck([q - e + o, q + e + o, w + e + o, w - e + o], [(0, 0), (0, .026), (.195, .026), (.195, 0)], "S")
-    M.speichern(Z, "kiste_c_fern%d" % st)
 cv2.imwrite(Z + "/vorn.png", F * 255); cv2.imwrite(Z + "/deckel.png", T * 255); cv2.imwrite(Z + "/seite.png", S * 255); cv2.imwrite(Z + "/rueck.png", BK * 255)
