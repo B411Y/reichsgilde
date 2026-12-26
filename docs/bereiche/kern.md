@@ -123,6 +123,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (von Leveldesign, 25.12.2026) `Mauerplan`: Steht ein Tor auf einer Ecke der Mauer, kürzt er nur die Strecke, auf der das Tor sitzt; das Mauerstück der Nachbarstrecke oder der Eckturm steht dann in der Durchfahrt. Die Karten des Spiels sind frei (`TordurchfahrtTests`). In einer eigenen Karte aus der Kartenwerkstatt kann es weiter vorkommen, und die Kartenprüfung meldet es nicht (geprüft mit einem Tor 1 m und 5 m neben der Ecke). Empfehlung: ein Hinweis in `Kartenpruefung.Mauern`, wenn ein Tor näher als `Mauerplan.TorAbstand` (7,6 m) an einer Ecke steht.
 - (von Oberfläche) Karrenbefehle: stabile Karrenkennung statt der Nummer im Betrieb und eine Preisbedingung in `KarrenHandeln`. Nur bei verzögerten Befehlen (Mehrspieler) wichtig: Nach einem eingereihten Verkauf verschiebt sich die Nummer, und beim Ausführen kann ein anderer Preis gelten als der bestätigte.
 - (von Oberfläche) Lagergrenze beim Ausführen: Abladen je Ware auf den freien Platz begrenzen und den Verkauf eines beladenen Karrens ohne Platz ablehnen (`Stadtwirtschaft.Karrenfahrt.cs`). Heute sperren nur die Fenster. Kommt als eigener Kernauftrag.
+- (von Oberfläche) Tooltip am gesperrten „Verkaufen“ im Karrenhof: Steht der Karren am Markt, heißt es trotzdem „ist unterwegs – verkaufen geht erst, wenn er wieder am Betrieb steht“ (`Stadtwirtschaft.cs`, Prüfung zum Karrenverkauf: alles außer `AmBetrieb`). Empfehlung: den Standort nennen („steht am Markt“).
 
 ## Entscheidungen
 
