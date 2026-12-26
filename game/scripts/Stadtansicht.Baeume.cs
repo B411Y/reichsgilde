@@ -78,10 +78,30 @@ public partial class Stadtansicht
                 var m = Baumjahr.Neu(quelle, hoehe);
                 if (art is "Hasel" or "Holunder" or "Weissdorn") m.SetShaderParameter("strauch", true);
                 Baumjahr.Jahr(m, art, zeit);
+                m.SetMeta(MetaBaumSchluessel, schluessel);
+                m.SetMeta(MetaBaumArt, art);
                 _baumStoffe[schluessel] = eintrag = (m, art);
             }
             netz.SurfaceSetMaterial(i, eintrag.Stoff);
         }
+    }
+
+    private const string MetaBaumSchluessel = "baum_schluessel";
+    private const string MetaBaumArt = "baum_art";
+
+    /// <summary>Meldet eine Baumfassung wieder an, die das zwischengespeicherte Netz aus einer früheren Partie trägt, und stellt sie auf die Jahreszeit.</summary>
+    private void BaumFassungMelden(Mesh netz, int flaeche, ShaderMaterial stoff)
+    {
+        if (!stoff.HasMeta(MetaBaumSchluessel)) return;
+        var schluessel = stoff.GetMeta(MetaBaumSchluessel).AsString();
+        if (_baumStoffe.TryGetValue(schluessel, out var eintrag))
+        {
+            if (eintrag.Stoff != stoff) netz.SurfaceSetMaterial(flaeche, eintrag.Stoff); // ein anderes Netz hat die Fassung dieser Partie schon angelegt
+            return;
+        }
+        var art = stoff.GetMeta(MetaBaumArt).AsString();
+        _baumStoffe[schluessel] = (stoff, art);
+        Baumjahr.Jahr(stoff, art, Baumjahr.Von(_jahreszeit));
     }
 
     /// <summary>Stellt alle Baummaterialien auf die Jahreszeit ein (Farben, Blüte, Schnee).</summary>

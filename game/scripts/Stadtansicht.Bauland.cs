@@ -131,9 +131,11 @@ public partial class Stadtansicht
     /// </summary>
     private void BaulandNachfuehren(double delta)
     {
-        if (_fuellKarte is null || (_baulandUhr += delta) < 1) return;
+        HofTorNachSetzen(); // Tore gerade aufgestellter Höfe (Stadtansicht.Hoefe.cs)
+        if ((_baulandUhr += delta) < 1) return;
         _baulandUhr = 0;
-        if (!_fuellFlaechen.Keys.Any(k => k.StartsWith("BL_", StringComparison.Ordinal))) return;
+        HofToreNachfuehren(); // Tore in den Hofzäunen: nach Bau oder Abriss nebenan, auch auf Karten ohne Gärten (Stadtansicht.Hoefe.cs)
+        if (_fuellKarte is null || !_fuellFlaechen.Keys.Any(k => k.StartsWith("BL_", StringComparison.Ordinal))) return;
         var jetzt = BaulandSperren();
         var stand = BaulandKennzahl(jetzt);
         if (stand == _baulandStand) return;

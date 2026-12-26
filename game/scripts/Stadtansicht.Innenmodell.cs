@@ -170,6 +170,9 @@ public partial class Stadtansicht
         public required CollisionShape3D Klick { get; init; }
         /// <summary>Goldener Ring auf dem Boden: zeigt, wer ausgewählt ist (die helle Schicht der Figur allein fällt im dunklen Raum kaum auf).</summary>
         public required MeshInstance3D Ring { get; init; }
+        /// <summary>Volk und Geschlecht der Figur: Daran hängt, wohin der Zuggriff am Blasebalg der Schmiede kommt.</summary>
+        public required Volk Volk { get; init; }
+        public required bool Frau { get; init; }
         public string Bewegung { get; set; } = "";
     }
 
@@ -308,6 +311,7 @@ public partial class Stadtansicht
                 if (Schmiedmodell.InnenAus(teil.Name.ToString())) teil.Visible = false;
         }
         EichentuerEinsetzen(wurzel, aussen: false); // die Verstärkte Eichentür an die Stelle der alten Eisentür (Stadtansicht.Eichentuer.cs); vor dem Durchlauf, damit auch Stufe 1 des Schmieds den Knoten hat
+        var ausstattung = SchmiedAusstattungEinhaengen(wurzel, datei); // die feine Einrichtung der Stufe 2 (Stadtansicht.SchmiedAusstattung.cs), vor Flammen und Stoffen
         var md = new ModellRaumDaten { Wurzel = wurzel };
         a.Modellraum = md;
 
@@ -378,7 +382,8 @@ public partial class Stadtansicht
         md.Auslageplaetze.Sort((x, y) => NummerImNamen(x).CompareTo(NummerImNamen(y)));
         if (!schmiedNeu) FestePropsAnlegen(md, a.Betrieb.Artdaten.Beruf);
         RaumEbeneUebernehmen(wurzel); // alles, was bis hier im Modell steht, auch Lichter, Werkstücke, Dampf und Flammen
-        if (!schmiedNeu) InnenBuecherAnlegen(a, md, wurzel, datei); // Lesepult mit Personalbuch, Schreibpult mit Kontorbuch (Stadtansicht.Innenbuecher.cs)
+        if (!schmiedNeu || ausstattung is not null) InnenBuecherAnlegen(a, md, wurzel, datei); // Lesepult mit Personalbuch, Schreibpult mit Kontorbuch (Stadtansicht.Innenbuecher.cs)
+        if (ausstattung is not null) SchmiedAusstattungFertig(wurzel, ausstattung);
 
         // Räume in der Reihenfolge der Raumleiste (Mitte, Maße und Wände stehen im Modell). Ein Raum mit „stufe“ (Sägehalle, Bauhütte, Laden, Laborturm, Duftpavillon) steht erst ab dieser Stufe in der Leiste.
         foreach (var (kennung, schluessel, name, vorgabe) in ModellRaeume(stil)) // die Vorgabe gilt, wenn die „extras“ fehlen
@@ -972,6 +977,9 @@ public partial class Stadtansicht
             {
                 arbeiter.Bewegung = bewegung;
                 BewegungSetzen(arbeiter.Figur, bewegung, takt > 0 ? 1f : (float)Mathf.Clamp(zeile.TempoFaktor, 0.5, 1.5), eigene ? arbeiter.Platz.Werkzeug : null);
+                // Schmiede: Der Zuggriff am Blasebalg kommt zur Hand, solange jemand zieht, sonst hängt er senkrecht (Stadtansicht.SchmiedAusstattung.cs).
+                if (arbeiter.Platz.Bewegung == "Blasebalg")
+                    SchmiedBalgGriffStellen(md.Wurzel, arbeiter.Figur.Probe ? Schmiedmodell.BalgGriffHand(arbeiter.Volk, arbeiter.Frau, bewegung) : null);
             }
             if (da && takt > 0)
             {
@@ -1058,8 +1066,12 @@ public partial class Stadtansicht
             };
             halter.AddChild(ring);
             RaumEbeneUebernehmen(halter);
-            md.Arbeiter[zeile.Nummer] = new ModellArbeiter { Nummer = zeile.Nummer, Figur = figur, Halter = halter, Platz = platz, Klick = form, Ring = ring };
+            md.Arbeiter[zeile.Nummer] = new ModellArbeiter
+            {
+                Nummer = zeile.Nummer, Figur = figur, Halter = halter, Platz = platz, Klick = form, Ring = ring, Volk = aussehen.Volk, Frau = aussehen.Frau,
+            };
         }
+        SchmiedBalgGriffStellen(md.Wurzel, null); // senkrecht, bis jemand zieht (InnenArbeiterAktualisieren)
         BaukastenMelden($"Werkstatt {a.Betrieb.Name}", md.Arbeiter.Count);
         if (_gewaehlt.RemoveWhere(n => !md.Arbeiter.ContainsKey(n)) > 0) ArbeiterAuswahlGeaendert?.Invoke(); // Gegangene sind nicht mehr gewählt
     }

@@ -13,7 +13,7 @@ static class BauzeichenTests
     static readonly string[] Tafeln = { "BauAnzeige.cs", "BauRueckfrage.cs", "WegAnzeige.cs", "Hauptszene.Wege.cs" };
 
     /// <summary>Alle Zeichen der Schrift aus ihrer Tabelle „cmap“ (Fassungen 4 und 12, mehr kommt in unseren Schriften nicht vor).</summary>
-    static HashSet<int> Zeichen(string datei)
+    internal static HashSet<int> Zeichen(string datei)
     {
         var b = File.ReadAllBytes(Path.Combine(Spiel, "assets", "oberflaeche", "schriften", datei));
         int U16(int o) => BinaryPrimitives.ReadUInt16BigEndian(b.AsSpan(o));
