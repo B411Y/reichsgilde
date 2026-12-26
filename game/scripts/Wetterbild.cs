@@ -12,6 +12,12 @@ public static class Wetterbild
     /// </summary>
     public const string Merkmal = "rg_wetterbild";
 
+    /// <summary>
+    /// Die Sandsteinquader der Schmiede bekommen im Spiel eine Höhenkarte und bleiben darum ohne Schnee. Der Stoff der Datei hat sie noch nicht:
+    /// Er bekommt das Merkmal nie, sonst hätten Kaminköpfe und Stufen im Rohbau Schnee und verlören ihn beim Fertigwerden.
+    /// </summary>
+    public const string Quader = "Schmied_Sand";
+
     /// <summary>Die Modelle, deren Stoffe das Merkmal bekommen.</summary>
     public static bool Gebaeude(string datei) => datei.StartsWith("gebaeude/", StringComparison.Ordinal);
 

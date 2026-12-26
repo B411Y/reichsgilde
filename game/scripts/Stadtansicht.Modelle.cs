@@ -151,6 +151,7 @@ public partial class Stadtansicht
         if (Modell(datei) is not { } szene) return null;
         var modell = szene.Instantiate<Node3D>();
         if (Wetterbild.Gebaeude(datei)) WetterbildMerken(modell); // vor allen Kopien der Stoffe: sie erben das Merkmal
+        _schmiedeGezeigt |= schmiedNeu;
         modell.Position = lage;
         eltern.AddChild(modell);
         var glas = ModellGlas(datei, modell);
@@ -278,7 +279,7 @@ public partial class Stadtansicht
     {
         foreach (var teil in modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
             for (var i = 0; i < (teil.Mesh?.GetSurfaceCount() ?? 0); i++)
-                if (teil.Mesh!.SurfaceGetMaterial(i) is BaseMaterial3D { AlbedoTexture: not null } stoff && !stoff.HasMeta(Wetterbild.Merkmal))
+                if (teil.Mesh!.SurfaceGetMaterial(i) is BaseMaterial3D { AlbedoTexture: not null } stoff && stoff.ResourceName != Wetterbild.Quader && !stoff.HasMeta(Wetterbild.Merkmal))
                     stoff.SetMeta(Wetterbild.Merkmal, true);
     }
 

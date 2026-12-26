@@ -346,7 +346,7 @@ internal sealed class Oberflaechendetails
         if (Behalten.Contains(name) || stoff.Transparency != BaseMaterial3D.TransparencyEnum.Disabled
             || stoff.ShadingMode == BaseMaterial3D.ShadingModeEnum.Unshaded || stoff.EmissionEnabled)
             return null;
-        if (stoff.AlbedoTexture is not null) return variante is null && stoff.HasMeta(Wetterbild.Merkmal) ? BildStoff(stoff) : null;
+        if (stoff.AlbedoTexture is not null) return pflanzenhoehe == 0f && stoff.HasMeta(Wetterbild.Merkmal) ? BildStoff(stoff, variante is not null) : null;
         var jeFlaeche = JeFlaeche.Contains(name);
         var art = ArtVon(name);
         var inBibliothek = _bibliothek.TryGetValue(name, out var schicht);
@@ -395,17 +395,14 @@ internal sealed class Oberflaechendetails
         return ziel;
     }
 
-    private Shader? _bildShader;
-
-    /// <summary>Hat schon ein Gebäude mit eigenem Bild seinen Stoff bekommen (<see cref="BildStoff"/>)? Dann ist der Shader übersetzt.</summary>
-    public bool BildStoffBenutzt => _bildShader is not null;
+    private Shader? _bildShader, _bildRohbauShader;
 
     /// <summary>
     /// Stoff eines Gebäudes mit eigenem Bild (Kölner Dom, Schmieden; Regeln in <see cref="Wetterbild"/>): dieselben Bilder und Werte wie im Ausgangsmaterial,
     /// gezeichnet von der Fassung <c>EIGENES_BILD</c> des Shaders, die Schnee und Nässe kennt. Ohne Wetter sieht er aus wie vorher, darum auch kein Moos.
-    /// Null mit Warnung, wenn der Stoff etwas nutzt, das die Fassung nicht kann.
+    /// <paramref name="rohbau"/>: dazu der Schnitt der Baustelle (<see cref="RohbauStoff"/>). Null mit Warnung, wenn der Stoff etwas nutzt, das die Fassung nicht kann.
     /// </summary>
-    private ShaderMaterial? BildStoff(BaseMaterial3D stoff)
+    private ShaderMaterial? BildStoff(BaseMaterial3D stoff, bool rohbau)
     {
         var name = stoff.ResourceName;
         var hoehenkarte = stoff.HeightmapTexture is not null;
@@ -415,8 +412,9 @@ internal sealed class Oberflaechendetails
             if (!hoehenkarte) GD.PushWarning($"Wetterbild: „{name}“ bleibt ohne Schnee und Nässe (nicht doppelseitig, eigene UV-Lage oder anderer Filter).");
             return null;
         }
-        _bildShader ??= new Shader { Code = "#define EIGENES_BILD\n" + _shader.Code };
-        var ziel = Neu(name, _bildShader);
+        var ziel = Neu(name, rohbau
+            ? _bildRohbauShader ??= new Shader { Code = "#define ROHBAU\n#define EIGENES_BILD\n" + _shader.Code }
+            : _bildShader ??= new Shader { Code = "#define EIGENES_BILD\n" + _shader.Code });
         ziel.SetShaderParameter("farbe", stoff.AlbedoColor);
         ziel.SetShaderParameter("eckenfarbe", stoff.VertexColorUseAsAlbedo);
         ziel.SetShaderParameter("ecken_linear", !stoff.VertexColorIsSrgb);

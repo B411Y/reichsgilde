@@ -511,6 +511,14 @@ void fragment() {
 #ifdef EIGENES_BILD
 		// ohne Auflage liegt der Schnee aus wetter_flaeche (steile Flächen bleiben frei)
 		schnee_bild = auflage ? s7_matt : wetter_flaechen * clamp(wetter_dach * 1.5 - 0.3, 0.0, 1.0) * smoothstep(0.32, 0.55, wnorm.y);
+		if (schnee_bild > 0.0 && dachstoff <= 0.0) {
+			// Kölner Dom, Stoffe ohne Deckung: Die geschlossene Decke gilt nur bei Schneefall (wetter_dach um 0,98). An einem klaren Wintertag (0,62) liegt der
+			// Schnee wie auf den Nachbardächern dünn und in Flecken, das Bild des Hauses scheint durch.
+			float fleck = 0.6 * w_rausch(welt.xz * 0.4 + welt.y * vec2(0.15, -0.21)) + 0.4 * w_rausch(welt.xz * 1.3 + 7.1);
+			float menge = mix(0.14 + 0.27 * smoothstep(0.22, 0.75, fleck), 1.0, smoothstep(0.68, 0.92, wetter_dach));
+			grund = mix(trocken * (1.0 - 0.36 * wetter_naesse), grund, menge);
+			schnee_bild *= menge;
+		}
 #endif
 		EMISSION += gl;
 		if (wnorm_neu != wnorm) NORMAL = normalize(mat3(VIEW_MATRIX) * wnorm_neu);   // Regentropfen auf flachen Flächen

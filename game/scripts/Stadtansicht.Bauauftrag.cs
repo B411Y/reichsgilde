@@ -143,14 +143,16 @@ public partial class Stadtansicht
         _bauProbe = (ort, bau);
     }
 
+    private bool _schmiedeGezeigt; // steht schon eine Schmiede (ModellEinsetzen)?
+
     /// <summary>
-    /// Zwei kleine Würfel mit einem Stoff mit eigenem Bild (<see cref="Wetterbild"/>): Steht weder eine Schmiede noch der Kölner Dom, übersetzte die
-    /// Grafikkarte dessen Shader sonst erst beim ersten Bau einer Schmiede. Zwei Netze, weil die Schmiede nah gepackte und fern (ein einfaches Dach)
-    /// ungepackte Eckdaten hat; jede Art braucht eigene Pipelines.
+    /// Kleine Würfel mit einem Stoff mit eigenem Bild (<see cref="Wetterbild"/>): Sonst übersetzte die Grafikkarte die Shader der Schmiede erst beim ersten
+    /// Bau. Immer die Fassung der Baustelle, dazu die des fertigen Hauses, wenn noch keine Schmiede steht (der Kölner Dom hat andere Eckdaten und zählt
+    /// nicht). Je Fassung zwei Netze: nah gepackte, fern (ein einfaches Dach) und im offenen Rohbau ungepackte Eckdaten; jede Art braucht eigene Pipelines.
     /// </summary>
     private void WetterbildVorwaermen(Node3D ort)
     {
-        if (_oberflaeche is not { BildStoffBenutzt: false }) return;
+        if (_oberflaeche is not { } details) return;
         var bild = ImageTexture.CreateFromImage(Image.CreateEmpty(4, 4, true, Image.Format.Rgb8));
         var stoff = new StandardMaterial3D
         {
@@ -162,8 +164,9 @@ public partial class Stadtansicht
         {
             var netz = new ArrayMesh();
             netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, felder, flags: gepackt ? Mesh.ArrayFormat.FlagCompressAttributes : 0);
-            netz.SurfaceSetMaterial(0, stoff);
-            ort.AddChild(new MeshInstance3D { Mesh = netz, Position = new Vector3(gepackt ? -1f : 1f, 9f, 0f) });
+            var x = gepackt ? -1f : 1f;
+            ort.AddChild(new MeshInstance3D { Mesh = netz, MaterialOverride = details.RohbauStoff(stoff), Position = new Vector3(x, 9f, 2f) });
+            if (!_schmiedeGezeigt) ort.AddChild(new MeshInstance3D { Mesh = netz, MaterialOverride = stoff, Position = new Vector3(x, 9f, 0f) });
         }
     }
 

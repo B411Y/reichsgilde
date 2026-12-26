@@ -6,7 +6,7 @@ namespace Reichsgilde.Core.Tests;
 public static class WetterbildTests
 {
     /// <summary>Bekannte Ausnahme: Die Sandsteinquader der Schmiede bekommen im Spiel eine Höhenkarte (Parallaxe) und behalten ihren Stoff. Kein Dach.</summary>
-    const string Quader = "Schmied_Sand";
+    const string Quader = Wetterbild.Quader;
 
     static readonly string Modelle = Path.Combine(Directory.GetParent(Datenpfad.Wirtschaft())!.Parent!.FullName, "assets", "modelle");
 
