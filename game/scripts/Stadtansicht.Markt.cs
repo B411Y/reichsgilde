@@ -379,7 +379,7 @@ public partial class Stadtansicht
         // Brunnen, Marktkreuz und Bänke aus derselben Quelle wie die Fahrprobe der Karren (Marktmoebel in Karrenabstand.cs, KW-8)
         foreach (var (ort, radius) in Marktmoebel.Hindernisse(new(platz.Mitte.X, platz.Mitte.Z), platz.Lage.Basis.X.Length(),
                      p => { var w = platz.Lage * new Vector3(p.X, 0, p.Y); return new(w.X, w.Z); },
-                     n => anker.TryGetValue($"Anker_Sitz{n}", out var a) ? new System.Numerics.Vector2(a.Origin.X, a.Origin.Z) : null))
+                     n => anker.TryGetValue($"Anker_Sitz{n}", out var a) ? new System.Numerics.Vector2(a.Origin.X, a.Origin.Z) : null, kreuz: !platz.HatRing))
         {
             _marktHindernisse.Add((new Vector3(ort.X, 0, ort.Y), radius));
             platz.Moebel.Add((ort, radius));

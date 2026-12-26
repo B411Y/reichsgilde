@@ -76,11 +76,12 @@ internal static class Marktmoebel
     /// <summary>
     /// Brunnen, Kreuz und Bänke in Metern der Stadt. <paramref name="welt"/> bildet einen Ort im Platzmodell (x, z) auf die Stadt ab,
     /// <paramref name="sitz"/>(n) ist der Anker <c>Anker_Sitz</c>n in der Stadt oder null.
+    /// <paramref name="kreuz"/> = false beim Platz mit Ringfahrbahn: Dort läge das Marktkreuz in der Fahrbahn, er hat keines.
     /// </summary>
-    internal static IEnumerable<(V Mitte, float Radius)> Hindernisse(V mitte, float massstab, Func<V, V> welt, Func<int, V?> sitz)
+    internal static IEnumerable<(V Mitte, float Radius)> Hindernisse(V mitte, float massstab, Func<V, V> welt, Func<int, V?> sitz, bool kreuz = true)
     {
         yield return (mitte, Brunnenradius * massstab);
-        yield return (welt(KreuzLokal), Kreuzradius);
+        if (kreuz) yield return (welt(KreuzLokal), Kreuzradius);
         for (var n = 1; sitz(2 * n - 1) is { } a && sitz(2 * n) is { } b; n++)
         {
             var m = (a + b) / 2;

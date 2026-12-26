@@ -52,9 +52,9 @@ public partial class Stadtansicht
         var flaeche = new Marktflaeche(mitte.X, mitte.Z, achse.X, achse.Z, platz.Halbmass.X, halbV: platz.Halbmass.Y);
         Vector3 Im(float x, float y, float z) => lage * new Vector3(x, y, z);
         flaeche.Kreis(mitte.X, mitte.Z, platz.BrunnenRadius);
-        // Marktkreuz: Sockel 1,4 × 1,4 m
-        var kreuz = Im(-10.4f, 0, 10.4f);
-        flaeche.Rechteckig(new Marktflaeche.Rechteck(kreuz.X, kreuz.Z, achse.X, achse.Z, 0.72f * m, 0.72f * m));
+        // Marktkreuz: Sockel 1,4 × 1,4 m; der Platz mit Ringfahrbahn hat keines
+        var kreuz = Im(Marktmoebel.KreuzLokal.X, 0, Marktmoebel.KreuzLokal.Y);
+        if (!platz.HatRing) flaeche.Rechteckig(new Marktflaeche.Rechteck(kreuz.X, kreuz.Z, achse.X, achse.Z, 0.72f * m, 0.72f * m));
         // Bänke: 2,4 × 0,42 m, je zwischen zwei Sitzankern
         for (var n = 1; anker.TryGetValue($"Anker_Sitz{2 * n - 1}", out var a) && anker.TryGetValue($"Anker_Sitz{2 * n}", out var b); n++)
         {
