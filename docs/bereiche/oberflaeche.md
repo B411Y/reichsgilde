@@ -77,6 +77,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 - (Würfeln um die Startplätze) Mehrspieler: `StartplatzVerfallen` mit den Fristen zählt die Oberfläche noch nicht. Würfelcontroller nur nach Code geprüft.
 - (Bautafel) Bei 200 % auf 1280 × 800 rollt die Tafel „Euer Platz in der Stadt“ stark (alter Stil, nicht Teil des Würfelns).
+- Karrenfenster: „Alles abladen“ und der Verkauf eines beladenen Karrens laden noch über die Lagergrenze ab. Sobald kern das begrenzt, die Hinweise im Fenster nachziehen.
 
 ## Entscheidungen
 
@@ -321,3 +322,13 @@ heißt „Klick: Lager der Werkstatt“; der Ladetipp zum Marktfenster nennt die
 Die Entwürfe B bis H und die alte Produktionstafel sind entfernt. Zu malen wären (bisher im Code gezeichnet, keine neuen Bilder erzeugt):
 der Kasten je Ware (gemaltes Holz statt getönter Eichenfläche), Lagerbrett als Regal, ein gemaltes Schloss (heute das Strichzeichen
 `symbole/schloss.svg`) und ein gemalter Stern (gefüllt und leer).
+
+### Karrenfenster nach Entwurf D2 (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Aufbau | Ein Fenster statt drei Tafeln: links die Karren nach Standort, rechts Lager bzw. Marktwaren, Ware ziehen; Rechtsklick wählt die Menge (statt Umschalttaste). Karren unterwegs nur ansehen. | 26.12.2026 |
+| Plätze und Balken | Lager- und Karrenplätze gleich groß, keine Zeile „… Ladeflächen belegt“; Balken von unten, grün mit Platz, rot wenn voll. | 26.12.2026 |
+| Markt | Kauf und Verkauf fragen nach; reicht das Geld nicht, Abbruch mit Meldung als Fenster. | 26.12.2026 |
+| Abladen | Nur so viel ins Lager, wie hineinpasst, der Rest bleibt auf dem Karren (Kern folgt). | 26.12.2026 |
+

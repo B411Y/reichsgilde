@@ -37,12 +37,6 @@ public abstract class InnenTafel
     /// <summary>Ergebnis eines Befehls (Erfolg oder Ablehnung) – für das Protokoll.</summary>
     public event Action<string>? Gemeldet;
 
-    /// <summary>Der Spieler will am Markt handeln (nur die Karrentafel).</summary>
-    public event Action<Betrieb>? HandelGewuenscht;
-
-    /// <summary>Der Spieler will Karren losschicken (Transportmenü, Karrenfahrt); die Hauptszene öffnet die Tafel.</summary>
-    public event Action<Betrieb>? KarrenFahrtGewuenscht;
-
     private string _stand = "";
     private double _seitAufbau;
 
@@ -83,8 +77,8 @@ public abstract class InnenTafel
     }
 
     /// <summary>
-    /// Für welche Betriebe die Tafel offen bleibt: Innenraum-Tafeln nur für Betriebe in der Stadt; die Karren-Tafeln
-    /// (<see cref="KarrenTafel"/>) auch für Umlandbetriebe, deren Karren ebenso fahren (vorher schloss sich das Transportmenü einer Grube sofort).
+    /// Für welche Betriebe die Tafel offen bleibt: Innenraum-Tafeln nur für Betriebe in der Stadt (das Karrenfenster ist keine Innentafel
+    /// und bleibt auch für Umlandbetriebe offen).
     /// </summary>
     protected virtual bool AuchImUmland => false;
 
@@ -146,10 +140,6 @@ public abstract class InnenTafel
             _seitAufbau = 1;
         });
     }
-
-    protected void HandelMelden(Betrieb b) => HandelGewuenscht?.Invoke(b);
-
-    protected void KarrenFahrtMelden(Betrieb b) => KarrenFahrtGewuenscht?.Invoke(b);
 
     // ── Bausteine ───────────────────────────────────────────────────────────
 

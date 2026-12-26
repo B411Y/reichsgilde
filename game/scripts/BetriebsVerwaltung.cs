@@ -24,9 +24,6 @@ public partial class BetriebsVerwaltung : VBoxContainer
     private Simulation? _simulation;
     private Konto? _spieler;
 
-    /// <summary>Nur der Abschnitt „Karren“ (Kaufen, Zustand, Handel): so steht er als Tafel am Hoftor im Innenraum (<see cref="KarrenAnzeige"/>).</summary>
-    public bool NurKarren { get; init; }
-
     /// <summary>Nur der Abschnitt „Geldleihe“ (Kasse, Rahmen, Zins für Häuser, offene Kredite): so steht er als Tafel am Hauptbuchpult im Innenraum (<see cref="BankAnzeige"/>).</summary>
     public bool NurBank { get; init; }
 
@@ -96,7 +93,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
     /// <summary>Der Spieler will mit diesem Betrieb am Markt handeln (öffnet das Marktfenster).</summary>
     public event Action<Betrieb>? HandelGewuenscht;
 
-    /// <summary>Der Spieler fährt seine Karren selbst und will sie losschicken (öffnet das Transportmenü, <see cref="KarrenFahrtAnzeige"/>).</summary>
+    /// <summary>Der Spieler fährt seine Karren selbst und will sie losschicken (öffnet das Transportmenü, <see cref="KarrenTischAnzeige"/>).</summary>
     public event Action<Betrieb>? KarrenFahrtGewuenscht;
     private Button _handelKnopf = null!;
     private bool _selbstFahren;
@@ -291,9 +288,6 @@ public partial class BetriebsVerwaltung : VBoxContainer
         _verkaufText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _verkaufText.CustomMinimumSize = new Vector2(220, 0);
 
-        if (NurKarren)
-            foreach (var kind in GetChildren().OfType<Control>().Where(k => k != _karrenKopf && k != _karren && k != _karrenKauf))
-                kind.Visible = false;
         if (NurBank)
             foreach (var kind in GetChildren().OfType<Control>().Where(k => k != _bankstube))
                 kind.Visible = false;
@@ -360,11 +354,6 @@ public partial class BetriebsVerwaltung : VBoxContainer
             _bauplan = bauplan;
         }
 
-        if (NurKarren)
-        {
-            KarrenAktualisieren(b, w);
-            return;
-        }
         if (NurBank)
         {
             BankstubeAktualisieren(b, w);
