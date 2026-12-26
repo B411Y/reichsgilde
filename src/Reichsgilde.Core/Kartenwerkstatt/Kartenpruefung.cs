@@ -314,6 +314,11 @@ public static class Kartenpruefung
             Marktplaetze();
             Vorkommen();
             yield return 0;
+            if (_e.Gebaeude.Any(g => g.Katalog == Stadtkarte.MarktringKatalog))
+            {
+                Teil = "Marktplatz mit Ringfahrbahn";
+                foreach (var schritt in Marktringe()) yield return schritt;
+            }
             Teil = "Mauern und Häfen";
             Mauern();
             Haefen();
@@ -733,6 +738,32 @@ public static class Kartenpruefung
                                               && Kartengeometrie.AbstandVielecke(ecken, w.Linie, false) <= Karrennetz.Fang);
                 if (!beruehrt)
                     Hinweis("markt", $"{Wer(g)}: Keine Karrenstraße berührt den Marktplatz – die Karren kommen nur über Gassen oder Fußwege hin oder halten an der nächsten Straße (das letzte Stück zählt nicht).", g.Punkt, g.Kennung);
+            }
+        }
+
+        /// <summary>Die Regeln des Marktplatzes mit Ringfahrbahn (<see cref="Marktring.Pruefen"/>), auf der Karte, wie der Kern sie läse (ohne Höhen).</summary>
+        private IEnumerable<int> Marktringe()
+        {
+            Stadtkarte? karte = null;
+            try
+            {
+                var knoten = _e.ZuJsonKnoten();
+                knoten.Remove("hoehen");
+                karte = Stadtkarte.AusJson(knoten.ToJsonString(), _e.Katalog);
+            }
+            catch (KartenFehler e)
+            {
+                // meist ein Fehler, den eine andere Regel schon meldet
+                if (_b.All(b => b.Schwere != Schwere.Fehler)) Fehler("marktring", e.Message, null);
+            }
+            if (karte is null) yield break;
+            yield return 0;
+            _ = karte.Fronten;
+            yield return 0;
+            foreach (var g in karte.Marktplaetze.Where(g => g.Katalog == Stadtkarte.MarktringKatalog))
+            {
+                _b.AddRange(Marktring.Pruefen(karte, g));
+                yield return 0;
             }
         }
 
