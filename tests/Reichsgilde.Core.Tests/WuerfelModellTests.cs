@@ -167,7 +167,8 @@ static class WuerfelModellTests
         ("Würfel: Die Kerze geht weich an – erst dunkel, dann flammt sie auf, wird noch einmal klein und wächst, das Licht breitet sich aus", () =>
         {
             const float schritt = 1 / 60f;
-            Pruefe.Wahr(WuerfelModell.Dunkelzeit + WuerfelModell.Anzuendzeit is >= 2 and <= 3, "zusammen zwei bis drei Sekunden");
+            var dauer = WuerfelModell.Dunkelzeit + WuerfelModell.Anzuendzeit;
+            Pruefe.Wahr(dauer is >= 2 and <= 3, $"zusammen zwei bis drei Sekunden, es sind {dauer}");
             Pruefe.Gleich(new WuerfelModell.Zuendstand(0, 0, 0), WuerfelModell.Anzuenden(float.NegativeInfinity));
             Pruefe.Gleich(new WuerfelModell.Zuendstand(0, 0, 0), WuerfelModell.Anzuenden(-0.01f));
             Pruefe.Gleich(new WuerfelModell.Zuendstand(1, 1, 1), WuerfelModell.Anzuenden(WuerfelModell.Anzuendzeit));
