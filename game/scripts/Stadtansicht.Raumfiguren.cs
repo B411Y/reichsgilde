@@ -36,7 +36,15 @@ public partial class Stadtansicht
             return null;
         }
         if (!_raumsitze.TryGetValue(koerper, out var sitz))
-            _raumsitze[koerper] = sitz = Raumsitz.Lesen(Godot.FileAccess.GetFileAsString(sitzdatei));
+        {
+            // Eine nicht lesbare Datei liefert leeren Text und scheitert hier ebenso.
+            if (Raumsitz.LesenOderNull(Godot.FileAccess.GetFileAsString(sitzdatei), out var fehler) is not { } gelesen)
+            {
+                GD.PushError($"[raumfigur] {r.Kennung}: {sitzdatei} ist defekt oder nicht lesbar: {fehler}");
+                return null;
+            }
+            _raumsitze[koerper] = sitz = gelesen;
+        }
         var sitzt = bewegung == "Sitzen";
 
         var (modell, skelett, spieler, teile, rumpf) = KoerperLaden(koerper);
@@ -93,8 +101,9 @@ public partial class Stadtansicht
         f.Spieler.Play($"{Raumclips}/{bewegung}");
         f.Dauer = System.Math.Max(0.1, f.Spieler.GetAnimation($"{Raumclips}/{bewegung}").Length);
         f.Phase = (Streuung(f.Nummer, 131) & 0xFFFF) / 65536.0 * f.Dauer;
-        f.Neu = f.Langsam = true;
+        f.Langsam = true;
         RaumPoseStellen(f, f.Raum!); // sofort, auch in der Pause
+        f.Neu = false; // die Pose steht, das erste sichtbare Bild muss sie nicht noch einmal rechnen
     }
 
     private static void RaumPoseStellen(Figur f, Raumkoerper raum)

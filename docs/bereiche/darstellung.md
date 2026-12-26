@@ -473,6 +473,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Räume Weg 2, N2-12) Bisher tragen nur Menschenmann und Menschenfrau in der Wohnstube den Stufe-20-Körper. Es fehlen Kinder, die anderen Völker, Kontor, Rat, Dom, Werkstätten und alle Tätigkeiten außer Sitzen und Stehen (`RaumfigurWahl`).
 - (Räume Weg 2, Menschenfrau, 26.12.2026) Unter der Haube stehen an der Schläfe zwei dunkle, spitze Haarzipfel hervor (gesehen mit Frisur f06), nur aus der Nähe.
 - (Räume Weg 2, Menschenfrau, 26.12.2026) Im Sitzen liegt über dem Gürtel ein dunkler Schatten auf dem Bauch.
+- (Räume Weg 2, 26.12.2026) Jede Raumfigur der eigenen Wohnstube wird zweimal gebaut, ein Paar davon bewegt sich nie. Ursache noch nicht geklärt.
+- (Räume, 26.12.2026) In der Wohnstube ragen vor der Tür grüne Grashalme durch die Dielen, auch schon vor den neuen Körpern.
 
 ## Entscheidungen
 

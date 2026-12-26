@@ -36,10 +36,18 @@ public sealed record Raumsitz
     public static Raumsitz Lesen(string json)
     {
         var s = JsonSerializer.Deserialize<Raumsitz>(json) ?? throw new InvalidDataException("Raumsitz ist leer");
-        if (s.Huefte.Length != 2 || s.Neigung.Length != 4 || s.Saum.Length != 32 || System.Array.Exists(s.Saum, p => p.Length != 3)
-            || s.Drehung is { } d && (d.Length != 32 || System.Array.Exists(d, q => q.Length != 4)))
+        if (s.Huefte is not { Length: 2 } || s.Neigung is not { Length: 4 } || s.Saum is not { Length: 32 } || System.Array.Exists(s.Saum, p => p is not { Length: 3 })
+            || s.Drehung is { } d && (d.Length != 32 || System.Array.Exists(d, q => q is not { Length: 4 })))
             throw new InvalidDataException($"Raumsitz {s.Koerper} ist unvollständig");
         return s;
+    }
+
+    /// <summary>Wie <see cref="Lesen"/>, aber eine defekte Datei gibt null und den Grund in <paramref name="fehler"/>, damit nur dieser Platz leer bleibt.</summary>
+    public static Raumsitz? LesenOderNull(string json, out string fehler)
+    {
+        fehler = "";
+        try { return Lesen(json); }
+        catch (System.Exception e) when (e is JsonException or InvalidDataException) { fehler = e.Message; return null; }
     }
 
     /// <summary>So weit rückt die Figur vor, damit die Wade 1 cm vor der Sitzkante bleibt.</summary>

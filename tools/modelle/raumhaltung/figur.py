@@ -84,7 +84,7 @@ def mann_sitz():
 
 
 def stadtstand():
-    j = json.load(open(HIER / 'stadtstand.json', encoding='utf8')); j.pop('_')
+    j = json.load(open(HIER / 'stadtstand.json', encoding='utf8')); j.pop('_'); j.pop('Herkunft')
     return {k: np.array(x['Drehung'], 'f4').reshape(3, 3) for k, x in j.items()}, {k: np.array(x['Ort']) for k, x in j.items()}
 
 

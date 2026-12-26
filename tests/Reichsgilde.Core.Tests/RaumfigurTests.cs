@@ -100,6 +100,16 @@ static class RaumfigurTests
                 throw new Exception("angenommen");
             }
         }),
+        ("Raumfigur: defekte Sitzdateien geben einen Grund statt eines Absturzes", () =>
+        {
+            var gut = File.ReadAllText(Pfad("daten", "raumsitz_m_w1.json"));
+            Wahr(Raumsitz.LesenOderNull(gut, out var ohne) is { Koerper: "m_w1" } && ohne == "", "heile Datei");
+            // leer (so meldet Godot eine nicht lesbare Datei), abgeschnitten, kein JSON, null, Pflichtfelder null, null in einer Liste
+            foreach (var text in new[] { "", gut[..(gut.Length / 2)], "kaputt", "null", "{}",
+                "{\"Koerper\":\"x\",\"Gesaess\":1,\"Huefte\":null,\"Schienbein\":1,\"Neigung\":null,\"Saum\":null}",
+                "{\"Koerper\":\"x\",\"Gesaess\":1,\"Huefte\":[0,0],\"Schienbein\":1,\"Neigung\":[0,0,0,0],\"Saum\":[" + string.Join(",", Enumerable.Repeat("null", 32)) + "]}" })
+                Wahr(Raumsitz.LesenOderNull(text, out var fehler) is null && fehler.Length > 0, "angenommen: " + text[..Math.Min(40, text.Length)]);
+        }),
         ("Raumfigur: Sitzen und Stehen treffen alle Knochen des Körpers und schließen als Schleife", () =>
         {
             foreach (var (id, laenge) in new[] { ("m_m1", new Dictionary<string, float> { ["Sitzen"] = 5, ["Stehen"] = 5 }), ("m_w1", new() { ["Sitzen"] = 36, ["Stehen"] = 16 }) })

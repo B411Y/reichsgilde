@@ -1,5 +1,6 @@
 {
  "_": "Knochen der Menschenfrau (m_w1) im Stand der Stadt. Drehung: 3 x 3 im Modellraum, zeilenweise. Ort: Meter. Vergleichshaltung in figur.py.",
+ "Herkunft": "Eigene Rechnung im Projekt: die 66 Körperknochen der Kleiderprobe m_w1_g0 (Felder stand/pose) am bearbeiteten Projektskelett game/assets/modelle/figuren/koerper/m_w1.glb, übernommen am 26.12.2026. Keine Rohdaten aus gekauften oder fremden Paketen. Rechte wie das Körpermodell, siehe docs/assets/protokoll.csv.",
  "root": {"Drehung": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0], "Ort": [0.0, 0.0, 0.0]},
  "pelvis": {"Drehung": [1.0, -1.4210855e-14, 1.4901165e-07, 4.3262304e-08, 0.9569271, -0.2903283, -1.4259328e-07, 0.29032826, 0.95692724], "Ort": [0.0, 0.8650540113449097, -0.03966003656387329]},
  "spine_01": {"Drehung": [1.0, -1.4210855e-14, 6.705524e-08, 7.078535e-09, 0.9944126, -0.10556263, -6.668056e-08, 0.10556257, 0.9944127], "Ort": [2.0990154059319366e-16, 0.9745975732803345, -0.006364107131958008]},
