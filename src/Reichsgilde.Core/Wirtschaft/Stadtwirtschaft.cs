@@ -389,7 +389,7 @@ public sealed partial class Stadtwirtschaft
             var an = suche.Buchung?.Ankunft ?? Uhr.VergangeneMinuten + (WegOhneHalt(karren, Fahrziel.Betrieb(betrieb), hinZiel) is { } w ? Reisezeit(w, karren) : 0);
             var um = new Spielzeit(an).UhrzeitInMinuten;
             if (an / Spielzeit.MinutenProTag != Uhr.VergangeneMinuten / Spielzeit.MinutenProTag || um < h.MarktVon * 60 || um > h.MarktBis * 60)
-                return $"Der Markt hat von {h.MarktVon} bis {h.MarktBis} Uhr offen – der Karren käme {UmText(an, Uhr.VergangeneMinuten)} an.";
+                return $"Der Markt hat von {Zahlenformat.Ganz(h.MarktVon)} bis {Zahlenformat.Ganz(h.MarktBis)} Uhr offen – der Karren käme {UmText(an, Uhr.VergangeneMinuten)} an.";
             vormerken = true; // die Marktzeit ist damit geprüft
         }
         var ankunft = AnkunftAmMarkt(karren);
@@ -412,10 +412,8 @@ public sealed partial class Stadtwirtschaft
         if (unterwegs)
         {
             var zurueck = karren.ZurueckEtwa(this);
-            var um = Uhr.UhrzeitInMinuten + (int)(zurueck - Uhr.VergangeneMinuten);
-            if (Marktring is not null && zurueck / Spielzeit.MinutenProTag != Uhr.VergangeneMinuten / Spielzeit.MinutenProTag) um = new Spielzeit(zurueck).UhrzeitInMinuten;
             karren.Vormerkung = new Vormerkung(new Dictionary<string, int>(befehl.Verkauf), new Dictionary<string, int>(befehl.Kauf));
-            return Befehlsergebnis.Ok($"{karren.Name} ist unterwegs – der Auftrag ist vorgemerkt und startet, sobald er zurück ist (etwa {um / 60:00}:{um % 60:00}).");
+            return Befehlsergebnis.Ok($"{karren.Name} ist unterwegs – der Auftrag ist vorgemerkt und startet, sobald er zurück ist (etwa {AnText(zurueck, Uhr.VergangeneMinuten)}).");
         }
         return HandelsauftragStarten(betrieb, karren, befehl.Verkauf, befehl.Kauf);
     }
@@ -443,9 +441,9 @@ public sealed partial class Stadtwirtschaft
         foreach (var ware in gehalten) betrieb.Zurueckhalten(ware, true);
         var schaetzung = kauf.Where(x => x.Value > 0).Sum(x => HandKaufpreis(betrieb.Konto, x.Key, x.Value));
         karren.AuftragAnnehmen(verkauf, kauf, Uhr, this);
-        var ankunft = Uhr.UhrzeitInMinuten + (int)((karren.Buchung?.Ankunft ?? karren.Ankunft) - Uhr.VergangeneMinuten);
+        var ankunft = karren.Buchung?.Ankunft ?? karren.Ankunft;
         var wartet = karren.Buchung is { Losgefahren: false } b ? $"wartet und fährt {UmText(b.Abfahrt, Uhr.VergangeneMinuten)}" : "fährt";
-        return Befehlsergebnis.Ok($"{karren.Name} {wartet} mit dem Auftrag zum Markt (an {ankunft / 60:00}:{ankunft % 60:00})." +
+        return Befehlsergebnis.Ok($"{karren.Name} {wartet} mit dem Auftrag zum Markt (an {AnText(ankunft, Uhr.VergangeneMinuten)})." +
                                   (schaetzung > 0 ? $" Einkauf heute etwa {Zahlenformat.Ganz(schaetzung)} {waehrung}." : "") +
                                   (gehalten.Count > 0 ? $" {string.Join(", ", gehalten)} {(gehalten.Count == 1 ? "wird" : "werden")} im Lager zurückgehalten." : ""));
     }

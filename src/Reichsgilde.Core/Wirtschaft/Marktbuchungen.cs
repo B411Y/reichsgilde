@@ -45,7 +45,8 @@ public sealed class Marktbuchungen
     // ── Fahrten mit Zeiten ──────────────────────────────────────────────────
 
     /// <summary>Eine Fahrt mit ihren Zeitfenstern, gemessen gegen die Ankunft (Fahrt zum Halt oder Ziel) oder die Abfahrt.</summary>
-    private sealed record Abschnitt(Platzfahrt Weg, int Minuten, IReadOnlyList<Marktfenster> Fenster, double Ringminute, double MeterJeMinute);
+    /// <param name="Bis">Gerechnete Minuten seit der Abfahrt an jedem Punkt der Fahrt.</param>
+    private sealed record Abschnitt(Platzfahrt Weg, int Minuten, IReadOnlyList<Marktfenster> Fenster, double Ringminute, double MeterJeMinute, double[] Bis);
 
     /// <param name="vonAnkunft">Minute 0 ist die Ankunft (sonst die Abfahrt). Fenster zählen immer rückwärts von der Ankunft bzw. vorwärts von der Abfahrt, auch wenn
     /// Mindest- oder Höchstdauer greifen.</param>
@@ -69,7 +70,7 @@ public sealed class Marktbuchungen
             var q = meter > 0 ? minuten / meter : 1 / meterJeMinute;
             fenster.Add(Fenster(t, q, Bei(t.AnkerPunkt), m, Ring.Rangierbereich(t.Anschluss)));
         }
-        return new Abschnitt(f, _w.Reisezeit(f, karren), fenster, f.Halt >= 0 ? 0 : Bei(f.KantePunkt), meterJeMinute);
+        return new Abschnitt(f, _w.Reisezeit(f, karren), fenster, f.Halt >= 0 ? 0 : Bei(f.KantePunkt), meterJeMinute, bis);
     }
 
     /// <summary>Die Belegung eines Stücks enge Straße. <paramref name="q"/> Minuten je Meter der Bahn, <paramref name="anker"/> Minute an der inneren Stelle.</summary>
@@ -197,16 +198,17 @@ public sealed class Marktbuchungen
     /// </summary>
     public int FreieHalte(Karren karren, IReadOnlyList<Karren>? ausser = null)
     {
+        if (_w.Marktring is null) return 0;
         var andere = Andere(karren, ausser, null);
         return _w.HalteFuer(karren, _w.StandortZiel(karren)).Count(h => !andere.Any(b => b.OhneEnde && b.Halt == h.Halt));
     }
 
     private List<Marktbuchung> Andere(Karren karren, IReadOnlyList<Karren>? ersetzt, IReadOnlyList<Marktbuchung>? dazu)
     {
-        VerwaisteLoeschen();
+        // nur lesen: Eine Vorschau ändert nichts. Gelöscht werden verwaiste Buchungen jede Minute (Aufraeumen)
         var liste = new List<Marktbuchung>();
         foreach (var b in _liste)
-            if (!ReferenceEquals(b, karren.Buchung) && (ersetzt is null || !ersetzt.Any(k => ReferenceEquals(k.Buchung, b)))) liste.Add(b);
+            if (!Verwaist(b) && !ReferenceEquals(b, karren.Buchung) && (ersetzt is null || !ersetzt.Any(k => ReferenceEquals(k.Buchung, b)))) liste.Add(b);
         if (dazu is not null) liste.AddRange(dazu);
         return liste;
     }
@@ -223,7 +225,7 @@ public sealed class Marktbuchungen
     public Marktsuche Suchen(Karren karren, Fahrziel von, Fahrziel ziel, long ab, int? stand = null, long? spaetestens = null,
         IReadOnlyList<Karren>? ersetzt = null, IReadOnlyList<Marktbuchung>? dazu = null)
     {
-        _w.KarrennummerGeben(karren);
+        if (_w.Marktring is null) return new Marktsuche(Suchausgang.BrauchtKeine);
         var andere = Andere(karren, ersetzt, dazu);
         var platz = Fahrziel.Markt(Ring.Platz.Kennung);
         if (von == platz && karren.Buchung is { Halt: { } halt } eigene) return Ausfahrt(karren, eigene, halt, ziel, ab, spaetestens, andere);
@@ -352,7 +354,7 @@ public sealed class Marktbuchungen
                 Art = von.Art != Fahrzielart.Betrieb && ziel.Art == Fahrzielart.Betrieb ? Buchungsart.DurchfahrtZurueck : Buchungsart.DurchfahrtHin,
                 Start = von, Ziel = ziel, Anfrage = ab, Abfahrt = abfahrt, Ankunft = t + f.Minuten, TorVon = torVon, TorBis = torBis,
                 Von = f.Weg.Von >= 0 ? f.Weg.Von : null, Nach = f.Weg.Nach >= 0 ? f.Weg.Nach : null,
-                Fenster = f.Fenster.Select(x => x.Verschoben(anker)).ToList(), FensterHin = f.Fenster.Count,
+                Fenster = f.Fenster.Select(x => x.Verschoben(anker)).ToList(), FensterHin = f.Fenster.Count, MinutenHin = f.Bis, AbAbfahrt = !vonAnkunft,
                 Ringfahrten = f.Weg.Ring is { } r ? new[] { (r, anker + f.Ringminute) } : Array.Empty<(Ringbewegung, double)>(),
             });
         }
@@ -380,14 +382,14 @@ public sealed class Marktbuchungen
         {
             Karrennummer = karren.Karrennummer, Karren = karren, Klasse = Karrenmasse.Klasse(karren.Typ), Automatisch = _w.FaehrtAutomatisch(karren), Art = Buchungsart.Halt,
             Start = von, Ziel = Fahrziel.Markt(Ring.Platz.Kennung), Anfrage = anfrage, Abfahrt = abfahrt, Ankunft = an, Halt = halt, Von = hin.Weg.Von, TorVon = torVon, TorBis = torBis,
-            Fenster = hin.Fenster.Select(x => x.Verschoben(an)).ToList(), FensterHin = hin.Fenster.Count,
+            Fenster = hin.Fenster.Select(x => x.Verschoben(an)).ToList(), FensterHin = hin.Fenster.Count, MinutenHin = hin.Bis,
             Ringfahrten = hin.Weg.Ring is { } r ? new[] { (r, (double)an) } : Array.Empty<(Ringbewegung, double)>(),
         };
     }
 
     private static Marktbuchung MitAusfahrt(Marktbuchung b, Abschnitt hinaus, Fahrziel ziel, long weg, long daheim, (long, long)? bruecke)
     {
-        var neu = b.MitAusfahrt(ziel, weg, daheim, hinaus.Weg.Nach, hinaus.Fenster.Select(x => x.Verschoben(weg)).ToList(), bruecke);
+        var neu = b.MitAusfahrt(ziel, weg, daheim, hinaus.Weg.Nach, hinaus.Fenster.Select(x => x.Verschoben(weg)).ToList(), bruecke, hinaus.Bis);
         neu.Ringfahrten = b.Ringfahrten.Take(1).Concat(hinaus.Weg.Ring is { } r ? new[] { (r, (double)weg) } : Array.Empty<(Ringbewegung, double)>()).ToList();
         return neu;
     }
@@ -398,6 +400,8 @@ public sealed class Marktbuchungen
     internal void Eintragen(Karren karren, Marktbuchung b)
     {
         if (karren.Buchung is { } alt) _liste.Remove(alt);
+        _w.KarrennummerGeben(karren); // erst jetzt: Die Suche allein vergibt keine Nummer
+        b.Karrennummer = karren.Karrennummer;
         if (b.Nummer == 0) b.Nummer = (_liste.Count == 0 ? 0 : _liste.Max(x => x.Nummer)) + 1;
         b.Karren = karren;
         karren.Buchung = b;
@@ -429,11 +433,13 @@ public sealed class Marktbuchungen
         karren.Buchung = null;
     }
 
+    private bool Verwaist(Marktbuchung b) => b.Karren is not { } k || !_w.KarrenGibtEs(k);
+
     /// <summary>Buchungen von Karren, die es nicht mehr gibt oder deren Haus am Ende ist.</summary>
     private void VerwaisteLoeschen()
     {
         for (var i = _liste.Count - 1; i >= 0; i--)
-            if (_liste[i].Karren is not { } k || !_w.KarrenGibtEs(k))
+            if (Verwaist(_liste[i]))
             {
                 if (_liste[i].Karren is { } weg && ReferenceEquals(weg.Buchung, _liste[i])) weg.Buchung = null;
                 _liste.RemoveAt(i);
@@ -454,7 +460,8 @@ public sealed class Marktbuchungen
         Nummer = b.Nummer, Karrennummer = b.Karrennummer, Art = b.Art, Klasse = b.Klasse, StartArt = b.Start.Art, Start = b.Start.Name, ZielArt = b.Ziel.Art, Ziel = b.Ziel.Name,
         Anfrage = b.Anfrage, Abfahrt = b.Abfahrt, Ankunft = b.Ankunft, HaltBis = b.HaltBis, Daheim = b.Daheim, Halt = b.Halt, Von = b.Von, Nach = b.Nach,
         Losgefahren = b.Losgefahren, Automatisch = b.Automatisch, Erledigt = b.Erledigt, TorVon = b.TorVon, TorBis = b.TorBis, BrueckeVon = b.BrueckeVon, BrueckeBis = b.BrueckeBis,
-        FensterHin = b.FensterHin, Fenster = b.Fenster.ToList(),
+        FensterHin = b.FensterHin, Fenster = b.Fenster.ToList(), AbAbfahrt = b.AbAbfahrt,
+        MinutenHin = b.Erledigt ? null : b.MinutenHin, MinutenHeim = b.Erledigt ? null : b.MinutenHeim, // wer am Ziel ist, hat keine Bahn mehr
     }).ToList();
 
     internal void Wiederherstellen(IReadOnlyList<MarktbuchungStand>? stand)
@@ -471,7 +478,7 @@ public sealed class Marktbuchungen
                 Nummer = s.Nummer, Karrennummer = s.Karrennummer, Karren = k, Art = s.Art, Klasse = s.Klasse, Start = new Fahrziel(s.StartArt, s.Start), Ziel = new Fahrziel(s.ZielArt, s.Ziel),
                 Anfrage = s.Anfrage, Abfahrt = s.Abfahrt, Ankunft = s.Ankunft, HaltBis = s.HaltBis, Daheim = s.Daheim, Halt = s.Halt, Von = s.Von, Nach = s.Nach,
                 Losgefahren = s.Losgefahren, Automatisch = s.Automatisch, Erledigt = s.Erledigt, TorVon = s.TorVon, TorBis = s.TorBis, BrueckeVon = s.BrueckeVon, BrueckeBis = s.BrueckeBis,
-                FensterHin = s.FensterHin, Fenster = s.Fenster.ToList(),
+                FensterHin = s.FensterHin, Fenster = s.Fenster.ToList(), AbAbfahrt = s.AbAbfahrt, MinutenHin = s.MinutenHin, MinutenHeim = s.MinutenHeim,
             };
             if (b.Klasse != Karrenklasse.Handkarren) b.Ringfahrten = RingfahrtenVon(b, ring);
             if (!b.Erledigt) k.Buchung = b;
@@ -524,4 +531,11 @@ public sealed class MarktbuchungStand
     public long? BrueckeBis { get; init; }
     public int FensterHin { get; init; }
     public List<Marktfenster> Fenster { get; init; } = new();
+
+    /// <summary>Zählen die Fenster einer Durchfahrt ab der Abfahrt (sonst rückwärts von der Ankunft)?</summary>
+    public bool AbAbfahrt { get; init; }
+
+    /// <summary>Gerechnete Minuten an jedem Punkt der Fahrt zum Halt bzw. Ziel und der Fahrt vom Halt weg, wie beim Buchen.</summary>
+    public double[]? MinutenHin { get; init; }
+    public double[]? MinutenHeim { get; init; }
 }

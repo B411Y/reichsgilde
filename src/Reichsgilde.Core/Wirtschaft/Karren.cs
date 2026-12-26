@@ -429,6 +429,7 @@ public sealed partial class Karren
         {
             LaedtBis = zeit.VergangeneMinuten + w.Daten.Logistik.VerweilenMinuten;
             VerweiltBis = Buchung?.HaltBis ?? LaedtBis; // Halt ohne Ende bzw. anderer Handelsort: danach die Heimfahrt anfragen
+            if (Buchung?.HaltBis <= zeit.VergangeneMinuten) NachDemVerweilen(zeit, w); // ohne Standzeit gleich weiter, sonst führe er eine Minute nach seiner Buchung
             return;
         }
         if (w.Daten.Logistik.VerweilenMinuten > 0 && w.FaehrtAutomatisch(this))
@@ -519,7 +520,10 @@ public sealed partial class Karren
         }
         (UeberfallUm, UeberfallEskorte) = (null, null); // eine neue Fahrt: ein offener Überfall der alten verfällt
         if (zustand == KarrenZustand.ZumMarkt) FahrtenImJahr++;
-        if (gewohnt && w.Gewohnt(this)) w.Wegebau.FahrtZaehlen(Heimat, ZielHafen, Typ); // Verkehr auf den Wegen (Austritt)
+        // Verkehr auf den Wegen (Austritt), auf Karten mit Ringfahrbahn der Weg dieser Fahrt
+        if (gewohnt && w.Gewohnt(this))
+            w.Wegebau.FahrtZaehlen(Heimat, ZielHafen, w.Marktring is null ? null
+                : new Bauen.Fahrtart(Bauen.Karrenmasse.Klasse(Typ), ZielHafen ? null : MarktKennung ?? w.MarktwegVon(Heimat, Typ)?.Ziel.Kennung ?? "", gebucht?.Halt ?? -1, zustand == KarrenZustand.ZumBetrieb));
 
         if (_ladung.Count == 0)
             return; // Leere Karren kosten nichts und lohnen keinen Überfall.
@@ -536,7 +540,7 @@ public sealed partial class Karren
         // Ohne Weg bzw. Karte (Anteil 0) oder bei einer Fahrt ohne Dauer gleich bei der Abfahrt, wie früher.
         if (von?.Ort != Arbeitsort.Umland && nach?.Ort != Arbeitsort.Umland) return;
         var dauer = Ankunft - zeit.VergangeneMinuten;
-        var minuten = w.Daten.Logistik.Ueberfall.Draussen ? (long)Math.Floor(w.UeberfallAnteil(this, von, nach) * fahrzeit + 0.5) : 0; // ältere Daten: bei der Abfahrt
+        var minuten = w.Daten.Logistik.Ueberfall.Draussen ? (long)Math.Floor(w.UeberfallAnteil(this, von, nach, gebucht is null ? null : w.WegDerBuchung(gebucht, vomHalt)) * fahrzeit + 0.5) : 0; // ältere Daten: bei der Abfahrt
         var um = Math.Min(zeit.VergangeneMinuten + minuten, Ankunft - 1); // immer vor der Ankunft
         UeberfallEskorte = w.Wache.EskorteVerfuegbar(Eskorte) ? Eskorte : null;
         UeberfallNacht = zeit.Tagesphase == Zeit.Tagesphase.DunkleNacht;

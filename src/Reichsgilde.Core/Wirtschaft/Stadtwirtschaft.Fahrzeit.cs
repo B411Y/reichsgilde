@@ -328,9 +328,11 @@ public sealed partial class Stadtwirtschaft
     /// Höchstdauer, spart er nichts), gemittelt über die Karren. Sonst (alte Daten, kein Karren mit Tempo) die feste Fahrzeit auf die Länge der
     /// Strecke verteilt, wie bis Datenversion 64.
     /// </summary>
-    internal double GesparteMinuten(Betrieb betrieb, IReadOnlyList<Fahrtstueck> fahrt, double gespartMeter)
+    /// <param name="art">Nur Karren dieser Art fahren diesen Weg (Karten mit Ringfahrbahn; null: alle).</param>
+    internal double GesparteMinuten(Betrieb betrieb, IReadOnlyList<Fahrtstueck> fahrt, double gespartMeter, Karrenklasse? art = null)
     {
-        var arten = betrieb.Karren.Select(k => NachWeglaenge(k.Typ)).OfType<KarrenDaten>().ToList();
+        var karren = betrieb.Karren.Where(k => art is null || Karrenmasse.Klasse(k.Typ) == art).ToList();
+        var arten = (karren.Count > 0 ? karren : betrieb.Karren).Select(k => NachWeglaenge(k.Typ)).OfType<KarrenDaten>().ToList();
         if (arten.Count > 0 && Daten.Logistik.Weglaenge is { } grenzen && fahrt.Count > 0)
         {
             int Begrenzt(double minuten) => Math.Clamp(Minuten(minuten), grenzen.MindestMinuten, grenzen.HoechstMinuten);

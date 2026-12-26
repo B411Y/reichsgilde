@@ -76,6 +76,14 @@ public sealed partial class Stadtwirtschaft
         return wege.AndereMaerkte.FirstOrDefault(m => m.Kennung == kennung) is { } markt ? wege.Zu(markt, w.Start, art) : null;
     }
 
+    /// <summary>Der Weg, den ein Karren dieses Betriebs auf einer gezählten Fahrt nahm (<see cref="Bauen.Wegebau.FahrtZaehlen"/>) – null, wenn es ihn nicht mehr gibt.</summary>
+    internal Platzfahrt? WegDerFahrt(Betrieb betrieb, Fahrtart f)
+    {
+        var typ = Karrenmasse.Typ(f.Art);
+        var weg = f.Markt is null ? HafenwegVon(betrieb, typ) : f.Halt >= 0 ? HalteVon(betrieb, typ).FirstOrDefault(h => h.Halt == f.Halt) : MarktwegVon(betrieb, typ, f.Markt);
+        return f.Zurueck ? weg?.Zurueck : weg?.Hin;
+    }
+
     /// <summary>Der nächste Markt außer dem neuen Platz (für das Ausweichen).</summary>
     internal Handelsweg? AndererMarktVon(Betrieb betrieb, string karrenTyp) => WegeVon(betrieb, Karrenmasse.Klasse(karrenTyp))?.AndererMarkt;
 

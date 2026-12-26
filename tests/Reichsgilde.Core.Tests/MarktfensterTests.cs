@@ -77,6 +77,19 @@ static class MarktfensterTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
+        ("Marktfenster: Regel 4 gilt nur auf einem gemeinsamen Stück – wer weiter draußen abbiegt, hält einen Handkarren vom Hof nicht auf", () =>
+        {
+            var r = Ring.Value.Rangierbereich(Nord);
+            // der Handkarren kommt erst einen Meter vor dem Rangierbereich dazu, der Pferdekarren fährt von außen nur bis 20 m vor die Kante
+            var hand = Fenster(new Strassenteil(Nord, true, r + 1, r, false, 0, 0, 8, 7, 0, true) { AmStellplatz = true }, Karrenklasse.Handkarren, 100);
+            Marktfenster Pferdekarren(double minute, double bis) =>
+                Fenster(new Strassenteil(Nord, true, Ring.Value.Tiefe(Nord), bis, true, 0, 0, Ring.Value.Tiefe(Nord) - bis, 0, 0, false), Karrenklasse.Pferdekarren, minute);
+            for (var t = 80; t <= 120; t++)
+                Pruefe.Wahr(Geht(hand, Pferdekarren(t, 20)) && Geht(Pferdekarren(t, 20), hand), $"{t}: kein gemeinsames Stück");
+            // mit einem gemeinsamen Stück gilt die Regel
+            Pruefe.Wahr(Enumerable.Range(80, 41).Any(t => !Geht(hand, Pferdekarren(t, r))), "gemeinsames Stück");
+        }),
+
         ("Marktfenster: so lange belegt ein Handkarren am Stellplatz enge Straße und Rangierbereich – von außen, aus der Seitenstraße und vom Hof", () =>
         {
             void Pruefen(string was, int a, Stellplatzbahn? hinein, Stellplatzbahn? hinaus, bool hof, double strasse, double rangier, double rangierAb, double strasseAb)

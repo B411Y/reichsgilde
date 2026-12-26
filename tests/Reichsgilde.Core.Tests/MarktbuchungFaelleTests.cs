@@ -148,7 +148,7 @@ static class MarktbuchungFaelleTests
             Pruefe.Wahr(!norden || bu.Fenster.Any(f => f.Strasse == 0 && (Math.Abs(bu.Ankunft - f.Von - 48.5) < 0.15 || Math.Abs(bu.Ankunft - f.Von - 37.05) < 0.15)), $"Straße 48,5 Minuten (aus der Bayenstraße 37,1) vor der Ankunft belegt: {string.Join("; ", bu.Fenster.Select(f => $"{f.Strasse} {f.Von - bu.Ankunft:0.0} {f.Bis - bu.Ankunft:0.0}"))} {fern}");
         }),
 
-        ("Marktbuchung: großer Wagen zum Hafen – die Ausfahrt nach Norden wartet auf den Handkarren in der engen Straße (ab 666)", () =>
+        ("Marktbuchung: großer Wagen zum Hafen – die Ausfahrt nach Norden wartet auf den Handkarren in der engen Straße (ab 665)", () =>
         {
             var (sim, w, k) = Stadt(12);
             var t = sim.Zeit.VergangeneMinuten / 1140 * 1140;
@@ -163,7 +163,7 @@ static class MarktbuchungFaelleTests
             w.Marktbuchungen.Eintragen(n, s);
             // die Ausfahrt nach Norden, wie sie auch zum Hafen führt
             var heim = w.Marktbuchungen.Suchen(g, Platz, Fahrziel.Betrieb(g.Heimat), t + 630, stand: null, spaetestens: null).Buchung!;
-            Pruefe.Wahr(heim.Nach == 0 && heim.HaltBis - t is 665 or 666, $"ab {heim.HaltBis - t}"); // Plan 666, auf eine Minute genau (die Bahn endet Millimeter neben der des Plans)
+            Pruefe.Gleich((0, 665L), (heim.Nach, heim.HaltBis!.Value - t)); // der Plan nennt 666: Unsere Bahn endet Millimeter neben seiner, das kippt genau diese Rundung
         }),
 
         ("Marktbuchung: drei Pferdewagen stehen lange ohne Ende – am vierten Halt und auf der Durchfahrt ist alles frei", () =>
@@ -308,7 +308,7 @@ static class MarktbuchungFaelleTests
         Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = startwert }, Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()), new NeuePartie(Rivalen: 7), karte: Koeln.Value);
 
     /// <summary>Der Spieler fährt selbst: morgens und mittags hin, heim nach 60 Minuten, am nächsten Tag oder (jeder dritte Karren) lange nicht.</summary>
-    static void Fahren(Stadtwirtschaft w, Konto spieler, int minute)
+    internal static void Fahren(Stadtwirtschaft w, Konto spieler, int minute)
     {
         if (!spieler.IstAktiv) return;
         w.KarrenAutomatisch = false;
@@ -328,7 +328,8 @@ static class MarktbuchungFaelleTests
     sealed class Zaehler
     {
         private readonly HashSet<Marktbuchung> _gesehen = new(ReferenceEqualityComparer.Instance);
-        public int Zahl, Direkt, OhneEnde;
+        private readonly List<Marktbuchung> _offen = new();
+        public int Zahl, Direkt, OhneEnde, Daheim;
         public long Paare;
 
         public void Pruefen(Simulation sim)
@@ -349,11 +350,32 @@ static class MarktbuchungFaelleTests
                         $"{sim.Zeit.DatumText}: {w.Marktbuchungen.Verletzt(a, b)}{w.Marktbuchungen.Verletzt(b, a)} zwischen {a.Nummer} ({a.Klasse}, Halt {a.Halt}, {Zeiten(a)}) und {b.Nummer} ({b.Klasse}, Halt {b.Halt}, {Zeiten(b)})");
                 }
             }
+            // unabhängig von den Regeln der Suche: je Karren eine Buchung, je Halt ein Karren (aus den gerechneten Bahnen), und jede endliche Fahrt kommt an
+            var jetzt = sim.Zeit.VergangeneMinuten;
+            Pruefe.Gleich(alle.Count(b => !b.Erledigt), alle.Where(b => !b.Erledigt).Select(b => b.Karrennummer).Distinct().Count(), $"{sim.Zeit.DatumText}: ein Karren mit zwei Buchungen");
+            var stehen = alle.Where(b => !b.Erledigt && b.Losgefahren && b.Halt is not null && b.Ankunft <= jetzt && (b.OhneEnde || jetzt < b.HaltBis)).ToList();
+            for (var i = 0; i < stehen.Count; i++)
+                for (var j = 0; j < i; j++)
+                    if (Steht(w, stehen[i]) is var p && Steht(w, stehen[j]) is var q)
+                        Pruefe.Wahr(Math.Abs(p.X - q.X) + Math.Abs(p.Z - q.Z) > 2, $"{sim.Zeit.DatumText}: {stehen[i].Nummer} und {stehen[j].Nummer} stehen beide bei {p.X:0.0}/{p.Z:0.0}");
+            _offen.AddRange(alle.Where(b => !_offen.Contains(b) && !b.Erledigt && b.Losgefahren));
+            foreach (var b in _offen.ToList())
+            {
+                if (b.Karren is not { } k || !w.KarrenGibtEs(k) || !ReferenceEquals(w.BuchungVon(k), b)) _offen.Remove(b); // ausgeschieden, ersetzt (Ausfahrt nachgebucht) oder am Ziel
+                else if ((b.Halt is null ? b.Ankunft : b.Daheim) is { } ende)
+                {
+                    Pruefe.Wahr(jetzt <= ende + 1, $"{sim.Zeit.DatumText}: {k.Heimat.Name} ist seit {jetzt - ende} Minuten überfällig ({Zeiten(b)})");
+                    if (jetzt >= ende) Daheim++;
+                }
+            }
             // wer am Heumarkt steht, hat einen gebuchten Halt
             foreach (var karren in w.Betriebe.SelectMany(b => b.Karren))
                 if (karren.Zustand == KarrenZustand.AmMarkt && karren.MarktKennung == Heumarkt)
                     Pruefe.Wahr(karren.Buchung is { Halt: not null }, $"{sim.Zeit.DatumText}: {karren.Heimat.Name} steht ohne Buchung am Heumarkt");
         }
+
+        /// <summary>Wo der Karren laut seiner Bahn steht.</summary>
+        private static Bahnpunkt Steht(Stadtwirtschaft w, Marktbuchung b) => w.Karrenbahn(b.Karren!)!.MinBy(p => Math.Abs(p.Minute - b.Ankunft));
 
         public string Text => $"{Zahl} Buchungen, {Direkt} ohne Warten, {Paare} Paare, {OhneEnde} ohne Ende";
     }

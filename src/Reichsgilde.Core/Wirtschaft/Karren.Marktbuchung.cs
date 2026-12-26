@@ -164,7 +164,7 @@ public sealed partial class Karren
         if (b.Losgefahren)
         {
             if (!StehtAmHandelsort || b.HaltBis is not { } bis) return null;
-            if (Zustand == KarrenZustand.ZumMarkt && LaedtBis is { } laedt && jetzt < laedt) return $"lädt am {Handelsort} (noch {laedt - jetzt} Min.)";
+            if (Zustand == KarrenZustand.ZumMarkt && LaedtBis is { } laedt && jetzt < laedt) return $"lädt am {Handelsort} (noch {Zahlenformat.Ganz(laedt - jetzt)} Min.)";
             return $"steht am {Handelsort}, fährt {Stadtwirtschaft.UmText(bis, jetzt)} {Stadtwirtschaft.WohinText(b.Ziel, this)}";
         }
         var ziel = b.Halt is null ? b.Ziel : new Fahrziel(Fahrzielart.Markt, "");

@@ -96,9 +96,9 @@ public sealed record Marktfenster
         // Hintereinander: an beiden Enden des gemeinsamen Stücks
         var aussen = Math.Min(f.StelleAussen, g.StelleAussen);
         var innen = Math.Max(f.Stellplatz ? 0 : f.StelleInnen, g.Stellplatz ? 0 : g.StelleInnen);
+        if (innen > aussen) return true; // kein gemeinsames Stück
         if (hand) innen = Math.Max(innen, rangierbereich(f.Strasse));
-        if (innen > aussen && !hand) return true; // kein gemeinsames Stück
-        innen = Math.Min(innen, aussen);
+        innen = Math.Min(innen, aussen); // das gemeinsame Stück liegt ganz im Rangierbereich
         return Folgt(f, 0, g, minuten, aussen, innen) || Folgt(g, minuten, f, 0, aussen, innen);
     }
 
@@ -115,7 +115,7 @@ public sealed class Marktbuchung
 {
     /// <summary>Fortlaufend: höchste vorhandene + 1.</summary>
     public int Nummer { get; internal set; }
-    public int Karrennummer { get; internal init; }
+    public int Karrennummer { get; internal set; }
     public Buchungsart Art { get; internal init; }
     public Karrenklasse Klasse { get; internal init; }
 
@@ -175,7 +175,20 @@ public sealed class Marktbuchung
     /// <summary>Die Fahrten durch den Ring mit ihrer Minute (Ankunft am Halt, Abfahrt vom Halt, Platzkante hinein bei einer Durchfahrt).</summary>
     internal IReadOnlyList<(Ringbewegung Bewegung, double Minute)> Ringfahrten { get; set; } = Array.Empty<(Ringbewegung, double)>();
 
-    /// <summary>Gerechnete Bahn (nicht gespeichert).</summary>
+    /// <summary>
+    /// Zählen die Fenster einer Durchfahrt vorwärts ab der Abfahrt (vom Handelsort heim, aus der Stadt aufs Land) statt rückwärts von der Ankunft? Bei einem Halt
+    /// steht es fest: hin rückwärts von der Ankunft, vom Halt weg vorwärts von der Abfahrt.
+    /// </summary>
+    internal bool AbAbfahrt { get; init; }
+
+    /// <summary>
+    /// Gerechnete Minuten seit der Abfahrt an jedem Punkt der Fahrt zum Halt bzw. Ziel und der Fahrt vom Halt weg – so, wie sie beim Buchen galten. Belag und
+    /// Jahreszeit können sich unterwegs ändern, die gebuchten Zeiten nicht. Danach richtet sich die Bahn, auch nach dem Laden.
+    /// </summary>
+    internal double[]? MinutenHin { get; init; }
+    internal double[]? MinutenHeim { get; init; }
+
+    /// <summary>Gerechnete Bahn (nicht gespeichert, sie folgt ganz aus der Buchung).</summary>
     internal IReadOnlyList<Bahnpunkt>? Bahn { get; set; }
 
     /// <summary>Ihr erster Teil bis zum Halt bzw. Ziel; er bleibt gleich, wenn die Ausfahrt dazukommt.</summary>
@@ -188,11 +201,12 @@ public sealed class Marktbuchung
         if (Ziel is { Art: Fahrzielart.Betrieb } z && z.Name == alt) Ziel = z with { Name = neu };
     }
 
-    internal Marktbuchung MitAusfahrt(Fahrziel ziel, long haltBis, long daheim, int nach, IReadOnlyList<Marktfenster> hinaus, (long Von, long Bis)? bruecke) => new()
+    internal Marktbuchung MitAusfahrt(Fahrziel ziel, long haltBis, long daheim, int nach, IReadOnlyList<Marktfenster> hinaus, (long Von, long Bis)? bruecke, double[] minuten) => new()
     {
         Nummer = Nummer, Karrennummer = Karrennummer, Art = Art, Klasse = Klasse, Start = Start, Ziel = ziel, Anfrage = Anfrage, Abfahrt = Abfahrt, Ankunft = Ankunft,
         HaltBis = haltBis, Daheim = daheim, Halt = Halt, Von = Von, Nach = nach, Losgefahren = Losgefahren, Automatisch = Automatisch, TorVon = TorVon, TorBis = TorBis,
         BrueckeVon = bruecke?.Von, BrueckeBis = bruecke?.Bis, FensterHin = FensterHin, Fenster = Fenster.Take(FensterHin).Concat(hinaus).ToList(), Karren = Karren, BahnHin = BahnHin,
+        AbAbfahrt = AbAbfahrt, MinutenHin = MinutenHin, MinutenHeim = minuten,
     };
 
     /// <summary>Bis zu dieser Minute belegt sie noch etwas (null: ohne Ende).</summary>

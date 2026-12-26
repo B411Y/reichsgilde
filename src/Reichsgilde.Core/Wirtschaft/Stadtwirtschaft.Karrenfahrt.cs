@@ -121,12 +121,13 @@ public sealed partial class Stadtwirtschaft
     /// zwei Drittel des Außenwegs, mindestens 25 m Luftlinie zur Mauer. Derselbe Weg wie die Fahrzeit (<see cref="KarrenFahrt(Karren, Betrieb?, Betrieb?)"/>);
     /// ohne Weg oder Karte 0 (der Wurf fällt bei der Abfahrt). Je Weg und Richtung einmal gerechnet.
     /// </summary>
-    internal double UeberfallAnteil(Karren karren, Betrieb? von, Betrieb? nach)
+    /// <param name="gebucht">Der Weg seiner Marktbuchung: Von einem anderen Halt führt er anders hinaus als der gewöhnliche.</param>
+    internal double UeberfallAnteil(Karren karren, Betrieb? von, Betrieb? nach, Platzfahrt? gebucht = null)
     {
         if (Karte is not { } karte) return 0;
         // Karten mit Ringfahrbahn: der echte Hin- bzw. Rückweg, er ist nicht der umgekehrte andere.
         if (Marktwege is not null)
-            return Reiseweg(karren, von, nach, von is null && nach is null ? !karren.ZielHafen : karren.ZielHafen, karren.ZielHafen, karren.MarktKennung) is { Punkte.Count: >= 2 } w
+            return (gebucht ?? Reiseweg(karren, von, nach, von is null && nach is null ? !karren.ZielHafen : karren.ZielHafen, karren.ZielHafen, karren.MarktKennung)) is { Punkte.Count: >= 2 } w
                 ? UeberfallAnteil(w.Punkte, false, karte) : 0;
         // Punkte in Richtung Hof → Handelsort (Karrenverlauf) bzw. von → nach (Betrieb zu Betrieb); rueckwaerts = die Fahrt läuft sie andersherum
         var (punkte, rueckwaerts) = (von, nach) switch

@@ -9,7 +9,8 @@ public sealed partial class Stadtwirtschaft
     /// <summary>
     /// Die ganze gebuchte Fahrt dieses Karrens von der Abfahrt bis zur Heimkehr, die Standzeit als zwei Punkte am selben Ort, ebenso das Warten vor dem
     /// Stadttor und an der Klappbrücke. Bei einem Halt ohne Ende hört sie am Halt auf; die Ausfahrt kommt dazu, sobald sie gebucht ist, die Punkte davor bleiben
-    /// gleich. Null ohne Buchung. Je Buchung einmal gerechnet, auch wenn sich Wege ändern (nach dem Laden neu).
+    /// gleich. Null ohne Buchung. Sie folgt ganz aus der Buchung (<see cref="Marktbuchung.MinutenHin"/>): vor und nach dem Laden dieselbe, auch wenn sich
+    /// Belag oder Jahreszeit inzwischen geändert haben.
     /// </summary>
     public IReadOnlyList<Bahnpunkt>? Karrenbahn(Karren karren)
     {
@@ -20,20 +21,28 @@ public sealed partial class Stadtwirtschaft
         return b.Bahn = WegDerBuchung(b, vomHalt: true) is { } heim ? b.BahnHin.Concat(BahnRechnen(b, heim, vomHalt: true)).ToList() : b.BahnHin;
     }
 
+    /// <summary>Ersatz ohne die Minuten der Buchung (ihr Weg hat sich geändert): wie heute gerechnet.</summary>
+    private double[] MinutenHeute(Marktbuchung b, Platzfahrt f)
+    {
+        var tempo = Math.Max(b.Karren!.Daten.MeterJeMinute, 1e-9);
+        var bis = new double[f.Punkte.Count];
+        for (var i = 0; i < f.Stuecke.Count; i++) bis[i + 1] = bis[i] + Fahrminuten(new[] { f.Stuecke[i] }, tempo);
+        return bis;
+    }
+
     /// <summary>Eine feste Zeit auf der Fahrt: bei so vielen gerechneten Minuten ist er zur Minute <paramref name="An"/> dort und fährt zur Minute <paramref name="Weiter"/> weiter.</summary>
     private readonly record struct Bahnzeit(double Bei, double An, double Weiter);
 
     private List<Bahnpunkt> BahnRechnen(Marktbuchung b, Platzfahrt f, bool vomHalt)
     {
-        var tempo = Math.Max(b.Karren!.Daten.MeterJeMinute, 1e-9);
         var (stuecke, punkte) = (f.Stuecke, f.Punkte);
-        var bis = new double[punkte.Count];
-        for (var i = 0; i < stuecke.Count; i++) bis[i + 1] = bis[i] + Fahrminuten(new[] { stuecke[i] }, tempo);
+        // die Minuten vom Buchen, nicht die von heute: Belag und Jahreszeit können sich geändert haben
+        var bis = (vomHalt ? b.MinutenHeim : b.MinutenHin) is { } gebucht && gebucht.Length == punkte.Count ? gebucht : MinutenHeute(b, f);
         double ab = vomHalt ? b.HaltBis!.Value : b.Abfahrt, an = vomHalt ? b.Daheim!.Value : b.Ankunft;
 
         // In der engen Straße und im Ring gelten die Minuten der Fenster: rückwärts von der Ankunft, vorwärts von der Abfahrt. Davor und danach so gestreckt,
         // dass Abfahrt und Ankunft stimmen.
-        var vorwaerts = vomHalt || b.Art == Buchungsart.DurchfahrtZurueck;
+        var vorwaerts = vomHalt || b.AbAbfahrt;
         var null_ = vorwaerts ? ab : an - bis[^1];
         var (von, letzter) = (int.MaxValue, -1);
         foreach (var (v, z) in f.Teile.Select(t => (t.VonStueck, t.BisStueck)).Concat(f.Bahnen.Select(t => (t.VonStueck, t.BisStueck))))
