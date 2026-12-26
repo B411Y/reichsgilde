@@ -20,15 +20,21 @@ public partial class Stadtansicht
     /// <param name="Aus">Stücke der festen Einrichtung, die im ahtnischen Dom weggehen.</param>
     /// <param name="Geistlicher">Festes Netz ohne Skelett (null: keiner), <paramref name="Atem"/> seine Netze mit dem Formschlüssel „Atem“.</param>
     /// <param name="Haar">Knoten des Haars mit seiner Ruhehöhe (folgt dem Atem).</param>
-    private sealed record DomAhtnisch(Node3D Wurzel, List<Node3D> Aus, Node3D? Geistlicher, List<(MeshInstance3D Netz, int Form)> Atem, Node3D? Haar, float HaarHoehe);
+    private sealed record DomAhtnisch(Node3D Wurzel, List<Node3D> Aus, Node3D? Geistlicher, List<(MeshInstance3D Netz, int Form)> Atem, Node3D? Haar, float HaarHoehe)
+    {
+        /// <summary>Zuletzt gesetzter Atemwert; in der Pause bleibt er gleich und nichts wird neu gesetzt.</summary>
+        public float Wert { get; set; } = -1f;
+    }
 
     private const float DomAhtnischAtemSekunden = 4.5f;
 
     /// <summary>Atmen, nur solange die Spielzeit läuft (<c>_animationszeit</c> steht in der Pause).</summary>
     private void DomAhtnischAtmen(DomAhtnisch d)
     {
-        if (d.Geistlicher is not { Visible: true }) return;
+        if (d.Geistlicher is not { } mann || !mann.IsVisibleInTree()) return;
         var wert = 0.5f + 0.5f * Mathf.Sin(Mathf.Tau * (float)(_animationszeit / DomAhtnischAtemSekunden));
+        if (wert == d.Wert) return;
+        d.Wert = wert;
         foreach (var (netz, form) in d.Atem) netz.SetBlendShapeValue(form, wert);
         if (d.Haar is { } haar) haar.Position = new Vector3(haar.Position.X, d.HaarHoehe + 0.003f * wert, haar.Position.Z);
     }
@@ -125,6 +131,35 @@ public partial class Stadtansicht
         return ImageTexture.CreateFromImage(Image.CreateFromData(nah.GetWidth(), nah.GetHeight(), true, Image.Format.Rgba8, daten));
     }
 
+    /// <summary>
+    /// Wandhalter an den Säulen im Mittelschiff: ein Netz als <see cref="MultiMeshInstance3D"/> (ein Zeichenaufruf, ohne Schattenwurf). An jedem
+    /// Docht entsteht ein Anker <c>Feuer_Saeule_n</c> für Flamme und Licht aus den Kerzen des Plans.
+    /// </summary>
+    private void DomAhtnischHalter(Node3D wurzel, JsonElement plan)
+    {
+        var datei = DomAhtnischOrdner + plan.GetProperty("datei").GetString();
+        if (!ResourceLoader.Exists($"res://assets/modelle/{datei}.glb") || Modell(datei) is not { } szene) return;
+        var vorlage = szene.Instantiate<Node3D>();
+        var netz = vorlage.FindChildren("*", nameof(MeshInstance3D), true, false).Prepend(vorlage).OfType<MeshInstance3D>().FirstOrDefault()?.Mesh;
+        vorlage.Free();
+        if (netz is null) return;
+        var orte = plan.GetProperty("orte").EnumerateArray().ToList();
+        var docht = DomAhtnischOrt(plan.GetProperty("docht"));
+        var viele = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = netz, InstanceCount = orte.Count };
+        for (var i = 0; i < orte.Count; i++)
+        {
+            var o = orte[i];
+            var lage = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(o[3].GetSingle())), DomAhtnischOrt(o));
+            viele.SetInstanceTransform(i, lage);
+            wurzel.AddChild(new Node3D { Name = $"Feuer_Saeule_{i + 1}", Position = lage * docht });
+        }
+        wurzel.AddChild(new MultiMeshInstance3D
+        {
+            Name = "Wandhalter", Multimesh = viele, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, Metallic = 0f, Roughness = 0.6f },
+        });
+    }
+
     private static void DomAhtnischStoff(Node wurzel, Material stoff)
     {
         foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).Prepend(wurzel).OfType<MeshInstance3D>())
@@ -134,13 +169,13 @@ public partial class Stadtansicht
     /// <summary>Baut die Einrichtung unter <paramref name="raum"/>. null: für diesen Dom gibt es keine oder die Daten fehlen; dann bleibt der Dom wie er ist.</summary>
     private DomAhtnisch? DomAhtnischBauen(Node3D raum, string dom, DomKoelnLicht? domlicht)
     {
+        Node3D? wurzel = null;
         try
         {
             using var dok = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(DomAhtnischPlan));
             if (!dok.RootElement.GetProperty("dome").TryGetProperty(dom, out var plan)) return null;
             var anfang = Time.GetTicksUsec();
-            var wurzel = new Node3D { Name = "Einrichtung_Ahtnisch" };
-            raum.AddChild(wurzel);
+            wurzel = new Node3D { Name = "Einrichtung_Ahtnisch" }; // hängt erst unter dem Raum, wenn alles gebaut ist
             var atlas = new StandardMaterial3D
             {
                 ResourceName = "Ahtnisch", AlbedoTexture = Vorladen.Laden<Texture2D>($"res://assets/modelle/{DomAhtnischOrdner}ahtnisch_albedo.png"),
@@ -177,7 +212,7 @@ public partial class Stadtansicht
                 if (nummer < dochte.Count && modell.FindChild("Anker_Kerze*", true, false) is { } anker) anker.Name = dochte[nummer];
                 nummer++;
             }
-            domlicht?.KerzenAnlegen(wurzel, plan);
+            if (plan.TryGetProperty("halter", out var halter)) DomAhtnischHalter(wurzel, halter);
 
             // Altar und Geistlicher: nur, wenn ihre Dateien da sind
             if (plan.TryGetProperty("altar", out var altar)
@@ -199,12 +234,17 @@ public partial class Stadtansicht
             foreach (var name in plan.GetProperty("aus").EnumerateArray())
                 if (raum.FindChild(name.GetString()!, true, false) is Node3D stueck) aus.Add(stueck);
                 else GD.PushWarning($"Dom ahtnisch: {name.GetString()} fehlt.");
+            raum.AddChild(wurzel);
+            domlicht?.KerzenAnlegen(wurzel, plan); // zuletzt: Lichter mit eigenem Ort brauchen den Raum
             GD.Print($"[domahtnisch] {dom}: {nummer} Leuchter, {aus.Count} Stücke aus, {(Time.GetTicksUsec() - anfang) / 1000} ms");
             return new DomAhtnisch(wurzel, aus, geistlicher?.Figur, geistlicher?.Atem ?? new(), geistlicher?.Haar, geistlicher?.Haar?.Position.Y ?? 0f);
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
         {
             GD.PushError($"Dom ahtnisch: {DomAhtnischPlan} ist nicht lesbar: {e.Message}");
+            if (wurzel is not null)
+                if (wurzel.IsInsideTree()) wurzel.Visible = false; // schon angemeldete Flammen bleiben gültig, aber unsichtbar
+                else wurzel.Free();
             return null;
         }
     }

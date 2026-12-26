@@ -347,7 +347,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Dom katholisch) Evangelische Einrichtung und Simultankirche sind im Spiel nur auf der Greybox (Glaubensfreiheit = Simultankirche) gesehen, die rein evangelische und die rein katholische Fassung nur in den Kontrollbildern aus Blender; es gibt keine Startoption für den Stadtglauben
 - (Dom katholisch) Brand am neuen Dom (`--blitzschlag=Dom`) nicht angesehen; die Stoffnamen sind die des Rathauses (Schiefer, Bruchstein, Sandstein, Bretter), der Brandschaden sollte greifen wie dort
 - (Dom-Folge) Im Dom innen zeichnen sich im Pixel-Look die Mauerlagen als waagerechte Streifen ab (Blatt `dom_innen_trim`, Zweig „Pixel-Look im Haus“ des Shaders); außen behoben, innen nicht Teil des Auftrags
-- (von Kern, Ahtnentum) Ein ahtnischer Stadtglaube ist jetzt möglich (`Konfession.Altahtnisch`/`Neuahtnisch`, `Religion.Ahtnentum`): Der Dom-Innenraum (`Stadtansicht.Sonderbauten`, heute nur katholisch/evangelisch/simultan) braucht eine ahtnische Ausstattung (Paket 5 der Dome); bis dahin zeigt er bei ahtnischem Stadtglauben weder das katholische noch das evangelische Stück.
+- (Dom der Ahtnen) Bisher nur Köln; die Neubau-Dome zeigen bei ahtnischem Stadtglauben weiter keine Einrichtung.
+- (Dom der Ahtnen) Der Geistliche steht fest und atmet nur; sein Haar (Haarkarten) wirkt wie eine glatte Kappe. Die Ärmelöffnung hat von nah eine zackige Kante, solange die neue Fassung des Netzes nicht eingesetzt ist.
+- (Dom der Ahtnen) Die Säulenkerzen gibt es nur im ahtnischen Dom; ob die anderen Glaubensrichtungen sie auch bekommen, ist offen. Bildzeit noch nicht gemessen.
 - (Karren selbst fahren) Kamera zum Karren (Knopf in der Fahrtafel, springt zum gewählten Karren) ist nicht gebaut: Es braucht eine Rückmeldung von der Tafel an die Kamera und das Wiederfinden des Karrens beim Zoomen; Empfehlung: ein Knopf „Hinsehen“ in der Zeile des Karrens (`KarrenFahrtAnzeige`), dazu `Stadtansicht.KarrenZeigen(karren)` (ruft `Kamerafahrt` auf die Stelle von `_karren[karren].Wurzel`).
 - (Karren selbst fahren) Fahrt Betrieb → Betrieb zeigt der Karren auf dem Weg des Kerns (`Stadtwirtschaft.KarrenverlaufZwischen`, mit Fahrzeit nach der Kernzeit: gleichmäßig, ohne Folgeregel und ohne Warten an der Klappbrücke); am Halt des Heimatbetriebs am Markt springt die Reihe der Karren um den Rückstand (ein paar Meter). Die Hofreihe fremder Betriebe zeigt nur die Nummer des Karrens als Abstand; zwei fremde Karren am selben Betrieb stehen nebeneinander, mehr als drei überlappen.
 - (Karren selbst fahren) Die Karrenfahrt-Tafel erscheint im Klicktest teils in schmaler Fassung (Zustandsspalte bricht in drei Zeilen um, ohne Titelleiste), teils breit; ungeklärt, ob das vom Neuaufbau nach „Ziel im Bild wählen“ kommt (Sache der Oberfläche).
@@ -684,3 +686,11 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Klang (WU-26) | Stellen und Zeitpunkte sind da, Aufnahmen fehlen noch (Nutzer hört sie vorher): siehe `sound.md`, Offen. | 25.12.2026 |
 | Lesbarkeit | Die Augen heben sich auf jeder Würfelfläche mindestens 4,4 : 1 ab (verlangt sind 3,1 : 1), gemessen in Köln bei 1280 × 720, 1600 × 900 und 3840 × 2160. | 25.12.2026 |
 | Kosten | NAS (RTX 2000 Ada), 1600 × 900: 1,6 ms je Bild auf der Grafikkarte wie vorher; 3840 × 2160: 6,1 bis 6,3 ms (vorher 5,9). Ladezeit: 0,2 s für das Lesen der Karte; gezeichnet wird im Hintergrund (3,5 s), fertig vor dem Ende des Ladebildschirms. Speicher der Grafikkarte: der ganze Tisch 330 MB, davon der Plan 35 MB; nach dem Schwarz ist alles wieder frei. Beim allerersten Start (leerer Shader-Speicher) braucht der Tisch 14 bis 16 s hinter dem Ladebildschirm, danach 1 s. | 26.12.2026 |
+
+### Dom der Ahtnen (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Aussehen | Nutzer, DO-1: Entwurf C „Von der Nacht in den Morgen“: ein langes Tuch von Nachtblau zu Gold, heller Steinaltar, sechs schlanke Leuchter, Geistlicher in passendem Gewand. Kein christliches Zeichen. Sinn des Tuchs steht nicht fest (`WELT.md` unverändert). | 26.12.2026 |
+| Tuch unten | Nutzer, DO-2 „A“: unter dem Tisch, auf Stufen und Boden weich in Falten gelegt. | 26.12.2026 |
+| Kerzen an den Säulen | Nutzer, DO-3 „Kerzenhalter an den Säulen wären passend, denke ich.“: schlichte Eisenhalter an drei Säulenpaaren, zwei gedämpfte Lichter ohne Schatten, der Altar bleibt der hellste Punkt. | 26.12.2026 |
