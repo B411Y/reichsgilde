@@ -271,7 +271,11 @@ public partial class PortraetAnzeige : Control
         if (Bueste && bild is null) WandBeleuchten(null);
         _person.Visible = bild is null;
         _silhouette.Visible = bild is null && _person.Texture is null;
-        if (bild is null) return;
+        if (bild is null)
+        {
+            if (IsNodeReady()) VersehrungAnwenden(); // zurück aufs gemalte Bild: dessen Klappe und Verband
+            return;
+        }
         bild.Visible = true;
         if (Bueste)
         {

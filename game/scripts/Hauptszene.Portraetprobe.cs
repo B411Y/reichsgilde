@@ -27,7 +27,7 @@ public partial class Hauptszene
             var (art, ordner) = teile.Length == 2 ? (teile[0], teile[1]) : ("koepfe", wahl);
             DirAccess.MakeDirRecursiveAbsolute(ordner);
             await Warten(3);
-            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => MitLichtprobe(() => LichtBilder(ordner)), "lichtfilm" => MitLichtprobe(() => LichtFilme(ordner)), "lichtmessen" => MitLichtprobe(LichtMessen), "frisuren" => FrisurenProbe(ordner), _ => KopfProbe(ordner) });
+            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => MitLichtprobe(() => LichtBilder(ordner)), "lichtfilm" => MitLichtprobe(() => LichtFilme(ordner)), "lichtmessen" => MitLichtprobe(LichtMessen), "frisuren" => FrisurenProbe(ordner), "bart" => MitLichtprobe(() => BartBilder(ordner)), _ => KopfProbe(ordner) });
             GD.Print("[portraetprobe] fertig");
         }
         catch (Exception fehler) { GD.PushError($"[portraetprobe] {fehler}"); }
@@ -195,6 +195,7 @@ public partial class Hauptszene
             Engine.MaxFps = fps;
             DisplayServer.WindowSetVsyncMode(vsync);
             (PortraetAnzeige.Probe, PortraetAnzeige.ProbeWappen, KopfVorschau.ProbeFlamme, KopfVorschau.ProbeLichter) = (null, null, null, (true, true));
+            (HaarBartKopf.ProbeOhneTressfx, HaarBartKopf.ProbeOhneStraehnen, HaarBartKopf.ProbeOhneHaut, KopfVorschau.ProbeOhneSchatten) = (false, false, false, false);
         }
     }
 
@@ -353,6 +354,63 @@ public partial class Hauptszene
         var baum = GetTree(); // diese Szene ist gleich weg
         baum.CreateTimer(8).Timeout += () => baum.ChangeSceneToFile("res://scenes/Hauptszene.tscn");
         baum.ChangeSceneToFile("res://scenes/Hauptmenue.tscn");
+    }
+
+    /// <summary>
+    /// Die Hautschicht der Menschenbärte (mensch_m2, Mittag): jeder Bart mit und ohne TressFX und nur die Haut ohne Strähnen. Dazu die
+    /// Versehrtenprobe beim Kopfwechsel und der Zwergenbart nachts ohne Kerzenschatten.
+    /// </summary>
+    private async Task BartBilder(string ordner)
+    {
+        _stadt.LichtUhrVorgeben(12);
+        foreach (var ohne in new[] { false, true })
+        foreach (var bart in new[] { "mensch_vollbart", "mensch_kurzbart", "", "schnurrbart", "kinnbart" })
+        foreach (var nurHaut in new[] { false, true })
+        {
+            if (nurHaut && (bart.Length == 0 || ohne)) continue;
+            (HaarBartKopf.ProbeOhneTressfx, HaarBartKopf.ProbeOhneStraehnen) = (ohne, nurHaut);
+            await BuesteZeigen("mensch_m2", "m04", bart);
+            Knipsen($"{ordner}/bart_{(bart.Length == 0 ? "ohne" : bart)}{(ohne ? "_ohnetressfx" : "")}{(nurHaut ? "_haut" : "")}.png");
+        }
+        (HaarBartKopf.ProbeOhneTressfx, HaarBartKopf.ProbeOhneStraehnen) = (false, false);
+        HaarBartKopf.ProbeOhneHaut = true; // der Stand ohne Hautschicht, zum Vergleich
+        foreach (var bart in new[] { "mensch_vollbart", "mensch_kurzbart", "schnurrbart", "kinnbart" })
+        {
+            await BuesteZeigen("mensch_m2", "m04", bart);
+            Knipsen($"{ordner}/bart_{bart}_vorher.png");
+        }
+        HaarBartKopf.ProbeOhneHaut = false;
+
+        _stadt.LichtUhrVorgeben(22);
+        foreach (var schatten in new[] { true, false })
+        {
+            KopfVorschau.ProbeOhneSchatten = !schatten;
+            KopfVorschau.ProbeFlamme = 1;
+            await BuesteZeigen("zwerg_m1", KopfVorschau.FormFuer("zwerg", 100), "zwerg_vollbart_41d");
+            Knipsen($"{ordner}/zwerg_{(schatten ? "mit" : "ohne")}schatten.png");
+        }
+        KopfVorschau.ProbeOhneSchatten = false;
+
+        // Versehrtenprobe: alter Kopf mit Augenklappe, neuer mit Beinverband; der alte darf den Verband nie tragen
+        _stadt.LichtUhrVorgeben(12);
+        var vorher = Stadtansicht.VersehrungsProbe;
+        try
+        {
+            Stadtansicht.VersehrungsProbe = Versehrungsdarstellung.Bildprobe("klappe", null);
+            await BuesteZeigen("mensch_m1", "m01", "");
+            Knipsen($"{ordner}/versehrt_0_alt.png");
+            Stadtansicht.VersehrungsProbe = Versehrungsdarstellung.Bildprobe("bruch", null);
+            PortraetAnzeige.Probe = ("mensch_w1", "f03", "");
+            _ladePortraet.NeuBauen();
+            for (var i = 1; i <= 3; i++)
+            {
+                await Bild();
+                Knipsen($"{ordner}/versehrt_{i}_{(_ladePortraet.BuesteLaedt ? "baut" : "steht")}.png");
+            }
+            await BuesteZeigen("mensch_w1", "f03", "");
+            Knipsen($"{ordner}/versehrt_9_neu.png");
+        }
+        finally { Stadtansicht.VersehrungsProbe = vorher; }
     }
 
     private async Task ErbfallProbe(string ordner)

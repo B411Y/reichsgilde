@@ -20,7 +20,7 @@ namespace Reichsgilde;
 public partial class Stadtansicht
 {
     /// <summary>Die gestellte Bildprobe (nur mit <c>--entwickler=1</c>, nicht gespeichert); null = das Bild des Kerns.</summary>
-    internal static Versehrungsbild? VersehrungsProbe { get; private set; } = Wasserarten.Startoption("entwickler") == "1"
+    internal static Versehrungsbild? VersehrungsProbe { get; set; } = Wasserarten.Startoption("entwickler") == "1"
         ? Versehrungsdarstellung.Bildprobe(Wasserarten.Startoption("versehrungsbild"), Wasserarten.Startoption("versehrungsseite")) : null;
 
     private readonly ConditionalWeakTable<Figur, Versehrungsanbau> _versehrte = new();

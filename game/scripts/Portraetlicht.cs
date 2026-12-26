@@ -3,8 +3,8 @@ using Reichsgilde.Core.Zeit;
 namespace Reichsgilde;
 
 /// <summary>
-/// Das Licht der Büste in der unteren Leiste (Nutzer, 26.12.2026): eine Kerze seitlich vorn als Hauptlicht mit Schatten, gegenüber kühles Fensterlicht,
-/// dazu schwaches Umgebungslicht. Alle Werte stehen hier; ohne Godot prüfbar. Die Stadtansicht stellt die Uhr, <see cref="KopfVorschau"/> liest sie.
+/// Das Licht der Büste in der unteren Leiste (Nutzer, 26.12.2026): eine sichtbare Kerze seitlich vorn mit Schatten, gegenüber kühles Fensterlicht,
+/// dazu schwaches Umgebungslicht. Mittags und morgens führt das Fenster, abends und nachts die Kerze. Tageskurven und zentrale Parameter stehen hier; ohne Godot prüfbar. Die Stadtansicht stellt die Uhr, <see cref="KopfVorschau"/> liest sie.
 /// </summary>
 public static class Portraetlicht
 {

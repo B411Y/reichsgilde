@@ -29,6 +29,7 @@ public partial class KopfVorschau
     // Nur für Prüfläufe: Flamme zu einem festen Zeitpunkt, Kerze oder Fenster einzeln.
     internal static double? ProbeFlamme;
     internal static (bool Kerze, bool Fenster) ProbeLichter = (true, true);
+    internal static bool ProbeOhneSchatten;
 
     internal void RaumlichtAnlegen()
     {
@@ -42,7 +43,7 @@ public partial class KopfVorschau
             SpotAttenuation = 0,
             SpotAngleAttenuation = 0.3f,
             LightSpecular = 0.3f,
-            ShadowEnabled = true,
+            ShadowEnabled = !ProbeOhneSchatten,
             ShadowBlur = Portraetlicht.SchattenWeichheit,
             ShadowBias = 0.02f,
             ShadowNormalBias = 1f,

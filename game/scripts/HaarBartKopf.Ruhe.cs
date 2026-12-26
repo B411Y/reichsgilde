@@ -91,6 +91,33 @@ public sealed partial class HaarBartKopf
         }
     }
 
+    private MeshInstance3D? _ruheHaut; // Haut mit dem gemalten Bart der Ruheform
+
+    /// <summary>
+    /// Jeder Bart braucht seine Hautschicht (Nutzer, 05.12.2026), auch ein Menschenbart in Ruheform. Dafür dienen die gemalten Ansätze des
+    /// Zwergenkopfs <c>z_m1</c>: Menschen- und Zwergenkopf teilen sich die Hautkoordinaten. Schnurr- und Kinnbart zeigen nur ihren Teil davon.
+    /// </summary>
+    private void RuheHautMalen(MeshInstance3D? haut, string id, Color farbe)
+    {
+        (string Bild, Vector4 Ausschnitt)? wahl = id switch
+        {
+            "mensch_vollbart" => ("decal_textur.png", new Vector4(0, 0, 1, 1)),
+            "mensch_kurzbart" => ("decal_textur_kurz9.png", new Vector4(0, 0, 1, 1)),
+            "schnurrbart" => ("decal_textur_kurz9.png", new Vector4(.43f, .46f, .57f, .548f)),
+            "kinnbart" => ("decal_textur_kurz9.png", new Vector4(.45f, .55f, .55f, .70f)),
+            _ => null
+        };
+        if (haut is null || wahl is not var (bild, ausschnitt)) return;
+        var mal = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_decal.gdshader") };
+        mal.SetShaderParameter("bart", GD.Load<Texture2D>(BasisPfad + "baerte/z_m1/" + bild));
+        mal.SetShaderParameter("lippenabstand", GD.Load<Texture2D>(BasisPfad + "baerte/z_m1/lippenabstand.png"));
+        mal.SetShaderParameter("ausschnitt", ausschnitt);
+        _ruheHaut = haut;
+        haut.MaterialOverlay = mal;
+        haut.SetInstanceShaderParameter("hals_bart", true);
+        FarbeSetzen(farbe);
+    }
+
     private bool RuheBauen(string kopf, string id, Color farbe)
     {
         var halter = new Node3D { Name = "BartRuhe" };

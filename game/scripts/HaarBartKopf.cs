@@ -54,7 +54,9 @@ public sealed partial class HaarBartKopf : Node3D
     public float? Unterkante { get; private set; }
 
     /// <summary>Ob TressFX in diesem Spiel geladen ist.</summary>
-    public static bool TressfxDa => ClassDB.ClassExists("TressFXHair");
+    public static bool TressfxDa => !ProbeOhneTressfx && ClassDB.ClassExists("TressFXHair");
+
+    internal static bool ProbeOhneTressfx, ProbeOhneStraehnen, ProbeOhneHaut; // nur Prüfläufe (--portraetprobe=bart:)
 
     /// <summary>Ob für diesen Kopf und diesen Bart Daten da sind (<c>haar_baerte.json</c>).</summary>
     public static bool Hat(string kopf, string kennung) => Eintrag(kopf, kennung) is not null;
@@ -96,7 +98,15 @@ public sealed partial class HaarBartKopf : Node3D
         Entfernen();
         if (string.IsNullOrEmpty(kennung)) return false;
         if (!BartErlaubt(kopf, kennung)) return false;
-        if (ruhe || !TressfxDa || !Hat(kopf, kennung)) return RuheBauen(kopf, kennung, farbe);
+        var haut = Hautnetz ?? kopfModell.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()
+            .FirstOrDefault(m => m.Name.ToString().EndsWith("_Kopf", StringComparison.Ordinal));
+        if (ruhe || !TressfxDa || !Hat(kopf, kennung))
+        {
+            if (!RuheBauen(kopf, kennung, farbe)) return false;
+            if (!ProbeOhneHaut) RuheHautMalen(haut, kennung, farbe);
+            if (ProbeOhneStraehnen && _baustein is Node3D straehnen) straehnen.Visible = false;
+            return true;
+        }
         var d = Daten();
         if (d is null || Eintrag(kopf, kennung) is not { } rezept)
         {
@@ -104,8 +114,6 @@ public sealed partial class HaarBartKopf : Node3D
             return false;
         }
         var kopfDaten = d.RootElement.GetProperty("koepfe").GetProperty(kopf);
-        var haut = Hautnetz ?? kopfModell.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()
-            .FirstOrDefault(m => m.Name.ToString().EndsWith("_Kopf", StringComparison.Ordinal));
         if (GD.Load<GDScript>("res://scripts/HaarBart.gd").New().AsGodotObject() is not Node3D baustein) return false;
         baustein.Name = "HaarBart";
         AddChild(baustein);
@@ -134,6 +142,12 @@ public sealed partial class HaarBartKopf : Node3D
             if (IsInstanceValid(_baustein)) { RemoveChild(_baustein); _baustein.Free(); }
             _baustein = null;
         }
+        if (_ruheHaut is not null && IsInstanceValid(_ruheHaut))
+        {
+            _ruheHaut.MaterialOverlay = null;
+            _ruheHaut.SetInstanceShaderParameter("hals_bart", false);
+        }
+        _ruheHaut = null;
         _ruheZoepfe.Clear();
         _ruheMaterial = null;
         _ruheKern = null;
@@ -150,6 +164,7 @@ public sealed partial class HaarBartKopf : Node3D
             var c = farbe.SrgbToLinear();
             var ton = new Vector4(c.R, c.G, c.B, 1);
             _ruheMaterial.SetShaderParameter("haarfarbe", ton);
+            _ruheHaut?.SetInstanceShaderParameter("haarfarbe", ton);
             foreach (var zopf in _ruheZoepfe) zopf.SetInstanceShaderParameter("haarfarbe", ton);
         }
         else _baustein?.Call("farbe_setzen", farbe);

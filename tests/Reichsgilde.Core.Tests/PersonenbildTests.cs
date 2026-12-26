@@ -22,7 +22,7 @@ static class PersonenbildTests
             Pruefe.Gleich("", Personenbild.Bart(Volk.Elb, Geschlecht.Mann, "mensch_vollbart"), "Elb");
             Pruefe.Gleich("", Personenbild.Bart(Volk.Mensch, Geschlecht.Mann, "zwergin_lang"), "nur für Zwerginnen");
         }),
-        ("Büste im Porträt: Der Ausschnitt bleibt nach jedem Wechsel von Haar, Bart und Zoom stehen", () =>
+        ("Büste im Porträt: Der feste Ausschnitt gilt unabhängig von Zoomwunsch, Bartlänge und Zugabe nach unten", () =>
         {
             var bild = new KopfAusschnitt(26, 34, 14, 60);
             var figur = (Oben: 14f, Unten: -190f);
