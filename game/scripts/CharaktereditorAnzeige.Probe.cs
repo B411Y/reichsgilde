@@ -76,12 +76,18 @@ public partial class CharaktereditorAnzeige
         GD.Print($"[editorprobe] Reiter Porträt: Knopf Kopf markiert {(_ansichtKopf.ButtonPressed && !_ansichtFigur.ButtonPressed ? "OK" : "FEHLER")}");
         PortraetZeigen(false);
         GD.Print($"[editorprobe] nach dem Porträt: {(_vorschau.Figuranteil > .98f && _ansichtFigur.ButtonPressed ? "OK" : "FEHLER")}");
+        bool AlleZeilen() => _entbehrlich.All(z => z.Zeile.Visible);
+        var zeilen = AlleZeilen();
         foreach (var i in Enumerable.Range(0, _reiter.GetTabCount()).Append(0))
         {
             _reiter.CurrentTab = i;
             await warten(.2);
             GD.Print($"[editorprobe] Reiter {_reiter.GetTabTitle(i)}: Breite {(Mathf.IsEqualApprox(Size.X, breite) ? "OK" : $"FEHLER {breite:F0} -> {Size.X:F0}")}");
+            Setzen(Volk.Mensch, Geschlecht.Frau);
+            Setzen(Volk.Mensch, Geschlecht.Mann); // baut die Seite neu, ihre Hinweise haben noch keine Breite
+            GD.Print($"[editorprobe] Reiter {_reiter.GetTabTitle(i)}: Titel und Hinweise {(AlleZeilen() == zeilen ? "OK" : "FEHLER verschwunden")}");
         }
+        await fertig();
         // B6: „Ganze Figur“ und dann „Kopf“ während des Ladens
         Figurbueste.Kopftoenung = (_, _) => Colors.White; // leert den Vorrat, damit wieder geladen wird
         Setzen(Volk.Mensch, Geschlecht.Frau);

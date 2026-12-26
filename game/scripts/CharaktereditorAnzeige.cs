@@ -171,13 +171,15 @@ public partial class CharaktereditorAnzeige : VBoxContainer
             _vorschau.CustomMinimumSize = new Vector2(EditorStil.Mass("vorschau_breite"), hoehe);
             _reiter.CustomMinimumSize = new Vector2(EditorStil.Mass("spalte_breite"), reiter);
         }
-        // Wie hoch die Vorschau sein darf, damit die Tafel ohne Rollen ins Fenster passt
+        // Wie hoch die Vorschau sein darf, damit die Tafel ohne Rollen ins Fenster passt. In der Reihe zählt nur die linke Spalte: Die Reiter rollen selbst, und
+        // ein frisch gebauter Hinweis darin hat noch keine Breite. Er gälte als viele Zeilen hoch, und Titel und Hinweise verschwänden ohne Grund.
         float Frei(bool knapp)
         {
             foreach (var (zeile, nurLeer) in _entbehrlich) zeile.Visible = !knapp || nurLeer && zeile.Text.Length > 0;
             Setzen(vorschau, 0);
             var platz = logisch.Y - 2 * Rollbereich.StandardAbstand - EditorStil.Thema.GetStylebox("panel", "EdTafel").GetMinimumSize().Y;
-            return platz - (tafelInhalt.GetCombinedMinimumSize().Y - vorschau);
+            var uebrig = tafelInhalt.GetCombinedMinimumSize().Y - _reihe.GetCombinedMinimumSize().Y + _vorschauSpalte.GetCombinedMinimumSize().Y;
+            return platz - (uebrig - vorschau);
         }
         var frei = Frei(false);
         if (stapeln)
