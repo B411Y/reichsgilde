@@ -9,6 +9,7 @@ namespace Reichsgilde;
 //   --portraetprobe=<ordner>        Bilder der acht Menschenköpfe mit kurzem und langem Haar, mit und ohne Bart, dazu die Rechenzeit der Büste
 //   --portraetprobe=film:<ordner>   zehn Sekunden der lebendigen Büste, höchstens 25 Bilder je Sekunde
 //   --portraetprobe=messen:<ordner>  Bildzeit mit und ohne Büste, zwölfmal im Wechsel bei stehender Zeit
+//   --portraetprobe=zweite:<ordner>  dreimal hintereinander eine Partie im selben Lauf, immer über das Hauptmenü
 //   --portraetprobe=erbfall:<ordner>  das Oberhaupt stirbt, die Witwe rückt nach (ist es ledig, heiratet es vorher)
 public partial class Hauptszene
 {
@@ -21,7 +22,7 @@ public partial class Hauptszene
             var (art, ordner) = teile.Length == 2 ? (teile[0], teile[1]) : ("koepfe", wahl);
             DirAccess.MakeDirRecursiveAbsolute(ordner);
             await Warten(3);
-            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), _ => KopfProbe(ordner) });
+            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), _ => KopfProbe(ordner) });
             GD.Print("[portraetprobe] fertig");
         }
         catch (Exception fehler) { GD.PushError($"[portraetprobe] {fehler}"); }
@@ -140,6 +141,33 @@ public partial class Hauptszene
         var dauer = (Time.GetTicksUsec() - anfang) / 1e6;
         for (var i = 0; i < bilder.Count; i++) bilder[i].SavePng($"{ordner}/film_{i:D3}.png");
         GD.Print($"[portraetprobe] Film: {bilder.Count} Bilder in {dauer.ToString("F2", CultureInfo.InvariantCulture)} s");
+    }
+
+    private static int _probepartien;
+
+    private async Task ZweiteProbe(string ordner)
+    {
+        await Warten(1);
+        _probepartien++;
+        Knipsen($"{ordner}/partie_{_probepartien}.png", leiste: true);
+        var speicher = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.VideoMemUsed) / 1048576.0;
+        GD.Print($"[portraetprobe] Partie {_probepartien}: Büste lädt {_ladePortraet.BuesteLaedt}, 3D-Bild {_ladePortraet.Bildfenster != null}, Grafikspeicher {speicher.ToString("F0", CultureInfo.InvariantCulture)} MB");
+        if (_probepartien == 3)
+        {
+            foreach (var (kopf, bart) in new[] { ("zwerg_m1", "zwerg_vollbart_41d"), ("zwerg_w1", ""), ("elb_m1", ""), ("elb_w1", ""), ("halbling_m1", "halbling_kurzbart"), ("halbling_w1", "") }) // Völker ohne Körper
+            {
+                PortraetAnzeige.Probe = (kopf, KopfVorschau.FormFuer(kopf[..^1], 100), bart);
+                _ladePortraet.NeuBauen();
+                await Warten(1.5);
+                Knipsen($"{ordner}/volk_{kopf}.png");
+            }
+            PortraetAnzeige.Probe = null;
+            GD.Print("[portraetprobe] alle Partien fertig");
+            return;
+        }
+        var baum = GetTree(); // diese Szene ist gleich weg
+        baum.CreateTimer(8).Timeout += () => baum.ChangeSceneToFile("res://scenes/Hauptszene.tscn");
+        baum.ChangeSceneToFile("res://scenes/Hauptmenue.tscn");
     }
 
     private async Task ErbfallProbe(string ordner)
