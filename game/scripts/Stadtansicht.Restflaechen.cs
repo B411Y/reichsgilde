@@ -37,7 +37,7 @@ public partial class Stadtansicht
         public bool Schatten, Klein, Sommer, Gross;
     }
 
-    /// <summary>Die Rezepte: Nachbarart → Themen (nach Namen sortiert) mit Gewichten, Thema → Format → Teile, dazu die benutzten Baukästen.</summary>
+    /// <summary>Die Rezepte: Nachbarart → Themen (nach Namen sortiert) mit Gewichten, Thema → Format → Teile.</summary>
     private sealed class Fuellrezepte
     {
         public readonly Dictionary<string, (string[] Themen, int[] Gewichte)> Nachbarn = new();
@@ -47,8 +47,6 @@ public partial class Stadtansicht
         public readonly Dictionary<string, Dictionary<string, List<Rezeptteil>>> Themen = new();
         // Ortsrezepte ersetzen genau einen Kasten. Nach einem Kartenumbau müssen Lage UND Maße noch passen.
         public readonly Dictionary<(string Karte, string Flaeche, Fuellkasten Kasten), List<Rezeptteil>> Ortsrezepte = new();
-        public readonly Dictionary<string, SortedSet<string>> Ortsmodelle = new(StringComparer.Ordinal);
-        public readonly SortedSet<string> Baukaesten = new(StringComparer.Ordinal);
         /// <summary>Thema → größte Fläche (in Feldern), auf der es noch gewählt wird (der Bildstock steht nur an kleinen Ecken, nicht auf großen Plätzen).</summary>
         public readonly Dictionary<string, int> HoechstensFelder = new();
         /// <summary>Thema → Varianten des Untergrunds (je Variante die Stempel, siehe Stadtansicht.Bodenstempel.cs); ein Thema ohne Eintrag lässt den Boden, wie er ist.</summary>
@@ -96,21 +94,18 @@ public partial class Stadtansicht
             {
                 var formate = new Dictionary<string, List<Rezeptteil>>();
                 foreach (var (format, teile) in inhalt!["formate"]!.AsObject())
-                    formate[format] = teile!.AsArray().Select(t => TeilLesen(t!.AsObject(), modelle, r.Baukaesten)).ToList();
+                    formate[format] = teile!.AsArray().Select(t => TeilLesen(t!.AsObject(), modelle)).ToList();
                 r.Themen[thema] = formate;
             }
             if (wurzel["ortsrezepte"] is JsonObject orte)
                 foreach (var (karte, eintraege) in orte)
-                {
-                    var dateien = r.Ortsmodelle[karte] = new(StringComparer.Ordinal);
                     foreach (var ort in eintraege!.AsArray())
                     {
                         var k = ort!["kasten"]!.AsArray();
                         var kasten = new Fuellkasten(k[0]!.GetValue<int>(), k[1]!.GetValue<int>(), k[2]!.GetValue<int>(), k[3]!.GetValue<int>());
                         var schluessel = (karte, ort["flaeche"]!.GetValue<string>(), kasten);
-                        r.Ortsrezepte.Add(schluessel, ort["teile"]!.AsArray().Select(t => TeilLesen(t!.AsObject(), modelle, dateien)).ToList());
+                        r.Ortsrezepte.Add(schluessel, ort["teile"]!.AsArray().Select(t => TeilLesen(t!.AsObject(), modelle)).ToList());
                     }
-                }
             if (wurzel["hoechstens_felder"] is JsonObject grenzen)
                 foreach (var (thema, felder) in grenzen) r.HoechstensFelder[thema] = felder!.GetValue<int>();
             if (wurzel["fern_stoffe"] is JsonObject fern)
@@ -124,11 +119,10 @@ public partial class Stadtansicht
         catch (Exception e) { GD.PushError("Restflächen: " + pfad + " ist kaputt: " + e.Message); return null; }
     }
 
-    private static Rezeptteil TeilLesen(JsonObject t, JsonObject modelle, SortedSet<string> baukaesten)
+    private static Rezeptteil TeilLesen(JsonObject t, JsonObject modelle)
     {
         var kurz = t["m"]!.GetValue<string>();
         var datei = modelle[kurz]?.GetValue<string>() ?? kurz;
-        baukaesten.Add(datei);
         var groesse = t["groesse"];
         var teil = new Rezeptteil
         {
@@ -166,41 +160,6 @@ public partial class Stadtansicht
     /// <summary>Wie viele Kästen und Teile die Füllung hat (für die Messausgabe).</summary>
     internal (int Kaesten, int Teile) FuellZahlen => (_fuellFlaechen.Values.Sum(l => l.Count), _fuellFlaechen.Values.Sum(l => l.Sum(k => k.Teile.Count)));
 
-    /// <summary>
-    /// Zu Beginn des Kartenaufbaus: lässt die Baukästen der Rezepte schon im Hintergrund laden (<see cref="ResourceLoader.LoadThreadedRequest"/>); sie brauchen
-    /// beim ersten Mal rund eine Sekunde, und der Aufbau der Stadt hat bis zur Füllung genug zu tun. <see cref="Modell"/> bekommt sie später aus dem Speicher.
-    /// </summary>
-    private void RestflaechenVorladen(Stadtkarte karte)
-    {
-        if (FuellungAus || karte.Restflaechen is not { Count: > 0 } || FuellRezepte() is not { } rezepte) return;
-        IEnumerable<string> modelle = rezepte.Baukaesten;
-        if (rezepte.Ortsmodelle.TryGetValue(karte.Kennung, out var zusatz)) modelle = modelle.Union(zusatz);
-        foreach (var datei in modelle)
-        {
-            var pfad = $"res://assets/modelle/{datei}.glb";
-            if (_modellSzenen.ContainsKey(datei) || !ResourceLoader.Exists(pfad)) continue;
-            ResourceLoader.LoadThreadedRequest(pfad);
-            _fuellVorgeladen.Add(datei);
-        }
-    }
-
-    /// <summary>Die Baukästen, die <see cref="RestflaechenVorladen"/> angefordert hat.</summary>
-    private readonly List<string> _fuellVorgeladen = new();
-
-    /// <summary>
-    /// Holt die vorgeladenen Baukästen ab (<see cref="ResourceLoader.LoadThreadedGet"/>) und merkt sie für <see cref="Modell"/>. Jede Anforderung muss abgeholt werden, auch wenn die Karte
-    /// nichts daraus braucht – sonst bliebe sie beim Beenden als Leck stehen („ObjectDB instances were leaked“, Rauchtest der CI).
-    /// </summary>
-    private void FuellVorgeladenAbholen()
-    {
-        foreach (var datei in _fuellVorgeladen)
-        {
-            var szene = ResourceLoader.LoadThreadedGet($"res://assets/modelle/{datei}.glb") as PackedScene; // immer abholen, auch wenn Modell() die Datei schon geholt hat
-            if (!_modellSzenen.ContainsKey(datei)) _modellSzenen[datei] = szene;
-        }
-        _fuellVorgeladen.Clear();
-    }
-
     /// <summary>Beim Aufbau der Karte (nach der Natur): setzt die Füllung aller Restflächen.</summary>
     private void RestflaechenAusKarte(Stadtkarte karte)
     {
@@ -225,7 +184,6 @@ public partial class Stadtansicht
                 var felder = Restflaechenfuellung.Felder(r);
                 GD.Print($"[fuellliste] {_fuellThemen[r.Kennung]} {r.Kennung} {Restflaechenfuellung.Nachbarart(r, karte)} Felder {felder.Count} Mitte {felder.Average(f => (f.I + 0.5) * 2):F0},{felder.Average(f => (f.J + 0.5) * 2):F0}");
             }
-        FuellVorgeladenAbholen();
         var logik = uhr.ElapsedMilliseconds;
         FuellungAufbauen(karte);
         var (nk, nt) = FuellZahlen;
