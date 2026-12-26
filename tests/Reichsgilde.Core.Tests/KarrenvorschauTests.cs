@@ -33,8 +33,11 @@ static class KarrenvorschauTests
         return (linie, Enumerable.Range(0, bis).Sum(i => Vector2.Distance(orte[i], orte[i + 1])));
     }
 
-    /// <summary>Ein Wagen fährt, viele Figuren gehen (jede für sich): wie viele er tiefer als 10 cm trifft und wie tief höchstens (unter 0: so viel Luft blieb).</summary>
-    static (int Figuren, int Tief, float Tiefste, string Wo) Durchgang(Vorlauffahrt f, float spiel, int bilder, bool vorschau)
+    /// <summary>
+    /// Ein Wagen fährt, viele Figuren gehen (jede für sich): wie viele er tiefer als 10 cm trifft, wie tief höchstens (unter 0: so viel Luft blieb) und wie viele unruhig werden
+    /// (mehr als zweimal in 5 s zwischen Gehen und Stehen); dazu, wie oft welche im Stehen nur ein paar Zentimeter gerückt sind.
+    /// </summary>
+    static (int Figuren, int Tief, float Tiefste, string Wo, int Unruhig, int Zuckeln) Durchgang(Vorlauffahrt f, float spiel, int bilder, bool vorschau)
     {
         var (dt, steht) = (1f / bilder, f.Parken is not null);
         var zug = new Vector2((float)f.Lauf.ZugX, (float)f.Lauf.ZugZ);
@@ -54,7 +57,7 @@ static class KarrenvorschauTests
             foreach (var (figur, tief) in leute) if (!figur.AmEnde) tief[0] = Math.Max(tief[0], figur.Tiefe(f.Lauf, f.Typ));
         }
         var (schlimm, wer) = leute.Select(l => (l.Tief[0], l.Figur)).MaxBy(l => l.Item1);
-        return (leute.Count, leute.Count(l => l.Tief[0] > 0.1f), schlimm, $"{f.Name}, {wer}");
+        return (leute.Count, leute.Count(l => l.Tief[0] > 0.1f), schlimm, $"{f.Name}, {wer}", leute.Count(l => l.Figur.Unruhig), leute.Sum(l => l.Figur.Zuckeln));
     }
 
     /// <summary>
@@ -96,21 +99,40 @@ static class KarrenvorschauTests
         }
     }
 
+    // Wie tief (unter 0: wie viel Luft) der Wagen in ihr höchstens steckt, während er eine Zeit lang fährt
+    static float Tiefste(Strassengaenger g, Vorlauffahrt f, float sekunden)
+    {
+        var (streifen, tief) = (new Karrenausweichen.Streifen(), -99f);
+        for (var t = 0f; t < sekunden; t += 1f / 15)
+        {
+            f.Zeigen(streifen, 1f / 15);
+            g.Weiter([streifen], 1f / 15);
+            f.Weiter(1f / 15);
+            tief = Math.Max(tief, g.Tiefe(f.Lauf, f.Typ));
+        }
+        return tief;
+    }
+
     public static IEnumerable<(string, Action)> Alle()
     {
         yield return ("Karrenvorschau: An der Ecke und an den Stellplätzen fährt kein Wagen tiefer als 10 cm in eine Figur", () =>
         {
-            var (figuren, ohne, tiefste) = (0, 0, -1f);
+            var (figuren, ohne, tiefste, unruhig, unruhigOhne, zuckeln) = (0, 0, -1f, 0, 0, 0);
             foreach (var spiel in new[] { 1f, 4f })
                 foreach (var (typ, hin, platz) in new[] { ("Handkarren", true, 0), ("Pferdekarren", true, -1), ("Handkarren", false, 0), ("Pferdekarren", false, -1) })
                 {
                     var neu = Durchgang(new(typ, hin, platz, spiel, bekannt: false), spiel, 30, vorschau: true);
                     Pruefe.Wahr(neu.Tief == 0, $"{neu.Wo}: {neu.Tiefste * 100:0} cm tief im Wagen ({neu.Tief} von {neu.Figuren})");
-                    (figuren, tiefste) = (figuren + neu.Figuren, Math.Max(tiefste, neu.Tiefste));
-                    ohne += Durchgang(new(typ, hin, platz, spiel, bekannt: false), spiel, 30, vorschau: false).Tief;
+                    (figuren, tiefste, unruhig, zuckeln) = (figuren + neu.Figuren, Math.Max(tiefste, neu.Tiefste), unruhig + neu.Unruhig, zuckeln + neu.Zuckeln);
+                    var alt = Durchgang(new(typ, hin, platz, spiel, bekannt: false), spiel, 30, vorschau: false);
+                    (ohne, unruhigOhne) = (ohne + alt.Tief, unruhigOhne + alt.Unruhig);
                 }
             Console.WriteLine($"KARRENVORSCHAU {figuren} Figuren, keine näher als {-tiefste * 100:0} cm; ohne Vorschau {ohne} tiefer als 10 cm im Wagen");
+            Console.WriteLine($"KARRENVORSCHAU unruhig (mehr als zweimal in 5 s zwischen Gehen und Stehen): {unruhig}, ohne Vorschau {unruhigOhne}; im Stehen gezuckt: {zuckeln}");
             Pruefe.Wahr(ohne > 50, $"Gegenprobe: ohne Vorschau nur {ohne} Figuren im Wagen");
+            Pruefe.Wahr(unruhig <= 4 && unruhigOhne > 100, $"{unruhig} Figuren unruhig, ohne Vorschau {unruhigOhne}");
+            // Wer wartet, rückt nicht in kleinen Schritten nach (ohne die Schwelle über 200)
+            Pruefe.Wahr(zuckeln <= 30, $"{zuckeln} mal im Stehen nur ein paar Zentimeter gerückt");
         });
 
         yield return ("Karrenvorschau: Wer eben erst dicht vor einem Wagen erscheint, ist erst zu sehen, wenn er sie nicht mehr trifft", () =>
@@ -249,6 +271,102 @@ static class KarrenvorschauTests
             Pruefe.Wahr(tief == 0 && ohne > 10, $"{tief} mit und {ohne} ohne Vorschau tiefer als 10 cm im Wagen; {wo}");
 
             static Vector2 Richtung(float grad) => new(-MathF.Sin(grad * MathF.PI / 180), -MathF.Cos(grad * MathF.PI / 180));
+        });
+
+        yield return ("Karrenvorschau: Wer wartet, tritt nur für den Wagen zur Seite, nicht wegen des Schritts vor anderen Figuren", () =>
+        {
+            // Sie soll bleiben (Ziel = wo sie mit dem Schritt vor anderen schon steht): kein Restweg, sonst wanderte sie weiter
+            var bleibt = Karrenausweichen.TrittRest(0.9f, 0.5f, 0.4f, -1f, 1f);
+            // Sie ist am Ziel, andere schieben sie 30 cm weg: Sie hält nicht dagegen
+            var geschoben = Karrenausweichen.TrittRest(0.6f, 0.6f, 0.3f, -1.2f, 1.2f);
+            var tritt = Karrenausweichen.TrittRest(0.6f, 0.1f, 0f, -1f, 1f);
+            Pruefe.Wahr(bleibt == 0f && geschoben == 0f && Math.Abs(tritt - 0.5f) < 1e-4f && Karrenausweichen.TrittWeiter(false, tritt)
+                && !Karrenausweichen.TrittWeiter(false, 0.09f) && Karrenausweichen.TrittWeiter(true, 0.09f) && !Karrenausweichen.TrittWeiter(true, 0.01f),
+                $"bleibt {bleibt}, geschoben {geschoben}, Schritt {tritt}");
+        });
+
+        yield return ("Karrenvorschau: Schieben andere eine Wartende, macht sie erst ab 10 cm Schritte, nicht bei jedem Zentimeter", () =>
+        {
+            var (geht, von, quer, zucken, schritte) = (false, 0f, 0f, 0, 0);
+            for (var bild = 0; bild < 60; bild++)
+            {
+                // anfangs alle vier Bilder ein Zentimeter (zusammen 9 cm), ab Bild 40 zehn Bilder lang je 3 cm
+                var ruck = bild >= 40 && bild < 50 ? 0.03f : bild < 36 && bild % 4 == 0 ? 0.01f : 0f;
+                quer += ruck;
+                geht = Karrenausweichen.SchubSchritte(geht, ref von, quer, ruck > 0, false);
+                if (geht) (zucken, schritte) = bild < 40 ? (zucken + 1, schritte) : (zucken, schritte + 1);
+            }
+            var tritt = 0.5f;
+            var selbst = Karrenausweichen.SchubSchritte(true, ref tritt, 0.8f, true, true); // tritt sie ohnehin zur Seite, zählt es von dort
+            Pruefe.Wahr(zucken == 0 && schritte == 10 && !geht && !selbst && tritt == 0.8f, $"{zucken} Bilder Zucken, {schritte} Bilder Schritte, {selbst} {tritt}");
+        });
+
+        yield return ("Karrenvorschau: Hinter einem langsamen Wagen und zwischen zwei geht sie in ihrem Tempo mit, statt immer wieder anzuhalten und anzufahren", () =>
+        {
+            // Die Wagen fahren in ihrer Richtung, sie ist schneller; auf der schmalen Straße kommt sie nicht vorbei. Zwei fahren hintereinander, etwas neben der Mitte versetzt
+            var (unruhig, ohne, tief, wechsel) = (0, 0, 0, 0);
+            foreach (var vorschau in new[] { true, false })
+                foreach (var (typ, faehrt, versatz, abstand, halb) in new[] { ("Pferdekarren", 0.667f, 0f, 0f, 1f), ("Handkarren", 0.83f, 0f, 0f, 2f),
+                    ("Pferdekarren", 0.667f, 0.5f, 9f, 1.5f), ("Pferdekarren", 0.667f, 0.5f, 13f, 1.5f), ("Pferdekarren", 0.667f, -0.5f, 13f, 1.5f) })
+                {
+                    var wagen = (abstand > 0f ? new[] { (versatz, 15f), (-versatz, 15f + abstand) } : [(0f, 15f)])
+                        .Select(w => (Fahrt: new Vorlauffahrt(typ, [new(w.Item1, 0f), new(w.Item1, 300f)], w.Item2, faehrt, 1f), Streifen: new Karrenausweichen.Streifen())).ToList();
+                    var weg = new Passantenspur.Polylinie([(0f, 0f), (0f, 300f)], [halb]);
+                    var leute = (from geht in new[] { 1f, 1.3f, 1.9f } from i in Enumerable.Range(0, 6) select new Strassengaenger(weg, new Begehbarkeit(), 1 + i, 2f + 2f * i, geht, 1f, vorschau)).ToList();
+                    var streifen = wagen.Select(w => w.Streifen).ToList();
+                    var tiefer = new HashSet<Strassengaenger>();
+                    for (var t = 0f; t < 30f; t += 1f / 15)
+                    {
+                        foreach (var w in wagen) w.Fahrt.Zeigen(w.Streifen, 1f / 15);
+                        foreach (var figur in leute) figur.Weiter(streifen, 1f / 15);
+                        foreach (var w in wagen) w.Fahrt.Weiter(1f / 15);
+                        foreach (var figur in leute) if (wagen.Any(w => figur.Tiefe(w.Fahrt.Lauf, w.Fahrt.Typ) > 0.1f)) tiefer.Add(figur);
+                    }
+                    if (vorschau) (unruhig, tief, wechsel) = (unruhig + leute.Count(l => l.Unruhig), tief + tiefer.Count, Math.Max(wechsel, leute.Max(l => l.Wechsel)));
+                    else ohne += leute.Count(l => l.Unruhig);
+                }
+            Console.WriteLine($"KARRENVORSCHAU hinter und zwischen langsamen Wagen: in 30 s höchstens {wechsel} Wechsel zwischen Gehen und Stehen, unruhig {unruhig}, tiefer als 10 cm {tief}, ohne Vorschau unruhig {ohne}");
+            Pruefe.Wahr(unruhig == 0 && tief == 0 && wechsel <= 2 && ohne > 10, $"{unruhig} unruhig, {tief} tiefer als 10 cm im Wagen, höchstens {wechsel} Wechsel, ohne Vorschau {ohne} unruhig");
+        });
+
+        yield return ("Karrenvorschau: Steht hinter einem wegfahrenden Wagen einer quer im Weg, hält sie auch vor dem", () =>
+        {
+            // Vor ihr fährt ein Handkarren langsam davon, 19 m weiter steht einer quer über die ganze Gasse. Sie darf den fahrenden überholen lassen, muss aber vor dem stehenden halten
+            foreach (var quer in new[] { 0.5f, 0.9f })
+            {
+                var steht = new Vorlauffahrt("Handkarren", [new(-10f, 20f), new(10f, 20f)], 10f, 0f, 1f);
+                var faehrt = new Vorlauffahrt("Handkarren", [new(quer, -5f), new(quer, 60f)], 14f, 0.9f, 1f);
+                var g = new Strassengaenger(new([(0f, 0f), (0f, 40f)], [1.2f]), new Begehbarkeit(), 7, 1f, 1.3f, 1f, true);
+                var (s1, s2, naechste) = (new Karrenausweichen.Streifen(), new Karrenausweichen.Streifen(), -99f);
+                for (var t = 0f; t < 20f; t += 1f / 15)
+                {
+                    steht.Zeigen(s1, 1f / 15);
+                    faehrt.Zeigen(s2, 1f / 15);
+                    g.Weiter([s1, s2], 1f / 15);
+                    faehrt.Weiter(1f / 15);
+                    naechste = Math.Max(naechste, g.Tiefe(steht.Lauf, steht.Typ));
+                }
+                Pruefe.Wahr(naechste < -0.5f && g.Steht, $"Wagen {quer} m neben der Mitte: {-naechste * 100:0} cm Luft zum stehenden Wagen, steht {g.Steht}");
+            }
+        });
+
+        yield return ("Karrenvorschau: Wer von anderen aufgehalten wird, rechnet nicht damit, gleich loszugehen, und tritt früher zur Seite", () =>
+        {
+            // Sie steht mitten in der Gasse, die ein Handkarren schräg quert; andere halten sie auf. Vor dem Wagen kommt sie so nicht mehr ganz weg, aber viel weiter als ohne die Regel (85 cm)
+            var (dx, dz) = (MathF.Sin(MathF.PI / 3), MathF.Cos(MathF.PI / 3));
+            var weg = new Passantenspur.Polylinie([(-10f * dx, 10f - 10f * dz), (10f * dx, 10f + 10f * dz)], [2f]);
+            var g = new Strassengaenger(weg, new Begehbarkeit(), 7, 10.8f, 1.3f, 1f, true) { Gehalten = true };
+            var tief = Tiefste(g, new("Handkarren", [new(0f, -30f), new(0f, 60f)], 24f, 0.83f, 1f), 24f);
+            Pruefe.Wahr(tief < 0.5f, $"{tief * 100:0} cm tief im Wagen");
+        });
+
+        yield return ("Karrenvorschau: Wer im Freien ankommt, bleibt stehen, und sie rechnet damit, wenn der Wagen dort vorbeikommt", () =>
+        {
+            // Ihr Weg endet dicht an der Fahrlinie; ohne die Regel ginge sie hin und bliebe dort stehen (54 cm tief)
+            var weg = new Passantenspur.Polylinie([(-12f, 10f), (-0.5f, 10f)], [2f]);
+            var g = new Strassengaenger(weg, new Begehbarkeit(), 7, 4f, 1.3f, 1f, true, draussen: true);
+            var tief = Tiefste(g, new("Handkarren", [new(0f, -30f), new(0f, 60f)], 27f, 0.83f, 1f), 24f);
+            Pruefe.Wahr(tief <= 0.1f, $"{tief * 100:0} cm tief im Wagen");
         });
     }
 }

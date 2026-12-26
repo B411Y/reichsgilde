@@ -16,7 +16,7 @@ Wortlaut der Regel vor der Angabe an der Quelle prüfen; die Zusammenfassung sta
 
 ## Ausgeliefert und für Spieler sichtbar (Pre-Generated)
 
-Zusammen: 168 × Audio, 1906 × Bild, 137 × Modell, 25 × Textur.
+Zusammen: 168 × Audio, 1906 × Bild, 138 × Modell, 25 × Textur.
 
 | Inhalt | Anzahl | Art | Werkzeug | Modell | Bemerkung |
 |---|---|---|---|---|---|
@@ -178,6 +178,7 @@ Zusammen: 168 × Audio, 1906 × Bild, 137 × Modell, 25 × Textur.
 | `game/assets/modelle/innen/props/wurzelschrank.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Alchimist – wurzelschrank (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/zeichenpult.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Steinmetz – zeichenpult (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/zieheisen.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Schmied – zieheisen (Innenraum, LOD0) |
+| `game/assets/modelle/innen/schmied_s2_ausstattung.glb` | 1 | Modell | Sculta 0.4.7 und Blender 5.2 (tools/modelle/schmied_s2_ausstattung/), darin Netze und Bilder aus Tripo Smart Mesh P2.0 | Nexus-v2.0-20260801 | Schmiede Ausbaustufe 2, nur Innenraum: Kohle, Trog, Zangen, Stabeisen, Klingen, Nägel, Werkzeuge, Laternen, Blasebalg mit Gestell und Zuggriff, Lederschürzen |
 | `game/assets/modelle/props/fuellung_stadt_anbindebalken.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) + Python/NumPy | Nexus-v2.0-20260801 | Köln, Anbindebalken mit Sattel |
 | `game/assets/modelle/props/fuellung_stadt_beschlagstand.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) + Python/NumPy | Nexus-v2.0-20260801 | Köln, Beschlagstand |
 | `game/assets/modelle/props/fuellung_stadt_fischbank.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) + Python/NumPy | Nexus-v2.0-20260801 | Köln, Fischbank |

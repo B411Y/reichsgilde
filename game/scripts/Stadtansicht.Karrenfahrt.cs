@@ -143,7 +143,7 @@ public partial class Stadtansicht
             gezeigt.SonderDauer = Math.Max(1, w.KarrenFahrt(karren, von, nach).Minuten);
             gezeigt.SonderWeg = neuerWeg;
             gezeigt.SonderNummer++;
-            gezeigt.SonderMeter = 0f;
+            (gezeigt.SonderMeter, gezeigt.LeuteGewartet) = (0f, 0f);
         }
         if (gezeigt.SonderWeg is null && steht && von is not null && _betriebe.TryGetValue(von, out var standort)) gezeigt.SonderWeg = KarrenWeg(standort); // geladen: steht verborgen dort
         if (gezeigt.SonderWeg is not { Length: >= 2 } weg) return false;
@@ -215,6 +215,14 @@ public partial class Stadtansicht
         var bild = new Fahrbild(KarrenWeg2D(weg), laenge, KarrenSpur, deichsel, bereich, bereich, schrittM, tempo, (float)delta, sim.Takt.IstPausiert);
         var vorher = beginnt ? new Bildfahrt(Karrenphase.Hof, -1, 0f, 0f) : gezeigt.Fahrt;
         gezeigt.SonderGesperrt = !faehrt && !startFrei && !beginnt && gezeigt.Deckkraft <= 0f ? gezeigt.SonderGesperrt + (sim.Takt.IstPausiert ? 0f : (float)delta) : 0f;
+        var bahn = KarrenBahn(weg, laenge, karren.Typ, true, deichsel, KarrenSpur, anfahrt, abfahrt);
+        // Steht oder geht jemand, wo er gleich erscheint, wartet er darauf (höchstens SonderGeduld; das zählt nicht als versperrt): Stehende treten davor beiseite (StehenVorWagen)
+        if (startFrei && imBild && gezeigt.Deckkraft <= 0f && vorherMeter <= bereich.Von + 0.05f && bereich.Bis > bereich.Von && (!faehrt || gezeigt.SonderMeter > bereich.Von)
+            && gezeigt.LeuteGewartet < Karrenblende.SonderGeduld && LeuteImUmrissGemessen(karren.Typ, bahn(bereich.Von), gezeigt.Vorlauf))
+        {
+            startFrei = false;
+            if (!sim.Takt.IstPausiert) gezeigt.LeuteGewartet += (float)delta;
+        }
         // In der Schlange vor den Stellplätzen, und der Kern hat ihn schon weitergeschickt: Er wartet dort nicht für immer (Marktschlange)
         var ende = anfahrt is null || !imBild || beginnt || gezeigt.Fahrt.Fahrt != gezeigt.SonderNummer || sim.Takt.IstPausiert && !gezeigt.Schlange.Kehrt ? Marktschlange.Sonderende.Weiter
             : Marktschlange.Sonder(MarktsteuerungVon(anfahrt.Zufahrt), karren, gezeigt.Schlange, vorher, karren.Typ, laenge - deichsel - vorher.Meter, laenge - deichsel - grenze, anfahrt.Ecke, faehrt,
@@ -227,7 +235,7 @@ public partial class Stadtansicht
         var zeigen = Math.Clamp(gezeigt.Meter, bereich.Von, bereich.Bis);
         gezeigt.Geschwindigkeit = gezeigt.Deckkraft > 0f && schritt.Soll && delta > 0 && !sim.Takt.IstPausiert && !schritt.Anfang
             ? Math.Min(Math.Abs(zeigen - Math.Clamp(vorher.Meter, bereich.Von, bereich.Bis)) / (float)delta, KarrenMaxTempo) : 0f;
-        KarrenPoseSetzen(gezeigt, KarrenBahn(weg, laenge, karren.Typ, true, deichsel, KarrenSpur, anfahrt, abfahrt), Math.Clamp(vorher.Meter, bereich.Von, bereich.Bis), zeigen, schritt.Anfang, imBild, delta);
+        KarrenPoseSetzen(gezeigt, bahn, Math.Clamp(vorher.Meter, bereich.Von, bereich.Bis), zeigen, schritt.Anfang, imBild, delta);
         if (schritt.Anfang || !imBild) KarrenHinstellen(gezeigt, anfahrt, zeigen);
         if (faehrt || gezeigt.Deckkraft <= 0f) KarrenLadungZeigen(karren, gezeigt); // ist der Kern schon da (und lädt um), bleibt die Ladung der Fahrt bis zum Ausblenden
         KarrenAnimieren(karren, gezeigt, gezeigt.Geschwindigkeit, delta);
