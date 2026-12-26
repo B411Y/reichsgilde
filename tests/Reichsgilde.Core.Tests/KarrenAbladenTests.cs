@@ -165,6 +165,96 @@ static class KarrenAbladenTests
             Pruefe.Gleich((10, 10, 10), (g.Karren[1].Ladung["Eisen"], g.Karren[1].Ladung[ware], g.ImLager(ware)));
         }),
 
+        ("Karren abladen: Ein Einkaufsauftrag verkauft nur, was bestellt ist – zurückgehaltener Rest bleibt auf dem Karren und zählt bei den Ladeflächen", () =>
+        {
+            // zwei Karren kaufen je 15 Holz bei 25 im Lager: Der erste füllt auf 40, der zweite behält 15
+            var (sim, w, k, g) = Aufbau(true, 10, "Pferdekarren");
+            var (hand, pferd) = (g.Karren[0], g.Karren[1]);
+            g.Auslagern("Eisen", 5);
+            g.Auslagern("Holz", int.MaxValue);
+            g.Einlagern("Holz", 25);
+            Ok(w.Ausfuehren(k, new Handelsauftrag("G", 0, Leer, D(("Holz", 15)))));
+            Ok(w.Ausfuehren(k, new Handelsauftrag("G", 1, Leer, D(("Holz", 15)))));
+            Pruefe.Wahr(g.HaeltZurueck("Holz"), "Holz wird zurückgehalten");
+            Bis(sim, () => !hand.Unterwegs && !pferd.Unterwegs);
+            Pruefe.Gleich((40, 15), (g.ImLager("Holz"), hand.Ladung.GetValueOrDefault("Holz") + pferd.Ladung.GetValueOrDefault("Holz")));
+            var ware = g.Artdaten.Produkte[0];
+            g.Einlagern(ware, 5);
+            Stellen(g, hand.Ladung.Count == 0 ? hand : pferd, "Holz", 15, 40); // jetzt haben beide einen Rest
+            // der volle Handkarren kann nichts mehr mitbringen: Ablehnung vor dem Start
+            Nein(w.Ausfuehren(k, new Handelsauftrag("G", 0, Leer, D(("Eisen", 1)))), "hat noch 15 Holz geladen");
+            Pruefe.Gleich((KarrenZustand.AmBetrieb, 15), (hand.Zustand, hand.Ladung["Holz"]));
+            // der Pferdekarren hat eine Ladefläche frei: bis nach dem Handel und nach dem Laden bleibt das Holz
+            Ok(w.Ausfuehren(k, new Handelsauftrag("G", 1, D((ware, 5)), D(("Eisen", 1)))));
+            var (kopie, _) = Speicherung.Laden(Speicherung.Speichern(sim, k, Datum));
+            foreach (var s in new[] { sim, kopie })
+            {
+                var b = s.Wirtschaft!.BetriebMitName("G")!;
+                var karren = b.Karren[1];
+                var eisen = b.ImLager("Eisen");
+                Bis(s, () => karren.LetzterHandel is { } h && h.Contains("1 Eisen"));
+                Pruefe.Gleich((15, 1, 0), (karren.Ladung.GetValueOrDefault("Holz"), karren.Ladung.GetValueOrDefault("Eisen"), karren.Ladung.GetValueOrDefault(ware)));
+                Bis(s, () => !karren.Unterwegs);
+                Pruefe.Gleich((15, 40, eisen + 1), (karren.Ladung.GetValueOrDefault("Holz"), b.ImLager("Holz"), b.ImLager("Eisen")));
+            }
+        }),
+
+        ("Karren abladen: Ein Auftrag über ein Stück der zurückgehaltenen Ware verkauft nur dieses Stück", () =>
+        {
+            var (sim, w, k, g) = Aufbau(true, 10, "Pferdekarren");
+            var karren = g.Karren[1];
+            Ok(w.Ausfuehren(k, new WareZurueckhalten("G", "Holz", true)));
+            Stellen(g, karren, "Holz", 15, 40);
+            Ok(w.Ausfuehren(k, new Handelsauftrag("G", 1, D(("Holz", 1)), Leer)));
+            Bis(sim, () => karren.LetzterHandel is not null);
+            Pruefe.Gleich((15, 39), (karren.Ladung.GetValueOrDefault("Holz"), g.ImLager("Holz")));
+            Bis(sim, () => !karren.Unterwegs);
+            Pruefe.Gleich((14, 40), (karren.Ladung.GetValueOrDefault("Holz"), g.ImLager("Holz")));
+        }),
+
+        ("Karren abladen: Ein vorgemerkter Einkauf verfällt mit Grund, wenn der Karren mit zurückgehaltenem Rest heimkommt; der Einkauf zählt die Ladung des Karrens beim Lagerplatz mit", () =>
+        {
+            var (sim, w, k, g) = Aufbau(true);
+            var karren = g.Karren[0];
+            g.Auslagern("Holz", int.MaxValue);
+            g.Einlagern("Holz", 25);
+            Ok(w.Ausfuehren(k, new Handelsauftrag("G", 0, Leer, D(("Holz", 15)))));
+            Ok(w.Ausfuehren(k, new Handelsauftrag("G", 0, Leer, D(("Eisen", 1)))), "vorgemerkt");
+            g.Einlagern("Holz", 15);
+            Bis(sim, () => karren.Vormerkung is null);
+            for (var i = 0; i < 90; i++) sim.Tick();
+            Pruefe.Gleich((KarrenZustand.AmBetrieb, 15, 40), (karren.Zustand, karren.Ladung.GetValueOrDefault("Holz"), g.ImLager("Holz")));
+            Pruefe.Wahr(w.Meldungsverlauf.Any(m => m.Text.Contains("verfällt") && m.Text.Contains("15 Holz")), "der Grund ist gemeldet");
+            g.Auslagern("Holz", 5);
+            Nein(w.Ausfuehren(k, new Handelsauftrag("G", 0, Leer, D(("Holz", 5)))), "Das Lager fasst nur");
+        }),
+
+        ("Einkaufen am Markt: Reicht das Geld genau für die ganze Menge, wird auch die ganze Menge gekauft", () =>
+        {
+            var (sim, w, k, g) = Aufbau(false);
+            var karren = g.Karren[0];
+            Ok(w.Ausfuehren(k, new KarrenLosschicken("G", new[] { 0 }, null)));
+            Bis(sim, () => karren.Zustand == KarrenZustand.AmMarkt);
+            var geprueft = 0;
+            for (var n = 2; n <= 15; n++)
+                foreach (var ware in new[] { "Eisen", "Holz", "Kohle", "Roggen", "Gerste" }.Where(x => w.Markt.Staende.Any(s => s.Ware == x)))
+                    for (var i = 0; i < 40; i++)
+                    {
+                        w.Markt[ware].HandKaufen(1, 1); // der Preis ändert sich, damit viele Beträge geprüft sind
+                        var kosten = w.KarrenKaufpreis(ware, n);
+                        if (Math.Floor(kosten / w.KarrenKaufpreis(ware, 1)) >= n) continue;
+                        k.Zutaten(k.Vermoegen);
+                        k.Umsatz(kosten); // genau dieser Betrag in der Kasse
+                        Ok(w.Ausfuehren(k, new KarrenHandeln("G", 0, Leer, D((ware, n)))));
+                        Pruefe.Gleich(n, karren.Ladung.GetValueOrDefault(ware), $"{ware} für {kosten:R}");
+                        karren.Laden(g, Leer);
+                        k.Umsatz(1_000);
+                        Ok(w.Ausfuehren(k, new KarrenHandeln("G", 0, D((ware, n)), Leer)));
+                        geprueft++;
+                    }
+            Pruefe.Wahr(geprueft > 0, "mindestens ein Randfall geprüft");
+        }),
+
         ("Karren abladen: Ein beladener Karren wird nur verkauft, wenn seine Ladung ins Lager passt", () =>
         {
             var (_, w, k, g) = Aufbau(false, 10, "Pferdekarren");

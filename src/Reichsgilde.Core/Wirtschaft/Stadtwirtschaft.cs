@@ -380,16 +380,17 @@ public sealed partial class Stadtwirtschaft
         var fasst = $"{karren.Name} fasst {karren.Daten.Sorten} × {karren.Daten.KapazitaetJeSorte} Stück (je Ladefläche eine Ware).";
         if (Flaechen(verkaufen) > karren.Daten.Sorten) return "Zu viel zum Verkaufen: " + fasst;
         if (Flaechen(kaufen) > karren.Daten.Sorten) return "Zu viel zum Einkaufen: " + fasst;
-        // Liegt noch ein Rest auf dem Karren, für den das Lager keinen Platz hat, fährt er mit (KF-10)
-        if (!vormerken && verkaufen.Count > 0 && karren.OhneLagerplatz(betrieb) is { Count: > 0 } rest)
+        // Liegt noch ein Rest auf dem Karren, für den das Lager keinen Platz hat, fährt er hin und zurück mit (KF-10): Verkauft wird nur, was bestellt ist.
+        // Beim Vormerken ist die Ladung noch offen; geprüft wird sie beim Start.
+        if (!vormerken && karren.OhneLagerplatz(betrieb) is { Count: > 0 } rest)
         {
-            var zusammen = verkaufen.ToDictionary(x => x.Key, x => x.Value);
-            foreach (var (ware, stueck) in rest) zusammen[ware] = zusammen.GetValueOrDefault(ware) + stueck;
-            if (Flaechen(zusammen) > karren.Daten.Sorten) return $"{karren.Name} hat noch {WarenText(rest)} geladen, für die im Lager kein Platz ist. {fasst}";
+            long MitRest(IEnumerable<KeyValuePair<string, int>> teil) => Flaechen(rest.Concat(teil).GroupBy(x => x.Key, StringComparer.Ordinal)
+                .Select(x => new KeyValuePair<string, int>(x.Key, (int)Math.Min(int.MaxValue, x.Sum(y => (long)y.Value)))));
+            if (MitRest(verkaufen) > karren.Daten.Sorten || MitRest(kaufen) > karren.Daten.Sorten) return $"{karren.Name} hat noch {WarenText(rest)} geladen, für die im Lager kein Platz ist. {fasst}";
         }
         foreach (var (ware, stueck) in kaufen)
         {
-            var danach = (long)betrieb.ImLager(ware) - verkauf.GetValueOrDefault(ware) + stueck;
+            var danach = (long)betrieb.ImLager(ware) + (vormerken ? 0 : karren.Ladung.GetValueOrDefault(ware)) - verkauf.GetValueOrDefault(ware) + stueck;
             if (danach > betrieb.LagerKapazitaetJeWare)
                 return $"Das Lager fasst nur {betrieb.LagerKapazitaetJeWare} {ware} – danach wären es {danach}.";
         }

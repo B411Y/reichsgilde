@@ -552,7 +552,7 @@ public sealed partial class Karren
         if (_ladung.Count > 0) AbladenIn(Heimat, null); // noch beladen: ins Lager, was hineinpasst; mit dem Rest sind die Ladeflächen geprüft
         foreach (var (ware, stueck) in verkauf.Where(x => x.Value > 0))
             _ladung[ware] = _ladung.GetValueOrDefault(ware) + Heimat.Auslagern(ware, stueck);
-        Auftrag = new Handelsplan(kauf.Where(x => x.Value > 0).ToDictionary(x => x.Key, x => x.Value));
+        Auftrag = new Handelsplan(kauf.Where(x => x.Value > 0).ToDictionary(x => x.Key, x => x.Value), verkauf.Where(x => x.Value > 0).ToDictionary(x => x.Key, x => x.Value));
         _wareWartetSeit = null;
         Fahren(KarrenZustand.ZumMarkt, Heimat, null, zeit, w);
     }
@@ -592,9 +592,14 @@ public sealed partial class Karren
             if (Auftrag is not null)
             {
                 var vorher = Heimat.Konto.Laufend.Umsatz;
-                foreach (var (ware, stueck) in _ladung)
+                foreach (var (ware, geladen) in _ladung.ToList())
+                {
+                    var stueck = Math.Min(geladen, Auftrag.Verkauf.GetValueOrDefault(ware)); // nur was bestellt ist
+                    if (stueck <= 0) continue;
                     Heimat.Verkaufen(ware, stueck, w.Markt, Faktor(ware), w.SteuersatzMarkt(Heimat.Konto));
-                _ladung.Clear();
+                    _ladung[ware] -= stueck;
+                }
+                LadungAufraeumen();
                 AuftragEinkaufen(w, Heimat.Konto.Laufend.Umsatz - vorher);
                 NachDemHandel(zeit, w);
                 return;
@@ -748,6 +753,7 @@ public sealed partial class Karren
         VerweiltBis = VerweiltBis, StandortBetrieb = StandortBetrieb, ZielBetrieb = ZielBetrieb, VonBetrieb = VonBetrieb,
         VonHandelsort = VonHandelsort ? true : null,
         Auftrag = Auftrag is null ? null : new(Auftrag.Kauf),
+        AuftragVerkauf = Auftrag is null ? null : new(Auftrag.Verkauf),
         VormerkungVerkauf = Vormerkung is null ? null : new(Vormerkung.Verkauf),
         VormerkungKauf = Vormerkung is null ? null : new(Vormerkung.Kauf),
         FahrtenImJahr = FahrtenImJahr, FahrtenVorjahr = FahrtenVorjahr, FahrtenGanzesJahr = _ganzesJahr, ZielHafen = ZielHafen,
@@ -775,7 +781,8 @@ public sealed partial class Karren
         VonBetrieb = s.VonBetrieb;
         VonHandelsort = s.VonHandelsort ?? false;
         _rueckfahrtWartet = s.RueckfahrtWartet;
-        Auftrag = s.Auftrag is null ? null : new Handelsplan(new Dictionary<string, int>(s.Auftrag));
+        Auftrag = s.Auftrag is null ? null : new Handelsplan(new Dictionary<string, int>(s.Auftrag),
+            new Dictionary<string, int>(s.AuftragVerkauf ?? s.Ladung)); // ältere Spielstände: Die ganze Ladung war zum Verkauf bestimmt
         Vormerkung = s.VormerkungVerkauf is null || s.VormerkungKauf is null ? null
             : new Vormerkung(new Dictionary<string, int>(s.VormerkungVerkauf), new Dictionary<string, int>(s.VormerkungKauf));
         FahrtenImJahr = s.FahrtenImJahr;
