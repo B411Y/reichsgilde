@@ -27,6 +27,7 @@
     <Compile Include="..\..\game\scripts\Werkstattrechnung.cs" Link="Ansagen\Werkstattrechnung.cs" />
     <Compile Include="..\..\game\scripts\Frachtmerker.cs" Link="Ansagen\Frachtmerker.cs" />
     <Compile Include="..\..\game\scripts\Schmiedekante.cs" Link="Ansagen\Schmiedekante.cs" />
+    <Compile Include="..\..\game\scripts\Wetterbild.cs" Link="Ansagen\Wetterbild.cs" />
     <Compile Include="..\..\game\scripts\TooltipSchliessRegel.cs" Link="Ansagen\TooltipSchliessRegel.cs" />
     <Compile Include="..\..\game\scripts\Arbeitertracht.cs" Link="Arbeitertracht\Arbeitertracht.cs" />
     <!-- Begleiter am Karren: Platz neben der Deichsel, eigener Weg (Bildprüfung 21.12.2026) – GeleitfolgeTests.cs -->

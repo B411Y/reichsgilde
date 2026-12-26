@@ -150,6 +150,7 @@ public partial class Stadtansicht
         var schmiedNeu = Schmiedmodell.IstNeubau(datei);
         if (Modell(datei) is not { } szene) return null;
         var modell = szene.Instantiate<Node3D>();
+        if (Wetterbild.Gebaeude(datei)) WetterbildMerken(modell); // vor allen Kopien der Stoffe: sie erben das Merkmal
         modell.Position = lage;
         eltern.AddChild(modell);
         var glas = ModellGlas(datei, modell);
@@ -270,6 +271,15 @@ public partial class Stadtansicht
         ModellMerken(instanz); // für den Blitzschlag: welches Modell steht wo (Stadtansicht.Blitzbrand.cs)
         if (zustand.Brand) BrandschadenSetzen(instanz, true); // Rußfahnen, verkohltes Holz, geschwärztes Dach (Stadtansicht.Brandschaden.cs)
         return instanz;
+    }
+
+    /// <summary>Kennzeichnet die Stoffe mit eigenem Bild eines Gebäudes: Sie bekommen Schnee und Nässe (<see cref="Wetterbild"/>, <see cref="Oberflaechendetails"/>).</summary>
+    private static void WetterbildMerken(Node modell)
+    {
+        foreach (var teil in modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+            for (var i = 0; i < (teil.Mesh?.GetSurfaceCount() ?? 0); i++)
+                if (teil.Mesh!.SurfaceGetMaterial(i) is BaseMaterial3D { AlbedoTexture: not null } stoff && !stoff.HasMeta(Wetterbild.Merkmal))
+                    stoff.SetMeta(Wetterbild.Merkmal, true);
     }
 
     /// <summary>
