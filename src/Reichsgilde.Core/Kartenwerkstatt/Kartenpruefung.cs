@@ -398,7 +398,7 @@ public static class Kartenpruefung
 
             if (InDerStadt(g.Punkt))
             {
-                if (g.Katalog != "markt") GassenUeberHaus(g);
+                if (!Stadtkarte.IstMarkt(g.Katalog)) GassenUeberHaus(g);
             }
             else if (b.Art is Bausteinart.Umlandbetrieb or Bausteinart.Umlandstelle) WegeUeberUmland(g);
             ZonenAbstand(g);
@@ -723,9 +723,9 @@ public static class Kartenpruefung
         /// </summary>
         private void Marktplaetze()
         {
-            if (!_e.Gebaeude.Any(g => g.Katalog == Stadtkarte.MarktKatalog) && !_e.Fluesse.Any() && !_e.Seen.Any())
+            if (!_e.Gebaeude.Any(g => Stadtkarte.IstMarkt(g.Katalog)) && !_e.Fluesse.Any() && !_e.Seen.Any())
                 Hinweis("marktbrunnen", "Kein Marktbrunnen und kein Gewässer. Setze einen Marktplatz mit festem Brunnen oder zeichne einen Fluss, Bach, See oder Teich ein.", null);
-            foreach (var g in _e.Gebaeude.Where(g => g.Katalog == Stadtkarte.MarktKatalog))
+            foreach (var g in _e.Gebaeude.Where(g => Stadtkarte.IstMarkt(g.Katalog)))
             {
                 var ecken = g.Ecken();
                 if (ecken.Count == 0) continue;
@@ -1066,7 +1066,7 @@ public static class Kartenpruefung
                 foreach (var g in _e.Gebaeude)
                 {
                     var haus = g.Ecken(ohneVorplatz: true);
-                    if (haus.Count == 0 || g.Art == Bausteinart.Sonderbau && g.Katalog == "markt") continue;
+                    if (haus.Count == 0 || g.Art == Bausteinart.Sonderbau && Stadtkarte.IstMarkt(g.Katalog)) continue;
                     if (Rahmen.Um(haus).Abstand(wr) >= breite / 2) continue;
                     // Ein Weg, der an diesem Haus beginnt oder endet (Tür, Hof, Halteplatz), gehört zu ihm.
                     if (Kartengeometrie.AbstandVielecke(Ecken(g), new[] { linie[0] }, false) < 3

@@ -120,6 +120,14 @@ public sealed class Baustein
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double[]? KarrenAnker { get; init; }
 
+    /// <summary>Marktplatz mit Ringfahrbahn: Fassung der Vorlage (<see cref="Marktring"/>). Ohne Wert nicht im Spielstand.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Vorlage { get; init; }
+
+    /// <summary>Marktplatz mit Ringfahrbahn: der Stellplatz der Handkarren an einem Standardanschluss, bezogen auf die Straße.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Vorlagenstellplatz? Stellplatz { get; init; }
+
     /// <summary>Umlandbetrieb: welche Betriebsart (Name wie in <see cref="Betriebsart"/>, z. B. „Mine“).</summary>
     public string? Betriebsart { get; init; }
 
