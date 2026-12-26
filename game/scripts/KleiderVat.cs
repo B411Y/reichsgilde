@@ -207,7 +207,7 @@ internal sealed class KleiderVat
             var a = teil.Mesh.SurfaceGetArrays(i);
             var muster = a[(int)A.TexUV2].AsVector2Array();
             var textur = a[(int)A.TexUV].AsVector2Array();
-            var weg = a[(int)A.Custom0].VariantType == Variant.Type.Nil ? [] : a[(int)A.Custom0].AsFloat32Array();
+            var weg = a[(int)A.Custom0].VariantType == Variant.Type.Nil ? [] : a[(int)A.Custom0].AsFloat32Array(); // vier Zahlen je Ecke
             var alt = a[(int)A.Index].AsInt32Array();
             if (alt.Length == 0) alt = Enumerable.Range(0, a[(int)A.Vertex].AsVector3Array().Length).ToArray();
             vorher += alt.Length;
@@ -219,8 +219,8 @@ internal sealed class KleiderVat
                 dreiecke = Innenkanten(dreiecke, a[(int)A.Vertex].AsVector3Array(), a[(int)A.Normal].AsVector3Array(),
                     // Kragenkanten bleiben, sonst wandern Hautgrenze, Leinen und Borte.
                     // Dazu alle starr gebundenen Ecken im Umkreis, auch die der Haut darunter.
-                    e => starr[e] && (weg.Length == 0 || weg[e] < .1f) ||
-                        weg.Length > 0 && weg[e] > -.01f && weg[e] < mass.KragenLeinen - mass.HalsInnen + .012f);
+                    e => starr[e] && (weg.Length == 0 || weg[4 * e] < .1f) ||
+                        weg.Length > 0 && weg[4 * e] > -.01f && weg[4 * e] < mass.KragenLeinen - mass.HalsInnen + .012f);
 
             // Die fünf Stoffe beziehen Muster und Farben wie nah aus dem
             // Katalog. Freie Haut, Augen und gebundene Karten behalten ihr Bild.
@@ -248,7 +248,8 @@ internal sealed class KleiderVat
                 uv.Add(textur.Length > 0 ? textur[e] : Vector2.Zero);
                 schnitt.Add(muster.Length > 0 ? muster[e] : Vector2.Zero);
                 kennung.Add(code);
-                wege.Add(weg.Length > 0 ? weg[e] : 0);
+                if (weg.Length > 0) wege.AddRange(weg.AsSpan(4 * e, 4));
+                else wege.AddRange([0, 0, 0, 0]);
             }
             index.AddRange(dreiecke.Select(e => ziel[e]));
         }

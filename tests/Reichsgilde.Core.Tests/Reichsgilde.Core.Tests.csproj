@@ -27,6 +27,7 @@
     <Compile Include="..\..\game\scripts\Werkstattrechnung.cs" Link="Ansagen\Werkstattrechnung.cs" />
     <Compile Include="..\..\game\scripts\Frachtmerker.cs" Link="Ansagen\Frachtmerker.cs" />
     <Compile Include="..\..\game\scripts\Schmiedekante.cs" Link="Ansagen\Schmiedekante.cs" />
+    <Compile Include="..\..\game\scripts\Wetterbild.cs" Link="Ansagen\Wetterbild.cs" />
     <Compile Include="..\..\game\scripts\TooltipSchliessRegel.cs" Link="Ansagen\TooltipSchliessRegel.cs" />
     <Compile Include="..\..\game\scripts\Arbeitertracht.cs" Link="Arbeitertracht\Arbeitertracht.cs" />
     <!-- Begleiter am Karren: Platz neben der Deichsel, eigener Weg (Bildprüfung 21.12.2026) – GeleitfolgeTests.cs -->
@@ -61,6 +62,7 @@
     <Compile Include="..\..\game\scripts\KleiderHaarkapseln.cs" Link="Arbeitertracht\KleiderHaarkapseln.cs" />
     <Compile Include="..\..\game\scripts\KleiderGlaettung.cs" Link="Arbeitertracht\KleiderGlaettung.cs" />
     <Compile Include="..\..\game\scripts\KleiderKragenplan.cs" Link="Arbeitertracht\KleiderKragenplan.cs" />
+    <Compile Include="..\..\game\scripts\Kleiderausweis.cs" Link="Arbeitertracht\Kleiderausweis.cs" />
     <!-- Tritt und Standort der kleinen Völker am Arbeitsplatz (Tabelle game/daten/arbeitstritt.json, ohne Godot) – ArbeitsTrittTests.cs -->
     <Compile Include="..\..\game\scripts\ArbeitsTritt.cs" Link="Arbeitertracht\ArbeitsTritt.cs" />
     <!-- Die festen Geschwindigkeiten von Figuren und Karren (Gehtempo, Karrentempo, Fahrprofil, Karrenzug) – GehtempoTests.cs -->
@@ -117,6 +119,7 @@
     <Compile Include="..\..\game\scripts\Karrenausweichen.cs" Link="Gehtempo\Karrenausweichen.cs" />
     <Compile Include="..\..\game\scripts\Karrenvorlauf.cs" Link="Gehtempo\Karrenvorlauf.cs" />
     <Compile Include="..\..\game\scripts\Karrenvorschau.cs" Link="Gehtempo\Karrenvorschau.cs" />
+    <Compile Include="..\..\game\scripts\Karrenbeiseite.cs" Link="Gehtempo\Karrenbeiseite.cs" />
     <Compile Include="..\..\game\scripts\Wegeinstieg.cs" Link="Gehtempo\Wegeinstieg.cs" />
     <!-- Sperrflächen der Passanten (Wandabstand, Zusammenrücken) – BegehbarkeitTests.cs -->
     <Compile Include="..\..\game\scripts\Begehbarkeit.cs" Link="Gehtempo\Begehbarkeit.cs" />
@@ -197,6 +200,7 @@
     <Compile Include="..\..\game\scripts\Fuellhaeuser.cs" Link="Neubau\Fuellhaeuser.cs" />
     <!-- Behangton der Steinhaus-Stube zur Hausfarbe (gedaempfte Faerberfarben) – BehangfarbeTests.cs -->
     <Compile Include="..\..\game\scripts\Behangfarbe.cs" Link="Neubau\Behangfarbe.cs" />
+    <Compile Include="..\..\game\scripts\Gewandfarbe.cs" Link="Charaktereditor\Gewandfarbe.cs" />
     <Compile Include="..\..\game\scripts\Loeschablauf.cs" Link="Feuer\Loeschablauf.cs" />
     <Compile Include="..\..\game\scripts\Blitztermin.cs" Link="Feuer\Blitztermin.cs" />
     <Compile Include="..\..\game\scripts\Griffgeometrie.cs" Link="Feuer\Griffgeometrie.cs" />
