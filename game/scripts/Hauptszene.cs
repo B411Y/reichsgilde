@@ -1313,7 +1313,7 @@ public partial class Hauptszene : Node
         _spielmenue.Show();
     }
 
-    /// <summary>Menü, Hilfe und Entwicklerfenster liegen beim Öffnen über den Fenstern: ihr Behälter wandert ans Ende der Oberfläche.</summary>
+    /// <summary>Menü und Hilfe liegen beim Öffnen über den Fenstern (auch über dem Entwicklerfenster): ihr Behälter wandert ans Ende der Oberfläche.</summary>
     private static void NachVorn(Control tafel)
     {
         Node knoten = tafel;
@@ -1622,7 +1622,6 @@ public partial class Hauptszene : Node
                 break;
             case Key.F12 when imSpiel && _entwickler is not null: // Entwicklerfenster, nur mit dem Haken „Entwickler-Optionen“
                 _entwickler.Umschalten();
-                NachVorn(_entwickler); // sonst läge es unter einer schon offenen Hilfe
                 break;
             case Key.B when ohneZusatz && imSpiel:
                 if (_bau.Aktiv) _bau.Schliessen();
