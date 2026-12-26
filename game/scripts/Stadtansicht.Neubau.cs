@@ -449,6 +449,12 @@ public partial class Stadtansicht
         return soll;
     }
 
+    /// <summary>
+    /// Herdlicht der Wohnstuben: Stärke in 1 m Abstand und wie steil es mit dem Abstand abfällt. Vorher 3,4 und 1,1: Wer am Herd stand, bekam an
+    /// den Händen das Vierfache, Haut und Leinen wurden fast weiß. Der flache Abfall halbiert das und lässt den Raum ab etwa 2,7 m gleich hell.
+    /// </summary>
+    private const float HerdlichtStaerke = 1.87f, HerdlichtAbfall = 0.5f;
+
     private void NeubauInnenAn(Node3D haus)
     {
         var wurzel = haus.GetNodeOrNull<Node3D>("InteriorRoot");
@@ -464,7 +470,7 @@ public partial class Stadtansicht
             NeubauInnenBeleben(wurzel);
             // Herdfeuer und ein schwaches Grundlicht unter dem Dach (ohne Schatten): sonst ist der Raum hinter den kleinen Fenstern schwarz
             if (wurzel.FindChild("Licht_Herd", true, false) is Node3D herd)
-                herd.AddChild(new OmniLight3D { LightColor = new Color(1.0f, 0.62f, 0.30f), LightEnergy = wurzel.FindChild("Kamin_Tripo", true, false) is null ? 3.4f : 1.7f, OmniRange = 6.5f, ShadowEnabled = true, OmniAttenuation = 1.1f });
+                herd.AddChild(new OmniLight3D { LightColor = new Color(1.0f, 0.62f, 0.30f), LightEnergy = wurzel.FindChild("Kamin_Tripo", true, false) is null ? HerdlichtStaerke : HerdlichtStaerke / 2, OmniRange = 6.5f, ShadowEnabled = true, OmniAttenuation = HerdlichtAbfall });
             if (wurzel.FindChild("Licht_Raum", true, false) is Node3D raum)
                 raum.AddChild(new OmniLight3D { LightColor = new Color(0.95f, 0.88f, 0.76f), LightEnergy = 1.3f, OmniRange = 8f, ShadowEnabled = false });
             // Deckenlicht (Anker „Licht_Decke“ und „Licht_Decke_Ziel“, Wohnstuben der Menschen und Zwerge Stufe 2/3, Nutzer 21.11.2026): ein
