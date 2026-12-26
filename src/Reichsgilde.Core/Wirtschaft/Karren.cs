@@ -649,6 +649,14 @@ public sealed partial class Karren
     private void OrteVergessen() => (VonBetrieb, ZielBetrieb, VonHandelsort) = (null, null, false);
 
     /// <summary>
+    /// Was die anderen Karren des Betriebs von dieser Ware heimbringen: nach dem Handel am Markt (verweilt noch) oder auf dem Rückweg, dazu ein Rest auf
+    /// einem Karren daheim. Ware auf dem Weg zum Markt zählt nicht, sie wird verkauft.
+    /// </summary>
+    private int AndereBringen(string ware) => Heimat.Karren
+        .Where(k => k != this && (k.Zustand is KarrenZustand.ZumBetrieb or KarrenZustand.AmBetrieb || k.VerweiltBis is not null))
+        .Sum(k => k._ladung.GetValueOrDefault(ware));
+
+    /// <summary>
     /// Füllt jede Ladefläche mit der Zutat, die (einschließlich bereits geladener Menge)
     /// gerade am knappsten ist – gemessen daran, für wie viele Stück sie reicht.
     /// Wie ein vorsichtiger Kaufmann (PR #232): jede Zutat nur bis zum Bedarf weniger Arbeitsstunden (<see cref="Vorratsziel"/>),
@@ -656,6 +664,7 @@ public sealed partial class Karren
     /// Sonst legte sich ein Parfumeur mit dem Giftdolch 40 Dolche (≈ 7.000 Gulden) ins Lager und konnte die Löhne nicht mehr zahlen.
     /// Stockt die Werkstatt (Zutaten für weniger als <see cref="LogistikDaten.NachkaufUnterStueck"/> Stück), kauft er trotzdem wenigstens
     /// die Zutaten für so viele Stück, solange Geld in der Kasse ist – sonst käme eine Werkstatt mit knapper Kasse nie wieder in Gang.
+    /// Nie mehr, als mit der eigenen Ladung und der Fracht der anderen Karren (<see cref="AndereBringen"/>) noch ins Lager passt.
     /// </summary>
     private void ZutatenEinkaufen(Spielzeit zeit, Stadtwirtschaft w)
     {
@@ -669,15 +678,16 @@ public sealed partial class Karren
         for (var flaeche = BelegteFlaechen; flaeche < Daten.Sorten; flaeche++)
         {
             var knappste = Heimat.Zutaten
-                .Select(z => (Zutat: z.Key, Menge: z.Value, Bestand: Heimat.ImLager(z.Key) + _ladung.GetValueOrDefault(z.Key)))
-                .Where(z => z.Bestand < ziel[z.Zutat])
+                .Select(z => (Zutat: z.Key, Menge: z.Value, Bestand: Heimat.ImLager(z.Key) + _ladung.GetValueOrDefault(z.Key),
+                    Frei: Heimat.FreierLagerplatz(z.Key) - _ladung.GetValueOrDefault(z.Key) - AndereBringen(z.Key)))
+                .Where(z => z.Bestand < ziel[z.Zutat] && z.Frei > 0)
                 .OrderBy(z => z.Bestand / z.Menge)
                 .ThenBy(z => z.Zutat, StringComparer.Ordinal)
                 .FirstOrDefault();
             if (knappste.Zutat is null) break;
 
             var preis = w.Markt[knappste.Zutat].Preis;
-            var platz = Math.Min(Daten.KapazitaetJeSorte, ziel[knappste.Zutat] - knappste.Bestand);
+            var platz = Math.Min(Math.Min(Daten.KapazitaetJeSorte, knappste.Frei), ziel[knappste.Zutat] - knappste.Bestand);
             var menge = (int)Math.Min(platz, Math.Floor(budget / preis));
             // Das Nötigste: Zutaten für nachkaufUnterStueck Stück, bezahlt aus der Kasse, auch über das freie Geld hinaus.
             var noetig = stockt ? Math.Min(platz, l.NachkaufUnterStueck * knappste.Menge - knappste.Bestand) : 0;

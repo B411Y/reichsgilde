@@ -12,16 +12,20 @@ using Reichsgilde.Core.Zeit;
 static class KarrenAbladenTests
 {
     static readonly string Json = Datenpfad.OhneJahreszeiten();
+    /// <summary>Der Verwalter füllt jede Zutat bis zur Lagergrenze auf (wie die KI vor dem Winter).</summary>
+    static readonly string VollesLager = System.Text.RegularExpressions.Regex.Replace(Json, "\"nachkaufUnterStueck\": [0-9.]+", "\"nachkaufUnterStueck\": 100");
     static readonly DateTime Datum = new(2026, 1, 1);
     static readonly Dictionary<string, int> Leer = new();
 
     static Dictionary<string, int> D(params (string Ware, int Stueck)[] x) => x.ToDictionary(y => y.Ware, y => y.Stueck);
 
     /// <summary>Ein Haus mit einer Gießerei „G“ ohne Arbeiter (Lager: 40 je Ware) um diese Uhrzeit; der erste Karren ist ein Handkarren (1 × 15).</summary>
-    static (Simulation Sim, Stadtwirtschaft W, Konto K, Betrieb G) Aufbau(bool automatisch, int stunde = 10, params string[] dazu)
+    static (Simulation Sim, Stadtwirtschaft W, Konto K, Betrieb G) Aufbau(bool automatisch, int stunde = 10, params string[] dazu) => AufbauMit(Json, automatisch, stunde, dazu);
+
+    static (Simulation Sim, Stadtwirtschaft W, Konto K, Betrieb G) AufbauMit(string json, bool automatisch, int stunde, params string[] dazu)
     {
         var sim = new Simulation(Partieeinstellungen.Standard with { StartStatut = Fronstatut.FreieStadt, Siegbedingung = Siegbedingung.Endlos, KarrenSelbstFahren = !automatisch },
-            new Spielzeit(stunde * 60 - Spielzeit.TagesbeginnMinute), Wirtschaftsdaten.AusJson(Json));
+            new Spielzeit(stunde * 60 - Spielzeit.TagesbeginnMinute), Wirtschaftsdaten.AusJson(json));
         var w = sim.Wirtschaft!;
         var k = w.KontoEroeffnen("Spieler", startvermoegen: 20_000);
         var g = w.BetriebEroeffnen("G", Betriebsart.Giesserei, k);
@@ -253,6 +257,27 @@ static class KarrenAbladenTests
                         geprueft++;
                     }
             Pruefe.Wahr(geprueft > 0, "mindestens ein Randfall geprüft");
+        }),
+
+        ("Zutaten einkaufen: Kommen mehrere Karren heim, kaufen sie zusammen nie mehr, als noch ins Lager passt", () =>
+        {
+            var (sim, _, k, g) = AufbauMit(VollesLager, true, 10, "Pferdekarren", "Handkarren");
+            k.Umsatz(1_000_000); // am Geld liegt es nicht
+            foreach (var z in g.Zutaten.Keys) g.Auslagern(z, int.MaxValue); // die Werkstatt steht still: Alle drei Karren fahren einkaufen
+            var meiste = 0;
+            for (var i = 0; i < 1140; i++)
+            {
+                sim.Tick();
+                foreach (var z in g.Zutaten.Keys)
+                {
+                    // Heimfracht: verweilt nach dem Handel am Markt oder ist auf dem Rückweg
+                    var heim = g.Karren.Where(x => x.Zustand == KarrenZustand.ZumBetrieb || x.VerweiltBis is not null).Sum(x => x.Ladung.GetValueOrDefault(z));
+                    meiste = Math.Max(meiste, g.ImLager(z) + heim);
+                    Pruefe.Wahr(g.ImLager(z) + heim <= g.LagerKapazitaetJeWare, $"{z}: {g.ImLager(z)} im Lager, {heim} unterwegs");
+                }
+            }
+            Pruefe.Gleich(g.LagerKapazitaetJeWare, meiste, "das Lager wird voll");
+            Pruefe.Wahr(g.Karren.All(x => x.Ladung.Count == 0), "kein Rest auf den Karren");
         }),
 
         ("Karren abladen: Ein beladener Karren wird nur verkauft, wenn seine Ladung ins Lager passt", () =>
