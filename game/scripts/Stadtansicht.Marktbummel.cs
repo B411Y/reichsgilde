@@ -481,6 +481,7 @@ public partial class Stadtansicht
         HangLesen(p);
         p.Mitte = null;
         p.VersatzStart = Vector3.Zero;
+        p.Beiseite.Zuruecksetzen(); // der Gang beginnt, wo sie steht, auch wenn sie vor einem Wagen beiseite getreten ist
         (p.Ausweichen, p.Seitlich, p.Seite, p.Rueckstand, p.SeitRate, p.Haltezeit, p.Bremse) = (0, 0, 0, 0, 0, 0, 1);
         (p.KarrenSeite, p.KarrenBremse, p.KarrenWarten, p.KarrenDurch) = (0, 1f, 0f, false);
         p.KarrenPlan?.Vergessen();
