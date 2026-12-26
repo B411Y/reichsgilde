@@ -580,6 +580,7 @@ public partial class Stadtansicht
         if (frei is not null)
             foreach (var schluessel in frei)
             {
+                if (_wachgaenge[schluessel].Figur is { } figur) _probeTrachten.Remove(figur);
                 if (IsInstanceValid(_wachgaenge[schluessel].Knoten)) _wachgaenge[schluessel].Knoten.QueueFree();
                 _wachgaenge.Remove(schluessel);
             }

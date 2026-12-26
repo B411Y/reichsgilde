@@ -433,6 +433,7 @@ public partial class Stadtansicht
             {
                 MarktstelleRaeumen(_passanten[nummer].Marktstelle, nummer);
                 MarktstelleRaeumen(_passanten[nummer].AlteMarktstelle, nummer);
+                if (_passanten[nummer].Figur is { } weg) _probeTrachten.Remove(weg); // sonst hielte die Liste sie bis zum nächsten Stufenwechsel fest
                 _passanten[nummer].Knoten.QueueFree();
                 _passanten.Remove(nummer);
                 _imDom.Remove(nummer);

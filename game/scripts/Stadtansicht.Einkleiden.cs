@@ -67,7 +67,7 @@ public partial class Stadtansicht
     /// Der Fernkörper einer Figur. Fehlt die gebackene Kleidung ihres Gangs noch, backt sie hier, mit <paramref name="einerJeBild"/> höchstens
     /// ein Satz je Bild (dann null).
     /// </summary>
-    private Fernkoerper? FernkoerperAnlegen(Figur f, Koerperdaten art, string frisur, HaarRuhe.Schnitt schnitt, bool einerJeBild)
+    private Fernkoerper? FernkoerperAnlegen(Figur f, Koerperdaten art, string frisur, HaarRuhe.Schnitt schnitt, string? bartnetz, Color bartton, bool einerJeBild)
     {
         // Das Barett hat eine eigene Topologie und deshalb eine eigene VAT.
         bool barett = _probeTrachten.TryGetValue(f, out var tracht) && tracht.Stadtbarett;
@@ -77,10 +77,18 @@ public partial class Stadtansicht
         fern.MaterialOverlay = f.Teile[0].MaterialOverlay;
         fern.SetInstanceShaderParameter("kopf_frei", KopfFrei(frisur, schnitt));
         f.Teile.Add(fern);
+        Node3D? bart = null;
+        if (FigurenBaukasten.Nahbart(f.ProbeArt, bartnetz) is { } form)
+        {
+            fern.AddChild(bart = new Node3D { Name = "Barthalter" });
+            var lage = HaarSitze[f.ProbeArt].Lage(true);
+            if (f.ProbeArt == 4) ZwergenbartAnlegen(f, bart, lage, form, bartton);
+            else ZwerginnenbartAnlegen(f, bart, lage, form, bartton);
+        }
         _fernGebaut++;
         return new Fernkoerper
         {
-            Vat = satz.Vat, Fern = fern, Dauer = satz.Dauer, Phase = f.Phase / f.Dauer * satz.Dauer,
+            Vat = satz.Vat, Fern = fern, Bart = bart, Dauer = satz.Dauer, Phase = f.Phase / f.Dauer * satz.Dauer,
             Arbeit = f.Modell.GetChildren().Where(n => n != f.Koerper?.Modell).SelectMany(n => n is Skeleton3D s ? [s] : n.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>()).First(),
         };
     }

@@ -75,8 +75,13 @@ public static class FigurenLod
     {
         [0] = new(false, 0),
         [1] = new(true, 5),
-        [6] = new(false, 0), // e_m1, nur die Fälle aus FigurenBaukasten.StadtkoerperErlaubt
-        [9] = new(true, 5),  // h_w1, ebenso
+        // Die übrigen Völker nur in den Fällen aus FigurenBaukasten.StadtkoerperErlaubt
+        [4] = new(false, 0), // z_m1
+        [5] = new(true, 5),  // z_w1
+        [6] = new(false, 0), // e_m1
+        [7] = new(true, 5),  // e_w1
+        [8] = new(false, 0), // h_m1
+        [9] = new(true, 5),  // h_w1
     };
 
     public static Gewandsatz? Gewand(int art) => Schnitte.TryGetValue(art, out var satz) ? satz : null;

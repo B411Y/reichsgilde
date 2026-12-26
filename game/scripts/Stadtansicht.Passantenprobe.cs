@@ -428,7 +428,7 @@ public partial class Stadtansicht
             {
                 var kopfschnitt = stadtbarett ? HaarRuhe.Schnitt.Barett : schnitt;
                 figur.KoerperBauen = () => KoerperAnlegen(figur, koerper, frisur, aussehen.Haar, bartnetz, bartton, kopfschnitt);
-                figur.FernBauen = einerJeBild => FernkoerperAnlegen(figur, koerper, frisur, kopfschnitt, einerJeBild);
+                figur.FernBauen = einerJeBild => FernkoerperAnlegen(figur, koerper, frisur, kopfschnitt, bartnetz, bartton, einerJeBild);
             }
             if (art is 2 or 3 && !figur.ProbeRuecklast)
             {
@@ -1391,6 +1391,7 @@ public partial class Stadtansicht
             var fern = leib.Fern;
             fern.GlobalTransform = f.Modell.GlobalTransform * new Transform3D(Basis.FromScale(Vector3.One * Koerperfaktor(f.ProbeArt)), Vector3.Zero);
             var kopf = leib.Vat.Zeigen(fern, leib.Phase / leib.Dauer, leib.Ganganteil < 0 ? (f.KiKlip == "Gehen" ? 1 : 0) : leib.Ganganteil);
+            if (leib.Bart is { } bart) bart.Transform = kopf;
             if (tracht.Frisur.Length > 0)
             {
                 var ton = tracht.HaarTon.SrgbToLinear();

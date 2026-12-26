@@ -47,6 +47,8 @@ public partial class Stadtansicht
         /// <summary>Skelett des Arbeitsmodells, verborgen, solange die gebackene Fassung zu sehen ist.</summary>
         public required Skeleton3D Arbeit { get; init; }
         public required double Dauer { get; init; }
+        /// <summary>Bart in der Kopfpose der gebackenen Fassung, hängt an <see cref="Fern"/> und wird mit ihr gezeigt.</summary>
+        public Node3D? Bart { get; init; }
         public double Phase { get; set; }
         public float Ganganteil { get; set; } = -1;
     }
@@ -298,6 +300,36 @@ public partial class Stadtansicht
         return _bartStraehnen[kern] = netz;
     }
 
+    /// <summary>
+    /// Kern und Strähnen eines Zwergenbarts an einem Halter im Binderaum des Stadtkopfs. Nah- und Fernfassung nehmen dieselben Netze und Stoffe,
+    /// damit der Bart beim Wechsel weder springt noch die Farbe ändert.
+    /// </summary>
+    private void ZwergenbartAnlegen(Figur f, Node3D halter, Transform3D lage, string bart, Color ton)
+    {
+        var sitz = HaarSitze[f.ProbeArt];
+        // Die drei Männerbärte liegen im Ruheraum des Arbeitsmodells.
+        // Das Netz ohne dessen Knochenbindung auf den neuen Kopf setzen.
+        var alt = f.Teile.Single(t => t.Name == "Zub_" + bart);
+        var teil = new MeshInstance3D
+        {
+            Name = "Nah_" + bart, Mesh = NahbartNetz(alt.Mesh, bart),
+            // Das Kinn liegt im neuen Kopfraum 36 mm tiefer als am Arbeitskopf.
+            Transform = lage.TranslatedLocal(new Vector3(0, -.036f, .002f)) * sitz.Lage(false).AffineInverse(),
+            MaterialOverride = alt.MaterialOverride, MaterialOverlay = alt.MaterialOverlay,
+            CastShadow = alt.CastShadow,
+        };
+        halter.AddChild(teil);
+        f.Teile.Add(teil);
+        var lagen = new MeshInstance3D
+        {
+            Name = "Bartstraehnen", Transform = teil.Transform,
+            Mesh = BartStraehnen(teil.Mesh), MaterialOverride = Kartenfarbe(ton),
+            CastShadow = teil.CastShadow, MaterialOverlay = teil.MaterialOverlay
+        };
+        halter.AddChild(lagen);
+        f.Teile.Add(lagen);
+    }
+
     // Das Zubehör am Arbeitsskelett verschwindet mit ihm. Der zweite Bart hängt
     // ausschließlich am Kopf der Stufe 20 und wechselt so mit der ganzen Figur.
     private void NahbartAnlegen(Figur f, Skeleton3D sk, string bart, Color ton)
@@ -308,30 +340,18 @@ public partial class Stadtansicht
         var lage = sk.GetBoneGlobalRest(sk.FindBone("Head")).AffineInverse() * sitz.Lage(true);
         if (f.ProbeArt == 4)
         {
-            // Die drei Männerbärte liegen im Ruheraum des Arbeitsmodells.
-            // Das Netz ohne dessen Knochenbindung auf den neuen Kopf setzen.
-            var alt = f.Teile.Single(t => t.Name == "Zub_" + bart);
-            var teil = new MeshInstance3D
-            {
-                Name = "Nah_" + bart, Mesh = NahbartNetz(alt.Mesh, bart),
-                // Das Kinn liegt im neuen Kopfraum 36 mm tiefer als am Arbeitskopf.
-                Transform = lage.TranslatedLocal(new Vector3(0, -.036f, .002f)) * sitz.Lage(false).AffineInverse(),
-                MaterialOverride = alt.MaterialOverride, MaterialOverlay = alt.MaterialOverlay,
-                CastShadow = alt.CastShadow,
-            };
-            halter.AddChild(teil);
-            f.Teile.Add(teil);
-            var lagen = new MeshInstance3D
-            {
-                Name = "Bartstraehnen", Transform = teil.Transform,
-                Mesh = BartStraehnen(teil.Mesh), MaterialOverride = Kartenfarbe(ton),
-                CastShadow = teil.CastShadow, MaterialOverlay = teil.MaterialOverlay
-            };
-            halter.AddChild(lagen);
-            f.Teile.Add(lagen);
+            ZwergenbartAnlegen(f, halter, lage, bart, ton);
             return;
         }
+        ZwerginnenbartAnlegen(f, halter, lage, bart, ton);
+    }
 
+    /// <summary>
+    /// Haarbänder eines Zwerginnenbarts an einem Halter im Binderaum des Stadtkopfs, für Nah- und Fernfassung dieselben. Über 1,6 m Abstand
+    /// steht der Bart in beiden in der Ruheform, die Flechte hängt senkrecht.
+    /// </summary>
+    private static void ZwerginnenbartAnlegen(Figur f, Node3D halter, Transform3D lage, string bart, Color ton)
+    {
         var kinn = new Node3D { Name = bart, Transform = lage };
         halter.AddChild(kinn);
         var regler = new HaarBartPhysik();
