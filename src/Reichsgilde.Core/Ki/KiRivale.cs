@@ -1687,13 +1687,21 @@ public sealed partial class KiRivale
     }
 
     /// <summary>
-    /// Die Hinwege, die die Karren dieses Betriebs fahren: zum Marktplatz und – fuhren sie im Vorjahr auch zum Hafen (Datenversion 73,
+    /// Die Wege, die die Karren dieses Betriebs fahren (Hinwege, in einer Stadt mit Ringfahrbahn auch die Rückwege, die dort andere sein können): zum Marktplatz und – fuhren sie im Vorjahr auch zum Hafen (Datenversion 73,
     /// <see cref="Bauen.Wegebau.FahrtenHafenVorjahr"/>) – zum Hafen. So zählen für Ausbau und Wegeantrag dieselben Strecken wie im Wegebau.
     /// </summary>
     private IEnumerable<IReadOnlyList<Reichsgilde.Core.Bauen.Fahrtstueck>> EigeneStrecken(Betrieb b)
     {
-        if (_w.Fahrten(b) is var (hin, _)) yield return hin;
-        if (_w.Wegebau.FahrtenHafenVorjahr(b.Name) > 0 && _w.FahrtenZumHafen(b) is var (hafen, _)) yield return hafen;
+        if (_w.Fahrten(b) is var (hin, heim))
+        {
+            yield return hin;
+            if (_w.Marktring is not null) yield return heim;
+        }
+        if (_w.Wegebau.FahrtenHafenVorjahr(b.Name) > 0 && _w.FahrtenZumHafen(b) is var (hafen, zurueck))
+        {
+            yield return hafen;
+            if (_w.Marktring is not null) yield return zurueck;
+        }
     }
 
     /// <summary>
