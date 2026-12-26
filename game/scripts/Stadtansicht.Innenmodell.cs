@@ -180,7 +180,7 @@ public partial class Stadtansicht
     {
         public required Node3D Wurzel { get; init; }
         public required MeshInstance3D[] Kisten { get; init; }
-        public required StandardMaterial3D Stoff { get; init; }
+        public required Warenbehaelter Behaelter { get; init; }
         public required Label3D Schild { get; init; }
         public required CollisionShape3D Klick { get; init; }
         public required StaticBody3D Koerper { get; init; }
@@ -379,6 +379,7 @@ public partial class Stadtansicht
         DampfAnlegen(wurzel, md);
         InnenFlammenAnlegen(md, wurzel, datei, dauerfeuer, altFlammen); // Kamin, Kerzen, Esse und Feuerlöcher mit echter Flamme (Stadtansicht.Feuer.cs)
         GiFensterGewichten(md.Lichter.Where(l => l.Art == LichtArt.Fenster).Select(l => l.Licht)); // viele Fenster in einem Raum: jedes trägt weniger zu SDFGI bei (Stadtansicht.GlobaleBeleuchtung.cs)
+        if (md.Lagerplaetze.Count > 0) WarenkistenVorbereiten(); // jetzt laden, nicht erst, wenn die Ware ins Lager kommt (Stadtansicht.Warenkisten.cs)
         md.Auslageplaetze.Sort((x, y) => NummerImNamen(x).CompareTo(NummerImNamen(y)));
         if (!schmiedNeu) FestePropsAnlegen(md, a.Betrieb.Artdaten.Beruf);
         RaumEbeneUebernehmen(wurzel); // alles, was bis hier im Modell steht, auch Lichter, Werkstücke, Dampf und Flammen
@@ -1092,7 +1093,8 @@ public partial class Stadtansicht
     // ═════════════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// Je Ware im Betrieb ein Stapel Kisten an einem <c>Lager_&lt;n&gt;</c>: in der Farbe der Ware, die Höhe nach dem Anteil am vollen Lager.
+    /// Je Ware im Betrieb ein Stapel Kisten an einem <c>Lager_&lt;n&gt;</c>: Holzkisten mit Brandzeichen (<see cref="Warenbehaelter"/>) oder Quader in der Farbe
+    /// der Ware, die Höhe nach dem Anteil am vollen Lager.
     /// Erst Zutaten, dann das Produkt, dann was sonst im Lager liegt (wie bei den alten Räumen).
     /// </summary>
     private void InnenLagerAktualisieren(BetriebsAnsicht a, ModellRaumDaten md, Betrieb b)
@@ -1118,24 +1120,23 @@ public partial class Stadtansicht
             var kisten = menge <= 0 ? 0 : Math.Clamp((int)Math.Ceiling(StapelHoehe * menge / (double)b.LagerKapazitaetJeWare), 1, StapelHoehe);
             for (var i = 0; i < stapel.Kisten.Length; i++) stapel.Kisten[i].Visible = i < kisten;
             stapel.Schild.Text = $"{ware} {menge}";
-            stapel.Schild.Position = new Vector3(0, 0.55f + kisten * 0.46f, 0);
+            stapel.Schild.Position = new Vector3(0, stapel.Behaelter.Schild(kisten), 0);
         }
     }
 
     private LagerStapel StapelBauen(BetriebsAnsicht a, ModellRaumDaten md, Node3D platz, string ware)
     {
-        var stoff = Material(Warenfarbe(ware));
+        var behaelter = BehaelterVon(ware);
+        var stoff = behaelter.HatModell ? null : Material(Warenfarbe(ware));
         var kisten = new MeshInstance3D[StapelHoehe];
         for (var i = 0; i < kisten.Length; i++)
         {
-            kisten[i] = new MeshInstance3D
-            {
-                Mesh = new BoxMesh { Size = new Vector3(0.78f, 0.42f, 0.62f) },
-                MaterialOverride = stoff,
-                Position = new Vector3(0.02f * (i % 2 == 0 ? 1 : -1), 0.23f + i * 0.46f, 0),
-                RotationDegrees = new Vector3(0, i % 2 == 0 ? 2 : -3, 0),
-                Visible = false,
-            };
+            kisten[i] = behaelter.HatModell
+                ? WarenkisteBauen(behaelter, ware, Warenbehaelter.Fassung(NummerImNamen(platz), i))
+                : new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.78f, 0.42f, 0.62f) }, MaterialOverride = stoff };
+            kisten[i].Position = new Vector3(0.02f * (i % 2 == 0 ? 1 : -1), behaelter.Mitte(i), 0);
+            kisten[i].RotationDegrees = new Vector3(0, i % 2 == 0 ? 2 : -3, 0);
+            kisten[i].Visible = false;
             platz.AddChild(kisten[i]);
         }
         var schild = Beschriftung(ware, Vector3.Zero, 18, platz);
@@ -1147,7 +1148,7 @@ public partial class Stadtansicht
         platz.AddChild(koerper);
         a.Raumklicks.Add(form);
         RaumEbeneUebernehmen(platz);
-        return new LagerStapel { Wurzel = platz, Kisten = kisten, Stoff = stoff, Schild = schild, Klick = form, Koerper = koerper, Ware = ware };
+        return new LagerStapel { Wurzel = platz, Kisten = kisten, Behaelter = behaelter, Schild = schild, Klick = form, Koerper = koerper, Ware = ware };
     }
 
     // ═════════════════════════════════════════════════════════════════════════

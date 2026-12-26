@@ -472,6 +472,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Vorwärmen, 26.12.2026) Nur beim ersten Start mit leerem Speicher: Beim Setzen der Häuser und wenige Sekunden nach dem Einzug entstehen je 20 bis 40 neue Pipelines in einem Bild, das Zeichnen wartet darauf (NAS 9 bis 13 s beim Setzen, 11 und 41 s nach dem Einzug, am PC nicht gemessen). Welche Modelle es sind, ist nicht untersucht. Mehr davon hinter den zwei Ladebildern zu zeigen, würde es dorthin verschieben.
 - (Beenden, 25.12.2026) Wer das Spiel nach einem kalten Start beendet, solange noch Shader übersetzt werden, kann es bei „Wird beendet …“ stehen lassen (nicht behoben). Zweimal auf der NAS gesehen: gleich nach dem ersten Bild und einmal 14 Minuten nach dem Start, 25 s nach dem Einzug der Bürger (einer von drei solchen Läufen, gleicher Stapel). Auch das ist ein Fehler in Godot 4.7.2, 4.8 hat denselben Code: Stehen beim Beenden noch Aufgaben niedriger Dringlichkeit in der Schlange (Shader-Varianten nach einem kalten Start), legen sich die übrigen Arbeitsfäden schlafen und werden nie mehr geweckt, `Main::cleanup` wartet für immer (`WorkerThreadPool::exit_languages_threads`). In einem Mini-Projekt ohne das Spiel nachgestellt, 4 von 4. Vorschlag: in `Fenster.Beenden.cs` nach `Quit` eine Notgrenze (etwa 10 s), danach den Prozess hart beenden.
 - (Passanten, 26.12.2026) Reicht die Grenze von 2 s nicht (leerer `user://passanten_vat/`, langsamer Rechner), stockt das laufende Spiel wie früher: Der erste Schritt einer Art (Modell, Knochenhaltungen, Zwischenspeicher mit 34 bis 66 MB in einem Zug) dauert auf der belasteten NAS mit gefülltem Zwischenspeicher bis etwa 0,8 s; ohne ihn dauern einzelne Schritte dort 1 bis 7,4 s, auch hinter dem Ladebildschirm über die 2 s hinaus. Die Fassung mit Grenze ist nicht im Spiel gemessen.
+- (Warenkisten) Im Spiel zu prüfen: Brandzeichen im Pixel-Look, Licht mittags und abends, Fernwechsel bei 5 m, Ladezeit des ersten Raums. Beutekeller des Diebs und Fasskeller des Wirts: Die Lagerplätze stehen teils mit dem Rücken zur Kamera, dort sieht man die Zeichen nicht.
 
 ## Entscheidungen
 
@@ -705,3 +706,13 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Klang (WU-26) | Stellen und Zeitpunkte sind da, Aufnahmen fehlen noch (Nutzer hört sie vorher): siehe `sound.md`, Offen. | 25.12.2026 |
 | Lesbarkeit | Die Augen heben sich auf jeder Würfelfläche mindestens 4,4 : 1 ab (verlangt sind 3,1 : 1), gemessen in Köln bei 1280 × 720, 1600 × 900 und 3840 × 2160. | 25.12.2026 |
 | Kosten | NAS (RTX 2000 Ada), 1600 × 900: 1,6 ms je Bild auf der Grafikkarte wie vorher; 3840 × 2160: 6,1 bis 6,3 ms (vorher 5,9). Ladezeit: 0,2 s für das Lesen der Karte; gezeichnet wird im Hintergrund (3,5 s), fertig vor dem Ende des Ladebildschirms. Speicher der Grafikkarte: der ganze Tisch 330 MB, davon der Plan 35 MB; nach dem Schwarz ist alles wieder frei. Beim allerersten Start (leerer Shader-Speicher) braucht der Tisch 14 bis 16 s hinter dem Ladebildschirm, danach 1 s. | 26.12.2026 |
+
+### Holzkisten mit Brandzeichen im Lager (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Behälter nach Wert (Nutzer) | „nehmen wir die Kiste C für … die allerersten Items, die von der Wertigkeit am niedrigsten sind. Dann die nächste Wertigkeitsstufe nehmen wir A, die Nagelkiste … Danach … die Eichenkiste. Und für die höchste Wertigkeit … die Truhen“. Maßgeblich ist `Warenwertigkeit.Stufe`, keine eigene Liste; Eisen kommt als Stangenbündel ohne Kiste. | 26.12.2026 |
+| Umfang jetzt (Teamleiter) | Nur Waren mit fertigem Zeichenbild: Silber (Reisekiste), Beschlag, Dolch, Silberring (Nagelkiste). Alles andere behält den farbigen Quader, bis Zeichen, Eichenkiste, Truhe und Stangenbündel da sind. | 26.12.2026 |
+| Stapel | Neue Kisten 42 cm je Lage ohne Luft, Quader weiter 46 cm. Ein Stapel hat immer nur eine Ware, gemischte Lagen gibt es nicht. | 26.12.2026 |
+| Brandzeichen | Detailbild auf der zweiten UV-Lage des Holzstoffs statt aufgelegter Fläche oder Decal: nichts kann flimmern, ein Stoff je Kiste. | 26.12.2026 |
+| Fernstufen | Innenmodelle hatten bisher keine. Wechsel bei 5 und 9 m, gewählt nach den Blickpunkten der Lager (0,6 bis 6,8 m), noch nicht im Bild geprüft. | 26.12.2026 |
