@@ -1,0 +1,5 @@
+p000 = box(2.34,0.5,1.42) | move(0.0,0.0,0.71) | flat() | mat("stapel")
+p001 = box(2.2,0.02,0.34) | move(0.0,-0.255,0.8) | flat() | mat("scheitholz")
+p002 = box(2.2,0.02,0.34) | move(0.0,0.255,0.8) | flat() | mat("scheitholz")
+p003 = box(0.08,0.1,1.58) | move(-1.22,0.0,0.79) | flat() | mat("holz")
+p004 = box(0.08,0.1,1.58) | move(1.22,0.0,0.79) | flat() | mat("holz")

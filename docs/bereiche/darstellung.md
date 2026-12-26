@@ -454,6 +454,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (S2, Baugerüst) Am Hang enden die äußeren Pfosten links an der Sockelkante, 15 bis 120 cm über dem Gelände, bei Steinmetz Stufe 3 und Kirche Stufe 2 bis 10 cm frei davor (Köln: 78 von 1314 gerechneten Bauten; das alte Gerüst endete genauso). Ganz gelöst wäre es erst mit Pfosten, die bis auf den Boden reichen.
 - (S2, Baugerüst) Beginnt neben einem schon eingerüsteten Haus ein Neubau auf freiem Land, rückt dessen Gerüst erst beim nächsten Laden zurück (4 von 1222 gerechneten Baustellen, nur Optik).
 - (S2, Baugerüst) `game/assets/modelle/requisiten/s2_geruest.glb` wird nicht mehr benutzt und kann nach der Abnahme weg.
+- (Hof der Schmiede, 25.12.2026) Alter Fehler, nicht vom Hof: In der zweiten Partie einer Sitzung wird Laub doppelt gefärbt (Frühling: `626c66`, dann `6c8359`), auch das Kräuterbeet im Hof. `LaubMelden` (`Stadtansicht.Natur.cs`) merkt sich die schon gefärbte Farbe als Sommerfarbe; beim Verlassen der Stadt die Sommerfarben zurückgeben.
+- (Hof der Schmiede, 26.12.2026) Bei dünnem Schnee und Tauwetter liegen im Hof weniger Schneeflecken als ringsum; vermutlich deckt das Bodenbild des Hofs sie zu (nicht gegengeprüft).
 - (Schmiede Stufe 2, Teamleiter, 25.12.2026) Blasebalg, Hebel und Griff sollen sich mit der Figur mitbewegen (heute stehen sie still, die Hand gleitet daran auf und ab); wichtig, sobald im Raum jeder Balgzug klingt. Dabei die Hand schließen: Heute bleibt sie offen, beim Zwerg geht der Griff nah gesehen durch Handteller und Finger.
 - (Schmiede Stufe 2, Prüfer, 25.12.2026) Beim Ausholen geht der Hammer von Elb, Elbin und Ork durch die Kante des Rauchfangs (Platz 1; alter Stand, nicht Teil der feinen Einrichtung).
 - (Kleiderdatei, Fernfassung) Beim Mann bleibt hinten rechts in der fernen Borte eine Stufe von 5 mm (Leinenkante) und 7 mm (Außenrand), in der Stadt unter einem Bildpunkt. Ursache ist die Schutzgrenze in `KleiderVat.cs` (Leinenkante + 12 mm). Versuch vom 25.12.2026 mit 50 mm: Stufe 0,0 mm, aber auch die sechs anderen Körper bekämen ein anderes Fernnetz (25 bis 213 andere Dreiecke), darum nicht übernommen. Nachgerechnet, nicht gebaut: Schützt man statt eines festen Bands nur die Ecken der Dreiecke, durch die Leinenkante oder Borte laufen, ist die Stufe ebenfalls weg, und die sechs anderen Körper bleiben Dreieck für Dreieck gleich.
@@ -629,6 +631,19 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Kontor | Unverändert: Das Haus der Stufe 1 ist ein einziger Raum (Nutzer, 14.11.2026), das Kontor gibt es ab dem Bürgerhaus. Wegen des Fehlers stand es bei neuen Partien in der Werkstatt. | 25.12.2026 |
 | Doppelklick | Die Tafel des eigenen Wohnhauses geht beim ersten Klick in der Bildmitte auf. Stand das Haus dort, traf der zweite Klick die Tafel, und man kam nicht hinein. Jetzt gilt der Doppelklick dem Haus. | 25.12.2026 |
 
+### Hof hinter der Schmiede mit Tor (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Hof | Hinter jeder Schmiede liegt ein eingezäunter Hof, je Stufe anders (Stufe 1 Holzstoß, Hackklotz, Regentonne, Alteisen, Kohlehaufen; Stufe 2 Plattenweg, Kohleschuppen, Schleifstein, Stangengestell, Löschtrog; Stufe 3 Pflaster, Schmelzofen, Truhe, Bank, Kräuterbeet). Der Nutzer hat die Entwurfstafel freigegeben; die Spielbilder stehen noch zur Abnahme. | 25.12.2026 |
+| Tor | Ab Stufe 2 ein Gartentor hinter der Hintertür, bei Höhenunterschied mit bis zu sechs Steinstufen; es fehlt, wenn Haus, Kartenbau oder Mauer den Streifen dahinter verstellen, mit Stufen auch ein Weg oder Wasser. | 25.12.2026 |
+| Ferne | Ab 42 m eine Fernfassung mit gleichem Umriss (höchstens 500 Dreiecke je Hof); das Tor fern so hoch und breit wie nah, in Flucht und Farbe wie der ferne Zaun. | 26.12.2026 |
+| Farben | Dunkles Eisen wie auf der Tafel, hell nur die Kanten; das Stangengestell heller, damit es sich vom Boden abhebt; Ofendach im Ton des Schieferdachs, in Reihen. | 26.12.2026 |
+| Aufbau | Daten in `game/daten/hoefe.json`; die Teile eines Hofes werden je Beruf und Stufe einmal beim Laden zu wenigen Netzen gerechnet, alle Höfe eines Berufs teilen sie. | 25.12.2026 |
+| Glut und Rauch | Der Ofen glüht und raucht zur Arbeitszeit wie die Esse. | 25.12.2026 |
+| Rauch am Schmelzofen | Dünne, kleine, graue Fahne (Sorte Esse, Stärke 0,3), damit sie Hausecke und Traufe nicht verdeckt; der hellere Werkstattrauch glitzerte dort im Pixel-Look weiß. Die anderen Schornsteine bleiben. | 26.12.2026 |
+| Pflaster der Stufe 3 | Reihen aus einzelnen, verschieden hellen Steinen mit dunklen Fugen wie im Entwurf, gerechnet im Bodenbild (`boden.py`); die hellsten Steine knapp begrenzt, damit im Pixel-Look keiner fast weiß wirkt. | 26.12.2026 |
+| Ofendach | Kleine Schieferplatten wie auf dem Hausdach daneben. | 26.12.2026 |
 ### Schnee und Nässe auf Häusern mit eigenem Bild (PR #…)
 
 | Thema | Entscheidung | Datum |

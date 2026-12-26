@@ -13,3 +13,7 @@
 | `cobblestone_large_01` | Cobblestone Large 01 | Rob Tuytel | https://polyhaven.com/a/cobblestone_large_01 | `135e067ac9943b1c3782eae5242bac317725d0885398c94656f4e3b7c21eccf2` | Dom, Rathaus, Kirchen, Stapelhaus: Vorplatz |
 
 Nachbearbeitung (alles im Skript, Fassung 24.11.2026 zweite Runde): vom Foto bleibt nur die feine Zeichnung der Helligkeit (Hochpass), in fester Metergröße gekachelt (etwa 3 m je Kachel); die Helligkeit wird auf drei Stufen vereinfacht und auf eine gedämpfte Grundfarbe nahe am Stadtlehm gelegt (Schmiede: gleichmäßig dunkelgrau, kein Weiß); wenige kleine Körner in einer Akzentfarbe (Schlacke, Kies, Späne, Stroh) aus gerechnetem, fest gesätem Rauschen; leichte großflächige Helligkeitswolken; weicher, zum Rand auslaufender Alpha-Rand, innen in Wolken nicht ganz deckend. Das große Bild deckt doppelt so viel Fläche bei gleich großer Kachelung.
+
+## Bodenbilder der Höfe hinter der Schmiede
+
+`hof_schmied_1.png` bis `hof_schmied_3.png` (je 1024 × 1024 für 19,2 × 17 m im Hausmodell, sRGB mit Alpha) baut `tools/modelle/hof_schmied/boden.py` (Python 3, Pillow, numpy; keine Bild-KI): unten der Schmiedefleck `bodenfleck_schmiede_gross.png` (oben beschrieben, Quellen Poly Haven CC0 1.0), darüber das mit fester Saat gerechnete Hofbild (Erde, Staub, Kohle, Nässe, Ruß, Späne, Tritte); über Platten und Pflaster fast durchsichtig. Die Bilder: Alle Rechte vorbehalten (`LICENSE-INHALTE.md`), Quellen CC0 1.0.

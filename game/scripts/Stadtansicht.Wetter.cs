@@ -354,6 +354,7 @@ public partial class Stadtansicht
         WetterGlobal("wetter_rinn", stufe == Wettereffekte.Niedrig || Mathf.IsZeroApprox(_naesse) ? 0 : rinn * (stufe == Wettereffekte.Hoch ? 1f : 0.6f));
         WetterGlobal("wetter_schnee", _schneeDecke);
         WetterGlobal("wetter_dach", _schneeDecke);
+        HofSchneeNachfuehren(); // die Bodenbilder der Höfe werden mit dem Schnee blasser (Stadtansicht.Hoefe.cs)
         WetterGlobal("wetter_flaechen", draussen ? 1 : 0);
         WetterGlobal("wetter_wind", _wetter.Wind);
         Feuer.Regen = draussen ? _wetter.Regen : 0f; // Brände löschen bei Regen nicht, aber kleiner und mit mehr Dampf (Gebaeudebrand.cs)

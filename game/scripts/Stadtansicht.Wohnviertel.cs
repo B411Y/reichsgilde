@@ -52,12 +52,14 @@ public partial class Stadtansicht
         {
             if (einwohner.Wohnhaeuser.Count == 0) return; // noch nicht gegründet – nächstes Bild wieder fragen
             WohnhaeuserBauen(einwohner.Wohnhaeuser);
+            HoefeLaden(); // unter dem Ladebild: auch für eine Werkstatt, die erst bei der Platzwahl entstand, beim Ausbau nichts mehr rechnen (Stadtansicht.Hoefe.cs)
         }
         else
         {
             WohnhaeuserBauen(Mustermischung());
             if (_simulation is null) SpielhaeuserMuster();
         }
+        HofToreAlle(); // jetzt stehen auch die Häuserzeilen hinter den Höfen (am Ende von Aufbauen fehlen sie noch)
     }
 
     /// <summary>
