@@ -46,8 +46,8 @@ def zufall(*schluessel):
 class Flaeche:
     """Eine Fläche des fertigen Netzes: Ecken, Stoff ("Farben" oder eigener), Farben je Ecke, Art je Fläche."""
 
-    def __init__(self, ecken, stoff, farben, uv):
-        self.ecken, self.stoff, self.farben, self.uv = ecken, stoff, farben, uv
+    def __init__(self, ecken, stoff, farben, uv, glatt=False):
+        self.ecken, self.stoff, self.farben, self.uv, self.glatt = ecken, stoff, farben, uv, glatt
 
 
 def verschweissen(punkte):
@@ -175,7 +175,7 @@ def aus_rohteil(name, pfad, fern):
         punkte_aller += punkte
         streu = zufall(name, pid)
         weite = regel.get("streu", 0.12)              # Helligkeit je Körper; „faktor“ dazu gilt auch fern
-        faktor = 1.0 if fern else 1.0 + streu.uniform(-weite, weite)
+        faktor = M.FERN_HELL.get(name, 1.0) if fern else 1.0 + streu.uniform(-weite, weite)
         fugen = regel.get("bretter", {}).get("fugen")
         je_brett = [1.0 + streu.uniform(-weite, weite) for _ in range(len(fugen) + 1)] if fugen else None
         for f in seiten:
@@ -193,6 +193,8 @@ def aus_rohteil(name, pfad, fern):
                 x = mitte(punkte, f).x
                 fk = je_brett[sum(1 for q in sorted(fugen) if x > q)]
             fk *= regel.get("faktor", 1.0)
+            if n.z > 0.7:
+                fk *= regel.get("kante", M.KANTENLICHT.get(stoff, 1.0))   # helle Oberkanten am Eisen
             farben = []
             metall = schicht_name == "eisen"
             schicht_name = regel.get("schicht", schicht_name)
@@ -205,7 +207,7 @@ def aus_rohteil(name, pfad, fern):
                     russ_farbe = M.STOFFE["russ"][0]
                     c = [c[k] * (1 - w) + russ_farbe[k] / 255.0 * w for k in range(3)]
                 farben.append(tuple(c))
-            flaechen.append(Flaeche(ecken, "Farben", farben, art_uv(punkte, f, schicht_nummer(schicht_name), float(ARTEN[art_name]), n)))
+            flaechen.append(Flaeche(ecken, "Farben", farben, art_uv(punkte, f, schicht_nummer(schicht_name), float(ARTEN[art_name]), n), bool(regel.get("glatt"))))
     return punkte_aller, flaechen
 
 
@@ -219,7 +221,7 @@ def aus_vorlage(name):
         if stoffname in ohne:
             continue
         if stoffname == "Pfuetze":                    # als Farbe: der Pfützenstoff ist im Spiel fast schwarz
-            wasser = tuple(c / 255.0 for c in M.STOFFE["wasser"][0])
+            wasser = tuple(c / 255.0 for c in M.STOFFE["wasser_trog"][0])
             flaechen.append(Flaeche(f, "Farben", [wasser] * len(f), (0.0, 1.0)))
             continue
         farbe = tuple(srgb(faktor[k]) for k in range(3))
@@ -265,7 +267,7 @@ def material_holen(name):
         p.inputs["Emission Strength"].default_value = 1.364
         return m
     stoff = next(v for v in M.EIGENE.values() if v[0] == name)
-    farbe = (0.017389102, 0.033104766, 0.039681908) if name == "Pfuetze" else tuple(linear(c / 255.0) for c in stoff[1])
+    farbe = tuple(linear(c / 255.0) for c in stoff[1])
     p.inputs["Base Color"].default_value = (*farbe, 1.0)
     p.inputs["Roughness"].default_value = stoff[2]
     return m
@@ -281,7 +283,7 @@ def netz_anlegen(name, punkte, flaechen):
     for s in stoffe:
         me.materials.append(material_holen(s))
     me.polygons.foreach_set("material_index", [stoffe.index(fl.stoff) for fl in flaechen])
-    me.polygons.foreach_set("use_smooth", [False] * len(flaechen))
+    me.polygons.foreach_set("use_smooth", [fl.glatt for fl in flaechen])
     uv = me.uv_layers.new(name="Art")
     uv.data.foreach_set("uv", [w for fl in flaechen for _ in fl.ecken for w in fl.uv])
     farbe = me.color_attributes.new("Farbe", "BYTE_COLOR", "CORNER")

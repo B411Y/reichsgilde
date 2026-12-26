@@ -278,8 +278,8 @@ def regentonne():
             ringe.append((z, [(r * cos(w0), r * sin(w0)), (r * cos(w1), r * sin(w1)),
                               ((r - dicke) * cos(w1), (r - dicke) * sin(w1)), ((r - dicke) * cos(w0), (r - dicke) * sin(w0))]))
         s.teil("holz", schichten(ringe))
-    for z, r in ((0.165, 0.352), (0.385, 0.381), (0.80, 0.375), (0.985, 0.357)):   # vier Eisenreifen
-        s.teil("eisen", reifen(r - 0.015, 0.026, n).move(0, 0, z))
+    for z, r in ((0.19, 0.347), (0.52, 0.386), (0.88, 0.364)):   # drei breite Eisenreifen wie auf der Tafel; r = Dauben in dieser Höhe
+        s.teil("eisen", rohr(r + 0.014, r - 0.028, 0.065, n).move(0, 0, z))
     innen = 0.345 - dicke + 0.006
     s.teil("wasser", prisma([(innen * cos(2 * pi * i / n), innen * sin(2 * pi * i / n)) for i in range(n)], 0.93, 0.955))
     for y in (-0.2, 0.2):
@@ -332,20 +332,20 @@ def alteisen():
     loch = "sphere(0.13,segs=8) | move(0.12,0.28,0.2)"
     kessel = drehkoerper(profil, 14)
     kessel = Form(kessel.a + " | cut(" + loch + ")", kessel.p)
-    s.teil("alteisen", aufsetzen(kessel.rot(-50, 0, -28).move(0.48, 0.34, 0.26), -0.01), streu=0.2)     # Öffnung zum Betrachter
+    s.teil("alteisen", aufsetzen(kessel.rot(-50, 0, -28).move(0.48, 0.34, 0.26), -0.01), streu=0.2, faktor=0.8, kante=1.0)     # Öffnung zum Betrachter, innen dunkel
     # Pflugschar: Schar und Griessäule
     schar = prisma([(0, 0), (0.70, 0.04), (0.80, 0.15), (0.34, 0.30), (0.10, 0.44)], 0, 0.045)
     s.teil("rost", aufsetzen(schar.rot(10, -6, 30).move(-0.62, 0.40, 0.05), -0.01))
     s.teil("alteisen", aufsetzen(stab((-0.40, 0.55, 0.02), (-0.16, 0.66, 0.26), 0.09, 0.03), -0.005), streu=0.2)
     # Stabreste am Boden
     for (p, q, b, h, stoff) in (((-0.35, 0.70, 0.04), (0.72, 0.78, 0.04), 0.085, 0.04, "alteisen"),
-                                ((-0.10, 0.46, 0.04), (0.10, 1.00, 0.04), 0.075, 0.04, "alteisen"),
+                                ((-0.10, 0.46, 0.04), (0.10, 1.00, 0.04), 0.075, 0.04, "rost"),
                                 ((0.10, 0.92, 0.04), (0.86, 0.56, 0.06), 0.07, 0.05, "alteisen"),
                                 ((-1.10, 0.50, 0.04), (-0.55, 0.92, 0.04), 0.095, 0.04, "alteisen")):
         s.teil(stoff, aufsetzen(stab(p, q, b, h), -0.008), streu=0.2)
     fern = Stueck("Alteisen_Fern", 1)
-    fern.teil("alteisen", aufsetzen(an_die_wand([quader(1.0, 0.05, 1.08).rot(neig, roll, 0).move(0.62, -0.25, 0.55)], wand)[0], 0.0))
-    fern.teil("rost", aufsetzen(walze(0.36, 0.36, 6).move(0.48, 0.34, 0.18), 0.0))
+    fern.teil("alteisen", aufsetzen(walze(0.36, 0.36, 6).move(0.48, 0.34, 0.18), 0.0))        # Kessel, davor die Schar flach (keine große Platte)
+    fern.teil("rost", aufsetzen(prisma([(0, 0), (0.70, 0.04), (0.80, 0.15), (0.10, 0.44)], 0, 0.045).rot(10, -6, 30).move(-0.62, 0.40, 0.05), 0.0))
     for p, q, b in (((-1.02, 0.22, 0.02), (-1.12, -0.55, 1.38), 0.07), ((-1.22, 0.26, 0.02), (-0.94, -0.55, 1.52), 0.06)):
         t = stab(p, q, b, b)
         fern.teil("alteisen", aufsetzen(an_die_wand([t], wand)[0], 0.0))
@@ -356,13 +356,15 @@ def holz_fern():
     """Fernfassungen der übernommenen Stücke (Maße der Vorlage gemessen)."""
     wand = Stueck("Scheitwand_Fern", 1)
     wand.teil("stapel", quader(2.34, 0.50, 1.42).move(0.0, 0.0, 0.71), oben="scheitholz")
+    for y in (-0.255, 0.255):                        # ein heller Streifen je Seite: die Stirnseiten der Scheite
+        wand.teil("scheitholz", quader(2.20, 0.02, 0.34).move(0.0, y, 0.80))
     for x in (-1.22, 1.22):
         wand.teil("holz", quader(0.08, 0.10, 1.58).move(x, 0.0, 0.79))
     klotz = Stueck("Hackklotz_Fern", 1)
     klotz.teil("rinde", prisma([(-0.10 + 0.23 * cos(2 * pi * i / 6), 0.09 + 0.23 * sin(2 * pi * i / 6)) for i in range(6)], 0.0, 0.55), oben="scheitholz")
     trog = Stueck("Loeschtrog_Fern", 1)
     trog.teil("sandstein_alt", quader(1.90, 0.86, 0.60).move(0.0, 0.0, 0.29))
-    trog.teil("wasser_fern", quader(1.50, 0.52, 0.04).move(0.0, 0.0, 0.60))
+    trog.teil("wasser_trog", quader(1.50, 0.52, 0.04).move(0.0, 0.0, 0.60))
     return wand, klotz, trog
 
 
@@ -524,11 +526,11 @@ def stangengestell():
                 s.teil(stoff, stab(p, q, b, h), streu=0.18)
     for i in range(3):                              # eine zweite Lage unten
         s.teil("stange" if i != 1 else "rost", stab((-1.36 + i * 0.12, -0.04 + i * 0.13, 0.215), (1.10 + i * 0.13, -0.02 + i * 0.13, 0.215), 0.07, 0.045), streu=0.18)
-    fern = Stueck("Stangengestell_Fern", 1)
+    fern = Stueck("Stangengestell_Fern", 1)           # einzelne Stangen mit Luft dazwischen, sonst sieht es wie eine graue Bank aus
     for x in (-0.95, 0.95):
         fern.teil("fachwerk", quader(0.12, 0.62, 1.62).move(x, 0.06, 0.79))
-    for z, lang, v in ((0.46, 3.16, 0.0), (0.97, 2.75, -0.08), (1.45, 2.60, 0.10)):
-        fern.teil("stange", quader(lang, 0.42, 0.07).move(v, 0.12, z))
+    for z, y, lang, v in ((0.44, 0.24, 3.14, 0.0), (0.98, 0.12, 2.75, -0.08), (1.45, -0.02, 2.60, 0.10)):
+        fern.teil("stange", quader(lang, 0.12, 0.07).move(v, y, z))          # flache Oberseite: trägt wie nah den Schnee
     return s, fern
 
 
@@ -626,15 +628,24 @@ def plattenweg():
             d = hypot(cx - x, cy - y)
             oben.append((x + (cx - x) / d * 0.02, y + (cy - y) / d * 0.02))
         s.teil(stoff, schichten([(-0.02, p), (h, oben)]), dunkel=0.0)
-    fern = Stueck("Plattenweg_Fern", 1)
-    links, rechts = [], []
-    for i, (x, y) in enumerate(M.WEG_LINIE):
-        a, b = M.WEG_LINIE[max(i - 1, 0)], M.WEG_LINIE[min(i + 1, len(M.WEG_LINIE) - 1)]
+    fern = Stueck("Plattenweg_Fern", 1)                # fünf Felder mit Fuge statt eines Bandes: wie nah einzelne Platten
+    weg = [0.0]
+    for a, b in zip(M.WEG_LINIE, M.WEG_LINIE[1:]):
+        weg.append(weg[-1] + math.dist(a, b))
+
+    def quer(s_):                                     # Querschnitt (links, rechts) an der Weglänge s_
+        i = next(k for k in range(1, len(weg)) if weg[k] >= s_ - 1e-9)
+        a, b = M.WEG_LINIE[i - 1], M.WEG_LINIE[i]
+        u = (s_ - weg[i - 1]) / (weg[i] - weg[i - 1])
+        x, y = a[0] + u * (b[0] - a[0]), a[1] + u * (b[1] - a[1])
         d = math.dist(a, b)
         nx, ny = -(b[1] - a[1]) / d, (b[0] - a[0]) / d
-        links.append((x + nx * 0.6, y + ny * 0.6))
-        rechts.append((x - nx * 0.6, y - ny * 0.6))
-    fern.teil("fels_fern", prisma(rechts + links[::-1], -0.02, 0.055))
+        return (x + nx * 0.6, y + ny * 0.6), (x - nx * 0.6, y - ny * 0.6)
+
+    for k in range(5):
+        l0, r0 = quer(k * weg[-1] / 5 + 0.07)
+        l1, r1 = quer((k + 1) * weg[-1] / 5 - 0.07)
+        fern.teil("fels_fern" if k % 2 == 0 else "fels", prisma([r0, r1, l1, l0], -0.02, 0.055))
     return s, fern
 
 
@@ -667,8 +678,15 @@ def ofen():
     for y in (-lg + 0.12, lg - 0.12):
         for e in (-1, 1):
             s.teil("fachwerk", stab((e * hb, y, zt + 0.02), (e * 0.03, y, zf), 0.09, 0.09))
+    reihen = 6                                      # Schieferreihen mit abwechselnder Helligkeit, jede liegt auf der darunter
+    t = (la + 0.06) / reihen
     for e in (-1, 1):
-        s.teil("schiefer", quader(la + 0.06, 2 * lg, 0.05).rot(0, e * w, 0).move(e * hb / 2, 0, (zt + zf) / 2 + 0.10))
+        for i in range(reihen):
+            d = (i - (reihen - 1) / 2) * t           # entlang der Dachschräge, + zum First (e = -1) bzw. zur Traufe (e = 1)
+            mx = e * hb / 2 + d * cos(radians(w)) * 1.0
+            mz = (zt + zf) / 2 + 0.10 - e * d * sin(radians(w))
+            s.teil("schiefer", quader(t * 1.22, 2 * lg, 0.04).rot(0, e * (w - 2.6), 0).move(mx, 0, mz),
+                   streu=0.02, faktor=1.10 if i % 2 == 0 else 0.90)
         for y in (-lg + 0.01, lg - 0.01):
             s.teil("fachwerk", stab((e * (hb + 0.03), y, zt + 0.05), (0, y, zf + 0.06), 0.05, 0.15))
     s.teil("schiefer", quader(0.20, 2 * lg + 0.04, 0.06).move(0, 0, zf + 0.13))
@@ -706,12 +724,12 @@ def ofen():
         s.teil("haustein", stein(sx * 0.285, oy, 0.87, 0.97, 0.564, 1.08, R, wackel=0.008), russ={"p": (0.0, y1, 0.9), "breit": 0.36, "hoch": 0.35, "staerke": 0.92})
     s.teil("haustein", stein(0.0, y1 + 0.16, -0.01, 0.13, 0.82, 0.28, R))
     kuppel = drehkoerper([(0, 0.96), (0.45, 0.96), (0.47, 1.14), (0.42, 1.38), (0.31, 1.58), (0.20, 1.70), (0, 1.70)], 10).move(0, oy, 0)
-    s.teil("lehm", kuppel, russ={"p": (0.0, oy + 0.47, 1.0), "breit": 0.28, "hoch": 0.75, "staerke": 0.93})
+    s.teil("lehm", kuppel, russ={"p": (0.0, oy + 0.47, 1.0), "breit": 0.28, "hoch": 0.5, "staerke": 0.35}, glatt=True)
     for z0, z1, br in ((1.68, 3.36, 0.35), (3.36, 3.84, 0.36)):
         s.teil("ziegel", stein(0.0, oy, z0, z1, br, br, R, wackel=0.006), oben="russ",
                russ={"p": (0.0, oy, 3.9), "breit": 0.55, "hoch": 0.8, "staerke": 0.85, "unten": True})
     s.teil("haustein", rohr(0.339, 0.156, 0.10, 4).rot(0, 0, 45).move(0, oy, 3.89),
-           russ={"p": (0.0, oy, 3.94), "breit": 0.22, "hoch": 0.12, "staerke": 0.8})
+           russ={"p": (0.0, oy, 3.94), "breit": 0.22, "hoch": 0.12, "staerke": 0.45})
 
     fern = Stueck("Schmelzofen_Fern", 1)
     for x in (-bx, bx):
@@ -762,7 +780,9 @@ def truhe():
                .rot(0, 90, 0).move(x * (b / 2 + 0.012), 0, 0.36))     # liegt an der Stirnbohle an
     fern = Stueck("Truhe_Fern", 1)
     fern.teil("schnittholz", quader(1.22, 0.64, 0.55).move(0, 0, 0.275))
-    fern.teil("eisen", quader(1.0, 0.50, 0.24).move(0, 0, 0.67))
+    fern.teil("schnittholz", quader(1.22, 0.56, 0.22).move(0, 0, 0.65))   # Deckel aus Holz wie nah, darüber zwei Bänder
+    for x in (-0.40, 0.40):                            # Bänder wie nah über Vorderseite und Deckel
+        fern.teil("eisen", quader(0.14, 0.70, 0.78).move(x, 0, 0.39))
     return s, fern
 
 
@@ -772,8 +792,10 @@ def bank():
     s.teil("schnittholz", balken((-0.95, 0.0, 0.465), (0.95, 0.004, 0.465), 0.40, 0.07, 0.016))
     for x in (-0.68, 0.68):
         s.teil("holz_alt", stein(x, 0.0, -0.01, 0.43, 0.18, 0.34, R, wackel=0.012))
-    fern = Stueck("Bank_Fern", 1)
-    fern.teil("schnittholz", quader(1.9, 0.40, 0.50).move(0, 0, 0.25))
+    fern = Stueck("Bank_Fern", 1)                     # Umriss wie nah: Sitzbrett auf zwei Steinen, kein voller Kasten
+    fern.teil("schnittholz", quader(1.9, 0.40, 0.07).move(0, 0, 0.465))
+    for x in (-0.68, 0.68):
+        fern.teil("holz_alt", quader(0.18, 0.34, 0.44).move(x, 0, 0.22))
     return s, fern
 
 
@@ -855,9 +877,9 @@ def zauntor():
     s.teil("eisen", quader(0.38, 0.030, 0.042).move(0.49, ri1 + 0.038, 0.665))     # Schubriegel bis über den Pfosten
     s.teil("eisen", quader(0.035, 0.045, 0.095).move(0.64, 0.092, 0.665))          # Krampe, 1 cm im Pfosten
     fern = Stueck("Zauntor_Fern", 1)
-    for x in (-px, px):
-        fern.teil("zaun_pfosten", quader(0.138, 0.138, 1.28).move(x, 0, 0.62))
-    fern.teil("zaun_riegel", quader(2 * px, ri1 - ri0 + 0.022, 0.935).move(0, (ri0 + ri1) / 2, 0.7075))
+    for x in (-px, px):                             # Pfosten und Blatt mit dem Umriss der Nahfassung: beim Zoomen springt nichts
+        fern.teil("zaun_pfosten", quader(0.16, 0.138, 1.70).move(x, 0, 0.80))
+    fern.teil("zaun_riegel", quader(2 * px, ri1 - ri0 + 0.022, 1.23).move(0, (ri0 + ri1) / 2, 0.675))
     return s, fern
 
 
@@ -865,9 +887,9 @@ def torstufe():
     """Stufe vor dem Tor: Nullpunkt mitten auf der Trittfläche, der Block steckt 1,3 m tief. Tiefe = Auftritt,
     damit zwei Stufen hintereinander nicht ineinanderstecken."""
     s = Stueck("Torstufe", 42)
-    s.teil("haustein", quader(1.30, M.STUFE_AUFTRITT, 1.30).move(0, 0, -0.65))
+    s.teil("haustein", quader(1.30, M.STUFE_AUFTRITT, 1.30).move(0, 0, -0.65), faktor=0.75)
     fern = Stueck("Torstufe_Fern", 1)
-    fern.teil("haustein", quader(1.30, M.STUFE_AUFTRITT, 1.30).move(0, 0, -0.65))
+    fern.teil("haustein", quader(1.30, M.STUFE_AUFTRITT, 1.30).move(0, 0, -0.65), faktor=0.75)
     return s, fern
 
 

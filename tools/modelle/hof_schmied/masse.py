@@ -21,23 +21,23 @@ STOFFE = {
     "zaun_riegel": ((114, 80, 48), "fachwerkholz", "holz"),   # wie die Zaunriegel am Haus gemessen
     "haustein": ((133, 129, 120), "quader", "mauer"),
     "sandstein_alt": ((127, 122, 112), "quader", "mauer"),
-    "schleifstein": ((149, 136, 115), "sandstein", "mauer"),
+    "schleifstein": ((176, 161, 136), "sandstein", "mauer"),
     "schleifstaub": ((128, 118, 101), "sandstein", "mauer"),
-    "fels": ((136, 131, 121), "fels", "fels"),
-    "fels_dunkel": ((113, 109, 100), "fels", "fels"),
-    "fels_fern": ((128, 123, 114), "fels", "fels"),
+    "fels": ((118, 112, 101), "fels", "fels"),                # Plattenweg: warmer Sandstein wie auf der Tafel
+    "fels_dunkel": ((100, 95, 86), "fels", "fels"),
+    "fels_fern": ((111, 106, 96), "fels", "fels"),
     "ziegel": ((149, 95, 75), "ziegelstein", "mauer"),
     "lehm": ((188, 162, 126), "lehmputz", "keine"),
     "russ": ((29, 25, 24), "kalkputz", "keine"),
-    "schiefer": ((74, 92, 116), "schiefer", "schiefer"),      # wie das Schieferdach der Stufe 3
+    "schiefer": ((70, 84, 110), "schiefer", "schiefer"),      # am Spielbild an den Farbton des Schieferdachs der Stufe 3 angeglichen
     "eisen": ((52, 52, 55), "eisen", "keine"),                # Beschläge
-    "alteisen": ((112, 108, 108), "eisen", "keine"),
-    "stange": ((118, 115, 116), "eisen", "keine"),
-    "rost": ((80, 52, 36), "eisen", "keine"),
+    "alteisen": ((64, 61, 62), "eisen", "keine"),             # dunkel wie auf der Tafel; hell nur die Oberkanten (KANTENLICHT)
+    "stange": ((80, 84, 98), "eisen", "keine"),             # blaugrau wie auf der Tafel
+    "rost": ((92, 58, 38), "eisen", "keine"),
     "messing": ((203, 162, 89), "eisen", "keine"),
-    "kohle_staub": ((27, 25, 25), "fels", "fels"),
-    "kohle": ((40, 40, 43), "fels", "fels"),
-    "kohle_glanz": ((54, 55, 59), "fels", "fels"),
+    "kohle_staub": ((36, 34, 34), "fels", "fels"),
+    "kohle": ((57, 57, 62), "fels", "fels"),
+    "kohle_glanz": ((90, 92, 100), "fels", "fels"),
     "erde": ((69, 51, 34), None, "boden"),
     "salbei": ((108, 119, 101), "laub", "laub"),
     "laub": ((60, 82, 43), "laub", "laub"),
@@ -45,6 +45,7 @@ STOFFE = {
     "bluete_fern": ((82, 73, 121), "laub", "laub"),
     "wasser": ((60, 82, 91), None, "keine"),           # wie auf der Tafel; der Pfützenstoff wurde im Spiel fast schwarz
     "wasser_fern": ((60, 82, 91), None, "keine"),
+    "wasser_trog": ((36, 50, 72), None, "keine"),            # der offene Trog liegt im Licht, darum dunkler als die Tonne
 }
 
 # Eigene Stoffe (nicht in „Farben“): Name im Modell, sRGB-Farbe, Rauheit. Glut wie im Haus (eigene Werte in bau.py).
@@ -53,7 +54,9 @@ EIGENE = {
     "bluete": ("Laub hell", (82, 73, 121), 0.9),           # Ysopblüten; verdorren im Winter von selbst
     "glut": ("Glut", (206, 86, 22), 0.35),
 }
-ERLAUBTE_STOFFE = ("Farben", "Pflaster", "Glut", "Pfuetze", "Laub hell")
+ERLAUBTE_STOFFE = ("Farben", "Pflaster", "Glut", "Laub hell")
+# Eisen: Flaechen, die nach oben zeigen (Normale z > 0,7), so viel heller als die Grundfarbe (helle Kanten, dunkle Seiten)
+KANTENLICHT = {"alteisen": 1.6, "stange": 1.35}
 
 # Stufe, Dreiecke nah / fern (höchstens), Maß B x T x H (m, vor dem Drehen). Stufe 0 = Tor (Stufe 2 und 3).
 STUECKE = {
@@ -69,13 +72,19 @@ STUECKE = {
     "Loeschtrog": (2, 126, 30, (1.9, 0.9, 0.6)),
     "Plattenweg": (2, 484, 68, (10.7, 2.7, 0.08)),
     "Pflasterhof": (3, 20, 20, (15.0, 4.9, 0.05)),
-    "Schmelzofen": (3, 800, 180, (2.9, 2.4, 3.9)),
-    "Truhe": (3, 544, 24, (1.3, 0.8, 0.8)),
-    "Bank": (3, 60, 12, (1.9, 0.4, 0.5)),
+    "Schmelzofen": (3, 950, 180, (2.9, 2.4, 3.9)),
+    "Truhe": (3, 544, 48, (1.3, 0.8, 0.8)),
+    "Bank": (3, 60, 36, (1.9, 0.4, 0.5)),
     "Kraeuterbeet": (3, 1300, 60, (3.4, 0.7, 0.7)),
     "Zauntor": (0, 300, 36, (1.5, 0.2, 1.65)),
     "Torstufe": (0, 12, 12, (1.3, 0.3, 1.3)),
 }
+# Fern fehlen Kanten und Kleinteile, die großen Flächen wirken im Spiel heller als nah (gemessen bei Zoom 46: Bank 1,56-fach, Ofen 1,26,
+# Ofendach 1,33). Diese Faktoren auf die Eckenfarbe gleichen das aus, damit der Wechsel nah und fern nicht springt.
+FERN_HELL = {"Bank_Fern": 0.88, "Schmelzofen_Fern": 0.84, "Scheitwand_Fern": 0.62, "Kohlehaufen_Fern": 0.70, "Stangengestell_Fern": 0.75,
+             "Kohleschuppen_Fern": 0.92, "Regentonne_Fern": 0.76, "Kraeuterbeet_Fern": 0.90, "Alteisen_Fern": 0.66, "Schleifstein_Fern": 0.86,
+             "Truhe_Fern": 0.88, "Hackklotz_Fern": 0.73, "Plattenweg_Fern": 0.86}
+
 # Aus vorhandenen Modellen übernommen (nur Stoffe zusammengelegt); ihre Unterseiten fehlen in der Vorlage.
 UEBERNOMMEN = {
     "Scheitwand": ("props/fuellung_holzplatz", "Scheitwand", ()),

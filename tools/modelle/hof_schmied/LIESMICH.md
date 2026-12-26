@@ -20,8 +20,8 @@ Im Spiel seit Schritt 2 (Daten und Aufstellen), das Tor seit Schritt 3.
 
 ## Stoffe in der GLB
 
-`Farben` (Eckenfarbe und Oberflächen-Code in der UV-Schicht `Art`, wie bei den anderen Modellen), `Pflaster`, `Glut`, `Pfuetze`,
-`Laub hell`. Keine Bilder, keine neuen Einträge in der Materialbibliothek.
+`Farben` (Eckenfarbe und Oberflächen-Code in der UV-Schicht `Art`, wie bei den anderen Modellen), `Pflaster`, `Glut`, `Laub hell`.
+Keine Bilder, keine neuen Einträge in der Materialbibliothek.
 
 ## Nachbau
 
@@ -39,6 +39,9 @@ Zweimal gebaut kommt dieselbe Datei heraus (Byte für Byte), auch bei den Bilder
 - Lage je Stück in Metern des Hausmodells: `masse.py`, `AUFSTELLUNG` (x, z, Drehung). Tor bei x −5,095, z −6,72.
 - Boden: 19,2 × 17 m, Mitte (0, 0), `AlbedoMix` 0,95; bis 20 cm Höhe färbt der Fleck alles, darum ist er über Platten und
   Pflaster fast durchsichtig.
-- Die Fernfassung des Tors ist zwei Pfosten und ein Blatt; der Zaun selbst ist im Hausmodell (auch in der Ferne derselbe).
+- Fern fehlen Kanten und Kleinteile, die Flächen wirken dort heller; `masse.py`, `FERN_HELL` dunkelt deren Eckenfarbe ab, damit der Wechsel
+  nah und fern nicht springt. Bank, Truhe, Stangengestell und Plattenweg bleiben fern gegliedert wie nah (Brett auf zwei Steinen, zwei Bänder, einzelne Stangen, fünf Felder).
+- Die Fernfassung des Tors ist zwei Pfosten und ein Blatt, so hoch und breit wie das Tor nah (beim Zoomen springt nichts), in der
+  Flucht und Farbe des Zauns; der Zaun selbst ist im Hausmodell (auch in der Ferne derselbe).
 - Das Tor (`hoefe.json`, „tor“, Stufe 2 und 3) stellt `Stadtansicht.Hoefe.cs` je Haus: am Hang mit `Torstufe` (Regel in `Hofplan.Torstufen`), gar nicht,
   wenn der Streifen dahinter verstellt ist oder mehr als sechs Stufen nötig wären. Maße des Tors prüft `HofplanTests.cs` an den Hausmodellen.

@@ -575,3 +575,14 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Nach der Platzwahl | Wohnstube und Kontor entstehen, sobald das Haus des Spielers in der Stadt steht. Vorher geschah das nur beim Aufbau der Stadt, und bei der Platzwahl steht das Haus da noch nicht. Bis zum Speichern und Laden fehlte die Innenansicht, und die Räume standen ersatzweise in der Werkstatt. Andere Räume und Tafeln fragen den Kern laufend und waren nicht betroffen. | 25.12.2026 |
 | Kontor | Unverändert: Das Haus der Stufe 1 ist ein einziger Raum (Nutzer, 14.11.2026), das Kontor gibt es ab dem Bürgerhaus. Wegen des Fehlers stand es bei neuen Partien in der Werkstatt. | 25.12.2026 |
 | Doppelklick | Die Tafel des eigenen Wohnhauses geht beim ersten Klick in der Bildmitte auf. Stand das Haus dort, traf der zweite Klick die Tafel, und man kam nicht hinein. Jetzt gilt der Doppelklick dem Haus. | 25.12.2026 |
+
+### Hof hinter der Schmiede mit Tor (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Hof | Hinter jeder Schmiede liegt ein eingezäunter Hof, je Stufe anders (Stufe 1 Holzstoß, Hackklotz, Regentonne, Alteisen, Kohlehaufen; Stufe 2 Plattenweg, Kohleschuppen, Schleifstein, Stangengestell, Löschtrog; Stufe 3 Pflaster, Schmelzofen, Truhe, Bank, Kräuterbeet). Der Nutzer hat die Entwurfstafel freigegeben; die Spielbilder stehen noch zur Abnahme. | 25.12.2026 |
+| Tor | Ab Stufe 2 ein Gartentor hinter der Hintertür, bei Höhenunterschied mit bis zu sechs Steinstufen; es fehlt, wenn Haus, Kartenbau oder Mauer den Streifen dahinter verstellen, mit Stufen auch ein Weg oder Wasser. | 25.12.2026 |
+| Ferne | Ab 42 m eine Fernfassung mit gleichem Umriss (höchstens 500 Dreiecke je Hof); das Tor fern so hoch und breit wie nah, in Flucht und Farbe wie der ferne Zaun. | 26.12.2026 |
+| Farben | Dunkles Eisen wie auf der Tafel, hell nur die Kanten; das Stangengestell heller, damit es sich vom Boden abhebt; Ofendach im Ton des Schieferdachs, in Reihen. | 26.12.2026 |
+| Aufbau | Daten in `game/daten/hoefe.json`; die Teile eines Hofes werden je Beruf und Stufe einmal beim Laden zu wenigen Netzen gerechnet, alle Höfe eines Berufs teilen sie. | 25.12.2026 |
+| Glut und Rauch | Der Ofen glüht und raucht zur Arbeitszeit wie die Esse. | 25.12.2026 |

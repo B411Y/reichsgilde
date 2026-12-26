@@ -456,31 +456,40 @@ def flimmern(hof, aus, zaeune):
 
 
 def fernzaun(hof, aus, zaeune):
-    """Tor fern gegen den Zaun (der Zaun der Fernfassung ist dasselbe Netz wie nah: die Häuser haben keine eigene)."""
+    """Tor fern: Höhe und Umriss wie das Tor nah (beim Zoomen springt nichts), Flucht und Farbe wie der Zaun der drei Häuser
+    (der Zaun der Fernfassung ist dasselbe Netz wie nah: die Häuser haben keine eigene)."""
     fehler = []
     netz = hof["stuecke"]["Zauntor_Fern"]
     t = ins_haus(netz)
     farbe = np.concatenate([p["farbe"] for p in netz["teile"]])
-    pfosten = np.zeros(len(t), bool)                # Körper, die über 1,2 m reichen, sind die Pfosten, der Rest ist das Blatt
-    for k in kanten_und_koerper(netz)[1]:
-        if t[k][..., 1].max() > 1.2:
-            pfosten[k] = True
+    def teilen(netz, t):
+        """Körper, die über 1,4 m reichen, sind die Pfosten (1,65 m), der Rest ist das Blatt (mit der Leiste oben bis 1,29 m)."""
+        pfosten = np.zeros(len(t), bool)
+        for k in kanten_und_koerper(netz)[1]:
+            if t[k][..., 1].max() > 1.4:
+                pfosten[k] = True
+        return pfosten
+    pfosten = teilen(netz, t)
     blatt = ~pfosten
-    aus.append("Tor fern gegen den Zaun der drei Häuser")
+    nah = hof["stuecke"]["Zauntor"]
+    tn = ins_haus(nah)
+    np_pfosten = teilen(nah, tn)
+    np_blatt = ~np_pfosten
+    aus.append("Tor fern gegen das Tor nah (Höhe, Umriss) und den Zaun der drei Häuser (Flucht, Farbe)")
     if not pfosten.any() or not blatt.any():
         return ["Zauntor_Fern: keine Pfosten oder kein Blatt erkannt"]
     for stufe in (1, 2, 3):
         z = zaeune[stufe]
         ph, rh = z["pfosten"].reshape(-1, 3), z["riegel"].reshape(-1, 3)
-        paare = (("Pfostenhöhe", t[pfosten][..., 1].max(), ph[:, 1].max(), 0.02),
-                 ("Blatt oben / Riegel oben", t[blatt][..., 1].max(), rh[:, 1].max(), 0.02),
-                 ("Blatt unten / Riegel unten", t[blatt][..., 1].min(), rh[:, 1].min(), 0.02),
+        paare = (("Pfostenhöhe wie nah", t[pfosten][..., 1].max(), tn[np_pfosten][..., 1].max(), 0.02),
+                 ("Blatt oben wie nah", t[blatt][..., 1].max(), tn[np_blatt][..., 1].max(), 0.02),
+                 ("Blatt unten wie nah", t[blatt][..., 1].min(), tn[np_blatt][..., 1].min(), 0.02),
                  ("Liniendicke Blatt / Riegel", np.ptp(t[blatt][..., 2]), np.ptp(rh[:, 2]), 0.03),
                  ("Liniendicke Pfosten", np.ptp(t[pfosten][..., 2]), np.ptp(ph[:, 2]), 0.01))
         for wort, ist, soll, frei in paare:
-            aus.append("  Haus %d %-28s Tor %.3f  Zaun %.3f m" % (stufe, wort, ist, soll))
+            aus.append("  Haus %d %-28s Tor %.3f  Soll %.3f m" % (stufe, wort, ist, soll))
             if abs(ist - soll) > frei + 1e-6:
-                fehler.append("Haus %d %s: Tor %.3f, Zaun %.3f" % (stufe, wort, ist, soll))
+                fehler.append("Haus %d %s: Tor %.3f, Soll %.3f" % (stufe, wort, ist, soll))
         for art, maske in (("pfosten", pfosten), ("riegel", blatt)):
             eigen = farbe[maske].reshape(-1, 3).mean(0) * 255
             haus = z["farbe"][art]
@@ -564,7 +573,7 @@ def gegenproben(hof, zaeune):
         verschieben(h["stuecke"]["Zauntor_Fern"], dz=0.011)     # Fernblatt in die Ebene der Riegel
 
     def fern_klein(h):
-        verschieben(h["stuecke"]["Zauntor_Fern"], dy=-0.05, maske=lambda t: t[..., 1].max(1) > 1.2)     # Pfosten 5 cm zu niedrig
+        verschieben(h["stuecke"]["Zauntor_Fern"], dy=-0.05, maske=lambda t: t[..., 1].max(1) > 1.4)     # Pfosten 5 cm zu niedrig
 
     faelle = [("Dreiecke", "Dreiecke", doppelt), ("Maße", "Maße", groesser), ("Körper dicht", "Körper dicht", loch), ("Stoffe", "Stoffe", fremd),
               ("Bilder", "Bilder", mit_bild), ("Nullpunkt", "Nullpunkt", hoch), ("Schwebt", "Schwebt", luft),

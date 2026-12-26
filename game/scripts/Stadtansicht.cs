@@ -978,7 +978,9 @@ public partial class Stadtansicht : Node3D
                 _betriebe.Remove(betrieb);
                 if (alt.Gruppe is { } gruppe) KnotenEntfernen(gruppe);
                 _innenSpaeter = BauVerteilt && !innen; // der Raum folgt ein paar Bilder nach dem Gebäude
+                _torUebergabe = TorVon(alt.HofBau); // sonst fehlte das Tor des Hofes ein Bild lang (Stadtansicht.Hoefe.cs)
                 BetriebHinzufuegen(betrieb);
+                _torUebergabe = null;
                 _innenSpaeter = false;
                 if (innen) InnenansichtBetreten(betrieb);
                 else if (betrieb.Konto == _spielerKonto && _betriebe.TryGetValue(betrieb, out var neu)) InnenNachholen(neu);

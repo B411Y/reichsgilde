@@ -14,7 +14,7 @@ static class HofplanTests
     /// <summary>Der Weg von der Hintertür zum Zaun (Bauplan, um das Tor bei x −5,095): dort steht in keiner Stufe etwas.</summary>
     const float WegLinks = -5.70f, WegRechts = -4.45f;
     const int DreieckeNah = 5500, DreieckeFern = 1200, StoffeNah = 4, StoffeFern = 3;
-    static readonly HashSet<string> Erlaubt = new() { "Farben", "Pflaster", "Glut", "Pfuetze", "Laub hell" };
+    static readonly HashSet<string> Erlaubt = new() { "Farben", "Pflaster", "Glut", "Laub hell" };
 
     static string Spielordner() => Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft()))!;
     static string Datei() => Path.Combine(Spielordner(), "daten", "hoefe.json");
@@ -116,10 +116,10 @@ static class HofplanTests
 
     /// <summary>
     /// Das Tor an seinem Platz: Knoten nah und fern vorhanden, Stoffe wie bei den Stücken, zwischen den Zaunpfosten, die drei Riegel ganz im Torflügel
-    /// (vorn und hinten mindestens 1,5 cm darüber hinaus), die Sockelkante hinter dem Tor, die Stufe so tief wie ein Auftritt, breit wie der Streifen
-    /// und oben bündig.
+    /// (vorn und hinten mindestens 1,5 cm darüber hinaus), die Fernfassung wie das Tor nah, die Sockelkante knapp hinter dem Tor, die Stufe so tief
+    /// wie ein Auftritt, breit wie der Streifen und oben bündig. <paramref name="fernAendern"/>: nur für Gegenproben, verschiebt Punkte der Fernfassung.
     /// </summary>
-    static List<string> TorMaengel(Hofplan.Hof hof, Hofplan.Torlage tor, Func<string, HashSet<string>> mitBild)
+    static List<string> TorMaengel(Hofplan.Hof hof, Hofplan.Torlage tor, Func<string, HashSet<string>> mitBild, Func<Vector3, Vector3>? fernAendern = null)
     {
         if (hof.Datei is null || !File.Exists(Glb(hof.Datei))) return new() { "Tor: keine Datei" };
         var m = Modell(hof.Datei);
@@ -161,11 +161,41 @@ static class HofplanTests
             if (luft < 0.015f) aus.Add($"Riegel schaut aus dem Tor oder liegt zu nah darin ({luft * 100:0.0} cm Luft)");
         }
 
-        if (tor.Kante > punkte.Min(p => p.Z) || tor.Kante < -7.0f) aus.Add($"Sockelkante {tor.Kante:0.00} nicht knapp hinter dem Tor");
+        var weit = Gestellt(m, tor.Stueck + "_Fern", new Hofplan.Teil(tor.Stueck, tor.X, tor.Z, 0f, null)).Select(d => d.T);
+        if (fernAendern is not null) weit = weit.Select(d => (fernAendern(d.A), fernAendern(d.B), fernAendern(d.C)));
+        aus.AddRange(FernMaengel(tor, tuer, weit.ToList()));
+
+        // Die Sockelkante liegt 20 cm hinter der Tormitte (am Spielbild und am Sockel gemessen); 3 cm Spiel.
+        if (MathF.Abs(tor.Kante - (tor.Z - 0.20f)) > 0.03f) aus.Add($"Sockelkante {tor.Kante:0.00} nicht knapp hinter dem Tor");
         var stufe = Gestellt(m, tor.Stufe!, new Hofplan.Teil(tor.Stufe!, 0, 0, 0f, null)).SelectMany(d => new[] { d.T.A, d.T.B, d.T.C }).ToList();
         if (MathF.Abs(stufe.Max(p => p.Y)) > 0.001f || MathF.Abs(stufe.Max(p => p.Z) - stufe.Min(p => p.Z) - Hofplan.Auftritt) > 0.001f
             || stufe.Max(p => p.X) - stufe.Min(p => p.X) < Hofplan.Torbreite - 0.001f)
             aus.Add("Torstufe nicht oben bündig, nicht einen Auftritt tief oder schmaler als der Streifen");
+        return aus;
+    }
+
+    /// <summary>
+    /// Die Fernfassung des Tores gegen die Nahfassung (beim Zoomen darf nichts springen): gleiche Unter- und Oberkante an Pfosten und Blatt, in
+    /// derselben Flucht. Pfosten = Punkte neben dem Torfeld, Blatt = Dreiecke mit der Mitte darin; über 1,4 m reichen nur die Pfosten.
+    /// </summary>
+    static List<string> FernMaengel(Hofplan.Torlage tor, List<(Vector3 A, Vector3 B, Vector3 C)> nah, List<(Vector3 A, Vector3 B, Vector3 C)> fern)
+    {
+        List<Vector3> Pfosten(List<(Vector3 A, Vector3 B, Vector3 C)> d) => d.SelectMany(t => new[] { t.A, t.B, t.C }).Where(p => MathF.Abs(p.X - tor.X) > 0.59f).ToList();
+        List<Vector3> Blatt(List<(Vector3 A, Vector3 B, Vector3 C)> d) => d.Where(t => MathF.Abs((t.A.X + t.B.X + t.C.X) / 3 - tor.X) < 0.4f)
+            .SelectMany(t => new[] { t.A, t.B, t.C }).ToList();
+        var aus = new List<string>();
+        foreach (var (wo, n, f) in new[] { ("Pfosten", Pfosten(nah), Pfosten(fern)), ("Blatt", Blatt(nah), Blatt(fern)) })
+        {
+            if (n.Count == 0 || f.Count == 0) { aus.Add($"Tor fern: {wo} nicht gefunden"); continue; }
+            var (un, uf, on, of) = (n.Min(p => p.Y), f.Min(p => p.Y), n.Max(p => p.Y), f.Max(p => p.Y));
+            if (MathF.Abs(un - uf) > 0.02f) aus.Add($"Tor fern: Unterkante {wo} {uf:0.00} statt {un:0.00}");
+            if (MathF.Abs(on - of) > 0.02f) aus.Add($"Tor fern: Oberkante {wo} {of:0.00} statt {on:0.00}");
+        }
+        // Flucht: die Mitte quer zum Zaun an den Pfostenköpfen (nur sie reichen über 1,4 m) und am Blatt
+        static float? Mitte(IEnumerable<Vector3> punkte) => punkte.Any() ? (punkte.Min(p => p.Z) + punkte.Max(p => p.Z)) / 2 : null;
+        foreach (var (wo, n, f) in new[] { ("Pfosten", Mitte(Pfosten(nah).Where(p => p.Y > 1.4f)), Mitte(Pfosten(fern).Where(p => p.Y > 1.4f))),
+                                           ("Blatt", Mitte(Blatt(nah)), Mitte(Blatt(fern))) })
+            if (n is { } a && f is { } b && MathF.Abs(a - b) > 0.015f) aus.Add($"Tor fern: Flucht {wo} {(b - a) * 100:0.0} cm daneben");
         return aus;
     }
 
@@ -381,6 +411,17 @@ static class HofplanTests
             Schlaegt(drei with { Tor = tor with { Z = tor.Z + 0.01f } }, "Riegel schaut aus dem Tor");
             Schlaegt(drei with { Tor = tor with { Z = tor.Z - 0.01f } }, "Riegel schaut aus dem Tor");
             Schlaegt(drei with { Tor = tor with { Kante = tor.Z } }, "Sockelkante");
+            Schlaegt(drei with { Tor = tor with { Kante = -6.99f } }, "Sockelkante");
+            foreach (var (erwartet, aendern) in new (string, Func<Vector3, Vector3>)[]
+                     {
+                         ("Tor fern: Unterkante", v => v.Y < 0.5f ? v with { Y = v.Y + 0.30f } : v),
+                         ("Tor fern: Oberkante", v => v.Y > 1.0f ? v with { Y = v.Y - 0.30f } : v),
+                         ("Tor fern: Flucht", v => v with { Z = v.Z + 0.02f }),
+                     })
+            {
+                var maengel = TorMaengel(drei, tor, MitBild, aendern);
+                Pruefe.Wahr(maengel.Any(m => m.StartsWith(erwartet, StringComparison.Ordinal)), $"Gegenprobe „{erwartet}“ schlägt nicht an: {string.Join("; ", maengel)}");
+            }
             Schlaegt(drei with { Tor = tor with { Stufe = "Bank" } }, "Torstufe nicht");
             Schlaegt(drei with { Tor = tor with { Stueck = "Zauntorr" } }, "hat keinen Knoten Zauntorr");
         }),

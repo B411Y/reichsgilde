@@ -30,6 +30,8 @@ public partial class Stadtansicht
 
     /// <summary>Gerade aufgestellte Höfe, deren Tor im nächsten Bild entsteht (eines je Bild): So bleibt <see cref="HofSetzen"/> beim Ausbau unter 2 ms.</summary>
     private readonly Queue<(BetriebsAnsicht Betrieb, ulong Bild)> _torBald = new();
+    /// <summary>Das Tor der Schmiede, die gerade für eine neue Stufe abgerissen wird (Stadtansicht.cs, Modellwechsel): Der neue Hof stellt es gleich wieder auf.</summary>
+    private (Hofplan.Torlage Tor, (int Stufen, int HoeheCm) Stand)? _torUebergabe;
 
     /// <summary>Der Hof eines gezeigten Betriebs.</summary>
     private sealed class BetriebsHof
@@ -43,6 +45,8 @@ public partial class Stadtansicht
         public StandardMaterial3D? Glut { get; set; }
         public float GlutAn { get; set; }
         public Decal? Bild { get; set; }
+        /// <summary>Der Rauch entsteht erst im nächsten Bild (<see cref="HofTorNachSetzen"/>): So bleibt <see cref="HofSetzen"/> beim Ausbau kurz.</summary>
+        public string? RauchSpaeter { get; set; }
         /// <summary>Die Bodenflecke des Hauses, die das Hofbild ersetzt.</summary>
         public List<Decal> Verdeckt { get; } = new();
     }
@@ -60,7 +64,8 @@ public partial class Stadtansicht
     /// <summary>
     /// Die Höfe der Berufe dieser Partie backen (samt Bodenbild), damit beim Aufstellen nichts stockt: vor den Betrieben (<see cref="Aufbauen"/>) und
     /// noch einmal, wenn die Wohnhäuser stehen (<see cref="WohnhaeuserPruefen"/>, unter dem Ladebild). Bei der Platzwahl hat der Spieler noch keine
-    /// Werkstatt; darum zählt der Beruf seiner Wahl mit – sein erster Hof würde sonst beim Setzen im Spiel gerechnet.
+    /// Werkstatt; darum zählt der Beruf seiner Wahl mit – sein erster Hof würde sonst beim Setzen im Spiel gerechnet. Würfeln die Häuser um ihre
+    /// Plätze, stehen auch die Werkstätten der Rivalen noch aus (<see cref="Startwerkstaetten"/>).
     /// </summary>
     private void HoefeLaden()
     {
@@ -69,6 +74,7 @@ public partial class Stadtansicht
         var berufe = w.Betriebe.Where(b => b.InDerStadt).Select(b => b.Artdaten.Beruf);
         if (_spielerKonto is { } konto && w.Bauen.StartwahlVon(konto) is { } wahl && w.Daten.KenntArt(wahl.Werkstatt))
             berufe = berufe.Append(w.Daten.Art(wahl.Werkstatt).Beruf);
+        berufe = berufe.Concat(Startwerkstaetten(w).Select(art => w.Daten.Art(art).Beruf));
         foreach (var hof in berufe.Distinct().SelectMany(plan.FuerBeruf).ToList())
         {
             HofNetzeVon(hof);
@@ -95,8 +101,6 @@ public partial class Stadtansicht
         }
         var nahNetz = backer.Backen(nah);
         var fernNetz = backer.Backen(fern);
-        if (nahNetz is not null) PfuetzenTauschen(nahNetz); // Wasser in Tonne und Trog
-        if (fernNetz is not null) PfuetzenTauschen(fernNetz);
         var nahMitKanten = nahNetz is null ? null : _oberflaeche?.MitKanten(nahNetz) ?? nahNetz;
         var glutNah = HofFlaeche(nahMitKanten, "Glut");
         var glutFern = HofFlaeche(fernNetz, "Glut");
@@ -177,8 +181,13 @@ public partial class Stadtansicht
             alt.QueueFree();
             bau.Tor = null;
         }
-        if (stand is not { } neu) return;
-        var netze = TorNetzeVon(bau.Eintrag, tor, neu.Stufen, neu.HoeheCm);
+        if (stand is { } neu) HofTorAufstellen(bau, tor, neu);
+    }
+
+    /// <summary>Den Knoten „Tor“ eines Hofes in diesem Stand bauen (Stufen, Stufenhöhe in cm).</summary>
+    private void HofTorAufstellen(BetriebsHof bau, Hofplan.Torlage tor, (int Stufen, int HoeheCm) stand)
+    {
+        var netze = TorNetzeVon(bau.Eintrag, tor, stand.Stufen, stand.HoeheCm);
         var knoten = new Node3D { Name = "Tor" };
         HofNetz(knoten, "Nah", netze.Nah, nahSicht: true, schatten: false);
         HofNetz(knoten, "SchattenNah", netze.SchattenNah, nahSicht: true, schatten: true);
@@ -186,12 +195,20 @@ public partial class Stadtansicht
         HofNetz(knoten, "SchattenFern", netze.SchattenFern, nahSicht: false, schatten: true);
         bau.Knoten.AddChild(knoten);
         bau.Tor = knoten;
+        bau.TorStand = stand;
     }
 
-    /// <summary>Ein vorgemerktes Tor aufstellen (jedes Bild, aus <see cref="BaulandNachfuehren"/>), frühestens im Bild nach dem Hof.</summary>
+    /// <summary>Ein vorgemerktes Tor aufstellen und den Rauch anbringen (jedes Bild, aus <see cref="BaulandNachfuehren"/>), frühestens im Bild nach dem Hof.</summary>
     private void HofTorNachSetzen()
     {
-        if (_torBald.TryPeek(out var vorgemerkt) && Engine.GetProcessFrames() > vorgemerkt.Bild) HofTorPruefen(_torBald.Dequeue().Betrieb);
+        if (!_torBald.TryPeek(out var vorgemerkt) || Engine.GetProcessFrames() <= vorgemerkt.Bild) return;
+        var a = _torBald.Dequeue().Betrieb;
+        if (a.HofBau is { RauchSpaeter: { } rauch } bau && IsInstanceValid(bau.Knoten))
+        {
+            bau.RauchSpaeter = null;
+            KamineAnbringen(bau.Knoten, rauch, a.Betrieb.Name); // raucht nur zur Arbeitszeit, wie die Kamine des Hauses
+        }
+        HofTorPruefen(a);
     }
 
     /// <summary>Alle Tore neu prüfen: wenn die Wohnhäuser stehen (<see cref="WohnhaeuserPruefen"/>) und nach Bau oder Abriss nebenan.</summary>
@@ -243,6 +260,8 @@ public partial class Stadtansicht
     /// </summary>
     private void HofSetzen(BetriebsAnsicht a)
     {
+        var vorher = TorVon(a.HofBau) ?? _torUebergabe; // die Schmiede wird beim Ausbau ganz neu gebaut: dann kommt der Stand vom alten Haus
+        _torUebergabe = null;
         HofEntfernen(a);
         if (a.Modell is not { } modell || modell.Wurzel.GetParent() is not Node3D eltern) return;
         var beruf = a.Betrieb.Artdaten.Beruf;
@@ -273,10 +292,21 @@ public partial class Stadtansicht
         if (hof.Boden is { } boden && netze.Bodenbild is { } bildTextur) HofBildAnlegen(bau, modell.Wurzel, boden, bildTextur);
         if (hof.Rauch is { } r) knoten.AddChild(new Node3D { Name = "Anker_SchornsteinHof", Position = new Vector3(r.X, r.Y, r.Z) });
         eltern.AddChild(knoten);
-        if (hof.Rauch is not null) KamineAnbringen(knoten, $"hof/{beruf}_{stufe}", a.Betrieb.Name); // raucht nur zur Arbeitszeit, wie die Kamine des Hauses
+        if (hof.Rauch is not null) bau.RauchSpaeter = $"hof/{beruf}_{stufe}";
         a.HofBau = bau;
-        if (hof.Tor is not null) _torBald.Enqueue((a, Engine.GetProcessFrames())); // im nächsten Bild (HofTorNachSetzen); was erst noch entsteht, prüfen Wohnhäuser und Bauland nach
+        if (hof.Tor is not { } tor)
+        {
+            if (bau.RauchSpaeter is not null) _torBald.Enqueue((a, Engine.GetProcessFrames()));
+            return;
+        }
+        // Ein Tor, das beim Ausbau schon stand, gleich wieder aufstellen (sonst fehlte es ein Bild lang); geprüft wird es im nächsten Bild.
+        if (vorher is { } v && v.Tor == tor) HofTorAufstellen(bau, tor, v.Stand);
+        _torBald.Enqueue((a, Engine.GetProcessFrames())); // HofTorNachSetzen; was erst noch entsteht, prüfen Wohnhäuser und Bauland nach
     }
+
+    /// <summary>Lage und Stand eines aufgestellten Tores, sonst null.</summary>
+    private static (Hofplan.Torlage Tor, (int Stufen, int HoeheCm) Stand)? TorVon(BetriebsHof? bau) =>
+        bau is { Tor: not null, Eintrag.Tor: { } tor, TorStand: { } stand } ? (tor, stand) : null;
 
     /// <summary>Ein Netz des Hofes; die Schattennetze werfen nur Schatten. Nah und fern schaltet <c>_schmiedDetails</c> (Stadtansicht.Zeilen.cs).</summary>
     private MeshInstance3D? HofNetz(Node3D knoten, string name, Mesh? netz, bool nahSicht, bool schatten)
