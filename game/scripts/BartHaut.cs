@@ -25,11 +25,11 @@ internal static class BartHaut
         return bart switch
         {
             "mensch_vollbart" or "zwerg_vollbart_41d" => new(voll, lippen),
-            "mensch_kurzbart" or "kurzbart9" or "halbling_kurzbart" or "zwergin_kurz" => new(kurz, lippen),
+            "mensch_kurzbart" or "kurzbart9" or "zwergin_kurz" => new(kurz, lippen),
             "schnurrbart" => new(kurz, lippen, .43f, .46f, .57f, .548f),
             "kinnbart" => new(kurz, lippen, .45f, .55f, .55f, .70f),
             "bartzopf" or "gabelbart" => new(voll, lippen, .37f, .53f, .63f, .68f), // Kinn und Unterkiefer, ohne Schnurrbart
-            "halbling_koteletten" => new("vorschau/halbling_koteletten.png", lippen),
+            "halbling_koteletten" or "halbling_kurzbart" => new($"vorschau/{bart}.png", lippen),
             "zwergin_flaum" => new($"z_{kopf[^2..]}/flaum_haupt.png", $"z_{kopf[^2..]}/lippenabstand.png", Staerke: .76f),
             "zwergin_paar" => new($"z_{kopf[^2..]}/paar_haupt.png", $"z_{kopf[^2..]}/lippenabstand.png", Staerke: .82f),
             "zwergin_lang" => new($"z_{kopf[^2..]}/lang_haupt.png", $"z_{kopf[^2..]}/lippenabstand.png", Staerke: .82f),
