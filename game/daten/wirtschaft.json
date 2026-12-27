@@ -1,5 +1,5 @@
 {
-  "version": 117,
+  "version": 118,
   "gesundheit": {
     "medicusKosten": 120,
     "medicusKostenPest": 300,
@@ -2330,7 +2330,7 @@
   },
   "kiStaerke": {
     "stadtmitteNormal": 1.15,
-    "stadtmitteSchwer": 2,
+    "stadtmitteSchwer": 2.5,
     "leicht": { "startgeld": 0.75, "reserve": 1.5, "vorsicht": 1.25, "amortisation": 0.75 },
     "schwer": { "startgeld": 1.25, "reserve": 0.75, "vorsicht": 0.8, "amortisation": 1.25 }
   },
