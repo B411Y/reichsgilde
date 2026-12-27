@@ -33,8 +33,8 @@ naht = lambda c: np.clip(c / cv2.GaussianBlur(c, (0, 0), 45) * np.float32([.36, 
 hl = H @ LUM; al = np.clip(.27 + 1.1 * (hl - cv2.GaussianBlur(hl, (0, 0), 25)) + .05 * cv2.GaussianBlur(rb.standard_normal(hl.shape).astype(np.float32), (0, 0), 30) * 60, .18, .48)
 cv2.imwrite(Z + "/horn_farbe.png", np.dstack([H, al]) * 255)
 N = Netz(R); k = N.karte
-k("F", F, .160, .0235, hz(F, .0008)); k("P", P, .154, .0165, hz(P, .0007)); k("A", R1, .110, .0145, hz(R1, .0007)); k("B", R2, .110, .0145, hz(R2, .0007))
-k("D", D, 2 * DH, HS, ham(D) - .002 * loch); k("T", ent(V, [(406, 285), (938, 296), (938, 304), (406, 293)], 560, 10), 2 * DH, .0032); k("E", E, .335, .035, ham(E)); k("K", K, .110, .058, .0010 * (cv2.GaussianBlur(K @ LUM, (0, 0), 3) - (K @ LUM).mean()) / .1); k("W", W, .03, .03); k("S", np.tile(E, (4, 1, 1))[:344, :400] * .30, .18, .155, None, .25)
+k("F", F, .160, .0235, hz(F, .0008)); k("U", np.concatenate([(F[:, ::-1], F, F[::-1, ::-1], F[::-1])[i % 4][6:-6] * .75 for i in range(8)], 0), .160, .160, None, .5); k("P", P, .154, .0165, hz(P, .0007)); k("A", R1, .110, .0145, hz(R1, .0007)); k("B", R2, .110, .0145, hz(R2, .0007))
+k("D", D, 2 * DH, HS, ham(D) - .002 * loch); k("T", ent(V, [(470, 289), (890, 297), (890, 301), (470, 293)], 560, 10), 2 * DH, .0032); k("E", E, .335, .035, ham(E)); k("K", K, .110, .058, .0010 * (cv2.GaussianBlur(K @ LUM, (0, 0), 3) - (K @ LUM).mean()) / .1); k("W", W, .03, .03); k("S", np.tile(E, (4, 1, 1))[:344, :400] * .30, .18, .155, None, .25)
 TEIL = []
 def teil(n): TEIL.append((n, len(N.P)))
 def rohr(ringe, karte, breite=None, v0=0., glatt=True, um=0., zu=False):
@@ -86,7 +86,7 @@ def fussplatte():
     a = FUSS - c; b = a - c; zz = [a] + [b - i * b * 2 / 7 for i in range(8)] + [-a]                # oben Bretter im Bild der Vorderkante, unten dunkel
     for i in range(9):
         x0, x1 = (b if i == 0 else a), (b if i == 8 else a); h = zz[i] - zz[i + 1]; g_ = (lambda x: x + FUSS) if i % 2 else (lambda x: FUSS - x); N.viereck([(-x0, .022, zz[i]), (x0, .022, zz[i]), (x1, .022, zz[i + 1]), (-x1, .022, zz[i + 1])], [(g_(-x0), .0015 + h), (g_(x0), .0015 + h), (g_(x1), .0015), (g_(-x1), .0015)], "F")
-    deckel([(b, 0, a), (-b, 0, a), (-a, 0, b), (-a, 0, -b), (-b, 0, -a), (b, 0, -a), (a, 0, -b), (a, 0, b)], "S")
+    deckel([(b, 0, a), (-b, 0, a), (-a, 0, b), (-a, 0, -b), (-b, 0, -a), (b, 0, -a), (a, 0, -b), (a, 0, b)], "U", (.002, .002))
 fussplatte()
 for sx in (-1, 1):
     for sz in (-1, 1): leiste((sx * .062, .021, sz * .062), (sx * .062, DU + .001, sz * .062), X, T, .008, .008, "P", .0018)
