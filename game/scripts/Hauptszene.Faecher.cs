@@ -338,8 +338,12 @@ public partial class Hauptszene
         var waren = b.Zutaten.Keys.Concat(b.Artdaten.Produkte).Append(b.Produkt).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
         var voll = waren.Any(x => b.ImLager(x) >= b.LagerKapazitaetJeWare);
         FachZustand(_fachLager, voll ? "Lager voll" : $"{b.Lager.Values.Sum()} Stück", voll); // alles im Lager, wie das Fenster
-        var unterwegs = b.Karren.Count(k => k.Zustand != KarrenZustand.AmBetrieb);
-        FachZustand(_fachKarren, b.Karren.Count == 0 ? "kein Karren" : unterwegs > 0 ? "unterwegs" : "am Betrieb", false);
+        var auswaerts = b.Karren.Where(k => k.Zustand != KarrenZustand.AmBetrieb).ToList();
+        var lage = auswaerts.Count == 0 ? "am Betrieb" : "unterwegs";
+        // Ein einzelner Karren am Handelsort heißt wie auf der Karte
+        if (auswaerts is [var einer])
+            lage = einer.Verweilt(w.Uhr) ? $"lädt am {einer.Handelsort}" : einer.Zustand == KarrenZustand.AmMarkt ? $"steht am {einer.Handelsort}" : lage;
+        FachZustand(_fachKarren, b.Karren.Count == 0 ? "kein Karren" : lage, false);
         TalentbaumZustand(w.Werkstaetten.Baum(b));
     }
 

@@ -47,7 +47,8 @@ static class FigurenLadestellenTests
         daten/haar_baerte.json | Ordner baerte | 1
         scripts/HaarBartKopf.Ruhe.cs | Ordner figuren | 1
         scripts/HaarBartKopf.Ruhe.cs | Ordner frisuren | 1
-        scripts/HaarBartKopf.Ruhe.cs | Ordner baerte | 3
+        # Ausnahme, Nutzer 27.12.2026, BK-2: 7 statt 3. Der vorhandene Bauweg der Bärte lädt dazu zwei Bilder der Hautschicht, das Zopfteil und die Ringtextur, keine zweite Figur.
+        scripts/HaarBartKopf.Ruhe.cs | Ordner baerte | 7
         scripts/Stadtansicht.Frisuren.cs | Ordner frisuren | 2
         scripts/Stadtansicht.Koerper.cs | Ordner baerte | 1
         # Arbeitsmodelle (figuren/probe): fallen mit Schritt 5 und 6 weg
@@ -58,7 +59,6 @@ static class FigurenLadestellenTests
         scripts/Stadtansicht.Passantencache.cs | → ProbeArten.Datei | 2
         scripts/Stadtansicht.Koerper.cs | → ProbeArten.Datei | 1
         scripts/Stadtansicht.Zugtiere.cs | → ProbeArten.Datei | 1
-        scripts/HaarBartKopf.Ruhe.cs | Ordner probe | 1
         # Alte Figuren (figuren/figur_<volk>): nur noch Ersatz, fallen mit Schritt 6 weg
         scripts/Stadtansicht.Figuren.cs | Ordner figuren | 6
         scripts/Stadtansicht.Figuren.cs | → FigurMasse | 2

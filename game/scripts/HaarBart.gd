@@ -868,7 +868,16 @@ func _zoepfe_bauen() -> void:
 						zm.set_shader_parameter(String(k), float(licht[k]))
 					zm.set_shader_parameter("haar_atlas", std.albedo_texture)
 					zm.set_shader_parameter("schere", std.alpha_scissor_threshold)
+					zm.set_shader_parameter("falten", 0.8)
 				m3.set_surface_override_material(s, zm)
+			elif mat is StandardMaterial3D:
+				# Goldring: reines Metall spiegelt nur den dunklen Raum
+				var gold := mat.duplicate() as StandardMaterial3D
+				gold.metallic = 0.65
+				gold.emission_enabled = true
+				gold.emission = Color(0.55, 0.38, 0.12)
+				gold.emission_energy_multiplier = 0.1
+				m3.set_surface_override_material(s, gold)
 	if _skel != null:
 		_kette_aufbauen()
 
@@ -916,6 +925,8 @@ func _kette_schritt() -> void:
 		return
 	var dt := 1.0 / 60.0
 	var H := global_transform
+	# Längen, Schwerkraft und Dicke gelten im Kopfmaß. Die Büste verkleinert den Kopf (0,9): Ohne den Maßstab wäre die Kette zu lang und knickte am mittleren Ring um 10 Grad.
+	var s := H.basis.get_scale().y
 	for n in _zk:
 		var z: Dictionary = _zk[n]
 		var p: Array = z["p"]
@@ -928,7 +939,7 @@ func _kette_schritt() -> void:
 		var a_roh: Vector3 = (w0 - 2.0 * (hist[0] as Vector3) + (hist[1] as Vector3)) / (dt * dt)
 		z["wurzel_hist"] = [w0, hist[0]]
 		z["a"] = (z["a"] as Vector3).lerp(a_roh, K_FILTER)
-		var extra: Vector3 = -(K_SCHWUNG - 1.0) * (z["a"] as Vector3) + Vector3(0.0, -ZK_SCHWERKRAFT, 0.0)
+		var extra: Vector3 = -(K_SCHWUNG - 1.0) * (z["a"] as Vector3) + Vector3(0.0, -ZK_SCHWERKRAFT * s, 0.0)
 		var alt: Array = p.duplicate()
 		p[0] = w0
 		v[0] = Vector3.ZERO
@@ -946,14 +957,14 @@ func _kette_schritt() -> void:
 				var d: Vector3 = (p[k + 1] as Vector3) - (p[k] as Vector3)
 				var l := d.length()
 				if l > 1e-9:
-					var korr := d * ((l - (lang[k] as float)) / l)
+					var korr := d * ((l - (lang[k] as float) * s) / l)
 					if k == 0:
 						p[k + 1] = (p[k + 1] as Vector3) - korr
 					else:
 						p[k] = (p[k] as Vector3) + korr * 0.5
 						p[k + 1] = (p[k + 1] as Vector3) - korr * 0.5
 			p[0] = w0
-			_kette_kollision(z, p)
+			_kette_kollision(z, p, s)
 		for k in range(1, 7):
 			v[k] = ((p[k] as Vector3) - (alt[k] as Vector3)) / dt
 		_kette_knochen(z)
@@ -963,8 +974,8 @@ func _naechster_punkt(q: Vector3, a: Vector3, b: Vector3) -> Vector3:
 	var t := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 1e-12), 0.0, 1.0)
 	return a + ab * t
 
-func _kette_kollision(z: Dictionary, p: Array) -> void:
-	var r_zopf: float = z["radius"]
+func _kette_kollision(z: Dictionary, p: Array, s: float) -> void:
+	var r_zopf: float = (z["radius"] as float) * s
 	for c in _kapsel():
 		for k in range(1, 7):
 			var q: Vector3 = p[k]
@@ -994,6 +1005,21 @@ func _kette_knochen(z: Dictionary) -> void:
 		_skel.set_bone_pose_position(idx[k], lokal.origin)
 		_skel.set_bone_pose_rotation(idx[k], lokal.basis.get_rotation_quaternion())
 		eltern = glob
+
+## Nur Prüfläufe: Abstand jedes Punkts der mittleren Kette zu seiner Ruhelage (mm, Kopfraum) und Neigung des Rings gegen den Zopf ringsum (Grad).
+func zopf_messen() -> String:
+	if not _zk.has("mitte"):
+		return "keine Kette"
+	var z: Dictionary = _zk["mitte"]
+	var inv := global_transform.affine_inverse()
+	var o: Array[Vector3] = []
+	var text := ""
+	for k in 7:
+		o.append(inv * ((z["p"] as Array)[k] as Vector3))
+		var d: Vector3 = (o[k] - ((z["rest_h"] as Array)[k] as Vector3) - _kinn) * 1000.0
+		text += " (%.1f %.1f %.1f)" % [d.x, d.y, d.z]
+	var ring: Vector3 = inv.basis * _skel.global_transform.basis * _skel.get_bone_global_pose((z["idx"] as Array)[3]).basis.y
+	return "Ring %.1f Grad,%s" % [rad_to_deg(ring.angle_to(o[5] - o[2])), text]
 
 func _zopf_wurzeln_nachfuehren() -> void:
 	for n in _zk:

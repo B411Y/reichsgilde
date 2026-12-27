@@ -197,6 +197,9 @@ public sealed record Bauvorschau(
     /// <summary>Häuserzeilen: Abriss-Geld für die Kulissen und Einwohnerhäuser, die weichen (in <see cref="Kosten"/> enthalten; 0: keins).</summary>
     public double Abriss { get; init; }
 
+    /// <summary>Was bar da sein muss, damit der Kern baut: <see cref="Kosten"/>, bei einer Werkstatt dazu ein Jahr Fixkosten.</summary>
+    public double BarNoetig { get; init; }
+
     /// <summary>Häuserzeilen: die Plätze, deren Kulisse oder Einwohnerhaus weicht (die Bauzeit wächst dann um die Abrisszeit).</summary>
     public IReadOnlyList<Zeilenplatz> Weichen { get; init; } = Array.Empty<Zeilenplatz>();
 
@@ -383,12 +386,7 @@ public sealed partial class Bauwesen
         if (!ZeilenAktiv || StartwahlVon(konto) is not null) return null;
         var (geld, _) = Abriss(befehl);
         if (geld <= 0) return null;
-        var bau = befehl switch
-        {
-            WohnhausBauen w => WohnhausKosten(konto, w.Stufe),
-            WerkstattBauen b => _w.Baupreis(konto, WerkstattPreis(b.Art)) + _w.Daten.Art(b.Art).Fixkosten,
-            _ => 0,
-        };
+        var bau = BauBarBedarf(konto, befehl);
         if (konto.Vermoegen >= bau + geld) return null;
         var waehrung = _w.Daten.Allgemein.Waehrung;
         // Bau und Abriss einzeln nennen; kostet der Bau nichts (Umzug in ein Wohnhaus derselben Stufe), nur den Abriss
@@ -397,6 +395,14 @@ public sealed partial class Bauwesen
             : $"Der Abriss kostet {Zahlenformat.Ganz(geld)} {waehrung}";
         return $"Hier weichen Häuser der Zeile: {kosten} – es fehlen {Zahlenformat.Ganz(bau + geld - konto.Vermoegen)}.";
     }
+
+    /// <summary>Was für den Bau bar da sein muss (ohne Abriss): bei einer Werkstatt Baupreis und ein Jahr Fixkosten.</summary>
+    private double BauBarBedarf(Konto konto, BauBefehl befehl) => befehl switch
+    {
+        WohnhausBauen w => WohnhausKosten(konto, w.Stufe),
+        WerkstattBauen b => _w.Baupreis(konto, WerkstattPreis(b.Art)) + _w.Daten.Art(b.Art).Fixkosten,
+        _ => 0,
+    };
 
     /// <summary>Warum dieses Haus das Gebäude gar nicht bauen darf (Stand, Handwerk, Geld …), egal wo – oder null. Für die Auswahl im Baumenü.</summary>
     public string? BauherrVerboten(Konto konto, BauBefehl befehl)
@@ -810,14 +816,15 @@ public sealed partial class Bauwesen
                 var preis = _w.Wohnen.WertDerStufe(w.Stufe);
                 var anrechnung = _w.Wohnen.Hauswert(konto);
                 return new Bauvorschau(g, wd.Stufen[w.Stufe].Name, null, preis, anrechnung, startform ? 0 : WohnhausKosten(konto, w.Stufe) + abriss,
-                    wd.Stufen[w.Stufe].Unterhalt, startform ? 0 : bauzeit + abrissZeit, verboten) { Abriss = abriss, Weichen = weichen, Front = front };
+                    wd.Stufen[w.Stufe].Unterhalt, startform ? 0 : bauzeit + abrissZeit, verboten)
+                    { Abriss = abriss, Weichen = weichen, Front = front, BarNoetig = startform ? 0 : BauBarBedarf(konto, befehl) + abriss };
             }
             case WerkstattBauen b when _w.Daten.KenntArt(b.Art):
             {
                 var preis = WerkstattPreis(b.Art);
                 return new Bauvorschau(g, _w.Daten.Art(b.Art).Name, IstAktiv ? NeuerName(b.Art, g) : null, preis, 0,
                     startform ? 0 : _w.Baupreis(konto, preis) + abriss, _w.Daten.Art(b.Art).Fixkosten, startform ? 0 : bauzeit + abrissZeit, verboten)
-                    { Abriss = abriss, Weichen = weichen, Front = front };
+                    { Abriss = abriss, Weichen = weichen, Front = front, BarNoetig = startform ? 0 : BauBarBedarf(konto, befehl) + abriss };
             }
             default:
                 return new Bauvorschau(g, "", null, 0, 0, 0, 0, 0, verboten ?? "Dieses Gebäude kann man nicht bauen.");

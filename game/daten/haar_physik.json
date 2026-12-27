@@ -23,15 +23,15 @@
       "range": 0.76
     },
     "Voll": {
-      "lokal": 0.54,
+      "lokal": 0.3,
       "vsp": 0.42,
-      "schwerkraft": 1.5,
+      "schwerkraft": 0.4,
       "daempfung": 0.36,
       "laengen": 7,
       "lokal_schritte": 4,
-      "spitzen_ab": 0.14,
-      "global": 0.31,
-      "range": 0.42
+      "spitzen_ab": 0.42,
+      "global": 0.2,
+      "range": 1
     }
   },
   "zopf": {
@@ -69,7 +69,7 @@
     },
     "m04": {
       "stufe": "Voll",
-      "editor_lod": "7zrd5aR28dMj4cWIuCe7K1rXyerCIr9TMofszBIve4wpAeYQ1R9LoPm16lf70Qf5b1O2Lhrr4/Ua3Q9gJd/7i6DJL/lyYnz6t8Pyf/1x9/Cz2SeOv9hJh//XC4VIO7UTuu01wE2yp9V+pjL/Ts8myojTj47nJVz8UKH34tVybfv9C46VvcpX/tvGkqflb/q8hOapEGqnTpzGnyJTo4t7wzyfZO/Zq/zmw2Y3et/V9ES/H9LY4D8+V/7V+7stJ9y0H4ncHz8fD01tWWbiv4VDYu/95+++Uuvc1I1P60H+KVrWu9j/vcGq/vmn3wobUTfzhX4Ca9/XP3ebzG+CHLXa3jZR3joUX9LPChH43lpPfJN6ra1mfA6lzpHve/3XyBz5dewgl0eNarkTG9acX25K+/2xf7mexdFu73xI3t87x2s/+yvK6U+9voRX7/cS936r"
+      "editor_lod": "yRyF9Q+CLxdrnRox66lfoE+/hN59u+/t/dX/zl73nv/3m73//7/f79b93//t9/f/+//r3839/fT8f+/r/r/df9////3m3vn//S/5v+v93/z5/+9Pff/y//+8+z/+7///3/97/97rzev/fdu/////26/zz/+ev6f/6vXr/9/++/b2d+9bv+///fuHrCvJwCs1PZjUT7sgkpnihIkOZslBqhYBEhPbUjf0nAWZU/ThhxYo9a1ICIpPM+eSODimQERaaUloLC1apgPeQmjf0pRzjyAjCQe5reRBDB7YMjEY0To0lnjhmJczQn1DANDrAGd8WKeAiWc9tj/M4H7ehiTFAKFmWDHO9A3NmbAqp0iWLFSCpAj9Q58kBwwrlGVhgQHYaUMsBi1zBMCxHTh3E8OStnrEIJy8mFxcBug8ValXKS32IUCQ/eA1KmvwTxkgkTou"
     },
     "m05": {
       "stufe": "Keine"
