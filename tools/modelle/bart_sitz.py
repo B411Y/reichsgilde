@@ -2,7 +2,7 @@
 """Setzt die Bärte der Ruheform ohne Lücke auf die Haut und packt die Strähnenzöpfe (Bartzopf, Gabelbart).
 
 Aufruf:  python3 tools/modelle/bart_sitz.py                     nur die Menschenbärte auf die Haut setzen (mehrfach gefahrlos)
-         python3 tools/modelle/bart_sitz.py <Werkstatt-Ordner>  dazu Bartzopf und Gabelbart aus der Charakter-Werkstatt (nicht im Repository)
+         python3 tools/modelle/bart_sitz.py <Werkstatt-Ordner>  dazu Menschen-Vollbart (m12d), Bartzopf und Gabelbart aus der Charakter-Werkstatt (nicht im Repository)
 
 Die vier Menschenbärte stammen von einem anderen Kopfnetz und schwebten auf den Spielköpfen 4 bis 6 mm über der Haut.
 Jede Strähne rückt als Ganzes auf ihren nächsten Hautpunkt; ihre Wurzel steckt danach wie bei Halbling und Zwergin 0,5 mm in der Haut.
@@ -97,10 +97,11 @@ def glb(pfad, netze):
         if grenzen: x["min"], x["max"] = a.min(0).tolist(), a.max(0).tolist()
         j["accessors"].append(x); puffer += a.tobytes() + b"\0" * (-a.nbytes % 4)
         return len(j["accessors"]) - 1
-    for name, v, n, idx in netze:
+    for name, v, n, idx, uv in netze:
         farbe, metall, rauh = STOFF[name.split("_")[0]]
         j["materials"].append({"name": name, "pbrMetallicRoughness": {"baseColorFactor": [*farbe, 1], "metallicFactor": metall, "roughnessFactor": rauh}})
-        j["meshes"].append({"name": name, "primitives": [{"attributes": {"POSITION": feld(v.astype("<f4"), 5126, "VEC3", 34962, True), "NORMAL": feld(n.astype("<f4"), 5126, "VEC3", 34962)},
+        j["meshes"].append({"name": name, "primitives": [{"attributes": {"POSITION": feld(v.astype("<f4"), 5126, "VEC3", 34962, True), "NORMAL": feld(n.astype("<f4"), 5126, "VEC3", 34962),
+                                                                          "TEXCOORD_0": feld(uv.astype("<f4"), 5126, "VEC2", 34962)},
                             "indices": feld(idx.astype("<u2"), 5123, "SCALAR", 34963), "material": len(j["materials"]) - 1}]})
         j["nodes"].append({"name": name, "mesh": len(j["meshes"]) - 1}); j["scenes"][0]["nodes"].append(len(j["nodes"]) - 1)
     j["buffers"] = [{"byteLength": len(puffer)}]
@@ -108,13 +109,18 @@ def glb(pfad, netze):
     pfad.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(puffer)) + struct.pack("<I4s", len(text), b"JSON") + text + struct.pack("<I4s", len(puffer), b"BIN\0") + puffer)
 
 
-def zopfbart(werk, name, quelle, ansatz, vorgabe, anteil):
-    zufall = np.random.default_rng(7)
+def satz(werk, quelle):
     teile = []
     for teil in ("haupt", "kinn", "schnauzer", "wange", "kotelette", "uebergang"):
-        b = (werk / f"bart_{quelle}_z_m1_{teil}.tfx").read_bytes()
+        b = (werk / f"bart_{quelle}_{teil}.tfx").read_bytes()
         n, s = struct.unpack_from("<ii", b, 4)
         teile.append(np.frombuffer(b, "<f4", n * s * 4, 160).reshape(n, s, 4)[..., :3].astype(float))
+    return teile
+
+
+def zopfbart(werk, name, quelle, ansatz, vorgabe, anteil):
+    zufall = np.random.default_rng(7)
+    teile = satz(werk, f"{quelle}_z_m1")
     netze = []
     for nr, a in enumerate(json.loads((werk / f"zopf_ansatz_z_m1_{ansatz}.json").read_text())["ansaetze"]):
         kopf, roh = zopf_lesen(werk / (a.get("datei", vorgabe) + ".zopf"))
@@ -122,13 +128,15 @@ def zopfbart(werk, name, quelle, ansatz, vorgabe, anteil):
             def hol(x, art, spalten): return np.frombuffer(roh, art, f["felder"][x][1] // 4, f["felder"][x][0]).reshape(-1, spalten)
             v = hol("v", "<f4", 3).astype(float) + a["ort"]
             if f["name"] == "haar": teile.append(stuecke(v[::2].reshape(kopf["straehnen"], 96, 3), 32, anteil, zufall))
-            else: netze.append((f"{f['name']}_{nr}", v, hol("n", "<f4", 3), hol("idx", "<u4", 1)))
+            else: netze.append((f"{f['name']}_{nr}", v, hol("n", "<f4", 3), hol("idx", "<u4", 1).reshape(-1, 3)[:, ::-1].reshape(-1, 1), hol("uv", "<f4", 2)))     # Godot wickelt im Uhrzeigersinn, glTF dagegen
     schreiben(ZIEL / (name + ".gz"), teile)
     glb(ZIEL / (name + "_zopf.glb"), netze)
     print(name, [len(p) for p in teile], [(x[0], len(x[1])) for x in netze], (ZIEL / (name + ".gz")).stat().st_size)
 
 
 def main():
+    if len(sys.argv) > 1:       # am 12.12.2026 abgenommen: R12 Stufe 4, Satz m12d
+        schreiben(ZIEL / "mensch_vollbart.gz", satz(Path(sys.argv[1]) / "assets/m_m1", "vollbart_m12d"))
     punkte, normalen = haut("frisuren/m/m_m1.bin.gz")
     for bart in ("mensch_vollbart", "mensch_kurzbart", "schnurrbart", "kinnbart"): aufsetzen(bart, punkte, normalen)
     if len(sys.argv) > 1:

@@ -39,6 +39,8 @@
     <Compile Include="..\..\game\scripts\EditorWahl.cs" Link="Charaktereditor\EditorWahl.cs" />
     <Compile Include="..\..\game\scripts\Haarpalette.cs" Link="Charaktereditor\Haarpalette.cs" />
     <Compile Include="..\..\game\scripts\BartHaut.cs" Link="Charaktereditor\BartHaut.cs" />
+    <Compile Include="..\..\game\scripts\BartDichte.cs" Link="Charaktereditor\BartDichte.cs" />
+    <Compile Include="..\..\game\scripts\BartMimik.cs" Link="Charaktereditor\BartMimik.cs" />
     <Compile Include="..\..\game\scripts\HaarAnpassung.cs" Link="Charaktereditor\HaarAnpassung.cs" />
     <Compile Include="..\..\game\scripts\HaarAnsatzSitz.cs" Link="Charaktereditor\HaarAnsatzSitz.cs" />
     <Compile Include="..\..\game\scripts\HaarBartKette.cs" Link="Charaktereditor\HaarBartKette.cs" />

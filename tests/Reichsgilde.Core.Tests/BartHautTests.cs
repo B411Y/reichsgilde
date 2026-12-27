@@ -15,6 +15,8 @@ static class BartHautTests
         yield return ("Bart: Jede erlaubte Form hat auf jedem Kopf eine Hautschicht", JedeForm);
         yield return ("Bart: Die Hautschicht liegt unter den Haarwurzeln", UnterDenWurzeln);
         yield return ("Bart: Keine Wurzel schwebt über der Haut", OhneLuecke);
+        yield return ("Bart: Dichte Wange und freie Lippe in Ruheform", WangeUndLippe);
+        yield return ("Bart: Strähnen der Ruheform folgen der verformten Haut", FolgtDerHaut);
     }
 
     private static string Figuren()
@@ -109,6 +111,7 @@ static class BartHautTests
             }
             hoch.Sort();
             Pruefe.Wahr(hoch[hoch.Count * 9 / 10] < .0008f, $"{bart} auf {quelle}: Wurzeln {hoch[hoch.Count / 2] * 1000:0.0} mm, jede zehnte über {hoch[hoch.Count * 9 / 10] * 1000:0.0} mm über der Haut");
+            Pruefe.Wahr(hoch[hoch.Count / 10] > -.0020f, $"{bart} auf {quelle}: jede zehnte Wurzel tiefer als {-hoch[hoch.Count / 10] * 1000:0.0} mm in der Haut");
         }
     }
 
@@ -161,6 +164,78 @@ static class BartHautTests
             for (int s = 0; s < n; s++) aus.Add(MemoryMarshal.Read<Vector3>(b.AsSpan(160 + s * schritt * 16)));
         }
         return aus;
+    }
+
+    private static void FolgtDerHaut()
+    {
+        // Ein Raster als Haut am Kinn. Die Form hebt es schräg an, die zweite rührt sich kaum.
+        const int N = 21;
+        Vector3 Ort(float x, float y) => new(x * .08f, y * .06f - .07f, .09f + .02f * (1 - x * x));
+        Vector3 Weg(float x, float y) => new(.01f * y, .004f + .008f * x, .003f);
+        var punkte = new List<Vector3>();
+        var weg = new List<Vector3>();
+        var dreiecke = new List<int>();
+        for (int i = 0; i < N; i++)
+            for (int j = 0; j < N; j++)
+            {
+                float x = i / 10f - 1, y = j / 20f;
+                punkte.Add(Ort(x, y)); weg.Add(Weg(x, y));
+                if (i == N - 1 || j == N - 1) continue;
+                int a = i * N + j;
+                dreiecke.AddRange([a, a + N, a + 1, a + 1, a + N, a + N + 1]);
+            }
+        var haut = new BartMimik.Haut(punkte.ToArray(), dreiecke.ToArray(),
+            [("Laecheln", weg.ToArray()), ("Still", weg.Select(w => w * .001f).ToArray())]);
+        var zufall = new Random(3);
+        var lage = Enumerable.Range(0, 200).Select(_ => (X: zufall.NextSingle() * 1.8f - .9f, Y: zufall.NextSingle())).ToArray();
+        var lang = new Vector3(0, -.03f, .05f);
+        var straehnen = lage.Select((l, i) => (Ort(l.X, l.Y), Ort(l.X, l.Y) + (i % 2 == 0 ? lang : lang * .2f))).ToArray();
+        var bart = new BartMimik(haut, straehnen);
+        Pruefe.Gleich("Laecheln", string.Join(",", bart.Formen));
+        bart.Rechnen([.8f]);
+        for (int i = 0; i < lage.Length; i++)
+        {
+            var soll = Weg(lage[i].X, lage[i].Y) * .8f;
+            float ab = Vector4.Distance(bart.Wege[2 * i], new Vector4(soll, 0));
+            Pruefe.Wahr(ab < .0003f, $"Wurzel {i} weicht {ab * 1000:0.00} mm von der Haut ab");
+            // Lange, freie Spitzen gehen mit dem Kinn, kurze Haare bleiben starr.
+            Pruefe.Wahr(Vector4.Distance(bart.Wege[2 * i + 1], bart.Wege[i % 2 == 0 ? 2 * bart.Kinnpaar : 2 * i]) < 1e-6f, $"Spitze {i} folgt falsch");
+        }
+        bart.Rechnen([0]);
+        Pruefe.Wahr(bart.Wege.All(w => w == Vector4.Zero) && bart.Kinnweg == Vector3.Zero, "Bart kehrt nicht in die Ruhe zurück");
+    }
+
+    private static void WangeUndLippe()
+    {
+        foreach (var bart in new[] { "bartzopf", "gabelbart" })
+        {
+            var b = Haardaten.Lesen(Path.Combine(Figuren(), "baerte/vorschau", bart + ".gz"));
+            int teil = 0, vorher = 0, nachher = 0, lippe = 0;
+            for (int i = 0; i < b.Length && teil < 6; teil++)
+            {
+                int n = BitConverter.ToInt32(b, i), schritt = BitConverter.ToInt32(b, i + 4);
+                var v = MemoryMarshal.Cast<byte, Vector3>(b.AsSpan(i + 8, n * schritt * 12)).ToArray();
+                i += 8 + n * schritt * 12;
+                bool oberlippe = Enumerable.Range(0, n).All(s => Math.Abs(v[s * schritt].X) <= .025f && v[s * schritt].Y >= -.028f);
+                var wurzeln = Enumerable.Range(0, n).Select(s => v[s * schritt]).ToList();
+                BartDichte.LippeFrei(v, schritt);
+                for (int s = 0; s < n; s++) Pruefe.Wahr(v[s * schritt] == wurzeln[s], $"{bart}: Wurzel verschoben");
+                if (oberlippe)
+                    for (int s = 0; s < n; s++)
+                        if (Math.Abs(wurzeln[s].X) <= .017f)
+                        {
+                            lippe++;
+                            Pruefe.Wahr(v[s * schritt + schritt - 1].Y >= wurzeln.Min(w => w.Y) - .001f, $"{bart}: Haar hängt über die Lippe");
+                        }
+                var dicht = BartDichte.Verdichten(v, schritt, 6);
+                Pruefe.Wahr(dicht.AsSpan(0, v.Length).SequenceEqual(v), $"{bart}: alte Strähnen verändert");
+                Pruefe.Wahr(dicht.AsSpan().SequenceEqual(BartDichte.Verdichten(v, schritt, 6)), $"{bart}: nicht jedes Mal gleich");
+                Pruefe.Wahr(dicht.Length / schritt <= 8192, $"{bart}: {dicht.Length / schritt} Strähnen sprengen das Teil");
+                vorher += v.Length / schritt; nachher += dicht.Length / schritt;
+            }
+            Pruefe.Wahr(lippe > 100, $"{bart}: Oberlippe nicht gefunden");
+            Pruefe.Wahr(nachher > vorher + 600, $"{bart}: nur {nachher - vorher} neue Strähnen an der Wange");
+        }
     }
 
     /// <summary>RGB8 mit allen Zeilenfiltern.</summary>

@@ -25,6 +25,7 @@ public partial class KopfVorschau : SubViewportContainer
     private MeshInstance3D? _wimpern;
     private Action<float>? _kiefer;
     private KopfPose _pose;
+    private bool _formNeu; // Gesichtsregler bewegt, der Bart zieht im nächsten Bild nach
     private readonly Camera3D _kamera = new() { Projection = Camera3D.ProjectionType.Orthogonal, KeepAspect = Camera3D.KeepAspectEnum.Height };
     private readonly KopfAusschnitt _ausschnitt = new(EditorStil.Mass("kopf_hoehe"), EditorStil.Mass("zoom_start"),
         EditorStil.Mass("zoom_nah"), EditorStil.Mass("zoom_fern"));
@@ -414,8 +415,9 @@ public partial class KopfVorschau : SubViewportContainer
         FigurAbwarten();
         if (_kerze != null && IsVisibleInTree()) RaumlichtSchritt(delta);
         if (_kopf is null || _platzhalter || !IsVisibleInTree()) return;
-        var neu = _idle.Schritt(delta);
+        var neu = ProbePose ?? _idle.Schritt(delta);
         if (_figur != null) _haltung.Transform = _figur.Stellen(new Vector3(neu.Nicken, neu.Gier, neu.Schraeg), _idle.Atem, (float)delta);
+        if (_formNeu) { _formNeu = false; _bart?.MimikFolgen(); }
         if (neu == _pose) return;
         if (_figur == null && (neu.Nicken != _pose.Nicken || neu.Gier != _pose.Gier || neu.Schraeg != _pose.Schraeg))
         {
@@ -427,6 +429,7 @@ public partial class KopfVorschau : SubViewportContainer
         }
         foreach (var (netz, i, wert) in _mimik)
             if (wert(neu) != wert(_pose)) netz.SetBlendShapeValue(i, wert(neu));
+        _bart?.MimikFolgen();
         if (_wimpern != null && neu.Lid != _pose.Lid) _wimpern.Transparency = Math.Min(1, neu.Lid * 1.6f);
         if (neu.Kiefer != _pose.Kiefer) _kiefer?.Invoke(neu.Kiefer);
         _pose = neu;
@@ -582,6 +585,7 @@ public partial class KopfVorschau : SubViewportContainer
     public void FormSetzen(IEnumerable<string> namen, float form)
     {
         form = Math.Clamp(form, -1f, 1f);
+        _formNeu = true;
         foreach (var name in namen)
             foreach (var m in Kopfnetze())
                 if (m.FindBlendShapeByName(name) is var i and >= 0)
@@ -642,6 +646,16 @@ public partial class KopfVorschau : SubViewportContainer
     }
 
     /// <summary>Nahaufnahme für Prüfbilder: Drehung und Neigung in Grad, sichtbare Höhe und Bildmitte über der Kopfmitte in cm.</summary>
+    /// <summary>Nur Prüfläufe: rechnet die Büste in dieser Größe, unabhängig vom Fenster.</summary>
+    internal void ProbeGross(int kante)
+    {
+        Stretch = false;
+        _fenster.Size = new Vector2I(kante, kante);
+        _fenster.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
+    }
+
+    internal static KopfPose? ProbePose; // nur Prüfläufe: hält einen Ausdruck fest
+
     internal void ProbeNah(float gierGrad, float neigungGrad, float hoeheCm, float mitteCm)
     {
         _drehpunkt.Rotation = new Vector3(Mathf.DegToRad(neigungGrad), Mathf.DegToRad(gierGrad), 0);

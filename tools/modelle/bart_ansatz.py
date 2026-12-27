@@ -18,7 +18,7 @@ def roh(pfad): return gzip.decompress(open(os.path.join(F, pfad + ".gz"), "rb").
 
 
 zufall = np.random.default_rng(27)
-for bart, kopf in (("halbling_koteletten", "halbling_m/h_m1"), ("halbling_kurzbart", "halbling_m/h_m1"), ("kinnbart", "m/m_m1"), ("bartzopf", "zwerg_m/z_m1"), ("gabelbart", "zwerg_m/z_m1")):
+for bart, kopf in (("halbling_koteletten", "halbling_m/h_m1"), ("halbling_kurzbart", "halbling_m/h_m1"), ("kinnbart", "m/m_m1"), ("mensch_vollbart", "m/m_m1"), ("bartzopf", "zwerg_m/z_m1"), ("gabelbart", "zwerg_m/z_m1")):
     b = roh("frisuren/" + kopf + ".bin"); nv, nt = struct.unpack("<ii", b[:8])
     v = np.frombuffer(b, "<f4", nv * 3, 20).reshape(-1, 3); t = np.frombuffer(b, "<i4", nt * 3, 20 + nv * 12).reshape(-1, 3)
     uv = np.frombuffer(b, "<f4", nv * 2, 20 + nv * 12 + nt * 12).reshape(-1, 2)

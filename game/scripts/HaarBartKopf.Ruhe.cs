@@ -13,9 +13,19 @@ public sealed partial class HaarBartKopf
 {
     private const string BasisPfad = "res://assets/modelle/figuren/";
     private readonly List<MeshInstance3D> _ruheZoepfe = new();
-    private ShaderMaterial? _ruheMaterial;
+    private readonly List<ShaderMaterial> _ruheMaterialien = new(); // je Teil eins
+    private readonly List<(Node3D Teil, Vector3 Ort)> _ruheAmKinn = new(); // Kern, Leder, Ringe
+    private BartMimik? _mimik;
+    private MeshInstance3D? _mimikHaut;
+    private int[] _mimikFormen = [];
+    private float[] _mimikWerte = [];
+    private byte[] _mimikBytes = [];
+    private int _mimikHoehe;
+    private double _mimikAnlegen;
+    private ImageTexture? _mimikTextur;
+    private static readonly Dictionary<string, BartMimik.Haut> MimikHaeute = new(StringComparer.Ordinal);
     private StandardMaterial3D? _ruheKern;
-    internal bool Ruhebild => _ruheMaterial != null || _ruheKern != null;
+    internal bool Ruhebild => _ruheMaterialien.Count > 0 || _ruheKern != null;
 
     private static bool BartErlaubt(string kopf, string id)
     {
@@ -109,7 +119,82 @@ public sealed partial class HaarBartKopf
         FarbeSetzen(farbe);
     }
 
-    private bool RuheBauen(string kopf, string id, Color farbe)
+    // Haut samt Formen kommt aus dem Netz, das auch gezeichnet wird; einmal je Kopfform ausgelesen.
+    private static BartMimik.Haut? MimikHaut(string kopf, MeshInstance3D haut)
+    {
+        if (MimikHaeute.TryGetValue(kopf, out var fertig)) return fertig;
+        if (haut.Mesh is not ArrayMesh netz || netz.GetBlendShapeCount() == 0) return null;
+        static V Ort(Vector3 v) => new V(v.X, v.Y, v.Z) / KopfraumFaktor;
+        using var a = netz.SurfaceGetArrays(0);
+        var punkte = Array.ConvertAll(a[(int)Mesh.ArrayType.Vertex].AsVector3Array(), Ort);
+        bool absolut = netz.BlendShapeMode == Mesh.BlendShapeMode.Normalized;
+        var formen = netz.SurfaceGetBlendShapeArrays(0).Select((f, nr) =>
+        {
+            var weg = Array.ConvertAll(f[(int)Mesh.ArrayType.Vertex].AsVector3Array(), Ort);
+            if (absolut) for (int i = 0; i < weg.Length; i++) weg[i] -= punkte[i];
+            return (netz.GetBlendShapeName(nr).ToString(), weg);
+        });
+        return MimikHaeute[kopf] = new BartMimik.Haut(punkte, a[(int)Mesh.ArrayType.Index].AsInt32Array(), formen);
+    }
+
+    private void MimikAnlegen(string kopf, MeshInstance3D? haut, List<(V, V)> straehnen)
+    {
+        var uhr = System.Diagnostics.Stopwatch.StartNew();
+        if (haut is null || MimikHaut(kopf, haut) is not { } netz) { Melden($"[haar] Bart „{kopf}“ ohne Mimik"); return; }
+        _mimik = new BartMimik(netz, straehnen);
+        _mimikHaut = haut;
+        _mimikFormen = _mimik.Formen.Select(f => haut.FindBlendShapeByName(f)).ToArray();
+        _mimikWerte = new float[_mimikFormen.Length];
+        _mimikHoehe = (_mimik.Wege.Length + 511) / 512;
+        _mimikBytes = new byte[512 * _mimikHoehe * 16];
+        _mimikTextur = ImageTexture.CreateFromImage(Image.CreateFromData(512, _mimikHoehe, false, Image.Format.Rgbaf, _mimikBytes));
+        foreach (var m in _ruheMaterialien)
+        {
+            m.SetShaderParameter("mimik", _mimikTextur);
+            if (m.GetShaderParameter("mimik_fest").AsBool()) m.SetShaderParameter("mimik_ab", _mimik.Kinnpaar);
+        }
+        MimikFolgen();
+        _mimikAnlegen = uhr.Elapsed.TotalMilliseconds;
+    }
+
+    /// <summary>Zieht den Bart der Ruheform der Haut nach. Rechnet nur, wenn sich eine Form geändert hat.</summary>
+    internal void MimikFolgen()
+    {
+        if (_mimik is null || _mimikHaut is null || !IsInstanceValid(_mimikHaut)) return;
+        bool neu = false;
+        for (int i = 0; i < _mimikFormen.Length; i++)
+        {
+            float w = _mimikFormen[i] < 0 ? 0 : _mimikHaut.GetBlendShapeValue(_mimikFormen[i]);
+            neu |= w != _mimikWerte[i];
+            _mimikWerte[i] = w;
+        }
+        if (!neu) return;
+        _mimik.Rechnen(_mimikWerte);
+        MemoryMarshal.AsBytes(_mimik.Wege.AsSpan()).CopyTo(_mimikBytes);
+        using var bild = Image.CreateFromData(512, _mimikHoehe, false, Image.Format.Rgbaf, _mimikBytes);
+        _mimikTextur!.Update(bild);
+        var k = _mimik.Kinnweg;
+        foreach (var (teil, ort) in _ruheAmKinn) teil.Position = ort + new Vector3(k.X, k.Y, k.Z);
+    }
+
+    /// <summary>Nur Prüfläufe: Kosten eines Bilds mit bewegter und mit stehender Mimik.</summary>
+    internal string MimikMessen()
+    {
+        if (_mimik is null) return "keine Mimik";
+        double Lauf(bool bewegt)
+        {
+            var uhr = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < 200; i++)
+            {
+                if (bewegt) _mimikWerte[0] += 1;
+                MimikFolgen();
+            }
+            return uhr.Elapsed.TotalMilliseconds / 200;
+        }
+        return $"{_mimik.Kinnpaar} Strähnen, {_mimik.Formen.Length} Formen, bewegt {Lauf(true):0.000} ms, still {Lauf(false):0.000} ms, Anlegen {_mimikAnlegen:0} ms";
+    }
+
+    private bool RuheBauen(string kopf, string id, Color farbe, MeshInstance3D? haut)
     {
         var halter = new Node3D { Name = "BartRuhe" };
         AddChild(halter);
@@ -124,21 +209,44 @@ public sealed partial class HaarBartKopf
             var d = Versatz(new V(0, -.065f, .105f), von, nach);
             zopf.Position = new Vector3(d.X, d.Y, d.Z);
             halter.AddChild(zopf);
+            _ruheAmKinn.Add((zopf, zopf.Position));
             _ruheKern = new StandardMaterial3D { Roughness = .95f, MetallicSpecular = 0 };
             foreach (var teil in zopf.FindChildren("kern*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()) teil.MaterialOverride = _ruheKern;
+            foreach (var (name, windungen) in new[] { ("leder*", 3f), ("endband*", 2f) })
+            {
+                var leder = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_zopf_leder.gdshader") };
+                leder.SetShaderParameter("windungen", windungen);
+                foreach (var teil in zopf.FindChildren(name, "MeshInstance3D", true, false).OfType<MeshInstance3D>()) teil.MaterialOverride = leder;
+            }
+            // Ring wie in der Werkstatt: halb Metall und ein wenig selbst leuchtend, sonst spiegelt er nur den dunklen Raum
+            var runen = GD.Load<Texture2D>(BasisPfad + "baerte/z_m1/zopf_mischform_ring_albedo.png");
+            var gold = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(1, .9f, .75f), AlbedoTexture = runen, Metallic = .65f, Roughness = .5f, Uv1Scale = new Vector3(2, .22f, 1), Uv1Offset = new Vector3(0, .14f, 0),
+                EmissionEnabled = true, Emission = new Color(.55f, .38f, .12f), EmissionEnergyMultiplier = .1f, EmissionTexture = runen
+            };
+            foreach (var teil in zopf.FindChildren("ring*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()) teil.MaterialOverride = gold;
         }
-        _ruheMaterial = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_band.gdshader") };
-        _ruheMaterial.SetShaderParameter("fiber_radius", .00072f);
-        _ruheMaterial.SetShaderParameter("bart", true);
+        var amKinn = Versatz(new V(0, -.065f, .105f), von, nach); // Zöpfe wandern als Ganzes mit Leder und Ringen
+        var schattierer = GD.Load<Shader>("res://assets/shader/haar_band.gdshader");
+        var straehnen = new List<(V, V)>();
         float unten = 0;
-        foreach (var (v, schritt) in Teile(kopf, id))
+        int teilNr = 0;
+        foreach (var (roh, schritt) in Teile(kopf, id))
         {
+            bool zopfteil = teilNr++ >= 6 && id is ("bartzopf" or "gabelbart"); // frei hängende Flechten
+            var v = roh;
+            if (BartDichte.Betrifft(id) && !zopfteil)
+            {
+                BartDichte.LippeFrei(v, schritt);
+                v = BartDichte.Verdichten(v, schritt, 6);
+            }
             int n = v.Length / schritt;
             var punkte = new P[n * 32];
             for (int i = 0; i < n; i++)
             {
                 int start = i * schritt;
-                var delta = Versatz(v[start], von, nach);
+                var delta = zopfteil ? amKinn : Versatz(v[start], von, nach);
                 for (int j = 0; j < 32; j++)
                 {
                     float t = j * (schritt - 1) / 31f;
@@ -147,9 +255,17 @@ public sealed partial class HaarBartKopf
                     unten = Math.Min(unten, ort.Y);
                     punkte[32 * i + j] = new P(ort, 1);
                 }
+                static V Ort(P p) => new(p.X, p.Y, p.Z);
+                if (!zopfteil) straehnen.Add((Ort(punkte[32 * i]), Ort(punkte[32 * i + 31])));
             }
             var netz = HaarStreifen.Bauen(punkte, new HaarStreifen.Plan(1, 12, 1), n, false);
-            halter.AddChild(new MeshInstance3D { Mesh = HaarBartPhysik.Zeichnen(netz, new HaarLicht(punkte, [])), MaterialOverride = _ruheMaterial });
+            var stoff = new ShaderMaterial { Shader = schattierer };
+            stoff.SetShaderParameter("fiber_radius", .00072f);
+            stoff.SetShaderParameter("bart", true);
+            if (zopfteil) stoff.SetShaderParameter("mimik_fest", true);
+            else stoff.SetShaderParameter("mimik_ab", straehnen.Count - n);
+            _ruheMaterialien.Add(stoff);
+            halter.AddChild(new MeshInstance3D { Mesh = HaarBartPhysik.Zeichnen(netz, new HaarLicht(punkte, [])), MaterialOverride = stoff });
         }
         if (id == "zwerg_vollbart_41d")
         {
@@ -157,6 +273,7 @@ public sealed partial class HaarBartKopf
             var d = Versatz(new V(0, -.065f, .105f), von, nach);
             zopf.Position += new Vector3(d.X, d.Y, d.Z);
             halter.AddChild(zopf);
+            _ruheAmKinn.Add((zopf, zopf.Position));
             foreach (var teil in zopf.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
             for (int i = 0; i < teil.Mesh.GetSurfaceCount(); i++)
             {
@@ -170,6 +287,7 @@ public sealed partial class HaarBartKopf
             }
             unten = -.237f;
         }
+        MimikAnlegen(kopf, haut, straehnen);
         Unterkante = unten;
         Kennung = id;
         FarbeSetzen(farbe);

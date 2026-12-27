@@ -24,10 +24,10 @@ internal static class BartHaut
         const string voll = "z_m1/decal_textur.png", kurz = "z_m1/decal_textur_kurz9.png", lippen = "z_m1/lippenabstand.png";
         return bart switch
         {
-            "mensch_vollbart" or "zwerg_vollbart_41d" => new(voll, lippen),
+            "zwerg_vollbart_41d" => new(voll, lippen),
             "mensch_kurzbart" or "kurzbart9" or "zwergin_kurz" => new(kurz, lippen),
             "schnurrbart" => new(kurz, lippen, .43f, .46f, .57f, .548f), // breiter als seine Wurzeln, damit er voll wirkt
-            "halbling_koteletten" or "halbling_kurzbart" or "kinnbart" or "bartzopf" or "gabelbart" => new($"vorschau/{bart}.png", lippen),
+            "halbling_koteletten" or "halbling_kurzbart" or "kinnbart" or "mensch_vollbart" or "bartzopf" or "gabelbart" => new($"vorschau/{bart}.png", lippen),
             "zwergin_flaum" => new($"z_{kopf[^2..]}/flaum_haupt.png", $"z_{kopf[^2..]}/lippenabstand.png", Staerke: .76f),
             "zwergin_paar" => new($"z_{kopf[^2..]}/paar_haupt.png", $"z_{kopf[^2..]}/lippenabstand.png", Staerke: .82f),
             "zwergin_lang" => new($"z_{kopf[^2..]}/lang_haupt.png", $"z_{kopf[^2..]}/lippenabstand.png", Staerke: .82f),

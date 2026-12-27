@@ -102,7 +102,7 @@ public sealed partial class HaarBartKopf : Node3D
             .FirstOrDefault(m => m.Name.ToString().EndsWith("_Kopf", StringComparison.Ordinal));
         if (ruhe || !TressfxDa || !Hat(kopf, kennung))
         {
-            if (!RuheBauen(kopf, kennung, farbe)) return false;
+            if (!RuheBauen(kopf, kennung, farbe, haut)) return false;
             if (!ProbeOhneHaut) RuheHautMalen(haut, kopf, kennung, farbe);
             if (ProbeOhneStraehnen && _baustein is Node3D straehnen) straehnen.Visible = false;
             return true;
@@ -149,7 +149,9 @@ public sealed partial class HaarBartKopf : Node3D
         }
         _ruheHaut = null;
         _ruheZoepfe.Clear();
-        _ruheMaterial = null;
+        _ruheMaterialien.Clear();
+        _ruheAmKinn.Clear();
+        (_mimik, _mimikHaut, _mimikTextur) = (null, null, null);
         _ruheKern = null;
         Kennung = "";
         Unterkante = null;
@@ -163,7 +165,7 @@ public sealed partial class HaarBartKopf : Node3D
             var c = farbe.SrgbToLinear();
             var ton = new Vector4(c.R, c.G, c.B, 1);
             if (_ruheKern != null) _ruheKern.AlbedoColor = farbe.Darkened(.35f);
-            _ruheMaterial?.SetShaderParameter("haarfarbe", ton);
+            foreach (var m in _ruheMaterialien) m.SetShaderParameter("haarfarbe", ton);
             _ruheHaut?.SetInstanceShaderParameter("haarfarbe", ton);
             foreach (var zopf in _ruheZoepfe) zopf.SetInstanceShaderParameter("haarfarbe", ton);
         }
