@@ -108,6 +108,20 @@ class Kopf:
         return h.reshape(p.shape[:-1]), n.reshape(p.shape), d.reshape(p.shape[:-1])
 
 
+def sitzt(uv, koepfe):
+    """Liegt jede Wurzel auf jedem dieser Köpfe in einem Hautdreieck? Sonst lehnt HaarAnpassung.Einpassen die ganze Frisur ab."""
+    gut = np.ones(len(uv), bool)
+    for kopf in koepfe:
+        a, b, c = (kopf.uv[kopf.t[:, i]] for i in range(3))
+        f, g = b - a, c - a; det = f[:, 0] * g[:, 1] - f[:, 1] * g[:, 0]
+        ok = np.abs(det) > 1e-12; a, f, g, det = a[ok], f[ok], g[ok], det[ok]
+        for i in np.where(gut)[0]:
+            q = uv[i] - a
+            h = (q[:, 0] * g[:, 1] - q[:, 1] * g[:, 0]) / det; k = (f[:, 0] * q[:, 1] - f[:, 1] * q[:, 0]) / det
+            gut[i] = np.minimum(np.minimum(h, k), 1 - h - k).max() > .001
+    return gut
+
+
 def neu_abtasten(p, anteil):
     """Kürzt jede Strähne auf ihren Anteil der Länge; 32 Punkte bleiben, die ersten beiden unbewegt."""
     n = len(p)
@@ -132,7 +146,7 @@ def bueschel(p, zufall, zahl):
     return nr
 
 
-def oberkopf(p, alt, frei, wurzeln, maske, kopf, zufall, wellig, offen):
+def oberkopf(p, alt, frei, wurzeln, maske, kopf, zufall, wellig, offen, gruppe):
     """Deckt den vorderen Oberkopf dicht: Alle Strähnen dort laufen in einem Feld vom Scheitel zur Seite und nach hinten, so kreuzt sich nichts.
     Ein Teil der sehr dicht stehenden Strähnen am Wirbel bekommt dafür neue Wurzeln am Scheitel und vorn. Die Zahl der Strähnen bleibt gleich."""
     weg = np.linalg.norm(np.diff(p, axis=1), axis=2).sum(1)
@@ -152,6 +166,11 @@ def oberkopf(p, alt, frei, wurzeln, maske, kopf, zufall, wellig, offen):
         yy, xx = np.where(bereich); g = flaeche[yy, xx]
         nr = zufall.choice(len(yy), len(ziel), p=g / g.sum())
         d = zufall.uniform(-.45, .45, (len(ziel), 2))
+        for _ in range(50):
+            schlecht = np.where(~sitzt((np.stack([xx[nr], yy[nr]], 1) + .5 + d) / N, gruppe))[0]
+            if not len(schlecht): break
+            nr[schlecht] = zufall.choice(len(yy), len(schlecht), p=g / g.sum()); d[schlecht] = zufall.uniform(-.45, .45, (len(schlecht), 2))
+        else: raise SystemExit("Wurzeln finden keinen Platz auf der Kopfhaut")
         ruck = np.einsum("nij,nj->ni", np.linalg.pinv(kopf.jac[yy[nr], xx[nr]]), d)
         h0, _, _ = kopf.hoehe(p[ziel, 0])
         p[ziel, 0] = ort[yy[nr], xx[nr]] + ruck + kopf.norm[yy[nr], xx[nr]] * h0[:, None]
@@ -210,7 +229,7 @@ def oberkopf(p, alt, frei, wurzeln, maske, kopf, zufall, wellig, offen):
     return wahl
 
 
-def straehnen(form, p, fest, kopf, wurzeln, maske):
+def straehnen(form, p, fest, kopf, wurzeln, maske, gruppe):
     zufall = np.random.default_rng(zlib.crc32(form.encode()))
     alt = p.copy()
     u = np.linspace(0, 1, 32)
@@ -263,7 +282,7 @@ def straehnen(form, p, fest, kopf, wurzeln, maske):
         ein = weich(1, .6, t)                               # am Ende in den alten Verlauf über
         p[lange, 1:11] = zug * ein + p[lange, 1:11] * (1 - ein)
         p[:, :2] = alt[:, :2]
-        if form not in GEBUNDEN: oberkopf(p, alt, frei, wurzeln, maske, kopf, zufall, form not in GLATT, form not in SCHLAEFE)
+        if form not in GEBUNDEN: oberkopf(p, alt, frei, wurzeln, maske, kopf, zufall, form not in GLATT, form not in SCHLAEFE, gruppe)
         p[:, :2] = alt[:, :2]
 
     if form in FLACH:
@@ -455,15 +474,16 @@ def main():
             if w.formen and form not in w.formen: continue
             name, eintrag = next((k, e) for k, e in katalog["koepfe"].items() if form in e["unterkante"])
             ordner = eintrag["ordner"].replace("res://", "game/")
-            if name not in koepfe: koepfe[name] = Kopf(gzip.decompress(git(ordner + eintrag["skalp"] + ".gz")))
-            kopf = koepfe[name]
+            for k, x in katalog["koepfe"].items():
+                if form in x["unterkante"] and k not in koepfe: koepfe[k] = Kopf(gzip.decompress(git(x["ordner"].replace("res://", "game/") + x["skalp"] + ".gz")))
+            kopf, alle = koepfe[name], [koepfe[k] for k, x in katalog["koepfe"].items() if form in x["unterkante"]]
             tfx = bytearray(gzip.decompress(git(ordner + form + ".tfx.gz")))
             n = struct.unpack_from("<i", tfx, 4)[0]
             roh = np.frombuffer(tfx, "<f4", n * 128, 160).reshape(n, 32, 4).copy()
             wurzeln = np.frombuffer(tfx, "<f4", n * 2, 160 + n * 512).reshape(n, 2).astype(float)
             vorlage = png_lesen(git(ordner + form + ".png"))
             if form in GESCHOREN: p, nr = roh[..., :3].astype(float), np.array([-1])
-            else: p, nr = straehnen(form, roh[..., :3].astype(float), physik["formen"][form].get("ab_leitstraehne", n), kopf, wurzeln, vorlage[..., 0])
+            else: p, nr = straehnen(form, roh[..., :3].astype(float), physik["formen"][form].get("ab_leitstraehne", n), kopf, wurzeln, vorlage[..., 0], alle)
             unten = min(e["unterkante"][form] for e in katalog["koepfe"].values() if form in e["unterkante"])
             p[..., 1] = np.maximum(p[..., 1], roh[..., 1].min() + np.linspace(0, .0004, 32))
             roh[..., :3] = p
