@@ -105,7 +105,7 @@ static class KarrenwegTests
                     Pruefe.Wahr(punkte is not null, $"{wer}: kein Verlauf");
                     Pruefe.Gleich(hin.Count + 1, punkte!.Count, wer);
                     var ring = w.MarktplatzVon(b)!.Katalog == Stadtkarte.MarktringKatalog ? w.MarktwegVon(b, b.Karren.Count > 0 ? b.Karren[0].Typ : "Handkarren")!.Hin : null;
-                    Testdaten.LaengenPassen(hin, punkte, ring, wer);
+                    Testdaten.LaengenPassen(hin, punkte, ring, wer, w.Marktwege?.Ring);
                     // Start am Halteplatz, bei einer Werkstatt dann der Hof; von dort gerade an den nächsten Weg der Karte (jeder Klasse)
                     var (anker, hof) = Karrenweg.Start(w.Bauen.PlatzVon(b.Name)!, b, karte.Katalog);
                     Pruefe.Ungefaehr(0, punkte[0].Abstand(anker), 1e-9);

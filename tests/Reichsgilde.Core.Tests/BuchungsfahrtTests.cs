@@ -13,8 +13,8 @@ using Rechteck = Reichsgilde.Marktflaeche.Rechteck;
 /// </summary>
 static class BuchungsfahrtTests
 {
-    static readonly string[] Arten = ["Handkarren", "Pferdekarren", "Großer Pferdekarren"];
-    static readonly (string Name, (Kartenort, Kartenort) Ort)[] Hoefe =
+    internal static readonly string[] Arten = ["Handkarren", "Pferdekarren", "Großer Pferdekarren"];
+    internal static readonly (string Name, (Kartenort, Kartenort) Ort)[] Hoefe =
         [("Schänke", Schaenke), ("Norden", Norden), ("Westen", Westen), ("Süden", Sueden), ("Severinstraße", MarktbuchungTests.Ort(-10.7, 88))];
 
     /// <summary>Jede Karrenart von jedem Hof: die ganze Fahrt hin, 20 Minuten Halt und heim.</summary>
@@ -51,7 +51,7 @@ static class BuchungsfahrtTests
     }
 
     /// <summary>Was auf dem Heumarkt steht (Plan des Platzes, Mitte 16/97,5): acht Stände am Mittelgang, vier Eckstände mit ihren Planen (3,30 × 2 m) und der Ziehbrunnen.</summary>
-    static readonly List<(string, Rechteck)> Aufbauten = Staende().ToList();
+    internal static readonly List<(string Name, Rechteck Ort)> Aufbauten = Staende().ToList();
 
     static IEnumerable<(string, Rechteck)> Staende()
     {
@@ -65,21 +65,28 @@ static class BuchungsfahrtTests
     }
 
     /// <summary>Fährt jede gebuchte Fahrt nach, wie das Bild sie zeigt: Kein Wagen berührt Stände oder Brunnen des Platzes. Gibt den kleinsten Abstand zurück.</summary>
-    internal static float FreiAmRing()
+    internal static float FreiAmRing() => _frei.Value;
+    static readonly Lazy<float> _frei = new(FreiRechnen); // mehrere Tests fragen danach
+    static float FreiRechnen()
     {
-        var luft = 9f;
-        foreach (var (name, typ, _, _, _, f) in Fahrten())
+        var (luft, brunnen) = (9f, 9f);
+        foreach (var (name, typ, f) in Fahrten().Select(p => (p.Name, p.Typ, p.F)).Concat(HeumarktPruefzielTests.Durchfahrten()))
         {
             var lauf = Wegbogen.Gespann(typ);
             for (var s = f.Bereich.Von; s <= f.Bereich.Bis; s += 0.1f)
             {
                 f.Stellen(lauf, s);
                 if (Math.Abs(lauf.ZugX - 16) > 26 || Math.Abs(lauf.ZugZ - 97.5) > 27) continue;
-                var hier = Marktparkraum.Abstand(Marktparkraum.Huellen(lauf, typ), Aufbauten, 1f).Abstand;
+                var huellen = Marktparkraum.Huellen(lauf, typ);
+                var hier = Marktparkraum.Abstand(huellen, Aufbauten, 1f).Abstand;
+                var amBrunnen = Marktparkraum.Abstand(huellen, [Aufbauten[^1]], 9f).Abstand;
+                Pruefe.Wahr(amBrunnen > 0.15f, $"{name}: {amBrunnen:0.00} m neben dem Brunnen bei {lauf.ZugX:0.0}/{lauf.ZugZ:0.0}"); // dieselbe Grenze wie an den alten Plätzen
+                brunnen = Math.Min(brunnen, amBrunnen);
                 Pruefe.Wahr(hier > 0.1f, $"{name}: {hier:0.00} m neben einem Stand bei {lauf.ZugX:0.0}/{lauf.ZugZ:0.0}");
                 luft = Math.Min(luft, hier);
             }
         }
+        Console.WriteLine($"HEUMARKT Brunnen {brunnen:0.00} m, alles {luft:0.00} m");
         return luft;
     }
 

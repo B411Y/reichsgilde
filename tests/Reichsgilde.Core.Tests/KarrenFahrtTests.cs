@@ -123,7 +123,7 @@ static class KarrenFahrtTests
     static (Rechteck Wagen, Rechteck Zug) Umrisse(Gespannlauf l, string typ) => Wegbogen.Umrisse(l, typ);
 
     /// <summary>Querdrift einer Achse (mm je 5 cm Zugweg), wie KarrenDriftTests.Strasse: Weg der Achse quer zur mittleren Laufrichtung.</summary>
-    static double Mm(double ax, double az, double bx, double bz, double rx, double rz, double sx, double sz, double zug)
+    internal static double Mm(double ax, double az, double bx, double bz, double rx, double rz, double sx, double sz, double zug)
     {
         var (mx, mz) = (rx + sx, rz + sz);
         var l = Math.Sqrt(mx * mx + mz * mz);

@@ -108,8 +108,8 @@ static class KarrenwegBrunnenTests
             {
                 // jedes Stück ist genau so lang wie der Abstand seiner Punkte, nur auf den fertigen Bahnen am Platz mit Ringfahrbahn zählen die Meter der Bahn
                 Pruefe.Wahr(platzfahrt is not null && platzfahrt.Punkte.SequenceEqual(punkte), $"{name}: dieselbe Fahrt mit ihren Bahnen");
-                Testdaten.LaengenPassen(stuecke!, punkte, platzfahrt, name);
-                foreach (var bahn in platzfahrt!.Bahnen) aufBahn += Testdaten.BahnstueckeGenau(stuecke!, punkte, bahn, ring, name);
+                var (imRing, zufahrt) = Testdaten.LaengenPassen(stuecke!, punkte, platzfahrt, name, ring);
+                aufBahn += imRing + zufahrt;
                 foreach (var m in karte.Marktplaetze)
                 {
                     var d = Kartengeometrie.AbstandLinie(new(m.Punkt[0], m.Punkt[1]), punkte) - Marktmoebel.Brunnenradius;

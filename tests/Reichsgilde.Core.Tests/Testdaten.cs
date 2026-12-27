@@ -17,54 +17,65 @@ static class Testdaten
     public static List<Kartengebaeude> AltePlaetze(Stadtkarte karte) => karte.Marktplaetze.Where(m => m.Katalog == Stadtkarte.MarktKatalog).ToList();
 
     /// <summary>
-    /// Jedes Stück einer Fahrt ist so lang wie der Abstand seiner Punkte. Nur auf den fertigen Bahnen am Platz mit Ringfahrbahn (<paramref name="ring"/>: die
-    /// Fahrt dorthin, ihre <see cref="Platzfahrt.Bahnen"/>) zählen die Meter der gerechneten Bahn: Dort ist jede Bahn zusammen so lang wie ihre Meter, und
-    /// ihre Punkte (der Zugpunkt, er schwenkt weiter aus als die Radachse) liegen zusammen höchstens 6 m weiter auseinander (gemessen in Köln −0,9 bis +5,4 m).
+    /// Jedes einzelne Stück einer Fahrt hat genau seine Länge (1e-6), damit sich zwei gegenläufige Fehler nie aufheben. Der Sollwert hängt fest am Abschnitt der Fahrt
+    /// (<paramref name="ring"/>: dieselbe Fahrt am Platz mit Ringfahrbahn), nicht an dem, was gerade passt:
+    /// • außerhalb der fertigen Bahnen der Abstand der beiden Punkte;
+    /// • im Ring die Meter der <see cref="Ringbewegung"/> zwischen den beiden Punkten (der Zugpunkt schwenkt aus, die Sehne ist hier kein Maß);
+    /// • auf der Zufahrt (ein <see cref="Strassenteil"/> mit genau diesen Stücken) der Abstand auf der Straße, für alle Stücke im selben Verhältnis auf die Meter der Bahn gestreckt.
+    /// Gibt zurück, wie viele Stücke im Ring und auf Zufahrten lagen.
     /// </summary>
-    public static void LaengenPassen(IReadOnlyList<Fahrtstueck> stuecke, IReadOnlyList<Kartenort> punkte, Platzfahrt? ring, string wer)
+    public static (int Ring, int Zufahrt) LaengenPassen(IReadOnlyList<Fahrtstueck> stuecke, IReadOnlyList<Kartenort> punkte, Platzfahrt? ring, string wer, Marktring? platz = null)
     {
         Pruefe.Gleich(stuecke.Count + 1, punkte.Count, wer);
+        void Genau(int i, double soll, string wo)
+        {
+            var fehler = Math.Abs(stuecke[i].Laenge - soll);
+            Pruefe.Wahr(fehler <= 1e-6 && fehler <= 1e-6 * Math.Max(soll, 1e-9) + 1e-12, $"{wer}, Stück {i} ({wo}): {stuecke[i].Laenge:0.0000000} m statt {soll:0.0000000} m");
+        }
         var bahnen = ring?.Bahnen ?? Array.Empty<Bahnteil>();
         for (var i = 0; i < stuecke.Count; i++)
-            if (!bahnen.Any(b => b.VonStueck <= i && i < b.BisStueck)) Pruefe.Ungefaehr(punkte[i].Abstand(punkte[i + 1]), stuecke[i].Laenge, 1e-6);
+        {
+            var zahl = bahnen.Count(b => b.VonStueck <= i && i < b.BisStueck);
+            Pruefe.Wahr(zahl <= 1, $"{wer}, Stück {i} liegt auf {zahl} Bahnen");
+            if (zahl == 0) Genau(i, punkte[i].Abstand(punkte[i + 1]), "Weg");
+        }
+        if (bahnen.Count == 0) return (0, 0);
+        Pruefe.Wahr(platz is not null, $"{wer}: ohne Platz lassen sich die Bahnen nicht prüfen");
+        var kanten = Enumerable.Range(0, platz!.Anschluesse.Count).Select(platz.Kantenpunkt).ToList();
+        var (imRing, zufahrt, ringteile) = (0, 0, 0);
         foreach (var b in bahnen)
         {
-            var meter = stuecke.Skip(b.VonStueck).Take(b.BisStueck - b.VonStueck).Sum(s => s.Laenge);
-            Pruefe.Wahr(Math.Abs(Math.Abs(b.BisMeter - b.VonMeter) - meter) < 1e-6, $"{wer}, Bahn ab Stück {b.VonStueck}: {meter:0.000} m statt {Math.Abs(b.BisMeter - b.VonMeter):0.000} m");
-            var punktweg = Enumerable.Range(b.VonStueck, b.BisStueck - b.VonStueck).Sum(i => punkte[i].Abstand(punkte[i + 1]));
-            Pruefe.Wahr(punktweg - meter is > -1 and < 6, $"{wer}, Bahn ab Stück {b.VonStueck}: {meter:0.0} m, im Bild {punktweg:0.0} m");
+            var meter = Math.Abs(b.BisMeter - b.VonMeter);
+            if (ring!.Teile.SingleOrDefault(t => t.VonStueck == b.VonStueck && t.BisStueck == b.BisStueck) is { } teil)
+            {
+                Pruefe.Wahr(Math.Abs(teil.Meter - meter) < 1e-6, $"{wer}, Zufahrt {teil.Anschluss}: {meter:0.000000} m auf der Bahn, {teil.Meter:0.000000} m in der Straße");
+                // Die Straße führt bis zur Mitte der Platzkante. Am inneren Ende der Zufahrt steht an ihrer Stelle beim Handkarren der Stellplatz und beim Pferdewagen,
+                // der aus dem Ring kommt, das Ende seiner Bahn im Ring; nur dieser eine Punkt wird ersetzt, und nur wenn er genau einer davon ist
+                var (innen, kante) = (teil.Hinein ? b.BisStueck : b.VonStueck, kanten[teil.Anschluss]);
+                var erlaubt = ring.Ring is null ? platz.Stellplatz(teil.Anschluss).Punkt : teil.Hinein ? kante : new Kartenort(ring.Ring.Punkte[^1].X, ring.Ring.Punkte[^1].Z);
+                Pruefe.Wahr(punkte[innen].Abstand(erlaubt) < 1e-6, $"{wer}, Zufahrt {teil.Anschluss}: inneres Ende {punkte[innen]} statt {erlaubt}");
+                Kartenort Strasse(int i) => i == innen ? kante : punkte[i];
+                var abstaende = Enumerable.Range(b.VonStueck, b.BisStueck - b.VonStueck).Select(i => Strasse(i).Abstand(Strasse(i + 1))).ToList();
+                for (var i = 0; i < abstaende.Count; i++) Genau(b.VonStueck + i, abstaende[i] * meter / abstaende.Sum(), $"Zufahrt {teil.Anschluss}");
+                zufahrt += abstaende.Count;
+                continue;
+            }
+            Pruefe.Wahr(ring.Ring is not null && ++ringteile == 1, $"{wer}, Bahn ab Stück {b.VonStueck}: weder Zufahrt noch der eine Weg im Ring");
+            var soll = ring.Ring!.Punkte;
+            Pruefe.Wahr(Math.Abs(soll[^1].Meter - meter) < 1e-6, $"{wer}, Ring: {meter:0.000000} m statt {soll[^1].Meter:0.000000} m");
+            Pruefe.Wahr(kanten.Any(k => k.Abstand(punkte[b.VonStueck]) < 1e-6) || punkte[b.VonStueck].Abstand(new Kartenort(soll[0].X, soll[0].Z)) < 1e-6, $"{wer}, Ring: beginnt bei {punkte[b.VonStueck]}");
+            var bei = 0;
+            for (var i = b.VonStueck; i < b.BisStueck; i++)
+            {
+                var vorher = bei++;
+                while (bei < soll.Count && punkte[i + 1].Abstand(new Kartenort(soll[bei].X, soll[bei].Z)) >= 1e-6) bei++;
+                Pruefe.Wahr(bei < soll.Count, $"{wer}, Ring: Punkt {i + 1} liegt nicht auf der Bahn");
+                Genau(i, soll[bei].Meter - soll[vorher].Meter, "Ring");
+                imRing++;
+            }
+            Pruefe.Gleich(soll.Count - 1, bei, $"{wer}, Ring: letzter Punkt");
         }
-    }
-
-    /// <summary>
-    /// Jedes einzelne Stück einer fertigen Bahn für sich, damit sich zwei gegenläufige Fehler nicht aufheben. Auf dem Pflaster liegen beide Enden genau dort, wo die
-    /// Bahn nach so vielen Metern ist (an der Kante auf der Straßenmitte). Auf der Zufahrt behält die Fahrt die Punkte der Straße, und ihre Stücke sind alle im selben
-    /// Verhältnis auf die Meter der Bahn gestreckt; der Stellplatz eines Handkarrens steht dabei an Stelle des Kantenpunkts. Gibt die Zahl der Stücke zurück.
-    /// </summary>
-    public static int BahnstueckeGenau(IReadOnlyList<Fahrtstueck> stuecke, IReadOnlyList<Kartenort> punkte, Bahnteil b, Marktring ring, string wer)
-    {
-        var kanten = Enumerable.Range(0, ring.Anschluesse.Count).Select(ring.Kantenpunkt).ToList();
-        var (meter, neben) = (b.VonMeter, 0.0);
-        for (var i = b.VonStueck; i <= b.BisStueck; i++)
-        {
-            var soll = b.Bahn.Bei(meter);
-            if (!kanten.Any(k => k.Abstand(punkte[i]) < 1e-6)) neben = Math.Max(neben, punkte[i].Abstand(new Kartenort(soll.X, soll.Z)));
-            if (i < b.BisStueck) meter += Math.Sign(b.BisMeter - b.VonMeter) * stuecke[i].Laenge;
-        }
-        if (neben < 1e-3) return b.BisStueck - b.VonStueck;
-
-        Kartenort Strasse(Kartenort p)
-        {
-            for (var a = 0; a < kanten.Count; a++)
-                if (ring.Stellplatz(a).Punkt.Abstand(p) < 1e-6) return kanten[a];
-            return p;
-        }
-        var abstaende = Enumerable.Range(b.VonStueck, b.BisStueck - b.VonStueck).Select(i => Strasse(punkte[i]).Abstand(Strasse(punkte[i + 1]))).ToList();
-        var streckung = Math.Abs(b.BisMeter - b.VonMeter) / abstaende.Sum();
-        for (var i = 0; i < abstaende.Count; i++)
-            Pruefe.Wahr(Math.Abs(stuecke[b.VonStueck + i].Laenge - abstaende[i] * streckung) < 1e-6,
-                $"{wer}, Stück {b.VonStueck + i}: {stuecke[b.VonStueck + i].Laenge:0.0000} m statt {abstaende[i] * streckung:0.0000} m (Punkte bis {neben:0.000} m neben der Bahn)");
-        return abstaende.Count;
+        return (imRing, zufahrt);
     }
 
     /// <summary>Nur den entpackten, auf das aktuelle Format gehobenen Text teilen. Jeder Test lädt seine eigene Partie.</summary>

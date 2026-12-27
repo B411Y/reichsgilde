@@ -56,6 +56,9 @@ static class LangsameTests
         ("DoppelteStartnamenTests", "Startwert", 2),                                        // 20,5 und 21,1 s, Köln über ein Jahr, zweimal gerechnet
         ("DauertestTests", "Startzahl", 5),                                                  // je 2–7 s, zusammen 16 s (Cloud, 4 Kerne): Partien mit Zufallsbefehlen, zweimal gerechnet
         ("DauertestTests", "auf die nötigen Schritte gekürzt", 1),                           // 5 s, ein halbes Dutzend kurze Partien
+        ("HeumarktPruefzielTests", "Durchfahrten zwischen Salzgasse", 1),                   // 14,8 s (27.12.2026), 64 gebuchte Durchfahrten und alle Fahrten zum Heumarkt im Bild
+        ("HeumarktPruefzielTests", "Jedes Stück jeder Fahrt", 1),                           // 7,4 s (27.12.2026), alle Fahrten des Kerns mit Gegenproben
+        ("HeumarktPruefzielTests", "Ein, zwei und drei Wagen", 1),                          // 12 s (27.12.2026), jede Karrenart von fünf Höfen, alle 5 cm ein Bild
         ("MarktbuchungFaelleTests", "20 Jahre", 4),                                       // rund 4 × 40 s, jede Buchung gegen alle anderen
         ("MarktbuchungFaelleTests", "Speichern und Laden mitten in einer Partie", 1),     // 12,6 s, drei Tage doppelt mit Prüfsummen
         ("MarktbuchungLadenTests", "Köln, drei Jahre", 1),                                // 8,3 s, Laden in jedem Abschnitt der Fahrten und an jedem Jahreswechsel
