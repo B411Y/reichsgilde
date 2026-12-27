@@ -141,6 +141,12 @@
     <Compile Include="..\..\game\scripts\Vorwaermregel.cs" Link="Darstellung\Vorwaermregel.cs" />
     <!-- Wie lange der Ladebildschirm auf die Körper der Passanten wartet – KoerperwartenTests.cs -->
     <Compile Include="..\..\game\scripts\Koerperwarteregel.cs" Link="Darstellung\Koerperwarteregel.cs" />
+    <!-- Stadtkleidung auf der Platte und in Schritten – KleiderAblageTests.cs -->
+    <Compile Include="..\..\game\scripts\KleiderAblage.cs" Link="Darstellung\KleiderAblage.cs" />
+    <!-- Wer nachts ein Licht trägt und an welcher Fassung der Figur es hängt – TraglichtTests.cs -->
+    <Compile Include="..\..\game\scripts\Traglichtregel.cs" Link="Darstellung\Traglichtregel.cs" />
+    <Compile Include="..\..\game\scripts\Kleidungsregel.cs" Link="Darstellung\Kleidungsregel.cs" />
+    <Compile Include="..\..\game\scripts\Schrittfolge.cs" Link="Darstellung\Schrittfolge.cs" />
     <Compile Include="..\..\game\scripts\Spielstandpruefung.cs" Link="Darstellung\Spielstandpruefung.cs" />
     <!-- Raster der Dachsuche der Vögel – SuchrasterTests.cs -->
     <Compile Include="..\..\game\scripts\Suchraster.cs" Link="Gehtempo\Suchraster.cs" />

@@ -248,6 +248,7 @@ public partial class Stadtansicht
     private void DiebEntfernen(Diebfigur d)
     {
         _diebfiguren.Remove(d.Kennung);
+        if (d.Figur is { } figur) _probeTrachten.Remove(figur);
         if (IsInstanceValid(d.Knoten)) d.Knoten.QueueFree();
     }
 
