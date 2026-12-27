@@ -27,20 +27,58 @@ static class BuchungssperreTests
     enum Meldung { Buchung, ErstImBild }
 
     /// <summary>
+    /// Was in einem Lauf gemessen wurde: der kleinste Abstand (unendlich, wenn nie beide zu sehen waren), derselbe nur beim Rangieren, und in wie vielen Bildern beide zu sehen waren, davon
+    /// beim Rangieren und davon höchstens <see cref="NahMeter"/> auseinander.
+    /// </summary>
+    readonly record struct Ergebnis(float Abstand, float Rangierend, int Bilder, int BilderRangierend, int BilderNah, bool Fort, double? Aufgegeben, double Verborgen);
+
+    const float NahMeter = 40f;
+
+    /// <summary>Zählt über viele Läufe mit; ein Abstand ohne Messung gilt nicht als bestanden.</summary>
+    sealed class Messung
+    {
+        public float Abstand = float.PositiveInfinity, Rangierend = float.PositiveInfinity;
+        public int Laeufe, Gemessen, BeimRangieren, Nah, Fort, Auf;
+        public double Verborgen;
+
+        public Ergebnis Dazu(Ergebnis e)
+        {
+            (Abstand, Rangierend, Verborgen) = (Math.Min(Abstand, e.Abstand), Math.Min(Rangierend, e.Rangierend), Math.Max(Verborgen, e.Verborgen));
+            Laeufe++;
+            if (e.Bilder > 0) Gemessen++;
+            if (e.BilderRangierend > 0) BeimRangieren++;
+            if (e.BilderNah > 0) Nah++;
+            if (e.Fort) Fort++;
+            if (e.Aufgegeben is not null) Auf++;
+            return e;
+        }
+
+        public void Pruefen(string wo)
+        {
+            Pruefe.Wahr(Nah > 0, $"{wo}: In keinem von {Laeufe} Läufen waren beide zu sehen und nah, der Abstand ist nicht geprüft");
+            Pruefe.Wahr(Abstand > 1f, $"{wo}: {Abstand:0.00} m");
+        }
+
+        public override string ToString() => $"{Laeufe} Läufe, beide zu sehen in {Gemessen} (beim Rangieren {BeimRangieren}, unter {NahMeter:0} m {Nah}), mindestens {Abstand:0.00} m, beim Rangieren {Rangierend:0.00} m, {Fort} fahren los, {Auf} blenden aus";
+    }
+
+    /// <summary>
     /// Einer steht auf diesem Platz und will ab Minute <paramref name="heimAb"/> heim; die Fahrt des anderen wird erst in Minute <paramref name="gebucht"/> gebucht. Der kleinste Abstand
     /// der beiden, solange der gebuchte zu sehen ist und der andere noch parkt oder ausparkt; ob er am Ende losgefahren ist oder aufgegeben hat, und wie lange der gebuchte verborgen war.
     /// <paramref name="jahr"/>: Minuten je Jahr. <paramref name="sichtbarAb"/>: Von da an wird gerechnet, der gebuchte ist schon zu sehen. <paramref name="festerVorlauf"/>: wie bis
-    /// 27.12.2026 mit 40 Minuten bei jeder Jahresdauer.
+    /// 27.12.2026 mit 40 Minuten bei jeder Jahresdauer. <paramref name="weicht"/> aus: Wer schon ausparkt, blendet vor einem spät gebuchten Wagen nicht aus (Gegenprobe zu <c>Eingeholt</c>).
     /// </summary>
-    static (float Abstand, bool Fort, double? Aufgegeben, double Verborgen) Fahren(string typ, Marktparkplatz platz, Karren gebuchter, Marktbuchung b, IReadOnlyList<Bahnpunkt> bahn, Buchungsfahrt f, double gebucht,
-        double heimAb, double ende, Meldung meldung, double jahr = 15, double? sichtbarAb = null, bool festerVorlauf = false)
+    static Ergebnis Fahren(string typ, Marktparkplatz platz, Karren gebuchter, Marktbuchung b, IReadOnlyList<Bahnpunkt> bahn, Buchungsfahrt f, double gebucht,
+        double heimAb, double ende, Meldung meldung, double jahr = 15, double? sichtbarAb = null, bool festerVorlauf = false, bool weicht = true)
     {
         var (steuerung, ich) = (new Marktsteuerung<object>(Nord), new object());
         var (lauf, wagen) = (Wegbogen.Gespann("Handkarren"), Wegbogen.Gespann(typ));
         var parken = Parkfahrt.Stehend(Nord, platz, lauf, 0);
         var jeSekunde = 1140 / (jahr * 60);
         var sekunden = Math.Min(BildSekunden * MinutenJeSekunde / jeSekunde, 1); // gleich viele Spielminuten je Bild, wenn es geht
-        var (eng, zuSehen, verborgen, deck) = (99f, sichtbarAb is not null, 0.0, 1f);
+        var (zuSehen, verborgen, deck) = (sichtbarAb is not null, 0.0, 1f);
+        var (eng, engRangierend, bilder, rangierend, nah) = (float.PositiveInfinity, float.PositiveInfinity, 0, 0, 0);
+        Ergebnis Ende(bool fort, double? aufgegeben) => new(eng, engRangierend, bilder, rangierend, nah, fort, aufgegeben, verborgen);
         steuerung.Bild(ich, new(Parkphase.Stand, platz.Nummer, false, 0f, null));
         for (var jetzt = sichtbarAb ?? Math.Min(gebucht, heimAb) - 1; jetzt < ende; jetzt += sekunden * jeSekunde)
         {
@@ -51,9 +89,9 @@ static class BuchungssperreTests
             if (meldung == Meldung.Buchung ? jetzt >= gebucht : zuSehen) steuerung.GebuchtMelden(gebuchter, bahn, jetzt, zuSehen);
             steuerung.KernFertig(jetzt, 20);
             // Stadtansicht.KarrenParken
-            var auf = !festerVorlauf && meldung == Meldung.Buchung && (parken.Phase == Parkphase.Stand && steuerung.GibtAuf(ich, heim, jetzt) || steuerung.Eingeholt(parken, jetzt));
+            var auf = !festerVorlauf && meldung == Meldung.Buchung && (parken.Phase == Parkphase.Stand && steuerung.GibtAuf(ich, heim, jetzt) || weicht && steuerung.Eingeholt(parken, jetzt));
             deck = Karrenblende.Schritt(deck, !auf, (float)sekunden, false);
-            if (auf && deck <= 0f) return (eng, false, jetzt, verborgen);
+            if (auf && deck <= 0f) return Ende(false, jetzt);
             var fertig = parken.Weiter(lauf, sekunden, jetzt, heim, parken.Phase != Parkphase.Stand || deck >= 1f && !auf && steuerung.DarfAusfahren(ich), 20);
             steuerung.Bild(ich, new(parken.Phase, platz.Nummer, false, 0f, null));
             // Stadtansicht.KarrenGebuchtBewegen
@@ -63,12 +101,13 @@ static class BuchungssperreTests
             if (zuSehen && jetzt >= gebucht)
             {
                 f.Stellen(wagen, f.Gezeigt(jetzt));
-                if (Math.Abs(wagen.ZugX - Nord.Ende.X) + Math.Abs(wagen.ZugZ - Nord.Ende.Y) <= 40)
-                    eng = Math.Min(eng, Marktparkraum.Abstand(Marktparkraum.Huellen(wagen, typ), Marktparkraum.Huellen(lauf, "Handkarren") is var h ? [("", h.Kasten), ("", h.Zug)] : [], 99f).Abstand);
+                var hier = Marktparkraum.Abstand(Marktparkraum.Huellen(wagen, typ), Marktparkraum.Huellen(lauf, "Handkarren") is var h ? [("", h.Kasten), ("", h.Zug)] : [], 1000f).Abstand;
+                (eng, bilder, nah) = (Math.Min(eng, hier), bilder + 1, nah + (hier <= NahMeter ? 1 : 0));
+                if (parken.Phase == Parkphase.Ausfahrt) (engRangierend, rangierend) = (Math.Min(engRangierend, hier), rangierend + 1);
             }
-            if (fertig) return (eng, true, null, verborgen);
+            if (fertig) return Ende(true, null);
         }
-        return (eng, false, null, verborgen);
+        return Ende(false, null);
     }
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
@@ -81,31 +120,28 @@ static class BuchungssperreTests
                 var zeiten = Marktsteuerung<object>.Durchfahrten(bahn, Nord.Ende);
                 Pruefe.Gleich(2, zeiten.Count, $"{typ}: hin und heim");
                 Pruefe.Wahr(b.Abfahrt - jetzt < 15, $"{typ}: Abfahrt schon {b.Abfahrt - jetzt} Minuten nach dem Buchen");
-                var (neu, alt, laengste, faelle) = (99f, 99f, 0.0, 0);
+                var (neu, alt) = (new Messung(), new Messung());
                 foreach (var platz in Nord.Plaetze)
                 {
                     // Der Parkende will kurz vor oder nach dem Buchen heim (er rangiert schon, wenn die Buchung kommt), vor der Abfahrt, während der Durchfahrt
                     for (var ab = jetzt - 38.0; ab <= zeiten[0].Bis; ab += 2)
                     {
-                        faelle++;
-                        var (weit, fort, _, verborgen) = Fahren(typ, platz, karren, b, bahn, f, jetzt, ab, zeiten[0].Bis + 45, Meldung.Buchung);
-                        (neu, laengste) = (Math.Min(neu, weit), Math.Max(laengste, verborgen));
-                        Pruefe.Wahr(weit > 1f, $"{typ}, {platz.Name}, heim ab {ab - jetzt:0}: {weit:0.00} m neben dem gebuchten Wagen");
-                        Pruefe.Wahr(fort, $"{typ}, {platz.Name}, heim ab {ab - jetzt:0}: Er kommt nach der Durchfahrt nicht los");
-                        alt = Math.Min(alt, Fahren(typ, platz, karren, b, bahn, f, jetzt, ab, zeiten[0].Bis + 45, Meldung.ErstImBild).Abstand);
+                        var lauf = neu.Dazu(Fahren(typ, platz, karren, b, bahn, f, jetzt, ab, zeiten[0].Bis + 45, Meldung.Buchung));
+                        Pruefe.Wahr(lauf.Abstand > 1f, $"{typ}, {platz.Name}, heim ab {ab - jetzt:0}: {lauf.Abstand:0.00} m neben dem gebuchten Wagen");
+                        Pruefe.Wahr(lauf.Fort, $"{typ}, {platz.Name}, heim ab {ab - jetzt:0}: Er kommt nach der Durchfahrt nicht los");
+                        alt.Dazu(Fahren(typ, platz, karren, b, bahn, f, jetzt, ab, zeiten[0].Bis + 45, Meldung.ErstImBild));
                     }
                     // Heimwärts, lange nach dem Buchen
                     for (var ab = zeiten[1].Von - 45; ab <= zeiten[1].Bis; ab += 6)
                     {
-                        faelle++;
-                        var (weit, _, _, verborgen) = Fahren(typ, platz, karren, b, bahn, f, jetzt, ab, zeiten[1].Bis, Meldung.Buchung);
-                        (neu, laengste) = (Math.Min(neu, weit), Math.Max(laengste, verborgen));
-                        Pruefe.Wahr(weit > 1f, $"{typ}, {platz.Name}, heimwärts, heim ab {ab - zeiten[1].Von:0}: {weit:0.00} m neben dem gebuchten Wagen");
+                        var lauf = neu.Dazu(Fahren(typ, platz, karren, b, bahn, f, jetzt, ab, zeiten[1].Bis, Meldung.Buchung));
+                        Pruefe.Wahr(lauf.Abstand > 1f, $"{typ}, {platz.Name}, heimwärts, heim ab {ab - zeiten[1].Von:0}: {lauf.Abstand:0.00} m neben dem gebuchten Wagen");
                     }
                 }
-                Console.WriteLine($"SPERRE {typ}: {faelle} Fälle, mindestens {neu:0.00} m, Meldung erst im Bild {alt:0.00} m; ein gebuchter Wagen bleibt höchstens {laengste:0} Minuten verborgen");
-                Pruefe.Wahr(alt < 0.2f, $"{typ}: Gegenprobe {alt:0.00} m"); // der Handkarren streift nur, die Pferde fahren hindurch
-                Pruefe.Wahr(laengste <= new Marktsteuerung<object>(Nord).Vorlauf(null), $"{typ}: {laengste:0} Minuten verborgen");
+                Console.WriteLine($"SPERRE {typ}: {neu}; Meldung erst im Bild {alt.Abstand:0.00} m; ein gebuchter Wagen bleibt höchstens {neu.Verborgen:0} Minuten verborgen");
+                neu.Pruefen(typ);
+                Pruefe.Wahr(alt.Abstand < 0.2f, $"{typ}: Gegenprobe {alt.Abstand:0.00} m"); // der Handkarren streift nur, die Pferde fahren hindurch
+                Pruefe.Wahr(neu.Verborgen <= new Marktsteuerung<object>(Nord).Vorlauf(null), $"{typ}: {neu.Verborgen:0} Minuten verborgen");
             }
         }),
 
@@ -138,7 +174,7 @@ static class BuchungssperreTests
                 {
                     var s = new Marktsteuerung<object>(Nord);
                     s.KernBeginnt(1140 / (jahr * 60));
-                    var (neu, alt, fort, auf, faelle) = (99f, 99f, 0, 0, 0);
+                    var (neu, alt) = (new Messung(), new Messung());
                     foreach (var platz in Nord.Plaetze)
                     {
                         var frueh = von - s.Vorlauf(platz.Nummer) * 1.2 - 10;
@@ -146,40 +182,47 @@ static class BuchungssperreTests
                         {
                             var ab = frueh + (bis - frueh) * i / 24;
                             var ende = Math.Max(bis, ab + Marktsteuerung<object>.GebuchtHoechstens) + s.Vorlauf(platz.Nummer) + 40;
-                            var (weit, los, aufgegeben, _) = Fahren(typ, platz, karren, b, bahn, f, jetzt, ab, ende, Meldung.Buchung, jahr, ab - 1);
-                            faelle++;
-                            Pruefe.Wahr(weit > 1f, $"{typ}, {platz.Name}, {jahr} Minuten je Jahr, heim {von - ab:0} vor der Durchfahrt: {weit:0.00} m");
-                            Pruefe.Wahr(los || aufgegeben is not null, $"{typ}, {platz.Name}, {jahr} Minuten je Jahr, heim {von - ab:0} vor der Durchfahrt: steht am Ende noch da");
+                            var lauf = neu.Dazu(Fahren(typ, platz, karren, b, bahn, f, jetzt, ab, ende, Meldung.Buchung, jahr, ab - 1));
+                            Pruefe.Wahr(lauf.Abstand > 1f, $"{typ}, {platz.Name}, {jahr} Minuten je Jahr, heim {von - ab:0} vor der Durchfahrt: {lauf.Abstand:0.00} m");
+                            Pruefe.Wahr(lauf.Fort || lauf.Aufgegeben is not null, $"{typ}, {platz.Name}, {jahr} Minuten je Jahr, heim {von - ab:0} vor der Durchfahrt: steht am Ende noch da");
                             // Aufgegeben wird nach der Obergrenze und einer Sekunde Blende, nicht früher
-                            if (aufgegeben is { } wann) Pruefe.Wahr(wann - ab >= Marktsteuerung<object>.GebuchtHoechstens && wann - ab <= Marktsteuerung<object>.GebuchtHoechstens + 1140 / (jahr * 60) * 1.1 + s.Vorlauf(platz.Nummer) * 0.2 + 12, $"{typ}, {platz.Name}, {jahr} Minuten je Jahr: gibt nach {wann - ab:0} Minuten auf");
-                            (neu, fort, auf) = (Math.Min(neu, weit), fort + (los ? 1 : 0), auf + (aufgegeben is null ? 0 : 1));
-                            if (jahr < 15) alt = Math.Min(alt, Fahren(typ, platz, karren, b, bahn, f, jetzt, ab, ende, Meldung.Buchung, jahr, ab - 1, true).Abstand);
+                            if (lauf.Aufgegeben is { } wann) Pruefe.Wahr(wann - ab >= Marktsteuerung<object>.GebuchtHoechstens && wann - ab <= Marktsteuerung<object>.GebuchtHoechstens + 1140 / (jahr * 60) * 1.1 + s.Vorlauf(platz.Nummer) * 0.2 + 12, $"{typ}, {platz.Name}, {jahr} Minuten je Jahr: gibt nach {wann - ab:0} Minuten auf");
+                            if (jahr < 15) alt.Dazu(Fahren(typ, platz, karren, b, bahn, f, jetzt, ab, ende, Meldung.Buchung, jahr, ab - 1, true));
                         }
                     }
-                    Console.WriteLine($"SPERRE Rückfahrt {typ}, {jahr} Minuten je Jahr: {faelle} Fälle, mindestens {neu:0.00} m, {fort} fahren los, {auf} geben auf" + (jahr < 15 ? $"; fester Vorlauf {alt:0.00} m" : ""));
-                    if (jahr < 15) Pruefe.Wahr(alt < 0.2f, $"{typ}, {jahr} Minuten je Jahr: Gegenprobe {alt:0.00} m");
-                    if (jahr >= 15) Pruefe.Gleich(0, auf, $"{typ}, {jahr} Minuten je Jahr: aufgegeben");
+                    Console.WriteLine($"SPERRE Rückfahrt {typ}, {jahr} Minuten je Jahr: {neu}" + (jahr < 15 ? $"; fester Vorlauf {alt.Abstand:0.00} m" : ""));
+                    neu.Pruefen($"{typ}, {jahr} Minuten je Jahr");
+                    if (jahr < 15) Pruefe.Wahr(alt.Abstand < 0.2f, $"{typ}, {jahr} Minuten je Jahr: Gegenprobe {alt.Abstand:0.00} m");
+                    if (jahr >= 15) Pruefe.Gleich(0, neu.Auf, $"{typ}, {jahr} Minuten je Jahr: aufgegeben");
                 }
             }
         }),
 
-        ("Buchungssperre: Wird die Rückfahrt eines sichtbaren Wagens erst gebucht, während einer ausparkt, blendet der rechtzeitig aus (1 Minute je Jahr)", () =>
+        ("Buchungssperre: Wird die Rückfahrt eines sichtbaren Wagens erst gebucht, während einer ausparkt, blendet der rechtzeitig aus (1 Minute je Jahr) – Gegenprobe ohne das Ausblenden", () =>
         {
             foreach (var typ in Karrenblende.Typen)
             {
                 var (karren, b, bahn, f, _) = Nah(typ);
-                var (_, bis) = Marktsteuerung<object>.Durchfahrten(bahn, Nord.Ende)[1];
-                var (eng, auf, fort) = (99f, 0, 0);
-                foreach (var platz in Nord.Plaetze)
-                    for (var vor = 5; vor < 560; vor += 25)
-                    {
-                        double gebucht = b.HaltBis!.Value;
-                        var (weit, los, aufgegeben, _) = Fahren(typ, platz, karren, b, bahn, f, gebucht, gebucht - vor, bis, Meldung.Buchung, 1, gebucht - vor - 1);
-                        Pruefe.Wahr(weit > 1f, $"{typ}, {platz.Name}, los {vor} Minuten vor dem Buchen: {weit:0.00} m");
-                        (eng, auf, fort) = (Math.Min(eng, weit), auf + (aufgegeben is null ? 0 : 1), fort + (los ? 1 : 0));
-                    }
-                Console.WriteLine($"SPERRE spät gebuchte Rückfahrt {typ}: mindestens {eng:0.00} m, {auf} blenden aus, {fort} kommen vorher fort");
-                Pruefe.Wahr(auf > 0 && fort > 0, $"{typ}: beide Fälle kommen vor");
+                var (von, bis) = Marktsteuerung<object>.Durchfahrten(bahn, Nord.Ende)[1];
+                double halt = b.HaltBis!.Value;
+                // Gebucht wird bei der Abfahrt vom Heumarkt. Dazu zur Probe der Regel, wenn er schon näher ist: 100, 50 und 25 Minuten vor der Zufahrt (die Blende dauert 19)
+                foreach (var (wann, gebucht) in new[] { ("bei der Abfahrt", halt), ("100 Minuten vorher", von - 100), ("50 Minuten vorher", von - 50), ("25 Minuten vorher", von - 25) })
+                {
+                    var (neu, alt) = (new Messung(), new Messung());
+                    foreach (var platz in Nord.Plaetze)
+                        // vom Losfahren lange vor dem Buchen bis zum Heimwunsch danach (dann steht er noch, wenn der gebuchte vorbeikommt)
+                        for (var vor = 560; vor > gebucht - bis; vor -= 20)
+                        {
+                            var lauf = neu.Dazu(Fahren(typ, platz, karren, b, bahn, f, gebucht, gebucht - vor, bis, Meldung.Buchung, 1, Math.Min(gebucht, gebucht - vor) - 1));
+                            Pruefe.Wahr(lauf.Abstand > 1f, $"{typ}, {platz.Name}, gebucht {wann}, los {vor} Minuten vor dem Buchen: {lauf.Abstand:0.00} m");
+                            alt.Dazu(Fahren(typ, platz, karren, b, bahn, f, gebucht, gebucht - vor, bis, Meldung.Buchung, 1, Math.Min(gebucht, gebucht - vor) - 1, weicht: false));
+                        }
+                    Console.WriteLine($"SPERRE spät gebuchte Rückfahrt {typ}, {wann}: {neu}; ohne Ausblenden {alt.Rangierend:0.00} m");
+                    neu.Pruefen($"{typ}, {wann}");
+                    Pruefe.Wahr(neu.BeimRangieren > 0, $"{typ}, {wann}: Beim Rangieren waren nie beide zu sehen");
+                    Pruefe.Wahr(neu.Auf > 0 && neu.Fort > 0, $"{typ}, {wann}: beide Fälle kommen vor");
+                    Pruefe.Wahr(alt.Rangierend <= 0f, $"{typ}, {wann}: Gegenprobe {alt.Rangierend:0.00} m");
+                }
             }
         }),
 
