@@ -36,6 +36,37 @@ static class Testdaten
         }
     }
 
+    /// <summary>
+    /// Jedes einzelne Stück einer fertigen Bahn für sich, damit sich zwei gegenläufige Fehler nicht aufheben. Auf dem Pflaster liegen beide Enden genau dort, wo die
+    /// Bahn nach so vielen Metern ist (an der Kante auf der Straßenmitte). Auf der Zufahrt behält die Fahrt die Punkte der Straße, und ihre Stücke sind alle im selben
+    /// Verhältnis auf die Meter der Bahn gestreckt; der Stellplatz eines Handkarrens steht dabei an Stelle des Kantenpunkts. Gibt die Zahl der Stücke zurück.
+    /// </summary>
+    public static int BahnstueckeGenau(IReadOnlyList<Fahrtstueck> stuecke, IReadOnlyList<Kartenort> punkte, Bahnteil b, Marktring ring, string wer)
+    {
+        var kanten = Enumerable.Range(0, ring.Anschluesse.Count).Select(ring.Kantenpunkt).ToList();
+        var (meter, neben) = (b.VonMeter, 0.0);
+        for (var i = b.VonStueck; i <= b.BisStueck; i++)
+        {
+            var soll = b.Bahn.Bei(meter);
+            if (!kanten.Any(k => k.Abstand(punkte[i]) < 1e-6)) neben = Math.Max(neben, punkte[i].Abstand(new Kartenort(soll.X, soll.Z)));
+            if (i < b.BisStueck) meter += Math.Sign(b.BisMeter - b.VonMeter) * stuecke[i].Laenge;
+        }
+        if (neben < 1e-3) return b.BisStueck - b.VonStueck;
+
+        Kartenort Strasse(Kartenort p)
+        {
+            for (var a = 0; a < kanten.Count; a++)
+                if (ring.Stellplatz(a).Punkt.Abstand(p) < 1e-6) return kanten[a];
+            return p;
+        }
+        var abstaende = Enumerable.Range(b.VonStueck, b.BisStueck - b.VonStueck).Select(i => Strasse(punkte[i]).Abstand(Strasse(punkte[i + 1]))).ToList();
+        var streckung = Math.Abs(b.BisMeter - b.VonMeter) / abstaende.Sum();
+        for (var i = 0; i < abstaende.Count; i++)
+            Pruefe.Wahr(Math.Abs(stuecke[b.VonStueck + i].Laenge - abstaende[i] * streckung) < 1e-6,
+                $"{wer}, Stück {b.VonStueck + i}: {stuecke[b.VonStueck + i].Laenge:0.0000} m statt {abstaende[i] * streckung:0.0000} m (Punkte bis {neben:0.000} m neben der Bahn)");
+        return abstaende.Count;
+    }
+
     /// <summary>Nur den entpackten, auf das aktuelle Format gehobenen Text teilen. Jeder Test lädt seine eigene Partie.</summary>
     public static readonly Lazy<string> Greybox1406 = new(() =>
     {

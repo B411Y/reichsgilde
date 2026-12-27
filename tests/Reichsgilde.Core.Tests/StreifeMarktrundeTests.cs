@@ -121,9 +121,7 @@ static class StreifeMarktrundeTests
             {
             var (runde, laenge) = RundeVon(tuer, dichte);
             Pruefe.Wahr(laenge >= Marktrunde.MindestLaenge && laenge <= Marktrunde.HoechstLaenge, $"Länge {laenge:0} m (Knoten alle {dichte} m)");
-            Pruefe.Wahr(Marktrunde.DoppeltAnteil(runde) <= (dichte > 100 ? 0.33 : Marktrunde.HoechstDoppelt), $"doppelt gegangen {Marktrunde.DoppeltAnteil(runde):P0} (Knoten alle {dichte} m)"); // nur die Stützpunkte (so grob
-            // ist das Gassennetz im Spiel nie): 32,9 %, denn die Straßen enden seit dem neuen Heumarkt an der Platzkante und haben dort keinen Knoten mehr in der Mitte. Mit den
-            // Knoten des Spiels läuft die Streife weiter nichts doppelt (0 %)
+            Pruefe.Wahr(Marktrunde.DoppeltAnteil(runde) <= Marktrunde.HoechstDoppelt, $"doppelt gegangen {Marktrunde.DoppeltAnteil(runde):P0} (Knoten alle {dichte} m)");
             Pruefe.Gleich(tuer, runde[0]);
             Pruefe.Gleich(tuer, runde[^1]);
             AufWegen(runde);

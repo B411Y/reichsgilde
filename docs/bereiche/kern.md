@@ -112,7 +112,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Heumarkt, 26.12.2026, Kartenprüfung) `Marktring.Pruefung`: Für eine Handkarren-Bucht an Straße A prüft sie nur die Hofbögen von A, nicht die Sonderbögen anderer Straßen, und die Wände nur als Stichprobe alle 0,5 m. In Köln ist kein Konflikt bekannt. Vor eigenen Karten mit Ringfahrbahn ergänzen.
 - (Heumarkt, 26.12.2026, Ersparnis im Wegebau) Ist der letzte Karren einer Art verkauft, rechnet `GesparteMinuten` dessen Fahrten vom Vorjahr mit dem Tempo der übrigen Karren (ohne Karren mit der festen Fahrzeit). Strecke und Anzahl stimmen, die Minuten sind geschätzt.
 - (Heumarkt, 26.12.2026, Standzeit null) Nur wer seine Abfahrt schon gebucht hat, fährt ohne Standzeit in derselben Minute weiter; sonst fragt er erst in der nächsten Minute an. Im Spiel sind es 20 Minuten Standzeit.
-- (Heumarkt, 26.12.2026, Testgrenzen) `KarrenwegBrunnenTests` vergleicht am Ring nur Summen (6 m); `MarktbuchungFaelleTests` prüft nicht, dass jede endliche Fahrt daheim ankommt; `MarktbuchungLadenTests` verlangt Tor, Brücke und Durchfahrt nicht als Pflichtabschnitte; kein Vergleich der Bahnen zwischen Linux und Windows.
+- (Heumarkt, 26.12.2026, Testgrenzen) `MarktbuchungFaelleTests` prüft nicht, dass jede endliche Fahrt daheim ankommt; `MarktbuchungLadenTests` verlangt Tor, Brücke und Durchfahrt nicht als Pflichtabschnitte; kein Vergleich der Bahnen zwischen Linux und Windows.
 - (von Leveldesign, Heumarkt, 27.12.2026) Außerhalb der Buchungszone (z 62,5 bis 132,5) fährt ein schneller Wagen in einen langsamen vor ihm hinein, vor allem auf der Bayenstraße und dem Kartäuserwall. Gerechnet mit 18 Wagen in einem Lauf: 553 Viertelminuten an der alten Lage, etwa 380 an der neuen. Das Bild kann es nicht lösen, weil Ort und Minute aus der Buchung kommen. Vorschlag: Folgeabstand in `Marktbuchungen` auch auf den Zufahrten. Gegenverkehr berührt sich nur noch an Straßenecken (96, alte Lage 77).
 
 ## Entscheidungen
@@ -449,7 +449,7 @@ Messung: WIRTSCHAFTSMODELL „Balancing 5“, Kurzfassung für den Nutzer [balan
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Bau (HM-1) | Der Kölner Heumarkt bekommt Ringfahrbahn, vier Halte für Pferdewagen und drei Buchten für Handkarren; etwas längere Fahrten sind in Ordnung (Nutzer: „Ja“). | 25.12.2026 |
+| Bau (HM-1) | Der Kölner Heumarkt bekommt Ringfahrbahn, vier Halte für Pferdewagen und drei Buchten für Handkarren; etwas längere Fahrten sind in Ordnung (Nutzer: „Ja“). Seit der Verlegung westlich der Rheingasse (27.12.2026) sind es zwei Zufahrten für Karren und damit **zwei** Buchten, siehe `docs/bereiche/leveldesign.md`, „Heumarkt westlich der Rheingasse“. | 25.12.2026 |
 | Selbst gefahren (HM-2) | Ein selbst geschickter Karren fährt nicht von selbst heim; er steht und belegt seinen Halt, bis der Spieler ihn wegschickt (Nutzer: „Nein“ zur Heimfahrt von selbst). | 25.12.2026 |
 | Längere Fahrten (HM-3) | Der Heumarkt bleibt, wie er ist, obwohl die Rivalen dort nach 20 Jahren 5 bis 10 % weniger Vermögen haben und die Fahrten in den Jahren 16–20 am Soll von 10 % liegen; die Straßen am Platz werden nicht breiter (Nutzer: „HM-3: A“). | 26.12.2026 |
 | Karrentempo | Alle Karren ×1,1 (1,1 / 0,88 / 1,43 m/s) nach dem Plan, damit die Fahrten im Schnitt höchstens 10 % länger werden. Die Wechselgebühr (BA-8) bleibt. | 26.12.2026 |
@@ -457,6 +457,8 @@ Messung: WIRTSCHAFTSMODELL „Balancing 5“, Kurzfassung für den Nutzer [balan
 | Spiel-KI | Verkauft keinen Karren mit gebuchter Fahrt. Für Wegebau und Wegeantrag zählen die im Vorjahr gefahrenen Wege, jede Karrenart, jeder Halt und jede Richtung für sich (nur in Städten mit Ringfahrbahn), auch die Fahrten zum Alten Markt, wenn der Heumarkt voll ist. | 26.12.2026 |
 | Bahn und Buchung | Eine Buchung hält ihre Minuten je Punkt fest. Belag und Jahreszeit, die sich unterwegs ändern, gelten erst für die nächste Fahrt; geladen und ungeladen fährt der Karren dieselbe Bahn. Sie merkt sich auch den Hof, von dem er kam: Ein Betrieb darf weiter verkauft werden, während ein Karren von dort am Halt steht. | 26.12.2026 |
 | Tests | `MarktringTests`, `MarktringPruefungTests`, `MarktfensterTests`, `MarktbuchungTests`, `MarktbuchungFaelleTests` nach den Sollwerten des Plans; `MarktringRandfaelleTests`, `MarktbuchungLadenTests`, `WegebauRingTests` nach der unabhängigen Prüfung. | 26.12.2026 |
+| Startwege am neuen Heumarkt (HM-9) | Nutzer: „H-9 Empfehlung“, also Variante A: Die längeren Karrenwege am Heumarkt sind so gewollt, die festen Testplätze S1 und S2 bleiben. Zahlen (Halteplatz bis Halt): Am Heumarkt ist der kürzeste mögliche Weg 48,8 m (Raster über 182 Werkstattplätze, Gießerei), S1 fährt 70,8 m, S2 110,1 m, die übrigen sechs 19,5 bis 24,5 m; über alle acht liegen damit rund 90 m zwischen dem kürzesten und dem längsten Weg. Der alte Vergleich über alle acht (19,5 bis 24,5 m, Unterschied höchstens 4,5 m) gilt unverändert streng auf der Referenzkarte „Köln bis Datenversion 116“ (`Altkarte.KoelnBis116`, `MarktplaetzeTests`). | 27.12.2026 |
+
 ### Mehrspieler: Pause, Jahresende, eilige Fragen (PR #…)
 
 | Thema | Entscheidung | Datum |

@@ -44,11 +44,11 @@ static class KiHafenRechnungTests
     /// Köln ohne Neumarkt (Deutz) und Heumarkt: Aus Deutz ist der Rheinhafen der nächste Handelsort. Silber ist auf Wunsch Ausfuhrware (Weidenmünd
     /// kauft es) mit diesem Aufschlag; in den Spieldaten ist kein Rohstoff Ausfuhrware.
     /// </summary>
-    static (Stadtwirtschaft W, KiRivale Ki, Konto K) OhneNeumarkt(double? silberaufschlag = null, bool zumHafen = true)
+    static (Stadtwirtschaft W, KiRivale Ki, Konto K) OhneNeumarkt(double? silberaufschlag = null, bool zumHafen = true, bool heutigesTempo = false)
     {
         var knoten = JsonNode.Parse(HafenAufschlagTests.Daten(silberaufschlag ?? 0.03, zumHafen))!;
         // mit dem Karrentempo bis Datenversion 116: Seit die Karren schneller sind, schaffen sie von dieser Grube auch ohne Hafen alles weg
-        foreach (var (typ, tempo) in new[] { ("Handkarren", 1.0), ("Pferdekarren", 0.8), ("Großer Pferdekarren", 1.3) }) knoten["logistik"]!["karren"]![typ]!["tempo"] = tempo;
+        if (!heutigesTempo) foreach (var (typ, tempo) in new[] { ("Handkarren", 1.0), ("Pferdekarren", 0.8), ("Großer Pferdekarren", 1.3) }) knoten["logistik"]!["karren"]![typ]!["tempo"] = tempo;
         if (silberaufschlag is not null)
             knoten["schiffshandel"]!["staedte"]!.AsArray().Single(s => (string)s!["name"]! == "Weidenmünd")!["kauft"]!["Silber"] =
                 new JsonObject { ["faktor"] = 1.3, ["menge"] = 50 };
@@ -168,6 +168,23 @@ static class KiHafenRechnungTests
                 Pruefe.Gleich(wm.Werkstaetten.Durchfluss(bm, typ, bm.LagerKapazitaetJeWare), kim.Durchfluss(bm, typ), $"am Marktplatz {typ}");
                 Pruefe.Gleich(wo.Werkstaetten.Durchfluss(bo, typ, bo.LagerKapazitaetJeWare), kio.Durchfluss(bo, typ), $"ohne Karren zum Hafen {typ}");
             }
+        }),
+
+        ("KI-Hafenrechnung: Dieselbe Grube mit dem heutigen Karrentempo – die KI schätzt die Fahrt wie der Kern nach der Pacht; die schnelleren Karren schaffen mit und ohne Hafen die ganze Förderung", () =>
+        {
+            var (w, ki, k) = OhneNeumarkt(heutigesTempo: true);
+            var (_, kio, _) = OhneNeumarkt(zumHafen: false, heutigesTempo: true);
+            Pruefe.Gleich((1.1, 0.88, 1.43), (w.Daten.Logistik.Karren["Handkarren"].Tempo, w.Daten.Logistik.Karren["Pferdekarren"].Tempo, w.Daten.Logistik.Karren["Großer Pferdekarren"].Tempo));
+            var mit = ki.UmlandSchaetzen(Grube, Betriebsart.Mine)!.Value;
+            var ohne = kio.UmlandSchaetzen(Grube, Betriebsart.Mine)!.Value;
+            Console.WriteLine($"      mit Hafen {mit}, ohne {ohne}");
+            Pruefe.Gleich(ohne.Wert, mit.Wert, "gleicher Wert der Förderung");
+            Pruefe.Ungefaehr(1, mit.Anteil, 1e-9);
+            Pruefe.Ungefaehr(1, ohne.Anteil, 1e-9);
+            var b = w.BetriebEroeffnen(Grube, Betriebsart.Mine, k);
+            Pruefe.Wahr(Hafen(w, b, mit.Typ) < Markt(w, b, mit.Typ), $"Hafen {Hafen(w, b, mit.Typ)}, Markt {Markt(w, b, mit.Typ)}");
+            var ladung = Math.Min(w.Daten.Logistik.Karren[mit.Typ].Gesamtkapazitaet, b.LagerKapazitaetJeWare * 2);
+            Pruefe.Ungefaehr(ladung / Rundfahrt(w, b, mit.Typ), ki.Durchfluss(b, mit.Typ), 1e-9);
         }),
 
         ("KI-Hafenrechnung: Pacht im Umland – liegt der Hafen näher, schätzt die KI Karren und weggebrachte Förderung nach der Fahrt dorthin (dieselbe, " +

@@ -29,7 +29,8 @@ static class KarrenwegBrunnenTests
     }
 
     /// <summary>Alle Fahrten in Köln: jeder Betrieb (auch jede freie Liegenschaft) zum Markt, zum Hafen, zwischen beiden und zu jedem anderen; dazu jeder Bauort zu jedem Markt.</summary>
-    internal static List<(string Name, IReadOnlyList<Kartenort> Punkte, IReadOnlyList<Fahrtstueck>? Stuecke)> Fahrten(Stadtkarte karte)
+    /// <remarks><c>Platz</c>: dieselbe Fahrt mit ihren fertigen Bahnen am Platz mit Ringfahrbahn (<see cref="Platzfahrt.Bahnen"/>), nur dort sind die Meter nicht die Abstände der Punkte.</remarks>
+    internal static List<(string Name, IReadOnlyList<Kartenort> Punkte, IReadOnlyList<Fahrtstueck>? Stuecke, Platzfahrt? Platz)> Fahrten(Stadtkarte karte)
     {
         var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos },
             Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()), new NeuePartie(Rivalen: 3), karte: karte);
@@ -39,18 +40,30 @@ static class KarrenwegBrunnenTests
         haus.WohnhausStufe = 1;
         haus.BerufLernen("Schmied");
         w.Wohnen.HauswertAktualisieren(haus);
-        var liste = new List<(string, IReadOnlyList<Kartenort>, IReadOnlyList<Fahrtstueck>?)>();
+        var liste = new List<(string, IReadOnlyList<Kartenort>, IReadOnlyList<Fahrtstueck>?, Platzfahrt?)>();
+        const Karrenklasse hand = Karrenklasse.Handkarren;
+        string Typ(Betrieb b) => b.Karren.Count > 0 ? b.Karren[0].Typ : Hand;
+        (Kartenort Anker, Kartenort Hof) Start(Betrieb b) => Karrenweg.Start(w.Bauen.PlatzVon(b.Name)!, b, karte.Katalog);
         foreach (var ort in w.Bauen.Bauorte(haus, new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0)).Cast<WerkstattBauen>())
-            foreach (var f in w.FahrwegeAmBauort(ort)) liste.Add(($"Bauort {f.Punkte[0]} -> {f.Markt.Name}", f.Punkte, f.Hin));
+        {
+            var start = Karrenweg.Start(w.Bauen.PlatzAmBauort(ort), ort.Art, w.Daten.Betriebsarten[ort.Art], karte.Katalog);
+            foreach (var f in w.FahrwegeAmBauort(ort))
+            {
+                var wege = w.Marktwege is not { } m ? new List<Handelsweg>() : f.Markt == m.Ring.Platz ? m.Halte(start, hand).ToList()
+                    : new[] { m.Zu(f.Markt, start, hand), m.AndererMarkt(start, hand) }.OfType<Handelsweg>().ToList();
+                liste.Add(($"Bauort {f.Punkte[0]} -> {f.Markt.Name}", f.Punkte, f.Hin, wege.Select(h => h.Hin).FirstOrDefault(h => h.Punkte.SequenceEqual(f.Punkte))));
+            }
+        }
         foreach (var l in w.FreieLiegenschaften.ToList()) w.BetriebEroeffnen(l.Name, l.Art, haus, "");
         foreach (var b in w.Betriebe)
         {
-            if (w.Karrenverlauf(b) is { Count: >= 2 } m) liste.Add(($"{b.Name} -> Markt", m, w.Fahrten(b)!.Value.Hin));
-            if (w.KarrenverlaufZumHafen(b) is { Count: >= 2 } h) liste.Add(($"{b.Name} -> Hafen", h, w.FahrtenZumHafen(b)!.Value.Hin));
+            if (w.Karrenverlauf(b) is { Count: >= 2 } m) liste.Add(($"{b.Name} -> Markt", m, w.Fahrten(b)!.Value.Hin, w.MarktwegVon(b, Typ(b))?.Hin));
+            if (w.KarrenverlaufZumHafen(b) is { Count: >= 2 } h) liste.Add(($"{b.Name} -> Hafen", h, w.FahrtenZumHafen(b)!.Value.Hin, w.HafenwegVon(b, Typ(b))?.Hin));
             foreach (var hin in new[] { true, false })
-                if (w.StreckeZwischenHandelsorten(b, hin) is { } s) liste.Add(($"{b.Name}: {(hin ? "Markt -> Hafen" : "Hafen -> Markt")}", s.Punkte, s.Stuecke));
+                if (w.StreckeZwischenHandelsorten(b, hin) is { } s) liste.Add(($"{b.Name}: {(hin ? "Markt -> Hafen" : "Hafen -> Markt")}", s.Punkte, s.Stuecke,
+                    w.Marktwege is null ? null : w.Reiseweg(b.Karren[0], null, null, vonHafen: !hin, nachHafen: hin, b.Karren[0].MarktKennung)));
             foreach (var n in w.Betriebe)
-                if (n != b && w.KarrenverlaufZwischen(b, n) is { Count: >= 2 } z) liste.Add(($"{b.Name} -> {n.Name}", z, w.StreckeZwischen(b, n)));
+                if (n != b && w.KarrenverlaufZwischen(b, n) is { Count: >= 2 } z) liste.Add(($"{b.Name} -> {n.Name}", z, w.StreckeZwischen(b, n), w.Marktwege?.Fahrt(Fahrort.VomHof(Start(b)), Fahrort.VomHof(Start(n)), hand)));
         }
         return liste;
     }
@@ -87,23 +100,16 @@ static class KarrenwegBrunnenTests
                 return new[] { kasten, zug };
             }).ToList();
             var fahrten = Fahrten(karte);
+            var ring = Marktring.Fuer(karte)!;
             var ueber = 0;
             var (brunnen, platz) = (double.MaxValue, double.MaxValue);
-            foreach (var (name, punkte, stuecke) in fahrten)
+            var aufBahn = 0;
+            foreach (var (name, punkte, stuecke, platzfahrt) in fahrten)
             {
-                Pruefe.Gleich(punkte.Count - 1, stuecke!.Count, name);
-                // Auf dem Platz mit Ringfahrbahn und in seinen engen Straßen (bis 58 m von der Mitte) zählen die Meter der gerechneten Bahn (KarrenwegTests), sonst
-                // ist jedes Stück genau so lang wie der Abstand seiner Punkte
-                var ring = karte.Marktplaetze.Single(m => m.Katalog == Stadtkarte.MarktringKatalog);
-                var mitte = new Kartenort(ring.Punkt[0], ring.Punkt[1]);
-                var (sehnen, meter) = (0.0, 0.0);
-                for (var i = 0; i < stuecke.Count; i++)
-                {
-                    var sehne = punkte[i].Abstand(punkte[i + 1]);
-                    if (Math.Min(punkte[i].Abstand(mitte), punkte[i + 1].Abstand(mitte)) >= 58) Pruefe.Ungefaehr(sehne, stuecke[i].Laenge, 1e-6);
-                    else (sehnen, meter) = (sehnen + sehne, meter + stuecke[i].Laenge);
-                }
-                Pruefe.Wahr(Math.Abs(meter - sehnen) < 6, $"{name}: am Ring {meter:0.0} m, im Bild {sehnen:0.0} m");
+                // jedes Stück ist genau so lang wie der Abstand seiner Punkte, nur auf den fertigen Bahnen am Platz mit Ringfahrbahn zählen die Meter der Bahn
+                Pruefe.Wahr(platzfahrt is not null && platzfahrt.Punkte.SequenceEqual(punkte), $"{name}: dieselbe Fahrt mit ihren Bahnen");
+                Testdaten.LaengenPassen(stuecke!, punkte, platzfahrt, name);
+                foreach (var bahn in platzfahrt!.Bahnen) aufBahn += Testdaten.BahnstueckeGenau(stuecke!, punkte, bahn, ring, name);
                 foreach (var m in karte.Marktplaetze)
                 {
                     var d = Kartengeometrie.AbstandLinie(new(m.Punkt[0], m.Punkt[1]), punkte) - Marktmoebel.Brunnenradius;
@@ -121,6 +127,8 @@ static class KarrenwegBrunnenTests
                 }
             }
             Console.WriteLine($"BRUNNEN koeln: {fahrten.Count} Fahrten, {ueber} an einem Platz; kleinster Abstand Brunnen {brunnen:0.00} m, Stellplätze {platz:0.00} m");
+            Console.WriteLine($"BRUNNEN koeln: {aufBahn} Stücke auf fertigen Bahnen einzeln geprüft");
+            Pruefe.Wahr(aufBahn > 100, $"{aufBahn} Stücke auf den fertigen Bahnen");
             Pruefe.Wahr(ueber > 100, "Fahrten an den Plätzen gefunden");
             Pruefe.Wahr(platz >= Karrenbreite, $"Stellplätze {platz:0.00} m");
         }),

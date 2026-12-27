@@ -151,6 +151,24 @@ static class MarktplaetzeTests
                 Pruefe.Gleich(vorher[b.Name], (w2.MarktplatzVon(b)!.Name, w2.Fahrzeit(b, "Handkarren", true), w2.Fahrzeit(b, "Pferdekarren", false)), b.Name);
         }),
 
+        ("Köln bis Datenversion 116 (Referenzkarte, Heumarkt an der Rheingasse): jede der acht Startwerkstätten fährt zu ihrem Platz – Werkstattwege 20–24 m (Halteplatz bis Halt), für alle Häuser fast gleich", () =>
+        {
+            // der Vergleich über alle acht, wie er bis zum 27.12.2026 für die Karte des Spiels galt
+            var karte = Stadtkarte.AusJson(Altkarte.KoelnBis116(), Katalog.Value);
+            var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Schwierigkeit = Schwierigkeit.Schwer },
+                Daten.Value, new NeuePartie(Rivalen: 7, Aufstellung: Aufstellungsart.Vorgabe) with { Startorte = FesteStartorte.KoelnBis116() }, karte: karte);
+            var w = sim.Wirtschaft!;
+            var werkstaetten = w.Betriebe.Where(b => b.InDerStadt && w.Fahrten(b) is { Hin.Count: > 0 }).ToList();
+            Pruefe.Gleich(8, werkstaetten.Count);
+            var laengen = werkstaetten.Select(b => w.Fahrten(b)!.Value.Hin.Sum(s => s.Laenge)).ToList();
+            for (var i = 0; i < werkstaetten.Count; i++)
+                Pruefe.Wahr(laengen[i] is >= 19.5 and <= 24.5, $"{werkstaetten[i].Name}: {laengen[i]:0.0} m zum {w.MarktplatzVon(werkstaetten[i])!.Name}");
+            Pruefe.Wahr(laengen.Max() - laengen.Min() <= 4.5, $"Werkstattwege {laengen.Min():0.0}–{laengen.Max():0.0} m");
+            var jePlatz = werkstaetten.GroupBy(b => w.MarktplatzVon(b)!.Kennung).ToDictionary(g => g.Key, g => g.Count());
+            Pruefe.Gleich((3, 2, 3), (jePlatz["MarktSued"], jePlatz["MarktNord"], jePlatz["MarktDeutz"]));
+            Pruefe.Gleich("MarktSued", w.MarktplatzVon(w.Betriebe.Single(b => b.Konto == w.Konten[0]))!.Kennung); // der Spieler
+        }),
+
         ("Köln: zwei Plätze an den Enden der Mauer (eine Hausreihe vor dem Tor), einer in Deutz; jede Startwerkstatt fährt zu ihrem Platz – Werkstattwege 20–24 m (Halteplatz bis Halt), am Heumarkt 71 und 110 m", () =>
         {
             var karte = Stadtkarte.AusDatei(Altkarte.Pfad("koeln"));
@@ -191,6 +209,7 @@ static class MarktplaetzeTests
             Pruefe.Wahr(w.MarktplatzVon(s1)!.Kennung == "MarktSued" && Math.Abs(Laenge(s1) - 70.8) < 0.1, $"S1 {s1.Name}: {Laenge(s1):0.0} m zum {w.MarktplatzVon(s1)!.Name}");
             foreach (var b in werkstaetten.Where(b => b != s1 && b != s2))
                 Pruefe.Wahr(Laenge(b) is >= 19.5 and <= 24.5, $"{b.Name}: {Laenge(b):0.0} m zum {w.MarktplatzVon(b)!.Name}");
+            Console.WriteLine($"      alle acht: {werkstaetten.Min(Laenge):0.0}–{werkstaetten.Max(Laenge):0.0} m, Unterschied {werkstaetten.Max(Laenge) - werkstaetten.Min(Laenge):0.0} m (HM-9: am Heumarkt so gewollt)");
             var laengen = werkstaetten.Where(b => b != s1 && b != s2).Select(Laenge).ToList();
             Pruefe.Wahr(laengen.Max() - laengen.Min() <= 4.5, $"Werkstattwege {laengen.Min():0.0}–{laengen.Max():0.0} m");
             var jePlatz = werkstaetten.GroupBy(b => w.MarktplatzVon(b)!.Kennung).ToDictionary(g => g.Key, g => g.Count());

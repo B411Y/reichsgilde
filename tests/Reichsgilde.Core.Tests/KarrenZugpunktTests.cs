@@ -138,7 +138,7 @@ static class KarrenZugpunktTests
             var gesehen = new HashSet<string>();
             var (strecken, schlimm, meldung, dreh, sprung) = (0, 0f, "", 0f, 0f);
             var (bild, bildWo) = (0f, "");
-            foreach (var (name, punkte, _) in KarrenwegBrunnenTests.Fahrten(karte))
+            foreach (var (name, punkte, _, _) in KarrenwegBrunnenTests.Fahrten(karte))
             {
                 var weg = punkte.Select(p => new Vector2((float)p.X, (float)p.Z)).ToArray();
                 var laenge = MarktparkTests.Lang(weg);
@@ -189,7 +189,7 @@ static class KarrenZugpunktTests
         {
             var karte = Stadtkarte.AusDatei(Datenpfad.Karte("koeln"));
             var (fahrten, boegen) = (0, 0);
-            foreach (var (name, punkte, _) in KarrenwegBrunnenTests.Fahrten(karte))
+            foreach (var (name, punkte, _, _) in KarrenwegBrunnenTests.Fahrten(karte))
             {
                 if (Vector2.Distance(new((float)punkte[0].X, (float)punkte[0].Z), new(-24.43f, -150.35f)) > 1) continue;
                 fahrten++;
@@ -218,7 +218,7 @@ static class KarrenZugpunktTests
         {
             var karte = Stadtkarte.AusDatei(Datenpfad.Karte("koeln"));
             var (wege, bild, daneben, wo, danebenWo, frueher, frueherDaneben) = (0, 0f, 0f, "", "", 0f, 0f);
-            foreach (var (name, punkte, _) in KarrenwegBrunnenTests.Fahrten(karte))
+            foreach (var (name, punkte, _, _) in KarrenwegBrunnenTests.Fahrten(karte))
             {
                 var weg = punkte.Select(p => new Vector2((float)p.X, (float)p.Z)).ToArray(); // ohne weite Ecken: In der Stadt ist für sie meist kein Platz
                 if (Marktparkplaetze.Strasse(weg) is not { } zufahrt) continue;

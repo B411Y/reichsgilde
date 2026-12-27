@@ -76,11 +76,25 @@ static class Altkarte
         }
     }
 
-    static string Zusammensetzen(string kennung)
+    static string Vorlagen => Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!, "tests", "Reichsgilde.Core.Tests", "Kartenvorlagen");
+
+    /// <summary>
+    /// Köln, wie es bis Datenversion 116 war (Stand von main am 27.12.2026, vor dem Heumarkt westlich der Rheingasse), mit den festen Häusern von früher: die Referenzkarte für
+    /// Vergleiche, die es auf der neuen Karte so nicht mehr gibt.
+    /// </summary>
+    public static string KoelnBis116()
     {
-        var neu = TestJson.MitLf(File.ReadAllText(Datenpfad.Karte(kennung)));
-        var ordner = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())))!,
-            "tests", "Reichsgilde.Core.Tests", "Kartenvorlagen");
+        using var datei = File.OpenRead(Path.Combine(Vorlagen, "koeln-bis-datenversion-116.json.gz"));
+        using var gzip = new System.IO.Compression.GZipStream(datei, System.IO.Compression.CompressionMode.Decompress);
+        using var leser = new StreamReader(gzip);
+        return Zusammensetzen("koeln", TestJson.MitLf(leser.ReadToEnd()));
+    }
+
+    static string Zusammensetzen(string kennung) => Zusammensetzen(kennung, TestJson.MitLf(File.ReadAllText(Datenpfad.Karte(kennung))));
+
+    static string Zusammensetzen(string kennung, string neu)
+    {
+        var ordner = Vorlagen;
         var start = TestJson.MitLf(File.ReadAllText(Path.Combine(ordner, $"start-{kennung}.json")));
         var von = neu.IndexOf("\n \"start\": {", StringComparison.Ordinal) + 1;
         var bis = System.Text.RegularExpressions.Regex.Match(neu[(von + 5)..], "\n \"[a-z]").Index + von + 5 + 1;
