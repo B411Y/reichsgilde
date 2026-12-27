@@ -7,12 +7,12 @@ Ein Teil ist (Sculta-Ausdruck, Zuordnung). Zuordnungen:
   ('tuch', streifen, x0, x1, ton)           Leinen; streifen = Anzahl der Streifen (Farbe A und B im Wechsel) oder 0
   ('seil', pfad, geschlossen, versatz, ton) Litzen folgen dem Pfad
 Ein drittes Feld 'auf' heißt: aufgesetzt (Flicken, Unterlage), wirft keine gerechnete Verschattung auf den Untergrund.
-Aufruf: python3 bauteile.py <sculta> <ausgabeordner> [stand ...]
+Aufruf: python3 bauteile.py <sculta> <ablage> [stand ...]; jeder Lauf legt darin einen neuen Ordner an (letzte Zeile FORMORDNER …)
 """
-import math, os, random, subprocess, sys
+import math, os, random, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'schmiedewaren'))
 sys.dont_write_bytecode = True
-from form import loft, bahn, an, um_x, um_y, oval, fase, kreis, pi, sin, cos
+from form import bauen, loft, bahn, an, um_x, um_y, oval, fase, kreis, pi, sin, cos
 
 R = 3.5         # Stange
 RQ = 2.7        # Querholz
@@ -373,19 +373,8 @@ FARBEN = {'schmied': ('krapp', 'weiss')}
 
 def main():
     sculta, aus, *nur = sys.argv[1:]
-    os.makedirs(aus, exist_ok=True); fehler = []
-    for n, f in STAENDE.items():
-        if nur and n not in nur: continue
-        z = [f'{k}_t{i} = {t[0]}' for k, T in f()['knoten'].items() for i, t in enumerate(T)]
-        q = os.path.join(aus, n+'.sculta'); open(q, 'w').write('\n'.join(z)+'\n')
-        if os.path.exists(q[:-6]+'glb'): os.remove(q[:-6]+'glb')      # nie mit einer alten Form weiterarbeiten
-        e = subprocess.run([sculta, 'eval', '--scene', '-u', 'cm', '-o', os.path.join(aus, n+'.glb'), q], capture_output=True, text=True)
-        s = (e.stdout+e.stderr).strip().splitlines(); schlecht = [x for x in s if 'WT=' in x and ('WT=ok' not in x or 'NM=0' not in x)]
-        print(n, 'Rückgabe', e.returncode, 'Teile', len(z), 'undicht:', len(schlecht))
-        for x in schlecht[:8]: print('   ', x[:180])
-        if e.returncode: print('\n'.join(s[:12]))
-        if e.returncode or schlecht or not os.path.exists(q[:-6]+'glb'): fehler.append(n)
-    if fehler: sys.exit('Formenbau fehlgeschlagen: '+', '.join(fehler))
+    if set(nur)-set(STAENDE): sys.exit('Unbekannter Stand: '+', '.join(set(nur)-set(STAENDE)))
+    bauen(sculta, aus, {n: [f'{k}_t{i} = {t[0]}' for k, T in f()['knoten'].items() for i, t in enumerate(T)] for n, f in STAENDE.items() if not nur or n in nur})
 
 
 if __name__ == '__main__': main()

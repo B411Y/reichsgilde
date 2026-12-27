@@ -9,6 +9,7 @@ from mathutils import Euler, Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import bauteile as bt
+from form import fertig as form_fertig
 
 FORM, BLATT, MODELLE, ZIEL, *NUR = sys.argv[sys.argv.index('--')+1:]
 os.makedirs(ZIEL, exist_ok=True)
@@ -155,7 +156,7 @@ for stand, bau in bt.STAENDE.items():
     plan = bau(); farbe, LAGE = farbbild()
     st = bpy.data.materials.new('Marktstand'); st.use_nodes = True; k, l = st.node_tree.nodes, st.node_tree.links; t = k.new('ShaderNodeTexImage'); t.image = farbe
     l.new(t.outputs['Color'], k['Principled BSDF'].inputs['Base Color']); k['Principled BSDF'].inputs['Roughness'].default_value = .9; k['Principled BSDF'].inputs['Metallic'].default_value = 0; st.use_backface_culling = True
-    bpy.ops.import_scene.gltf(filepath=os.path.join(FORM, stand+'.glb')); roh = {o.name: o for o in bpy.data.objects if o.type == 'MESH'}; fertig = {}
+    bpy.ops.import_scene.gltf(filepath=form_fertig(FORM, stand)); roh = {o.name: o for o in bpy.data.objects if o.type == 'MESH'}; fertig = {}
     teile = dict(plan['knoten']); namen = {n: [(n, i) for i in range(len(T))] for n, T in teile.items()}
     namen['Stand_Fern'] = namen.pop('Gestell_Fern')+namen.pop('Tisch_Fern')      # fern ein Zeichenaufruf
     auf = {}
