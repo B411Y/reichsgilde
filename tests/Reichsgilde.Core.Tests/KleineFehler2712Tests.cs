@@ -9,6 +9,7 @@ static class KleineFehler2712Tests
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
         ("Karren verkaufen: Steht der Karren am Markt, nennt der Grund den Standort statt „unterwegs“", AmMarkt),
+        ("Karren verkaufen: In der Ladepause am Markt nennen Verkauf und Handelsauftrag „lädt am Markt“", Ladepause),
         ("Zeilen: Die Vorschau nennt das nötige Bargeld samt Unterhalt der Werkstatt – dieselbe Rechnung wie die Ablehnung", BarNoetig),
     };
 
@@ -48,6 +49,24 @@ static class KleineFehler2712Tests
         Pruefe.Gleich(KarrenZustand.AmMarkt, karren.Zustand, "am Markt angekommen");
         Pruefe.Gleich($"{karren.Name} steht am {karren.Handelsort} – verkaufen geht erst, wenn er wieder am Betrieb steht.",
             w.KarrenVerkaufVerboten(k, b, 0), "Grund am Markt");
+    }
+
+    static void Ladepause()
+    {
+        var sim = new Simulation(Partieeinstellungen.Standard with { StartStatut = Fronstatut.FreieStadt, Siegbedingung = Siegbedingung.Endlos },
+            new Reichsgilde.Core.Zeit.Spielzeit(10 * 60 - Reichsgilde.Core.Zeit.Spielzeit.TagesbeginnMinute),
+            Wirtschaftsdaten.AusJson(Datenpfad.OhneJahreszeiten()));
+        var w = sim.Wirtschaft!;
+        var k = w.KontoEroeffnen("Spieler");
+        var b = w.BetriebEroeffnen("Grube", Betriebsart.Mine, k);
+        b.Einlagern("Eisen", 40);
+        var karren = b.Karren[0];
+        for (var i = 0; i < 2000 && !karren.Verweilt(w.Uhr); i++) sim.Tick();
+        Pruefe.Wahr(karren.Verweilt(w.Uhr), "in der Ladepause");
+        Pruefe.Gleich($"{karren.Name} lädt am Markt – verkaufen geht erst, wenn er wieder am Betrieb steht.",
+            w.KarrenVerkaufVerboten(k, b, 0), "Verkaufen");
+        var auftrag = w.HandelsauftragVerboten(b, 0, new Dictionary<string, int> { ["Eisen"] = 1 }, new Dictionary<string, int>());
+        Pruefe.Gleich($"{karren.Name} lädt am Markt – erst wenn er wieder am Betrieb steht.", auftrag, "Handelsauftrag");
     }
 
     static void BarNoetig()

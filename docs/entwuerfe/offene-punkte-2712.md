@@ -48,7 +48,7 @@ Klein und ohne Entscheidung. Alle Stellen sind im Code nachgesehen, außer sie s
 | D279 | Eigene Farbe für „Wohnhaus“ in der Kapazitätsprüfung | darstellung |
 | D317 | Blätter des Doms ins Vorladen eintragen, Ladezeit messen | darstellung |
 | D394 | Schnee auf 14 Gegenständen der Restflächen: dasselbe Merkmal setzen wie bei den Schmieden (nicht einzeln geprüft) | darstellung |
-| K108 | erledigt (27.12.): Hinweis am gesperrten „Verkaufen“ nennt „steht am Markt“ statt „ist unterwegs“ | kern |
+| K108 | erledigt (27.12.): Verkaufen und Handelsauftrag nennen „steht am …“ bzw. „lädt am …“ (Markt, Hafen) statt „ist unterwegs“; ebenso die untere Leiste bei einem einzelnen auswärtigen Karren | kern |
 | K107 | Hinweis in der Kartenprüfung, wenn ein Tor zu nah an einer Mauerecke steht | kern |
 | K111 | Posten eines Handelsauftrags in fester Reihenfolge prüfen und summieren | kern |
 | O40 | Hinweis zu „Härte der Zeit“ um die strengen Winter ergänzen | oberflaeche |
