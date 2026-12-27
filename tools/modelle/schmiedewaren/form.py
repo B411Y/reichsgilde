@@ -6,9 +6,9 @@ UV-Angaben:
   ('stange', streifen, achspunkte, vorn)      Streifen läuft der Achse nach, quer um den Umfang (vorn 0..1, hinten gespiegelt)
   ('flach', streifen, achse, (a0, a1), (b0, b1), seitenstreifen)   ebene Projektion entlang der Achse
   ('kasten', streifen, laenge)                 Würfelprojektion, laenge = Zentimeter je Bildbreite
-Aufruf: python3 form.py <sculta> <ausgabeordner>
+Aufruf: python3 form.py <sculta> <ablage>; jeder Lauf legt darin einen neuen Ordner an (letzte Zeile FORMORDNER …)
 """
-import math, os, subprocess, sys
+import math, os, re, subprocess, sys, tempfile
 
 pi, sin, cos = math.pi, math.sin, math.cos
 
@@ -508,24 +508,42 @@ def alle():
     return W
 
 
+def bauen(sculta, aus, szenen):
+    """Formt je Szene (Name -> Zeilen 'teil = Ausdruck') eine GLB. Jeder Lauf bekommt einen neuen Ordner unter <aus>, Vorhandenes bleibt unberührt.
+    Nur wenn jedes Teil einzeln als dicht gemeldet ist, entsteht dort die Liste FERTIG; ohne sie nimmt bau.py den Ordner nicht an."""
+    os.makedirs(aus, exist_ok=True); lauf = tempfile.mkdtemp(prefix='lauf_', dir=aus); fehler = []
+    for n, zeilen in szenen.items():
+        q = os.path.join(lauf, n+'.sculta'); ziel = os.path.join(lauf, n+'.glb')
+        with open(q, 'x') as d: d.write('\n'.join(zeilen)+'\n')
+        e = subprocess.run([sculta, 'eval', '--scene', '-u', 'cm', '-o', ziel, q], capture_output=True, text=True)
+        s = (e.stdout+e.stderr).strip().splitlines(); namen = [x.split(' = ')[0] for x in zeilen]; befund = {}
+        for x in s:
+            m = re.match(r'- (\S+): (.*)', x)
+            if m: befund.setdefault(m[1], []).append(m[2].split())
+        schlecht = [k for k in namen if len(befund.get(k, [])) != 1 or 'WT=ok' not in befund[k][0] or 'NM=0' not in befund[k][0]]
+        da = os.path.isfile(ziel) and os.path.getsize(ziel) > 0
+        print(n, 'Rückgabe', e.returncode, 'Teile', len(namen), 'nicht als dicht bestätigt:', len(schlecht), '' if da else 'GLB fehlt')
+        for k in schlecht[:8]: print('   ', k, *[' '.join(b)[:160] for b in befund.get(k, [['kein Prüfergebnis']])])
+        if e.returncode: print('\n'.join(s[:12]))
+        if e.returncode or schlecht or not namen or not da: fehler.append(n)
+    if fehler or not szenen: sys.exit('Formenbau fehlgeschlagen: '+(', '.join(fehler) or 'nichts zu bauen')+' (Ordner '+lauf+')')
+    with open(os.path.join(lauf, 'FERTIG'), 'x') as d: d.write('\n'.join(szenen)+'\n')
+    print('FORMORDNER', lauf)
+    return lauf
+
+
+def fertig(ordner, name):
+    """Pfad der Form aus einem vollständig gelungenen Lauf, sonst Abbruch."""
+    liste = os.path.join(ordner, 'FERTIG')
+    if not os.path.isfile(liste): raise SystemExit('Kein erfolgreicher Formenbau in '+ordner)
+    with open(liste) as d:
+        if name not in d.read().split(): raise SystemExit(name+' gehört nicht zu diesem Lauf: '+ordner)
+    return os.path.join(ordner, name+'.glb')
+
+
 def main():
     sculta, aus = sys.argv[1:3]
-    os.makedirs(aus, exist_ok=True); fehler = []
-    for ware, knoten in alle().items():
-        zeilen = []
-        for ki, (name, teile, _) in enumerate(knoten):
-            for ti, t in enumerate(teile): zeilen.append(f'k{ki}_t{ti} = {t[0]}')
-        q = os.path.join(aus, ware+'.sculta')
-        if os.path.exists(q[:-6]+'glb'): os.remove(q[:-6]+'glb')      # nie mit einer alten Form weiterarbeiten
-        open(q, 'w').write('\n'.join(zeilen)+'\n')
-        e = subprocess.run([sculta, 'eval', '--scene', '-u', 'cm', '-o', os.path.join(aus, ware+'.glb'), q], capture_output=True, text=True)
-        s = (e.stdout+e.stderr).strip().splitlines()
-        schlecht = [x for x in s if 'WT=' in x and ('WT=ok' not in x or 'NM=0' not in x)]
-        print(ware, 'Rückgabe', e.returncode, s[0][:120] if s else '', 'undicht:', len(schlecht))
-        for x in schlecht[:6]: print('   ', x[:200])
-        if e.returncode: print('\n'.join(s[:12]))
-        if e.returncode or schlecht or not os.path.exists(q[:-6]+'glb'): fehler.append(ware)
-    if fehler: sys.exit('Formenbau fehlgeschlagen: '+', '.join(fehler))
+    bauen(sculta, aus, {ware: [f'k{ki}_t{ti} = {t[0]}' for ki, (_, teile, _) in enumerate(knoten) for ti, t in enumerate(teile)] for ware, knoten in alle().items()})
 
 
 if __name__ == '__main__': main()
