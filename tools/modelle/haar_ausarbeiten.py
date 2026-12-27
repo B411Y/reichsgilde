@@ -306,11 +306,13 @@ def ansatz(alt, kopf, wurzeln, p, form):
     neu = np.where(deckt > .5, rot * dicht, np.maximum(rot, .62 * saum))
     # Von jeder Wurzel läuft ein gemaltes Haar ein Stück mit; die Deckung an der Wurzel selbst (Pflicht, siehe unten) stünde sonst als dunkler Punkt da
     punkte = np.zeros((N, N)); punkte[xy[:, 1], xy[:, 0]] = 1
-    neu = np.maximum(neu, np.clip(ziehen(ndimage.gaussian_filter(punkte, .55), 9, vor=False) * 26, 0, .85) * ndimage.binary_dilation(kopf.auf, iterations=2))
+    neu = np.maximum(neu, np.clip(ziehen(ndimage.gaussian_filter(punkte, .55), 9, vor=False) * 9, 0, .55) * ndimage.binary_dilation(kopf.auf, iterations=2))
     # Um die Wurzeln schließt sich die Deckung und läuft nach außen über gut einen Zentimeter in feinen Haaren aus; so sieht man weder Zacken noch eine Kante.
     fern = ndimage.distance_transform_edt(punkte < .5) * np.clip(mm, .3, 3)
+    nah = np.exp(-(np.maximum(ndimage.gaussian_filter(np.minimum(fern, 40), 1) + .7 * rauschen(3), 0) / 6.5) ** 3) * (.99 - .20 * (1 - haare) * weich(3, 7, fern))      # dicht um jede Wurzel, damit ihr Punkt darin aufgeht
     fern = ndimage.gaussian_filter(np.minimum(fern, 40), 2.4) + .9 * rauschen(5)
-    hauch = np.exp(-(np.maximum(fern - 2.5, 0) / 7) ** 1.2)
+    hauch = np.exp(-(np.maximum(fern - 3.5, 0) / 8) ** 1.2)
+    neu = np.maximum(neu, nah * ndimage.binary_dilation(kopf.auf, iterations=2) * (1 if form not in GESCHOREN else 0))
     neu = np.maximum(neu, hauch * (.92 - (1 - hauch) * .55 * (1 - haare) - .16 * (1 - haare)) * ndimage.binary_dilation(kopf.auf, iterations=2) * (1 if form not in GESCHOREN else 0))
     if form == "m01":
         # Topfschnitt: Unter der Kante sind Schläfen und Nacken kurz geschoren, die Stoppeln laufen zum Ohr hin aus
@@ -323,6 +325,9 @@ def ansatz(alt, kopf, wurzeln, p, form):
     q = np.floor(wurzeln * N - .5).astype(int)
     for dx in (0, 1):
         for dy in (0, 1): neu[np.clip(q[:, 1] + dy, 0, N - 1), np.clip(q[:, 0] + dx, 0, N - 1)] = 1
+    # Am Rand ist das Haar fein und heller als im Schatten der Frisur
+    dichte = ndimage.gaussian_filter(neu, 3)
+    gruen = np.clip(gruen + .34 * (1 - weich(.55, .97, dichte)), 0, 1)
     return neu, gruen
 
 
