@@ -340,13 +340,18 @@ def schmied():
 
 
 # Ware auf dem Tisch: Platz, Datei, Knoten, (x, y), Drehung in Grad; die Höhe rechnet bau.py aus der Ware.
+# Gleiche Stücke nutzen dasselbe Netz (gleiche Datei, gleicher Knoten): beim Einbau zusammen zeichnen.
+_w = 'requisiten/schmiedewaren/'
 AUSLAGE = [
-    ('Beschlag_1', 'innen/props/beschlag', ['beschlag'], (-184, -84), (0, 0, 4)), ('Beschlag_2', 'innen/props/beschlag', ['beschlag'], (-182, -66), (0, 0, -3)),
-    ('Hammer', 'requisiten/schmiedewaren/schmiedehammer', ['Schmiedehammer'], (-137, -78), (90, 0, -118)),
-    ('Prunkschwert', 'requisiten/schmiedewaren/prunkschwert', ['Prunkschwert'], (-102, -55), (90, 0, 91.5)),
-    ('Dolch', 'requisiten/schmiedewaren/dolch', ['Dolch'], (-92, -84), (90, 0, 88)), ('Dolchscheide', 'requisiten/schmiedewaren/dolch', ['Dolchscheide'], (-51, -83), (90, 0, 91)),
-    ('Silberringe', 'requisiten/schmiedewaren/silberringe', ['Ringkaestchen', 'Ringkaestchen_Deckel'], (20, -80), (0, 0, 6)),
-    ('Goldkette', 'requisiten/schmiedewaren/goldkette', ['Goldkette_Liegend'], (82, -69), (0, 0, 0), .5),
+    *[(f'Beschlag_{i+1}', 'innen/props/beschlag', ['beschlag'], (x, y), (0, 0, r)) for i, (x, y, r) in enumerate([(-184.5, -96.2, 3), (-187, -83, -2.5), (-184, -70.6, 1.5), (-186.5, -57.8, -4), (-185, -44.6, 2)])],
+    *[(f'Hammer_{i+1}', _w+'schmiedehammer', ['Schmiedehammer'], (x, y), (90, 0, r)) for i, (x, y, r) in enumerate([(-138, -93, -96), (-135.5, -77.5, -101), (-139, -60.5, -92)])],
+    ('Zange', _w+'schmiedezange', ['Schmiedezange'], (-152, -44.5), (90, 0, 87)),
+    ('Prunkschwert', _w+'prunkschwert', ['Prunkschwert'], (-102, -55), (90, 0, 91.5)),
+    ('Dolch_1', _w+'dolch', ['Dolch'], (-102, -80), (90, 0, 88)), ('Dolchscheide_1', _w+'dolch', ['Dolchscheide'], (-60, -78.5), (90, 0, 91)),
+    ('Dolch_2', _w+'dolch', ['Dolch'], (-94, -95), (90, 0, 94)), ('Dolchscheide_2', _w+'dolch', ['Dolchscheide'], (-54, -92.5), (90, 0, 86)),
+    ('Silberringe', _w+'silberringe', ['Ringkaestchen', 'Ringkaestchen_Deckel'], (36, -78), (0, 0, 6)),
+    ('Loeffelbohrer', _w+'loeffelbohrer', ['Loeffelbohrer'], (-15, -86), (90, 0, -94)),
+    ('Goldkette', _w+'goldkette', ['Goldkette_Liegend'], (82, -69), (0, 0, 0), .5),
 ]
 # Ware an der Warenstange: Platz, Datei, Knoten, x, Höhe der Auflage, Auflagepunkt im Modell (cm über dessen Ursprung), Drehung
 GEHAENGT = [
