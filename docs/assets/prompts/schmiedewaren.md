@@ -1,6 +1,6 @@
 # schmiedewaren
 
-Sieben Waren des Schmieds unter `game/assets/modelle/requisiten/schmiedewaren/`, gebaut am 27.12.2026 von Claude. Vorlagebilder vom Nutzer freigegeben (MS-5, MS-6). Der Dolch gehört nicht dazu, sein neues Bild wartet auf Freigabe.
+Acht Waren des Schmieds unter `game/assets/modelle/requisiten/schmiedewaren/`, gebaut am 27.12.2026 von Claude. Vorlagebilder vom Nutzer freigegeben (MS-5 bis MS-8).
 
 ## Ablauf
 
@@ -102,3 +102,29 @@ $imagegen Edit the attached painting (attachment 1) and return exactly one image
 ```
 
 Anlage: zweite Runde bearbeitet das Bild der ersten; zweite Anlage dort: Ausschnitt aus Petrus Christus, 1449, CC0.
+
+### Dolch mit Scheide (`dolch.glb`), Runde 1
+
+```text
+$imagegen A plain, sober late medieval dagger around 1400 for a blacksmith's stall, shown together with its scabbard, both seen exactly from the side, lying horizontally, one above the other: on top the drawn dagger (point to the right), below it its empty scabbard (tip to the right), parallel, clearly separated.
+DAGGER, total length 36 cm: straight slender double-edged blade 24.5 cm long and only 2.6 cm wide at the guard, tapering evenly to a sharp point, flat diamond section with a crisp mid ridge, dull forged grey steel.
+GUARD: a straight, narrow, FLAT iron cross guard, a simple small bar with square section, 7.5 cm wide across and only 0.8 cm thick, standing at a right angle to the blade like the crossbar of a small sword, both ends cut off square with a tiny chamfer. 
+GRIP: a straight, plain, slightly flat grip, the same width from end to end (2.4 cm), 8.5 cm long, tightly wrapped with a narrow dark brown leather strip in clearly visible diagonal windings, with flat straight ends; no swelling, no waist, no rings.
+POMMEL: a flat round iron wheel pommel like a thick coin, 3.4 cm in diameter seen as a full circle from this side, with a plain slightly raised flat centre and a chamfered rim, with a tiny square rivet of the tang on its outer edge.
+SCABBARD: plain slender dark brown leather scabbard 27 cm long, only 3.2 cm wide at the mouth, tapering to the tip in the same shape as the blade, sewn seam barely visible, a simple narrow iron band at the mouth with one small flat ring for the belt, a small plain iron tip cap. No ornament.
+STRICTLY FORBIDDEN: ballock dagger or kidney dagger, any lobes, balls, bulges, knobs or rounded swellings at the guard or at the base of the grip, any bulbous or mushroom-shaped end, any smooth skin-like or flesh-coloured or pinkish wooden grip. The silhouette must read immediately as a small cross-hilted sword.
+Fine craftsmanship of the Rhineland around 1400: every part is hand-made, with small irregularities and light signs of use, but it is new merchandise for sale, not rusty scrap. Rich believable detail.
+Style: painterly realism, hand-painted concept art for a 3D game (mood of Arcane and Dishonored), same brushwork as the attached market stall painting (attachment 1 is ONLY the reference for brushwork, softness and muted warm colour, do NOT paint the stall): visible soft opaque brush planes, realistic, very slightly exaggerated shapes, soft painted light, crevices and joints darker, edges a little lighter, no hard mirror highlights, no dark contour lines, no photo, no woodcut, no pixel art.
+Exactly one image, landscape 1536x1024. Only the described object, complete and fully visible with margin all around, on a plain light warm-grey painted background with a soft contact shadow. No people, no hands, no table, no writing, no letters, no numbers, no maker's text, no modern parts (no screws, no machine threads, no rubber, no stainless polish).
+```
+
+### Dolch mit Scheide (`dolch.glb`), Runde 2
+
+```text
+$imagegen Edit the attached painting (attachment 1) and return exactly one image, landscape 1536x1024. Keep painting style, camera, framing, plain background, colours and everything not mentioned. No writing, no people, no dark contour lines. Change only these three things:
+1. POMMEL: remove the small square stub that sticks out at the far left; the outer edge of the flat iron disc is smooth and round. On the flat face of the disc engrave a plain thin equal-armed cross reaching from rim to rim (simple chiselled lines), so it reads as a forged wheel pommel.
+2. SCABBARD: make it longer toward the right, so that its total length is a little longer than the blade above (blade starts at x=545 and ends at x=1460, the scabbard now runs from x=335 to x=1300), with the same width at the mouth and an even straight taper to the small iron tip.
+3. The iron tip cap of the scabbard ends in a plain angular point, short and flat, not rounded.
+```
+
+Anlage: zweite Runde bearbeitet das Bild der ersten.

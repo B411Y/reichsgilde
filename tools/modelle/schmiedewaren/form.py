@@ -246,6 +246,59 @@ def ringe(fern=False):
     return k, d, (0, T/2, Hu)
 
 
+# ---------------------------------------------------------------- Dolch mit Scheide
+def dolch(fern=False):
+    """36 cm: Knauf 3,4, Griff 8,5, Parierstange 0,8, Klinge 23,4. Ursprung in der Griffmitte, Klinge nach +Z."""
+    t = []; g = 4.25; k0 = g+.8; k1 = 28.5
+    F = [(0, 1.3), (.35, 1.04), (.7, .7), (.9, .33), (1, .02)]
+    if fern: F = [F[0], F[2], F[4]]
+    t.append((loft([(k0+(k1-k0)*f-.5*(f == 0), [(w, 0), (0, .27*(1-.55*f)*min(1, w/.33)), (-w, 0), (0, -.27*(1-.55*f)*min(1, w/.33))]) for f, w in F]), ('klinge', k0, k1, [f for f, _ in F], [w for _, w in F])))
+    # Griff: zwei Lederriemen schräg gewickelt; die aufliegenden Kanten sind echte Windungen entlang der gemalten
+    n = 6 if fern else 14
+    t.append((loft([(-g-.4, oval(0, 0, 1.16, .9, n, 0)), (g+.1, oval(0, 0, 1.16, .9, n, 0))]), ('stange', 'griff|', [(0, 0, -g), (0, 0, g)], (0, -1, 0))))
+    if not fern:
+        for s in (0, 180):
+            P = []; N = 40
+            for i in range(N+1):
+                zz = -g-.25+(2*g+.3)*i/N; w = math.radians(270-((zz+g-.63)/2.12*360+s))
+                P.append((1.15*cos(w), .89*sin(w), zz))
+            t.append((bahn(kreis(.085, 3), P), ('stange', 'griff|', [(0, 0, -g), (0, 0, g)], (0, -1, 0))))
+    # gerade Parierstange, flacher Scheibenknauf mit Kreuzrille
+    q = [(-3.75, .3), (-3.62, .4), (3.62, .4), (3.75, .3)]
+    if fern: q = [(-3.75, .4), (3.75, .4)]
+    t.append((an(um_x(loft([(x, [(b, -b), (b, b), (-b, b), (-b, -b)] if fern else fase(0, 0, b, b, .25)) for x, b in q])), 0, 0, g+.4), ('stange', 'quer', [(-3.75, 0, g+.4), (3.75, 0, g+.4)], (0, -1, 0))))
+    kz = -g-1.65
+    fl = ('flach', 'knauf', 'y', (-1.7, 1.7), (kz-1.7, kz+1.7), 'quer')
+    if fern: t.append((an(um_y(f'cyl(1.7,1.2,segs=8)'), 0, 0, kz), fl))
+    else:
+        t.append((an(um_y(dreh([(0, -.56), (1.36, -.56), (1.7, -.3), (1.7, .3), (1.36, .56), (0, .56)], 20)), 0, 0, kz), fl))
+        for v in (0, 90, 180, 270):      # vier Felder, dazwischen die Rille
+            f = [(.05, .05)]+[(1.3*cos(w), 1.3*sin(w)) for w in [math.radians(2.4+85.2*i/5) for i in range(6)]]
+            c, s = cos(math.radians(v)), sin(math.radians(v)); r = lambda k: [((.5+(x-.5)*k)*c-(.5+(y-.5)*k)*s, (.5+(x-.5)*k)*s+(.5+(y-.5)*k)*c) for x, y in f]
+            t.append((an(um_y(loft([(-.66, r(.94)), (-.61, r(1)), (.61, r(1)), (.66, r(.94))])), 0, 0, kz), fl))
+    return t
+
+
+def scheide(fern=False):
+    """27 cm, sitzt am selben Ursprung: Dolch und Scheide zusammen gezeigt heißt eingesteckt."""
+    t = []; z0 = 5.07; z1 = z0+27
+    def quer(w, d, n=10): return oval(0, 0, w, d, n, 0)
+    n = 6 if fern else 10
+    L = [(z0+.9, 1.55, .52), (z0+9, 1.3, .47), (z0+18, 1.0, .4), (z1-1.9, .72, .34)]
+    if fern: L = [(z0, 1.6, .55), L[3]]
+    t.append((loft([(s, quer(a, b, n)) for s, a, b in L]), ('stange', 'leder', [(0, 0, z0+.9), (0, 0, z1-1.9)], (0, -1, 0))))
+    S = [(z1-2.05, .7, .33), (z1-1.98, .8, .4), (z1-.9, .56, .32), (z1, .03, .03)]
+    if fern: S = [S[1], S[3]]
+    t.append((loft([(s, quer(a, b, n)) for s, a, b in S]), ('stange', 'spitze', [(0, 0, z1-2), (0, 0, z1)], (0, -1, 0))))
+    if fern: return t
+    M = [(0, .8), (1.34, .8), (1.42, 0), (1.62, 0), (1.7, .06), (1.7, .98), (1.6, 1.05), (0, 1.05)]      # Mundblech mit Öffnung, flach gedrückt
+    t.append((an(dreh(M, 16)+' | scale(1,.4,1)', 0, 0, z0), ('stange', 'mund', [(0, 0, z0), (0, 0, z0+1.05)], (0, -1, 0))))
+    t.append((an('box(.5,.24,.42) | bevel(all,.05)', 1.85, 0, z0+.52), ('kasten', 'quer', 4)))
+    O = [(2.47+.55*cos(w), 0, z0+.52+.55*sin(w)) for w in [2*pi*i/14 for i in range(14)]]
+    t.append((bahn(kreis(.095, 5), O, True), ('stange', 'quer', O, None)))
+    return t
+
+
 # ---------------------------------------------------------------- Ketten
 def abstand_kurve(P, n):
     """Gleichmäßig nach Bogenlänge: Punkte und Richtungen in der Mitte der n Abschnitte."""
@@ -370,7 +423,7 @@ def goldkette(form, fern=False):
         t.append((bahn([(1.05, 0), (0, .35), (-1.05, 0), (0, -.35)], Q3, True), ('stange', 'kette_fern', Q3+Q3[:1], (0, 0, 1))))
         m = (unten[0], unten[1]-4.6)
         t.append((an('cyl(1.5,.25,segs=8)', m[0], m[1], .2), ('flach', 'anhaenger', 'z', (m[0]-1.5, m[0]+1.5), (m[1]-1.5, m[1]+1.5), None)))
-        t.append((bahn(oval(0, 0, .12, .12, 3), [(m[0], m[1]+1.4, .3), (m[0], unten[1]-.5, .3)]), ('kasten', 'gold', 4)))
+        t.append((bahn(oval(0, 0, .12, .12, 3), [(m[0], m[1]+1.4, .3), (unten[0], unten[1], hz)]), ('kasten', 'gold', 4)))
         return t, []
     r = GOLD['r']
     lagen = []
@@ -440,6 +493,7 @@ def alle():
     W['prunkschwert'] = [('Prunkschwert', schwert(), None), ('Prunkschwert_Fern', schwert(True), None)]
     W['schmiedehammer'] = [('Schmiedehammer', hammer(), None), ('Schmiedehammer_Fern', hammer(True), None)]
     W['schmiedezange'] = [('Schmiedezange', zange(), None), ('Schmiedezange_Fern', zange(True), None)]
+    W['dolch'] = [('Dolch', dolch(), None), ('Dolch_Fern', dolch(True), None), ('Dolchscheide', scheide(), None), ('Dolchscheide_Fern', scheide(True), None)]
     W['loeffelbohrer'] = [('Loeffelbohrer', bohrer(), None), ('Loeffelbohrer_Fern', bohrer(True), None)]
     k, d, a = ringe(); kf, df, _ = ringe(True)
     W['silberringe'] = [('Ringkaestchen', k, None), ('Ringkaestchen_Deckel', d, a), ('Ringkaestchen_Fern', kf, None), ('Ringkaestchen_Deckel_Fern', df, a)]

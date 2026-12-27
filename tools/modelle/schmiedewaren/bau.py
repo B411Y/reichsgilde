@@ -126,8 +126,9 @@ def zuordnen(P, N, C, a):
         asp = LAGE[s][4]; setze(m, s, tri(q/l+.13), tri(w/l*asp+.21))
     if art == 'kasten': kasten(alle, a[1], a[2])
     elif art == 'stange':
-        s = {'parier': 'gold', 'parier|': 'gold_g', 'griff': 'griff'}.get(a[1], a[1])
+        s = {'parier': 'gold', 'parier|': 'gold_g', 'griff': 'griff', 'griff|': 'griff'}.get(a[1], a[1])
         q, L, T, r = an_achse(P, a[2]); vv = um(T, r, a[3])
+        if a[1] == 'griff|': vv = np.where(N[:, 1] > 0, 1-vv, vv)      # Wicklung läuft hinten gegenläufig weiter
         if a[1] == 'parier|': uu = np.abs(q/L*2-1)
         elif a[1] in ('kette_fern',): uu = tri(q/L*(len(a[2])-1))
         elif a[3] is None or L < 7 and a[1] == 'parier': uu = tri(q/3.5)
@@ -140,6 +141,8 @@ def zuordnen(P, N, C, a):
         if a[2] == 'y': setze(alle, s, (z-b0)/(b1-b0), (x-a0)/(a1-a0)); m = np.abs(N[:, 1]) < .3
         else: setze(alle, s, (x-a0)/(a1-a0), 1-(y-b0)/(b1-b0)); m = np.abs(N[:, 2]) < .3
         if a[5]: kasten(m, {'parier': 'gold'}.get(a[5], a[5]), 4)
+    elif art == 'klinge' and len(a) > 1:
+        f = (z-a[1])/(a[2]-a[1]); setze(alle, 'klinge', f, .5+x/np.interp(f, a[3], a[4])/2)
     elif art == 'klinge':
         w = np.interp((z-8.4)/81, [0, .1, .35, .6, .725, .86, .95, 1], [2.5, 2.4, 2.18, 1.72, 1.4, .98, .52, .04])
         setze(alle, 'klinge', (z-8.4)/81, .5+x/w/2)

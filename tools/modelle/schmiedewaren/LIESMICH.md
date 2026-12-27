@@ -1,6 +1,6 @@
 # Schmiedewaren
 
-Baut sieben Waren nach `game/assets/modelle/requisiten/schmiedewaren/`: Prunkschwert, Hammer, Zange, Löffelbohrer, Silberringe im Kästchen, Silberkette, Goldkette.
+Baut acht Waren nach `game/assets/modelle/requisiten/schmiedewaren/`: Prunkschwert, Hammer, Zange, Löffelbohrer, Silberringe im Kästchen, Silberkette, Goldkette, Dolch mit Scheide.
 
 | Datei | Aufgabe |
 |---|---|
@@ -16,6 +16,6 @@ blender.sh -b --factory-startup --python-exit-code 1 -P bau.py -- <formordner> <
 
 Sculta und die Vorlagebilder liegen nicht im Repository. Prompts: `docs/assets/prompts/schmiedewaren.md`.
 
-Knoten: `<Name>` nah, `<Name>_Fern` fern. Griffware hat den Ursprung in der Griffmitte. Beim Löffelbohrer liegt er am Schaft, die Griffstellen für eine Hand bei X ±6,8 cm (Durchmesser 3,2 cm). Ketten gibt es als `_Liegend` (Unterkante auf 0) und `_Haengend` (Ursprung oben). `Ringkaestchen_Deckel` dreht um seine Bandachse, gespeichert 96° offen, 0° ist zu.
+Knoten: `<Name>` nah, `<Name>_Fern` fern. Griffware hat den Ursprung in der Griffmitte. Beim Löffelbohrer liegt er am Schaft, die Griffstellen für eine Hand bei X ±6,8 cm (Durchmesser 3,2 cm). `Dolch` und `Dolchscheide` teilen den Ursprung, zusammen gezeigt steckt der Dolch. Ketten gibt es als `_Liegend` (Unterkante auf 0) und `_Haengend` (Ursprung oben). `Ringkaestchen_Deckel` dreht um seine Bandachse, gespeichert 96° offen, 0° ist zu.
 
 Einbau: genau eine Form und eine Stufe wählen, Kleinschmuck in der Stadt früh ausblenden, `VertexColorUseAsAlbedo` einschalten.
