@@ -725,7 +725,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Lesbarkeit | Die Augen heben sich auf jeder Würfelfläche mindestens 4,4 : 1 ab (verlangt sind 3,1 : 1), gemessen in Köln bei 1280 × 720, 1600 × 900 und 3840 × 2160. | 25.12.2026 |
 | Kosten | NAS (RTX 2000 Ada), 1600 × 900: 1,6 ms je Bild auf der Grafikkarte wie vorher; 3840 × 2160: 6,1 bis 6,3 ms (vorher 5,9). Ladezeit: 0,2 s für das Lesen der Karte; gezeichnet wird im Hintergrund (3,5 s), fertig vor dem Ende des Ladebildschirms. Speicher der Grafikkarte: der ganze Tisch 330 MB, davon der Plan 35 MB; nach dem Schwarz ist alles wieder frei. Beim allerersten Start (leerer Shader-Speicher) braucht der Tisch 14 bis 16 s hinter dem Ladebildschirm, danach 1 s. | 26.12.2026 |
 
-### Neuer Körper in der Wohnstube, Teil 1 (N2-12, Weg 2, PR #…)
+### Neuer Körper in der Wohnstube, Teil 1 (N2-12, Weg 2, PR #730)
 
 | Thema | Entscheidung |
 |---|---|
