@@ -16,7 +16,7 @@ Wortlaut der Regel vor der Angabe an der Quelle prüfen; die Zusammenfassung sta
 
 ## Ausgeliefert und für Spieler sichtbar (Pre-Generated)
 
-Zusammen: 168 × Audio, 1906 × Bild, 145 × Modell, 25 × Textur.
+Zusammen: 168 × Audio, 1906 × Bild, 146 × Modell, 25 × Textur.
 
 | Inhalt | Anzahl | Art | Werkzeug | Modell | Bemerkung |
 |---|---|---|---|---|---|
@@ -147,6 +147,7 @@ Zusammen: 168 × Audio, 1906 × Bild, 145 × Modell, 25 × Textur.
 | `game/assets/modelle/innen/props/kohlenschaufel.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Schmied – kohlenschaufel (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/kostuemtruhe.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Dieb – kostuemtruhe (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/kupferpfanne.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Wirt – kupferpfanne (Innenraum, LOD0) |
+| `game/assets/modelle/innen/props/laterne.glb` | 1 | Modell | Vorlagebilder: image_gen (OpenAI, über Codex); Netz und Texturen: tools/modelle/laterne/ (Python 3, NumPy, OpenCV; Export Blender 5.2.5) | unbekannt | Raumlaterne aus Eiche, Eisen und Horn: hängt, steht oder wird getragen |
 | `game/assets/modelle/innen/props/mahlzeit.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Wirt – mahlzeit (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/malzschaufel.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Wirt – malzschaufel (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/moebelfuss.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Tischler – moebelfuss (Innenraum, LOD0) |
