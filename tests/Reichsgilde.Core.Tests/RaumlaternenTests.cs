@@ -12,6 +12,8 @@ static class RaumlaternenTests
         yield return ("Raumlaternen: jede Laterne aller Raummodelle hat genau vier Scheiben um ihre Mitte", JedeLaterneVierScheiben);
         yield return ("Raumlaternen: zwei Laternen nebeneinander und übereinander bleiben getrennt", LaternenBleibenGetrennt);
         yield return ("Raumlaternen: aus jedem Raum verschwindet der ganze alte Rahmen, Stange und Schlüssel bleiben", AlteRahmenVerschwinden);
+        yield return ("Raumlaternen: jede hängende Laterne reicht mit ihrer Stange bis an Decke, Balken oder Halter, keine durchstößt etwas", JedeStangeReichtBisOben);
+        yield return ("Raumlaternen: das Stangenstück ist ein geschlossener Vierkant, alle Flächen zeigen nach außen", StangenstueckStimmt);
         yield return ("Raumlaternen: das Modell hat alle Knoten, der Hängepunkt passt zum Code, vier gleiche Hornscheiben", ModellPasst);
     }
 
@@ -19,7 +21,7 @@ static class RaumlaternenTests
 
     /// <summary>
     /// Jede alte Laterne besteht aus Boden (12 Dreiecke), vier Pfosten (je 8 bis 12) und Dach; danach darf in ihrem Umriss nur noch stehen, was nicht zu ihr gehört:
-    /// auf dem Bord der Wachstube die Schlüssel. Genau eine Laterne steht (Wachstube), fünf hängen ohne Stange, alle anderen haben eine Stange, die bleibt.
+    /// auf dem Bord der Wachstube die Schlüssel. Genau eine Laterne steht (Wachstube), fünf haben im Raummodell keine Stange (sie kommt beim Laden dazu, siehe <see cref="JedeStangeReichtBisOben"/>), alle anderen haben eine, die bleibt.
     /// </summary>
     static void AlteRahmenVerschwinden()
     {
@@ -42,7 +44,7 @@ static class RaumlaternenTests
                 for (var l = 0; l < orte.Count; l++)
                 {
                     laternen++;
-                    if (stangen[l] is { } stange) Pruefe.Wahr(stange - orte[l].Y is > 0.30f and < 0.325f, $"{wo}: Stange beginnt über dem alten Dach");
+                    if (stangen[l] is { } stange) Pruefe.Wahr(stange.Unten - orte[l].Y is > 0.30f and < 0.325f, $"{wo}: Stange beginnt über dem alten Dach");
                     else if (netz.StartsWith("Bedienung_")) stehend++;
                     else ohneStange++;
                     var (stellung, stand) = Raumlaternen.Aufstellen(stangen[l], orte[l].Y, netz.StartsWith("Bedienung_"));
@@ -59,7 +61,114 @@ static class RaumlaternenTests
         }
         Pruefe.Gleich(40, laternen, "Laternen in allen Räumen");
         Pruefe.Gleich(1, stehend, "stehende Laternen");
-        Pruefe.Gleich(5, ohneStange, "Laternen ohne Stange (Labor, Duftwerkstatt, Schänke und Küche)");
+        Pruefe.Gleich(5, ohneStange, "Laternen ohne Stange im Raummodell (Labor, Duftwerkstatt, Schänke und Küche)");
+    }
+
+    /// <summary>
+    /// Über jeder hängenden Laterne beginnt höchstens 1 cm über dem Ende ihrer Stange (Raummodell oder Verlängerung) etwas Festes. Eine Verlängerung steckt höchstens 1 cm darin und
+    /// berührt auf ihrem ganzen Weg nichts anderes, gemessen an der Mitte und den vier Kanten (eine Kante darf in der Fuge zweier Bretter liegen). Jede Zeile der Tabelle gehört zu einer Laterne, die sie braucht.
+    /// </summary>
+    static void JedeStangeReichtBisOben()
+    {
+        int haengend = 0, verlaengert = 0;
+        var fehler = new List<string>();
+        foreach (var datei in Directory.GetFiles(Innen, "*.glb").OrderBy(d => d, StringComparer.Ordinal))
+        {
+            var raum = Path.GetFileNameWithoutExtension(datei);
+            var eisen = Flaechen(datei, "Eisen").ToDictionary(f => f.Netz);
+            Dictionary<string, Matrix4x4>? lagen = null;
+            List<(string Netz, Vector3 A, Vector3 B, Vector3 C)>? fest = null;
+            foreach (var (netz, scheiben) in Scheiben(datei))
+            {
+                var mitten = new List<List<Punkt>>();
+                foreach (var s in scheiben)
+                    if (mitten.FirstOrDefault(g => Raumlaternen.Zusammen(g[0].X - s.X, g[0].Y - s.Y, g[0].Z - s.Z)) is { } gruppe) gruppe.Add(s); else mitten.Add(new() { s });
+                if (mitten.Count == 0 || netz.StartsWith("Bedienung_")) continue;
+                lagen ??= Lagen(datei);
+                fest ??= Flaechen(datei, null).SelectMany(f => Enumerable.Range(0, f.Dreiecke.Length / 3).Select(d =>
+                    (f.Netz, Vector3.Transform(f.Ecken[f.Dreiecke[d * 3]], lagen[f.Netz]), Vector3.Transform(f.Ecken[f.Dreiecke[d * 3 + 1]], lagen[f.Netz]), Vector3.Transform(f.Ecken[f.Dreiecke[d * 3 + 2]], lagen[f.Netz])))).ToList();
+                var hoehe = raum.StartsWith("schmied") ? 0.22f : 0.23f;
+                var orte = mitten.Select(g => new Vector3(g.Average(p => p.X), g[0].Y - hoehe / 2, g.Average(p => p.Z))).ToList();
+                var (_, stangen) = Raumlaternen.RahmenEntfernen(eisen[netz].Ecken, eisen[netz].Dreiecke, orte);
+                for (var l = 0; l < orte.Count; l++)
+                {
+                    haengend++;
+                    var wo = FormattableString.Invariant($"{raum}, {netz} ({orte[l].X:0.00}/{orte[l].Y:0.000}/{orte[l].Z:0.00})");
+                    var mehr = Raumlaternen.Verlaengern(raum, orte[l]);
+                    if (mehr is not null) verlaengert++;
+                    if ((mehr ?? stangen[l]?.Oben) is not { } ende) { fehler.Add($"{wo}: keine Stange"); continue; }
+                    var ort = Vector3.Transform(orte[l], lagen[netz]);
+                    ende += ort.Y - orte[l].Y;
+                    // was die Lotlinie dieser Stelle über dem alten Dach trifft; Stange und Stummel selbst liegen ganz im Lot und zählen nicht
+                    float Treffer(float dx, float dz)
+                    {
+                        var hoch = float.MaxValue;
+                        foreach (var (_, a, b, c) in fest)
+                        {
+                            bool ImLot(Vector3 p) => Math.Abs(p.X - ort.X) < 0.02f && Math.Abs(p.Z - ort.Z) < 0.02f;
+                            if (ImLot(a) && ImLot(b) && ImLot(c)) continue;
+                            float x = ort.X + dx, z = ort.Z + dz, flaeche = (b.X - a.X) * (c.Z - a.Z) - (c.X - a.X) * (b.Z - a.Z);
+                            if (Math.Abs(flaeche) < 1e-9f) continue;
+                            var u = ((x - a.X) * (c.Z - a.Z) - (c.X - a.X) * (z - a.Z)) / flaeche;
+                            var v = ((b.X - a.X) * (z - a.Z) - (x - a.X) * (b.Z - a.Z)) / flaeche;
+                            if (u < 0 || v < 0 || u + v > 1) continue;
+                            var y = a.Y + u * (b.Y - a.Y) + v * (c.Y - a.Y);
+                            if ((b.X - a.X) * (c.Z - a.Z) < (c.X - a.X) * (b.Z - a.Z)) y -= 0.03f; // Oberseite zuerst: Den Eisenstäben fehlt die Unterseite, die Stange steckt im Stab (3 cm, Wandarm der Zelle)
+                            if (y > ort.Y + 0.335f) hoch = Math.Min(hoch, y);
+                        }
+                        return hoch;
+                    }
+                    var mitte = Treffer(0.0003f, 0.0004f);
+                    var kanten = new[] { (-1, -1), (-1, 1), (1, -1), (1, 1) }.Select(k => Treffer(k.Item1 * Raumlaternen.Stangenhaelfte, k.Item2 * Raumlaternen.Stangenhaelfte)).ToList();
+                    if (mitte - ende > 0.01f) fehler.Add(FormattableString.Invariant($"{wo}: {(mitte - ende) * 100:0.0} cm Luft über der Stange, dort {mitte - ort.Y + orte[l].Y:0.0000}"));
+                    if (mehr is not null && (Math.Abs(mitte - ende) > 0.01f || kanten.Any(k => ende - k > 0.01f))) fehler.Add($"{wo}: die Verlängerung endet nicht bündig oder stößt an ({string.Join(" / ", kanten.Append(mitte).Select(k => FormattableString.Invariant($"{(k - ende) * 100:0.0}")))} cm)");
+                    if (mehr is not null && stangen[l] is { } alt && mitte - ort.Y + orte[l].Y - alt.Oben <= 0.01f) fehler.Add($"{wo}: Verlängerung unnötig");
+                }
+            }
+        }
+        Pruefe.Wahr(fehler.Count == 0, string.Join("\n", fehler));
+        Pruefe.Gleich(39, haengend, "hängende Laternen");
+        Pruefe.Gleich(Raumlaternen.Verlaengerungen.Length, verlaengert, "jede Zeile der Tabelle gehört zu einer Laterne");
+    }
+
+    static void StangenstueckStimmt()
+    {
+        var (ecken, normalen, dreiecke) = Raumlaternen.Stangenstueck(new Vector3(1, 5, 2), 2f, 2.6f);
+        Pruefe.Gleich(ecken.Length, normalen.Length, "je Ecke eine Normale");
+        Pruefe.Ungefaehr(2f, ecken.Min(p => p.Y), 0.0001);
+        Pruefe.Ungefaehr(2.6f, ecken.Max(p => p.Y), 0.0001);
+        var mitte = new Vector3(1, 2.3f, 2);
+        for (var d = 0; d < dreiecke.Length; d += 3)
+        {
+            var (a, b, c) = (ecken[dreiecke[d]], ecken[dreiecke[d + 1]], ecken[dreiecke[d + 2]]);
+            var n = normalen[dreiecke[d]];
+            Pruefe.Wahr(Vector3.Dot(Vector3.Cross(b - a, c - a), n) < 0, "Uhrzeigersinn von außen (Godot)");
+            Pruefe.Wahr(Vector3.Dot((a + b + c) / 3 - mitte, n) > 0, "Normale nach außen");
+        }
+        Pruefe.Gleich(10, dreiecke.Length / 3, "vier Seiten und Unterseite");
+    }
+
+    /// <summary>Lage jedes Netzes im Raum: die Verschiebungen, Drehungen und Größen seines Knotens und aller darüber.</summary>
+    static Dictionary<string, Matrix4x4> Lagen(string datei)
+    {
+        var daten = File.ReadAllBytes(datei);
+        using var dokument = JsonDocument.Parse(new ReadOnlyMemory<byte>(daten, 20, BitConverter.ToInt32(daten, 12)));
+        var wurzel = dokument.RootElement;
+        var knoten = wurzel.GetProperty("nodes").EnumerateArray().ToList();
+        var eltern = new Dictionary<int, int>();
+        for (var n = 0; n < knoten.Count; n++)
+            if (knoten[n].TryGetProperty("children", out var kinder)) foreach (var k in kinder.EnumerateArray()) eltern[k.GetInt32()] = n;
+        static float[] Werte(JsonElement e, string name, params float[] sonst) => e.TryGetProperty(name, out var w) ? w.EnumerateArray().Select(z => z.GetSingle()).ToArray() : sonst;
+        Matrix4x4 Lage(int n)
+        {
+            var (s, r, t) = (Werte(knoten[n], "scale", 1, 1, 1), Werte(knoten[n], "rotation", 0, 0, 0, 1), Werte(knoten[n], "translation", 0, 0, 0));
+            var hier = Matrix4x4.CreateScale(s[0], s[1], s[2]) * Matrix4x4.CreateFromQuaternion(new Quaternion(r[0], r[1], r[2], r[3])) * Matrix4x4.CreateTranslation(t[0], t[1], t[2]);
+            return eltern.TryGetValue(n, out var oben) ? hier * Lage(oben) : hier;
+        }
+        var lagen = new Dictionary<string, Matrix4x4>();
+        for (var n = 0; n < knoten.Count; n++)
+            if (knoten[n].TryGetProperty("mesh", out var m)) lagen.TryAdd(wurzel.GetProperty("meshes")[m.GetInt32()].GetProperty("name").GetString()!, Lage(n));
+        return lagen;
     }
 
     static void ModellPasst()
@@ -132,8 +241,8 @@ static class RaumlaternenTests
         }
     }
 
-    /// <summary>Ecken und Dreiecke aller Flächen einer GLB in diesem Stoff, je Netz.</summary>
-    static IEnumerable<(string Netz, Vector3[] Ecken, int[] Dreiecke)> Flaechen(string datei, string gesucht)
+    /// <summary>Ecken und Dreiecke aller Flächen einer GLB in diesem Stoff (null: in jedem), je Netz.</summary>
+    static IEnumerable<(string Netz, Vector3[] Ecken, int[] Dreiecke)> Flaechen(string datei, string? gesucht)
     {
         var daten = File.ReadAllBytes(datei);
         var json = BitConverter.ToInt32(daten, 12);
@@ -152,7 +261,7 @@ static class RaumlaternenTests
         foreach (var netz in netze.EnumerateArray())
             foreach (var flaeche in netz.GetProperty("primitives").EnumerateArray())
             {
-                if (!flaeche.TryGetProperty("material", out var m) || !wurzel.GetProperty("materials")[m.GetInt32()].TryGetProperty("name", out var stoff) || stoff.GetString() != gesucht) continue;
+                if (gesucht is not null && (!flaeche.TryGetProperty("material", out var m) || !wurzel.GetProperty("materials")[m.GetInt32()].TryGetProperty("name", out var stoff) || stoff.GetString() != gesucht)) continue;
                 var p = Feld(flaeche.GetProperty("attributes").GetProperty("POSITION").GetInt32(), 3);
                 var ix = Feld(flaeche.GetProperty("indices").GetInt32(), 1);
                 var ecken = Enumerable.Range(0, p.Anzahl).Select(n => p.Ab + n * p.Schritt).Select(o => new Vector3(BitConverter.ToSingle(daten, o), BitConverter.ToSingle(daten, o + 4), BitConverter.ToSingle(daten, o + 8))).ToArray();

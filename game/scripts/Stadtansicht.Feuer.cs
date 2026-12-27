@@ -970,7 +970,7 @@ public partial class Stadtansicht
     private sealed record Altflammen(List<(Vector3 Ort, MeshInstance3D Teil)> Kamine, List<(Vector3 Ort, float Hoehe, MeshInstance3D Teil)> Kerzen, List<(Vector3 Ort, float Breite, MeshInstance3D Teil)> Loecher,
         List<(Vector3 Ort, MeshInstance3D Teil, Laternenstellung? Neu)> Laternen);
 
-    private static Altflammen KegelflammenErsetzen(Node3D wurzel)
+    private static Altflammen KegelflammenErsetzen(Node3D wurzel, string datei)
     {
         var alt = new Altflammen(new(), new(), new(), new());
         foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
@@ -1004,7 +1004,7 @@ public partial class Stadtansicht
                 var neu = laternen.Count > 0 && Modell(Raumlaternen.Modell) is not null;
                 var weg = kegel.Concat(kerzen).Concat(neu ? laternenScheiben : new()).ToList();
                 var rest = NetzOhneBauteile(netz, i, weg, (loecher, Glutreste()), (neu ? new() : laternenScheiben, Laternenglas()));
-                if (neu && rest is not null) rest = LaternenrahmenEntfernen(rest, laternen, teil, alt);
+                if (neu && rest is not null) rest = LaternenrahmenEntfernen(rest, laternen, teil, alt, datei[(datei.LastIndexOf('/') + 1)..]);
                 else foreach (var l in laternen) alt.Laternen.Add((new Vector3(l.Mitte.X, l.MinY + 0.03f, l.Mitte.Z), teil, null));
                 if (rest is null) teil.Visible = false; // das ganze Netz bestand aus Kegeln (Teil „Flammen“)
                 else teil.Mesh = rest;

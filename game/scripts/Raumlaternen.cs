@@ -42,10 +42,78 @@ internal static class Raumlaternen
     /// Stellung und Höhe der Standfläche der neuen Laterne: mit Stange hängt sie an deren Ende, ohne Stange reicht der Haken bis zum alten Stummel;
     /// auf einem Möbel (<paramref name="aufMoebel"/>) steht sie. <paramref name="unten"/>: Unterkante der alten Scheiben.
     /// </summary>
-    public static (Laternenstellung Stellung, float Hoehe) Aufstellen(float? stange, float unten, bool aufMoebel) =>
-        stange is { } ende ? (Laternenstellung.Haengt, ende - Haengepunkt)
+    public static (Laternenstellung Stellung, float Hoehe) Aufstellen((float Unten, float Oben)? stange, float unten, bool aufMoebel) =>
+        stange is { } eisen ? (Laternenstellung.Haengt, eisen.Unten - Haengepunkt)
         : aufMoebel ? (Laternenstellung.Steht, unten - Standtiefe)
         : (Laternenstellung.Haengt, unten + Stummel - 0.01f - Haengepunkt); // der Haken steckt noch 1,5 cm über dem Hängepunkt
+
+    /// <summary>
+    /// Laternen, deren Eisen im Raummodell zu kurz ist oder ganz fehlt: Raum, Ort (Mitte der alten Scheiben auf ihrer Unterkante) und Höhe, in der senkrecht darüber die Decke beginnt.
+    /// Alle anderen hängen schon an Balken, Gewölbe, Wandarm oder Querstab. Gemessen an den Raummodellen; RaumlaternenTests.cs misst jede Zeile nach und findet fehlende.
+    /// </summary>
+    public static readonly (string Raum, Vector3 Ort, float Decke)[] Verlaengerungen =
+    {
+        ("alchimist_innen", new(6.9f, 2.26f, 1f), 3f),
+        ("alchimist_innen", new(1f, 3.46f, -6f), 5.2f),
+        ("alchimist_innen", new(-0.8f, 2.81f, 0.2f), 3.4f),
+        ("dieb_innen", new(-1.2f, 4.61f, 0f), 7.4171f),
+        ("dieb_innen", new(1.6f, 1.91f, -0.9f), 2.6f),
+        ("gardist_innen", new(0.15f, 2.06f, -7.2f), 3.2f),
+        ("gardist_innen", new(9.1f, 2.86f, 0f), 4.2f),
+        ("gardist_innen", new(11.9f, 2.86f, 0f), 4.2f),
+        ("gardist_innen", new(-2.6f, 2.06f, 0.7f), 3.2f),
+        ("geldleiher_innen", new(-8.75f, 2.16f, -0.3f), 3.2f),
+        ("geldleiher_innen", new(-3.4f, 2.26f, -7.9f), 3f),
+        ("parfumeur_innen", new(6.9f, 2.26f, 1f), 3f),
+        ("parfumeur_innen", new(-1f, 2.81f, 0.4f), 3.4f),
+        ("prediger_innen", new(-1.6f, -1.09f, -2.3f), -0.303f),
+        ("prediger_innen", new(-6.4f, 2.41f, -7.6f), 3.2839f),
+        ("prediger_innen", new(6.6f, 2.81f, -1.3f), 3.8f),
+        ("prediger_innen", new(-8f, 2.81f, -2f), 3.8f),
+        ("prediger_innen", new(-5.6f, 2.81f, -3.7f), 3.8f),
+        ("steinmetz_innen", new(-0.6f, 3.41f, -7.2f), 4.6f),
+        ("steinmetz_innen", new(0.6f, 2.81f, 0f), 4f),
+        ("wirt_innen", new(7f, 2.61f, -0.3f), 3.2f),
+        ("wirt_innen", new(-0.5f, 2.61f, -0.6f), 3.2f),
+        ("wirt_innen", new(-0.5f, 2.61f, 2.15f), 3.2f),
+    };
+
+    /// <summary>Halbe Kantenlänge der Stange, wie bei den Stangen der Raummodelle (15 mm).</summary>
+    public const float Stangenhaelfte = 0.0075f;
+
+    /// <summary>So weit steckt eine verlängerte Stange in der Decke, damit auch an schrägen Flächen kein Spalt bleibt.</summary>
+    public const float Einstand = 0.004f;
+
+    /// <summary>Oberes Ende der Verlängerung für die Laterne an diesem Ort, null: Ihre Stange reicht schon bis oben.</summary>
+    public static float? Verlaengern(string raum, Vector3 ort)
+    {
+        foreach (var v in Verlaengerungen)
+            if (v.Raum == raum && Vector3.DistanceSquared(v.Ort, ort) < 0.02f * 0.02f) return v.Decke + Einstand;
+        return null;
+    }
+
+    /// <summary>Ein Stück Vierkantstange von <paramref name="von"/> bis <paramref name="bis"/> (Höhen) über <paramref name="ort"/>: vier Seiten und die Unterseite, Dreiecke im Uhrzeigersinn wie in Godot.</summary>
+    public static (Vector3[] Ecken, Vector3[] Normalen, int[] Dreiecke) Stangenstueck(Vector3 ort, float von, float bis)
+    {
+        const float h = Stangenhaelfte;
+        var ecken = new List<Vector3>();
+        var normalen = new List<Vector3>();
+        var dreiecke = new List<int>();
+        void Flaeche(Vector3 normale, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        {
+            var n = ecken.Count;
+            ecken.AddRange(new[] { a, b, c, d });
+            for (var i = 0; i < 4; i++) normalen.Add(normale);
+            dreiecke.AddRange(new[] { n, n + 1, n + 2, n, n + 2, n + 3 });
+        }
+        Vector3 P(float x, float y, float z) => new(ort.X + x, y, ort.Z + z);
+        Flaeche(Vector3.UnitZ, P(-h, bis, h), P(h, bis, h), P(h, von, h), P(-h, von, h));
+        Flaeche(-Vector3.UnitZ, P(h, bis, -h), P(-h, bis, -h), P(-h, von, -h), P(h, von, -h));
+        Flaeche(Vector3.UnitX, P(h, bis, h), P(h, bis, -h), P(h, von, -h), P(h, von, h));
+        Flaeche(-Vector3.UnitX, P(-h, bis, -h), P(-h, bis, h), P(-h, von, h), P(-h, von, -h));
+        Flaeche(-Vector3.UnitY, P(-h, von, h), P(h, von, h), P(h, von, -h), P(-h, von, -h));
+        return (ecken.ToArray(), normalen.ToArray(), dreiecke.ToArray());
+    }
 
     /// <summary>Drehung um die Querachse (Grad) von Bügel und Ring und ob der Haken zu sehen ist. Der zurückgeklappte Bügel liegt knapp über der Dachkante, der Ring hängt senkrecht.</summary>
     public static (float Buegel, float Ring, bool Haken) Winkel(Laternenstellung stellung) => stellung switch
@@ -58,12 +126,12 @@ internal static class Raumlaternen
     /// <summary>
     /// Nimmt den eisernen Rahmen der alten Laternen aus einer Fläche: Boden, vier Pfosten, Dach und, wo es keine Stange gibt, den Stummel darauf. Die Stange zur Decke, Wandarme und was sonst
     /// daneben hängt (Schlüssel der Wachstube) bleiben. <paramref name="laternen"/>: Mitte der vier Scheiben auf ihrer Unterkante.
-    /// Zurück kommen die übrigen Dreiecke und je Laterne die Unterkante ihrer Stange (null: Sie steht oder hängt ohne Stange).
+    /// Zurück kommen die übrigen Dreiecke und je Laterne Unter- und Oberkante ihrer Stange (null: Sie steht oder hängt ohne Stange).
     /// </summary>
-    public static (List<int> Uebrig, float?[] Stange) RahmenEntfernen(IReadOnlyList<Vector3> ecken, IReadOnlyList<int> dreiecke, IReadOnlyList<Vector3> laternen)
+    public static (List<int> Uebrig, (float Unten, float Oben)?[] Stange) RahmenEntfernen(IReadOnlyList<Vector3> ecken, IReadOnlyList<int> dreiecke, IReadOnlyList<Vector3> laternen)
     {
         var weg = new HashSet<int>();
-        var stange = new float?[laternen.Count];
+        var stange = new (float Unten, float Oben)?[laternen.Count];
         for (var l = 0; l < laternen.Count; l++)
         {
             var mitte = laternen[l];
@@ -81,7 +149,7 @@ internal static class Raumlaternen
                     (unten, oben) = (System.Math.Min(unten, p.Y), System.Math.Max(oben, p.Y));
                 }
                 if (nah) drin.Add(d);
-                else if (imLot && unten is > 0.28f and < 0.335f && oben > 0.35f) stange[l] = mitte.Y + unten;
+                else if (imLot && unten is > 0.28f and < 0.335f && oben > 0.35f) stange[l] = (mitte.Y + unten, mitte.Y + oben);
             }
             var stelle = new Dictionary<(int, int, int), int>();
             var wurzel = new List<int>();
