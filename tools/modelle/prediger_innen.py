@@ -1102,7 +1102,7 @@ def krypta(netz, decke, st, anker):
     for k, (x, y, dreh) in enumerate(((0.95, 4.35, 0), (-1.55, 2.05, 90), (0.95, 2.05, 90))):
         grabplatte(netz, st, Vector((x, y, z0 + 0.004)), dreh, k)
     tumba(netz, st, Vector((-1.6, 4.55, z0)))
-    for p in (Vector((-1.6, 2.8, z0 + 1.95)), Vector((0.85, 3.6, z0 + 1.95))):
+    for p in (Vector((-1.6, 2.3, z0 + 1.95)), Vector((0.85, 3.6, z0 + 1.95))):               # die erste vor Lager_5 und 6, sonst steckt sie in der obersten Kiste
         ti.laterne(netz, st, p, z0 + KAEMPFER + STICH - 0.05)
         anker.append(licht(p - Vector((0, 0, 0.15)), (0, 0, -1), "Lampe"))
     nummer = 1

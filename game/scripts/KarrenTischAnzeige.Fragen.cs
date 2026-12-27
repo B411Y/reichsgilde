@@ -119,7 +119,10 @@ public partial class KarrenTischAnzeige
             Setzen(zeilen[1], v.Art switch
             {
                 Art.Laden => $"Im Lager: {Zahlenformat.Ganz(v.Lager!.ImLager(v.Ware))}",
-                Art.Abladen => $"Im Lager ist Platz für {Zahlenformat.Ganz(Karrenrechnung.Lagerplatz(v.Lager!, v.Ware))}.",
+                Art.Abladen => $"Im Lager ist Platz für {Zahlenformat.Ganz(v.Lager!.FreierLagerplatz(v.Ware))}." +
+                    (v.Karren.OhneLagerplatz(v.Lager).TryGetValue(v.Ware, out var zuviel)
+                        ? $"\nVon der Ladung passen {Zahlenformat.Ganz(zuviel)} {v.Ware} nicht ins Lager."
+                        : ""),
                 Art.Kaufen => $"Kostet {Zahlenformat.Kommazahl(jetzt.KarrenKaufpreis(v.Ware, Math.Clamp(menge, 0, hoechst)))} {geld}.",
                 _ => $"Bringt {Zahlenformat.Kommazahl(jetzt.KarrenHandelBarerloes(v.Karren, v.Ware, Math.Clamp(menge, 0, hoechst)))} {geld} nach Steuer.",
             });

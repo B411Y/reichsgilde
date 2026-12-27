@@ -88,12 +88,12 @@ public partial class KarrenTischAnzeige
             zeile.AddChild(Schrift("Geleit", "TischDunkelLeise"));
             var verdeckt = new VBoxContainer { Visible = false };
             spalte.AddChild(verdeckt);
-            var geleit = new Geleitwahl(zeile, verdeckt, w, stufe => Umstellen(b, karren, nr => new EskorteWaehlen(b.Name, nr, stufe)));
+            var geleit = new Geleitwahl(zeile, verdeckt, w, stufe => Umstellen(b, karren, nr => new EskorteWaehlen(b.Name, nr, stufe, karren.Kennung)));
             geleit.Liste.FitToLongestItem = false;
             geleit.Liste.ClipText = true;
             geleit.Anzeigen(w, Geleitvorschau.Lesen(w, b.Konto, Geleitladung.Betriebsfahrt(w, karren)), karren.Eskorte);
             var nachts = new CheckBox { ThemeTypeVariation = "KarrenHaken", Text = "nachts fahren", FocusMode = FocusModeEnum.None, ButtonPressed = karren.NachtsFahren };
-            nachts.Toggled += an => Umstellen(b, karren, nr => new NachtfahrtErlauben(b.Name, nr, an));
+            nachts.Toggled += an => Umstellen(b, karren, nr => new NachtfahrtErlauben(b.Name, nr, an, karren.Kennung));
             nachts.TooltipText = "Auch in der Dunklen Nacht ins Umland fahren (doppeltes Überfallrisiko)" + (w.Daten.Logistik.Tore is { } tore
                 ? $". {Zahlenformat.Ganz(tore.Torgeld)} {w.Daten.Allgemein.Waehrung} Torgeld je Durchfahrt nach Torschluss ({tore.SchliessenUm} Uhr). Ohne Erlaubnis wartet der Karren bis zum Morgen vor dem Tor."
                 : "");
@@ -162,12 +162,16 @@ public partial class KarrenTischAnzeige
         flaechen.ClipText = true;
         flaechen.CustomMinimumSize = new Vector2(KMass("mindestbreite"), 0);
         spalte.AddChild(flaechen);
-        // Höchstzahl aus dem Kern; fehlt Geld, ist gesperrt und der Fehlbetrag steht im Hinweis (wie in der früheren Tafel)
-        var grenze = w.KarrenKaufVerboten(b);
-        var fehlt = daten.Preis - _spieler!.Vermoegen;
+        // Ob der Kauf geht, sagt der Kern (Höchstzahl, Geld mit Fehlbetrag, Ratssitzung …); der Grund steht im Hinweis
         var kaufen = Geldknopf($"Kaufen {Zahlenformat.Ganz(daten.Preis)}", true, haupt: true);
-        kaufen.Disabled = grenze is not null || fehlt > 0;
-        kaufen.TooltipText = grenze ?? (fehlt > 0 ? $"Dafür fehlen {Zahlenformat.Ganz(Math.Ceiling(fehlt))} {w.Daten.Allgemein.Waehrung}." : "");
+        void Sperre()
+        {
+            var grund = _simulation?.Wirtschaft?.KarrenKaufVerboten(_spieler!, b, typ);
+            kaufen.Disabled = grund is not null;
+            kaufen.TooltipText = grund ?? "";
+        }
+        Sperre();
+        _zeitlich.Add(Sperre);
         kaufen.Pressed += () => Befehlen(new KarrenKaufen(b.Name, typ));
         spalte.AddChild(kaufen);
         return karte;

@@ -22,8 +22,11 @@ public sealed class HandelDaten
     }
 }
 
-/// <summary>Was ein Karren auf dem Markt kaufen soll (die Verkaufsware hat er schon geladen).</summary>
-public sealed record Handelsplan(IReadOnlyDictionary<string, int> Kauf);
+/// <summary>
+/// Was ein Karren auf dem Markt kaufen und verkaufen soll (die Verkaufsware hat er schon geladen). Verkauft wird nur das: Liegt noch ein Rest auf dem Karren,
+/// für den das Lager keinen Platz hatte (KF-10), bringt er ihn wieder heim.
+/// </summary>
+public sealed record Handelsplan(IReadOnlyDictionary<string, int> Kauf, IReadOnlyDictionary<string, int> Verkauf);
 
 /// <summary>Ein Auftrag für einen Karren, der gerade unterwegs ist: Er startet, sobald der Karren wieder am Betrieb steht.</summary>
 public sealed record Vormerkung(IReadOnlyDictionary<string, int> Verkauf, IReadOnlyDictionary<string, int> Kauf);

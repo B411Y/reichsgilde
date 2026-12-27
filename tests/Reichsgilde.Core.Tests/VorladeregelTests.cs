@@ -11,6 +11,17 @@ static class VorladeregelTests
     /// <summary>Godots Hintergrundladen und seine Arbeitsfäden: Auch wer dort selbst ein Modell lädt, tappt in dieselbe Falle.</summary>
     static readonly string[] Verdacht = { "LoadThreaded", "load_threaded", "WorkerThreadPool" };
 
+    /// <summary>
+    /// Die einzige Ausnahme, nur in Fenster.Beenden.cs und nur genau diese Aufrufe: Beim Beenden reiht das Spiel leere Aufträge ein, um zu sehen, ob die
+    /// Schlange ruhig ist (Schlangenende.cs). Sie selbst laden nichts.
+    /// </summary>
+    static readonly string[] BeimBeenden =
+    {
+        "tun => WorkerThreadPool.AddTask(Callable.From(tun), highPriority: false, \"Beenden\"),",
+        "WorkerThreadPool.IsTaskCompleted,",
+        "if (WorkerThreadPool.WaitForTaskCompletion(kennung) is not Error.Ok",
+    };
+
     /// <summary>Die Zeilen eines Skripts mit einem dieser Wörter (ohne Kommentare).</summary>
     static List<string> Zeilen(string datei) => File.ReadLines(datei).Select(z => z.Trim())
         .Where(z => !z.StartsWith("//") && !z.StartsWith("#") && Verdacht.Any(z.Contains)).ToList();
@@ -30,7 +41,7 @@ static class VorladeregelTests
                 .Where(d => !d.Contains(Path.DirectorySeparatorChar + ".godot" + Path.DirectorySeparatorChar)).ToList();
             Pruefe.Wahr(skripte.Count > 100, "Skripte gefunden");
             foreach (var datei in skripte.Where(d => Path.GetFileName(d) != "Vorladen.cs"))
-                foreach (var zeile in Zeilen(datei))
+                foreach (var zeile in Zeilen(datei).Where(z => Path.GetFileName(datei) != "Fenster.Beenden.cs" || !BeimBeenden.Any(z.StartsWith)))
                     throw new Exception($"{Path.GetFileName(datei)} nutzt Godots Arbeitsfäden selbst, bitte über Vorladen.Anfordern: {zeile}");
             var vorladen = skripte.Single(d => Path.GetFileName(d) == "Vorladen.cs");
             Pruefe.Gleich(1, Zeilen(vorladen).Count(z => z.Contains("LoadThreadedRequest(")), "Anforderungen in Vorladen.cs");

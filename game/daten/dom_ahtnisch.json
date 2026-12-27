@@ -1,0 +1,31 @@
+{
+  "hinweis": "Ahtnische Einrichtung der Dome (Entwurf C). Orte in Godot-Metern im Raum des Doms (x rechts, y oben, z zum Portal). leuchter: Groesse, x, y, z. kerzen wie in dom_koeln_aufstellung.json, in der Reihenfolge der Leuchter; licht: Ort des Lichts, wenn es nicht am Docht steht. Energie 0: nur die Flamme. halter: Wandhalter an den Säulen (Ort und Drehung um die Hochachse; docht: Lage des Dochts am Modell). Alle Teile sind Pflicht; fehlt eines oder ist eine Liste zu kurz, bleibt der Dom ohne ahtnische Einrichtung.",
+  "dome": {
+    "koelner_dom": {
+      "tuch": { "datei": "tuch_koelner_dom", "ort": [0, 0.4, -10.2] },
+      "altar": { "datei": "altar", "ort": [0, 0.4, -10.2] },
+      "geistlicher": { "datei": "geistlicher", "ort": [0.80, 0.1, -1.70], "drehung": 0 },
+      "leuchter": [
+        ["Gross", -0.68, 0.4, -11.15], ["Gross", 0.68, 0.4, -11.15],
+        ["Mittel", -1.02, 0.4, -11.0], ["Mittel", 1.02, 0.4, -11.0],
+        ["Klein", -1.45, 0.4, -10.8], ["Klein", 1.45, 0.4, -10.8]
+      ],
+      "halter": { "datei": "wandhalter", "docht": [0, 0.188, -0.155], "orte": [[-2.336, 2.3, 2.34, -90], [2.336, 2.3, 2.34, 90], [-2.336, 2.3, 5.21, -90], [2.336, 2.3, 5.21, 90], [-2.336, 2.3, 8.08, -90], [2.336, 2.3, 8.08, 90]] },
+      "kerzen": [
+        { "docht": "Feuer_Ahtnisch_1", "rolle": "Ahtnisch", "energie": 0.75, "reichweite": 7.0, "licht": [-0.9, 2.2, -8.3], "farbe": [1.0, 0.78, 0.48] },
+        { "docht": "Feuer_Ahtnisch_2", "rolle": "Ahtnisch", "energie": 1.1, "reichweite": 5.0, "licht": [1.4, 2.3, -0.2], "farbe": [1.0, 0.78, 0.48] },
+        { "docht": "Feuer_Ahtnisch_3", "rolle": "Ahtnisch", "energie": 0, "reichweite": 1.0 },
+        { "docht": "Feuer_Ahtnisch_4", "rolle": "Ahtnisch", "energie": 0, "reichweite": 1.0 },
+        { "docht": "Feuer_Ahtnisch_5", "rolle": "Ahtnisch", "energie": 0, "reichweite": 1.0 },
+        { "docht": "Feuer_Ahtnisch_6", "rolle": "Ahtnisch", "energie": 0, "reichweite": 1.0 },
+        {"docht": "Feuer_Saeule_1", "rolle": "Schiff", "energie": 0, "reichweite": 1.0},
+        {"docht": "Feuer_Saeule_2", "rolle": "Schiff", "energie": 0, "reichweite": 1.0},
+        {"docht": "Feuer_Saeule_3", "rolle": "Schiff", "energie": 0.8, "reichweite": 5.0, "licht": [0, 3.0, 5.6], "farbe": [1.0, 0.68, 0.4]},
+        {"docht": "Feuer_Saeule_4", "rolle": "Schiff", "energie": 0, "reichweite": 1.0},
+        {"docht": "Feuer_Saeule_5", "rolle": "Schiff", "energie": 0.8, "reichweite": 5.0, "licht": [0, 3.0, 10.2], "farbe": [1.0, 0.68, 0.4]},
+        {"docht": "Feuer_Saeule_6", "rolle": "Schiff", "energie": 0, "reichweite": 1.0}
+      ],
+      "aus": ["leuchter_gross_2", "leuchter_gross_5"]
+    }
+  }
+}

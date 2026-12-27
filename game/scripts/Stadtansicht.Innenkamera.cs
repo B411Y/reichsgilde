@@ -161,6 +161,21 @@ public partial class Stadtansicht
             _blickZiel = _raumKamera.GlobalTransform;
             return true;
         }
+        // Ebenso für Wand und Boden der Schmiede Stufe 1 (Innenmauer): ganzer Raum, Boden schräg aus 1,5 m, Rückwand streifend.
+        if (_raum is { Kennung: RaumWerk, Raumhuelle: { } werk } && _innen is BetriebsAnsicht { Modellraum.Reliefflaechen.Count: > 0 } && kuerzel.StartsWith("relief-"))
+        {
+            (Vector3 auge, Vector3 ziel) = kuerzel switch
+            {
+                "relief-raum" => (new Vector3(-2.55f, 2.6f, 4.3f), new Vector3(-2.6f, 0.9f, -1.8f)),
+                "relief-boden" => (new Vector3(-0.6f, 1.81f, 3.6f), new Vector3(-0.6f, 0.31f, 2.1f)),
+                "relief-wand" => (new Vector3(-1.2f, 1.2f, -1.35f), new Vector3(1.4f, 1.1f, -1.8f)),
+                _ => default,
+            };
+            if (auge == ziel) return false;
+            _raumKamera.LookAtFromPosition(werk.ToGlobal(auge), werk.ToGlobal(ziel), Vector3.Up);
+            _blickZiel = _raumKamera.GlobalTransform;
+            return true;
+        }
         if (_raum?.Blicke?.FirstOrDefault(b => b.Kuerzel.Equals(kuerzel, StringComparison.OrdinalIgnoreCase)) is not { } blick) return false;
         BlickSetzen(blick, true);
         return true;

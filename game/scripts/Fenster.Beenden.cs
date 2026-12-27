@@ -12,6 +12,9 @@ public partial class Fenster
     /// <summary>Gesetzt, sobald beendet wird: Neue Hintergrundarbeit fängt dann nicht mehr an.</summary>
     public static bool WirdBeendet { get; private set; }
 
+    /// <summary>Gesetzt, wenn nicht länger auf den Aufbau gewartet wird: Er hört am nächsten Bild auf (Hauptszene.Verlassen).</summary>
+    public static bool Schliesst { get; private set; }
+
     /// <summary>Was das Fenster-X stattdessen tut (Kartenwerkstatt: erst nach ungespeicherten Änderungen fragen); null = beenden.</summary>
     public static Action? BeimSchliessen { get; set; }
 
@@ -36,16 +39,88 @@ public partial class Fenster
         try
         {
             BeendenAnzeigen();
+            baum.Root.GuiDisableInput = true; // auch keine Tasten mehr: Escape schlösse sonst das Spielmenü, und die Partie liefe weiter
             static bool Laedt() => Hauptszene.AufbauLaeuft || Ladebildschirm.Aktuell is not null || Stadtansicht.Vorwaermt || Vorladen.Laeuft || Brandvolumen.Laeuft;
             var anfang = Time.GetTicksMsec();
             var beimLaden = Laedt(); // dann wird auch das angefangene Nachbacken abgewartet, nicht abgebrochen
             do await ToSignal(baum, SceneTree.SignalName.ProcessFrame);
             while (!Beendenregel.Jetzt((Time.GetTicksMsec() - anfang) / 1000.0, Laedt(), Stadtansicht.Nachbackt, beimLaden));
             GD.Print($"Beenden nach {(Time.GetTicksMsec() - anfang) / 1000.0:0.00} s");
+            // Das meiste stilllegen, was noch Aufträge bringt: Aufbau, Knoten (außer denen mit Always, etwa Musik) und Zeichnen; „Wird beendet …“ bleibt stehen
+            Schliesst = true;
+            baum.Paused = true;
+            RenderingServer.RenderLoopEnabled = false;
+            NotgrenzeStellen();
             for (var i = 0; i < 2; i++) await ToSignal(baum, SceneTree.SignalName.ProcessFrame);
+            anfang = Time.GetTicksMsec();
+            while (!Schlange.Pruefen())
+            {
+                OS.DelayMsec(10); // ohne Zeichnen bremst sonst nichts die Hauptschleife
+                await ToSignal(baum, SceneTree.SignalName.ProcessFrame);
+            }
+            SchlangeMelden($"Schlange geprüft nach {(Time.GetTicksMsec() - anfang) / 1000.0:0.00} s");
         }
         catch (Exception fehler) { GD.PushError($"Beenden: {fehler}"); }
         baum.Quit(rueckgabe);
+    }
+
+    private static Schlangenende? _schlange;
+
+    /// <summary>
+    /// Nötig wegen eines Fehlers in Godot 4.7.2 (gemeldet als godotengine/godot#126038): Wartet beim Herunterfahren noch etwas in der Schlange niedriger
+    /// Dringlichkeit (nach einem kalten Start Shader-Pipelines), schlafen die freien Arbeitsfäden wieder ein, ohne sich als fertig zu melden. Niemand weckt
+    /// sie mehr, und <c>WorkerThreadPool::exit_languages_threads</c> wartet für immer.
+    /// </summary>
+    private static Schlangenende Schlange => _schlange ??= new Schlangenende(
+        Schlangenende.Plaetze(ProjectSettings.GetSetting("threading/worker_pool/max_threads", -1).AsInt32() is var n and >= 0 ? n : OS.GetProcessorCount(),
+            ProjectSettings.GetSetting("threading/worker_pool/low_priority_thread_ratio", 0.3f).AsSingle()),
+        tun => WorkerThreadPool.AddTask(Callable.From(tun), highPriority: false, "Beenden"),
+        WorkerThreadPool.IsTaskCompleted,
+        kennung =>
+        {
+            if (WorkerThreadPool.WaitForTaskCompletion(kennung) is not Error.Ok and var fehler) GD.PushWarning($"Beenden: Auftrag {kennung}: {fehler}");
+        });
+
+    /// <summary>
+    /// Letzte Prüfung, für jeden Weg hinaus (auch Testszenen, die selbst <c>Quit</c> rufen). Aufgeschoben aus <see cref="_ExitTree"/> läuft sie so spät, wie
+    /// C# in Godot noch laufen kann: Der Szenenbaum ist gelöscht, gezeichnet wird nicht mehr, danach folgt fast sofort die fehlerhafte Stelle. Was während
+    /// oder nach der letzten Runde noch eingereiht wird, bleibt unbemerkt; dafür gibt es die Notgrenze.
+    /// </summary>
+    private static void SchlangeLeeren()
+    {
+        NotgrenzeStellen();
+        Schlange.VonVorn();
+        var anfang = Time.GetTicksMsec();
+        while (!Schlange.Pruefen()) OS.DelayMsec(5);
+        SchlangeMelden($"letzte Prüfung der Schlange {(Time.GetTicksMsec() - anfang) / 1000.0:0.00} s");
+    }
+
+    private static bool _schlangenfehlerGemeldet;
+
+    private static void SchlangeMelden(string text)
+    {
+        GD.Print($"Beenden: {text}");
+        if (Schlange.Fehler is not { } fehler || _schlangenfehlerGemeldet) return;
+        _schlangenfehlerGemeldet = true;
+        GD.PushError($"Beenden: Schlange nicht zu Ende geprüft: {fehler.Message}");
+    }
+
+    private static bool _notgrenze;
+
+    /// <summary>
+    /// Nur falls das Schließen gar nicht endet: beendet nach <see cref="Beendenregel.Notgrenze"/> Sekunden den Prozess. Ein Spielstand ist dann nicht in
+    /// Arbeit: Gespeichert wird nur auf dem Hauptfaden am Stück, und seit dem Wunsch zu beenden fängt kein Speichern mehr an.
+    /// </summary>
+    private static void NotgrenzeStellen()
+    {
+        if (_notgrenze) return;
+        _notgrenze = true;
+        new System.Threading.Thread(() =>
+        {
+            System.Threading.Thread.Sleep(TimeSpan.FromSeconds(Beendenregel.Notgrenze));
+            Console.Error.WriteLine($"Beenden: nach {Beendenregel.Notgrenze} s noch nicht geschlossen, Prozess wird beendet");
+            System.Diagnostics.Process.GetCurrentProcess().Kill();
+        }) { IsBackground = true, Name = "Notgrenze" }.Start();
     }
 
     private void BeendenAnzeigen()

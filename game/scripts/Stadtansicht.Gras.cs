@@ -103,6 +103,7 @@ public partial class Stadtansicht
     /// <summary>Im Rechteck (Welt-X/Z) hat sich etwas geändert: die Kacheln darin neu.</summary>
     private void GrasBereichNeu(Rect2 r)
     {
+        _bueschelSperrenNeu = true; // auch bei Abriss, Platzwechsel und Häuserzeilen
         const float kachel = KachelZellen * 2f;
         for (var j = Mathf.FloorToInt(r.Position.Y / kachel); j <= Mathf.FloorToInt(r.End.Y / kachel); j++)
             for (var i = Mathf.FloorToInt(r.Position.X / kachel); i <= Mathf.FloorToInt(r.End.X / kachel); i++)
@@ -415,13 +416,13 @@ public partial class Stadtansicht
     /// Grundstücke (Häuser, Baustellen, neue Werkstätten – nicht der leere Bauplatz) mit ihrem Vorplatz und die Einwohnerhäuser. Das Gras endet dort weich
     /// (<see cref="GrasRandFaktor"/>). Die Äcker sind keine Rechtecke mehr, sie haben ihre Feldmaske (<see cref="_grasMasken"/>).
     /// </summary>
-    private List<(Vector2 Mitte, float Drehung, Vector2 Halb)> GrasSperrflaechen(bool rohbauten = true)
+    private List<(Vector2 Mitte, float Drehung, Vector2 Halb)> GrasSperrflaechen(bool rohbauten = true, bool bueschel = false)
     {
         var liste = new List<(Vector2, float, Vector2)>();
         if (_simulation?.Wirtschaft is { } w && w.Bauen.IstAktiv)
             foreach (var g in w.Bauen.Grundstuecke)
             {
-                if (g.Zustand == Bauzustand.Bauplatz) continue;
+                if (!BueschelSperre.Bebaut(g.Zustand)) continue;
                 var gr = w.Bauen.Flaeche(g); // ein schräger Wohnhausplatz: wie der Platz, nicht das umschließende Rechteck
                 liste.Add((new Vector2((float)gr.X, (float)gr.Z), DrehungY(gr), new Vector2((float)gr.Breite / 2, (float)gr.Tiefe / 2)));
             }
@@ -430,15 +431,16 @@ public partial class Stadtansicht
         // Auch gedrehte oder über den Platz hinausragende Fundamente und der Vergleichsbau.
         // S2-8 Runde 10: bis unter den Staubrand (Raster reicht 1,2 m über das Gerüst, Randzellen bis 0,8 m weiter): keine Grasspitzen im Staub, zertretener Boden.
         foreach (var bau in rohbauten ? _rohbauFlaechen : new())
-            liste.Add((bau.Mitte, bau.Drehung, bau.Halb + Vector2.One * 2.0f));
+            liste.Add((bau.Mitte, bau.Drehung, bau.Halb + Vector2.One * (bueschel ? 0.3f : 2.0f)));
         foreach (var zeile in _zeilenSperren.Values) liste.AddRange(zeile); // Häuser der Zeilen (Stadtansicht.Zeilenstadt.cs)
         // Stadtpalais und Stadthof (Neubau Stufe 4 und 5): die Fläche des Modells, auch wo ein Bild mit --neubaustufe ein größeres Haus auf einen kleineren Platz
         // stellt – sonst wüchsen Gras und Gärten in der Wohnstube (Stadtansicht.Neubau.cs)
         foreach (var haus in _neubauHaeuser.Values)
         {
-            if (!IsInstanceValid(haus) || !haus.HasMeta("neubau_datei")) continue;
+            if (!IsInstanceValid(haus) || (bueschel && !haus.IsInsideTree()) || !haus.HasMeta("neubau_datei")) continue;
             var groesse = NeubauFlaeche.Groesse(haus.GetMeta("neubau_datei").AsString());
-            if (groesse is { } g) liste.Add((new Vector2(haus.GlobalPosition.X, haus.GlobalPosition.Z), haus.GlobalRotation.Y, new Vector2((float)g.Breite, (float)g.Tiefe) / 2));
+            if (groesse is { } g) liste.Add((new Vector2(haus.GlobalPosition.X, haus.GlobalPosition.Z), haus.GlobalRotation.Y,
+                new Vector2((float)g.Breite, (float)g.Tiefe) / 2 + Vector2.One * (bueschel ? 0.3f : 0f)));
         }
         return liste;
     }
