@@ -285,6 +285,7 @@
           "hinweis": "",
           "pflicht": false,
           "deckt": [
+            "game/assets/modelle/figuren/bewegungen/",
             "game/assets/modelle/figuren/probe/"
           ]
         },

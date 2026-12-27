@@ -21,13 +21,29 @@ internal sealed class KleiderTraeger
     private readonly Vector3[] _stand;
     private readonly Node3D _modell;
     internal KleiderVat Vat { get; private set; } = null!;
+    private readonly Raumsitz? _sitz;
+    private readonly Transform3D[] _saum = []; // im Sitzen: Lage je Saumpunkt im Modell
+    private readonly int[] _beine = [];
+    private Transform3D? _letztesBecken; // null: im Raum noch nie gestellt
 
     /// <summary>Zieht die Figur in einem Zug an (Nahfigur, Editor, Kleiderprobe). Ohne <paramref name="vorrat"/> backt sie auch die Fernfassung selbst.</summary>
     internal KleiderTraeger(Node3D modell, Skeleton3D sk, MeshInstance3D rumpf,
-        AnimationPlayer spieler, double dauer, Transform3D[] stand, FigurenLod.Gewandsatz satz, KleiderVat? vorrat, Kleidmass mass, Vector4 auswahl=default, bool barett=false, bool nurNah=false)
+        AnimationPlayer spieler, double dauer, Transform3D[] stand, FigurenLod.Gewandsatz satz, KleiderVat? vorrat, Kleidmass mass, Vector4 auswahl=default, bool barett=false, bool nurNah=false,
+        bool raum=false, Raumsitz? sitz=null, bool haube=false)
         : this(modell, sk, satz, mass, auswahl)
     {
-        Anziehen(rumpf, satz, barett, nurNah).Durchlaufen();
+        // raum: Figur im Haus ohne Gangbahn und ohne Fernfassung (RaumStellen), mit freiem Kopf oder Haube. sitz: Saumlage im Sitzen, sonst folgt er den Beinen.
+        _sitz = sitz;
+        Anziehen(rumpf, satz, barett, nurNah || raum, haube).Durchlaufen();
+        if (raum)
+        {
+            _beine = KleiderFeder.Beinknochen(sk);
+            // Auch gedreht: Falten und Licht auf dem Schoß zeigen nach oben statt nach vorn.
+            if (sitz != null) _saum = sitz.Saum.Select((p,i) => new Transform3D(
+                sitz.Drehung?[i] is { } q ? new Basis(new Quaternion(q[0],q[1],q[2],q[3]).Normalized()) : new Basis(Vector3.Right,sitz.Neigung[i%4]),
+                new Vector3(p[0],p[1],p[2]))).ToArray();
+            return;
+        }
         // Der Charaktereditor zeigt die Figur nur aus der Nähe. Das Backen der Fernfassung wäre der teuerste Schritt.
         if (nurNah) return;
         if (vorrat == null)
@@ -56,7 +72,7 @@ internal sealed class KleiderTraeger
         _stand = Ruhe = KleiderFeder.Form(sk, Lang, mass, true);
     }
 
-    internal IEnumerable<string> Anziehen(MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, bool barett, bool nurNah)
+    internal IEnumerable<string> Anziehen(MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, bool barett, bool nurNah, bool haube = false)
     {
         var (sk, mass) = (Sk, _mass);
         var beine = new Ergebnis<MeshInstance3D>();
@@ -72,17 +88,19 @@ internal sealed class KleiderTraeger
         var oberteil = new Ergebnis<ArrayMesh>();
         foreach (var schritt in KleiderNetz.OberteilSchritte(rumpf,satz,mass,Ruhe,Erster,oberteil)) yield return schritt;
         rumpf.Mesh = oberteil.Wert;
-        Saum = KleiderNetz.Saum(sk,satz,mass,Ruhe,Erster);
+        // Auf den Schenkeln liegt der Stoff glatter als im Fall, sonst steht der Saum als Zackenrand vor den Knien.
+        var saummass = _sitz == null ? mass : mass with { Falten = .35f, Kniekeil = 0 };
+        Saum = KleiderNetz.Saum(sk,satz,saummass,Ruhe,Erster);
         yield return "Rock";
         if (!nurNah && !barett && mass.Kopfschnitt != null && KleiderZubehoer.Zipfelbahn(mass.Kopfschnitt) is { Length: > 0 } bahn) _zipfel = new GugelKette(sk, bahn);
         yield return "Kopfschnitt lesen";
         var schuhe = new KleiderZubehoer(sk,satz,mass).Schuhe();
         yield return "Schuhe";
-        Teile=[schuhe,beine.Wert,KleiderNetz.Saum(sk,satz,mass,Ruhe,Erster,true),
+        Teile=[schuhe,beine.Wert,KleiderNetz.Saum(sk,satz,saummass,Ruhe,Erster,true),
             Saum];
         yield return "Hemdrock";
-        // Ohne eigenen Kopfschnitt bleibt der fünfte Platz leer, ebenso im Editor: Dort soll die Frisur sichtbar sein.
-        if (!nurNah && mass.Kopfschnitt != null) Teile=[..Teile,new KleiderZubehoer(sk,satz,mass).Kopf(barett)];
+        // Ohne eigenen Kopfschnitt bleibt der fünfte Platz leer, ebenso im Editor und im Raum ohne Haube: Dort soll die Frisur sichtbar sein.
+        if ((haube || !nurNah) && mass.Kopfschnitt != null) Teile=[..Teile,new KleiderZubehoer(sk,satz,mass).Kopf(barett)];
         foreach (var teil in Teile.Append(rumpf)) teil.SetInstanceShaderParameter("wahl",Auswahl);
         yield return "Kopfbedeckung";
     }
@@ -138,6 +156,32 @@ internal sealed class KleiderTraeger
         for (int i=0;i<p.Length;i++)
             Sk.SetBonePose(Erster+i,i%4==0 ? inv*new Transform3D(Basis.Identity,p[i])
                 : new Transform3D(Basis.Identity,p[i]-p[i-1]));
+    }
+
+    /// <summary>Im Raum nach der Pose: Der Saum liegt im Sitzen auf Schenkeln und Bank, im Stehen folgt er den Beinen. Die Arme bleiben, wie der Clip sie stellt.</summary>
+    internal void RaumStellen()
+    {
+        var becken = Sk.GetBoneGlobalPose(_becken);
+        bool erstes = _letztesBecken == null;
+        if (_sitz != null)
+        {
+            // Der Saum liegt fest im Modell. Nur die obersten Glieder hängen am Becken, die übrigen ändern sich nach dem ersten Mal nie.
+            if (_letztesBecken == becken) return;
+            _letztesBecken = becken;
+            var inv = becken.AffineInverse();
+            for (int i=0;i<_saum.Length;i++)
+                if (i%4==0) Sk.SetBonePose(Erster+i,inv*_saum[i]);
+                else if (erstes) Sk.SetBonePose(Erster+i,_saum[i-1].AffineInverse()*_saum[i]);
+            return;
+        }
+        _letztesBecken = becken;
+        Vector3 Ort(int i) => Sk.GetBoneGlobalPose(_beine[i]).Origin;
+        KleiderFeder.Form(_ziel,_mass,becken.Origin,Ort(1),Ort(2),Ort(3),Ort(4),Ort(5),Ort(6));
+        if (erstes) { Binden(_ziel); return; }
+        var zumBecken = becken.AffineInverse();
+        for (int i=0;i<_ziel.Length;i++) // Drehung und Größe der unteren Glieder stehen seit dem ersten Mal
+            if (i%4==0) Sk.SetBonePose(Erster+i,zumBecken*new Transform3D(Basis.Identity,_ziel[i]));
+            else Sk.SetBonePosePosition(Erster+i,_ziel[i]-_ziel[i-1]);
     }
 
     /// <summary>Rock und Feder im Stand, ohne gebackene Gangbilder. Vorher die Knochen auf die Pose setzen.</summary>

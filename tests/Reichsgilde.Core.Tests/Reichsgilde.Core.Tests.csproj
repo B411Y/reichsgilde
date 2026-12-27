@@ -51,6 +51,8 @@
     <Compile Include="..\..\game\scripts\BartAnsatz.cs" Link="Charaktereditor\BartAnsatz.cs" />
     <!-- Der Figuren-Baukasten: Rezept und Trachtkatalog aller Figuren aus den Personendaten (ohne Godot) – FigurenBaukastenTests.cs -->
     <Compile Include="..\..\game\scripts\FigurenBaukasten.cs" Link="Arbeitertracht\FigurenBaukasten.cs" />
+    <!-- Wer in Räumen schon den Stufe-20-Körper trägt, und dessen Sitzmaße (ohne Godot) – RaumfigurTests.cs -->
+    <Compile Include="..\..\game\scripts\RaumfigurWahl.cs" Link="Arbeitertracht\RaumfigurWahl.cs" />
     <Compile Include="..\..\game\scripts\Hinkgang.cs" Link="Arbeitertracht\Hinkgang.cs" />
     <Compile Include="..\..\game\scripts\Versehrungsanbau.cs" Link="Arbeitertracht\Versehrungsanbau.cs" />
     <Compile Include="..\..\game\scripts\PortraetRiemen.cs" Link="Arbeitertracht\PortraetRiemen.cs" />
