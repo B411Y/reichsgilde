@@ -20,11 +20,11 @@ public static class Marktpflaster
     /// <summary>Radius und Kantenweichheit des Pinsels: Die Tupfer reichen bis an den Rand der Grundfläche: Das Pflaster endet ½ m dahinter (die Rasterpunkte am Rand sind voll Pflaster).</summary>
     private const double Radius = 1, Kante = 0.25;
 
-    /// <summary>Malt unter jedes Gebäude des Bausteins „markt“ oder „markt_ring“ (samt den Buchten der Handkarren) die Textur Pflaster (ohne Deko). Gibt die Zahl der Plätze zurück.</summary>
-    public static int Malen(Kartenentwurf e, TextWriter? aus = null)
+    /// <summary>Malt unter jedes Gebäude des Bausteins „markt“ oder „markt_ring“ (samt den Buchten der Handkarren) die Textur Pflaster (ohne Deko). <paramref name="katalog"/>: nur Plätze dieses Bausteins. Gibt die Zahl der Plätze zurück.</summary>
+    public static int Malen(Kartenentwurf e, TextWriter? aus = null, string? katalog = null)
     {
         var plaetze = 0;
-        foreach (var markt in e.Gebaeude.Where(g => Stadtkarte.IstMarkt(g.Katalog) && g.Groesse is not null))
+        foreach (var markt in e.Gebaeude.Where(g => Stadtkarte.IstMarkt(g.Katalog) && g.Groesse is not null && (katalog is null || g.Katalog == katalog)))
         {
             var (breite, tiefe) = markt.Groesse!.Value;
             if (Math.Abs(markt.Drehung / 90 % 2) > 0.5) (breite, tiefe) = (tiefe, breite); // um 90° gedreht
