@@ -245,5 +245,6 @@
     <Compile Include="..\..\game\scripts\Dunstzeit.cs" Link="Darstellung\Dunstzeit.cs" />
     <Compile Include="..\..\game\scripts\Schwarmzeit.cs" Link="Darstellung\Schwarmzeit.cs" />
     <Compile Include="..\..\game\scripts\Stubenwahl.cs" Link="Darstellung\Stubenwahl.cs" />
+    <Compile Include="..\..\game\scripts\Raumlaternen.cs" Link="Darstellung\Raumlaternen.cs" />
   </ItemGroup>
 </Project>
