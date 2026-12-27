@@ -174,7 +174,7 @@ public partial class KarrenTischAnzeige
         zurueck.Pressed += () =>
         {
             foreach (var g in JetztJeBetrieb(wahl.Select(e => e.Karren).ToList()))
-                Befehlen(new KarrenZurueck(g.Key.Name, g.Select(e => e.Nr).ToList(), eskorte));
+                Befehlen(new KarrenZurueck(g.Key.Name, g.Select(e => e.Nr).ToList(), eskorte, g.Select(e => e.Karren.Kennung).ToList()));
             _gewaehlt.Clear();
             _karren = null; // der nächste Karren bekommt Rahmen und Häkchen
         };
@@ -211,11 +211,11 @@ public partial class KarrenTischAnzeige
         // Die Nummern gelten erst beim Senden: nach dem Laden kann ein Karren verkauft sein
         void Los()
         {
-            foreach (var g in JetztJeBetrieb(karren)) Befehlen(new KarrenLosschicken(g.Key.Name, g.Select(e => e.Nr).ToList(), ziel, eskorte, hafen));
+            foreach (var g in JetztJeBetrieb(karren)) Befehlen(new KarrenLosschicken(g.Key.Name, g.Select(e => e.Nr).ToList(), ziel, eskorte, hafen, g.Select(e => e.Karren.Kennung).ToList()));
         }
         // Erst laden, dann losfahren; wird das Laden abgelehnt, bleibt der Karren stehen
         if (FrachtKarren(w, Karrenrechnung.Von(w, _spieler!, karren)) is { } f && FrachtMenge(f) is > 0 and var menge)
-            Befehlen(new KarrenBeladen(f.Karren.Heimat.Name, f.Karren.Nr, new Dictionary<string, int> { [_fracht!.Value.Ware!] = menge }), Los);
+            Befehlen(new KarrenBeladen(f.Karren.Heimat.Name, f.Karren.Nr, new Dictionary<string, int> { [_fracht!.Value.Ware!] = menge }, f.Karren.Karren.Kennung), Los);
         else Los();
         _gewaehlt.Clear();
         _autoHaken = null;

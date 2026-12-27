@@ -25,7 +25,8 @@ public partial class Hauptszene
         });
         Senden(new EntwicklerWare(betrieb.Name, ware, menge));
         // Erst danach steht fest, wie viele Karren der Betrieb hat (die mit --karren bestellten fahren leer mit, für das Aufklappmenü)
-        Senden(new KarrenBeladen(betrieb.Name, 0, new Dictionary<string, int> { [ware] = menge }),
-            () => Senden(new KarrenLosschicken(betrieb.Name, Enumerable.Range(0, betrieb.Karren.Count).ToArray(), null)));
+        Senden(new KarrenBeladen(betrieb.Name, 0, new Dictionary<string, int> { [ware] = menge }, betrieb.Karren.Count > 0 ? betrieb.Karren[0].Kennung : null),
+            () => Senden(new KarrenLosschicken(betrieb.Name, Enumerable.Range(0, betrieb.Karren.Count).ToArray(), null,
+                Kennungen: betrieb.Karren.Select(k => k.Kennung).ToArray())));
     }
 }

@@ -503,7 +503,7 @@ public partial class Stadtansicht
         a.Zustand = (zeit, arbeitszeit, aktiv) =>
         {
             if (_simulation?.Wirtschaft is not { } w) return;
-            var (zeigtKatholisch, zeigtEvangelisch, istSimultan, text) = DomZustandSetzen(a, w, zeit, messe, glaeubige, betende, sitzplaetze, reihenfolge);
+            var (zeigtKatholisch, zeigtEvangelisch, istSimultan, _, text) = DomZustandSetzen(a, w, zeit, messe, glaeubige, betende, sitzplaetze, reihenfolge);
             katholisch.Visible = zeigtKatholisch;
             evangelisch.Visible = zeigtEvangelisch;
             simultan.Visible = istSimultan;
@@ -524,7 +524,7 @@ public partial class Stadtansicht
     /// Einrichtung der Stadtglaube zeigt, ob Messe ist (<paramref name="messe"/>[0]), wer auf den Bänken sitzt (Einwohner zum Gebet, dazu zur
     /// Messe eine Figur je fünf Gläubige ohne Kirche eines Hauses; in der Simultankirche Katholiken links, Evangelische rechts) und der Text der Tafel.
     /// </summary>
-    private (bool Katholisch, bool Evangelisch, bool Simultan, string Text) DomZustandSetzen(SonderbauAnsicht a, Stadtwirtschaft w, Spielzeit zeit, bool[] messe,
+    private (bool Katholisch, bool Evangelisch, bool Simultan, bool Ahtnisch, string Text) DomZustandSetzen(SonderbauAnsicht a, Stadtwirtschaft w, Spielzeit zeit, bool[] messe,
         List<Arbeiterfigur> glaeubige, Dictionary<int, (Arbeiterfigur Figur, int Platz)> betende, List<(Arbeitsplatz Platz, bool Links)> sitzplaetze, List<int> reihenfolge)
     {
         var glaubeAktiv = w.Glaube.IstAktiv;
@@ -560,7 +560,8 @@ public partial class Stadtansicht
             : stunde < k.Daten.MesseUm ? $"\nMesse um {k.Daten.MesseUm} Uhr"
             : $"\nMesse gehalten: {Zahlenformat.Ganz(imDom)} Gläubige ohne Kirche eines Hauses";
         var betenText = betende.Count == 0 ? "" : $"\nZum Gebet im Dom: {PersonenText(betende.Count)}";
-        return (stadtglaube is Konfession.Katholisch || istSimultan, stadtglaube is Konfession.Evangelisch || istSimultan, istSimultan, titel + messeText + betenText);
+        var zeigt = Domeinrichtung.Zeigt(glaubeAktiv, stadtglaube);
+        return (zeigt.Katholisch, zeigt.Evangelisch, zeigt.Simultan, zeigt.Ahtnisch, titel + messeText + betenText);
     }
 
     /// <summary>

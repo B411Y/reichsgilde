@@ -101,6 +101,7 @@ static class HafenRuhtTests
             n["Format"] = 3; // Format 5 (Häuserzeilen, 21.11.2026): nur die Nummer – die Sollwerte stammen aus Format 3
             AlterSpielstandSollwertTests.OhneGrundstuecksverwaltung(n); // nur noch Bauzonen (15.11.2026): Werkstätten sind Grundstücke, keine Bauplätze
             Spielstandfelder.Ohne(n, Spielstandfelder.Startkarren); // Merkmal am geschenkten Karren (22.12.2026): nur das Feld
+            Spielstandfelder.OhneKarrenkennung(n); // feste Kennung der Karren (26.12.2026): nur das Feld und der Zähler
             Spielstandfelder.MitAltenKarrennamen(n); // Karrenarten ohne Ochsen (Datenversion 99): nur die Namen und das Format
             Spielstandfelder.Ohne(n, Spielstandfelder.Kundschaft); // Eröffnungsjahre der Bankbetriebe (Datenversion 101): ohne „kundschaft“ ohne Wirkung
             n = Spielstandfelder.MitLumpen(n); // „Stoff“ statt „Lumpen“ (Datenversion 111): nur der Name

@@ -254,12 +254,16 @@ public sealed partial class Stadtwirtschaft
         if (karren.StandortVon(this) is not { } lager) return $"{karren.Name} steht am Markt – abladen geht nur an einem eigenen Betrieb.";
         if (lager.Konto != konto) return $"{lager.Name} gehört nicht {konto.Inhaber}.";
         if (karren.Ladung.Count == 0) return $"{karren.Name} hat nichts geladen.";
-        if (waren is null) return null;
+        if (waren is null) return Lagervoll(karren.Ladung);
         if (waren.Any(x => x.Value < 0)) return "Mengen dürfen nicht negativ sein.";
         if (waren.All(x => x.Value == 0)) return "Nichts zum Abladen gewählt.";
         foreach (var (ware, stueck) in waren.Where(x => x.Value > 0).OrderBy(x => x.Key, StringComparer.Ordinal))
             if (karren.Ladung.GetValueOrDefault(ware) < stueck) return $"{karren.Name} hat nur {Zahlenformat.Ganz(karren.Ladung.GetValueOrDefault(ware))} {ware} geladen.";
-        return null;
+        return Lagervoll(waren.Where(x => x.Value > 0));
+
+        // Passt wenigstens etwas, wird das abgeladen; der Rest bleibt auf dem Karren (KF-10)
+        string? Lagervoll(IEnumerable<KeyValuePair<string, int>> auswahl) => auswahl.Any(x => lager.FreierLagerplatz(x.Key) > 0) ? null
+            : $"Das Lager von {lager.Name} ist voll: Mehr als {Zahlenformat.Ganz(lager.LagerKapazitaetJeWare)} Stück je Ware passen nicht hinein.";
     }
 
     /// <summary>Warum dieser Karren am Markt nicht so handeln kann – oder null. Verkauft wird aus der Ladung, gekauft auf die Ladung.</summary>
@@ -340,13 +344,18 @@ public sealed partial class Stadtwirtschaft
         var karren = betrieb.Karren[befehl.Karren];
         var lager = karren.StandortVon(this)!;
         var abgeladen = karren.AbladenIn(lager, befehl.Waren);
-        return Befehlsergebnis.Ok($"{karren.Name} lädt an {lager.Name} ab: {WarenText(abgeladen)}.");
+        var rest = (befehl.Waren ?? new Dictionary<string, int>(karren.Ladung)).ToDictionary(x => x.Key, x => befehl.Waren is null ? x.Value : x.Value - abgeladen.GetValueOrDefault(x.Key));
+        return Befehlsergebnis.Ok($"{karren.Name} lädt an {lager.Name} ab: {WarenText(abgeladen)}." +
+                                  (rest.Any(x => x.Value > 0) ? $" Das Lager ist voll, auf dem Karren bleiben {WarenText(rest)}." : ""));
     }
 
     private Befehlsergebnis KarrenHandelnAusfuehren(Betrieb betrieb, KarrenHandeln befehl)
     {
         if (KarrenHandelnVerboten(betrieb.Konto, betrieb, befehl.Karren, befehl.Verkauf, befehl.Kauf) is { } grund) return Befehlsergebnis.Abgelehnt(grund);
         var karren = betrieb.Karren[befehl.Karren];
+        if (PreisbedingungVerletzt(befehl.Verkauf.Where(x => x.Value > 0).OrderBy(x => x.Key, StringComparer.Ordinal).Sum(x => KarrenHandelBarerloes(karren, x.Key, x.Value)), befehl.Mindesterloes,
+                befehl.Kauf.Where(x => x.Value > 0).OrderBy(x => x.Key, StringComparer.Ordinal).Sum(x => KarrenKaufpreis(x.Key, x.Value)), befehl.Hoechstkosten) is { } preis)
+            return Befehlsergebnis.Abgelehnt(preis);
         var kasse = betrieb.Konto.Vermoegen;
         var umsatz = karren.Verkaufen(befehl.Verkauf, this);
         var bar = betrieb.Konto.Vermoegen - kasse; // was nach Steuer in die Kasse kam (die Meldung nennt das, wie der Knopf)

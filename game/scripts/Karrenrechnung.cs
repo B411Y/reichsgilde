@@ -66,7 +66,7 @@ public static class Karrenrechnung
         Math.Max(0, Math.Min(lager.ImLager(ware), Marktrechnung.Platz(karren, ware)));
 
     /// <summary>Freier Platz für diese Ware im Lager (kein Stück mehr, wenn es voll oder übervoll ist).</summary>
-    public static int Lagerplatz(Betrieb lager, string ware) => Math.Max(0, lager.LagerKapazitaetJeWare - lager.ImLager(ware));
+    public static int Lagerplatz(Betrieb lager, string ware) => lager.FreierLagerplatz(ware);
 
     /// <summary>„Alles abladen“: je Ware so viel, wie ins Lager passt; der Rest bleibt auf dem Karren.</summary>
     public static Dictionary<string, int> Abladbar(Betrieb lager, Karren karren) =>
@@ -75,7 +75,7 @@ public static class Karrenrechnung
 
     /// <summary>Was von der Ladung keinen Platz im Lager hat (leer: alles passt). Solange etwas übrig bliebe, ist der Verkauf des Karrens gesperrt.</summary>
     public static List<(string Ware, int Menge)> OhnePlatz(Betrieb lager, Karren karren) =>
-        karren.Ladung.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => (x.Key, x.Value - Lagerplatz(lager, x.Key))).Where(x => x.Item2 > 0).ToList();
+        karren.OhneLagerplatz(lager).OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => (x.Key, x.Value)).ToList();
 
     /// <summary>
     /// Diese Karren mit ihren Nummern von JETZT: Auswahl, Häkchen und Fragen hängen am Karren selbst, die Nummer (sie verschiebt sich beim
@@ -110,9 +110,7 @@ public static class Karrenrechnung
     {
         var nr = Nummer(b, karren);
         if (nr < 0 || b.Konto != konto || !w.Betriebe.Contains(b)) return $"{karren.Name} gehört nicht mehr zu {b.Name}.";
-        if (w.KarrenVerkaufVerboten(konto, b, nr) is { } nein) return nein;
-        var lager = karren.StandortVon(w) ?? b;
-        return OhnePlatz(lager, karren) is { Count: > 0 } rest ? $"Erst Platz im Lager von {lager.Name} schaffen: {Posten(rest)} passen nicht hinein." : null;
+        return w.KarrenVerkaufVerboten(konto, b, nr); // nennt auch fehlenden Lagerplatz
     }
 
     /// <summary>Warum Geleit und Nachtfahrt jetzt gesperrt sind (nur am stehenden Karren), oder null.</summary>
@@ -131,6 +129,9 @@ public static class Karrenrechnung
 public sealed class Angebot
 {
     public string Gezeigt { get; set; } = "";
+
+    /// <summary>Der angezeigte Betrag, ungerundet: Er geht mit dem Befehl an den Kern, der nicht schlechter handelt.</summary>
+    public double Betrag { get; set; }
 
     /// <summary>true: Es gilt, was angezeigt ist. false: Jetzt gilt etwas anderes, es ist als neues Angebot gemerkt.</summary>
     public bool Bestaetigen(string jetzt)

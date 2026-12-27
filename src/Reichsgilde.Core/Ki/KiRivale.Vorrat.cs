@@ -130,11 +130,13 @@ public sealed partial class KiRivale
             {
                 var karren = b.Karren[nr];
                 if (karren.Zustand != KarrenZustand.AmBetrieb) continue;
-                var flaechen = karren.Daten.Sorten;
+                // Liegt noch ein Rest auf dem Karren, für den kein Platz ist, bleibt er liegen (KF-10): Er braucht seine Ladeflächen, ein anderer Karren fährt.
+                var flaechen = karren.Daten.Sorten - karren.Flaechen(karren.OhneLagerplatz(b));
+                if (flaechen <= 0) continue;
                 var kauf = new Dictionary<string, int>();
                 foreach (var (ware, stueck) in offen)
                 {
-                    var n = Math.Min(Math.Min(stueck, flaechen * karren.Daten.KapazitaetJeSorte), b.LagerKapazitaetJeWare - b.ImLager(ware));
+                    var n = Math.Min(Math.Min(stueck, flaechen * karren.Daten.KapazitaetJeSorte), b.LagerKapazitaetJeWare - b.ImLager(ware) - karren.Ladung.GetValueOrDefault(ware));
                     if (n <= 0 || flaechen <= 0) continue;
                     kauf[ware] = n;
                     flaechen -= (n + karren.Daten.KapazitaetJeSorte - 1) / karren.Daten.KapazitaetJeSorte;

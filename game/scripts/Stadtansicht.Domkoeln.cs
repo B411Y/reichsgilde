@@ -45,14 +45,21 @@ public partial class Stadtansicht
     private static readonly string[] DomKoelnAussenNamen = { "Dach", "Turm", "Wand_links", "Wand_rechts", "Wand_vorne" };
 
     /// <summary>
-    /// Startoption <c>--domglaube=katholisch|evangelisch|gemeinsam</c> (Prüfhilfe für Bilder und Klicktest, nur Darstellung): Der Dom zeigt die Einrichtung dieses
+    /// Startoption <c>--domglaube=katholisch|evangelisch|gemeinsam|altahtnisch|neuahtnisch|ahtnisch</c> (<c>ahtnisch</c> = neuahtnisch) (Prüfhilfe für Bilder und Klicktest, nur Darstellung): Der Dom zeigt die Einrichtung dieses
     /// Glaubens, gleich was der Stadtglaube ist (<c>gemeinsam</c> = Simultankirche mit beiden Tischen und der Schranke). Gilt für jeden Dom mit Einrichtungsknoten.
     /// </summary>
-    private static readonly (Konfession? Glaube, bool Gesetzt) DomGlaubeOption = NeubauOption("--domglaube") switch
+    private static (Konfession? Glaube, bool Gesetzt) DomGlaubeOption = DomGlaubeAus(NeubauOption("--domglaube"));
+
+    /// <summary>Nur für Prüfläufe (GDScript): den Glauben von <c>--domglaube</c> zur Laufzeit wechseln.</summary>
+    private void DomGlaubeSetzen(string wert) => DomGlaubeOption = DomGlaubeAus(wert);
+
+    private static (Konfession? Glaube, bool Gesetzt) DomGlaubeAus(string? wert) => wert switch
     {
         "katholisch" => (Konfession.Katholisch, true),
         "evangelisch" => (Konfession.Evangelisch, true),
         "gemeinsam" => (null, true),
+        "altahtnisch" => (Konfession.Altahtnisch, true),
+        "neuahtnisch" or "ahtnisch" => (Konfession.Neuahtnisch, true),
         _ => (null, false),
     };
 
@@ -190,6 +197,7 @@ public partial class Stadtansicht
             {
                 Size = new Vector2(0.16f, 0.41f), CenterOffset = new Vector3(0, 0.165f, 0), Material = stoff,
             };
+            var neu = new List<(MeshInstance3D, OmniLight3D, string, float)>(); // erst am Ende angemeldet: alle oder keine
             foreach (var quelle in plan.GetProperty("kerzen").EnumerateArray())
             {
                 var name = quelle.GetProperty("docht").GetString()!;
@@ -213,8 +221,21 @@ public partial class Stadtansicht
                     ShadowEnabled = false,
                 };
                 flamme.AddChild(licht);
-                _kerzen.Add((flamme, licht, quelle.GetProperty("rolle").GetString()!, quelle.GetProperty("energie").GetSingle()));
+                // „licht“ [x, y, z]: Das Licht steht nicht am Docht, sondern an diesem Ort im Raum (ahtnischer Dom: vor dem Tuch).
+                // Es bleibt Kind der Flamme und geht mit ihr an und aus; top_level löst nur seine Lage (auch von der Flammengröße).
+                if (quelle.TryGetProperty("licht", out var ort))
+                {
+                    if (quelle.TryGetProperty("farbe", out var f)) // weicher als die Kerze am Docht: warmes Gold auf dem Tuch
+                        licht.LightColor = new Color(f[0].GetSingle(), f[1].GetSingle(), f[2].GetSingle());
+                    licht.TopLevel = true;
+                    licht.GlobalPosition = raum.ToGlobal(new Vector3(ort[0].GetSingle(), ort[1].GetSingle(), ort[2].GetSingle()));
+                }
+                var energie = quelle.GetProperty("energie").GetSingle();
+                licht.Visible = energie > 0; // Energie 0: nur die Flamme
+                neu.Add((flamme, licht, quelle.GetProperty("rolle").GetString()!, energie));
             }
+            _kerzen.AddRange(neu);
+            _zuletzt = null; // auch nachträglich angelegte Flammen beim nächsten Bild zeigen
         }
 
         public void Nachfuehren(Domlicht wert, bool katholisch, bool gemeinsam, int schatten)
@@ -242,7 +263,7 @@ public partial class Stadtansicht
             for (var i = 0; i < _kerzen.Count; i++)
             {
                 var (flamme, licht, rolle, energie) = _kerzen[i];
-                if (!flamme.IsVisibleInTree()) continue;
+                if (energie <= 0f || !flamme.IsVisibleInTree()) continue; // Energie 0: nur die Flamme, kein Licht zu rechnen
                 var wirft = Domlicht.WirftSchatten(rolle, katholisch, schatten);
                 if (licht.ShadowEnabled != wirft) licht.ShadowEnabled = wirft;
                 var flackern = Feuer.Flackerwert((float)Feuer.Zeit, 137u + (uint)i * 37u);

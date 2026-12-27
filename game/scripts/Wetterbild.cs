@@ -28,6 +28,13 @@ public static class Wetterbild
     public static bool Geeignet(bool undurchsichtig, bool leuchtet, bool doppelseitig, bool hoehenkarte) =>
         undurchsichtig && !leuchtet && doppelseitig && !hoehenkarte;
 
+    /// <summary>
+    /// Merkt sich <c>Oberflaechendetails.Ableiten</c> das Ergebnis zu diesem Ausgangsstoff? Reine Shader-Stoffe (<paramref name="grundstoff"/> falsch) nie: Zu ihnen
+    /// gibt es nichts abzuleiten, und der Speicher hielte sie bis zum Ende der Stadt fest. Ein Bild ohne Merkmal auch nicht: Der Raum kann denselben Stoff
+    /// zeigen, bevor das Haus draußen ihn kennzeichnet (Stadtansicht.Modelle.cs).
+    /// </summary>
+    public static bool Merken(bool grundstoff, bool erzeugt, bool bild, bool merkmal) => grundstoff && (erzeugt || !bild || merkmal);
+
     /// <summary>Die Schicht der Material-Bibliothek, deren Dachdeckung der Schnee folgt; null = der Stoff ist keine Deckung (es zählt nur die Neigung).</summary>
     public static string? Schicht(string stoff) => stoff switch
     {

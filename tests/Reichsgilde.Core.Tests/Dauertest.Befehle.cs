@@ -150,6 +150,9 @@ sealed class Befehlswuerfel
         (Aktivitaet, "Betrag") => true, // zählt nur beim Geschenk, das ihn prüft
         (GeheimnisNutzen, "Betrag") => true, // zählt nur beim Erpressen um Gulden
         (Beauftragen { Art: not (Reichsgilde.Core.Gauner.Gaunerstueck.Diebstahl or Reichsgilde.Core.Gauner.Gaunerstueck.Sabotage) }, "Betrieb") => true, // gilt dem ganzen Haus
+        (KarrenLosschicken { Kennungen: not null } or KarrenZurueck { Kennungen: not null }, "Karren") => true, // dann zählen nur die Kennungen
+        (KarrenVerkaufen { Kennung: not null } or KarrenBeladen { Kennung: not null } or KarrenAbladen { Kennung: not null } or KarrenHandeln { Kennung: not null }, "Karren") => true,
+        (EskorteWaehlen { Kennung: not null } or NachtfahrtErlauben { Kennung: not null } or Handelsauftrag { Kennung: not null } or HandelsauftragVerwerfen { Kennung: not null }, "Karren") => true,
         (BauBefehl { Front: not null }, "X" or "Z" or "Drehung") => true, // dann zählt nur die Front (BauBefehl.Front)
         _ => false,
     };
@@ -316,7 +319,7 @@ sealed class Befehlswuerfel
             if (Chance(_unfug * 0.6)) { _unfugFelder.Add(name); return Enum.ToObject(typ, Eins(new[] { -1, 99, int.MaxValue })); }
             return Enum.GetValues(typ).GetValue(_z.Next(Enum.GetValues(typ).Length));
         }
-        if (typ == typeof(IReadOnlyList<int>)) return Enumerable.Range(0, Chance(_unfug * 0.3) ? _z.Next(4) : 1).Select(_ => Ganzzahl("Karren")).ToList();
+        if (typ == typeof(IReadOnlyList<int>)) return Enumerable.Range(0, Chance(_unfug * 0.3) ? _z.Next(4) : 1).Select(_ => Ganzzahl(name == "Kennungen" ? "Kennung" : "Karren")).ToList();
         if (typ == typeof(IReadOnlyDictionary<string, int>)) return Mengen(name);
         throw new NotSupportedException($"Der Dauertest kennt den Feldtyp {typ.Name} noch nicht ({_art.Name}.{name}) – in Befehlswuerfel.Wert ergänzen.");
     }
@@ -440,6 +443,8 @@ sealed class Befehlswuerfel
                     for (var i = 0; i < anzahl && _betrieb is { } hb && hb.Karren.Count == anzahl && (hb.Karren[nr].Unterwegs || _art == typeof(KarrenHandeln) != (hb.Karren[nr].Zustand == KarrenZustand.AmMarkt)); i++) nr = (nr + 1) % anzahl;
                 _karren = _betrieb is { } kb && nr < kb.Karren.Count ? kb.Karren[nr] : null;
                 return nr;
+            case "Kennung": // meist der Karren, dessen Nummer gewürfelt ist, manchmal einer, den es (hier) nicht gibt
+                return Chance(0.9) && _karren is { } gemeint ? gemeint.Kennung : _z.Next(1, 40);
             case "Arbeiter":
                 if (_betrieb is not { Belegt: > 0 } b) return 1;
                 var reif = _art == typeof(EigenschaftWaehlen) ? b.Arbeiter.Where(a => a.EigenschaftWahl is not null).ToList()
@@ -482,6 +487,7 @@ sealed class Befehlswuerfel
         return feld switch
         {
             "Betrag" => Eins(new[] { 1.0, 25, 50, 100, 200, 250, 500, 999.5, 2_000, 10_000 }),
+            "Mindesterloes" => _z.Next(0, 300), "Hoechstkosten" => _z.Next(0, 3_000),
             "Satz" => Math.Round(_z.NextDouble() * 0.5, 2), "Silberanteil" => Math.Round(_z.NextDouble(), 2),
             "Wert" => _z.Next(-100, 101),
             "X" or "Z" => _z.Next(-200, 201) * 0.5,

@@ -25,7 +25,7 @@ internal readonly record struct Domlicht(float Abend, float Nacht, float Schein,
 
     // In der Simultankirche bleibt der Hauptaltar das schattenwerfende Paar.
     public static bool WirftSchatten(string rolle, bool katholisch, int budget) =>
-        budget >= 2 && rolle == (katholisch ? "Altar" : "Abendmahl")
+        budget >= 2 && (rolle == "Ahtnisch" || rolle == (katholisch ? "Altar" : "Abendmahl"))
         || budget >= 6 && rolle is "Seite" or "Chor";
 
     // Die vorhandene Feueruhr liefert je Licht einen eigenen Wert zwischen 0 und 1.
