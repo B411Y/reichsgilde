@@ -1,6 +1,6 @@
 # Marktstand
 
-Baut leichte Marktstände nach `game/assets/modelle/requisiten/marktstand/`. Bisher: `schmied.glb` (Rot und Weiß, schräges Dach, 4,6 × 2,4 m), `holz.glb` (Grün und Weiß, Giebel, 4,8 × 2,4 m), `stein.glb` (Blau und Weiß, schräges Dach, 3,8 × 2,6 m, ohne Tisch und Tritt) und `arznei.glb` (Gelb und Weiß, Bogen, 3,0 × 1,9 m).
+Baut leichte Marktstände nach `game/assets/modelle/requisiten/marktstand/`. Bisher: `schmied.glb` (Rot und Weiß, schräges Dach, 4,6 × 2,4 m), `holz.glb` (Grün und Weiß, Giebel, 4,8 × 2,4 m), `stein.glb` (Blau und Weiß, schräges Dach, 3,8 × 2,6 m, ohne Tisch und Tritt), `arznei.glb` (Gelb und Weiß, Bogen, 3,0 × 1,9 m) und `speis.glb` (Gelb und Rot, Bogen, 4,8 × 2,4 m).
 
 | Datei | Aufgabe |
 |---|---|

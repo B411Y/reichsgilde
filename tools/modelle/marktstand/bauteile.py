@@ -152,7 +152,7 @@ S_GIEBEL = (0, .06, .15, .25, .35, .44, .5, .56, .65, .75, .85, .94, 1)
 
 class Dach:
     """Tuchfläche: punkt(x, s) mit s = 0 (vordere Kante) bis 1 (hintere Kante) liefert (y, z) der Unterseite."""
-    def __init__(d, form, breite, tiefe, streifen, vorn=242, hinten=202):
+    def __init__(d, form, breite, tiefe, streifen, vorn=242, hinten=202, stange=3, ruten=(-3/7, 3/7)):
         d.form, d.b, d.n = form, breite, streifen; d.v, d.h = vorn, hinten
         d.yp = tiefe/2-R-.2                         # Pfosten
         d.yq = d.yp-R-RQ-.1                         # Querholz innen am Pfosten
@@ -160,8 +160,8 @@ class Dach:
         d.xs = d.xp-R-RS-.1                         # Seitenholz innen am Pfosten
         d.x1 = d.xs-RS                              # Tuchkante liegt am Seitenholz an
         d.y0, d.y1 = -d.yq, d.yq; d.S = S_GIEBEL if form == 'giebel' else S_BOGEN if form == 'bogen' else S_DACH
-        if form == 'bogen':       # dünne Stangen (6 cm); die Ruten stehen innen an den Traufen, das Tuch reicht bis kurz vor die Stangen
-            d.yq = d.yp-3-RQ-.1; d.y0, d.y1 = -d.yq, d.yq; d.yb = d.yq-RQ-RB-.1; d.x1 = d.xp-4.4; d.xs = d.x1-2.6; d.ruten = (-d.xs, -d.x1*3/7, d.x1*3/7, d.xs)
+        if form == 'bogen':       # stange = Halbmesser der Pfosten, ruten = innere Ruten als Anteil der halben Breite, am besten auf einer Naht; die Ruten stehen innen an den Traufen, das Tuch reicht bis kurz vor die Stangen
+            d.yq = d.yp-stange-RQ-.1; d.y0, d.y1 = -d.yq, d.yq; d.yb = d.yq-RQ-RB-.1; d.x1 = d.xp-4.4; d.xs = d.x1-2.6; d.ruten = (-d.xs, *[d.x1*q for q in ruten], d.xs)
 
     def falte(d, x, s): return sin(pi*s)*(1.3*sin(x*.071+1)+.9*sin(x*.163+s*3))
 
@@ -174,7 +174,7 @@ class Dach:
             k = max(0, min(1, (d.x1-abs(x))/45)); w = abs(sin(2*pi*s))      # zwischen Traufe und First hängt das Tuch leicht durch, am Sparren weniger
             z = d.v+d.h*(1-abs(2*s-1))-3.5*w*(.3+.7*k)+.6*k*w*d.falte(x, s)
         elif d.form == 'bogen':
-            a = .07+(pi-.14)*s; i = max(0, min(2, sum(x >= q for q in d.ruten)-1)); f = max(0, min(1, (x-d.ruten[i])/(d.ruten[i+1]-d.ruten[i])))
+            a = .07+(pi-.14)*s; i = max(0, min(len(d.ruten)-2, sum(x >= q for q in d.ruten)-1)); f = max(0, min(1, (x-d.ruten[i])/(d.ruten[i+1]-d.ruten[i])))
             return d.rute(a, RB+.55+4.5*(1-sin(a))**2-sin(pi*f)*sin(a)*(1.3+.3*d.falte(x, s)))      # zwischen den Ruten hängt das Tuch leicht durch
         else: raise ValueError(d.form)
         return y, z+RQ+.6
@@ -186,9 +186,9 @@ class Dach:
     FERN = 1.25     # cm, an den Vieleckflächen gemessen
 
     def bogen(d, fern=False):
-        """Vier Ruten, unten innen an die Traufhölzer gebunden, und drei dünne Längshölzer darunter; mit den Traufen sind es fünf."""
+        """Ruten, unten innen an die Traufhölzer gebunden, und drei dünne Längshölzer darunter; mit den Traufen sind es fünf."""
         t = []; q = random.Random('bogen'); f = d.FERN if fern else 0      # die eckigen fernen Ruten rücken nach außen, bis sie Traufholz und Tuch berühren
-        for x in (d.ruten[0], d.ruten[3]) if fern else d.ruten:
+        for x in (d.ruten[0], d.ruten[-1]) if fern else d.ruten:
             P = [(x, -d.yb-f, d.v-9)]+[(x, *d.rute(pi*i/(6 if fern else 14), f)) for i in range((6 if fern else 14)+1)]+[(x, d.yb+f, d.v-9)]
             t.append((bahn(oval(0, 0, RB, RB, 4 if fern else 7), P, ende=.95), ('rund', 'stange', ((x, 0, 0), (x, 0, 1)), q.random(), q.uniform(.92, 1.04), P)))
         if fern: return t
@@ -199,8 +199,8 @@ class Dach:
         for x in d.ruten:
             for s in (-1, 1): t += bindung(x, s*d.yb, s*d.yq, d.v, RB, RQ)
         zf = d.v+d.h          # Seile über dem First: an den Ruten längs, dazwischen quer um das Längsholz
-        for i in range(8):
-            x = max(-d.xs, min(d.xs, -d.x1+2*d.x1*i/7)); g = [2*pi*k/12 for k in range(12)]
+        for i in range(d.n+1):
+            x = max(-d.xs, min(d.xs, -d.x1+2*d.x1*i/d.n)); g = [2*pi*k/12 for k in range(12)]
             for e in (-.45, .45):
                 if min(abs(x-u) for u in d.ruten) < 1: t.append(seil(SEIL*1.2, 5, [(x+3.3*cos(w), e+.5*sin(w), zf+(4.1 if sin(w) > 0 else 2.6)*sin(w)) for w in g], True, q.random(), 1.05))
                 else: h = zf-RB-RL-.05; t.append(seil(SEIL*1.1, 5, [(x+e+.5*cos(w), 2.6*cos(w), h+(d.punkt(x, .5)[1]+1.05-h if sin(w) > 0 else RL+.45)*sin(w)) for w in g], True, q.random(), 1.05))
@@ -498,6 +498,21 @@ def arznei():
     return dict(knoten=K, punkte=PUNKTE_ARZNEI, dach=d, auslage=AUSLAGE_ARZNEI, gehaengt=[])
 
 
+def speis():
+    """Speis und Trank: Gelb und Rot, Bogendach, 4,8 x 2,4 m, sechs Stangen. Ausgang rechts neben dem Tisch."""
+    d = Dach('bogen', 480, 223.4, 11, 220, 65, R, (-5/11, 0, 5/11)); T = (-210, 135, -98, -28); X = d.xp; K = {}      # Tisch hinter der vorderen Mittelstange
+    for fern in (False, True):
+        e = '_Fern' if fern else ''; g = []; rq = RQ+.4 if fern else RQ
+        for x in (-X, 7.2, X):       # die Mittelstange steht neben der mittleren Rute
+            for s in (-1, 1): g += pfosten(x, s*(d.yp-1.1*fern), d.v+7, fern)+([] if fern else bindung(x, s*d.yp, s*d.yq, d.v, R, RQ))
+        for y in (-d.yq, d.yq): g += querholz((-d.b/2+1, y, d.v), (d.b/2-1, y, d.v), rq, fern)
+        g += d.bogen(fern)
+        if not fern: g += d.flicken(-142, .25, .34, 27, .5)+d.flicken(41, .36, .425, 15, 'B')+d.flicken(118, .055, .14, 24, .5)      # Lage nach der Vorderansicht
+        g += d.tuch(fern); K['Gestell'+e] = g
+        K['Tisch'+e] = tisch(*T, fern=fern, rand=24); K['Tritt'+e] = tritt(-120, 0, -15, 17, fern=fern); K['Plane'+e] = plane(*T, fern=fern, ecke=2, luft=(2.8, 2.3))
+    return dict(knoten=K, punkte=PUNKTE_SPEIS, dach=d, auslage=AUSLAGE_SPEIS, gehaengt=[])
+
+
 # Ware auf dem Tisch: Platz, Datei, Knoten, (x, y), Drehung in Grad; die Höhe rechnet bau.py aus der Ware.
 # Gleiche Stücke nutzen dasselbe Netz (gleiche Datei, gleicher Knoten): beim Einbau zusammen zeichnen.
 _w = 'requisiten/schmiedewaren/'
@@ -559,7 +574,7 @@ PUNKTE_STEIN = {
     'Kunde_1': (-95, -178, 0, 180), 'Kunde_2': (0, -178, 0, 180), 'Kunde_3': (95, -178, 0, 180),
 }
 # ---- Arzneien: 30 Gefäße, Plätze nach dem Maßgerüst
-def reihe(platz, datei, knoten, P): return [(f'{platz}_{i+1}', 'requisiten/arzneiwaren/'+datei, [k or knoten], (x, y), (0, 0, w)) for i, (x, y, w, *k) in enumerate(P) for k in [k[0] if k else None]]
+def reihe(platz, datei, knoten, P, ordner='arzneiwaren', *hoch): return [(f'{platz}_{i+1}', f'requisiten/{ordner}/{datei}', [k or knoten], (x, y), (0, 0, w), *hoch) for i, (x, y, w, *k) in enumerate(P) for k in [k[0] if k else None]]
 AUSLAGE_ARZNEI = [
     *reihe('Farbe', 'farbe', 'Farbe', [(-109, -26, 20), (-92, -24, -35), (-109.5, -45, 70), (-92, -43, 150)]),
     *reihe('Kraeuterschnaps', 'kraeuterschnaps', 'Kraeuterschnaps', [(-72, -24, 8), (-57, -23.5, -12), (-42, -24, 4), (-71, -41, -8), (-56, -40.5, 12), (-41.5, -41, -3)]),
@@ -575,8 +590,24 @@ PUNKTE_ARZNEI = {
     'Ausgang_Innen': (94, 10, 0, 0), 'Ausgang_Aussen': (94, -142, 0, 0),
     'Kunde_1': (-95, -142, 0, 180), 'Kunde_2': (-35, -145, 0, 180), 'Kunde_3': (25, -142, 0, 180),
 }
-STAENDE = {'schmied': schmied, 'holz': holz, 'stein': stein, 'arznei': arznei}
-FARBEN = {'schmied': ('krapp', 'weiss'), 'holz': ('wau_waid', 'weiss'), 'stein': ('waid_dunkel', 'weiss'), 'arznei': ('wau', 'weiss')}
+# ---- Speis und Trank: 29 Stück, zwei Fässer liegen unter dem Tisch auf dem Boden
+AUSLAGE_SPEIS = [
+    *reihe('Festbier', 'festbier', 'Festbier', [(-182, -61, 0)], 'speiswaren'), *[('Festbier_'+str(i+2), *z[1:]) for i, z in enumerate(reihe('', 'festbier', 'Festbier', [(-144, -66, -3), (-95, -66, 4)], 'speiswaren', BODEN))],
+    *reihe('Duennbier', 'duennbier', 'Duennbier', [(-150, -43, 38), (-131.5, -43, 24), (-113, -43, 31), (-141, -60, 27), (-122.5, -60, 40)], 'speiswaren'),
+    *reihe('Starkbier', 'starkbier', 'Starkbier', [(-93, -43, -8), (-76, -43, 6), (-59, -43, 0), (-85, -60, 10), (-68, -60, -5)], 'speiswaren'),
+    *reihe('Weingeist', 'weingeist', 'Weingeist', [(-38, -40, 5), (-25, -40, -8), (-12, -40, 3), (1, -40, 10)], 'speiswaren'),
+    *reihe('Kraeuterlikoer', 'kraeuterlikoer', 'Kraeuterlikoer', [(-35, -58, -6), (-22, -58, 9), (-9, -58, 0), (4, -58, -12)], 'speiswaren'),
+    *reihe('Koernermahlzeit', 'koernermahlzeit', 'Koernermahlzeit', [(-135, -83, 5), (-111, -83.5, -8), (-87, -83, 0), (-63, -83, 10), (-39, -83.5, -4)], 'speiswaren'),
+    *reihe('Schaedelbrand', 'schaedelbrand', 'Schaedelbrand', [(104, -42, -6), (122, -42, 8), (113, -59, 0)], 'speiswaren'),
+]
+SICHT.update(festbier=60, duennbier=28, starkbier=30, weingeist=26, kraeuterlikoer=28, koernermahlzeit=26, schaedelbrand=28)
+PUNKTE_SPEIS = {
+    'Verkaeufer': (76, 3, 0, 0), 'Verkaeufer_Tritt': (-45, 1, 22, 0),
+    'Ausgang_Innen': (180, 0, 0, 0), 'Ausgang_Aussen': (180, -168, 0, 0),
+    'Kunde_1': (-150, -168, 0, 180), 'Kunde_2': (-55, -170, 0, 180), 'Kunde_3': (65, -168, 0, 180),
+}
+STAENDE = {'schmied': schmied, 'holz': holz, 'stein': stein, 'arznei': arznei, 'speis': speis}
+FARBEN = {'schmied': ('krapp', 'weiss'), 'holz': ('wau_waid', 'weiss'), 'stein': ('waid_dunkel', 'weiss'), 'arznei': ('wau', 'weiss'), 'speis': ('wau', 'krapp')}
 
 
 def szenen(nur=()):

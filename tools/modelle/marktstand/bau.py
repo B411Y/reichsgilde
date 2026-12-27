@@ -107,7 +107,7 @@ def netz(o, z, dach, farben):
         else:
             ab = np.abs(N); oben = ab[:, 2] > .55; seit = ab[:, 0] > np.maximum(ab[:, 1], .7)
             u = np.where(seit & ~oben, y, x)/CM['leinen']+.21; v = tri(np.where(oben, y, h)/42)
-            farbe *= ton_von(ton) if ton in ('plane', 'dunkel') else ton_von(farben[0])*1.12 if ton == 'A' else ton
+            farbe *= ton_von(ton) if ton in ('plane', 'dunkel') else ton_von(farben[0])*1.12 if ton == 'A' else ton_von(farben[1]) if ton == 'B' else ton
     o1 = np.array([LAGE[q] for q in feld]); v = np.clip(v, .015, .985)
     uv = m.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv', np.c_[u, 1-(o1[:, 0]+v*o1[:, 1])].ravel())
     c = m.color_attributes.new('Schatten', 'BYTE_COLOR', 'CORNER'); c.data.foreach_set('color', np.c_[np.clip(farbe, 0, 1), np.ones(nl)].astype(np.float32).ravel())

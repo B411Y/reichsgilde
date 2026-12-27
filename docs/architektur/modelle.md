@@ -66,6 +66,17 @@ Ohne Planen (1.720, fern 56), ohne Schatten, gleiche Stücke zusammen gezeichnet
 
 Ohne Plane (1.904, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 
+**Speis und Trank und ihr Stand** (`requisiten/speiswaren/*.glb`, Bauquellen [tools/modelle/speiswaren](../../tools/modelle/speiswaren/); `requisiten/marktstand/speis.glb`): sieben Waren und der fünfte leichte Stand, noch nicht eingebaut. Aufbau, Stoff und Metadaten wie beim Schmiedestand. Bogendach wie beim Arzneistand, aber mit sechs Stangen (vorn und hinten je eine in der Mitte). Zwei Fässer liegen unter dem Tisch auf dem Boden; ist der Stand ausverkauft, fehlen sie wie die übrige Ware. 29 Warenpunkte, nichts hängt. Glas ist deckend gemalt, es gibt keinen durchsichtigen Stoff.
+
+| Stand Speis und Trank | Dreiecke | Zeichenaufrufe |
+|---|---|---|
+| nah, Gestell, Tisch und Tritt | 23.752 | 3 |
+| nah, mit der ganzen Ware | 84.420 | 10 |
+| fern, `Stand_Fern` und Tritt | 894 | 2 |
+| fern, mit der ganzen Ware | 7.398 | 9 |
+
+Ohne Plane (2.580, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
+
 **Feine Einrichtung der Schmiede Stufe 2** (`innen/schmied_s2_ausstattung.glb`, Bauquellen [tools/modelle/schmied_s2_ausstattung](../../tools/modelle/schmied_s2_ausstattung/)): Das Hausmodell bleibt unverändert, `Stadtansicht.SchmiedAusstattung.cs` setzt die Datei nur im Raum ein. Die Netze `Ausstattung_Halle` und `Ausstattung_Fluegel` und die Lichter `Licht_9` und `Licht_10` (Laternen) kommen unter `Raum_Werk`, ebenso `Ausstattung_Griff` und `Ausstattung_Riemen` (Zuggriff am Blasebalg: solange jemand zieht, dreht `SchmiedBalgGriffStellen` beide als einen geraden Zug zur Hand, je Volk und Geschlecht nach `Schmiedmodell.BalgGriffHand`; sonst hängen sie senkrecht); `Blasebalg_Klein`, `Blasebalg_Gross` und `Schuerzen` ersetzen die Netze von `Grundausstattung`, `Einrichtung_Blasebalg` und `Einrichtung_Schuerzen` (`Schmiedmodell.AusstattungsTausch`, Klickflächen bleiben). Gleichnamige Stoffe kommen aus dem Raum, Asche und Ruß sind Decals. Fehlt die Datei, sieht der Raum aus wie ohne sie.
 
 **Ziehbrunnen** · `python tools/modelle/ziehbrunnen.py <neuer-Ausgabeordner>` erzeugt mit NumPy die Nah- und Ferndatei für `game/assets/modelle/gebaeude/`. Beide GLB enthalten ein Netz ohne Bilddaten. UV0 folgt den Bändern des Rathausblatts, die Eckfarben tönen Stein, Holz, Schiefer und Metall. Alpha 0 kennzeichnet das Wasser im Schacht und im Schöpfeimer. `Stadtansicht.Brunnen.cs` bindet die gemeinsamen Arrays `rathaus_ebenen_{albedo,normal,orm}.png`. Ab Zoom 50 wechselt das Netz von 5.584 auf 900 Dreiecke, unter 47 und in Ego zurück. Die Anker bleiben an der Wurzel erhalten. Der alte separate Atlas ist ungenutzter Bestand.
