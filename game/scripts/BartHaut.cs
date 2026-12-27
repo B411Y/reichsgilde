@@ -9,6 +9,14 @@ internal static class BartHaut
     /// <summary>Gemalte Texturen unter <c>assets/modelle/figuren/baerte/</c> und der Teil davon, den diese Form zeigt (UV links, oben, rechts, unten).</summary>
     internal sealed record Schicht(string Bild, string Lippen, float Links = 0, float Oben = 0, float Rechts = 1, float Unten = 1, float Staerke = 1);
 
+    /// <summary>Feines Haar an der Oberkante der Oberlippe (tools/modelle/bart_oberkante.py), null ohne. Der 41d nimmt dieselbe Datei wie der Kurzbart 9: gleiche Oberlippe.</summary>
+    internal static string? Oberkante(string bart) => bart switch
+    {
+        "kurzbart9" or "zwerg_vollbart_41d" => "kurzbart9_oberkante",
+        "bartzopf" or "gabelbart" or "mensch_kurzbart" => bart + "_oberkante",
+        _ => null
+    };
+
     /// <summary>Der Kopf, auf dem diese Form gebaut wurde.</summary>
     internal static string Quelle(string kopf, string bart) => bart switch
     {

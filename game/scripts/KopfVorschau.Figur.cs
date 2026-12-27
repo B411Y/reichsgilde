@@ -48,9 +48,12 @@ public partial class KopfVorschau
     /// <summary>Die Figur zu diesem Kopf entsteht noch.</summary>
     internal bool FigurLaedt => _angefragt;
 
+    /// <summary>Ob es zu diesem Kopf („mensch_m3“) schon einen Körper gibt.</summary>
+    internal static bool HatKoerper(string kopf) => Figurbueste.Fuer(kopf) != null;
+
     /// <summary>Warum es unter diesem Kopf keine Figur gibt, leer mit Figur oder während sie entsteht.</summary>
     internal string FigurFehlt => _figur != null || _angefragt ? "" :
-        Figurbueste.Fuer(_kopfName) == null ? "Dieses Volk zeigt vorerst nur den Kopf." : "Die Figur ließ sich nicht laden. Ihr seht nur den Kopf.";
+        !HatKoerper(_kopfName) ? "Dieses Volk zeigt vorerst nur den Kopf." : "Die Figur ließ sich nicht laden. Ihr seht nur den Kopf.";
 
     /// <summary>0 = Kopf, 1 = ganze Figur.</summary>
     internal float Figuranteil => _figur is { } f ? _ausschnitt.AnteilFigur(_kamera.Size * 100f, _ueberstandCm + _zugabeCm, f.GrenzenCm) : 0;

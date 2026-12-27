@@ -311,7 +311,7 @@ public partial class PortraetAnzeige : Control
         var bartform = Personenbild.Bart(volk, geschlecht, p?.Bart);
         if (Bueste && Probe is { } probe) (kopf, form, bartform) = probe;
         if (form == "" || !EditorKoepfe.Vorhanden(kopf)) return null;
-        var alsBueste = Bueste && Figurbueste.Fuer(kopf) != null;
+        var alsBueste = Bueste && KopfVorschau.HatKoerper(kopf);
         if (Bueste && !alsBueste && Probe is null) return null; // ohne eigenen Körper stünde der Kopf nackt im Rahmen; bis es ihn gibt, das gemalte Bild
         var bild = new KopfVorschau { MitFigur = alsBueste, AlsBueste = alsBueste, VerdecktOben = VerdecktOben };
         if (Bueste) bild.RaumlichtAnlegen(); // Kerze und Fenster nur in der Leiste (KopfVorschau.Raumlicht.cs)

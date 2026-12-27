@@ -13,7 +13,7 @@ from scipy.spatial import cKDTree
 F = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../game/assets/modelle/figuren"))
 JE, DICHTE = 900, 7.0                                                   # Hautpunkte je Dreieck, Strähnen je mm²
 TEILE = ("haupt", "kinn", "schnauzer", "wange", "kotelette", "uebergang")
-FORMEN = (("kurzbart9", "zwerg_m/z_m1", "kurzbart9_", "vorschau/kurzbart9.png"), ("zwerg_vollbart_41d", "zwerg_m/z_m1", "vollbart_", "z_m1/decal_textur.png"),
+FORMEN = (("kurzbart9", "zwerg_m/z_m1", "kurzbart9_", "vorschau/kurzbart9.png"), # gilt auch für den 41d: gleiche Oberlippe, die Datei wäre Byte für Byte gleich
           ("bartzopf", "zwerg_m/z_m1", None, "vorschau/bartzopf.png"), ("gabelbart", "zwerg_m/z_m1", None, "vorschau/gabelbart.png"), ("mensch_kurzbart", "m/m_m1", None, "z_m1/decal_textur_kurz9.png"))
 
 

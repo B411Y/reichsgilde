@@ -58,7 +58,6 @@ static class FigurenLadestellenTests
         scripts/Stadtansicht.Passantencache.cs | → ProbeArten.Datei | 2
         scripts/Stadtansicht.Koerper.cs | → ProbeArten.Datei | 1
         scripts/Stadtansicht.Zugtiere.cs | → ProbeArten.Datei | 1
-        scripts/HaarBartKopf.Ruhe.cs | Ordner probe | 1
         # Alte Figuren (figuren/figur_<volk>): nur noch Ersatz, fallen mit Schritt 6 weg
         scripts/Stadtansicht.Figuren.cs | Ordner figuren | 6
         scripts/Stadtansicht.Figuren.cs | → FigurMasse | 2

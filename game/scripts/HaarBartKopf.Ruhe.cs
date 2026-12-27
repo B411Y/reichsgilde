@@ -97,9 +97,8 @@ public sealed partial class HaarBartKopf
                 foreach (var (xyz, schritt) in Gepackt("kurzbart9_kiefer")) yield return (xyz, schritt, false);
         }
         else foreach (var (xyz, schritt) in Gepackt(id)) yield return (xyz, schritt, false);
-        // Feines Haar an der Oberkante der Oberlippe (tools/modelle/bart_oberkante.py)
-        if (Godot.FileAccess.FileExists(BasisPfad + $"baerte/vorschau/{id}_oberkante.gz"))
-            foreach (var (xyz, schritt) in Gepackt(id + "_oberkante")) yield return (xyz, schritt, true);
+        if (BartHaut.Oberkante(id) is { } oberkante)
+            foreach (var (xyz, schritt) in Gepackt(oberkante)) yield return (xyz, schritt, true);
     }
 
     private static IEnumerable<(V[] Punkte, int Schritt)> Gepackt(string id)

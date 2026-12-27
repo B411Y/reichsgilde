@@ -137,8 +137,7 @@ static class BartHautTests
     private static List<Vector3> Wurzeln(string kopf, string bart)
     {
         var aus = Grundwurzeln(kopf, bart);
-        var oberkante = Path.Combine(Figuren(), "baerte/vorschau", bart + "_oberkante.gz");
-        if (File.Exists(oberkante)) Zusatz(aus, oberkante); // feines Haar auf der Oberlippe
+        if (BartHaut.Oberkante(bart) is { } oberkante) Zusatz(aus, Path.Combine(Figuren(), "baerte/vorschau", oberkante + ".gz")); // feines Haar auf der Oberlippe
         return aus;
     }
 
