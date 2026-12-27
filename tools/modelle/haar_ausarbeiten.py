@@ -260,9 +260,10 @@ def fuellen(form, p, alt, frei, wurzeln, maske, kopf, zufall, gruppe):
         else: raise SystemExit("Wurzeln finden keinen Platz auf der Kopfhaut")
         h0, _, _ = kopf.hoehe(p[runde, 0])
         neu = stelle[nr] + np.einsum("nij,nj->ni", np.linalg.pinv(kopf.jac[yy[nr], xx[nr]]), d) + kopf.norm[yy[nr], xx[nr]] * h0[:, None]
-        # Nachbar derselben Seite; mitten auf dem Scheitel entscheidet der Zufall
+        # Nachbar derselben Seite; mitten auf dem Scheitel entscheidet der Zufall, einmal je Wurzel
+        seiten = np.where(np.abs(neu[:, 0]) < .001, zufall.choice([-1, 1], len(neu)), np.sign(neu[:, 0]))
         for seite in (-1, 1):
-            hier = np.where(np.where(np.abs(neu[:, 0]) < .001, zufall.choice([-1, 1], len(neu)), np.sign(neu[:, 0])) == seite)[0]
+            hier = np.where(seiten == seite)[0]
             vorbild = da[p[da, 0, 0] * seite > .001]
             if not len(hier): continue
             _, nah = cKDTree(p[vorbild, 0]).query(neu[hier], k=6)
@@ -387,6 +388,7 @@ def straehnen(form, p, fest, kopf, wurzeln, maske, gruppe):
     anteil = np.ones(len(p))
     anteil[f] = np.where(lose, 1 - kurz[nr[f]] - np.clip(np.abs(zufall.normal(0, .022, len(f))), 0, .07), 1)
     p = neu_abtasten(p, anteil)
+    if form in GEBUNDEN: hinters_ohr(p, frei, kopf, zufall)
 
     # nie unter die Haut, wo die Strähne vorher darüber lag
     h, n, d = kopf.hoehe(p)
@@ -396,6 +398,65 @@ def straehnen(form, p, fest, kopf, wurzeln, maske, gruppe):
     p[:, :2] = alt[:, :2]
     p[~frei] = alt[~frei]
     return p, nr
+
+
+def ohr_umriss(kopf, seite):
+    """Ohransatz in der Seitenansicht (z, y): Mitte und Radius je Winkel (Grad: 0 vorn, 90 oben, 180 hinten). Das Skalpnetz schließt ihn mit einem Fächer um einen Punkt."""
+    innen = np.where(kopf.v[:, 0] * seite > .04)[0]
+    grad = np.bincount(kopf.t.ravel(), minlength=len(kopf.v)); m = innen[np.argmax(grad[innen])]
+    ring = np.unique(kopf.t[(kopf.t == m).any(1)]); ring = ring[ring != m]
+    mitte = kopf.v[ring][:, [2, 1]]; mitte = (mitte.min(0) + mitte.max(0)) / 2
+    ab = kopf.v[ring][:, [2, 1]] - mitte
+    w = np.degrees(np.arctan2(ab[:, 1], ab[:, 0])); o = np.argsort(w); r = np.linalg.norm(ab, axis=1)
+    winkel = np.arange(360.) - 90
+    radius = np.interp(winkel, np.concatenate([w[o] - 360, w[o], w[o] + 360]), np.tile(r[o], 3))
+    radius = ndimage.gaussian_filter1d(ndimage.maximum_filter1d(radius, 21, mode="wrap"), 8, mode="wrap")
+    return mitte, radius
+
+
+def hinters_ohr(p, frei, kopf, zufall):
+    """Gebundenes Haar läuft über den Ohransatz und dahinter herab, nie durch die Muschel."""
+    def lage(q, mitte):
+        ab = q[..., [2, 1]] - mitte
+        return (np.degrees(np.arctan2(ab[..., 1], ab[..., 0])) + 90) % 360 - 90, np.linalg.norm(ab, axis=-1)
+    zahl = 0
+    for seite in (-1, 1):
+        mitte, radius = ohr_umriss(kopf, seite)
+        rand = lambda w: radius[np.clip(np.round(w + 90).astype(int), 0, 359)]
+        for i in np.where(frei)[0]:
+            fein = np.stack([np.interp(np.linspace(0, 31, 125), np.arange(32), p[i, :, k]) for k in range(3)], 1)
+            w, r = lage(fein, mitte); neben = fein[:, 0] * seite > .035
+            luft = .0025 + .009 * zufall.random() ** 1.4
+            drin = np.where(neben & (r < rand(w) + luft))[0]
+            drin = drin[drin >= 6]
+            if not len(drin): continue
+            a, b = drin[0], min(drin[-1] + 6, 124)
+            von = max(w[a], zufall.uniform(78, 98)); bis = max(w[b] if w[b] > 90 else 215, von + 5)
+            if w[a] < von: a = max(a - 32, 5)                       # von vorn: in flachem Zug auf die Oberkante zu
+            bogen = np.linspace(von, bis, max(4, int((bis - von) / 6)))
+            weit = rand(bogen) + luft
+            neu = np.zeros((len(bogen), 3)); neu[:, 0] = np.linspace(fein[a, 0], fein[b, 0], len(bogen))
+            neu[:, 2] = mitte[0] + weit * np.cos(np.radians(bogen)); neu[:, 1] = mitte[1] + weit * np.sin(np.radians(bogen))
+            for _ in range(3):
+                h, n, _ = kopf.hoehe(neu[None])
+                neu[:, 0] += np.clip((.0018 - h[0]) * n[0, :, 0], -.004, .004)
+            weg = np.concatenate([fein[:a + 1], neu, fein[b + 1:]])
+            lauf = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(weg, axis=0), axis=1))]); s = np.linspace(0, lauf[-1], 125)
+            weg = np.stack([np.interp(s, lauf, weg[:, k]) for k in range(3)], 1)
+            for _ in range(20): weg[1:-1] = (weg[:-2] + 2 * weg[1:-1] + weg[2:]) / 4
+            for _ in range(4):
+                # Glätten zieht den Bogen nach innen: wieder auf den Rand setzen
+                w, r = lage(weg, mitte); zu = (weg[:, 0] * seite > .035) & (w > 40) & (r < rand(w) + luft); zu[:5] = False
+                f = np.where(zu, (rand(w) + luft) / np.maximum(r, 1e-6), 1)
+                weg[:, 2] = mitte[0] + (weg[:, 2] - mitte[0]) * f; weg[:, 1] = mitte[1] + (weg[:, 1] - mitte[1]) * f
+                weg[1:-1] = (weg[:-2] + 2 * weg[1:-1] + weg[2:]) / 4
+            p[i, 2:] = weg[np.round(np.linspace(0, 124, 32)).astype(int)][2:]
+            zahl += 1
+        # Nahe am Ohr liegt das Haar flach an, sonst stößt es durch die Muschel
+        h, n, _ = kopf.hoehe(p); w, r = lage(p, mitte)
+        nah = weich(.016, .008, r - rand(w)) * (p[..., 0] * seite > .035) * weich(0, 5, np.arange(32))[None]
+        p[frei] -= (n * (np.maximum(h - .0028, 0) * nah)[..., None])[frei]
+    print("über das Ohr gelegt", zahl, flush=True)
 
 
 def ansatz(alt, kopf, wurzeln, p, form):

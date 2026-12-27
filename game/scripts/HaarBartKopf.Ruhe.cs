@@ -90,7 +90,8 @@ public sealed partial class HaarBartKopf
                     xyz[i] = MemoryMarshal.Read<V>(b.AsSpan(160 + i * 16));
                 yield return (xyz, schritt);
             }
-            yield break;
+            if (id != "kurzbart9") yield break;
+            id = "kurzbart9_kiefer"; // schließt die Kieferkante hinter dem Hauptteil (tools/modelle/bart_kiefer.py)
         }
         // Verlustfrei gepackte Werkstattteile: Anzahl, Punkte je Strähne, XYZ in Metern.
         using var r = new BinaryReader(new MemoryStream(Roh($"baerte/vorschau/{id}")));
@@ -239,7 +240,7 @@ public sealed partial class HaarBartKopf
         {
             bool zopfteil = teilNr++ >= 6 && id is ("bartzopf" or "gabelbart"); // frei hängende Flechten
             var v = roh;
-            if (BartDichte.Betrifft(id) && !zopfteil)
+            if (BartDichte.Betrifft(id) && !zopfteil && teilNr != 7)
             {
                 BartDichte.LippeFrei(v, schritt);
                 v = BartDichte.Verdichten(v, schritt, 6);
@@ -270,7 +271,7 @@ public sealed partial class HaarBartKopf
             stoff.SetShaderParameter("bart", true);
             if (zopfteil) stoff.SetShaderParameter("mimik_fest", true);
             else stoff.SetShaderParameter("mimik_ab", straehnen.Count - n);
-            if (BartDichte.Betrifft(id) && teilNr is (4 or 5)) stoff.SetShaderParameter("wange", true);
+            if (BartDichte.Betrifft(id) && teilNr is (4 or 5 or 7)) stoff.SetShaderParameter("wange", true);
             _ruheMaterialien.Add(stoff);
             halter.AddChild(new MeshInstance3D { Mesh = HaarBartPhysik.Zeichnen(netz, new HaarLicht(punkte, [])), MaterialOverride = stoff });
         }

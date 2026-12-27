@@ -61,7 +61,8 @@ def aufsetzen(bart, punkte, normalen):
         j = baum.query(neu[:, 0])[1]
         print(f"{bart}: {len(p)} Strähnen, vorher {np.median(((p[:, 0] - punkte[i]) * normalen[i]).sum(1)) * 1000:.1f} mm, "
               f"jetzt höchstens {((neu[:, 0] - punkte[j]) * normalen[j]).sum(1).max() * 1000:.1f} mm über der Haut")
-        teile.append(neu)
+        # Dicht unter der Nase ist die Nasenunterseite manchmal die nächste Haut: dort wüchse ein helles Büschel (54 Strähnen des Schnurrbarts)
+        teile.append(neu[~((np.abs(neu[:, 0, 0]) < .012) & (neu[:, 0, 1] > -.014))])
     schreiben(ZIEL / (bart + ".gz"), teile)
 
 

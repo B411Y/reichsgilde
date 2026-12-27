@@ -33,7 +33,7 @@ public partial class Hauptszene
             var (art, ordner) = teile.Length == 2 ? (teile[0], teile[1]) : ("koepfe", wahl);
             DirAccess.MakeDirRecursiveAbsolute(ordner);
             await Warten(3);
-            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => MitLichtprobe(() => LichtBilder(ordner)), "lichtfilm" => MitLichtprobe(() => LichtFilme(ordner)), "lichtmessen" => MitLichtprobe(LichtMessen), "frisuren" => FrisurenProbe(ordner), "bart" => MitLichtprobe(() => BartBilder(ordner)), "bartformen" => MitLichtprobe(() => BartFormen(ordner)), "wuensche" => MitLichtprobe(() => Wuensche(ordner)), "oberkopf" => MitLichtprobe(() => Oberkopf(ordner)), "bartvergleich" => MitLichtprobe(() => BartVergleich(ordner)), "bartmimik" => MitLichtprobe(() => BartMimikProbe(ordner)), "ungueltig" => MitLichtprobe(UngueltigZaehlen), "wuchs" => MitLichtprobe(() => WuchsBilder(ordner)), "haar" => MitLichtprobe(() => HaarBilder(ordner)), "haaralle" => MitLichtprobe(() => HaarAlle(ordner)), "bartzeiten" => MitLichtprobe(() => BartZeiten(ordner)), _ => KopfProbe(ordner) });
+            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => MitLichtprobe(() => LichtBilder(ordner)), "lichtfilm" => MitLichtprobe(() => LichtFilme(ordner)), "lichtmessen" => MitLichtprobe(LichtMessen), "frisuren" => FrisurenProbe(ordner), "bart" => MitLichtprobe(() => BartBilder(ordner)), "bartformen" => MitLichtprobe(() => BartFormen(ordner)), "wuensche" => MitLichtprobe(() => Wuensche(ordner)), "zopfring" => MitLichtprobe(() => Zopfring(ordner)), "oberkopf" => MitLichtprobe(() => Oberkopf(ordner)), "bartvergleich" => MitLichtprobe(() => BartVergleich(ordner)), "bartmimik" => MitLichtprobe(() => BartMimikProbe(ordner)), "ungueltig" => MitLichtprobe(UngueltigZaehlen), "wuchs" => MitLichtprobe(() => WuchsBilder(ordner)), "haar" => MitLichtprobe(() => HaarBilder(ordner)), "haaralle" => MitLichtprobe(() => HaarAlle(ordner)), "bartzeiten" => MitLichtprobe(() => BartZeiten(ordner)), _ => KopfProbe(ordner) });
             GD.Print("[portraetprobe] fertig");
         }
         catch (Exception fehler) { GD.PushError($"[portraetprobe] {fehler}"); }
@@ -578,6 +578,40 @@ public partial class Hauptszene
         }
     }
 
+    /// <summary>Goldring des bewegten 41d: Lage der Kette stehend und beim Kopfdrehen, dazu Bilder.</summary>
+    private async Task Zopfring(string ordner)
+    {
+        KopfVorschau.ProbePose = new KopfPose();
+        try
+        {
+            await BuesteZeigen("zwerg_m1", "zm09", "zwerg_vollbart_41d");
+            var modell = _ladePortraet.FindChildren("*", "", true, false).OfType<KopfVorschau>().Last(k => !k.IsQueuedForDeletion());
+            modell.ProbeGross(1200);
+            _stadt.LichtUhrVorgeben(12);
+            void Foto(string name)
+            {
+                GD.Print($"[portraetprobe] {name}: {modell.Bart?.ZopfMessen()}");
+                using var bild = modell.Bild.GetImage();
+                bild.SavePng($"{ordner}/{name}.png");
+            }
+            modell.ProbeNah(0, 0, 40, -11);
+            await Warten(3);
+            Foto("ruhe");
+            for (int i = 1; i <= 100; i++)
+            {
+                modell.ProbeNah(40 * MathF.Sin(i * .1f), 6 * MathF.Sin(i * .17f), 40, -11);
+                await Bild();
+                if (i % 20 == 0) Foto($"dreh_{i:000}");
+            }
+            modell.ProbeNah(0, 0, 40, -11);
+            for (int i = 0; i < 4; i++) { await Warten(1); Foto($"danach_{i}"); }
+            modell.ProbeNah(0, 15, 40, -11);
+            await Warten(3);
+            Foto("genickt");
+        }
+        finally { KopfVorschau.ProbePose = null; }
+    }
+
     /// <summary>Bärte in Bewegung: Lächeln, offener Kiefer und Gesichtsregler am Anschlag. Dazu die Kosten je Bild.</summary>
     private async Task BartMimikProbe(string ordner)
     {
@@ -633,7 +667,7 @@ public partial class Hauptszene
                 ("zwerg_m1", "zm09", "bartzopf", new Color(.434f, .214f, .09f), 40f, -16f), ("zwerg_m1", "zm09", "gabelbart", new Color(.434f, .214f, .09f), 40f, -16f),
                 ("zwerg_m1", "zm09", "zwerg_vollbart_41d", new Color(.434f, .214f, .09f), 40f, -11f), ("zwerg_m1", "zm09", "kurzbart9", new Color(.434f, .214f, .09f), 26f, -5f),
                 ("mensch_m2", "m01", "zwerg_vollbart_41d", new Color(.434f, .214f, .09f), 40f, -11f),
-                ("mensch_m2", "m01", "kurzbart9", new Color(.41f, .27f, .157f), 26f, -5f), ("zwerg_w1", "zw01", "zwergin_flaum", new Color(.434f, .214f, .09f), 34f, -5f),
+                ("mensch_m2", "m01", "kurzbart9", new Color(.41f, .27f, .157f), 26f, -5f), ("mensch_m2", "m01", "schnurrbart", new Color(.41f, .27f, .157f), 24f, -3f), ("zwerg_w1", "zw01", "zwergin_flaum", new Color(.434f, .214f, .09f), 34f, -5f),
                 ("zwerg_w1", "zw01", "zwergin_paar", new Color(.434f, .214f, .09f), 34f, -5f), ("zwerg_w1", "zw01", "zwergin_lang", new Color(.434f, .214f, .09f), 50f, -14f)
             })
             {
@@ -671,7 +705,7 @@ public partial class Hauptszene
                 }
             }
         }
-        finally { (KopfVorschau.ProbePose, PortraetAnzeige.ProbeHaar) = (null, null); }
+        finally { (KopfVorschau.ProbePose, PortraetAnzeige.ProbeHaar, HaarBartKopf.ProbeOhneBueschel) = (null, null, false); }
     }
 
     /// <summary>

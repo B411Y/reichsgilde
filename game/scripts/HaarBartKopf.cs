@@ -157,6 +157,9 @@ public sealed partial class HaarBartKopf : Node3D
         Unterkante = null;
     }
 
+    /// <summary>Nur Prüfläufe: Lage der mittleren Zopfkette des bewegten Barts.</summary>
+    internal string ZopfMessen() => Ruhebild ? "Ruheform" : _baustein?.Call("zopf_messen").AsString() ?? "";
+
     /// <summary>Haarfarbe (sRGB) für Bart, Zöpfe und Decal dieser einen Figur (Instanzparameter, kein globaler).</summary>
     public void FarbeSetzen(Color farbe)
     {
