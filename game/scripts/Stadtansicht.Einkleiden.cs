@@ -337,7 +337,7 @@ public partial class Stadtansicht
                     satz = new Kleidersatz { Vat = traeger.Vat, Dauer = gang.Wert.Dauer };
                 }
             }
-            satz!.Hand = new Handbahn(figur.Skelett, figur.Spieler.GetAnimation(figur.Spieler.AssignedAnimation), 0, gang.Wert.Stand, mass.Armwinkel);
+            satz!.Hand = new Handbahn(figur.Skelett, figur.Spieler.GetAnimation(figur.Spieler.AssignedAnimation), HandAbstand(ProbeVolkVon(wahl.Art)), gang.Wert.Stand, mass.Armwinkel);
             _kleider[wahl] = satz;
             if (rechnen) _gebacken++;
             else _gelesen++;
