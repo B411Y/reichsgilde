@@ -13,37 +13,67 @@ internal static class KleiderDatei
     internal static string Pfad(string koerper) => $"{Ordner}/kleid_{koerper}.glb";
     private const float Bindelage = .001f;
     private static readonly HashSet<string> Gemeldet = new();
+    private static readonly Dictionary<string, PackedScene> Vorgeladen = new();
+
+    /// <summary>Lädt die Datei schon jetzt (hinter dem Ladebild, Stadtansicht.Kleiderablage.cs). Gehalten wird sie, bis das Oberteil daraus entsteht.</summary>
+    internal static void Vorladen(string koerper)
+    {
+        if (!Vorgeladen.ContainsKey(koerper) && ResourceLoader.Exists(Pfad(koerper)) && ResourceLoader.Load(Pfad(koerper)) is PackedScene szene) Vorgeladen[koerper] = szene;
+    }
 
     /// <summary>
     /// Oberteil und Kopfnetz in den Nummern der Bindungen im Spiel, noch ohne Stoffe. Die Flächen heißen nach der Hautfläche des Körpers.
     /// </summary>
     /// <param name="bindung">Bindung des Rumpfs mit <c>Stoff_0_0</c> als letztem Eintrag.</param>
-    internal static (ArrayMesh Oberteil, ArrayMesh Kopf)? Laden(ArrayMesh rumpf, MeshInstance3D kopf, Skin bindung, Skeleton3D sk, Kleidmass mass, Vector3[] ruhe)
+    /// <param name="aus">Nach dem letzten Schritt Oberteil und Kopfnetz, oder null, wenn die Datei fehlt oder nicht passt.</param>
+    internal static IEnumerable<string> Laden(ArrayMesh rumpf, MeshInstance3D kopf, Skin bindung, Skeleton3D sk, Kleidmass mass, Vector3[] ruhe,
+        Ergebnis<(ArrayMesh Oberteil, ArrayMesh Kopf)?> aus)
     {
         string pfad = Pfad(mass.Koerper);
-        if (!ResourceLoader.Exists(pfad)) return null;
+        aus.Wert = null;
+        if (!ResourceLoader.Exists(pfad)) yield break;
+        using var lauf = Lesen(pfad, rumpf, kopf, bindung, sk, mass, ruhe, aus).GetEnumerator();
+        while (true)
+        {
+            try { if (!lauf.MoveNext()) yield break; }
+            // InvalidCastException: Unter dem Pfad liegt keine Szene. Alles andere wäre ein Fehler im Programm und bleibt sichtbar.
+            catch (Exception fehler) when (fehler is InvalidDataException or InvalidCastException)
+            {
+                if (Gemeldet.Add(mass.Koerper))
+                    GD.PushWarning($"[Stadtgewand] {pfad} wird nicht benutzt: {fehler.Message}. Die Kleidung entsteht wie ohne Datei.");
+                aus.Wert = null;
+                yield break;
+            }
+            yield return lauf.Current;
+        }
+    }
+
+    private static IEnumerable<string> Lesen(string pfad, ArrayMesh rumpf, MeshInstance3D kopf, Skin bindung, Skeleton3D sk, Kleidmass mass, Vector3[] ruhe,
+        Ergebnis<(ArrayMesh, ArrayMesh)?> aus)
+    {
         Node? wurzel = null;
         try
         {
-            wurzel = ResourceLoader.Load<PackedScene>(pfad)?.Instantiate() ?? throw new InvalidDataException("lässt sich nicht laden");
+            var szene = Vorgeladen.Remove(mass.Koerper, out var da) ? da : ResourceLoader.Load<PackedScene>(pfad);
+            yield return "Kleiderdatei laden";
+            wurzel = szene?.Instantiate() ?? throw new InvalidDataException("lässt sich nicht laden");
             var teile = new Dictionary<string, MeshInstance3D>(StringComparer.Ordinal);
             foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
                 if (!teile.TryAdd(teil.Name.ToString(), teil)) throw new InvalidDataException($"Knoten {teil.Name} steht doppelt darin");
             var ausweis = teile.TryGetValue(Kleiderausweis.Oberteil, out var stoff) && stoff.HasMeta("extras")
                 ? Kleiderausweis.Lesen(Json.Stringify(stoff.GetMeta("extras"))) : null;
+            yield return "Kleiderdatei öffnen";
             var kopfnetz = (ArrayMesh)kopf.Mesh;
             var (summe, punkte) = KleiderKragen.Netzsumme(rumpf, kopfnetz, mass);
             if (Kleiderausweis.Grund(ausweis, teile.Keys, mass.Koerper, summe, punkte) is { } grund) throw new InvalidDataException(grund);
-            var oberteil = Oberteil(teile[Kleiderausweis.Oberteil], rumpf, bindung, sk);
-            Bundpruefen(oberteil, bindung.GetBindCount() - 1, ruhe, mass);
-            return (oberteil, Hals(teile[Kleiderausweis.Hals], kopf, sk));
-        }
-        // InvalidCastException: Unter dem Pfad liegt keine Szene. Alles andere wäre ein Fehler im Programm und bleibt sichtbar.
-        catch (Exception fehler) when (fehler is InvalidDataException or InvalidCastException)
-        {
-            if (Gemeldet.Add(mass.Koerper))
-                GD.PushWarning($"[Stadtgewand] {pfad} wird nicht benutzt: {fehler.Message}. Die Kleidung entsteht wie ohne Datei.");
-            return null;
+            yield return "Netzsumme";
+            var oberteil = new Ergebnis<ArrayMesh>();
+            foreach (var schritt in Oberteil(teile[Kleiderausweis.Oberteil], rumpf, bindung, sk, oberteil)) yield return schritt;
+            Bundpruefen(oberteil.Wert, bindung.GetBindCount() - 1, ruhe, mass);
+            yield return "Bund prüfen";
+            var hals = new Ergebnis<ArrayMesh>();
+            foreach (var schritt in Hals(teile[Kleiderausweis.Hals], kopf, sk, hals)) yield return schritt;
+            aus.Wert = (oberteil.Wert, hals.Wert);
         }
         finally { wurzel?.Free(); }
     }
@@ -101,7 +131,7 @@ internal static class KleiderDatei
     private static ArrayMesh Netz(MeshInstance3D teil) =>
         teil.Mesh is ArrayMesh netz && netz.GetSurfaceCount() > 0 ? netz : throw new InvalidDataException($"{teil.Name} hat kein Netz");
 
-    private static ArrayMesh Oberteil(MeshInstance3D teil, ArrayMesh rumpf, Skin bindung, Skeleton3D sk)
+    private static IEnumerable<string> Oberteil(MeshInstance3D teil, ArrayMesh rumpf, Skin bindung, Skeleton3D sk, Ergebnis<ArrayMesh> aus)
     {
         var netz = Netz(teil);
         if (netz.BlendShapeMode != rumpf.BlendShapeMode) throw new InvalidDataException("Formschlüssel sind anders gespeichert als am Körper");
@@ -137,12 +167,13 @@ internal static class KleiderDatei
             neu.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a, sortiert, flags: KleiderNetz.WegFormat |
                 (gewichte.Length == ecken * 8 ? Mesh.ArrayFormat.FlagUse8BoneWeights : 0));
             neu.SurfaceSetName(neu.GetSurfaceCount() - 1, haut.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            yield return "Oberteil";
         }
-        return neu;
+        aus.Wert = neu;
     }
 
     // Die Kopfform ist dieselbe wie am Körper. Aus der Datei kommen nur die Gewichte, zugeordnet über die Lage. Mimik, Bild und Augen bleiben so ganz die des Körpers.
-    private static ArrayMesh Hals(MeshInstance3D teil, MeshInstance3D kopf, Skeleton3D sk)
+    private static IEnumerable<string> Hals(MeshInstance3D teil, MeshInstance3D kopf, Skeleton3D sk, Ergebnis<ArrayMesh> aus)
     {
         var alt = (ArrayMesh)kopf.Mesh;
         var (quelle, ziel) = (Netz(teil).SurfaceGetArrays(0), alt.SurfaceGetArrays(0));
@@ -163,6 +194,7 @@ internal static class KleiderDatei
             Array.Copy(gewichte, e * je, w, i * je, je);
         }
         (ziel[(int)A.Bones], ziel[(int)A.Weights]) = (b, w);
+        yield return "Halsbindung";
         var neu = new ArrayMesh { BlendShapeMode = alt.BlendShapeMode };
         for (int j = 0; j < alt.GetBlendShapeCount(); j++) neu.AddBlendShape(alt.GetBlendShapeName(j));
         for (int i = 0; i < alt.GetSurfaceCount(); i++)
@@ -170,7 +202,8 @@ internal static class KleiderDatei
             neu.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, i == 0 ? ziel : alt.SurfaceGetArrays(i), alt.SurfaceGetBlendShapeArrays(i),
                 flags: i == 0 ? (je == 8 ? Mesh.ArrayFormat.FlagUse8BoneWeights : 0) : alt.SurfaceGetFormat(i) & Mesh.ArrayFormat.FlagUse8BoneWeights);
             neu.SurfaceSetName(i, alt.SurfaceGetName(i));
+            yield return "Kopfnetz";
         }
-        return neu;
+        aus.Wert = neu;
     }
 }

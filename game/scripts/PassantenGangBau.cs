@@ -5,25 +5,37 @@ namespace Reichsgilde;
 /// <summary>Erweitert den Spieler um lokale Schleifen. GLB und geteilte Quellbibliothek bleiben unverändert.</summary>
 internal sealed partial class PassantenGangBau
 {
-    private readonly Dictionary<(int Art, int Gang, bool Arbeit), Animation> _vorrat = new();
+    private readonly Einmalvorrat<(int Art, int Gang, bool Arbeit), Animation> _vorrat = new();
 
     internal string Einrichten(Skeleton3D sk, AnimationPlayer spieler, int art, int gang, float mass = 1)
     {
+        var name = new Ergebnis<string>();
+        EinrichtenSchritte(sk, spieler, art, gang, name, mass).Durchlaufen();
+        return name.Wert;
+    }
+
+    /// <summary>Dasselbe in Schritten, ein Clipbild je Schritt. Zwischen den Schritten darf niemand sonst die Pose von <paramref name="sk"/> ändern.</summary>
+    internal IEnumerable<string> EinrichtenSchritte(Skeleton3D sk, AnimationPlayer spieler, int art, int gang, Ergebnis<string> aus, float mass = 1)
+    {
         bool arbeit = sk.FindBone("Hips") >= 0;
         string quelle = arbeit ? "Gehen" : art % 2 == 0 ? "Walk_M" : "Walk_W";
-        if (gang == 0 && !arbeit) return quelle;
         string name = $"Gang{gang}";
-        if (spieler.HasAnimation(name + "/Schritt")) return name + "/Schritt";
+        aus.Wert = gang == 0 && !arbeit ? quelle : name + "/Schritt";
+        if (gang == 0 && !arbeit || spieler.HasAnimation(aus.Wert)) yield break;
         var key = (art, gang, arbeit);
-        if (!_vorrat.TryGetValue(key, out var clip))
-            _vorrat[key] = clip = Bauen(sk, spieler.GetAnimation(quelle), art, gang, arbeit, mass);
+        if (!_vorrat.Da(key, out var clip))
+        {
+            var neu = new Ergebnis<Animation>();
+            foreach (var schritt in Bauen(sk, spieler.GetAnimation(quelle), art, gang, arbeit, mass, neu)) yield return schritt;
+            clip = _vorrat.Ablegen(key, neu.Wert);
+        }
         var bib = new AnimationLibrary();
         bib.AddAnimation("Schritt", clip);
         spieler.AddAnimationLibrary(name, bib);
-        return name + "/Schritt";
     }
 
-    private static Animation Bauen(Skeleton3D sk, Animation quelle, int art, int gang, bool arbeit, float mass)
+    // Geht in die Ablage der Kleidung ein: bei Änderung KleiderAblage.Fassung erhöhen.
+    private static IEnumerable<string> Bauen(Skeleton3D sk, Animation quelle, int art, int gang, bool arbeit, float mass, Ergebnis<Animation> aus)
     {
         var alt = PassantenGang.Profil(art, 0);
         var neu = PassantenGang.Profil(art, gang);
@@ -118,9 +130,11 @@ internal sealed partial class PassantenGangBau
                 if (typ == Animation.TrackType.Position3D) clip.PositionTrackInsertKey(i, t, sk.GetBonePosePosition(k));
                 if (typ == Animation.TrackType.Scale3D) clip.ScaleTrackInsertKey(i, t, sk.GetBonePoseScale(k));
             }
+            yield return "Gangclip";
         }
         for (int i = 0; i < vorher.Length; i++) sk.SetBonePose(i, vorher[i]);
-        return clip;
+        aus.Wert = clip;
+        yield break;
 
         Vector3 Versatz(int s, float u)
         {
