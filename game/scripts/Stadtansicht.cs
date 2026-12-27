@@ -507,6 +507,7 @@ public partial class Stadtansicht : Node3D
         foreach (var (betrieb, ansicht) in _betriebe)
             if (betrieb.InDerStadt && betrieb.UmbauMinuten > 0) StufeZeigen(ansicht);
         Ladezeit.Marke("Szene: Wohnhäuser und Grundstücke");
+        FestwimpelAktualisieren(w); // beim Laden aufbauen, zum Fest nur einblenden (Stadtansicht.Festmarkt.cs)
     }
 
     /// <summary>
@@ -1022,6 +1023,7 @@ public partial class Stadtansicht : Node3D
         FeuerAktualisieren(w, zeit, bruchteil, delta); // Kaminrauch und brennende Häuser (Stadtansicht.Feuer.cs)
         Ladezeit.Phase("im Bild: Feuer");
         StadtbauAktualisieren(w); // Bauvorhaben und Fest der Stadt (Stadtansicht.Stadtbau.cs)
+        FestwimpelAktualisieren(w); // Wimpel zum Festmarkt am Alten Markt (Stadtansicht.Festmarkt.cs)
         KarrenZielAktualisieren(); // Karren selbst fahren: Ringe um mögliche Ziele, Ziel unter der Maus (Stadtansicht.Karrenziel.cs)
         Ladezeit.Phase("im Bild: Stadtbau");
         if (_innen is SonderbauAnsicht sonderbau)
