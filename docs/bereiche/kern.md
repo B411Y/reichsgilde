@@ -124,6 +124,10 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (von Oberfläche) Karrenbefehle: stabile Karrenkennung statt der Nummer im Betrieb und eine Preisbedingung in `KarrenHandeln`. Nur bei verzögerten Befehlen (Mehrspieler) wichtig: Nach einem eingereihten Verkauf verschiebt sich die Nummer, und beim Ausführen kann ein anderer Preis gelten als der bestätigte.
 - (von Oberfläche) Lagergrenze beim Ausführen: Abladen je Ware auf den freien Platz begrenzen und den Verkauf eines beladenen Karrens ohne Platz ablehnen (`Stadtwirtschaft.Karrenfahrt.cs`). Heute sperren nur die Fenster. Kommt als eigener Kernauftrag.
 - (von Oberfläche) Tooltip am gesperrten „Verkaufen“ im Karrenhof: Steht der Karren am Markt, heißt es trotzdem „ist unterwegs – verkaufen geht erst, wenn er wieder am Betrieb steht“ (`Stadtwirtschaft.cs`, Prüfung zum Karrenverkauf: alles außer `AmBetrieb`). Empfehlung: den Standort nennen („steht am Markt“).
+- (Karrenfenster, 26.12.2026) Frage an den Nutzer: Was tut ein automatisch fahrender Karren mit dem Rest, der nicht ins Lager passt? Gebaut ist das Kleinste: Er lädt ab, sobald Platz ist, sonst nimmt er den Rest zur nächsten Fahrt mit und verkauft ihn; zurückgehaltene Ware bleibt auf dem Karren, auch wenn er dadurch wartet. Empfehlung: so lassen.
+- (Karrenfenster, 27.12.2026) Einkaufsbegrenzung, zurückgestellt: Der Verwalter könnte Zutaten nur kaufen, soweit sie mit der Fracht der anderen Karren noch ins Lager passen; heute kaufen mehrere Karren zusammen manchmal zu viel, der Rest wird wieder verkauft. Fertig samt Test im lokalen Branch `kern/einkauf-begrenzen` (2b004aa5e). Gemessen auf main 458e51cec + PR, 10 gleiche Partien zu 20 Jahren: KI-Vermögen gegen main −5,5 % mit und −2,2 % ohne die Begrenzung, in 7 von 10 Partien mit ihr niedriger als ohne; Rest auf Karren am Betrieb 0 statt 3,6 % der Karrenzeit. Einzelne Partien schwanken von −34 bis +8 %, der Unterschied ist nicht gesichert. Erst nach einer größeren Messung wieder aufnehmen.
+- (Karrenfenster, Prüfung 26.12.2026) `HandelsauftragVerboten` und `HandelsauftragStarten`: Sind mehrere Posten falsch, hängt der gemeldete erste Fehler von der Reihenfolge im Dictionary ab; Geldsummen werden unsortiert gebildet, Stückzahlen teils ohne `Zahlenformat` geschrieben. Altbestand, später ordinal ordnen.
+- (Karrenfenster, 26.12.2026) Beim Einmergen in `kern/heumarkt-halte`: Dort gibt es `Karren.Karrennummer` (für die Halteplätze, wiederverwendbar). Prüfen, ob `Karren.Kennung` sie ersetzen kann.
 
 ## Entscheidungen
 
@@ -442,3 +446,14 @@ Messung: WIRTSCHAFTSMODELL „Balancing 5“, Kurzfassung für den Nutzer [balan
 | Taschendiebe | `beuteJeMinute` 1,12 statt 1,16 (Nutzer, BA-7). Dieb +9 → 0 %. | 24.12.2026 |
 | Nicht geändert | Wechselgebühr des Geldleihers und Karrentempo (BA-8, später zusammen). | 24.12.2026 |
 | Sollwerte in Tests | Ablasspreis (95 statt 145 Gulden im Beispiel) und Beute folgen den neuen Werten. `Datenpfad.WieVorBalancing5` gibt die Werte von Datenversion 112; `Balancing4Tests` prüft diesen Stand, `Balancing5Tests` den neuen samt den nicht freigegebenen Werten. | 24.12.2026 |
+
+### Karren: Abladen bis zur Lagergrenze, feste Kennung, bestätigter Preis (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Abladen (KF-10, Nutzer: ja) | Je Ware kommt nur ins Lager, was hineinpasst, der Rest bleibt auf dem Karren. Für Spieler und KI, von Hand und bei automatischer Ankunft. Passt gar nichts, wird der Befehl abgelehnt. | 26.12.2026 |
+| Rest auf automatischen Karren | Umsetzung, Nutzerfrage unter „Offen“: abladen, sobald Platz ist, sonst mitnehmen und verkaufen; zurückgehaltene Ware nicht. Liegt sie auf allen Ladeflächen, wartet der Karren, statt leer zu pendeln. | 26.12.2026 |
+| Handelsauftrag mit Rest | Ein Auftrag verkauft nur, was bestellt ist (`Handelsplan.Verkauf`, im Spielstand `AuftragVerkauf`). Der Rest fährt hin und zurück mit; reichen die Ladeflächen oder das Lager dafür nicht, wird vor dem Start abgelehnt, auch beim Start eines vorgemerkten Auftrags. Die KI nimmt für ihren Vorrat dann einen anderen Karren. | 26.12.2026 |
+| Karrenverkauf | Abgelehnt, solange die Ladung nicht ins Lager passt (sonst ginge sie verloren oder über die Grenze). Beim Verkauf des Betriebs gilt keine Grenze, denn das Lager wird ausgezahlt. | 26.12.2026 |
+| Feste Kennung | `Karren.Kennung` zählt je Partie hoch und kehrt nie wieder; Nummer und Name können das nicht leisten. In den Befehlen wahlweise, ohne sie gilt die Nummer wie bisher (KI, alte Protokolle). Ältere Spielstände bekommen sie beim Laden. | 26.12.2026 |
+| Bestätigter Preis | Der Befehl nennt den angezeigten Betrag; ist es inzwischen schlechter, geschieht nichts. Für den Einkauf ebenso (`Hoechstkosten`). | 26.12.2026 |

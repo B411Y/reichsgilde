@@ -348,6 +348,10 @@ public sealed partial class Stadtwirtschaft
         var karren = betrieb.Karren[karrenNr];
         if (karren.Zustand != KarrenZustand.AmBetrieb)
             return $"{karren.Name} ist unterwegs – verkaufen geht erst, wenn er wieder am Betrieb steht.";
+        // Die Ladung kommt ins Lager, und dort muss sie hineinpassen (KF-10): Ein verkaufter Karren kann keinen Rest behalten.
+        var lager = karren.StandortVon(this) ?? betrieb;
+        if (karren.OhneLagerplatz(lager) is { Count: > 0 } rest)
+            return $"Erst Platz im Lager von {lager.Name} schaffen: {WarenText(rest)} von {karren.Name} passen nicht hinein.";
         return null;
     }
 
@@ -376,9 +380,17 @@ public sealed partial class Stadtwirtschaft
         var fasst = $"{karren.Name} fasst {karren.Daten.Sorten} × {karren.Daten.KapazitaetJeSorte} Stück (je Ladefläche eine Ware).";
         if (Flaechen(verkaufen) > karren.Daten.Sorten) return "Zu viel zum Verkaufen: " + fasst;
         if (Flaechen(kaufen) > karren.Daten.Sorten) return "Zu viel zum Einkaufen: " + fasst;
+        // Liegt noch ein Rest auf dem Karren, für den das Lager keinen Platz hat, fährt er hin und zurück mit (KF-10): Verkauft wird nur, was bestellt ist.
+        // Beim Vormerken ist die Ladung noch offen; geprüft wird sie beim Start.
+        if (!vormerken && karren.OhneLagerplatz(betrieb) is { Count: > 0 } rest)
+        {
+            long MitRest(IEnumerable<KeyValuePair<string, int>> teil) => Flaechen(rest.Concat(teil).GroupBy(x => x.Key, StringComparer.Ordinal)
+                .Select(x => new KeyValuePair<string, int>(x.Key, (int)Math.Min(int.MaxValue, x.Sum(y => (long)y.Value)))));
+            if (MitRest(verkaufen) > karren.Daten.Sorten || MitRest(kaufen) > karren.Daten.Sorten) return $"{karren.Name} hat noch {WarenText(rest)} geladen, für die im Lager kein Platz ist. {fasst}";
+        }
         foreach (var (ware, stueck) in kaufen)
         {
-            var danach = (long)betrieb.ImLager(ware) - verkauf.GetValueOrDefault(ware) + stueck;
+            var danach = (long)betrieb.ImLager(ware) + (vormerken ? 0 : karren.Ladung.GetValueOrDefault(ware)) - verkauf.GetValueOrDefault(ware) + stueck;
             if (danach > betrieb.LagerKapazitaetJeWare)
                 return $"Das Lager fasst nur {betrieb.LagerKapazitaetJeWare} {ware} – danach wären es {danach}.";
         }
@@ -633,7 +645,7 @@ public sealed partial class Stadtwirtschaft
         if (_betriebe.Any(b => b.Name == name) || IstFruehererName(name))
             throw new ArgumentException($"Einen Betrieb „{name}“ gibt es schon.", nameof(name));
         var betrieb = new Betrieb(name, art, konto, Daten, ganzjaehrig: Uhr.MinuteImTag == 0, jetzt: () => Uhr.VergangeneMinuten, // zum Jahresbeginn: ganzes Jahr
-            steckbrief: Personal.Steckbrief, hauswirkung: Hauswirkung) { LohnjahrOffen = _lohnjahrOffen };
+            steckbrief: Personal.Steckbrief, hauswirkung: Hauswirkung) { LohnjahrOffen = _lohnjahrOffen, NeueKarrenkennung = NeueKarrenkennung };
         _betriebe.Add(betrieb);
         if (Bank.IstAktiv) Bank.BetriebErworben(betrieb); // neue Kundschaft bei jedem neuen Besitzer (Datenversion 101)
         konto.BerufLernen(betrieb.Artdaten.Beruf); // wer einen Betrieb führt, beherrscht sein Handwerk
@@ -939,10 +951,12 @@ public sealed partial class Stadtwirtschaft
         return ergebnis;
     }
 
+    private const string RatssitzungLaeuft = "Die Ratssitzung läuft – jetzt wird nur abgestimmt.";
+
     private Befehlsergebnis Bearbeiten(Konto absender, Befehl befehl)
     {
         if (Rat.LaufendeSitzung is not null && befehl is not (WahlStimme or StatutStimme or StadtglaubeStimme or PflasterStimme or RatsantragStimme or DomStimme))
-            return Befehlsergebnis.Abgelehnt("Die Ratssitzung läuft – jetzt wird nur abgestimmt.");
+            return Befehlsergebnis.Abgelehnt(RatssitzungLaeuft);
         if (absender.IstBankrott)
             return Befehlsergebnis.Abgelehnt($"{absender.Inhaber} ist bankrott und kann nichts mehr unternehmen.");
         if (absender.IstErloschen)
@@ -1163,10 +1177,12 @@ public sealed partial class Stadtwirtschaft
             return Befehlsergebnis.Abgelehnt($"Einen Betrieb „{betriebsBefehl.Betrieb}“ gibt es nicht.");
         if (betrieb.Konto != absender)
             return Befehlsergebnis.Abgelehnt($"{betrieb.Name} gehört nicht {absender.Inhaber}, sondern {betrieb.Konto.Inhaber}.");
+        var (gemeint, fehlt) = MitKarrennummern(betrieb, betriebsBefehl); // nennt er Karren mit Kennung: die Nummern von jetzt
+        if (gemeint is null) return Befehlsergebnis.Abgelehnt(fehlt);
 
         try
         {
-            return befehl switch
+            return gemeint switch
             {
                 ProduktWaehlen p => ProduktWaehlenAusfuehren(betrieb, p),
                 ArbeiterZuteilen z => Werkstaetten.Zuteilen(betrieb, z),
@@ -1336,15 +1352,9 @@ public sealed partial class Stadtwirtschaft
 
     private Befehlsergebnis KarrenKaufenAusfuehren(Betrieb betrieb, KarrenKaufen befehl)
     {
-        var typ = LogistikDaten.Karrenart(befehl.Typ); // alte Kennung aus Protokoll, Warteschlange oder Startoption (Ochsenkarren → Pferdekarren, Kriegskarren → Großer Pferdekarren)
-        if (!Daten.Logistik.Karren.TryGetValue(typ, out var daten))
-            return Befehlsergebnis.Abgelehnt($"Den Karrentyp „{befehl.Typ}“ gibt es nicht.");
-        if (KarrenKaufVerboten(betrieb) is { } grenze) return Befehlsergebnis.Abgelehnt(grenze);
-        if (betrieb.Konto.Vermoegen < daten.Preis)
-            return Befehlsergebnis.Abgelehnt(
-                $"Für einen {LogistikDaten.KarrenartAkkusativ(typ)} fehlen {Zahlenformat.Ganz(daten.Preis - betrieb.Konto.Vermoegen)} {Daten.Allgemein.Waehrung}.");
-        var karren = betrieb.KarrenKaufen(typ);
-        return Befehlsergebnis.Ok($"{karren.Name} für {betrieb.Name} gekauft ({Zahlenformat.Ganz(daten.Preis)} {Daten.Allgemein.Waehrung}).");
+        if (KarrenKaufVerboten(betrieb.Konto, betrieb, befehl.Typ) is { } grund) return Befehlsergebnis.Abgelehnt(grund);
+        var karren = betrieb.KarrenKaufen(LogistikDaten.Karrenart(befehl.Typ)); // auch alte Namen der Arten
+        return Befehlsergebnis.Ok($"{karren.Name} für {betrieb.Name} gekauft ({Zahlenformat.Ganz(karren.Daten.Preis)} {Daten.Allgemein.Waehrung}).");
     }
 
     private Befehlsergebnis KarrenVerkaufenAusfuehren(Betrieb betrieb, KarrenVerkaufen befehl)
@@ -1352,9 +1362,10 @@ public sealed partial class Stadtwirtschaft
         if (KarrenVerkaufVerboten(betrieb.Konto, betrieb, befehl.Karren) is { } grund)
             return Befehlsergebnis.Abgelehnt(grund);
         var karren = betrieb.Karren[befehl.Karren];
+        if (PreisbedingungVerletzt(KarrenErloes(karren), befehl.Mindesterloes, 0, null) is { } preis) return Befehlsergebnis.Abgelehnt(preis);
         var waehrung = Daten.Allgemein.Waehrung;
         var vorgemerkt = karren.Vormerkung is not null;
-        var abgeladen = karren.Abladen(karren.StandortVon(this) ?? betrieb); // ins Lager wie bei jeder Heimkehr – auch über die Lagergrenze, die Werkstatt verkauft den Rest später
+        var abgeladen = karren.Abladen(karren.StandortVon(this) ?? betrieb); // ins Lager wie bei jeder Heimkehr; dass alles hineinpasst, ist geprüft
         var erloes = KarrenErloes(karren);
         if (erloes > 0) betrieb.Konto.Verkauf(erloes);
         betrieb.KarrenEntfernen(karren);
@@ -1434,6 +1445,7 @@ public sealed partial class Stadtwirtschaft
         Markt = Markt.Staende.ToDictionary(s => s.Ware, s => s.Sichern()),
         Rivalen = _rivalen.Select(r => r.Sichern(_konten.IndexOf(r.Konto))).ToList(),
         KarrenAutomatisch = KarrenAutomatisch ? null : false,
+        LetzteKarrenkennung = _letzteKarrenkennung,
         Rat = Rat.Sichern(k => _konten.IndexOf(k)),
         Familien = Familien.IstAktiv ? Familien.Sichern(k => _konten.IndexOf(k)) : null,
         Justiz = Justiz.IstAktiv ? Justiz.Sichern(k => _konten.IndexOf(k)) : null,
@@ -1487,10 +1499,11 @@ public sealed partial class Stadtwirtschaft
         foreach (var bs in s.Betriebe)
         {
             var betrieb = new Betrieb(bs.Name, bs.Art, _konten[bs.Konto], Daten, jetzt: () => Uhr.VergangeneMinuten, steckbrief: Personal.Steckbrief,
-                hauswirkung: Hauswirkung);
+                hauswirkung: Hauswirkung) { NeueKarrenkennung = NeueKarrenkennung };
             betrieb.Wiederherstellen(bs);
             _betriebe.Add(betrieb);
         }
+        KarrenkennungenNachDemLaden(s.LetzteKarrenkennung);
         AbgegebeneWiederherstellen(s.Abgegeben);
         foreach (var (ware, stand) in s.Markt)
             if (Markt.Staende.Any(x => x.Ware == ware))

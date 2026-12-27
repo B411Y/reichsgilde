@@ -245,15 +245,18 @@ public sealed record KarrenKaufen(string Betrieb, string Typ) : BetriebsBefehl(B
 
 /// <summary>
 /// Den Karren mit dieser Nummer (ab 0) verkaufen (PR #205): nur am Betrieb, nicht unterwegs; Erlös = Kaufpreis × <c>logistik.karrenVerkaufAnteil</c>.
-/// Eine Ladung geht vorher ins Lager, ein vorgemerkter Handelsauftrag verfällt. Vorab: <see cref="Stadtwirtschaft.KarrenVerkaufVerboten"/>.
+/// Eine Ladung geht vorher ins Lager (passt sie nicht hinein, wird nicht verkauft), ein vorgemerkter Handelsauftrag verfällt. Vorab:
+/// <see cref="Stadtwirtschaft.KarrenVerkaufVerboten"/>.
+/// <paramref name="Kennung"/>: genau dieser Karren (<see cref="Wirtschaft.Karren.Kennung"/>) oder Ablehnung; die Nummer zählt dann nicht. Null: die Nummer gilt.
+/// <paramref name="Mindesterloes"/>: der angezeigte Erlös (<see cref="Stadtwirtschaft.KarrenErloes(Karren)"/>); bringt der Karren weniger, wird nicht verkauft.
 /// </summary>
-public sealed record KarrenVerkaufen(string Betrieb, int Karren) : BetriebsBefehl(Betrieb);
+public sealed record KarrenVerkaufen(string Betrieb, int Karren, int? Kennung = null, double? Mindesterloes = null) : BetriebsBefehl(Betrieb);
 
 /// <summary>Der Karren mit dieser Nummer (ab 0) fährt künftig mit dieser Eskorte.</summary>
-public sealed record EskorteWaehlen(string Betrieb, int Karren, string Eskorte) : BetriebsBefehl(Betrieb);
+public sealed record EskorteWaehlen(string Betrieb, int Karren, string Eskorte, int? Kennung = null) : BetriebsBefehl(Betrieb);
 
 /// <summary>Darf der Karren mit dieser Nummer nachts ins Umland fahren?</summary>
-public sealed record NachtfahrtErlauben(string Betrieb, int Karren, bool Erlaubt) : BetriebsBefehl(Betrieb);
+public sealed record NachtfahrtErlauben(string Betrieb, int Karren, bool Erlaubt, int? Kennung = null) : BetriebsBefehl(Betrieb);
 
 /// <summary>Antwort auf einen Befehl: ausgeführt oder abgelehnt – immer mit einem Satz für den Spieler.</summary>
 public sealed record Befehlsergebnis(bool Erfolg, string Meldung)
@@ -396,11 +399,11 @@ public sealed record DomStimme(string? Kandidat) : Befehl;
 /// verkauft sie und kauft die Einkäufe (Marktpreis + Händlerspanne, jedes Stück hebt den Preis). Nur wenn er am Betrieb
 /// wartet und der Markt bei seiner Ankunft offen hat.
 /// </summary>
-public sealed record Handelsauftrag(string Betrieb, int Karren, IReadOnlyDictionary<string, int> Verkauf, IReadOnlyDictionary<string, int> Kauf)
+public sealed record Handelsauftrag(string Betrieb, int Karren, IReadOnlyDictionary<string, int> Verkauf, IReadOnlyDictionary<string, int> Kauf, int? Kennung = null)
     : BetriebsBefehl(Betrieb);
 
 /// <summary>Den vorgemerkten Handelsauftrag eines Karrens verwerfen (frei).</summary>
-public sealed record HandelsauftragVerwerfen(string Betrieb, int Karren) : BetriebsBefehl(Betrieb);
+public sealed record HandelsauftragVerwerfen(string Betrieb, int Karren, int? Kennung = null) : BetriebsBefehl(Betrieb);
 
 /// <summary>Eine Ware im Lager zurückhalten: Der Karren verkauft sie nicht von selbst (frei).</summary>
 public sealed record WareZurueckhalten(string Betrieb, string Ware, bool Zurueckhalten) : BetriebsBefehl(Betrieb);
@@ -410,6 +413,7 @@ public sealed record WareZurueckhalten(string Betrieb, string Ware, bool Zurueck
 /// <summary>
 /// Ein Befehl an Karren, die der Spieler selbst fährt (<see cref="Stadtwirtschaft.FaehrtAutomatisch"/> ist für sie falsch). Kostet keine
 /// Aktionspunkte, geht aber nicht aus dem Kerker. <paramref name="Betrieb"/> ist der Heimatbetrieb der Karren, die Nummern zählen ab 0.
+/// Nennt ein Befehl die Kennung (bzw. Kennungen, <see cref="Karren.Kennung"/>), meint er genau diese Karren, oder er wird abgelehnt; die Nummern zählen dann nicht.
 /// </summary>
 public abstract record KarrenFahrbefehl(string Betrieb) : BetriebsBefehl(Betrieb);
 
@@ -419,22 +423,29 @@ public abstract record KarrenFahrbefehl(string Betrieb) : BetriebsBefehl(Betrieb
 /// <paramref name="Eskorte"/>: wenn gesetzt, die Eskortenstufe ab dieser Fahrt (wie <see cref="EskorteWaehlen"/>).
 /// </summary>
 /// <paramref name="Hafen"/>: Ziel ist der Hafen statt des Marktplatzes (K4; nur mit <paramref name="ZielBetrieb"/> null; fehlt in älteren Protokollen: false).
-public sealed record KarrenLosschicken(string Betrieb, IReadOnlyList<int> Karren, string? ZielBetrieb, string? Eskorte = null, bool Hafen = false) : KarrenFahrbefehl(Betrieb);
+public sealed record KarrenLosschicken(string Betrieb, IReadOnlyList<int> Karren, string? ZielBetrieb, string? Eskorte = null, bool Hafen = false,
+    IReadOnlyList<int>? Kennungen = null) : KarrenFahrbefehl(Betrieb);
 
 /// <summary>Stehende Karren zurück zu ihrem Heimatbetrieb schicken (wie <see cref="KarrenLosschicken"/> mit dem Heimatbetrieb als Ziel).</summary>
-public sealed record KarrenZurueck(string Betrieb, IReadOnlyList<int> Karren, string? Eskorte = null) : KarrenFahrbefehl(Betrieb);
+public sealed record KarrenZurueck(string Betrieb, IReadOnlyList<int> Karren, string? Eskorte = null, IReadOnlyList<int>? Kennungen = null) : KarrenFahrbefehl(Betrieb);
 
 /// <summary>Waren aus dem Lager des Betriebs, an dem der Karren steht (ein eigener), auf den Karren laden – so viel, wie seine Ladeflächen fassen.</summary>
-public sealed record KarrenBeladen(string Betrieb, int Karren, IReadOnlyDictionary<string, int> Waren) : KarrenFahrbefehl(Betrieb);
+public sealed record KarrenBeladen(string Betrieb, int Karren, IReadOnlyDictionary<string, int> Waren, int? Kennung = null) : KarrenFahrbefehl(Betrieb);
 
-/// <summary>Ladung ins Lager des Betriebs abladen, an dem der Karren steht (ein eigener): <paramref name="Waren"/> null = alles abladen.</summary>
-public sealed record KarrenAbladen(string Betrieb, int Karren, IReadOnlyDictionary<string, int>? Waren = null) : KarrenFahrbefehl(Betrieb);
+/// <summary>
+/// Ladung ins Lager des Betriebs abladen, an dem der Karren steht (ein eigener): <paramref name="Waren"/> null = alles abladen. Je Ware nur so viel, wie ins
+/// Lager passt; der Rest bleibt auf dem Karren (KF-10, Nutzer 26.12.2026).
+/// </summary>
+public sealed record KarrenAbladen(string Betrieb, int Karren, IReadOnlyDictionary<string, int>? Waren = null, int? Kennung = null) : KarrenFahrbefehl(Betrieb);
 
 /// <summary>
 /// Am Markt handeln: Ladung verkaufen (<paramref name="Verkauf"/>, wie der Verwalter zum Marktpreis mit Verhandeln und Steuer) und Waren für die
 /// Ladung kaufen (<paramref name="Kauf"/>, zum reinen Marktpreis wie der Verwalter, ohne Händlerspanne (Nutzer 24.11.2026)). Nur wenn der Karren am Markt steht und der Markt offen hat.
+/// <paramref name="Mindesterloes"/> und <paramref name="Hoechstkosten"/>: die bestätigten Beträge für den ganzen Verkauf (<see cref="Stadtwirtschaft.KarrenHandelBarerloes"/>)
+/// bzw. Einkauf (<see cref="Stadtwirtschaft.KarrenKaufpreis"/>); ist der Preis inzwischen schlechter, geschieht nichts. Null: Es gilt der Preis von jetzt.
 /// </summary>
-public sealed record KarrenHandeln(string Betrieb, int Karren, IReadOnlyDictionary<string, int> Verkauf, IReadOnlyDictionary<string, int> Kauf)
+public sealed record KarrenHandeln(string Betrieb, int Karren, IReadOnlyDictionary<string, int> Verkauf, IReadOnlyDictionary<string, int> Kauf,
+    int? Kennung = null, double? Mindesterloes = null, double? Hoechstkosten = null)
     : KarrenFahrbefehl(Betrieb);
 
 // ── Schiffshandel (PR #199) ─────────────────────────────────────────────────
