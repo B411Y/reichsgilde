@@ -823,3 +823,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Fackel in Stadtkleidung | Auch die Fackel ist jetzt in der Hand, nah wie fern, auf demselben Weg wie die Laterne (`Handbahn`). In der Linie des Unterarms stünde die Flamme in Oberarm und Schulter. Darum ist sie 25° nach außen und 20° nach vorn geneigt, und die Hand greift 18 cm tiefer am Stiel. Gemessen in allen drei Gangarten und im Stand: Flamme mindestens 11 cm von Arm, Haar und Kleidung. Rest: Bei Halblingin und Zwergin streift der Stiel unten den Rock, höchstens 1 cm. | 27.12.2026 |
+
+### Leere Sammelknoten der Passanten (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ausgeblendet, solange leer | Teamleiter: Der gemeinsame Knoten (MultiMesh) eines gebackenen Netzes, einer Frisur oder eines Haaransatzes ist nur sichtbar, wenn in diesem Bild jemand darin steht (`Passantendeckel.KnotenZeigen`, gestellt in `ProbeVatZeichnen` nach dem Füllen, vor dem Zeichnen). Grund: Die Engine zeichnet auch einen leeren, je zwei Aufrufe; durch die neuen Frisuren der Zwerge, Elben und Halblinge kamen 156 dazu, das waren 312 Aufrufe ohne Bild. | 27.12.2026 |
