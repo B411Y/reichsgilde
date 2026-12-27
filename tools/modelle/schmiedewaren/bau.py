@@ -136,6 +136,8 @@ def zuordnen(P, N, C, a):
         setze(alle, s, uu, vv)
         if len(a) > 4:
             m = np.abs(N[:, 2]) > .9; setze(m, a[4], (x/3.6+.5), (y/3.6+.5))
+    elif art == 'leiste':      # Vierkant in X: jede Seite trägt das Bild gerade und im wahren Maßstab
+        setze(alle, a[1], x/a[2]+.5, np.where(np.abs(N[:, 1]) > .7, z-a[4], np.where(N[:, 1] > 0, -y, y))/a[3]+.5); m = np.abs(N[:, 0]) > .7; setze(m, a[1], .9+y/a[2], (z-a[4])/a[3]+.5)
     elif art == 'flach':
         s = {'parier': 'gold'}.get(a[1], a[1]); (a0, a1), (b0, b1) = a[3], a[4]
         if a[2] == 'y': setze(alle, s, (z-b0)/(b1-b0), (x-a0)/(a1-a0)); m = np.abs(N[:, 1]) < .3

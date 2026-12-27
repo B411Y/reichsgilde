@@ -266,9 +266,9 @@ def dolch(fern=False):
     # gerade Parierstange, flacher Scheibenknauf mit Kreuzrille
     q = [(-3.75, .3), (-3.62, .4), (3.62, .4), (3.75, .3)]
     if fern: q = [(-3.75, .4), (3.75, .4)]
-    t.append((an(um_x(loft([(x, [(b, -b), (b, b), (-b, b), (-b, -b)] if fern else fase(0, 0, b, b, .25)) for x, b in q])), 0, 0, g+.4), ('stange', 'quer', [(-3.75, 0, g+.4), (3.75, 0, g+.4)], (0, -1, 0))))
+    t.append((an(um_x(loft([(x, [(b, -b), (b, b), (-b, b), (-b, -b)] if fern else fase(0, 0, b, b, .25)) for x, b in q])), 0, 0, g+.4), ('leiste', 'quer', 7.5, .8, g+.4)))
     kz = -g-1.65
-    fl = ('flach', 'knauf', 'y', (-1.7, 1.7), (kz-1.7, kz+1.7), 'quer')
+    fl = ('flach', 'knauf', 'y', (-1.7, 1.7), (kz-1.7, kz+1.7), 'mund')
     if fern: t.append((an(um_y(f'cyl(1.7,1.2,segs=8)'), 0, 0, kz), fl))
     else:
         t.append((an(um_y(dreh([(0, -.56), (1.36, -.56), (1.7, -.3), (1.7, .3), (1.36, .56), (0, .56)], 20)), 0, 0, kz), fl))
@@ -293,7 +293,7 @@ def scheide(fern=False):
     if fern: return t
     M = [(0, .8), (1.34, .8), (1.42, 0), (1.62, 0), (1.7, .06), (1.7, .98), (1.6, 1.05), (0, 1.05)]      # Mundblech mit Öffnung, flach gedrückt
     t.append((an(dreh(M, 16)+' | scale(1,.4,1)', 0, 0, z0), ('stange', 'mund', [(0, 0, z0), (0, 0, z0+1.05)], (0, -1, 0))))
-    t.append((an('box(.5,.24,.42) | bevel(all,.05)', 1.85, 0, z0+.52), ('kasten', 'quer', 4)))
+    t.append((an('box(.5,.24,.42) | bevel(all,.05)', 1.85, 0, z0+.52), ('kasten', 'mund', 4)))
     O = [(2.47+.55*cos(w), 0, z0+.52+.55*sin(w)) for w in [2*pi*i/14 for i in range(14)]]
     t.append((bahn(kreis(.095, 5), O, True), ('stange', 'quer', O, None)))
     return t
