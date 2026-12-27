@@ -2443,7 +2443,23 @@ Beim Würfeln um die Startplätze zieht es die Rivalen je nach Stärke zur Stadt
 | Messstadt, 7 | 119 | 88 (0,74) | 77 (0,64) |
 | Greybox, 3 | 79 | 65 (0,83) | 60 (0,77) |
 
-Zwischenwerte in Köln (16 Startwerte / nur 1 bis 3 wie im Test): 2,1: 0,73 / 0,83; 2,2: 0,70 / 0,79; 2,3: 0,69 / 0,83; 2,4: 0,65 / 0,74; 2,5: 0,62 / 0,69; 2,6: 0,60 / 0,75. Drei Startwerte schwanken stark, darum zählen die 16. In allen Partien fand jedes Haus Platz. Gemessen am 27.12.2026 auf main `d880198d2` + Zweig `leveldesign/heumarkt-west` (`488608ff2`) + dieser Änderung. Vermögen nach 20 Jahren ist mit 2,5 nicht gemessen; alle folgenden Messungen dieses Abschnitts gelten für 2 und die alte Platzlage.
+Zwischenwerte in Köln (16 Startwerte / nur 1 bis 3 wie im Test): 2,1: 0,73 / 0,83; 2,2: 0,70 / 0,79; 2,3: 0,69 / 0,83; 2,4: 0,65 / 0,74; 2,5: 0,62 / 0,69; 2,6: 0,60 / 0,75. Drei Startwerte schwanken stark, darum zählen die 16. In allen Partien fand jedes Haus Platz. Gemessen am 27.12.2026 auf main `d880198d2` + Zweig `leveldesign/heumarkt-west` (`488608ff2`) + dieser Änderung. Alle folgenden Messungen dieses Abschnitts nach der Tabelle „Vermögen mit 2 und 2,5“ gelten für 2 und die alte Platzlage.
+
+**Vermögen mit 2 und 2,5** (Schwer, Taler nach 20 Jahren, Mittel, in Klammern die Streuung über die Partien; Änderung je Startwert gepaart, ± Standardfehler, eckig der 95-%-Bereich):
+
+| Karte, Rivalen | Rivalen mit 2 → 2,5 | Änderung | Spieler mit 2 → 2,5 | Änderung |
+|---|---|---|---|---|
+| Köln, 7 | 65.097 (10.375) → 66.575 (9.148) | +2,3 ± 3,0 % [−3,2; 8,2] | 95.012 (24.775) → 98.685 (26.875) | +3,9 ± 2,5 % [−0,6; 8,9] |
+| Köln, 3 | 71.506 (16.959) → 74.656 (12.785) | +4,4 ± 3,0 % [−1,0; 10,6] | 96.422 (8.426) → 94.684 (16.503) | −1,8 ± 3,0 % [−7,7; 3,4] |
+| Greybox, 3 | 63.620 (11.874) → 64.174 (11.791) | +0,9 ± 0,7 % [−0,4; 2,5] | 80.109 (25.587) → 75.607 (27.029) | **−5,6 ± 2,7 % [−11,4; −1,0]** |
+| Probestadt, 7 | 63.637 (6.433) → 62.192 (7.549) | −2,3 ± 2,0 % [−6,0; 1,6] | 97.166 (33.381) → 92.409 (27.124) | −4,9 ± 6,5 % [−16,1; 9,3] |
+| Probestadt, 3 | 72.085 (13.357) → 72.759 (11.120) | +0,9 ± 2,8 % [−4,4; 6,3] | 96.625 (14.973) → 98.583 (14.037) | +2,0 ± 2,0 % [−1,7; 6,0] |
+
+- In Köln verliert der Spieler mit 2,5 nicht messbar mehr als mit 2, die Rivalen gewinnen nicht messbar. Nur auf der Greybox-Karte liegt der Verlust des Spielers außerhalb der Streuung. Bei zehn Vergleichen kann einer davon auch Zufall sein. Kleinere Unterschiede als etwa 5 % (Probestadt mit 7 Rivalen: etwa 13 %) kann diese Messung nicht ausschließen.
+- Bankrott ging in keiner Partie jemand.
+- Zielband: Der Bürgerrang der Rivalen liegt im Mittel weiter bei 8 bis 12 Jahren (Köln 7: 9,3 → 8,9; Köln 3: 9,8 → 9,4; Greybox 10,0 → 9,8; Probestadt 7: 9,3 → 9,4; Probestadt 3: 10,2 → 9,8; aus Fünfjahreswerten geschätzt, nur wer ihn erreicht). Für den Spieler sagt die Messung dazu nichts: Ihn führt hier eine KI, die mehrere Betriebe aufbaut und mit 2 wie mit 2,5 nach rund 6 Jahren Bürger ist (Greybox rund 8). Das Zielband gilt für einen Betrieb und wird mit Normal gemessen, dort wirkt `stadtmitteSchwer` nicht.
+
+Gemessen am 27.12.2026 auf main `d880198d2` + Zweig `leveldesign/heumarkt-west` (`488608ff2`) + `1fac53ea1`, je 20 Startwerte ab 1: `messen startplatz 20 20 --karten=… --rivalen=… --stufen=Schwer:2,Schwer:2.5` (in Teilen über `--ab=`).
 
 **Maß:** die Fahrzeit eines Handkarrens von der Haustür zum nächsten Marktplatz, für jeden Beruf gleich, nicht die Luftlinie. Die Luftlinie ordnet die Stellen nur in Köln fast genauso (Rangkorrelation 0,92 bis 0,96); in Probestadt, Messstadt und Greybox sagt sie wenig (0,03 bis 0,55). Beispiel Probestadt: 37 m Luftlinie zur Mitte des Marktplatzes, aber 212 Minuten Fahrt.
 
