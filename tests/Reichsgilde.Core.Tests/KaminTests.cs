@@ -25,6 +25,34 @@ static class KaminTests
                 }
     }
 
+    /// <summary>
+    /// Wie viele Fußpunkte der Zungen (beide Flammen, Lage wie in <c>Feuer.Zunge</c>: ungedreht in der Stube) von oben gesehen neben der Glut stehen.
+    /// Die Glut steht gedreht und gespiegelt wie der Kamin, deshalb rechnet die Probe jeden Fußpunkt in ihre Achsen um.
+    /// </summary>
+    static int Daneben(Kaminplan plan, Vector3 zumRaum, List<(Vector3, Vector3, Vector3)> glut, float radius)
+    {
+        var quer = new Vector3(-zumRaum.Z, 0, zumRaum.X);   // wie in Stadtansicht.Neubau.cs
+        var xAchse = new Vector3(zumRaum.Z, 0, -zumRaum.X) * (plan.Gespiegelt ? -1 : 1);
+        var daneben = 0;
+        foreach (var d in new[] { -Kaminplan.Flammenquer, Kaminplan.Flammenquer })
+            for (var i = 0; i < Kaminplan.Flammenzungen; i++)
+            {
+                var (x, z) = Kaminplan.Zungenlage(i, Kaminplan.Flammenzungen, radius * Kaminplan.Flammenfaktor);
+                var ab = quer * d + new Vector3(x, 0, z);
+                var p = new Vector2(Vector3.Dot(ab, xAchse), Vector3.Dot(ab, zumRaum));
+                if (!glut.Any(t => ImDreieck(p, t.Item1, t.Item2, t.Item3))) daneben++;
+            }
+        return daneben;
+    }
+
+    static bool ImDreieck(Vector2 p, Vector3 a, Vector3 b, Vector3 c)
+    {
+        float Seite(Vector3 von, Vector3 nach) => (nach.X - von.X) * (p.Y - von.Z) - (nach.Z - von.Z) * (p.X - von.X);
+        var (u, v, w) = (Seite(a, b), Seite(b, c), Seite(c, a));
+        var flaeche = (b.X - a.X) * (c.Z - a.Z) - (b.Z - a.Z) * (c.X - a.X);
+        return MathF.Abs(flaeche) > 1e-9f && ((u >= 0 && v >= 0 && w >= 0) || (u <= 0 && v <= 0 && w <= 0));
+    }
+
     sealed class Glb
     {
         readonly byte[] _b;
@@ -203,18 +231,32 @@ static class KaminTests
             }
         }),
 
-        ("Kamin: Die Zungen streuen nicht über die Glut hinaus", () =>
+        ("Kamin: Jeder Fußpunkt der Zungen beider Flammen steht über der Glut", () =>
         {
-            foreach (var volk in Voelker)
+            // Die Zahlen kommen aus Kaminplan, wie beim Spiel; dass das Spiel sie auch einsetzt, prüft der Blick in seine Quellen
+            foreach (var (datei, stelle) in new[]
+                     {
+                         ("Stadtansicht.Feuer.cs", "_stubenfeuer.Zungen = Kaminplan.Flammenzungen;"), ("Stadtansicht.Feuer.cs", "_stubenfeuer.Radius = Kaminplan.Flammenradius;"),
+                         ("Stadtansicht.Neubau.cs", "-Kaminplan.Flammenquer, Kaminplan.Flammenquer"), ("Stadtansicht.Neubau.cs", "Kaminplan.Flammenfaktor, () => NeubauInnenAktiv, wurzel, art: Stubenfeuer("),
+                         ("Feuer.cs", "Kaminplan.Zungenlage(i, n, radius)"),
+                     })
+                Pruefe.Wahr(File.ReadAllText(Path.Combine(Modelle(), "..", "..", "scripts", datei)).Contains(stelle), $"{datei}: \"{stelle}\" fehlt");
+
+            var netze = new Dictionary<string, List<(Vector3, Vector3, Vector3)>>();
+            foreach (var (name, plan) in Stuben())
             {
-                var plan = new Kaminplan(volk, 2, 1);
-                var glut = new Glb(Datei(plan.GlutDatei));
-                var reicht = 0f;
-                foreach (var netz in glut.Netze.Where(n => !n.EndsWith("_fern")))
-                    foreach (var (a, b, c) in glut.Dreiecke(netz))
-                        foreach (var p in new[] { a, b, c }) reicht = MathF.Max(reicht, new Vector2(p.X, p.Z).Length());
-                var weit = Enumerable.Range(0, Kaminplan.Flammenzungen).Max(i => Kaminplan.Zungenabstand(i, Kaminplan.Flammenzungen, Kaminplan.Flammenstreuung));
-                Pruefe.Wahr(weit > 0.05f && Kaminplan.Flammenquer + weit <= reicht, $"{volk}: Zungen bis {Kaminplan.Flammenquer + weit} m, Glut bis {reicht} m");
+                if (!netze.TryGetValue(plan.GlutDatei, out var glut))
+                {
+                    var datei = new Glb(Datei(plan.GlutDatei));
+                    netze[plan.GlutDatei] = glut = datei.Netze.Where(n => !n.EndsWith("_fern")).SelectMany(datei.Dreiecke).ToList();
+                }
+                var (_, zumRaum, _) = Richtungen(new Glb(Datei(name)), plan);
+                var daneben = Daneben(plan, zumRaum, glut, Kaminplan.Flammenradius);
+                Pruefe.Wahr(daneben == 0, $"{name}: {daneben} Zungen stehen neben der Glut");
+                // Gegenproben: verschobene Glut und der weite Radius der Esse (FeuerArt.cs: 0,18) müssen auffallen
+                var verschoben = glut.Select(d => (d.Item1 + new Vector3(0.08f, 0, 0), d.Item2 + new Vector3(0.08f, 0, 0), d.Item3 + new Vector3(0.08f, 0, 0))).ToList();
+                Pruefe.Wahr(Daneben(plan, zumRaum, verschoben, Kaminplan.Flammenradius) > 0, name + ": verschobene Glut fällt nicht auf");
+                Pruefe.Wahr(Daneben(plan, zumRaum, glut, 0.18f) > 0, name + ": Radius der Esse fällt nicht auf");
             }
         }),
 

@@ -16,9 +16,17 @@ public sealed record Kaminplan(string Volk, int Stufe, int Form)
     /// <summary>Die Zungen jeder der zwei Flammen: so viele, und so weit streuen sie höchstens um ihre Flamme (m; die Glut reicht 0,15 m weit).</summary>
     public const int Flammenzungen = 4;
     public const float Flammenstreuung = 0.09f;
+    /// <summary>Der Radius der Feuerart in der Stube (<c>FeuerArt.Radius</c>): Feuer rechnet Radius mal Größe.</summary>
+    public const float Flammenradius = Flammenstreuung / Flammenfaktor;
 
-    /// <summary>Abstand der Zunge <paramref name="i"/> von <paramref name="n"/> von der Mitte ihres Feuers (Feuer.ZungenLage rechnet damit, für jedes Feuer).</summary>
-    public static float Zungenabstand(int i, int n, float radius) => i == 0 || radius <= 0f ? 0f : radius * MathF.Sqrt((i + 0.5f) / n);
+    /// <summary>Wo die Zunge <paramref name="i"/> von <paramref name="n"/> um die Mitte ihres Feuers steht (x und z; Feuer.ZungenLage rechnet damit, für jedes Feuer).</summary>
+    public static (float X, float Z) Zungenlage(int i, int n, float radius)
+    {
+        if (i == 0 || radius <= 0f) return (0f, 0f);
+        var winkel = i * 2.39996f;   // goldener Winkel: gleichmäßig verstreut
+        var r = radius * MathF.Sqrt((i + 0.5f) / n);
+        return (MathF.Cos(winkel) * r, MathF.Sin(winkel) * r);
+    }
 
     /// <summary>Plan zur Raumdatei („gebaeude/neubau/wohnhaus_&lt;volk&gt;_s&lt;stufe&gt;_g&lt;form&gt;_innen“); null für alles andere (auch Hinterzimmer und Bibliothek).</summary>
     public static Kaminplan? Fuer(string datei)

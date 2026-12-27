@@ -501,10 +501,8 @@ public partial class Feuer : Node3D
 
     private static Vector3 ZungenLage(int i, int n, float radius)
     {
-        var r = Kaminplan.Zungenabstand(i, n, radius);
-        if (r <= 0f) return Vector3.Zero;
-        var winkel = i * 2.39996f;   // goldener Winkel: gleichmäßig verstreut
-        return new Vector3(Mathf.Cos(winkel) * r, 0, Mathf.Sin(winkel) * r);
+        var (x, z) = Kaminplan.Zungenlage(i, n, radius);
+        return new Vector3(x, 0, z);
     }
 
     /// <summary>Lage, Größe und Startwert der Zunge <paramref name="i"/>: außen kleiner, innen größer, jede ein wenig anders.</summary>
