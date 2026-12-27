@@ -3,7 +3,7 @@
 Aufruf: blender.sh -b --factory-startup --python-exit-code 1 -P bau.py -- <formordner> <materialblatt.png> <modellordner des Spiels> <zielordner> [stand ...]
 Vorher: python3 bauteile.py <sculta> <formordner>
 """
-import bpy, bmesh, math, os, sys, tempfile
+import bpy, bmesh, json, math, os, struct, sys, tempfile
 import numpy as np
 from mathutils import Euler, Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -152,6 +152,26 @@ def unterkante(datei, knoten, dreh):
     return t
 
 
+BILD = '../../../texturen/marktstand/marktstand_farbe.png'      # Weg von modelle/requisiten/marktstand/ zum gemeinsamen Farbbild
+
+
+def auslagern(glb, png):
+    """Eingebettetes Farbbild durch einen Verweis ersetzen: alle Stände teilen eine Bilddatei, Godot lädt sie nur einmal."""
+    b = open(glb, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20+n]); daten = b[28+n:]
+    if len(j['images']) != 1: raise SystemExit(f'Genau ein Farbbild erwartet: {glb}')
+    bild = j['images'][0]; weg = bild.pop('bufferView'); bild.pop('mimeType', None); bild['uri'] = BILD
+    S = j['bufferViews']; s = S.pop(weg); inhalt = daten[s.get('byteOffset', 0):][:s['byteLength']]; neu = bytearray()
+    if os.path.exists(png) and open(png, 'rb').read() != inhalt: raise SystemExit(f'Farbbild weicht ab: {glb}')
+    open(png, 'wb').write(inhalt)
+    for s in S:
+        neu += b'\0'*(-len(neu) % 4); o = s.get('byteOffset', 0); s['byteOffset'] = len(neu); neu += daten[o:o+s['byteLength']]
+    neu += b'\0'*(-len(neu) % 4); j['buffers'][0]['byteLength'] = len(neu)
+    for a in j['accessors']:
+        if a.get('bufferView', -1) > weg: a['bufferView'] -= 1
+    k = json.dumps(j, separators=(',', ':'), ensure_ascii=False).encode(); k += b' '*(-len(k) % 4)
+    open(glb, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28+len(k)+len(neu))+struct.pack('<I4s', len(k), b'JSON')+k+struct.pack('<I4s', len(neu), b'BIN\0')+neu)
+
+
 for stand, bau in bt.STAENDE.items():
     if NUR and stand not in NUR: continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -179,7 +199,8 @@ for stand, bau in bt.STAENDE.items():
     for n, o in fertig.items(): o.data.calc_loop_triangles(); print('NETZ', stand, n, len(o.data.loop_triangles), 'Dreiecke, m %.2f x %.2f x %.2f' % tuple(o.dimensions))
     ziel = os.path.join(AUSGABE, stand+'.glb')
     e = bpy.ops.export_scene.gltf(filepath=ziel, export_format='GLB', use_selection=True, export_image_format='WEBP' if False else 'AUTO', export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_extras=True, export_yup=True, export_animations=False, export_skins=False, export_morph=False)
-    DATEIEN.append(exportiert(e, ziel))
+    DATEIEN.append(exportiert(e, ziel)); auslagern(ziel, os.path.join(AUSGABE, 'marktstand_farbe.png'))
 
+if DATEIEN: DATEIEN.append(os.path.join(AUSGABE, 'marktstand_farbe.png'))
 for d in DATEIEN: print('DATEI', d, os.path.getsize(d)//1024, 'KB')
 print('AUSGABEORDNER', AUSGABE)

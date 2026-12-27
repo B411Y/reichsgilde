@@ -9,7 +9,7 @@ Dazu der Holzwarenstand `holz.glb`, am selben Tag auf demselben Weg und mit dems
 1. Vorlagebilder: Codex CLI, Skill imagegen (OpenAI, Modellfassung unbekannt), 1536 × 1024. Anlagen waren eigene graue Maßgerüste, eigene Bilder der Waren und eine eigene frühere Fassung.
 2. Materialblatt mit Codex aus dem freigegebenen Vorlagebild: Stange, Brett, Leinen, Seil, Hirnholz.
 3. `tools/modelle/marktstand/bauteile.py`: Formen nach Maß aus Sculta 0.4.7.
-4. `bau.py` (Blender 5.2): Farbbild aus dem Materialblatt, mittlere Farben aus der Standvorlage, Streifen und Verschattung als Eckfarbe, Export mit Fernstufe.
+4. `bau.py` (Blender 5.2): Farbbild aus dem Materialblatt, mittlere Farben aus der Standvorlage (seit 27.12.2026 als eine gemeinsame Datei `game/assets/texturen/marktstand/marktstand_farbe.png`), Streifen und Verschattung als Eckfarbe, Export mit Fernstufe.
 
 Keine Modell-KI, keine fremden Netze. Die Bilder selbst liegen nicht im Repository.
 
