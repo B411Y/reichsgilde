@@ -76,7 +76,11 @@ internal sealed class Buchungsfahrt
             }
             i = j + 1;
         }
-        foreach (var (von, bis) in frei) KursBeruhigen(von, bis);
+        foreach (var (von, bis) in frei)
+        {
+            EckenRunden(von, bis);
+            KursBeruhigen(von, bis);
+        }
         var deichsel = (float)bauart.Deichsel;
         (_von, _bis) = Zeigen(typ, deichsel, start, ende);
         (_haltungen, _rest) = Schleppen(bauart);
@@ -276,9 +280,47 @@ internal sealed class Buchungsfahrt
     }
 
     /// <summary>So weit (Grad) dreht der Kurs auf <see cref="DrehWeg"/> Metern höchstens: Bei Tempo 4 und 15 Bildern je Sekunde fährt der schnellste Wagen 0,57 m in einem Bild, außen im Bogen etwas mehr.</summary>
-    const float DrehGrad = 8.5f, DrehWeg = 0.65f;
+    const float DrehGrad = 8.5f, DrehWeg = 0.75f;
     /// <summary>So weit (Meter) um eine zu enge Stelle herum verteilt sich die Drehung in einem Durchgang.</summary>
     const float DrehRaum = 2f;
+
+    /// <summary>Schärfer (Grad auf <see cref="DrehWeg"/> Metern, gut 1 m Halbmesser) knickt der Weg des Zugpunkts außerhalb der festen Bahn nirgends.</summary>
+    const float KnickGrad = 30f;
+
+    // An einer Straßenecke knickt die versetzte Linie auf der Stelle, und die Deichsel risse das Tier mit herum: Diese Ecken werden rund, höchstens 0,5 m neben der alten Linie
+    private void EckenRunden(int erster, int ende)
+    {
+        var orte = new Vector2[ende - erster];
+        for (var i = 0; i < orte.Length; i++) orte[i] = _punkte[erster + i].Ort;
+        var (n, grenze, anders) = ((int)MathF.Round(DrehWeg / Abtastung), MathF.Cos(KnickGrad * MathF.PI / 180), false);
+        for (var durchgang = 0; durchgang < 20; durchgang++)
+        {
+            var dran = new bool[orte.Length];
+            var eng = false;
+            for (var i = 1; i + n < orte.Length; i++)
+            {
+                var (a, b) = (orte[i] - orte[i - 1], orte[i + n] - orte[i + n - 1]);
+                if (a.LengthSquared() < 1e-6f || b.LengthSquared() < 1e-6f || Vector2.Dot(Vector2.Normalize(a), Vector2.Normalize(b)) >= grenze) continue;
+                eng = true;
+                for (var k = Math.Max(1, i - n); k <= Math.Min(orte.Length - 2, i + 2 * n - 1); k++) dran[k] = true;
+            }
+            if (!eng) break;
+            var neu = (Vector2[])orte.Clone();
+            for (var i = 1; i < orte.Length - 1; i++)
+                if (dran[i] && _punkte[erster + i].Meter - _punkte[erster + i - 1].Meter > 1e-4f && _punkte[erster + i + 1].Meter - _punkte[erster + i].Meter > 1e-4f) // nicht, wo er wartet
+                    neu[i] = (orte[i - 1] + 2 * orte[i] + orte[i + 1]) / 4;
+            (orte, anders) = (neu, true);
+        }
+        if (!anders) return;
+        for (var i = 0; i < orte.Length; i++) _punkte[erster + i] = _punkte[erster + i] with { Ort = orte[i] };
+        var meter = _punkte[erster].Meter;
+        for (var (i, vorher) = (erster + 1, _punkte[erster]); i < _punkte.Count; i++)
+        {
+            var p = _punkte[i];
+            meter += Vector2.Distance(vorher.Ort, p.Ort);
+            _punkte[i] = vorher = p with { Meter = meter };
+        }
+    }
 
     // Der Kurs wird über einen Meter gemittelt; wo er danach noch zu schnell dreht (Straßenecke gleich an der festen Bahn), immer wieder, bis die Drehung auf genug Weg verteilt ist.
     // Der Ort bleibt, wie er ist: Das Tier wendet sich nur früher in die Ecke und richtet sich später auf.
