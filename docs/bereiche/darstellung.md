@@ -347,7 +347,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Dom katholisch) Evangelische Einrichtung und Simultankirche sind im Spiel nur auf der Greybox (Glaubensfreiheit = Simultankirche) gesehen, die rein evangelische und die rein katholische Fassung nur in den Kontrollbildern aus Blender; es gibt keine Startoption für den Stadtglauben
 - (Dom katholisch) Brand am neuen Dom (`--blitzschlag=Dom`) nicht angesehen; die Stoffnamen sind die des Rathauses (Schiefer, Bruchstein, Sandstein, Bretter), der Brandschaden sollte greifen wie dort
 - (Dom-Folge) Im Dom innen zeichnen sich im Pixel-Look die Mauerlagen als waagerechte Streifen ab (Blatt `dom_innen_trim`, Zweig „Pixel-Look im Haus“ des Shaders); außen behoben, innen nicht Teil des Auftrags
-- (von Kern, Ahtnentum) Ein ahtnischer Stadtglaube ist jetzt möglich (`Konfession.Altahtnisch`/`Neuahtnisch`, `Religion.Ahtnentum`): Der Dom-Innenraum (`Stadtansicht.Sonderbauten`, heute nur katholisch/evangelisch/simultan) braucht eine ahtnische Ausstattung (Paket 5 der Dome); bis dahin zeigt er bei ahtnischem Stadtglauben weder das katholische noch das evangelische Stück.
+- (Dom der Ahtnen) Bisher nur Köln; die Neubau-Dome zeigen bei ahtnischem Stadtglauben weiter keine Einrichtung.
+- (Dom der Ahtnen) Der Geistliche steht fest und atmet nur; sein Haar ist jetzt gezeichnet, der Umriss des Kopfes bleibt von nah eckig (Form der Stadtfrisur). Ob das Ärmelfutter dunkler werden soll, damit sich die Hände vom Eingang aus abheben (DO-6), entscheidet der Nutzer; gebaut ist nichts. Von ganz nah und von der Seite sieht man dünne Spalte zwischen seinen Fingern.
+- (Dom der Ahtnen) Die Säulenkerzen gibt es nur im ahtnischen Dom; ob die anderen Glaubensrichtungen sie auch bekommen, ist offen. Bildzeit noch nicht gemessen.
 - (Karren selbst fahren) Kamera zum Karren (Knopf in der Fahrtafel, springt zum gewählten Karren) ist nicht gebaut: Es braucht eine Rückmeldung von der Tafel an die Kamera und das Wiederfinden des Karrens beim Zoomen; Empfehlung: ein Knopf „Hinsehen“ in der Zeile des Karrens (`KarrenFahrtAnzeige`), dazu `Stadtansicht.KarrenZeigen(karren)` (ruft `Kamerafahrt` auf die Stelle von `_karren[karren].Wurzel`).
 - (Karren selbst fahren) Fahrt Betrieb → Betrieb zeigt der Karren auf dem Weg des Kerns (`Stadtwirtschaft.KarrenverlaufZwischen`, mit Fahrzeit nach der Kernzeit: gleichmäßig, ohne Folgeregel und ohne Warten an der Klappbrücke); am Halt des Heimatbetriebs am Markt springt die Reihe der Karren um den Rückstand (ein paar Meter). Die Hofreihe fremder Betriebe zeigt nur die Nummer des Karrens als Abstand; zwei fremde Karren am selben Betrieb stehen nebeneinander, mehr als drei überlappen.
 - (Karren selbst fahren) Die Karrenfahrt-Tafel erscheint im Klicktest teils in schmaler Fassung (Zustandsspalte bricht in drei Zeilen um, ohne Titelleiste), teils breit; ungeklärt, ob das vom Neuaufbau nach „Ziel im Bild wählen“ kommt (Sache der Oberfläche).
@@ -766,6 +768,16 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Messung am PC | Bildzeit am Grafik-PC auf Hoch und Ultra höchstens 0,05 ms Unterschied (Grenze 0,2 ms). Erstes Betreten der Schmiede kalt auf Ultra: 947 auf 1094 ms, danach kein Unterschied. | 26.12.2026 |
 
 ### Wimpel zum Festmarkt (PR #…)
+### Dom der Ahtnen (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Aussehen | Nutzer, DO-1: Entwurf C „Von der Nacht in den Morgen“: ein langes Tuch von Nachtblau zu Gold, heller Steinaltar, sechs schlanke Leuchter, Geistlicher in passendem Gewand. Kein christliches Zeichen. Sinn des Tuchs steht nicht fest (`WELT.md` unverändert). | 26.12.2026 |
+| Tuch unten | Nutzer, DO-2 „A“: unter dem Tisch, auf Stufen und Boden weich in Falten gelegt. | 26.12.2026 |
+| Kerzen an den Säulen | Nutzer, DO-3 „Kerzenhalter an den Säulen wären passend, denke ich.“: schlichte Eisenhalter an drei Säulenpaaren, zwei gedämpfte Lichter ohne Schatten, der Altar bleibt der hellste Punkt. | 26.12.2026 |
+| Hände des Geistlichen | Nutzer, DO-4: „Ich denke mal, die sollen zusammengehalten werden, wie als würde jemand beten.“ Die Handflächen liegen jetzt aneinander, die Finger zeigen nach oben, nichts durchdringt sich in allen Atemphasen; Ärmel und Ärmelansatz dazu neu gebaut. | 26.12.2026 |
+| Haar des Geistlichen | Vorgabe: Jede Frisur hat eine sichtbare Haartextur auf der Kopfhaut und wirft Schatten auf die Haut. Form und Zopf der Stadtfrisur `em01`, dazu eigenes Strähnenbild (`haar_straehnen.png`) und eigene Shader (`haar_geistlicher*.gdshader`): Strähnen vom Wirbel zum Rand, dunkelbraun-schwarz, kurze Haare am Ansatz, weicher Schatten. Vorher war die Grundfarbe fast schwarz und die Karten endeten hart. Andere Figuren unverändert. | 27.12.2026 |
+### Wimpel zum Festmarkt (PR #726)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|

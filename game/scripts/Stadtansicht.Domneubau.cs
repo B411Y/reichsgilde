@@ -198,14 +198,32 @@ public partial class Stadtansicht
         a.Infotafel = tafel;
         GD.Print($"[domneu] {datei}{(koeln ? " (Köln)" : "")}: {sitzplaetze.Count} Sitzplätze, Kanzel {(kanzel is null ? "fehlt" : "da")}, Portal {(Anker("Tuer_Dom_Stadt") is null ? "fehlt" : "da")}");
 
+        // Ahtnische Einrichtung: entsteht erst beim ersten ahtnischen Bild im Dom (Stadtansicht.Domahtnisch.cs)
+        DomAhtnisch? ahtnisch = null;
+        var ahtnischVersucht = false;
+        var domKennung = datei[(datei.LastIndexOf('/') + 1)..];
+        if (koeln) domKennung = "koelner_dom";
+
         a.Zustand = (zeit, arbeitszeit, aktiv) =>
         {
             if (_simulation?.Wirtschaft is not { } w) return;
-            var (zeigtKatholisch, zeigtEvangelisch, istSimultan, text) = DomZustandSetzen(a, w, zeit, messe, glaeubige, betende, sitzplaetze, reihenfolge);
+            var (zeigtKatholisch, zeigtEvangelisch, istSimultan, zeigtAhtnisch, text) = DomZustandSetzen(a, w, zeit, messe, glaeubige, betende, sitzplaetze, reihenfolge);
             foreach (var teil in teileKatholisch) if (teil is not null) teil.Visible = zeigtKatholisch;
             foreach (var teil in teileEvangelisch) if (teil is not null) teil.Visible = zeigtEvangelisch;
             if (schranke is not null) schranke.Visible = istSimultan;
             if (kreuz is not null) kreuz.Visible = zeigtEvangelisch && !istSimultan; // in der Simultankirche steht das Retabel dahinter
+            if (zeigtAhtnisch && ahtnisch is null && !ahtnischVersucht)
+            {
+                ahtnischVersucht = true;
+                ahtnisch = DomAhtnischBauen(raum, domKennung, domlicht);
+            }
+            if (ahtnisch is not null)
+            {
+                ahtnisch.Wurzel.Visible = zeigtAhtnisch;
+                foreach (var stueck in ahtnisch.Aus) stueck.Visible = !zeigtAhtnisch;
+                if (ahtnisch.Geistlicher is { } geistlicher) geistlicher.Visible = arbeitszeit; // wie der Bischof; er bleibt auch zur Messe stehen
+                DomAhtnischAtmen(ahtnisch);
+            }
             domlicht?.Nachfuehren(Domlicht.Bei(_gezeigteStimmung?.Hell ?? 1f, _daemmerung, messe[0]),
                 zeigtKatholisch, istSimultan, _domKerzenschatten);
             bischof.Koerper.Visible = arbeitszeit;
