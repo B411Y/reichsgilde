@@ -13,7 +13,7 @@ static class ZwergenbartStufe20Tests
             Pruefe.Gleich("zwergin_lang", lang);
             Pruefe.Gleich(true, HaarStreifen.Auswahl(lang!, HaarStreifen.Stufe.Fern).Silberring);
             Pruefe.Gleich(true, FigurenBaukasten.Nahbart(5, null) == null);
-            foreach (int art in new[] { 6, 7 })
+            foreach (int art in new[] { 6, 7, 8, 9 })
                 foreach (var form in new[] { "bart", "bartzopf", "bartgabel", "bartkurz" })
                     Pruefe.Gleich(true, FigurenBaukasten.Nahbart(art, form) == null);
         }),
@@ -23,8 +23,7 @@ static class ZwergenbartStufe20Tests
             {
                 string variante = art % 2 == 0 ? "cotte" : "haube";
                 Pruefe.Gleich(true, FigurenBaukasten.StadtKopfPasst(art, Kopfbedeckung.Keine, variante));
-                // Stadtkleidung haben davon bisher nur der Elb (6) und die Halblingin (9).
-                Pruefe.Gleich(art is 6 or 9, FigurenLod.Stadtgewand(art, false, false, "Gehen"));
+                Pruefe.Gleich(true, FigurenLod.Stadtgewand(art, false, false, "Gehen"));
             }
         }),
     };

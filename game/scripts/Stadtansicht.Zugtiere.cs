@@ -578,7 +578,8 @@ public partial class Stadtansicht
     /// <summary>Trägt Zugtiere und Fuhrleute der Karren in die MultiMeshes der gebackenen Stufe ein (aus <see cref="ProbeVatZeichnen"/>).</summary>
     private void KarrenVatEintragen()
     {
-        foreach (var karren in _karren.Values)
+        // Auch die verkauften, die noch zu Ende fahren: Ihre Skelette sind in dieser Stufe ausgeblendet
+        foreach (var karren in _karren.Values.Concat(_karrenAbschied.Select(a => a.Bild)))
         {
             if (!karren.Wurzel.Visible || !ImBild(karren.Wurzel.Position, 4f)) continue;
             _vatBlende = karren.Deckkraft; // in der Blende gerastert, wie der Wagen (Eintragen, Ditherblende)
