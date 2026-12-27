@@ -866,6 +866,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Ausgeblendet, solange leer | Teamleiter: Der gemeinsame Knoten (MultiMesh) eines gebackenen Netzes, einer Frisur oder eines Haaransatzes ist nur sichtbar, wenn in diesem Bild jemand darin steht (`Passantendeckel.KnotenZeigen`, gestellt in `ProbeVatZeichnen` nach dem Füllen, vor dem Zeichnen). Grund: Die Engine zeichnet auch einen leeren, je zwei Aufrufe; durch die neuen Frisuren der Zwerge, Elben und Halblinge kamen 156 dazu, das waren 312 Aufrufe ohne Bild. | 27.12.2026 |
+
 ### Ein Charakterbaukasten für alle Figuren (PR #…)
 
 | Thema | Entscheidung | Datum |
