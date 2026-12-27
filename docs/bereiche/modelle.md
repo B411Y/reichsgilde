@@ -69,6 +69,9 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 - (von Modelle, Halslänge Runde 3) `z_w1` und `h_w1` haben einen kürzeren Hals (Runde 5: Kopf 18,5 und 25,6 mm tiefer, Tabelle unten; Runde 3 waren 9,5 und 13,4 mm, Runde 4 12,5 und 17,6 mm, beide vom Nutzer als noch zu lang beurteilt); der Nutzer entscheidet danach neu. Die Körper sind damit 1264 und 1021 mm hoch (vorher 1283, 1046). Der Hals von `h_w1` ist um bis zu 45 % gestaucht (`z_w1` 31 %); noch kürzer ginge nur mit breiterer Stauchzone oder neuem Halsnetz. Die Haarsitze `zwerg_w1` und `halbling_w1` in `Stadtansicht.Frisuren.cs` sind mitgezogen (Runde 6); offen bleibt für Darstellung die Körperhöhe in `Stadtansicht.Koerper.cs` (steht dort unter „Offen“). Ein Bart an einer Zwergin auf dem gesenkten Kopf ist im Spiel noch nicht gesehen. Die Brust von `e_w1` ist an der Stelle des Flecks jetzt sehr glatt (kein gemaltes Schlüsselbein). Alte Punkte, die der Prüfer an `z_w1` und `h_w1` sah und die bleiben: heller senkrechter Fleck vorn am Hals von `h_w1`, dunkle Striche an Halsseite und Nacken, gezackte Kerbe am rechten Träger.
 - (von Leveldesign, 25.12.2026) Torburgen am Hang: Die Torburg steht waagrecht auf der Höhe der Tormitte. In Köln fällt der Boden am Eigelstein- und Severinstor auf der Talseite um rund 0,3 m ab, dort hängt der Fuß der Torburg in der Luft. Unter dem Mauerstumpf schließt seit dem 25.12.2026 die Mauer den Spalt (`Koeln.TorstreckenAnlegen`), unter dem Torbau selbst bleibt er. In eigenen Karten mit Hügeln trifft es jedes Tor am Hang. Empfehlung: `Tor` und `Tor_*` in `stadtmauer.glb` und `stadtmauer_koeln.glb` 0,5 m unter den Boden verlängern. Dazu: Die Mauerstücke haben keine Stirnflächen; an der allgemeinen Torburg bleibt auf der Stadtseite eine Fuge von 11 cm zur Mauer, durch die man hinausschaut (so am Ehrentor bis 25.12.2026, an Kunibert- und Bayentor, in Deutz und auf den anderen Karten rechnerisch weiter). Empfehlung: Stirnflächen am `Mauerstueck`.
 
+- (von Modelle, an Darstellung) Die sieben Schmiedewaren (`props/schmiedewaren/`, Tabelle unten) sind noch nirgends eingebaut. Wo sie liegen oder hängen, ist offen; der Schmiedestand ist nicht freigegeben, die Waren hängen nicht an ihm.
+- (von Modelle) Bei den Menschenkörpern `figuren/koerper/m_m1.glb` sitzen die Fingerknochen der rechten Hand etwa 5 cm neben den Fingern; dadurch hängen Mittel-, Ring- und kleiner Finger am falschen Knochen und reißen, sobald sich die Finger einzeln schließen (gleiche Gewichtsverteilung bei `m_w1` und `e_w1`; Zwerg, Halbling und `e_m1` in Ordnung). Vor einem Griff mit Fingern im Spiel beheben. Gefunden mit `tools/modelle/schmiedewaren/griffprobe.py`, nichts geändert.
+
 ## Entscheidungen
 
 ### Tripo-Möbel in der Stube Mensch S1 (Branch phase5/moebel-tripo-s1)
@@ -175,3 +178,13 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 |---|---|---|
 | Reste (AL-1, Nutzer „ja“) | Gelöscht: `schmied_s1.glb`, `schmied_s1_gerade.glb`, `kirchenmoebel/bank_4.glb`, `bank_6.glb` (nirgends geladen). Die Bauskripte bleiben. | 23.12.2026 |
 | Export (AL-2, Nutzer „ja“) | 120 Bauvorlagen-Texturen bleiben im Projekt, gehen aber nicht ins Spiel (`game/export_presets.cfg`). `strohdach_tripo_albedo_v3d.jpg` geht weiter mit: `props/fuellung_heuschober.glb` verweist darauf. | 23.12.2026 |
+
+### Sieben Schmiedewaren als 3D-Modelle (PR #…)
+
+| Was | Entscheidung / Stand | Datum |
+|---|---|---|
+| Umfang (MS-5, MS-6, Nutzer „ja“) | Prunkschwert, Hammer, Zange, Löffelbohrer, zwölf Silberringe im Kästchen, Silberkette, Goldkette. Der Dolch bekommt erst ein neues Vorlagebild. | 27.12.2026 |
+| Weg | Formen nach Maß aus Sculta, Farbe aus dem Vorlagebild, Relief als Form. Wo Bild und Maß abweichen, gilt das Maß. `tools/modelle/schmiedewaren/`. | 27.12.2026 |
+| Dreiecke nah / fern | Schwert 2732 / 196, Hammer 500 / 80, Zange 1004 / 186, Löffelbohrer 1280 / 148, Kästchen mit Deckel 4616 / 148, Silberkette 7294 / 156, Goldkette 12316 / 164 (Ketten je Form, liegend oder hängend). | 27.12.2026 |
+| Hammer | Der Stiel ist 34 statt 32 cm lang, weil er oben bündig durch den Kopf geht und der Hammer insgesamt 34 cm misst. | 27.12.2026 |
+| Griffprobe | Zwerg und Halbling umschließen Schwert, Hammer und Löffelbohrer; der Mensch auch, dafür wurden seine Fingerknochen nur in der Probe versetzt. Bei der Zange liegen die Finger um die Stangen, drücken sie aber nicht zusammen (die Griffe stehen 5 cm auseinander). | 27.12.2026 |
