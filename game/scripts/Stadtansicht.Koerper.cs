@@ -42,11 +42,14 @@ public partial class Stadtansicht
     /// </summary>
     private sealed class Fernkoerper
     {
-        public required KleiderVat Vat { get; init; }
+        public required Kleidersatz Satz { get; init; }
+        public KleiderVat Vat => Satz.Vat;
         public required MeshInstance3D Fern { get; init; }
         /// <summary>Skelett des Arbeitsmodells, verborgen, solange die gebackene Fassung zu sehen ist.</summary>
         public required Skeleton3D Arbeit { get; init; }
         public required double Dauer { get; init; }
+        /// <summary>Bart in der Kopfpose der gebackenen Fassung, hängt an <see cref="Fern"/> und wird mit ihr gezeigt.</summary>
+        public Node3D? Bart { get; init; }
         public double Phase { get; set; }
         public float Ganganteil { get; set; } = -1;
     }
@@ -87,18 +90,32 @@ public partial class Stadtansicht
 
     private static float GangMass(Figur f) => f.Modell.Scale.Y * Koerperfaktor(f.ProbeArt);
 
-    private Nahkoerper KoerperAnlegen(Figur f, Koerperdaten art, string frisur, Color haar, string? bartnetz, Color bartton, HaarRuhe.Schnitt schnitt)
+    private static bool Gesichtsdetail(MeshInstance3D teil)
     {
-        var arbeit = f.Modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
-        var modell = Modell($"figuren/koerper/{art.Datei}")!.Instantiate<Node3D>();
+        var name = teil.Name.ToString();
+        return name.Contains("_Zaehne_") || name.EndsWith("_Zunge") || name.EndsWith("_Wimpern") || name.EndsWith("_Lidschatten") || name.EndsWith("_Traenenrand");
+    }
+
+    /// <summary>Körperdatei mit Skelett, von Hand gestelltem Spieler und Achselsteuerung, gemeinsam für Straße und Räume. Noch ohne Elternknoten.</summary>
+    private (Node3D Modell, Skeleton3D Skelett, AnimationPlayer Spieler, MeshInstance3D[] Teile, MeshInstance3D Rumpf) KoerperLaden(string datei)
+    {
+        var modell = Modell($"figuren/koerper/{datei}")!.Instantiate<Node3D>();
         var skelett = modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
         var spieler = modell.FindChildren("*", nameof(AnimationPlayer), true, false).OfType<AnimationPlayer>().Single();
         var teile = modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().ToArray();
         var rumpf = teile.Single(t => t.FindBlendShapeByName("Achsel_l") >= 0);
+        spieler.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
+        modell.AddChild(new Achselsteuerung { Skelett = skelett, Koerper = rumpf });
+        return (modell, skelett, spieler, teile, rumpf);
+    }
+
+    private Nahkoerper KoerperAnlegen(Figur f, Koerperdaten art, string frisur, Color haar, string? bartnetz, Color bartton, HaarRuhe.Schnitt schnitt)
+    {
+        var arbeit = f.Modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
+        var (modell, skelett, spieler, teile, rumpf) = KoerperLaden(art.Datei);
         // Der Elternknoten skaliert bereits das Arbeitsmodell auf die Größe dieses Einwohners.
         var faktor = Koerperfaktor(f.ProbeArt);
         modell.Scale = Vector3.One * faktor;
-        modell.AddChild(new Achselsteuerung { Skelett = skelett, Koerper = rumpf });
         f.Modell.AddChild(modell);
         if (frisur.Length == 0 && f.ProbeArt is 6 or 7 && f.Teile.FirstOrDefault(t => t.Name == "Zub_langhaar") is { } bahnen) // mit Frisur (FR-5) trägt die Frisur das Haar
         {
@@ -112,10 +129,7 @@ public partial class Stadtansicht
         {
             // Details im Mund und am Lid sind erst in der Ego-Ansicht erkennbar.
             // Die orthogonale Stadtkamera steht 150 m vom Blickpunkt entfernt.
-            var name = teil.Name.ToString();
-            if (name.Contains("_Zaehne_") || name.EndsWith("_Zunge") || name.EndsWith("_Wimpern")
-                || name.EndsWith("_Lidschatten") || name.EndsWith("_Traenenrand"))
-                teil.VisibilityRangeEnd = ProbeEgoNahRadius;
+            if (Gesichtsdetail(teil)) teil.VisibilityRangeEnd = ProbeEgoNahRadius;
             teil.CastShadow = f.Teile[0].CastShadow;
             teil.MaterialOverlay = f.Teile[0].MaterialOverlay;
             f.Teile.Add(teil);
@@ -298,6 +312,36 @@ public partial class Stadtansicht
         return _bartStraehnen[kern] = netz;
     }
 
+    /// <summary>
+    /// Kern und Strähnen eines Zwergenbarts an einem Halter im Binderaum des Stadtkopfs. Nah- und Fernfassung nehmen dieselben Netze und Stoffe,
+    /// damit der Bart beim Wechsel weder springt noch die Farbe ändert.
+    /// </summary>
+    private void ZwergenbartAnlegen(Figur f, Node3D halter, Transform3D lage, string bart, Color ton)
+    {
+        var sitz = HaarSitze[f.ProbeArt];
+        // Die drei Männerbärte liegen im Ruheraum des Arbeitsmodells.
+        // Das Netz ohne dessen Knochenbindung auf den neuen Kopf setzen.
+        var alt = f.Teile.Single(t => t.Name == "Zub_" + bart);
+        var teil = new MeshInstance3D
+        {
+            Name = "Nah_" + bart, Mesh = NahbartNetz(alt.Mesh, bart),
+            // Das Kinn liegt im neuen Kopfraum 36 mm tiefer als am Arbeitskopf.
+            Transform = lage.TranslatedLocal(new Vector3(0, -.036f, .002f)) * sitz.Lage(false).AffineInverse(),
+            MaterialOverride = alt.MaterialOverride, MaterialOverlay = alt.MaterialOverlay,
+            CastShadow = alt.CastShadow,
+        };
+        halter.AddChild(teil);
+        f.Teile.Add(teil);
+        var lagen = new MeshInstance3D
+        {
+            Name = "Bartstraehnen", Transform = teil.Transform,
+            Mesh = BartStraehnen(teil.Mesh), MaterialOverride = Kartenfarbe(ton),
+            CastShadow = teil.CastShadow, MaterialOverlay = teil.MaterialOverlay
+        };
+        halter.AddChild(lagen);
+        f.Teile.Add(lagen);
+    }
+
     // Das Zubehör am Arbeitsskelett verschwindet mit ihm. Der zweite Bart hängt
     // ausschließlich am Kopf der Stufe 20 und wechselt so mit der ganzen Figur.
     private void NahbartAnlegen(Figur f, Skeleton3D sk, string bart, Color ton)
@@ -308,30 +352,18 @@ public partial class Stadtansicht
         var lage = sk.GetBoneGlobalRest(sk.FindBone("Head")).AffineInverse() * sitz.Lage(true);
         if (f.ProbeArt == 4)
         {
-            // Die drei Männerbärte liegen im Ruheraum des Arbeitsmodells.
-            // Das Netz ohne dessen Knochenbindung auf den neuen Kopf setzen.
-            var alt = f.Teile.Single(t => t.Name == "Zub_" + bart);
-            var teil = new MeshInstance3D
-            {
-                Name = "Nah_" + bart, Mesh = NahbartNetz(alt.Mesh, bart),
-                // Das Kinn liegt im neuen Kopfraum 36 mm tiefer als am Arbeitskopf.
-                Transform = lage.TranslatedLocal(new Vector3(0, -.036f, .002f)) * sitz.Lage(false).AffineInverse(),
-                MaterialOverride = alt.MaterialOverride, MaterialOverlay = alt.MaterialOverlay,
-                CastShadow = alt.CastShadow,
-            };
-            halter.AddChild(teil);
-            f.Teile.Add(teil);
-            var lagen = new MeshInstance3D
-            {
-                Name = "Bartstraehnen", Transform = teil.Transform,
-                Mesh = BartStraehnen(teil.Mesh), MaterialOverride = Kartenfarbe(ton),
-                CastShadow = teil.CastShadow, MaterialOverlay = teil.MaterialOverlay
-            };
-            halter.AddChild(lagen);
-            f.Teile.Add(lagen);
+            ZwergenbartAnlegen(f, halter, lage, bart, ton);
             return;
         }
+        ZwerginnenbartAnlegen(f, halter, lage, bart, ton);
+    }
 
+    /// <summary>
+    /// Haarbänder eines Zwerginnenbarts an einem Halter im Binderaum des Stadtkopfs, für Nah- und Fernfassung dieselben. Über 1,6 m Abstand
+    /// steht der Bart in beiden in der Ruheform, die Flechte hängt senkrecht.
+    /// </summary>
+    private static void ZwerginnenbartAnlegen(Figur f, Node3D halter, Transform3D lage, string bart, Color ton)
+    {
         var kinn = new Node3D { Name = bart, Transform = lage };
         halter.AddChild(kinn);
         var regler = new HaarBartPhysik();
@@ -348,6 +380,7 @@ public partial class Stadtansicht
 
 
     // Geprüfte Standpose der Stufe 20. Gegenüberliegende Gangphasen mitteln, Arme etwas vom Becken lösen.
+    // Geht in die Ablage der Kleidung ein: bei Änderung KleiderAblage.Fassung erhöhen.
     private static Transform3D[] Standpose(Skeleton3D sk, AnimationPlayer spieler, double dauer)
     {
         var pose = new Transform3D[sk.GetBoneCount()];
@@ -372,6 +405,12 @@ public partial class Stadtansicht
         float ziel = f.KiKlip == "Gehen" ? 1 : 0;
         return bisher < 0 ? ziel : Mathf.MoveToward(bisher, ziel, (float)sekunden / .23f);
     }
+
+    /// <summary>
+    /// Lahm und in Stadtkleidung, aber sein gebackener Satz fehlt noch: Bis dahin hinkt das Arbeitsmodell am Skelett, auch in der gebackenen Stufe.
+    /// Die gebackenen Arbeitsfiguren kennen nur den gesunden Gang.
+    /// </summary>
+    private static bool HinktAmSkelett(Figur f) => f.Hinkt is not null && f.Koerper is null && f.Fernleib is null && Stadtgewand(f);
 
     private static bool KoerperStellen(Figur f, double sekunden, bool gebacken)
     {
@@ -404,7 +443,11 @@ public partial class Stadtansicht
         else if (f.Koerper is null && f.NahBald) NahkoerperWuenschen(f);
         if (fern)
         {
-            if ((f.Fernleib ??= f.FernBauen!(true)) is not { } leib) return true; // seine Kleidung ist im nächsten Bild gebacken
+            if ((f.Fernleib ??= f.FernBauen!(true)) is not { } leib)
+            {
+                f.NahWartet = false; // seine Kleidung entsteht noch: bis dahin geht das Arbeitsmodell, gebacken oder am Skelett
+                return gebacken;
+            }
             if (f.GehtFrei) leib.Phase = f.Phase / f.Dauer * leib.Dauer;
             leib.Ganganteil = GangMischen(f, leib.Ganganteil, sekunden);
             if (f.Koerper is { } nah)

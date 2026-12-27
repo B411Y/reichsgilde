@@ -535,7 +535,7 @@ public partial class Stadtansicht
         {
             var rezept = MitVersehrung(FigurenBaukasten.Von(p, jahr, buch.IstVolljaehrig(p), p == familie.Oberhaupt, hausfarbe), buch, p);
             var figur = InnenFigurBauen(a, platz, rezept, bewegung, probeBewegung, platz.Sitzt ? FigurenBaukasten.Sitzflaeche : null, vorderkante: 0.175f, // Bank 0,35 m tief
-                eltern: eltern, mitte: eigenePlaetze is null ? null : Vector3.Zero);
+                eltern: eltern, mitte: eigenePlaetze is null ? null : Vector3.Zero, wohnstube: true);
             a.Besucher.Add(figur);
             return figur;
         }

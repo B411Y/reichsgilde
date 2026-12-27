@@ -31,6 +31,38 @@ public static class FigurenLod
     public const float Ueberblendung = 0.3f;
 
     /// <summary>
+    /// Bekommt eine Figur in diesem Bild eine neue Haltung? In der Stadt nur jedes <paramref name="teiler"/>-te Bild, nach Nummer gestaffelt.
+    /// Eine Raumfigur (<paramref name="raumfigur"/>) steht groß im Bild, unabhängig vom Zoom der Stadt: jedes <paramref name="raumTeiler"/>-te Bild (<see cref="RaumTeiler"/>), solange Zeit vergeht (<paramref name="vergangen"/> &gt; 0), in der Pause nie.
+    /// Sie kommt früher dran, wenn sie mit einem weiteren Bild länger als <see cref="RaumWarten"/> stünde (<paramref name="aufgespart"/>: Zeit seit ihrer letzten Haltung, dieses Bild eingeschlossen).
+    /// <paramref name="sofort"/>: neue Bewegung oder eine Figur, die nie gestaffelt wird.
+    /// </summary>
+    public static bool HaltungJetzt(bool sofort, bool raumfigur, double vergangen, int bild, int nummer, int teiler, int raumTeiler = 1, double aufgespart = 0) =>
+        sofort || (raumfigur ? vergangen > 0 && ((bild + nummer) % raumTeiler == 0 || aufgespart + vergangen > RaumWarten) : (bild + nummer) % teiler == 0);
+
+    /// <summary>So lange (Sekunden) darf eine Raumfigur höchstens auf ihr Bild warten. Bricht die Bildrate plötzlich ein, käme sie sonst zu selten dran, bis <see cref="RaumTeiler"/> nachzieht.</summary>
+    public const double RaumWarten = 0.0225;
+
+    /// <summary>So viele Haltungen je Sekunde genügen einer Raumfigur. Mehr rechnet sie nur, wenn die Bildrate nicht glatt teilbar ist (dauerhaft höchstens 118; springt die Rate hoch, kurz mehr, bis <see cref="RaumTeiler"/> nachzieht).</summary>
+    public const double RaumHaltungen = 60;
+
+    /// <summary>
+    /// Jedes wievielte Bild eine Raumfigur eine neue Haltung bekommt. Unter 119 Bildern je Sekunde jedes, darüber jedes zweite, dritte usw., so dass
+    /// rund 60 je Sekunde bleiben. Immer ein ganzer Teiler, also bei ruhiger Bildrate gleiche Abstände: Eine feste Uhr mit 60 je Sekunde träfe bei 75 oder 144 Bildern mal nach einem, mal
+    /// nach zwei oder drei Bildern, und dieser Wechsel ruckelt. <paramref name="bisher"/> bleibt bei kleinen Schwankungen (Hysterese 59,5 zu 58).
+    /// </summary>
+    public static int RaumTeiler(int bisher, double bildzeit)
+    {
+        if (bildzeit <= 0) return System.Math.Max(1, bisher);
+        var rate = 1 / bildzeit;
+        var teiler = System.Math.Max(1, (int)(rate / (RaumHaltungen - 0.5)));
+        return teiler == bisher - 1 && rate >= (RaumHaltungen - 2) * bisher ? bisher : teiler;
+    }
+
+    /// <summary>Gleitendes Mittel der Bildzeit (rund eine halbe Sekunde) für <see cref="RaumTeiler"/>.</summary>
+    public static double BildzeitMittel(double bisher, double bildzeit) =>
+        bisher + (bildzeit - bisher) * System.Math.Clamp(bildzeit / 0.5, 0, 1);
+
+    /// <summary>
     /// Neue Stufe aus der bisherigen. <paramref name="fernAbZoom"/>: Grenze der vorhandenen VAT-Logik (ab dort Fern, ohne Hysterese wie bisher).
     /// <paramref name="egoAbstand"/>: Abstand zur Kamera in der Ego-Ansicht, sonst null.
     /// </summary>
@@ -75,14 +107,27 @@ public static class FigurenLod
     {
         [0] = new(false, 0),
         [1] = new(true, 5),
-        [6] = new(false, 0), // e_m1, nur die Fälle aus FigurenBaukasten.StadtkoerperErlaubt
-        [9] = new(true, 5),  // h_w1, ebenso
+        // Die übrigen Völker nur in den Fällen aus FigurenBaukasten.StadtkoerperErlaubt
+        [4] = new(false, 0), // z_m1
+        [5] = new(true, 5),  // z_w1
+        [6] = new(false, 0), // e_m1
+        [7] = new(true, 5),  // e_w1
+        [8] = new(false, 0), // h_m1
+        [9] = new(true, 5),  // h_w1
     };
 
     public static Gewandsatz? Gewand(int art) => Schnitte.TryGetValue(art, out var satz) ? satz : null;
 
     public static bool Stadtgewand(int art, bool innen, bool ruecklast, string klip) =>
         !innen && FreiePose(klip, ruecklast) && Gewand(art) != null;
+
+    /// <summary>
+    /// Welche Zeile der gebackenen Stufe das Arbeitsmodell zeigt. Menschen gehen darin mit dem gemeinsamen „Gehen“, alle anderen mit ihrer
+    /// eigenen Gangart: Deren drei Clips stehen hinter den gemeinsamen, in der Folge 1, 2, 0. Was nicht gebacken ist, zeigt die erste Zeile.
+    /// </summary>
+    public static int GebackeneZeile(string[] gemeinsam, int art, bool gehtFrei, int gang, string klip) =>
+        !gehtFrei ? System.Math.Max(0, System.Array.IndexOf(gemeinsam, klip))
+        : art < 2 ? System.Array.IndexOf(gemeinsam, "Gehen") : gemeinsam.Length + (gang + 2) % 3;
 
     /// <summary>Welche Fassung eine Figur mit Stufe-20-Körper zeigt. Immer genau eine.</summary>
     public enum Fassung { Arbeitsmodell, Nahkoerper, Fernfassung }

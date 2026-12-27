@@ -200,7 +200,7 @@ public partial class Stadtansicht
         var minute = zeit.UhrzeitInMinuten + bruchteil;
         var tag = zeit.Jahr;
         var sekunden = _simulation.Takt.IstPausiert ? 0 : delta;
-        var an = _lampenAn > TragenAb;
+        var an = _lampenAn > Traglichtregel.TragenAb;
         var weg = ew.Daten.Torwache?.Weg ?? 15;
         var laenge = TorWegLaenge(weg);
         var tempoMal = (float)_simulation.Takt.Tempo;
