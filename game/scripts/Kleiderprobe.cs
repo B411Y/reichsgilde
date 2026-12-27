@@ -94,6 +94,8 @@ public partial class Kleiderprobe : SceneTree
             var plan = KleiderKragen.Rechnen((ArrayMesh)p.Haut, p.Kopfnetz, p.Hautbindung!, p.Skelett, p.Mass);
             plan.Bauart = KleiderKragenplan.Fassung;
             foreach (string datei in new[] { $"oberteil_{id}.res", $"hals_{id}.res" }) plan.Netze[datei] = Hash(datei);
+            // Die Gugel hängt an diesem Körper, ihre Anteile gehören darum zum selben Satz
+            if (art % 2 == 0 && p.Mass.Kopfschnitt is { } gugel) plan.Netze[KleiderKopfbindung.Datei(gugel)] = Hash(KleiderKopfbindung.Datei(gugel));
             string massdatei = $"kleidmass_{id}.json";
             plan.Netze[massdatei] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Godot.FileAccess.GetFileAsString("res://daten/" + massdatei).Replace("\r", ""))));
             using var ausgabe = new FileStream(System.IO.Path.Combine(ziel, $"kragen_{id}.json"), FileMode.CreateNew);

@@ -57,6 +57,11 @@ internal sealed class Karrenvorlauf(string typ)
     /// <summary>So viele Lagen sind gerechnet.</summary>
     internal int Zahl { get; private set; }
 
+    private float _mitteX, _mitteZ, _weite;
+
+    /// <summary>Kommt eine seiner Lagen näher als <paramref name="rand"/> Meter an den Punkt? Grob, nach einem Kreis um alle (<see cref="Karrenbeiseite"/>).</summary>
+    internal bool Reicht(float x, float z, float rand) => Zahl > 0 && (x - _mitteX) * (x - _mitteX) + (z - _mitteZ) * (z - _mitteZ) <= (_weite + rand) * (_weite + rand);
+
     internal ref readonly Huelle Kasten(int lage) => ref _kasten[(_anfang + lage) % Ring];
     internal ref readonly Huelle Zug(int lage) => ref _zug[(_anfang + lage) % Ring];
 
@@ -112,6 +117,7 @@ internal sealed class Karrenvorlauf(string typ)
             zeit += _jetzt.Park is null && mitte < ende ? gleichmaessig : Raster / Tempo(mitte);
         }
         _ausgeparkt = false;
+        Umkreisen();
 
         float Tempo(float m)
         {
@@ -120,6 +126,18 @@ internal sealed class Karrenvorlauf(string typ)
             var v = f.Park is { } park ? (float)Parkfahrt.TempoBei(f.Kennung.Phase!.Value, Math.Max(danach ? m - ende : m, 0f), park.Laenge) * takt : danach || _ausgeparkt ? reisetempo : tempo;
             return Math.Max(v, 0.05f);
         }
+    }
+
+    // Der Kreis um alle Lagen
+    void Umkreisen()
+    {
+        var (von, bis) = (new Vector2(float.MaxValue), new Vector2(float.MinValue));
+        var halb = 0f;
+        for (var i = 0; i < Zahl; i++)
+            foreach (var h in (ReadOnlySpan<Huelle>)[Kasten(i), Zug(i)])
+                (von, bis, halb) = (Vector2.Min(von, new(h.X, h.Z)), Vector2.Max(bis, new(h.X, h.Z)), Math.Max(halb, h.HalbU + h.HalbV));
+        var mitte = (von + bis) / 2;
+        (_mitteX, _mitteZ, _weite) = (mitte.X, mitte.Y, (bis - mitte).Length() + halb);
     }
 
     // So weit (Meter) steht sein Kasten neben der Stelle zwischen den ersten beiden Lagen

@@ -16,7 +16,7 @@ Wortlaut der Regel vor der Angabe an der Quelle prüfen; die Zusammenfassung sta
 
 ## Ausgeliefert und für Spieler sichtbar (Pre-Generated)
 
-Zusammen: 168 × Audio, 1906 × Bild, 137 × Modell, 25 × Textur.
+Zusammen: 168 × Audio, 1906 × Bild, 138 × Modell, 25 × Textur.
 
 | Inhalt | Anzahl | Art | Werkzeug | Modell | Bemerkung |
 |---|---|---|---|---|---|
@@ -109,8 +109,8 @@ Zusammen: 168 × Audio, 1906 × Bild, 137 × Modell, 25 × Textur.
 | `game/assets/modelle/figuren/koerper/e_w1.glb` | 1 | Modell | Blender mit eigenen Python-Skripten, KeenTools FaceBuilder, bestehende Tripo-Bearbeitung | unbekannt | Passanten, e_w1, SHA-256 63754ac4a5dee15311a4d2fc6522ce73108edb5e015aa3669a4d783162c83b4b Vorgängerstand der Datei: Commit 9a4932d7a. |
 | `game/assets/modelle/figuren/koerper/h_m1.glb` | 1 | Modell | Blender mit eigenen Python-Skripten, KeenTools FaceBuilder, bestehende Tripo-Bearbeitung | unbekannt | Passanten, h_m1, SHA-256 28aba437527e60e4d96a1a2178ac0db46480e3a4f2feb91589154d49d02f34bb Vorgängerstand der Datei: Commit f3565d0c5. |
 | `game/assets/modelle/figuren/koerper/h_w1.glb` | 1 | Modell | Blender mit eigenen Python-Skripten, KeenTools FaceBuilder, bestehende Tripo-Bearbeitung | unbekannt | Passanten, h_w1, SHA-256 762a4f9a0ab006549c51fba1f145ed085556b48e18c2d8b5b42a2eb2de2d17e6 Vorgängerstand der Datei: Commit d8794521a. |
-| `game/assets/modelle/figuren/koerper/m_m1.glb` | 1 | Modell | Blender mit eigenen Python-Skripten, KeenTools FaceBuilder, bestehende Tripo-Bearbeitung | unbekannt | Passanten, m_m1, SHA-256 aee73d6aa31428bb8e854c1af9c282d3f1642c5b1a59023590f9fcedb3b9655b Vorgängerstand der Datei: Commit f3565d0c5. |
-| `game/assets/modelle/figuren/koerper/m_w1.glb` | 1 | Modell | Blender mit eigenen Python-Skripten, KeenTools FaceBuilder, bestehende Tripo-Bearbeitung | unbekannt | Passanten, m_w1, SHA-256 a8226f730b1536bbde6ced1004bed9d46421f5fb666c514daa20552262be62e9 Vorgängerstand der Datei: Commit f3565d0c5. |
+| `game/assets/modelle/figuren/koerper/m_m1.glb` | 1 | Modell | Blender mit eigenen Python-Skripten, KeenTools FaceBuilder, bestehende Tripo-Bearbeitung | unbekannt | Passanten, m_m1, SHA-256 3168c1819c0b20b8bfb56170af2b6d2a237dce7fc0614f869aab6cd61d96cf9d Vorgängerstand der Datei: Commit 90357d2ee. |
+| `game/assets/modelle/figuren/koerper/m_w1.glb` | 1 | Modell | Blender mit eigenen Python-Skripten, KeenTools FaceBuilder, bestehende Tripo-Bearbeitung | unbekannt | Passanten, m_w1, SHA-256 0bb20e4b5aadede4e608ad8e8db2724c326e1e36c7f736caa34890e21c8ee9d0 Vorgängerstand der Datei: Commit 90357d2ee. |
 | `game/assets/modelle/figuren/koerper/z_m1.glb` | 1 | Modell | Blender mit eigenen Python-Skripten, KeenTools FaceBuilder, bestehende Tripo-Bearbeitung | unbekannt | Passanten, z_m1, SHA-256 e9ebcd32a336b29d0f11a0685bf8b377289e8f3ab1eb717647fe745b06719448 Vorgängerstand der Datei: Commit f3565d0c5. |
 | `game/assets/modelle/figuren/koerper/z_w1.glb` | 1 | Modell | Blender mit eigenen Python-Skripten, KeenTools FaceBuilder, bestehende Tripo-Bearbeitung | unbekannt | Passanten, z_w1, SHA-256 5dfb62ab450dfbcf77ddf31a483668c6e629a92013fe8ea332ecf826bc0d4fae Vorgängerstand der Datei: Commit d8794521a. |
 | `game/assets/modelle/gebaeude/fuellhaus/f_eck_l_stroh_lod?.glb` | 3 | Modell | Blender 5.2.5 LTS (tools/modelle/neubau/fuellhaeuser.py mit zeile_module.py und eck_l.py) | Dachrelief aus v3i, ursprüngliche Tripo-Version unbekannt (Task 01a245a7-920b-7860-a0be-0e858b9ad244) | L-Eckhaus Stroh, Dachflügel mit gemeinsamer Gehrung. Nur die Vorlage des Dachreliefs in LOD0 und LOD1 geht auf das lokale Tripo-Dach zurück. LOD2 aus dem eigenen Baukasten. LOD0 und LOD1 mit ausgedünnten Profilen und Fransen. Gemeinsame Farbtexturen und AO in LOD0 und LOD1. Keine Bilder in den GLBs. · 15.12.2026 Auftrag 26. Eingang zur Straße und Schwellenanker in allen drei Stufen. · Auftrag 27. Benannte Schwelle und Vorplatz nach NAS-Konvention in LOD0–2. |
@@ -178,6 +178,7 @@ Zusammen: 168 × Audio, 1906 × Bild, 137 × Modell, 25 × Textur.
 | `game/assets/modelle/innen/props/wurzelschrank.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Alchimist – wurzelschrank (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/zeichenpult.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Steinmetz – zeichenpult (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/zieheisen.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Schmied – zieheisen (Innenraum, LOD0) |
+| `game/assets/modelle/innen/schmied_s2_ausstattung.glb` | 1 | Modell | Sculta 0.4.7 und Blender 5.2 (tools/modelle/schmied_s2_ausstattung/), darin Netze und Bilder aus Tripo Smart Mesh P2.0 | Nexus-v2.0-20260801 | Schmiede Ausbaustufe 2, nur Innenraum: Kohle, Trog, Zangen, Stabeisen, Klingen, Nägel, Werkzeuge, Laternen, Blasebalg mit Gestell und Zuggriff, Lederschürzen |
 | `game/assets/modelle/props/fuellung_stadt_anbindebalken.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) + Python/NumPy | Nexus-v2.0-20260801 | Köln, Anbindebalken mit Sattel |
 | `game/assets/modelle/props/fuellung_stadt_beschlagstand.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) + Python/NumPy | Nexus-v2.0-20260801 | Köln, Beschlagstand |
 | `game/assets/modelle/props/fuellung_stadt_fischbank.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) + Python/NumPy | Nexus-v2.0-20260801 | Köln, Fischbank |
