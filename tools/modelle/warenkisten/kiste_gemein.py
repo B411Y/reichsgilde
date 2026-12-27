@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from uv import richten, streckung
 cv2.setNumThreads(3)
 LUM = np.float32([.0722, .7152, .2126])
-FELD = (-.12, .12, -.136, -.006)                      # Zeichenfeld vorn: x0, x1, y0, y1
+FELD = (-.12, .12, -.136, -.006)                      # Zeichenfeld vorn und hinten: u0, u1, v0, v1 (u von aussen gesehen nach rechts)
 
 
 def ent(V, q, w, h):
@@ -108,7 +108,7 @@ class Netz:
 
     def platte(s, ort, us, vs, dicke, fase, karte, null, waende="ulor", kante="K", stirn="H", feld=False, ju=None, jv=None, kv=0., oben=None):
         """Brett. ort(u, v, t) -> Punkt (t = 0 Vorderflaeche, negativ nach hinten), u x v zeigt nach aussen; null = (u, v) der linken oberen Kartenecke;
-        ju(j, seite) / jv(i, seite): Versatz des Rands nach innen in m; waende: welche Seitenwaende (u unten, l, o, r); kv = Zeile in der Kantenkarte"""
+        ju(j, seite) / jv(i, seite): Versatz des Rands nach innen in m; feld: True = FELD oder eigenes (u0, u1, v0, v1), seine Raender muessen in us und vs stehen; waende: welche Seitenwaende (u unten, l, o, r); kv = Zeile in der Kantenkarte"""
         m, n = len(us), len(vs); ju = ju or (lambda j, q: 0.); jv = jv or (lambda i, q: 0.)
         aus = np.zeros((m, n, 2)); inn = np.zeros((m, n, 2))
         for i in range(m):
@@ -116,7 +116,7 @@ class Netz:
                 u, v = us[i], vs[j]; aus[i, j] = u + (ju(j, 0) if i == 0 else -ju(j, 1) if i == m - 1 else 0), v + (jv(i, 0) if j == 0 else -jv(i, 1) if j == n - 1 else 0)
                 inn[i, j] = aus[i, j] + [fase if i == 0 else -fase if i == m - 1 else 0, fase if j == 0 else -fase if j == n - 1 else 0]
         uvk = lambda q: (q[0] - null[0], null[1] - q[1])
-        fu = lambda q: ((q[0] - FELD[0]) / (FELD[1] - FELD[0]), (FELD[3] - q[1]) / (FELD[3] - FELD[2]))
+        fd = FELD if feld is True else feld; fu = lambda q: ((q[0] - fd[0]) / (fd[1] - fd[0]), (fd[3] - q[1]) / (fd[3] - fd[2]))
         for i in range(m - 1):
             for j in range(n - 1):
                 q = [inn[i, j], inn[i + 1, j], inn[i + 1, j + 1], inn[i, j + 1]]; f = None
