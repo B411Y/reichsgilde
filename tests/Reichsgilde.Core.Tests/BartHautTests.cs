@@ -14,6 +14,7 @@ static class BartHautTests
     {
         yield return ("Bart: Jede erlaubte Form hat auf jedem Kopf eine Hautschicht", JedeForm);
         yield return ("Bart: Die Hautschicht liegt unter den Haarwurzeln", UnterDenWurzeln);
+        yield return ("Bart: Keine Wurzel schwebt über der Haut", OhneLuecke);
     }
 
     private static string Figuren()
@@ -56,13 +57,7 @@ static class BartHautTests
             float Deckung(Vector2 u) => u.X < s.Links || u.X > s.Rechts || u.Y < s.Oben || u.Y > s.Unten ? 0
                 : pixel[3 * (Math.Clamp((int)(u.Y * n), 0, n - 1) * n + Math.Clamp((int)(u.X * n), 0, n - 1))] / 255f;
             var wurzeln = Wurzeln(quelle, bart);
-            if (wurzeln.Count == 0)
-            {
-                // Bartzopf und Gabelbart sind feste Netze am Kinn.
-                Pruefe.Wahr(bart is "bartzopf" or "gabelbart", $"{bart}: keine Strähnen");
-                Pruefe.Wahr(Deckung(new(.5f, .6f)) > .3f && Deckung(new(.42f, .57f)) > .3f && Deckung(new(.58f, .57f)) > .3f, $"{bart}: Kinn ohne Hautschicht");
-                continue;
-            }
+            Pruefe.Wahr(wurzeln.Count > 100, $"{bart}: keine Strähnen");
             var haut = Haut(quelle);
             int gut = 0, zahl = 0;
             for (int i = 0; i < wurzeln.Count; i += Math.Max(1, wurzeln.Count / 300))
@@ -75,6 +70,46 @@ static class BartHautTests
             Pruefe.Wahr(gut >= zahl * .8f, $"{bart} auf {quelle}: nur {gut} von {zahl} Wurzeln auf gemalter Haut");
         }
         Pruefe.Wahr(geprueft.Count >= Bartkatalog.Baerte.Count, "Bartformen nicht geprüft");
+    }
+
+    /// <summary>Nutzer, 27.12.2026: keine Lücke zwischen Haut und Bart. Vier Menschenbärte schwebten 4 bis 6 mm davor.</summary>
+    private static void OhneLuecke()
+    {
+        foreach (var (quelle, bart) in Paare().Select(p => (BartHaut.Quelle(p.Kopf, p.Bart), p.Bart)).Distinct())
+        {
+            var gruppe = quelle.StartsWith("mensch_") ? "m" : quelle[..^1];
+            var b = Haardaten.Lesen(Path.Combine(Figuren(), $"frisuren/{gruppe}/{quelle[0]}_{quelle[^2..]}.bin.gz"));
+            int nv = BitConverter.ToInt32(b), nt = BitConverter.ToInt32(b, 4);
+            var v = MemoryMarshal.Cast<byte, Vector3>(b.AsSpan(20, nv * 12)).ToArray();
+            var t = MemoryMarshal.Cast<byte, int>(b.AsSpan(20 + nv * 12, nt * 12)).ToArray();
+            var mitte = new Vector3(0, .03f, .01f);
+            float summe = 0;
+            var flaechen = new List<(Vector3 A, Vector3 B, Vector3 C, Vector3 N)>();
+            for (int i = 0; i < t.Length; i += 3)
+            {
+                var (p, q, r) = (v[t[i]], v[t[i + 1]], v[t[i + 2]]);
+                var n = Vector3.Cross(q - p, r - p);
+                if (n.Length() < 1e-12f) continue;
+                n = Vector3.Normalize(n);
+                summe += Vector3.Dot(n, p - mitte);
+                flaechen.Add((p, q, r, n));
+            }
+            var wurzeln = Wurzeln(quelle, bart);
+            var hoch = new List<float>();
+            for (int i = 0; i < wurzeln.Count; i += Math.Max(1, wurzeln.Count / 400))
+            {
+                var (nah, hoehe) = (float.MaxValue, 0f);
+                foreach (var (p, q, r, n) in flaechen)
+                {
+                    var m = (p + q + r) / 3;
+                    float d = MathF.Min(Vector3.DistanceSquared(m, wurzeln[i]), MathF.Min(Vector3.DistanceSquared(p, wurzeln[i]), MathF.Min(Vector3.DistanceSquared(q, wurzeln[i]), Vector3.DistanceSquared(r, wurzeln[i]))));
+                    if (d < nah) (nah, hoehe) = (d, Vector3.Dot(n * MathF.Sign(summe), wurzeln[i] - p));
+                }
+                hoch.Add(hoehe);
+            }
+            hoch.Sort();
+            Pruefe.Wahr(hoch[hoch.Count * 9 / 10] < .0008f, $"{bart} auf {quelle}: Wurzeln {hoch[hoch.Count / 2] * 1000:0.0} mm, jede zehnte über {hoch[hoch.Count * 9 / 10] * 1000:0.0} mm über der Haut");
+        }
     }
 
     private static List<(Vector3 Ort, Vector2 Uv)> Haut(string kopf)
@@ -104,11 +139,14 @@ static class BartHautTests
         if (File.Exists(vorschau))
         {
             var b = Haardaten.Lesen(vorschau);
+            int teil = 0;
             for (int i = 0; i < b.Length;)
             {
                 int n = BitConverter.ToInt32(b, i), schritt = BitConverter.ToInt32(b, i + 4);
                 for (int s = 0; s < n; s++) aus.Add(MemoryMarshal.Read<Vector3>(b.AsSpan(i + 8 + s * schritt * 12)));
                 i += 8 + n * schritt * 12;
+                // Danach folgen bei Bartzopf und Gabelbart die Zöpfe selbst. Sie hängen frei vor der Brust und haben keine Wurzeln.
+                if (++teil == 6 && bart is ("bartzopf" or "gabelbart")) break;
             }
             return aus;
         }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Malt die Hautschicht der Halblingsbärte aus ihren Strähnen (Nutzerregel 05.12.2026: jeder Bart mit Hautschicht).
+"""Malt die eigene Hautschicht einzelner Bärte aus ihren Strähnen (Nutzerregel 05.12.2026: jeder Bart mit Hautschicht).
 
-Die Ansätze des Zwergenkopfs reichen nicht bis an den hinteren Rand der Koteletten und beim Kurzbart zu weit auf die Wangen. Rot = Deckung, Grün = Hell-Dunkel je Strähne, Blau = Bartfläche,
+Die Ansätze von Voll- und Kurzbart passen diesen Formen nicht: Sie reichen nicht bis an den hinteren Rand der Koteletten oder malen Wangen und Hals zu, wo kein Haar steht. Rot = Deckung, Grün = Hell-Dunkel je Strähne, Blau = Bartfläche,
 wie bei baerte/z_m1/decal_textur.png. Aufruf: python3 bart_ansatz.py     (numpy, scipy, Pillow)
 """
 import gzip, os, struct
@@ -18,16 +18,18 @@ def roh(pfad): return gzip.decompress(open(os.path.join(F, pfad + ".gz"), "rb").
 
 
 zufall = np.random.default_rng(27)
-b = roh("frisuren/halbling_m/h_m1.bin"); nv, nt = struct.unpack("<ii", b[:8])
-v = np.frombuffer(b, "<f4", nv * 3, 20).reshape(-1, 3); t = np.frombuffer(b, "<i4", nt * 3, 20 + nv * 12).reshape(-1, 3)
-uv = np.frombuffer(b, "<f4", nv * 2, 20 + nv * 12 + nt * 12).reshape(-1, 2)
-w = zufall.dirichlet((1, 1, 1), 60)
-haut = (v[t].transpose(0, 2, 1) @ w.T).transpose(0, 2, 1).reshape(-1, 3); ort = (uv[t].transpose(0, 2, 1) @ w.T).transpose(0, 2, 1).reshape(-1, 2)
-baum = cKDTree(haut)
+for bart, kopf in (("halbling_koteletten", "halbling_m/h_m1"), ("halbling_kurzbart", "halbling_m/h_m1"), ("kinnbart", "m/m_m1"), ("bartzopf", "zwerg_m/z_m1"), ("gabelbart", "zwerg_m/z_m1")):
+    b = roh("frisuren/" + kopf + ".bin"); nv, nt = struct.unpack("<ii", b[:8])
+    v = np.frombuffer(b, "<f4", nv * 3, 20).reshape(-1, 3); t = np.frombuffer(b, "<i4", nt * 3, 20 + nv * 12).reshape(-1, 3)
+    uv = np.frombuffer(b, "<f4", nv * 2, 20 + nv * 12 + nt * 12).reshape(-1, 2)
+    w = zufall.dirichlet((1, 1, 1), 60)
+    haut = (v[t].transpose(0, 2, 1) @ w.T).transpose(0, 2, 1).reshape(-1, 3); ort = (uv[t].transpose(0, 2, 1) @ w.T).transpose(0, 2, 1).reshape(-1, 2)
+    baum = cKDTree(haut)
 
-for bart in ("halbling_koteletten", "halbling_kurzbart"):
     b, i, straehnen = roh("baerte/vorschau/" + bart), 0, []
-    while i < len(b):
+    teil = 0
+    while i < len(b) and not (teil == 6 and bart in ("bartzopf", "gabelbart")):        # danach kommen die frei hängenden Zöpfe
+        teil += 1
         n, s = struct.unpack_from("<ii", b, i); straehnen += list(np.frombuffer(b, "<f4", n * s * 3, i + 8).reshape(n, s, 3)); i += 8 + n * s * 12
 
     M = N * FEIN
@@ -44,7 +46,9 @@ for bart in ("halbling_koteletten", "halbling_kurzbart"):
             dr.line(linie, fill=255, width=3); dg.line(linie, fill=int(zufall.uniform(70, 255)), width=3)
     klein = lambda bild: np.asarray(bild.resize((N, N), Image.LANCZOS)).astype(float) / 255
     r, g = klein(rot), klein(gruen)
-    flaeche = ndimage.gaussian_filter(ndimage.grey_closing(r, 9), 3)
+    zu = ndimage.grey_closing(r, 9)
+    if bart in ("bartzopf", "gabelbart"): zu[575:] = ndimage.grey_closing(r, 61)[575:]      # nur unter dem Mund: Lücken am Kinn, die das Haar überspannt
+    flaeche = ndimage.gaussian_filter(zu, 3)
     r = np.maximum(r, .55 * np.clip(flaeche * 1.6, 0, 1))              # Grund zwischen den Strähnen
     bild = np.clip(np.stack([r, g, np.clip(flaeche * 1.3, 0, 1)], -1) * 255 + .5, 0, 255).astype(np.uint8)
     Image.fromarray(bild).save(os.path.join(F, "baerte/vorschau/" + bart + ".png"), optimize=True)

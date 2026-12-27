@@ -33,7 +33,7 @@ public partial class Hauptszene
             var (art, ordner) = teile.Length == 2 ? (teile[0], teile[1]) : ("koepfe", wahl);
             DirAccess.MakeDirRecursiveAbsolute(ordner);
             await Warten(3);
-            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => MitLichtprobe(() => LichtBilder(ordner)), "lichtfilm" => MitLichtprobe(() => LichtFilme(ordner)), "lichtmessen" => MitLichtprobe(LichtMessen), "frisuren" => FrisurenProbe(ordner), "bart" => MitLichtprobe(() => BartBilder(ordner)), "bartformen" => MitLichtprobe(() => BartFormen(ordner)), "ungueltig" => MitLichtprobe(UngueltigZaehlen), "wuchs" => MitLichtprobe(() => WuchsBilder(ordner)), "haar" => MitLichtprobe(() => HaarBilder(ordner)), "haaralle" => MitLichtprobe(() => HaarAlle(ordner)), "bartzeiten" => MitLichtprobe(() => BartZeiten(ordner)), _ => KopfProbe(ordner) });
+            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => MitLichtprobe(() => LichtBilder(ordner)), "lichtfilm" => MitLichtprobe(() => LichtFilme(ordner)), "lichtmessen" => MitLichtprobe(LichtMessen), "frisuren" => FrisurenProbe(ordner), "bart" => MitLichtprobe(() => BartBilder(ordner)), "bartformen" => MitLichtprobe(() => BartFormen(ordner)), "wuensche" => MitLichtprobe(() => Wuensche(ordner)), "ungueltig" => MitLichtprobe(UngueltigZaehlen), "wuchs" => MitLichtprobe(() => WuchsBilder(ordner)), "haar" => MitLichtprobe(() => HaarBilder(ordner)), "haaralle" => MitLichtprobe(() => HaarAlle(ordner)), "bartzeiten" => MitLichtprobe(() => BartZeiten(ordner)), _ => KopfProbe(ordner) });
             GD.Print("[portraetprobe] fertig");
         }
         catch (Exception fehler) { GD.PushError($"[portraetprobe] {fehler}"); }
@@ -519,6 +519,41 @@ public partial class Hauptszene
             Knipsen($"{ordner}/versehrt_9_neu.png");
         }
         finally { Stadtansicht.VersehrungsProbe = vorher; }
+    }
+
+    /// <summary>Wünsche des Nutzers vom 27.12.2026 in Nahaufnahme: die Bartformen mittags und nachts, die Tonsur rundum.</summary>
+    private async Task Wuensche(string ordner)
+    {
+        KopfVorschau.ProbeFlamme = 3.0;
+        KopfVorschau Modell() => _ladePortraet.FindChildren("*", "", true, false).OfType<KopfVorschau>().Last(k => !k.IsQueuedForDeletion());
+        async Task Nah(string name, float gier, float neigung, float cm, float mitte)
+        {
+            Modell().ProbeNah(gier, neigung, cm, mitte);
+            await Warten(1);
+            Knipsen($"{ordner}/{name}.png");
+        }
+        _stadt.LichtUhrVorgeben(12);
+        foreach (var kopf in new[] { "mensch_m1", "mensch_m3" })
+        {
+            await BuesteZeigen(kopf, "m08", "");
+            Knipsen($"{ordner}/{kopf}_tonsur.png");
+            await Nah($"{kopf}_tonsur_vorn", 0, 0, 24, 4);
+            await Nah($"{kopf}_tonsur_seite", 80, 0, 24, 4);
+            await Nah($"{kopf}_tonsur_oben", 25, 40, 24, 4);
+            await Nah($"{kopf}_tonsur_hinten", 180, 0, 24, 4);
+        }
+        foreach (var (kopf, frisur, baerte) in new[] { ("mensch_m2", "m01", "schnurrbart kinnbart bartzopf gabelbart mensch_vollbart mensch_kurzbart kurzbart9"), ("halbling_m1", "hm05", "halbling_kurzbart"),
+            ("zwerg_m1", "zm09", "bartzopf gabelbart"), ("zwerg_w1", "zw01", "zwergin_kurz") })
+            foreach (var bart in baerte.Split(' '))
+            {
+                _stadt.LichtUhrVorgeben(12);
+                await BuesteZeigen(kopf, frisur, bart);
+                await Nah($"{kopf}_{bart}_nah", 0, 0, 15, -4);
+                await Nah($"{kopf}_{bart}_seite", 50, 0, 15, -4);
+                _stadt.LichtUhrVorgeben(23);
+                await Warten(2);
+                await Nah($"{kopf}_{bart}_nacht", 0, 0, 15, -4);
+            }
     }
 
     /// <summary>

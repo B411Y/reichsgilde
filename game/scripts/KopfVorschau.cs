@@ -641,6 +641,14 @@ public partial class KopfVorschau : SubViewportContainer
         Drehen();
     }
 
+    /// <summary>Nahaufnahme für Prüfbilder: Drehung und Neigung in Grad, sichtbare Höhe und Bildmitte über der Kopfmitte in cm.</summary>
+    internal void ProbeNah(float gierGrad, float neigungGrad, float hoeheCm, float mitteCm)
+    {
+        _drehpunkt.Rotation = new Vector3(Mathf.DegToRad(neigungGrad), Mathf.DegToRad(gierGrad), 0);
+        _kamera.Size = hoeheCm / 100f;
+        _kamera.Position = new Vector3(0, (_kopf?.Position.Y ?? 0) + mitteCm / 100f, _kamera.Position.Z);
+    }
+
     private void ZoomSetzen(float hoeheCm)
     {
         if (_portraetmodus) hoeheCm = Math.Min(hoeheCm, KopfhoeheCm);

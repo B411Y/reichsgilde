@@ -119,65 +119,58 @@ public sealed partial class HaarBartKopf
         var nach = kopf == quelle ? von : Haut(kopf);
         if (id is "bartzopf" or "gabelbart")
         {
-            var modell = GD.Load<PackedScene>(BasisPfad + "probe/passant_probe_zwerg.glb").Instantiate();
-            string name = id == "bartzopf" ? "bartzopf" : "bartgabel";
-            var teil = modell.FindChild("Zub_" + name, true, false) as MeshInstance3D;
-            if (teil == null) { modell.Free(); Entfernen(); return false; }
-            var netz = Stadtansicht.BartRuheNetz(teil.Mesh, name);
-            modell.Free();
-            _ruheKern = new StandardMaterial3D { Roughness = .92f, MetallicSpecular = .1f };
-            var delta = Versatz(new V(0, -.065f, .105f), von, nach);
-            var lage = new Transform3D(Basis.FromScale(Vector3.One * 1.23f), new Vector3(0, 1.433f, .033f));
-            halter.AddChild(new MeshInstance3D { Mesh = netz, MaterialOverride = _ruheKern,
-                Transform = lage.AffineInverse().Translated(new Vector3(delta.X, delta.Y - .036f, delta.Z + .002f)) });
-            Unterkante = -.23f;
+            // Leder, Ringe und der Kern unter den Zopfsträhnen; die Strähnen selbst stehen in Teile().
+            var zopf = GD.Load<PackedScene>(BasisPfad + $"baerte/vorschau/{id}_zopf.glb").Instantiate<Node3D>();
+            var d = Versatz(new V(0, -.065f, .105f), von, nach);
+            zopf.Position = new Vector3(d.X, d.Y, d.Z);
+            halter.AddChild(zopf);
+            _ruheKern = new StandardMaterial3D { Roughness = .95f, MetallicSpecular = 0 };
+            foreach (var teil in zopf.FindChildren("kern*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()) teil.MaterialOverride = _ruheKern;
         }
-        else
+        _ruheMaterial = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_band.gdshader") };
+        _ruheMaterial.SetShaderParameter("fiber_radius", .00072f);
+        _ruheMaterial.SetShaderParameter("bart", true);
+        float unten = 0;
+        foreach (var (v, schritt) in Teile(kopf, id))
         {
-            _ruheMaterial = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_band.gdshader") };
-            _ruheMaterial.SetShaderParameter("fiber_radius", .00072f);
-            float unten = 0;
-            foreach (var (v, schritt) in Teile(kopf, id))
+            int n = v.Length / schritt;
+            var punkte = new P[n * 32];
+            for (int i = 0; i < n; i++)
             {
-                int n = v.Length / schritt;
-                var punkte = new P[n * 32];
-                for (int i = 0; i < n; i++)
+                int start = i * schritt;
+                var delta = Versatz(v[start], von, nach);
+                for (int j = 0; j < 32; j++)
                 {
-                    int start = i * schritt;
-                    var delta = Versatz(v[start], von, nach);
-                    for (int j = 0; j < 32; j++)
-                    {
-                        float t = j * (schritt - 1) / 31f;
-                        int a = Math.Min((int)t, schritt - 2);
-                        var ort = V.Lerp(v[start + a], v[start + a + 1], t - a) + delta;
-                        unten = Math.Min(unten, ort.Y);
-                        punkte[32 * i + j] = new P(ort, 1);
-                    }
+                    float t = j * (schritt - 1) / 31f;
+                    int a = Math.Min((int)t, schritt - 2);
+                    var ort = V.Lerp(v[start + a], v[start + a + 1], t - a) + delta;
+                    unten = Math.Min(unten, ort.Y);
+                    punkte[32 * i + j] = new P(ort, 1);
                 }
-                var netz = HaarStreifen.Bauen(punkte, new HaarStreifen.Plan(1, 12, 1), n, false);
-                halter.AddChild(new MeshInstance3D { Mesh = HaarBartPhysik.Zeichnen(netz, new HaarLicht(punkte, [])), MaterialOverride = _ruheMaterial });
             }
-            if (id == "zwerg_vollbart_41d")
-            {
-                var zopf = GD.Load<PackedScene>(BasisPfad + "baerte/z_m1/zopf_mischform.glb").Instantiate<Node3D>();
-                var d = Versatz(new V(0, -.065f, .105f), von, nach);
-                zopf.Position += new Vector3(d.X, d.Y, d.Z);
-                halter.AddChild(zopf);
-                foreach (var teil in zopf.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
-                for (int i = 0; i < teil.Mesh.GetSurfaceCount(); i++)
-                {
-                    if (teil.Mesh.SurfaceGetMaterial(i) is not StandardMaterial3D alt || !alt.ResourceName.Contains("Zopf")) continue;
-                    var stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_zopf.gdshader") };
-                    stoff.SetShaderParameter("haar_atlas", alt.AlbedoTexture);
-                    stoff.SetShaderParameter("schere", alt.AlphaScissorThreshold);
-                    stoff.SetShaderParameter("k_diffuse", .74f);
-                    teil.SetSurfaceOverrideMaterial(i, stoff);
-                    _ruheZoepfe.Add(teil);
-                }
-                unten = -.237f;
-            }
-            Unterkante = unten;
+            var netz = HaarStreifen.Bauen(punkte, new HaarStreifen.Plan(1, 12, 1), n, false);
+            halter.AddChild(new MeshInstance3D { Mesh = HaarBartPhysik.Zeichnen(netz, new HaarLicht(punkte, [])), MaterialOverride = _ruheMaterial });
         }
+        if (id == "zwerg_vollbart_41d")
+        {
+            var zopf = GD.Load<PackedScene>(BasisPfad + "baerte/z_m1/zopf_mischform.glb").Instantiate<Node3D>();
+            var d = Versatz(new V(0, -.065f, .105f), von, nach);
+            zopf.Position += new Vector3(d.X, d.Y, d.Z);
+            halter.AddChild(zopf);
+            foreach (var teil in zopf.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
+            for (int i = 0; i < teil.Mesh.GetSurfaceCount(); i++)
+            {
+                if (teil.Mesh.SurfaceGetMaterial(i) is not StandardMaterial3D alt || !alt.ResourceName.Contains("Zopf")) continue;
+                var stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_zopf.gdshader") };
+                stoff.SetShaderParameter("haar_atlas", alt.AlbedoTexture);
+                stoff.SetShaderParameter("schere", alt.AlphaScissorThreshold);
+                stoff.SetShaderParameter("k_diffuse", .74f);
+                teil.SetSurfaceOverrideMaterial(i, stoff);
+                _ruheZoepfe.Add(teil);
+            }
+            unten = -.237f;
+        }
+        Unterkante = unten;
         Kennung = id;
         FarbeSetzen(farbe);
         return true;

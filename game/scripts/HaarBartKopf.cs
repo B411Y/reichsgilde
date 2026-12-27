@@ -162,7 +162,7 @@ public sealed partial class HaarBartKopf : Node3D
         {
             var c = farbe.SrgbToLinear();
             var ton = new Vector4(c.R, c.G, c.B, 1);
-            if (_ruheKern != null) _ruheKern.AlbedoColor = farbe;
+            if (_ruheKern != null) _ruheKern.AlbedoColor = farbe.Darkened(.35f);
             _ruheMaterial?.SetShaderParameter("haarfarbe", ton);
             _ruheHaut?.SetInstanceShaderParameter("haarfarbe", ton);
             foreach (var zopf in _ruheZoepfe) zopf.SetInstanceShaderParameter("haarfarbe", ton);
