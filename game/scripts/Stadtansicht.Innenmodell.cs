@@ -201,6 +201,8 @@ public partial class Stadtansicht
         public List<StandardMaterial3D> Glut { get; } = new();
         /// <summary>Das Horn der Laternen im Raum (eigene Kopien, Stadtansicht.Feuer.cs): ein sanfter Schein, solange die Flamme brennt.</summary>
         public List<StandardMaterial3D> Laternenglas { get; } = new();
+        /// <summary>Die Hornscheiben der Raumlaterne (<see cref="RaumlaterneBauen"/>): innen und außen je ein Stoff, für alle Laternen des Raums.</summary>
+        public List<StandardMaterial3D> Laternenhorn { get; } = new();
         public float GlutAn { get; set; } = 2.5f;
         public List<StandardMaterial3D> Hausfarben { get; } = new();
         /// <summary>Flächen, die im Raum die Reliefbibliothek bekommen (<see cref="Innenflaeche.Stoff"/>, Schmiede Stufe 1).</summary>
@@ -320,7 +322,7 @@ public partial class Stadtansicht
         a.Modellraum = md;
 
         var dauerfeuer = wurzel.FindChild("AnimationPlayer", true, false) is AnimationPlayer { } feuerspieler && feuerspieler.HasAnimation("Feuer"); // ein Kamin, der immer brennt (Empfang der Geldleihe)
-        var altFlammen = KegelflammenErsetzen(wurzel); // die alten Kegel der Kamine und Kerzen fallen weg, echtes Feuer kommt in InnenFlammenAnlegen (Stadtansicht.Feuer.cs)
+        var altFlammen = KegelflammenErsetzen(wurzel, datei); // die alten Kegel der Kamine und Kerzen fallen weg, echtes Feuer kommt in InnenFlammenAnlegen (Stadtansicht.Feuer.cs)
         InnenModellStoffe(md, wurzel, dauerfeuer, datei);
         if (schmiedNeu) SchmiedHolzHell(wurzel); // wie außen (Stadtansicht.Modelle.cs)
         foreach (var knoten in wurzel.FindChildren("*", nameof(Node3D), true, false).OfType<Node3D>())
@@ -831,6 +833,7 @@ public partial class Stadtansicht
             md.Glueht = arbeitet;
             foreach (var stoff in md.Glut) stoff.EmissionEnergyMultiplier = arbeitet ? md.GlutAn : 0f;
             foreach (var horn in md.Laternenglas) horn.EmissionEnergyMultiplier = arbeitet ? 0.9f : 0f;
+            foreach (var horn in md.Laternenhorn) horn.EmissionEnergyMultiplier = arbeitet ? LaternenhornSchein : 0f;
             foreach (var flamme in md.Flammen) flamme.Visible = arbeitet; // Kerzen und Esse brennen mit der Glut
             md.Hell = -1;
             if (md.Glut.Count > 0) GiRaumNeuAnlegen(); // SDFGI trägt die leuchtende Glut nur beim Anlegen ein (Stadtansicht.GlobaleBeleuchtung.cs)
