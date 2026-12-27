@@ -73,7 +73,7 @@ public sealed partial class HaarBartKopf
         return summe / gewicht;
     }
 
-    private static IEnumerable<(V[] Punkte, int Schritt)> Teile(string kopf, string id)
+    private static IEnumerable<(V[] Punkte, int Schritt, bool Zusatz)> Teile(string kopf, string id)
     {
         if (id is "zwerg_vollbart_41d" or "kurzbart9" or "zwergin_lang" or "zwergin_paar" or "zwergin_flaum")
         {
@@ -88,11 +88,19 @@ public sealed partial class HaarBartKopf
                 var xyz = new V[n * schritt];
                 for (int i = 0; i < xyz.Length; i++)
                     xyz[i] = MemoryMarshal.Read<V>(b.AsSpan(160 + i * 16));
-                yield return (xyz, schritt);
+                yield return (xyz, schritt, false);
             }
-            if (id != "kurzbart9") yield break;
-            id = "kurzbart9_kiefer"; // schließt die Kieferkante hinter dem Hauptteil (tools/modelle/bart_kiefer.py)
+            if (id == "kurzbart9") // schließt die Kieferkante hinter dem Hauptteil (tools/modelle/bart_kiefer.py)
+                foreach (var (xyz, schritt) in Gepackt("kurzbart9_kiefer")) yield return (xyz, schritt, false);
         }
+        else foreach (var (xyz, schritt) in Gepackt(id)) yield return (xyz, schritt, false);
+        // Feines Haar an der Oberkante der Oberlippe (tools/modelle/bart_oberkante.py)
+        if (Godot.FileAccess.FileExists(BasisPfad + $"baerte/vorschau/{id}_oberkante.gz"))
+            foreach (var (xyz, schritt) in Gepackt(id + "_oberkante")) yield return (xyz, schritt, true);
+    }
+
+    private static IEnumerable<(V[] Punkte, int Schritt)> Gepackt(string id)
+    {
         // Verlustfrei gepackte Werkstattteile: Anzahl, Punkte je Strähne, XYZ in Metern.
         using var r = new BinaryReader(new MemoryStream(Roh($"baerte/vorschau/{id}")));
         while (r.BaseStream.Position < r.BaseStream.Length)
@@ -236,11 +244,11 @@ public sealed partial class HaarBartKopf
         var straehnen = new List<(V, V)>();
         float unten = 0;
         int teilNr = 0;
-        foreach (var (roh, schritt) in Teile(kopf, id))
+        foreach (var (roh, schritt, zusatz) in Teile(kopf, id))
         {
-            bool zopfteil = teilNr++ >= 6 && id is ("bartzopf" or "gabelbart"); // frei hängende Flechten
+            bool zopfteil = teilNr++ >= 6 && !zusatz && id is ("bartzopf" or "gabelbart"); // frei hängende Flechten
             var v = roh;
-            if (BartDichte.Betrifft(id) && !zopfteil && teilNr != 7)
+            if (BartDichte.Betrifft(id) && !zopfteil && !zusatz && teilNr != 7)
             {
                 BartDichte.LippeFrei(v, schritt);
                 v = BartDichte.Verdichten(v, schritt, 6);
@@ -267,12 +275,12 @@ public sealed partial class HaarBartKopf
             }
             var netz = HaarStreifen.Bauen(punkte, new HaarStreifen.Plan(1, kraus ? 18 : 12, 1), n, false);
             var stoff = new ShaderMaterial { Shader = schattierer };
-            stoff.SetShaderParameter("fiber_radius", kraus ? .00125f : id == "schnurrbart" ? .0005f : .00072f);
-            if (id == "schnurrbart") stoff.SetShaderParameter("einzelton", .32f);
+            stoff.SetShaderParameter("fiber_radius", kraus ? .00125f : zusatz || id == "schnurrbart" ? .0005f : .00072f);
+            if (zusatz || id == "schnurrbart") stoff.SetShaderParameter("einzelton", .32f);
             stoff.SetShaderParameter("bart", true);
             if (zopfteil) stoff.SetShaderParameter("mimik_fest", true);
             else stoff.SetShaderParameter("mimik_ab", straehnen.Count - n);
-            if (BartDichte.Betrifft(id) && teilNr is (4 or 5 or 7)) stoff.SetShaderParameter("wange", true);
+            if (BartDichte.Betrifft(id) && !zusatz && teilNr is (4 or 5 or 7)) stoff.SetShaderParameter("wange", true);
             _ruheMaterialien.Add(stoff);
             halter.AddChild(new MeshInstance3D { Mesh = HaarBartPhysik.Zeichnen(netz, new HaarLicht(punkte, [])), MaterialOverride = stoff });
         }

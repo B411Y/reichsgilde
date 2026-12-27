@@ -409,11 +409,35 @@ public partial class KopfVorschau : SubViewportContainer
         }
     }
 
+    /// <summary>
+    /// Die Büste der Leiste wird höchstens 30-mal je Sekunde bewegt und gezeichnet, bei 60 Bildern also jedes zweite Mal: Atem und Blick sind so langsam, dass man es nicht sieht, und die
+    /// Grafikkarte spart die Hälfte. <paramref name="delta"/> wird zur Zeit seit dem letzten Mal.
+    /// </summary>
+    private bool BuesteDran(ref double delta)
+    {
+        if (_verdeckt || _probeGross || !IsVisibleInTree()) return true;
+        _seit += delta;
+        _takt += delta;
+        if (_takt < BuestenTakt - .001 && !ProbeJedesBild) return false;
+        _takt = ProbeJedesBild ? 0 : Math.Min(_takt - BuestenTakt, BuestenTakt / 2);
+        (delta, _seit) = (_seit, 0);
+        _fenster.RenderTargetUpdateMode = SubViewport.UpdateMode.Once; // jedes Mal neu, denn der Behälter stellt beim Einblenden auf „immer“
+        Gezeichnet++;
+        return true;
+    }
+
+    private const double BuestenTakt = 1 / 30.0;
+    private double _seit, _takt = BuestenTakt;
+    private bool _probeGross;
+    internal static bool ProbeJedesBild; // nur Prüfläufe
+    internal int Gezeichnet { get; private set; }
+
     public override void _Process(double delta)
     {
         BewegungSchritt(delta);
         FigurAbwarten();
         if (_kerze != null && IsVisibleInTree()) RaumlichtSchritt(delta);
+        if (AlsBueste && !BuesteDran(ref delta)) return;
         if (_kopf is null || _platzhalter || !IsVisibleInTree()) return;
         var neu = ProbePose ?? _idle.Schritt(delta);
         if (_figur != null) _haltung.Transform = _figur.Stellen(new Vector3(neu.Nicken, neu.Gier, neu.Schraeg), _idle.Atem, (float)delta);
@@ -651,6 +675,7 @@ public partial class KopfVorschau : SubViewportContainer
     /// <summary>Nur Prüfläufe: rechnet die Büste in dieser Größe, unabhängig vom Fenster.</summary>
     internal void ProbeGross(int kante)
     {
+        _probeGross = true;
         Stretch = false;
         _fenster.Size = new Vector2I(kante, kante);
         _fenster.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
