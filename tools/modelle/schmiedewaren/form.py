@@ -285,12 +285,14 @@ def scheide(fern=False):
     def quer(w, d, n=10): return oval(0, 0, w, d, n, 0)
     n = 6 if fern else 10
     L = [(z0+.9, 1.55, .52), (z0+9, 1.3, .47), (z0+18, 1.0, .4), (z1-1.9, .72, .34)]
-    if fern: L = [(z0, 1.6, .55), L[3]]
+    if fern: L = [(z0+.9, 1.55, .52), L[3]]
     t.append((loft([(s, quer(a, b, n)) for s, a, b in L]), ('stange', 'leder', [(0, 0, z0+.9), (0, 0, z1-1.9)], (0, -1, 0))))
     S = [(z1-2.05, .7, .33), (z1-1.98, .8, .4), (z1-.9, .56, .32), (z1, .03, .03)]
     if fern: S = [S[1], S[3]]
     t.append((loft([(s, quer(a, b, n)) for s, a, b in S]), ('stange', 'spitze', [(0, 0, z1-2), (0, 0, z1)], (0, -1, 0))))
-    if fern: return t
+    if fern:      # Mundblech bleibt auch fern, Lasche und Ring entfallen
+        t.append((loft([(z0, quer(1.7, .66, n)), (z0+1.05, quer(1.7, .66, n))]), ('stange', 'mund', [(0, 0, z0), (0, 0, z0+1.05)], (0, -1, 0))))
+        return t
     M = [(0, .8), (1.34, .8), (1.42, 0), (1.62, 0), (1.7, .06), (1.7, .98), (1.6, 1.05), (0, 1.05)]      # Mundblech mit Öffnung, flach gedrückt
     t.append((an(dreh(M, 16)+' | scale(1,.4,1)', 0, 0, z0), ('stange', 'mund', [(0, 0, z0), (0, 0, z0+1.05)], (0, -1, 0))))
     t.append((an('box(.5,.24,.42) | bevel(all,.05)', 1.85, 0, z0+.52), ('kasten', 'mund', 4)))
@@ -508,12 +510,13 @@ def alle():
 
 def main():
     sculta, aus = sys.argv[1:3]
-    os.makedirs(aus, exist_ok=True)
+    os.makedirs(aus, exist_ok=True); fehler = []
     for ware, knoten in alle().items():
         zeilen = []
         for ki, (name, teile, _) in enumerate(knoten):
             for ti, t in enumerate(teile): zeilen.append(f'k{ki}_t{ti} = {t[0]}')
         q = os.path.join(aus, ware+'.sculta')
+        if os.path.exists(q[:-6]+'glb'): os.remove(q[:-6]+'glb')      # nie mit einer alten Form weiterarbeiten
         open(q, 'w').write('\n'.join(zeilen)+'\n')
         e = subprocess.run([sculta, 'eval', '--scene', '-u', 'cm', '-o', os.path.join(aus, ware+'.glb'), q], capture_output=True, text=True)
         s = (e.stdout+e.stderr).strip().splitlines()
@@ -521,6 +524,8 @@ def main():
         print(ware, 'Rückgabe', e.returncode, s[0][:120] if s else '', 'undicht:', len(schlecht))
         for x in schlecht[:6]: print('   ', x[:200])
         if e.returncode: print('\n'.join(s[:12]))
+        if e.returncode or schlecht or not os.path.exists(q[:-6]+'glb'): fehler.append(ware)
+    if fehler: sys.exit('Formenbau fehlgeschlagen: '+', '.join(fehler))
 
 
 if __name__ == '__main__': main()
