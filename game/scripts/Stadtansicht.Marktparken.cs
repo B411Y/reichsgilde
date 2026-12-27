@@ -38,6 +38,7 @@ public partial class Stadtansicht
         foreach (var s in _marktsteuerung.Values)
         {
             s.KernFertig(jetzt, w.Daten.Logistik.VerweilenMinuten);
+            s.GebuchterKommt = _karren.Values.Any(a => a.Gebucht is { } gebucht && Marktsteuerung<Karren>.Kommt(s.Zufahrt, gebucht.Fahrt, jetzt));
             s.BildAufraeumen(k => _karren.ContainsKey(k) || _karrenAbschied.Any(a => a.Karren == k));
         }
     }

@@ -105,6 +105,19 @@ internal sealed class Marktsteuerung<T> where T : class
         foreach (var w in _bild.Keys.Where(k => !gibtEs(k)).ToList()) Bild(w, null);
     }
 
+    /// <summary>
+    /// Kommt gerade oder gleich ein Wagen mit gebuchter Fahrt durch diese Zufahrt (<see cref="Kommt"/>)? Er fährt nach seinem Fahrplan und wartet auf niemanden, also fährt bis dahin
+    /// keiner vom Rand los. Jedes Bild neu gesetzt.
+    /// </summary>
+    public bool GebuchterKommt { get; set; }
+
+    /// <summary>So lange (Spielminuten) vorher fährt keiner mehr los: Ausparken und das erste Stück heim dauern höchstens so lange.</summary>
+    internal const double GebuchtVorher = 25;
+
+    /// <summary>Braucht diese gebuchte Fahrt die Zufahrt jetzt oder in den nächsten Minuten? Solange sie auf den letzten 45 m davor fährt und bis 20 m dahinter.</summary>
+    public static bool Kommt(Marktzufahrt z, Buchungsfahrt fahrt, double jetzt) =>
+        fahrt.Vorbei(z.Ende, 6f, 45f, 20f) is var (von, bis) && jetzt >= von - GebuchtVorher && jetzt <= bis;
+
     /// <summary>Wer gerade ein- oder ausparkt (höchstens einer).</summary>
     bool AndererRangiert(T ich) => _bild.Any(b => b.Key != ich && b.Value.Phase is Parkphase.Einfahrt or Parkphase.Ausfahrt);
 
@@ -219,7 +232,7 @@ internal sealed class Marktsteuerung<T> where T : class
 
     /// <summary>Kann ein Umkehrer (er ist in der Schlange ausgeblendet) hier auf der Gegenspur erscheinen? Nicht, solange dort einer fährt oder jemand rangiert.</summary>
     /// Und nicht, solange ein breites Gespann durchs Vorfeld zum Abzweig rollt: Es braucht die Straße für sich.
-    public bool KehreFrei(T ich, float vorEnde, string typ = "Handkarren") => float.IsFinite(vorEnde) && !AndererRangiert(ich)
+    public bool KehreFrei(T ich, float vorEnde, string typ = "Handkarren") => float.IsFinite(vorEnde) && !GebuchterKommt && !AndererRangiert(ich)
         && !(_vorfeld is not null && _vorfeld != ich && _bild.TryGetValue(_vorfeld, out var v) && v.Ganz && v.VorEnde > Marktparkplaetze.WartenVon(v.Typ, v.Ecke) + Rand
              && vorEnde < Marktparkplaetze.VorfeldVon(v.Typ) + Vorbei)
         && !_bild.Any(b => b.Key != ich && b.Value is { Phase: null, Hin: false } n
@@ -311,5 +324,5 @@ internal sealed class Marktsteuerung<T> where T : class
     }
 
     /// <summary>Darf der Parkende losfahren? Nicht, solange ein anderer rangiert oder ein Ankommender durchs Vorfeld rollt; steht der schon am Abzweig, ist neben ihm Platz.</summary>
-    public bool DarfAusfahren(T ich) => !AndererRangiert(ich) && (_vorfeld is null || _bild.TryGetValue(_vorfeld, out var v) && !(_bild.TryGetValue(ich, out var b) && Sperrt(v, b)) && !v.Ganz && v.VorEnde <= Marktparkplaetze.WartenVon(v.Typ, v.Ecke) + Rand);
+    public bool DarfAusfahren(T ich) => !GebuchterKommt && !AndererRangiert(ich) && (_vorfeld is null || _bild.TryGetValue(_vorfeld, out var v) && !(_bild.TryGetValue(ich, out var b) && Sperrt(v, b)) && !v.Ganz && v.VorEnde <= Marktparkplaetze.WartenVon(v.Typ, v.Ecke) + Rand);
 }

@@ -202,17 +202,44 @@ internal sealed class Buchungsfahrt
         KursBeruhigen(erster);
     }
 
-    // Der Kurs wird über einen Meter gemittelt: An einer Straßenecke gleich vor der festen Bahn drehte das Tier sonst ruckartig. Der Ort bleibt, wie er ist.
+    /// <summary>So weit (Grad) dreht der Kurs auf <see cref="DrehWeg"/> Metern höchstens: Bei Tempo 4 und 15 Bildern je Sekunde fährt der schnellste Wagen so weit in einem Bild.</summary>
+    const float DrehGrad = 8.5f, DrehWeg = 0.57f;
+    /// <summary>So weit (Meter) um eine zu enge Stelle herum verteilt sich die Drehung in einem Durchgang.</summary>
+    const float DrehRaum = 2f;
+
+    // Der Kurs wird über einen Meter gemittelt; wo er danach noch zu schnell dreht (Straßenecke gleich an der festen Bahn), immer wieder, bis die Drehung auf genug Weg verteilt ist.
+    // Der Ort bleibt, wie er ist: Das Tier wendet sich nur früher in die Ecke und richtet sich später auf.
     private void KursBeruhigen(int erster)
     {
         const int weit = 2; // Punkte vor und zurück, je Abtastung
         var kurse = _punkte.Skip(erster).Select(p => p.Kurs).ToArray();
-        for (var i = weit; i < kurse.Length - weit; i++)
+        float Meter(int i) => _punkte[erster + i].Meter;
+        var dran = Enumerable.Repeat(true, kurse.Length).ToArray();
+        var grenze = MathF.Cos(DrehGrad * MathF.PI / 180);
+        for (var durchgang = 0; durchgang < 60; durchgang++)
         {
-            var summe = Vector2.Zero;
-            for (var j = i - weit; j <= i + weit; j++) summe += kurse[j];
-            if (summe.LengthSquared() > 1e-4f) _punkte[erster + i] = _punkte[erster + i] with { Kurs = Vector2.Normalize(summe) };
+            var neu = (Vector2[])kurse.Clone();
+            for (var i = weit; i < kurse.Length - weit; i++)
+            {
+                if (!dran[i]) continue;
+                var summe = Vector2.Zero;
+                for (var j = i - weit; j <= i + weit; j++) summe += kurse[j];
+                if (summe.LengthSquared() > 1e-4f) neu[i] = Vector2.Normalize(summe);
+            }
+            kurse = neu;
+            Array.Fill(dran, false);
+            var eng = false;
+            for (int i = 0, j = 0; i < kurse.Length; i++)
+            {
+                while (j + 1 < kurse.Length && Meter(j) - Meter(i) < DrehWeg) j++;
+                if (Vector2.Dot(kurse[i], kurse[j]) >= grenze) continue;
+                eng = true;
+                for (var k = i; k >= 0 && Meter(i) - Meter(k) <= DrehRaum; k--) dran[k] = true;
+                for (var k = i; k < kurse.Length && Meter(k) - Meter(j) <= DrehRaum; k++) dran[k] = true;
+            }
+            if (!eng) break;
         }
+        for (var i = 0; i < kurse.Length; i++) _punkte[erster + i] = _punkte[erster + i] with { Kurs = kurse[i] };
     }
 
     // Der Punkt auf der Straßenmitte neben dem Anfang bzw. Ende eines festen Stücks: Die Straße geht dort gerade auf den nächsten Eckpunkt zu
@@ -352,6 +379,12 @@ internal sealed class Buchungsfahrt
 
     // ── Abfragen ─────────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// So viele Sekunden der Blende vergehen in diesem Bild, wenn eine alte Fahrt der gebuchten Platz macht. Die gebuchte läuft nach der Spielzeit weiter, also auch die Blende: Bei
+    /// 32-fachem Tempo dauerte eine echte Sekunde 40 Spielminuten, und der Anfang der Fahrt fehlte. In der Pause steht beides.
+    /// </summary>
+    internal static float Uebergabe(double delta, double tempo) => (float)(delta * tempo);
+
     // Der letzte Punkt, dessen Wert höchstens so groß ist
     private int Stelle(double wert, bool minute)
     {
@@ -387,6 +420,52 @@ internal sealed class Buchungsfahrt
 
     /// <summary>Fährt er an dieser Stelle rückwärts?</summary>
     internal bool Zurueck(float meter) => Stelle(meter, false) is var i && i + 1 < _punkte.Count && _punkte[i + 1].Zurueck && meter > _punkte[i].Meter;
+
+    /// <summary>
+    /// Ist er in diesem Bild rückwärts gefahren? Es zählt die Strecke, die er wirklich gefahren ist: Genau am Wendepunkt gehört die Stelle zu beiden Richtungen, und der Zieher
+    /// machte dort einen Schritt in die falsche. Steht er, gilt die Stelle.
+    /// </summary>
+    internal bool Zurueck(float von, float bis)
+    {
+        if (Math.Abs(bis - von) < 1e-4f) return Zurueck(bis);
+        var (a, b) = (Math.Min(von, bis), Math.Max(von, bis));
+        var zurueck = 0f;
+        for (var i = Stelle(a, false); i + 1 < _punkte.Count && _punkte[i].Meter < b; i++)
+            if (_punkte[i + 1].Zurueck) zurueck += Math.Min(b, _punkte[i + 1].Meter) - Math.Max(a, _punkte[i].Meter);
+        return zurueck > (b - a) / 2;
+    }
+
+    /// <summary>Auf welchem Abschnitt (<see cref="Abschnitte"/>) er an dieser Stelle ist, und ob er dort am Halt steht: zwischen Hin- und Heimfahrt oder am Ende einer Fahrt ohne Ende.</summary>
+    internal (int Teil, bool AmHalt) Abschnitt(float meter)
+    {
+        var teil = 0;
+        while (teil + 1 < _abschnitte.Count && meter > _abschnitte[teil].Bis) teil++;
+        return (teil, teil > 0 && meter <= _abschnitte[teil].Von || (teil + 1 < _abschnitte.Count || _amHalt) && meter >= _abschnitte[teil].Bis);
+    }
+
+    /// <summary>
+    /// Von wann bis wann (Minuten) er sichtbar an diesem Ort vorbeikommt oder dort ankommt: ab <paramref name="vorher"/> Metern davor bis <paramref name="danach"/> Meter dahinter.
+    /// Null: Sein Weg führt nicht auf <paramref name="nah"/> Meter heran.
+    /// </summary>
+    internal (double Von, double Bis)? Vorbei(Vector2 ort, float nah, float vorher, float danach)
+    {
+        var (erster, letzter) = (-1f, -1f);
+        foreach (var p in _punkte)
+        {
+            if (p.Meter < _von || p.Meter > _bis || Vector2.Distance(p.Ort, ort) > nah) continue;
+            if (erster < 0) erster = p.Meter;
+            letzter = p.Meter;
+        }
+        return erster < 0 ? null : (MinuteBei(Math.Max(_von, erster - vorher)), MinuteBei(Math.Min(_bis, letzter + danach)));
+    }
+
+    private double MinuteBei(float meter)
+    {
+        var i = Stelle(meter, false);
+        if (i + 1 >= _punkte.Count) return _punkte[i].Minute;
+        var (a, b) = (_punkte[i], _punkte[i + 1]);
+        return b.Meter - a.Meter < 1e-5f ? b.Minute : a.Minute + (b.Minute - a.Minute) * Math.Clamp((meter - a.Meter) / (b.Meter - a.Meter), 0f, 1f);
+    }
 
     /// <summary>Ist er zu dieser Minute zu sehen?</summary>
     internal bool Sichtbar(double minute)

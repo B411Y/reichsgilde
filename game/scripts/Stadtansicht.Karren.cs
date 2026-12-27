@@ -249,20 +249,21 @@ public partial class Stadtansicht
         var vorwaerts = karren.Wurzel.GlobalBasis * Vector3.Back; // Fahrtrichtung des Modells (+Z)
         var vorwaertsVorn = karren.Vorderwagen is { } vw ? vw.GlobalBasis * Vector3.Back : vorwaerts; // Vorderräder des Drehschemels fahren in Richtung des Vorderwagens
         var pause = _simulation?.Takt.IstPausiert == true;
+        var tempo = (float)(_simulation?.Takt.Tempo ?? 1);
         foreach (var rad in karren.Raeder)
         {
             // Jedes Rad dreht nach seinem eigenen Weg (Ortsänderung längs der Fahrtrichtung): innen langsamer als außen, bei der Wende gegenläufig
             var ort = rad.Knoten.GlobalPosition;
             var meter = rad.LetzteGueltig ? (ort - rad.Letzte).Dot(rad.AmVorderwagen ? vorwaertsVorn : vorwaerts) : 0f;
             (rad.Letzte, rad.LetzteGueltig) = (ort, true);
-            if (pause || Math.Abs(meter) > KarrenMaxTempo * Math.Max((float)delta, 1f / 60f)) continue; // Sprünge (Abgleich, Wende der Zeit) drehen nicht mit
+            if (pause || Karrenblende.RadSprung(meter, (float)delta, tempo)) continue; // Sprünge (Abgleich, Wende der Zeit) drehen nicht mit
             rad.Winkel = Mathf.PosMod(rad.Winkel + meter / rad.Radius, Mathf.Tau);
             if (sichtbar) rad.Knoten.Transform = rad.Ruhe.RotatedLocal(Vector3.Right, rad.Winkel);
         }
     }
 
-    /// <summary>Schneller als so viele Meter je Sekunde drehen sich die Räder nicht mehr mit (<see cref="KarrenRaederDrehen"/>).</summary>
-    private const float KarrenMaxTempo = 12f;
+    /// <summary>Schneller als so viele Meter je Sekunde gehen Tiere und Zieher im Bild nicht.</summary>
+    private const float KarrenMaxTempo = Karrenblende.MaxTempo;
 
     /// <summary>Ein Hash, der bei jedem Programmstart gleich ist (<c>string.GetHashCode</c> ist es nicht).</summary>
     private static uint StabilerHash(string text)
@@ -410,7 +411,6 @@ public partial class Stadtansicht
     private Wegauftrag _wegAuftrag;
     private IEnumerator<Vector3[]?>? _wegArbeit;
     private int _wegStand, _wegFehlt;
-    private int _wegeFertig; // so viele Wege sind ausgeholt; erst dann lohnt es, eine gebuchte Fahrt neu zu rechnen
     private readonly Dictionary<Wegauftrag, Vector3[]> _karrenPaarwege = new();
 
     // Der Weg wird gebraucht, ehe er ausgeholt ist (ein eben eröffneter Betrieb): Er kommt als nächster dran
@@ -478,7 +478,6 @@ public partial class Stadtansicht
         if (!_wegArbeit.MoveNext()) { _wegArbeit = null; return true; }
         if (_wegArbeit.Current is not { } fertig) return true;
         _wegArbeit = null;
-        _wegeFertig++;
         // Derselbe Weg bleibt dasselbe Feld: Fahrten und Zufahrten hängen daran
         if (_wegAuftrag.Nach is not null)
         {

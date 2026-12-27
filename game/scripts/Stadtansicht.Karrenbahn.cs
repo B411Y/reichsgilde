@@ -19,10 +19,8 @@ public partial class Stadtansicht
         public required Buchungsfahrt Fahrt { get; init; }
         /// <summary>Der Weg je Abschnitt (hin, heim).</summary>
         public required Vector3[][] Wege { get; init; }
-        /// <summary>Sind die Ecken am Hof schon ausgeholt? Sonst wird sie neu gerechnet, solange er verborgen ist oder das Spiel lädt.</summary>
-        public required bool Ausgeholt { get; init; }
-        /// <summary>So viele Wege waren beim Rechnen ausgeholt; vorher noch einmal zu rechnen gäbe dasselbe.</summary>
-        public required int WegeFertig { get; init; }
+        /// <summary>Die Wege seiner Höfe, deren Ecken beim Rechnen noch nicht ausgeholt waren. Ist einer davon fertig, wird sie neu gerechnet, solange er verborgen ist oder das Spiel lädt.</summary>
+        public required Vector3[][] Offen { get; init; }
         /// <summary>Wo er in diesem Bild steht (Meter der ganzen Fahrt).</summary>
         public float Meter { get; set; }
     }
@@ -42,7 +40,7 @@ public partial class Stadtansicht
         if (bahn is not null && bild is null && !verborgen)
         {
             // Er ist noch zu sehen (parkt am Alten Markt oder fährt eine Fahrt ohne Buchung zu Ende): erst dort ausblenden, dann beginnt die gebuchte Fahrt
-            gezeigt.Fahrt = gezeigt.Fahrt with { Deckkraft = Karrenblende.Schritt(gezeigt.Deckkraft, false, (float)delta, false) };
+            gezeigt.Fahrt = gezeigt.Fahrt with { Deckkraft = Karrenblende.Schritt(gezeigt.Deckkraft, false, Buchungsfahrt.Uebergabe(delta, sim.Takt.IstPausiert ? 0 : sim.Takt.Tempo), false) };
             gezeigt.Geschwindigkeit = 0f;
             KarrenDeckkraftSetzen(gezeigt);
             KarrenAnimieren(karren, gezeigt, 0f, delta);
@@ -51,13 +49,12 @@ public partial class Stadtansicht
         }
         // Eine neue Buchung: gleich, wenn die alte Fahrt nur weitergeht (die Ausfahrt vom Halt ist dazugekommen) oder ihn keiner sieht; sonst blendet die alte erst zu Ende
         if (bahn is not null && (bild is null || !ReferenceEquals(bild.Bahn, bahn) && (verborgen || bahn[0] == bild.Bahn[0])
-                || !bild.Ausgeholt && bild.WegeFertig != _wegeFertig && ReferenceEquals(bild.Bahn, bahn) && (WegeLaden || verborgen)))
+                || ReferenceEquals(bild.Bahn, bahn) && (WegeLaden || verborgen) && Array.Exists(bild.Offen, roh => _karrenAusgeholt.TryGetValue(roh, out _))))
         {
-            var fehlte = _wegFehlt;
-            var fahrt = BuchungsfahrtRechnen(karren, ansicht, gezeigt, buchung!, bahn);
+            var fahrt = BuchungsfahrtRechnen(karren, ansicht, gezeigt, buchung!, bahn, out var offen);
             gezeigt.Gebucht = bild = new()
             {
-                Bahn = bahn, Fahrt = fahrt, Ausgeholt = _wegFehlt == fehlte, WegeFertig = _wegeFertig,
+                Bahn = bahn, Fahrt = fahrt, Offen = offen,
                 Wege = fahrt.Abschnitte.Select(a => Array.ConvertAll(fahrt.Linie(a), p => new Vector3(p.X, 0, p.Y))).ToArray(),
             };
             gezeigt.SonderNummer++;
@@ -75,13 +72,12 @@ public partial class Stadtansicht
 
         var f = bild.Fahrt;
         var meter = f.Gezeigt(jetztGenau);
-        var gefahren = Math.Abs(meter - bild.Meter);
+        var vorher = bild.Meter;
+        var gefahren = Math.Abs(meter - vorher);
         bild.Meter = meter;
         var zeigen = bahn is not null && ReferenceEquals(bild.Bahn, bahn) && f.Sichtbar(jetztGenau);
         var deck = Karrenblende.Schritt(gezeigt.Deckkraft, zeigen, (float)delta, verborgen && (neu || !BuchungImBild(f, meter)));
-        var teil = 0;
-        while (teil + 1 < f.Abschnitte.Count && meter > f.Abschnitte[teil].Bis) teil++;
-        var amHalt = meter <= f.Abschnitte[teil].Von || f.Abschnitte.Count > 1 && teil == 0 && meter >= f.Abschnitte[0].Bis;
+        var (teil, amHalt) = f.Abschnitt(meter);
 
         // Für die übrigen Teile (Kolonne, Ausweichen, Klang) ist es eine Sonderfahrt auf seiner eigenen Bahn
         (gezeigt.Sonder, gezeigt.SonderSchluessel, gezeigt.WegRef, gezeigt.Parken) = (true, null, null, null);
@@ -91,7 +87,7 @@ public partial class Stadtansicht
         gezeigt.SonderWeg = bild.Wege[teil];
         gezeigt.Bereich = (0f, f.Abschnitte[teil].Bis - f.Abschnitte[teil].Von);
         gezeigt.Fahrt = new(amHalt ? Karrenphase.Halt : Karrenphase.Hin, gezeigt.SonderNummer, meter - f.Abschnitte[teil].Von, deck);
-        gezeigt.Rueckwaerts = f.Zurueck(meter);
+        gezeigt.Rueckwaerts = f.Zurueck(neu ? meter : vorher, meter);
         var steht = sim.Takt.IstPausiert || delta <= 0 || neu;
         gezeigt.Geschwindigkeit = deck > 0f && !steht ? Math.Min(gefahren / (float)delta, KarrenMaxTempo) : 0f;
         if (!steht && gezeigt.Geschwindigkeit > 0.05f) (gezeigt.Tempo, gezeigt.TempoTakt) = (gezeigt.Geschwindigkeit, sim.Takt.TicksProSekunde);
@@ -120,16 +116,23 @@ public partial class Stadtansicht
         KarrenAusbringen(gezeigt);
     }
 
-    private Buchungsfahrt BuchungsfahrtRechnen(Karren karren, BetriebsAnsicht ansicht, KarrenAnsicht gezeigt, Marktbuchung b, IReadOnlyList<Bahnpunkt> bahn)
+    private Buchungsfahrt BuchungsfahrtRechnen(Karren karren, BetriebsAnsicht ansicht, KarrenAnsicht gezeigt, Marktbuchung b, IReadOnlyList<Bahnpunkt> bahn, out Vector3[][] offen)
     {
+        var fehlend = new List<Vector3[]>();
         // An den Höfen und engen Ecken draußen gelten die Bögen, die für die Wege der Betriebe schon gerechnet sind (KarrenWegAusholen)
         var hoefe = new List<(Vektor[] Roh, Vektor[] Geholt)>();
         foreach (var name in new[] { b.Start, b.Ziel }.Where(z => z.Art == Fahrzielart.Betrieb).Select(z => z.Name).Append(karren.Heimat.Name).Distinct())
         {
             if (_betriebe.Values.FirstOrDefault(a => a.Betrieb.Name == name) is not { } hof) continue;
             foreach (var hafen in new[] { false, true })
-                if (!hafen || HafenWeg(hof) is not null) hoefe.Add((KarrenWeg2D(KarrenWegRoh(hof, hafen)), KarrenWeg2D(KarrenWeg(hof, hafen))));
+                if (!hafen || HafenWeg(hof) is not null)
+                {
+                    var roh = KarrenWegRoh(hof, hafen);
+                    if (!_karrenAusgeholt.TryGetValue(roh, out _)) fehlend.Add(roh);
+                    hoefe.Add((KarrenWeg2D(roh), KarrenWeg2D(KarrenWeg(hof, hafen))));
+                }
         }
+        offen = fehlend.ToArray();
         Vektor[] Ausholen(Vektor[] linie)
         {
             Vektor[] VomHof(Vektor[] weg)
@@ -158,7 +161,8 @@ public partial class Stadtansicht
     {
         if (karren.MarktKennung is not { } kennung || _wirtschaft?.Marktring is null || ansicht.Markt is not { } platz || platz.Gebaeude.Kennung == kennung) return ansicht;
         if (_karrenMarktansichten.TryGetValue((karren.Heimat, kennung), out var bekannt) && bekannt.Hof == ansicht.Hof) return bekannt;
-        if (karren.ZielHafen || _maerkte.FirstOrDefault(m => m.Gebaeude.Kennung == kennung) is not { } markt || _wirtschaft.Karrenverlauf(karren) is not { Count: >= 2 } punkte) return ansicht;
+        // Auch auf der Fahrt von dort zum Hafen: Nach dem Laden kennt das Bild den Platz sonst noch nicht, und sie begänne am Platz des Betriebs
+        if (_maerkte.FirstOrDefault(m => m.Gebaeude.Kennung == kennung) is not { } markt || _wirtschaft.KarrenverlaufZumMarkt(karren) is not { Count: >= 2 } punkte) return ansicht;
         return _karrenMarktansichten[(karren.Heimat, kennung)] = new BetriebsAnsicht
         {
             Betrieb = ansicht.Betrieb, Mitte = ansicht.Mitte, Hof = ansicht.Hof, Markt = markt, WegVomKern = true, KarrenReihe = ansicht.KarrenReihe, Farbe = ansicht.Farbe, Spieler = ansicht.Spieler,

@@ -68,31 +68,57 @@ static class BuchungsfahrtTests
         return luft;
     }
 
-    /// <summary>Dreht sich das Tier auf den gebuchten Fahrten bei Tempo 4 je Bild (0,24 m, auf den festen Bahnen auch 0,57 m) höchstens so weit (Grad), und läuft der Zugpunkt nur beim Zurücksetzen rückwärts?</summary>
+    /// <summary>Die Ecken eines freien Stücks wie im Spiel ausgeholt (Stadtansicht.KarrenWegAusholen): enge Straßenecken und, mit <paramref name="bogen"/>, der Bogen bis an den Hofanker.</summary>
+    static Func<Vector2[], Vector2[]> Hofbogen(Kartenort hof, bool bogen) => linie =>
+    {
+        var weg = Wegbogen.Ausholen(linie, 9f, (_, _) => true);
+        if (!bogen) return weg;
+        var ort = new Vector2((float)hof.X, (float)hof.Z);
+        if (Vector2.Distance(weg[0], ort) < 3f) weg = Wegbogen.Hofbogen(weg, _ => true);
+        if (Vector2.Distance(weg[^1], ort) < 3f) weg = Wegbogen.Hofbogen(weg.Reverse().ToArray(), _ => true).Reverse().ToArray();
+        return weg;
+    };
+
+    /// <summary>
+    /// Dreht sich das Tier auf den gebuchten Fahrten, hin und zurück und auf der ganzen Strecke, bei Tempo 4 und 15 Bildern je Sekunde höchstens so weit (Grad) in einem Bild? Mit und ohne
+    /// die Bögen an Hof und Straßenecken, mit drei Startphasen; dazu jeder Wagen mit 0,57 m je Bild (der Große, 24.12.2026 im Spiel gemessen).
+    /// </summary>
     internal static void RuhigAmRing(float grad)
     {
-        foreach (var (name, typ, _, b, bahn, f) in Fahrten())
-            foreach (var weit in new[] { 0.24f, 0.57f })
-            {
-                // Die weiten Schritte gelten auf den neuen Bahnen samt Übergang; die Straßenecken davor fährt er wie jede andere Fahrt (Wegknicke: 8,5 Grad auf 0,24 m)
-                var fest = weit > 0.24f ? bahn.Where(p => p.Fest).Select(Ort).ToList() : null;
-                var lauf = Wegbogen.Gespann(typ);
-                Vector2? vor = null;
-                // Bild für Bild nach der Uhr, wie im Spiel: Der Weg je Bild gilt auf der Straßenmitte, innen in einer Ecke läuft der Zugpunkt kürzer
-                for (double m = b.Abfahrt; m <= b.Daheim!.Value; m += weit / b.Karren!.Daten.MeterJeMinute)
+        var (schlimm, wo) = (0f, "");
+        foreach (var (name, typ, hof, b, bahn, ohne) in Fahrten())
+            foreach (var (was, f) in new[]
                 {
-                    if (!f.Sichtbar(m)) continue;
-                    f.Stellen(lauf, f.Gezeigt(m));
-                    if (fest is not null && !fest.Any(p => Vector2.Distance(p, new((float)lauf.ZugX, (float)lauf.ZugZ)) < Buchungsfahrt.Gleiten)) { vor = null; continue; }
-                    var tier = new Vector2((float)lauf.KursX, (float)lauf.KursZ);
-                    if (vor is { } v)
+                    ("ohne Bögen", ohne),
+                    ("Straßenecken ausgeholt", new Buchungsfahrt(bahn, typ, Wegbogen.Gespann(typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, Hofbogen(hof.Item1, false))),
+                    ("mit Hofbogen", new Buchungsfahrt(bahn, typ, Wegbogen.Gespann(typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, Hofbogen(hof.Item1, true))),
+                })
+            {
+                var (hier, hierWo) = (0f, "");
+                foreach (var weit in new[] { (float)b.Karren!.Daten.Tempo * 4 / 15, 0.57f })
+                    for (var phase = 0; phase < 3; phase++)
                     {
-                        var dreht = MathF.Acos(Math.Clamp(Vector2.Dot(tier, v) / tier.Length() / v.Length(), -1, 1)) * 180 / MathF.PI;
-                        Pruefe.Wahr(dreht <= grad, $"{name}: Das Tier dreht {dreht:0.0} Grad in einem Bild ({weit} m) bei {lauf.ZugX:0.0}/{lauf.ZugZ:0.0}");
+                        var lauf = Wegbogen.Gespann(typ);
+                        Vector2? vor = null;
+                        var bild = weit / b.Karren!.Daten.MeterJeMinute; // Bild für Bild nach der Uhr, wie im Spiel
+                        for (var m = b.Abfahrt + phase * bild / 3; m <= b.Daheim!.Value; m += bild)
+                        {
+                            if (!f.Sichtbar(m)) continue;
+                            f.Stellen(lauf, f.Gezeigt(m));
+                            var tier = new Vector2((float)lauf.KursX, (float)lauf.KursZ);
+                            if (vor is { } v)
+                            {
+                                var dreht = MathF.Acos(Math.Clamp(Vector2.Dot(tier, v) / tier.Length() / v.Length(), -1, 1)) * 180 / MathF.PI;
+                                if (dreht > hier) (hier, hierWo) = (dreht, $"{name}, {was}: Das Tier dreht {dreht:0.0} Grad in einem Bild ({weit:0.00} m) bei {lauf.ZugX:0.0}/{lauf.ZugZ:0.0}");
+                            }
+                            vor = tier;
+                        }
                     }
-                    vor = tier;
-                }
+                if (hier > grad) Console.WriteLine($"RUHIG {hierWo}");
+                if (hier > schlimm) (schlimm, wo) = (hier, hierWo);
             }
+        Console.WriteLine($"RUHIG größte Drehung: {wo}");
+        Pruefe.Wahr(schlimm <= grad, wo);
     }
 
     static Vector2 Ort(Bahnpunkt p) => new((float)p.X, (float)p.Z);
