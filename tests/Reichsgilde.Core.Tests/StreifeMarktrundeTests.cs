@@ -114,9 +114,9 @@ static class StreifeMarktrundeTests
     {
         ("Streife: Köln, Marktrunde ab dem Wachhaus am Heumarkt ist 150–400 m lang, auf Wegen, umläuft den Platz und endet an der Tür", () =>
         {
-            // das Wachhaus der Gardisten-Partie steht an der Rheingasse vor dem Heumarkt (Tür zur Rheingasse; bis 16.11.2026 der Werkstattplatz S1)
+            // das Wachhaus der Gardisten-Partie steht rechts der Rheingasse am Heumarkt (Tür zur Rheingasse, also nach Westen; bis 16.11.2026 der Werkstattplatz S1)
             var platz = FesteStartorte.Fuer("koeln", 1)[0].Werkstatt;
-            var tuer = ((float)platz.X + 6f, (float)platz.Z);
+            var tuer = ((float)platz.X - 6f, (float)platz.Z);
             foreach (var dichte in new[] { 1000f, 10f, 4f }) // nur die Stützpunkte, alle 10 m, alle 4 m ein Knoten
             {
             var (runde, laenge) = RundeVon(tuer, dichte);
@@ -128,9 +128,9 @@ static class StreifeMarktrundeTests
             Pruefe.Gleich(tuer, runde[^1]);
             AufWegen(runde);
             // umläuft den Heumarkt: Punkte auf mindestens drei Seiten (im Osten fließt der Rhein)
-            var heumarkt = Maerkte(Koeln.Value).Single(m => m.Mitte == (39f, 103.5f));
+            var heumarkt = Maerkte(Koeln.Value).Single(m => m.Mitte == (16f, 97.5f));
             var seiten = runde.Where(p => Marktrunde.Abstand(p, heumarkt.Mitte) > heumarkt.Halb + 10)
-                .Select(p => (p.X - 39f, p.Z - 103.5f)).Select(d => Math.Abs(d.Item2) >= Math.Abs(d.Item1) ? (d.Item2 < 0 ? 0 : 2) : (d.Item1 > 0 ? 1 : 3)).Distinct().Count();
+                .Select(p => (p.X - 16f, p.Z - 97.5f)).Select(d => Math.Abs(d.Item2) >= Math.Abs(d.Item1) ? (d.Item2 < 0 ? 0 : 2) : (d.Item1 > 0 ? 1 : 3)).Distinct().Count();
             Pruefe.Wahr(seiten >= 3, $"Runde auf {seiten} Seiten des Heumarkts");
             // bleibt in der Stadt (die Stadtmauer liegt 40 m südlich des Heumarkts)
             Pruefe.Wahr(runde.All(p => InDerStadt(Koeln.Value, p) || p.Z >= 149), "Runde innerhalb der Mauer (das Tor am Ende der Rheingasse zählt mit)");

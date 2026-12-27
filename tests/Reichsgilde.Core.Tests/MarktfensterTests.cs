@@ -4,14 +4,14 @@ using Reichsgilde.Core.Kartenwerkstatt;
 using Reichsgilde.Core.Wirtschaft;
 
 /// <summary>
-/// Regeln 2 bis 5 der Marktbuchungen in Köln, an einzelnen Fahrten nachgerechnet: Belegung der engen Straßen, Rangierbereich, Gegenverkehr, Hintereinander und
+/// Regeln 2 bis 5 der Marktbuchungen auf der <see cref="Ringpruefkarte"/>, an einzelnen Fahrten nachgerechnet: Belegung der engen Straßen, Rangierbereich, Gegenverkehr, Hintereinander und
 /// Ring. Trockener Fahrweg (Faktor 1), Tempo aus den Daten. Die Sollwerte stammen aus einer unabhängigen Rechnung (Marktmodul, Fassung 6).
 /// </summary>
 static class MarktfensterTests
 {
-    static readonly Lazy<Stadtkarte> Koeln = new(() => Stadtkarte.AusDatei(Datenpfad.Karte("koeln")));
-    static readonly Lazy<Marktring> Ring = new(() => Marktring.Fuer(Koeln.Value)!);
-    static readonly Lazy<Marktwege> Wege = new(() => Marktwege.Fuer(Koeln.Value, Karrennetz.Von(Koeln.Value, marktlinien: true, alleWege: true))!);
+    static readonly Lazy<Stadtkarte> Pruefkarte = new(() => Ringpruefkarte.Karte);
+    static readonly Lazy<Marktring> Ring = new(() => Marktring.Fuer(Pruefkarte.Value)!);
+    static readonly Lazy<Marktwege> Wege = new(() => Marktwege.Fuer(Pruefkarte.Value, Karrennetz.Von(Pruefkarte.Value, marktlinien: true, alleWege: true))!);
     static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()));
 
     const int Nord = 0, Sued = 1, West = 2;
@@ -170,7 +170,7 @@ static class MarktfensterTests
 
             // Durchfahrt nach Norden: nur ein Stück der engen Straße
             var ab = new Kartenort(35.5, 68);
-            var markt = Koeln.Value.Marktplaetze.Single(m => m.Kennung == "MarktNord");
+            var markt = Pruefkarte.Value.Marktplaetze.Single(m => m.Kennung == "MarktNord");
             var weg = Wege.Value.Fahrt(Fahrort.VomHof((ab, ab)), Fahrort.Handelsort(markt, null), art)!;
             Pruefe.Gleich((-1, -1, true), (weg.Von, weg.Nach, weg.Buchen), "nicht über den Platz, aber gebucht");
             var d = Fenster(Teil(weg), art, 600);
@@ -203,7 +203,7 @@ static class MarktfensterTests
 
         ("Marktwege: Handkarren fahren nie über den Platz und kommen zu keinem anderen Markt darüber; kein Weg zum Heumarkt wird auf die alten Halteplätze geführt", () =>
         {
-            var karte = Koeln.Value;
+            var karte = Pruefkarte.Value;
             var platz = karte.Marktplaetze.Single(m => m.Katalog == Stadtkarte.MarktringKatalog);
             var hoefe = new[] { new Kartenort(35.5, 68), new Kartenort(35.5, 74), new Kartenort(4.5, 111.5), new Kartenort(8.5, 111.5) };
             foreach (var hof in hoefe)

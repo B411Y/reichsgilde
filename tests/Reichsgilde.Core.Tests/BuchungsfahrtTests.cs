@@ -15,10 +15,13 @@ static class BuchungsfahrtTests
 {
     static readonly string[] Arten = ["Handkarren", "Pferdekarren", "Großer Pferdekarren"];
     static readonly (string Name, (Kartenort, Kartenort) Ort)[] Hoefe =
-        [("Schänke", Schaenke), ("Norden", Norden), ("Westen", Westen), ("Süden", Sueden), ("Malzbüchel", MarktbuchungTests.Ort(8.5, 111.5))];
+        [("Schänke", Schaenke), ("Norden", Norden), ("Westen", Westen), ("Süden", Sueden), ("Severinstraße", MarktbuchungTests.Ort(-10.7, 88))];
 
     /// <summary>Jede Karrenart von jedem Hof: die ganze Fahrt hin, 20 Minuten Halt und heim.</summary>
     internal static IReadOnlyList<Probefahrt> Fahrten() => _fahrten.Value;
+    /// <summary>Der Versatz auf den Straßen der Karte wie im Spiel (Stadtansicht.Karrenbahn).</summary>
+    internal static Func<Vector2, float> Spur => _spur.Value;
+    static readonly Lazy<Func<Vector2, float>> _spur = new(() => Buchungsfahrt.SpurAuf(Stadt(8).W.Karte!.Wege, 0.9f));
     static readonly Lazy<IReadOnlyList<Probefahrt>> _fahrten = new(() => Rechnen().ToList());
     internal record Probefahrt(string Name, string Typ, (Kartenort, Kartenort) Hof, Marktbuchung B, IReadOnlyList<Bahnpunkt> Bahn, Buchungsfahrt F);
 
@@ -31,16 +34,28 @@ static class BuchungsfahrtTests
                 var karren = Haus(w, k, ort, typ).Karren[0];
                 w.Marktbuchungen.Eintragen(karren, w.Marktbuchungen.Suchen(karren, Fahrziel.Betrieb(karren.Heimat), Fahrziel.Markt(Heumarkt), sim.Zeit.VergangeneMinuten + 10, 20).Buchung!);
                 var bahn = w.Karrenbahn(karren)!;
-                yield return new($"{typ}, {name}", typ, ort, w.BuchungVon(karren)!, bahn, new(bahn, typ, Wegbogen.Gespann(typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof));
+                yield return new($"{typ}, {name}", typ, ort, w.BuchungVon(karren)!, bahn, new(bahn, typ, Wegbogen.Gespann(typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, null, Spur));
             }
     }
 
-    /// <summary>Was auf dem Heumarkt steht (Plan des Platzes, Mitte 39/103,5): acht Stände am Mittelgang, vier Eckstände mit ihren Planen (3,30 × 2 m) und der Ziehbrunnen.</summary>
+    /// <summary>Der Große Pferdekarren von einem Hof an der engen Straße (Prüfkarte, 8,5/111,5 am Malzbüchel).</summary>
+    static Probefahrt EngsterHof()
+    {
+        var (sim, w, k) = Ringstadt(8);
+        const string typ = "Großer Pferdekarren";
+        var ort = MarktbuchungTests.Ort(8.5, 111.5);
+        var karren = Haus(w, k, ort, typ).Karren[0];
+        w.Marktbuchungen.Eintragen(karren, w.Marktbuchungen.Suchen(karren, Fahrziel.Betrieb(karren.Heimat), Fahrziel.Markt(Heumarkt), sim.Zeit.VergangeneMinuten + 10, 20).Buchung!);
+        var bahn = w.Karrenbahn(karren)!;
+        return new($"{typ}, Malzbüchel", typ, ort, w.BuchungVon(karren)!, bahn, new(bahn, typ, Wegbogen.Gespann(typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof));
+    }
+
+    /// <summary>Was auf dem Heumarkt steht (Plan des Platzes, Mitte 16/97,5): acht Stände am Mittelgang, vier Eckstände mit ihren Planen (3,30 × 2 m) und der Ziehbrunnen.</summary>
     static readonly List<(string, Rechteck)> Aufbauten = Staende().ToList();
 
     static IEnumerable<(string, Rechteck)> Staende()
     {
-        const float x = 39f, z = 103.5f, h = 0.70710678f;
+        const float x = 16f, z = 97.5f, h = 0.70710678f;
         foreach (var (a, b) in new[] { (-1, -1), (-1, 1), (1, -1), (1, 1) })
         {
             foreach (var weit in new[] { 2.80f, 6.25f }) yield return ($"Stand {4 * a}/{weit * b}", new(x + 4 * a, z + weit * b, 0, 1, 1.65f, 1f));
@@ -59,7 +74,7 @@ static class BuchungsfahrtTests
             for (var s = f.Bereich.Von; s <= f.Bereich.Bis; s += 0.1f)
             {
                 f.Stellen(lauf, s);
-                if (Math.Abs(lauf.ZugX - 39) > 26 || Math.Abs(lauf.ZugZ - 103.5) > 27) continue;
+                if (Math.Abs(lauf.ZugX - 16) > 26 || Math.Abs(lauf.ZugZ - 97.5) > 27) continue;
                 var hier = Marktparkraum.Abstand(Marktparkraum.Huellen(lauf, typ), Aufbauten, 1f).Abstand;
                 Pruefe.Wahr(hier > 0.1f, $"{name}: {hier:0.00} m neben einem Stand bei {lauf.ZugX:0.0}/{lauf.ZugZ:0.0}");
                 luft = Math.Min(luft, hier);
@@ -95,7 +110,7 @@ static class BuchungsfahrtTests
                     var neu = einsetzen(linie);
                     if (!neu.SequenceEqual(linie)) enden++;
                     return neu;
-                });
+                }, Spur);
                 Pruefe.Wahr(enden >= 2, $"{typ}, {name}: Der Weg aus dem Spiel passt nur an {enden} Enden");
                 yield return ($"{typ}, {name}", typ, w.BuchungVon(karren)!, "Hofwege aus dem Spiel", f);
             }
@@ -111,8 +126,8 @@ static class BuchungsfahrtTests
         foreach (var (name, typ, b, was, f) in Fahrten().SelectMany(p => new[]
                 {
                     (p.Name, p.Typ, p.B, "ohne Bögen", p.F),
-                    (p.Name, p.Typ, p.B, "Straßenecken ausgeholt", new Buchungsfahrt(p.Bahn, p.Typ, Wegbogen.Gespann(p.Typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, Hofbogen(p.Hof.Item1, false))),
-                    (p.Name, p.Typ, p.B, "mit Hofbogen", new Buchungsfahrt(p.Bahn, p.Typ, Wegbogen.Gespann(p.Typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, Hofbogen(p.Hof.Item1, true))),
+                    (p.Name, p.Typ, p.B, "Straßenecken ausgeholt", new Buchungsfahrt(p.Bahn, p.Typ, Wegbogen.Gespann(p.Typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, Hofbogen(p.Hof.Item1, false), Spur)),
+                    (p.Name, p.Typ, p.B, "mit Hofbogen", new Buchungsfahrt(p.Bahn, p.Typ, Wegbogen.Gespann(p.Typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, Hofbogen(p.Hof.Item1, true), Spur)),
                 }).Concat(WieImSpiel()))
             {
                 var (hier, hierWo) = (0f, "");
@@ -243,7 +258,8 @@ static class BuchungsfahrtTests
 
         ("Buchungsfahrt: Der größte Wagen kommt aus dem engsten Hof (Malzbüchel) – sichtbar erst nach seiner ganzen Länge, ohne die eigene Hauswand zu berühren", () =>
         {
-            var (name, typ, _, _, _, f) = Fahrten().First(x => x.Name == "Großer Pferdekarren, Malzbüchel");
+            // Köln hat seit dem 27.12.2026 kein Bauland mehr an den engen Straßen: der Hof an der engen Straße der Prüfkarte
+            var (name, typ, _, _, _, f) = EngsterHof();
             var (vorn, hinten) = Karrenabstand.KarrenGespann(typ);
             Pruefe.Wahr(Math.Abs(f.Bereich.Von - (vorn + hinten)) < 0.05f, $"{name}: sichtbar ab {f.Bereich.Von:0.00} m");
             Rechteck[] haus = [new(8.5f, 119f, 1, 0, 8, 6)]; // Grundstück 16 × 14 m, Hauswand 2 m hinter der Straßenkante (z 113)
@@ -272,7 +288,7 @@ static class BuchungsfahrtTests
                     var karren = Haus(w, k, ort, typ).Karren[0];
                     if (w.Marktbuchungen.Suchen(karren, Fahrziel.Betrieb(karren.Heimat), Fahrziel.Markt(Heumarkt), sim.Zeit.VergangeneMinuten + 10, 20).Buchung is not { } b) continue;
                     w.Marktbuchungen.Eintragen(karren, b);
-                    wagen.Add((karren, typ, new(w.Karrenbahn(karren)!, typ, Wegbogen.Gespann(typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof)));
+                    wagen.Add((karren, typ, new(w.Karrenbahn(karren)!, typ, Wegbogen.Gespann(typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, null, Spur)));
                 }
             Pruefe.Wahr(wagen.Count >= 12, $"nur {wagen.Count} Wagen");
             var laeufe = wagen.Select(x => Wegbogen.Gespann(x.Typ)).ToList();
@@ -284,7 +300,7 @@ static class BuchungsfahrtTests
                 {
                     if (!wagen[i].F.Sichtbar(m)) continue;
                     wagen[i].F.Stellen(laeufe[i], wagen[i].F.Gezeigt(m));
-                    if (laeufe[i].ZugZ is > 46 and < 149 && laeufe[i].ZugX > -6) da.Add(i); // hier gilt die Buchung; draußen fährt jeder für sich
+                    if (laeufe[i].ZugZ is > 62.5 and < 132.5 && laeufe[i].ZugX is > -6 and < 34.5) da.Add(i); // enge Straßen (je 16 m) und Platz: hier gilt die Buchung; draußen fährt jeder für sich
                 }
                 foreach (var i in da)
                     foreach (var j in da.Where(j => j > i))

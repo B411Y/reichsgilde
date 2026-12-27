@@ -36,10 +36,11 @@ static class FesteStartorte
         },
         ["koeln"] = new Startort[]
         {
-            // seit dem neuen Heumarkt (26.12.2026) stehen S1 und S3 an Höfen, für die er eine Bahn hat, und S2 an der Hohen Straße (rechts der Rheingasse wird gerangiert)
-            new(new(45, 52, 8, 10, 3), new(29, 74, 16, 14, 1)),             // S1 an der Rheingasse vor dem Heumarkt (Hof 35,5 | 74)
-            new(new(-26, 90.8, 8, 10, 3), new(-42, 44.8, 16, 14, 1)),       // S2 an der Hohen Straße (Heumarkt)
-            new(new(-3.6, 118.5, 8, 10, 2), new(8.5, 118, 16, 14, 2)),      // S3 am Malzbüchel (Hof 8,5 | 111,5)
+            // seit dem 27.12.2026: Die alten Plätze von S1 und S3 liegen jetzt am oder unter dem Heumarkt (16 | 97,5). S1 steht rechts der Rheingasse, S2 an der Hohen Straße auf der Höhe des Platzes.
+            // S3 steht am Alten Markt: Am Heumarkt fährt jede Werkstatt mindestens 60 m, und Tests brauchen für dieses Haus (Hardevust) einen kurzen Weg wie bisher
+            new(new(43, 52, 8, 10, 3), new(45, 72, 16, 14, 3)),             // S1 an der Rheingasse, nordöstlich vom Heumarkt
+            new(new(-28, 68.8, 8, 10, 3), new(-26, 94.8, 16, 14, 3)),       // S2 an der Hohen Straße, westlich vom Heumarkt
+            new(new(-12, -106, 8, 10, 2), new(47, -138, 16, 14, 3)),        // S3 an der Rheingasse, nördlich vom Alten Markt
             new(new(3.6, -68, 8, 10, 0), new(8.5, -84.5, 16, 14, 2)),       // S4 Unter Fettenhennen
             new(new(45.5, -69.4, 8, 10, 3), new(47.5, -81.5, 16, 14, 3)),   // S5 an der Rheingasse (Alter Markt)
             new(new(163, -35, 8, 10, 1), new(160, -23, 16, 14, 1)),         // S6 an der Deutzer Kirchstraße (West; der Platz lag um 2,2° schräg)

@@ -11,9 +11,9 @@ static class WegebauRingTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Wegbelag Köln: hin im alten und zurück im neuen Jahr – jedes Jahr zählt nur die Fahrt, die es gab, am gebuchten Halt", () =>
+        ("Wegbelag am Ringplatz: hin im alten und zurück im neuen Jahr – jedes Jahr zählt nur die Fahrt, die es gab, am gebuchten Halt", () =>
         {
-            var (sim, w, k) = MarktbuchungLadenTests.MitWegebau();
+            var (sim, w, k) = MarktbuchungLadenTests.MitWegebau(Ringpruefkarte.Neu());
             var b = Haus(w, k, Sueden);
             Besetzen(w, Haus(w, k, Westen).Karren[0], w.MarktwegVon(b, "Handkarren")!.Halt); // sein gewöhnlicher Stellplatz ist besetzt: er hält an einem anderen
             Ok(Los(w, b));
@@ -32,9 +32,9 @@ static class WegebauRingTests
             Pruefe.Gleich($"Handkarren/{Heumarkt}/{halt}/zurück×1", Liste(stand.FahrtenArt, b));
         }),
 
-        ("Wegbelag Köln: Ist der Heumarkt voll, zählt die Fahrt zum Alten Markt und zurück – im Vorjahr, im Verkehr, in der Ersparnis, für die KI und nach dem Laden", () =>
+        ("Wegbelag am Ringplatz: Ist der Heumarkt voll, zählt die Fahrt zum Alten Markt und zurück – im Vorjahr, im Verkehr, in der Ersparnis, für die KI und nach dem Laden", () =>
         {
-            var (sim, w, k) = MarktbuchungLadenTests.MitWegebau();
+            var (sim, w, k) = MarktbuchungLadenTests.MitWegebau(Ringpruefkarte.Neu());
             var b = Haus(w, k, Schaenke);
             foreach (var halt in new[] { 4, 5, 6 }) Besetzen(w, Haus(w, k, halt == 6 ? Westen : Sueden).Karren[0], halt);
             var (gewohnt, anderer) = (w.MarktwegVon(b, "Handkarren")!, w.AndererMarktVon(b, "Handkarren")!);
@@ -86,9 +86,9 @@ static class WegebauRingTests
                 Pruefe.Gleich(Wege(new[] { anderer.Hin.Stuecke, anderer.Zurueck.Stuecke }), Wege(x.KiAnmelden(konto).EigeneStrecken(haus)), "KI: Ausbau und Antrag");
         }),
 
-        ("Wegbelag Köln: Ersparnis und Austritt zählen jede Fahrt auf ihrem eigenen Weg", () =>
+        ("Wegbelag am Ringplatz: Ersparnis und Austritt zählen jede Fahrt auf ihrem eigenen Weg", () =>
         {
-            var (_, w, k) = MarktbuchungLadenTests.MitWegebau();
+            var (_, w, k) = MarktbuchungLadenTests.MitWegebau(Ringpruefkarte.Neu());
             var b = Haus(w, k, Westen);
             var nur = w.HalteVon(b, "Handkarren").First(h => h.Halt == 4); // Rheingasse Nord, nicht sein gewöhnlicher Halt
             var gewohnt = w.MarktwegVon(b, "Handkarren")!;
@@ -106,9 +106,9 @@ static class WegebauRingTests
             Pruefe.Wahr(Sparen(eigen) > 0 && Sparen(fremd) == 0, $"gefahrener Weg {Sparen(eigen):0.0}, gewöhnlicher {Sparen(fremd):0.0}");
         }),
 
-        ("Wegbelag Köln: KI-Haus mit Hand- und Pferdekarren – für Ausbau und Antrag zählen die Wege beider Karren, hin und zurück", () =>
+        ("Wegbelag am Ringplatz: KI-Haus mit Hand- und Pferdekarren – für Ausbau und Antrag zählen die Wege beider Karren, hin und zurück", () =>
         {
-            var (_, w, _) = MarktbuchungLadenTests.MitWegebau();
+            var (_, w, _) = MarktbuchungLadenTests.MitWegebau(Ringpruefkarte.Neu());
             var konto = w.KontoEroeffnen("Haus Rivale", startvermoegen: 100_000);
             var ki = w.KiAnmelden(konto);
             var b = Haus(w, konto, Norden);

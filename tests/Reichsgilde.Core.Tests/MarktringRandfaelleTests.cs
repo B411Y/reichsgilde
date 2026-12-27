@@ -11,12 +11,12 @@ static class MarktringRandfaelleTests
     static readonly Lazy<Gebaeudekatalog> Katalog = new(() => Gebaeudekatalog.AusDatei(Path.Combine(Path.GetDirectoryName(Datenpfad.Wirtschaft())!, "katalog.json")));
     static readonly Lazy<string> Text = new(() =>
     {
-        var k = JsonNode.Parse(File.ReadAllText(Datenpfad.Karte("koeln")))!.AsObject();
+        var k = JsonNode.Parse(Ringpruefkarte.Text)!.AsObject();
         k.Remove("hoehen");
         return k.ToJsonString();
     });
 
-    static JsonObject Koeln(Action<JsonObject, JsonObject> aendern)
+    static JsonObject Pruefkarte(Action<JsonObject, JsonObject> aendern)
     {
         var k = JsonNode.Parse(Text.Value)!.AsObject();
         aendern(k, k["gebaeude"]!.AsArray().Select(g => g!.AsObject()).First(g => (string?)g["katalog"] == Stadtkarte.MarktringKatalog));
@@ -37,7 +37,7 @@ static class MarktringRandfaelleTests
         ("Marktplatz: Eine Ausfahrt, an der kein Wagen vorbeikommt, ist ein roter Befund an ihrem Ort, und die Bahn bricht ab statt endlos zu kreisen", () =>
         {
             // Der Bogen nach Norden endet 6,75 m hinter der Mitte des Platzes, die Ausfahrt läge bei 7 m
-            var k = Koeln((_, platz) => Nord(platz)["ausfahrt"] = new JsonArray(-15.75, 7));
+            var k = Pruefkarte((_, platz) => Nord(platz)["ausfahrt"] = new JsonArray(-15.75, 7));
             var karte = Stadtkarte.AusJson(k.ToJsonString(), Katalog.Value);
             var m = karte.Marktplaetze.Single(x => x.Katalog == Stadtkarte.MarktringKatalog);
             var ring = Marktring.Fuer(karte)!;
@@ -57,7 +57,7 @@ static class MarktringRandfaelleTests
                          ("Hof ohne Bahn hinaus", a => a["stellplatz"]!["hoefe"]![0]!.AsObject().Remove("hinaus")),
                      })
             {
-                var k = Koeln((_, platz) => aendern(Nord(platz)));
+                var k = Pruefkarte((_, platz) => aendern(Nord(platz)));
                 if (was != "ohne ausfahrt") Pruefe.WirftMitMeldung(() => Stadtkarte.AusJson(k.ToJsonString(), Katalog.Value), "Rheingasse"); // sie steht dann auf 0 | 0, mitten im Platz: erst die Prüfung meldet sie
                 var entwurf = Kartenentwurf.AusJson(k.ToJsonString(), Katalog.Value);
                 var b = Kartenpruefung.Pruefen(entwurf);
@@ -74,7 +74,7 @@ static class MarktringRandfaelleTests
 
         ("Marktplatz: Ein Haus im Bogen der Pferdewagen zu einem Hof ist ein roter Befund an diesem Hof, auch wenn der Pferdekarren an der gewöhnlichen Zufahrt vorbeikommt", () =>
         {
-            var b = Pruefen(Koeln((k, _) => k["gebaeude"]!.AsArray().First(g => (string?)g!["kennung"] == "Rheinkran")!["punkt"] = new JsonArray(32, 70)));
+            var b = Pruefen(Pruefkarte((k, _) => k["gebaeude"]!.AsArray().First(g => (string?)g!["kennung"] == "Rheinkran")!["punkt"] = new JsonArray(32, 70)));
             Pruefe.Wahr(b.Any(x => x.Schwere == Schwere.Fehler && x.Text.Contains("Hof 35,5/70, Pferdekarren hinein", StringComparison.Ordinal) && x.Ort is { } o && o.Abstand(new Kartenort(35.5, 70)) < 0.1), Liste(b));
             // an der gewöhnlichen Zufahrt kommt der Pferdekarren vorbei: Bei ihm zeigen nur die Bögen den Fehler
             Pruefe.Wahr(!b.Any(x => x.Text.Contains("“, Pferdekarren", StringComparison.Ordinal)), Liste(b));

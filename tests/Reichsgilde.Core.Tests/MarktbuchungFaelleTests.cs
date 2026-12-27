@@ -36,14 +36,14 @@ static class MarktbuchungFaelleTests
     {
         ("Marktbuchung: ein Befehl an drei Handkarren – geht bei freien Halten, sonst abgelehnt mit dem ersten ohne Halt; wer schon wartet, zählt nicht doppelt", () =>
         {
-            var (sim, w, k) = Stadt(10);
+            var (sim, w, k) = Ringstadt(10);
             var b = Haus(w, k, Schaenke);
             Ok(w.Ausfuehren(k, new KarrenKaufen(b.Name, "Handkarren")));
             Ok(w.Ausfuehren(k, new KarrenKaufen(b.Name, "Handkarren")));
             Ok(Los(w, b, null, false, 0, 1, 2));
             Pruefe.Gleich("4,5,6", string.Join(",", b.Karren.Select(x => w.BuchungVon(x)!.Halt!.Value).OrderBy(x => x)));
 
-            (sim, w, k) = Stadt(10);
+            (sim, w, k) = Ringstadt(10);
             b = Haus(w, k, Schaenke);
             Ok(w.Ausfuehren(k, new KarrenKaufen(b.Name, "Handkarren")));
             Ok(w.Ausfuehren(k, new KarrenKaufen(b.Name, "Handkarren")));
@@ -60,7 +60,7 @@ static class MarktbuchungFaelleTests
 
         ("Marktbuchung: zwei Spieler in derselben Minute um den letzten Stellplatz – der zuerst ausgeführte Befehl bekommt ihn", () =>
         {
-            var (_, w, k) = Stadt(10);
+            var (_, w, k) = Ringstadt(10);
             var zwei = Neues(w, "Haus Zwei");
             var (a, b) = (Haus(w, k, Schaenke), Haus(w, zwei, Schaenke));
             Besetzen(w, Haus(w, k, Sueden).Karren[0], 5);
@@ -71,7 +71,7 @@ static class MarktbuchungFaelleTests
 
         ("Marktbuchung: Reihenfolge in einer Minute – Rückfahrten vor Hinfahrten, sonst die kleinere Karrennummer", () =>
         {
-            var (sim, w, k) = Stadt(10, hafen: false);
+            var (sim, w, k) = Ringstadt(10, hafen: false);
             Besetzen(w, Haus(w, k, Sueden).Karren[0], 5);
             Besetzen(w, Haus(w, k, Westen).Karren[0], 6);
             var (h1, h2, h3) = (Neues(w, "Haus Eins"), Neues(w, "Haus Zwei"), Neues(w, "Haus Drei"));
@@ -96,7 +96,7 @@ static class MarktbuchungFaelleTests
         {
             (Simulation, Stadtwirtschaft, Betrieb) Voll(int stunde, int minute, bool ganz)
             {
-                var (s, x, k) = Stadt(stunde, minute, hafen: false);
+                var (s, x, k) = Ringstadt(stunde, minute, hafen: false);
                 var haus = Haus(x, k, Schaenke);
                 Besetzen(x, Haus(x, k, Sueden).Karren[0], 4);
                 Besetzen(x, Haus(x, k, Sueden).Karren[0], 5);
@@ -124,14 +124,14 @@ static class MarktbuchungFaelleTests
         {
             foreach (var stunde in new[] { 5, 21 })
             {
-                var (sim, w, k) = Stadt(stunde);
+                var (sim, w, k) = Ringstadt(stunde);
                 var b = Haus(w, k, Schaenke);
                 Ok(Los(w, b), $"an {stunde:00}:32");
                 Durch(sim, Um(sim, stunde, 32));
                 Pruefe.Gleich(KarrenZustand.AmMarkt, b.Karren[0].Zustand);
                 Nein(w.Ausfuehren(k, new KarrenHandeln(b.Name, 0, Leer, Kauf)), "");
             }
-            var (s, x, konto) = Stadt(10);
+            var (s, x, konto) = Ringstadt(10);
             var weit = Haus(x, konto, Ort(-153.5, -81.3), art: Betriebsart.Mine);
             var fern = new[] { -81.3, -200, -280, -330, -380 }.SelectMany(z => new[] { -153.5, 0, 150, -300 }.Select(q => Ort(q, z))).FirstOrDefault(o =>
             {
@@ -150,7 +150,7 @@ static class MarktbuchungFaelleTests
 
         ("Marktbuchung: großer Wagen zum Hafen – die Ausfahrt nach Norden wartet auf den Handkarren in der engen Straße (ab 665)", () =>
         {
-            var (sim, w, k) = Stadt(12);
+            var (sim, w, k) = Ringstadt(12);
             var t = sim.Zeit.VergangeneMinuten / 1140 * 1140;
             var n = Haus(w, k, Norden).Karren[0];
             Besetzen(w, Haus(w, k, Sueden).Karren[0], 5);
@@ -168,7 +168,7 @@ static class MarktbuchungFaelleTests
 
         ("Marktbuchung: drei Pferdewagen stehen lange ohne Ende – am vierten Halt und auf der Durchfahrt ist alles frei", () =>
         {
-            var (sim, w, k) = Stadt(12);
+            var (sim, w, k) = Ringstadt(12);
             var steht = new[] { 0, 1, 2 }.Select(h => Besetzen(w, Haus(w, k, Norden, h == 1 ? "Pferdekarren" : "Großer Pferdekarren").Karren[0], h)).ToList();
             foreach (var ort in new[] { Norden, Sueden, Westen })
                 foreach (var typ in new[] { "Pferdekarren", "Großer Pferdekarren" })
@@ -185,7 +185,7 @@ static class MarktbuchungFaelleTests
 
         ("Marktbuchung: Klappbrücke – eine Abfahrt, die vor der offenen Brücke stehen müsste, entfällt", () =>
         {
-            var (sim, w, k) = Stadt(8);
+            var (sim, w, k) = Ringstadt(8);
             Pruefe.Wahr(w.Klappbruecke.Gibt, "Köln hat eine Klappbrücke");
             var b = Haus(w, k, Schaenke);
             var karren = b.Karren[0];
@@ -207,7 +207,7 @@ static class MarktbuchungFaelleTests
 
         ("Marktbuchung: ein KI-Haus verkauft einen wartenden Karren nicht und gibt ihm keinen zweiten Auftrag", () =>
         {
-            var (sim, w, _) = Stadt(10);
+            var (sim, w, _) = Ringstadt(10);
             var k = Neues(w, "Haus Rivale");
             var ki = w.KiAnmelden(k);
             var b = Haus(w, k, Schaenke);
@@ -223,7 +223,7 @@ static class MarktbuchungFaelleTests
         {
             foreach (var steht in new[] { false, true })
             {
-                var (sim, w, k) = Stadt(10);
+                var (sim, w, k) = Ringstadt(10);
                 var zwei = Neues(w, "Haus Zwei");
                 var (a, b) = (Haus(w, zwei, Schaenke), Haus(w, k, Schaenke));
                 Besetzen(w, Haus(w, k, Sueden).Karren[0], 5);
@@ -241,7 +241,7 @@ static class MarktbuchungFaelleTests
 
         ("Fahrweite zur Stadtmitte: Haustür an der Rheingasse Nord, 6 m bis zur Straßenmitte und 20 m bis zur Platzkante – 34 Minuten", () =>
         {
-            var (_, w, _) = Stadt(10);
+            var (_, w, _) = Ringstadt(10);
             // Eingang (Mitte der Vorderkante) bei 31/64,5: die Straßenmitte liegt bei x = 37, die Platzkante bei z = 84,5
             var haus = new[] { 0.0, 90, 180, 270 }.Select(d => new Hausflaeche(27, 64.5, 8, 8, d)).First(f => Math.Abs(f.Eingang.X - 31) < 0.01);
             Pruefe.Gleich(34, w.MinutenZurStadtmitte(haus)!.Value);
@@ -262,7 +262,7 @@ static class MarktbuchungFaelleTests
                         // auf dem Pflaster liegt nur die Bahn des Ringes
                         var klasse = Karrenmasse.Klasse(typ);
                         if (hin.Ring is { } r)
-                            foreach (var p in hin.Punkte.Where(p => Math.Abs(p.X - 39) < 12 && Math.Abs(p.Z - 103.5) < 13))
+                            foreach (var p in hin.Punkte.Where(p => Math.Abs(p.X - 16) < 12 && Math.Abs(p.Z - 97.5) < 13))
                                 Pruefe.Wahr(r.Ganz.Punkte.Any(q => Math.Abs(q.X - p.X) < 0.3 && Math.Abs(q.Z - p.Z) < 0.3), $"{typ} nach Halt {halt}: {p.X:0.0}/{p.Z:0.0}");
                         else Pruefe.Wahr(klasse == Karrenklasse.Handkarren, "Pferdewagen fahren den Ring");
                         foreach (var f in new[] { hin, heim })
@@ -299,7 +299,9 @@ static class MarktbuchungFaelleTests
 
         ("Marktbuchung: zufällige Partie in Köln, 20 Jahre, alle Karren automatisch – kein Paar von Buchungen verletzt eine Regel", () => Partielauf(11, false)),
         ("Marktbuchung: zufällige Partie in Köln, 20 Jahre, ein Haus fährt selbst und lässt Karren stehen – kein Paar von Buchungen verletzt eine Regel", () => Partielauf(7, true)),
-        ("Marktbuchung: dichter Verkehr am Heumarkt, 20 Jahre, 13 Betriebe mit allen Karrenarten, einer selbst gefahren – kein Paar von Buchungen verletzt eine Regel", DichterVerkehr),
+        ("Marktbuchung: dichter Verkehr am Heumarkt, 20 Jahre, 13 Betriebe mit allen Karrenarten, einer selbst gefahren – kein Paar von Buchungen verletzt eine Regel", () => DichterVerkehr()),
+
+        ("Marktbuchung: dichter Verkehr am Heumarkt in Köln, 20 Jahre, 13 Betriebe mit allen Karrenarten, einer selbst gefahren – kein Paar von Buchungen verletzt eine Regel", () => DichterVerkehr(koeln: true)),
     };
 
     static readonly Lazy<Stadtkarte> Koeln = new(() => Stadtkarte.AusDatei(Datenpfad.Karte("koeln")));
@@ -394,10 +396,12 @@ static class MarktbuchungFaelleTests
     }
 
     /// <summary>Betriebe rund um den Platz, die ihre Karren den ganzen Tag schicken – viel mehr Verkehr als in einer Partie.</summary>
-    static void DichterVerkehr()
+    static void DichterVerkehr(bool koeln = false)
     {
-        var (sim, w, k) = Stadt(8);
-        var orte = new[] { Schaenke, Norden, Sueden, Westen, Ort(35.5, 74), Ort(4.5, 111.5), Ort(8.5, 111.5) };
+        var (sim, w, k) = koeln ? Stadt(8) : Ringstadt(8);
+        // in Köln Höfe an der Rheingasse (Westen und Osten), der Hohen Straße, der Severinstraße und der Bayenstraße; auf der Prüfkarte dazu die in der engen Straße
+        var orte = koeln ? new[] { Schaenke, Norden, Sueden, Westen, Ort(38.5, 110), Ort(-10.7, 88), Ort(18, 55.5) }
+            : new[] { Schaenke, Norden, Sueden, Westen, Ort(35.5, 74), Ort(4.5, 111.5), Ort(8.5, 111.5) };
         var arten = new[] { "Handkarren", "Pferdekarren", "Großer Pferdekarren" };
         var haeuser = Enumerable.Range(0, 13).Select(i => Haus(w, i == 0 ? k : Neues(w, $"Haus {i + 1}"), orte[i % orte.Length], arten[i % 3])).ToList();
         foreach (var b in haeuser.Skip(1)) w.KiAnmelden(b.Konto);

@@ -28,12 +28,18 @@ static class MarktbuchungTests
     internal const string Heumarkt = "MarktSued", AlterMarkt = "MarktNord";
 
     /// <summary>Köln am zweiten Tag zu dieser Uhrzeit, ein Haus mit Geld, noch ohne Betrieb; die Karren fahren selbst.</summary>
-    internal static (Simulation Sim, Stadtwirtschaft W, Konto K) Stadt(int stunde, int minute = 0, bool hafen = true)
+    internal static (Simulation Sim, Stadtwirtschaft W, Konto K) Stadt(int stunde, int minute = 0, bool hafen = true, Stadtkarte? karte = null)
     {
-        var (sim, w, k) = HafenAufschlagTests.Koeln(hafen ? Json.Value : OhneHafen.Value, HafenAufschlagTests.Minute(1, stunde) + minute);
+        var (sim, w, k) = HafenAufschlagTests.Koeln(hafen ? Json.Value : OhneHafen.Value, HafenAufschlagTests.Minute(1, stunde) + minute, karte);
         w.KarrenAutomatisch = false;
         return (sim, w, k);
     }
+
+    /// <summary>
+    /// Dasselbe auf der Prüfkarte mit drei Zufahrten, einer engen Straße und Höfen daran (<see cref="Ringpruefkarte"/>): Die Uhrzeiten dieser Tests sind für sie von Hand gerechnet,
+    /// und die Regeln für enge Straßen gibt es in Köln seit dem 27.12.2026 nicht mehr zu prüfen. Die Fahrten in Köln prüft <see cref="HeumarktLageTests"/>.
+    /// </summary>
+    internal static (Simulation Sim, Stadtwirtschaft W, Konto K) Ringstadt(int stunde, int minute = 0, bool hafen = true) => Stadt(stunde, minute, hafen, Ringpruefkarte.Neu());
 
     internal static int _nummer;
 
@@ -102,7 +108,7 @@ static class MarktbuchungTests
     {
         ("Marktbuchung: automatische Fahrt – Schänke am Hof an der Rheingasse, Anfrage 10:00: hin 32, zurück 30 Minuten; Texte und Zustände bis daheim", () =>
         {
-            var (sim, w, k) = Stadt(10);
+            var (sim, w, k) = Ringstadt(10);
             w.KarrenAutomatisch = true;
             var b = Haus(w, k, Schaenke);
             var karren = b.Karren[0];
@@ -122,14 +128,14 @@ static class MarktbuchungTests
 
         ("Marktbuchung: Handelsauftrag – gebuchte Ankunft in der Antwort, ZurueckEtwa, nach der Marktzeit abgelehnt, beim Warten vorgemerkt", () =>
         {
-            var (sim, w, k) = Stadt(10);
+            var (sim, w, k) = Ringstadt(10);
             var b = Haus(w, k, Schaenke);
             w.KarrenAutomatisch = true;
             var leer = new Dictionary<string, int>();
             var kauf = new Dictionary<string, int> { ["Eisen"] = 5 };
             Ok(w.Ausfuehren(k, new Handelsauftrag(b.Name, 0, leer, kauf)), "an 10:32");
             Pruefe.Gleich("11:22", Uhr(b.Karren[0].ZurueckEtwa(w)));
-            (sim, w, k) = Stadt(19, 40);
+            (sim, w, k) = Ringstadt(19, 40);
             b = Haus(w, k, Schaenke);
             w.KarrenAutomatisch = true;
             Nein(w.Ausfuehren(k, new Handelsauftrag(b.Name, 0, leer, kauf)), "um 20:12");
@@ -137,7 +143,7 @@ static class MarktbuchungTests
 
         ("Marktbuchung: selbst gefahren – Halt ohne Ende, handeln, Heimbefehl um 11:32, daheim 12:02", () =>
         {
-            var (sim, w, k) = Stadt(10);
+            var (sim, w, k) = Ringstadt(10);
             var b = Haus(w, k, Schaenke);
             var karren = b.Karren[0];
             Ok(Los(w, b), "Handkarren 1 fährt zum Markt (an 10:32)");
@@ -156,7 +162,7 @@ static class MarktbuchungTests
 
         ("Marktbuchung: über Nacht vergessen – der Karren behält seinen Halt, Heimbefehl am nächsten Tag um 9:00; der nächste von außen frühestens 10:18 (78 Minuten nach der Abfahrt)", () =>
         {
-            var (sim, w, k) = Stadt(10);
+            var (sim, w, k) = Ringstadt(10);
             var (b, n) = (Haus(w, k, Schaenke), Haus(w, k, Norden));
             Ok(Los(w, b));
             foreach (var bis in new[] { Um(sim, 23), Um(sim, 4, 1, tage: 1), Um(sim, 9, 0, tage: 1) })
@@ -175,7 +181,7 @@ static class MarktbuchungTests
 
         ("Marktbuchung: alle Stellplätze ohne Ende belegt – der Spieler wird abgelehnt, der Rivale weicht zum Alten Markt aus, nach dem Heimbefehl geht es wieder", () =>
         {
-            var (sim, w, k) = Stadt(10, hafen: false);
+            var (sim, w, k) = Ringstadt(10, hafen: false);
             var b = Haus(w, k, Schaenke);
             Ok(w.Ausfuehren(k, new KarrenKaufen(b.Name, "Handkarren")));
             Ok(w.Ausfuehren(k, new KarrenKaufen(b.Name, "Pferdekarren")));
@@ -210,7 +216,7 @@ static class MarktbuchungTests
 
         ("Marktbuchung: die Suche – ein Pferdekarren fährt hinaus, der Handkarren kommt danach an; vor und nach einem Halt ohne Ende", () =>
         {
-            var (sim, w, k) = Stadt(12);
+            var (sim, w, k) = Ringstadt(12);
             var n = Haus(w, k, Norden);
             Besetzen(w, Haus(w, k, Sueden).Karren[0], 5);
             Besetzen(w, Haus(w, k, Westen).Karren[0], 6);
@@ -260,7 +266,7 @@ static class MarktbuchungTests
 
         ("Marktbuchung: neuer Befehl beim Warten ersetzt die Buchung, bei gebuchter Abfahrt vom Halt nur bis zu ihr", () =>
         {
-            var (sim, w, k) = Stadt(14);
+            var (sim, w, k) = Ringstadt(14);
             var (n, m) = (Haus(w, k, Nah), Haus(w, k, Nah));
             Besetzen(w, Haus(w, k, Sueden).Karren[0], 5);
             Besetzen(w, Haus(w, k, Westen).Karren[0], 6);
@@ -286,7 +292,7 @@ static class MarktbuchungTests
 
         ("Marktbuchung: am Halt mit gebuchter Abfahrt – ein neuer Befehl geht nur, wenn der Weg bis dahin frei ist", () =>
         {
-            var (sim, w, k) = Stadt(12);
+            var (sim, w, k) = Ringstadt(12);
             var b = Haus(w, k, Schaenke);
             var karren = b.Karren[0];
             Ok(Los(w, b));
@@ -328,7 +334,7 @@ static class MarktbuchungTests
         {
             (Simulation, Stadtwirtschaft, Betrieb, Karren, long) Unterwegs(bool automatisch)
             {
-                var (sim, w, k) = Stadt(10);
+                var (sim, w, k) = Ringstadt(10);
                 w.KarrenAutomatisch = automatisch;
                 var b = Haus(w, k, Schaenke);
                 if (automatisch) sim.Tick();
@@ -357,7 +363,7 @@ static class MarktbuchungTests
             // Fahrzeit rund 130 Minuten; dass der Betrieb ins Umland gehört, entscheidet seine Art
             (Simulation Sim, Stadtwirtschaft W, Betrieb B, Karren Karren, int Hin, int Heim) Umland(int stunde, int minute, bool nachts = false)
             {
-                var (sim, w, k) = Stadt(stunde, minute);
+                var (sim, w, k) = Ringstadt(stunde, minute);
                 var b = Haus(w, k, Ort(-32.5, 94.8), art: Betriebsart.Mine);
                 b.Karren[0].NachtsFahren = nachts;
                 var weg = w.HalteFuer(b.Karren[0], Fahrziel.Betrieb(b)).OrderBy(h => w.Reisezeit(h.Heim, b.Karren[0])).First(); // der Halt, den die Suche nimmt
@@ -415,7 +421,7 @@ static class MarktbuchungTests
 
         ("Marktbuchung: Verkauf – mit dem Karren fallen seine Buchungen weg, in derselben Minute sind Fenster und Halt frei; am Platz lässt er sich nicht verkaufen", () =>
         {
-            var (sim, w, k) = Stadt(12);
+            var (sim, w, k) = Ringstadt(12);
             var (b, n) = (Haus(w, k, Schaenke), Haus(w, k, Norden));
             Ok(Los(w, b));
             Durch(sim, w.BuchungVon(b.Karren[0])!.Ankunft);
@@ -429,7 +435,7 @@ static class MarktbuchungTests
 
         ("Karrenbahn: ganze Fahrt mit festen Punkten in der engen Straße; Standzeit zwei Punkte; ohne Ende hört sie am Halt auf, gefahrene Punkte bleiben", () =>
         {
-            var (sim, w, k) = Stadt(12);
+            var (sim, w, k) = Ringstadt(12);
             var n = Haus(w, k, Norden);
             Besetzen(w, Haus(w, k, Sueden).Karren[0], 5);
             Besetzen(w, Haus(w, k, Westen).Karren[0], 6);

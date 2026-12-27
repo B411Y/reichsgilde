@@ -60,7 +60,7 @@ static class BuchungsleuteTests
         var karren = Haus(w, k, Westen, typ).Karren[0];
         var suche = w.Marktbuchungen.Suchen(karren, Fahrziel.Betrieb(karren.Heimat), Fahrziel.Markt(Heumarkt), sim.Zeit.VergangeneMinuten + 10, 20);
         w.Marktbuchungen.Eintragen(karren, suche.Buchung!);
-        var f = new Buchungsfahrt(w.Karrenbahn(karren)!, typ, Wegbogen.Gespann(typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof);
+        var f = new Buchungsfahrt(w.Karrenbahn(karren)!, typ, Wegbogen.Gespann(typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, null, BuchungsfahrtTests.Spur);
         var (von, bis) = f.Abschnitte[heim ? 1 : 0];
         var dt = 1f / bilder;
         var (alle, tief, tiefste, wo) = (0, 0, -99f, "");
@@ -68,7 +68,7 @@ static class BuchungsleuteTests
         for (var hier = von + 2f; hier < bis - 2f; hier += 12f)
         {
             var (ort, kurs) = f.Bahn(hier);
-            if (Math.Abs(ort.X - 39) > 26 || Math.Abs(ort.Y - 103.5f) > 27) continue;
+            if (Math.Abs(ort.X - 16) > 26 || Math.Abs(ort.Y - 97.5f) > 27) continue;
             var ab = Math.Max(von + 0.5f, hier - 26f);
             var wagen = new Wagen(f, typ, ab, Math.Min(hier + 14f, bis - 1f), karren.Daten.MeterJeMinute);
             f.Stellen(wagen.Lauf, ab);

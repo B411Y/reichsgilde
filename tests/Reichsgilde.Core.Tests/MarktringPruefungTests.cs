@@ -2,13 +2,13 @@ using System.Text.Json.Nodes;
 using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Kartenwerkstatt;
 
-/// <summary>Die Kartenregeln des Marktplatzes mit Ringfahrbahn: Köln erfüllt sie alle, und jede Regel meldet sich, wenn man sie an der Kölner Karte einmal verletzt.</summary>
+/// <summary>Die Kartenregeln des Marktplatzes mit Ringfahrbahn: Die Prüfkarte erfüllt sie alle (Köln selbst: <see cref="HeumarktLageTests"/>), und jede Regel meldet sich, wenn man sie an ihr einmal verletzt.</summary>
 static class MarktringPruefungTests
 {
     static readonly Lazy<Gebaeudekatalog> Katalog = new(() => Gebaeudekatalog.AusDatei(Path.Combine(Path.GetDirectoryName(Datenpfad.Wirtschaft())!, "katalog.json")));
     static readonly Lazy<string> Text = new(() =>
     {
-        var k = JsonNode.Parse(File.ReadAllText(Datenpfad.Karte("koeln")))!.AsObject();
+        var k = JsonNode.Parse(Ringpruefkarte.Text)!.AsObject();
         k.Remove("hoehen");
         return k.ToJsonString();
     });
@@ -37,9 +37,9 @@ static class MarktringPruefungTests
 
     public static IEnumerable<(string, Action)> Alle()
     {
-        yield return ("Marktplatz prüfen: Köln ohne Befund", () => Pruefe.Gleich("", Liste(Befunde())));
+        yield return ("Marktplatz prüfen: Die Prüfkarte ohne Befund", () => Pruefe.Gleich("", Liste(Befunde())));
 
-        yield return ("Marktplatz prüfen: Köln ohne die Bahn des Hofs 35,5/74 – genau ein roter Befund an dieser Stelle", () =>
+        yield return ("Marktplatz prüfen: ohne die Bahn des Hofs 35,5/74 – genau ein roter Befund an dieser Stelle", () =>
         {
             var b = Befunde((_, platz) => Anschluss(platz, 0)["stellplatz"]!["hoefe"]!.AsArray().RemoveAt(3));
             Pruefe.Wahr(b.Count == 1 && b[0].Schwere == Schwere.Fehler && b[0].Ort is { } o && Math.Abs(o.X - 35.5) < 0.05 && Math.Abs(o.Z - 74) < 0.05, Liste(b));

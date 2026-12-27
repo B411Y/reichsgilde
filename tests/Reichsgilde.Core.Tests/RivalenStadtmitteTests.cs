@@ -67,8 +67,8 @@ static class RivalenStadtmitteTests
     }
 
     /// <summary>
-    /// Der Weg einer Haustür in Köln, nachgerechnet nach der Vorgabe zum neuen Heumarkt (26.12.2026): über die Straße bis zur Platzkante und dazu, was die Bahn
-    /// zum Stellplatz länger ist als die Straße (Norden 3,31 m, Süden 1,38 m, Westen 1,41 m, aus den Seitenstraßen weniger) – oder zu einem anderen Markt wie bisher, was billiger ist.
+    /// Der Weg einer Haustür in Köln, nachgerechnet: über die Straße bis zur Platzkante des Heumarkts und dazu, was die Bahn
+    /// zum Stellplatz länger ist als die Straße (seit dem 27.12.2026 in der Salzgasse und im Filzengraben je 1,12 m) – oder zu einem anderen Markt wie bisher, was billiger ist.
     /// </summary>
     static IReadOnlyList<Fahrtstueck> ZumRingplatz(Stadtwirtschaft w, Marktring ring, Kartenort tuer)
     {
@@ -78,9 +78,7 @@ static class RivalenStadtmitteTests
         {
             var strasse = Karrenweg.MitZubringer(netz.FahrtMitVerlauf(tuer, ring.Kantenpunkt(i)), tuer, tuer, w.Karte!.Gelaendeform).Stuecke;
             if (strasse.Count == 0) continue;
-            // Die beiden Seitenstraßen an den engen Straßen haben eine eigene Bahn (Kontrolltabelle: Bayenstraße 31,88 statt 30,00 m, Kartäuserwall 20,01 statt 18,00 m).
-            var davor = strasse.Where(s => s.Weg >= 0 && s.Weg != strasse[^1].Weg).Select(s => w.Karte.Wege[s.Weg].Name).LastOrDefault();
-            var mehr = (davor, ring.Anschluesse[i].Weg) switch { ("Bayenstraße", "Rheingasse") => 1.88, ("Kartäuserwall", "Rheingasse Süd") => 2.01, _ => ring.Anschluesse[i].Weg switch { "Rheingasse" => 3.31, "Rheingasse Süd" => 1.38, "Malzbüchel" => 1.41, var x => throw new InvalidOperationException(x) } };
+            const double mehr = 1.12; // beide Zufahrten laufen gerade auf die Platzmitte zu: Bahn der Vorlage 17,12 m statt 16 m bis zum Stellplatz
             var weg = strasse.Append(strasse[^1] with { Laenge = mehr }).ToList();
             if (best.Count == 0 || Karrennetz.Kosten(weg) < Karrennetz.Kosten(best)) best = weg;
         }

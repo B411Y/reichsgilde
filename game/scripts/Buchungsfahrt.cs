@@ -1,4 +1,5 @@
 using System.Numerics;
+using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Wirtschaft;
 
 namespace Reichsgilde;
@@ -29,6 +30,12 @@ internal sealed class Buchungsfahrt
     const float Abtastung = 0.25f;
     /// <summary>Auf so vielen Metern gleitet der Versatz auf den des festen Stücks.</summary>
     internal const float Gleiten = 8f;
+    /// <summary>So viel (Meter) ändert sich der Versatz auf <see cref="Gleiten"/> Metern höchstens.</summary>
+    const float SpurGleiten = 0.7f;
+    /// <summary>So weit (Meter) vom Hof (und von einem Handelsort) gilt der schmale Versatz.</summary>
+    const float HofSchmal = 16f;
+    /// <summary>So weit (Meter) vor und hinter einer scharfen Rechtskurve gilt der schmale Versatz.</summary>
+    const float EckeSchmal = 2f;
     /// <summary>Weiter als so viele Meter neben der Straßenmitte beginnt kein festes Stück.</summary>
     const float VersatzHoechstens = 3f;
     /// <summary>Beim Zurücksetzen verliert sich der Rest zwischen gezogener und fester Haltung auf so vielen Metern.</summary>
@@ -57,7 +64,7 @@ internal sealed class Buchungsfahrt
     /// <param name="tor">So lange (Minuten) wartet er verborgen vor dem Stadttor.</param>
     /// <param name="ausholen">Rundet die Ecken einer Linie auf der Straßenmitte (Hof, enge Ecken); Anfang und Ende müssen bleiben. Null: Die Linie bleibt.</param>
     internal Buchungsfahrt(IReadOnlyList<Bahnpunkt> bahn, string typ, Gespannlauf bauart, float spur, Fahrtende start, Fahrtende ende, (double Von, double Bis)? tor = null,
-        Func<Vector2[], Vector2[]>? ausholen = null)
+        Func<Vector2[], Vector2[]>? ausholen = null, Func<Vector2, float>? spurBei = null)
     {
         _verborgen = tor;
         _amHalt = ende == Fahrtende.Halt;
@@ -71,7 +78,7 @@ internal sealed class Buchungsfahrt
             else
             {
                 var ab0 = _punkte.Count;
-                FreiesStueck(bahn, i, j, spur, start == Fahrtende.Hof, ende == Fahrtende.Hof, ausholen);
+                FreiesStueck(bahn, i, j, spur, start == Fahrtende.Hof, ende == Fahrtende.Hof, ausholen, spurBei);
                 frei.Add((ab0, _punkte.Count));
             }
             i = j + 1;
@@ -79,6 +86,7 @@ internal sealed class Buchungsfahrt
         foreach (var (von, bis) in frei)
         {
             EckenRunden(von, bis);
+            ZeitVerteilen(von, bis);
             KursBeruhigen(von, bis);
         }
         var deichsel = (float)bauart.Deichsel;
@@ -106,6 +114,31 @@ internal sealed class Buchungsfahrt
 
     /// <summary>Von wo bis wo (Meter) er zu sehen ist.</summary>
     internal (float Von, float Bis) Bereich => (_von, _bis);
+
+    /// <summary>So weit rechts der Straßenmitte kommen zwei Große Pferdekarren (je 2,4 m breit) aneinander vorbei.</summary>
+    internal const float BreiteSpur = 1.25f;
+
+    /// <summary>
+    /// Der Versatz auf den Straßen einer Karte: Auf einer 5 m breiten Straße fährt jeder Wagen so weit rechts, dass zwei sich dort begegnen können, ohne sich zu streifen
+    /// (<see cref="BreiteSpur"/>); auf schmaleren bleibt es bei <paramref name="sonst"/>.
+    /// </summary>
+    internal static Func<Vector2, float> SpurAuf(IEnumerable<Kartenweg> strassen, float sonst)
+    {
+        var breite = strassen.Where(w => w.BreiteWirksam >= 4 * BreiteSpur && w.Linie.Count > 1).Select(w => w.Verlauf.Select(p => new Vector2((float)p[0], (float)p[1])).ToArray()).ToArray();
+        return p =>
+        {
+            foreach (var linie in breite)
+                for (var i = 1; i < linie.Length; i++)
+                    if (Abstand(p, linie[i - 1], linie[i]) < 0.5f) return Math.Max(sonst, BreiteSpur);
+            return sonst;
+        };
+
+        static float Abstand(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var d = b - a;
+            return Vector2.Distance(p, a + d * (d.LengthSquared() < 1e-8f ? 0f : Math.Clamp(Vector2.Dot(p - a, d) / d.LengthSquared(), 0f, 1f)));
+        }
+    }
 
     // ── Aufbau ───────────────────────────────────────────────────────────────
 
@@ -147,7 +180,7 @@ internal sealed class Buchungsfahrt
         for (var i = von; i <= bis; i++) Dazu(Ort(bahn[i]), Richtung(bahn[i].Blick), bahn[i].Minute, bahn[i].Rueckwaerts, true);
     }
 
-    private void FreiesStueck(IReadOnlyList<Bahnpunkt> bahn, int von, int bis, float spur, bool amHofLos, bool zumHof, Func<Vector2[], Vector2[]>? ausholen)
+    private void FreiesStueck(IReadOnlyList<Bahnpunkt> bahn, int von, int bis, float spurFest, bool amHofLos, bool zumHof, Func<Vector2[], Vector2[]>? ausholen, Func<Vector2, float>? spurBei)
     {
         // Die Eckpunkte auf der Straßenmitte, jeder mit Ankunft und Weiterfahrt (vor Tor und Brücke wartet er)
         var ecken = new List<(Vector2 Ort, double An, double Weiter)>();
@@ -157,9 +190,9 @@ internal sealed class Buchungsfahrt
             else ecken.Add((ort, minute, minute));
         }
         Bahnpunkt? davor = von > 0 ? bahn[von - 1] : null, danach = bis + 1 < bahn.Count ? bahn[bis + 1] : null;
-        if (davor is { } d) Ecke(Mitte(d, Ort(bahn[von]), spur), d.Minute);
+        if (davor is { } d) Ecke(Mitte(d, Ort(bahn[von]), spurFest), d.Minute);
         for (var i = von; i <= bis; i++) Ecke(Ort(bahn[i]), bahn[i].Minute);
-        if (danach is { } n) Ecke(Mitte(n, Ort(bahn[bis]), spur), n.Minute);
+        if (danach is { } n) Ecke(Mitte(n, Ort(bahn[bis]), spurFest), n.Minute);
         if (ecken.Count < 2) { foreach (var e in ecken) if (davor is null && danach is null) Dazu(e.Ort, Richtung(bahn[von].Blick), e.An, false, false); return; }
 
         var roh = ecken.Select(e => e.Ort).ToArray();
@@ -180,10 +213,12 @@ internal sealed class Buchungsfahrt
             return Gleichmaessig(knoten, roh);
         }
         // Ein Bogen mit einer Spitze (er holte über den Hof hinaus aus und kehrte dort um) oder einer, für den die gebuchte Zeit nicht reicht, gilt nicht
-        if ((!Knoten() || Spitz(linie)) && linie != roh) { linie = roh; Knoten(); }
+        if ((!Knoten() || Spitz(linie, roh)) && linie != roh) { linie = roh; Knoten(); }
 
+        var breiter = spurBei is null ? null : Spuren(linie, laenge, spurBei, spurFest, davor is null, danach is null);
         (Vector2 Ort, Vector2 Kurs) Roh(float s)
         {
+            var spur = breiter is null ? spurFest : breiter[Math.Clamp((int)MathF.Round(s / Abtastung), 0, breiter.Length - 1)];
             var (mitte, kurs) = Karrenblende.Zugpunkt(linie, laenge, s, true, 0f, 0f);
             kurs = Karrenblende.Zugpunkt(linie, laenge, s, true, 0f, spur).Kurs;
             var versatz = spur;
@@ -221,6 +256,40 @@ internal sealed class Buchungsfahrt
     }
 
     /// <summary>
+    /// Der Versatz je Stelle der Linie (alle <see cref="Abtastung"/> Meter): Vor einer Straße mit kleinerem Versatz ist er rechtzeitig wieder schmal, auf <see cref="Gleiten"/> Metern
+    /// ändert er sich höchstens um <see cref="SpurGleiten"/>.
+    /// </summary>
+    private static float[] Spuren(Vector2[] linie, float laenge, Func<Vector2, float> spurBei, float sonst, bool amAnfang, bool amEnde)
+    {
+        var n = Math.Max(1, (int)MathF.Ceiling(laenge / Abtastung));
+        var (spuren, weit) = (new float[n + 1], new float[linie.Length]);
+        for (var i = 1; i < linie.Length; i++) weit[i] = weit[i - 1] + Vector2.Distance(linie[i - 1], linie[i]);
+        for (int i = 0, k = 1; i <= n; i++)
+        {
+            var s = i * Abtastung;
+            for (; k < linie.Length - 1 && s > weit[k]; k++) { }
+            var l = Vector2.Distance(linie[k - 1], linie[k]);
+            spuren[i] = spurBei(l > 0 ? Vector2.Lerp(linie[k - 1], linie[k], Math.Clamp((s - weit[k - 1]) / l, 0f, 1f)) : linie[k]);
+        }
+        // Rechts um eine scharfe Ecke wäre der Bogen auf dem breiten Versatz zu eng: dort fährt er schmal
+        for (var k = 1; k < linie.Length - 1; k++)
+        {
+            var (vor, nach) = (linie[k] - linie[k - 1], linie[k + 1] - linie[k]);
+            if (vor.LengthSquared() < 1e-6f || nach.LengthSquared() < 1e-6f) continue;
+            (vor, nach) = (Vector2.Normalize(vor), Vector2.Normalize(nach));
+            if (Vector2.Dot(vor, nach) < MathF.Cos(KnickGrad * MathF.PI / 180) && Vector2.Dot(Rechts(vor), nach) > 0)
+                for (var i = Math.Max(0, (int)((weit[k] - EckeSchmal) / Abtastung)); i <= Math.Min(n, (int)((weit[k] + EckeSchmal) / Abtastung) + 1); i++) spuren[i] = Math.Min(spuren[i], sonst);
+        }
+        // An den Höfen schwenkt er erst auf den Versatz ein
+        for (var i = 0; i <= n; i++)
+            if (amAnfang && i * Abtastung < HofSchmal || amEnde && laenge - i * Abtastung < HofSchmal) spuren[i] = Math.Min(spuren[i], sonst);
+        const float Stufe = SpurGleiten * Abtastung / Gleiten;
+        for (var i = 1; i <= n; i++) spuren[i] = Math.Min(spuren[i], spuren[i - 1] + Stufe);
+        for (var i = n - 1; i >= 0; i--) spuren[i] = Math.Min(spuren[i], spuren[i + 1] + Stufe);
+        return spuren;
+    }
+
+    /// <summary>
     /// Ein Bogen an der Straßenecke gleich vor einem festen Stück liefe schräg in dieses hinein, und das Tier wendete dort auf der Stelle. An den festen Enden geht die Linie darum gerade wie
     /// die Straße: Ein Bogen, der dort nicht fertig wird, entfällt, und die Ecke wird erst vom Zugpunkt ausgerundet.
     /// </summary>
@@ -243,11 +312,14 @@ internal sealed class Buchungsfahrt
         }
     }
 
-    private static bool Spitz(Vector2[] linie)
+    // Eine Straßenecke von etwas über 90 Grad (Kartäuserwall in den Filzengraben: 93) hat schon der Weg des Kerns, sie ist keine Spitze eines Bogens
+    private static bool Spitz(Vector2[] linie, Vector2[] roh)
     {
         for (var i = 2; i < linie.Length; i++)
-            if (Vector2.Dot(linie[i - 1] - linie[i - 2], linie[i] - linie[i - 1]) < 0) return true;
+            if (Kehrt(linie, i) && !Enumerable.Range(2, Math.Max(0, roh.Length - 2)).Any(k => Vector2.Distance(roh[k - 1], linie[i - 1]) < 0.05f && Kehrt(roh, k))) return true;
         return false;
+
+        static bool Kehrt(Vector2[] l, int i) => Vector2.Dot(l[i - 1] - l[i - 2], l[i] - l[i - 1]) < 0;
     }
 
     /// <summary>So viel schneller als auf der Straßenmitte darf er auf einem Bogen höchstens sein, sonst teilt er sich die Zeit mit dem Nachbarstück.</summary>
@@ -319,6 +391,27 @@ internal sealed class Buchungsfahrt
             var p = _punkte[i];
             meter += Vector2.Distance(vorher.Ort, p.Ort);
             _punkte[i] = vorher = p with { Meter = meter };
+        }
+    }
+
+    /// <summary>
+    /// Außen um eine Ecke ist der versetzte Weg länger als die Straßenmitte, nach deren Metern die Minuten verteilt sind: Der Wagen machte dort einen Satz. Darum bekommt jedes Stück
+    /// mindestens so viel Zeit, wie sein gezeichneter Weg im Mittel braucht; innen um die Ecke bleibt er langsam. Anfang, Ende und Wartezeiten (Tor, Brücke) behalten ihre Minuten.
+    /// </summary>
+    private void ZeitVerteilen(int erster, int ende)
+    {
+        var (von, bis) = (Math.Max(erster - 1, 0), Math.Min(ende, _punkte.Count - 1));
+        for (var a = von; a < bis;)
+        {
+            var b = a + 1;
+            if (_punkte[b].Meter - _punkte[a].Meter < 1e-4f) { a = b; continue; } // hier wartet er
+            while (b < bis && _punkte[b + 1].Meter - _punkte[b].Meter >= 1e-4f) b++;
+            var (anfang, minuten, meter) = (_punkte[a].Minute, _punkte[b].Minute - _punkte[a].Minute, _punkte[b].Meter - _punkte[a].Meter);
+            var bisher = new double[b - a + 1];
+            for (var i = 1; i < bisher.Length; i++)
+                bisher[i] = bisher[i - 1] + Math.Max(_punkte[a + i].Minute - _punkte[a + i - 1].Minute, (_punkte[a + i].Meter - _punkte[a + i - 1].Meter) * minuten / meter);
+            for (var i = 1; i < b - a && bisher[^1] > 0; i++) _punkte[a + i] = _punkte[a + i] with { Minute = anfang + minuten * bisher[i] / bisher[^1] };
+            a = b;
         }
     }
 

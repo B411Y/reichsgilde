@@ -3,7 +3,7 @@ using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Kartenwerkstatt;
 
 /// <summary>
-/// Der Marktplatz mit Ringfahrbahn am Kölner Heumarkt (Marktring): alle Bahnen gegen die Kontrolltabellen des Plans (HM-1, 25.12.2026), der Ring gegen
+/// Der Marktplatz mit Ringfahrbahn auf der Prüfkarte (<see cref="Ringpruefkarte"/>, die Straßen des Plans HM-1): alle Bahnen gegen die Kontrolltabellen des Plans (HM-1, 25.12.2026), der Ring gegen
 /// eine unabhängig gerechnete Tafel (Kartenvorlagen/ringtafel-koeln.txt), dazu Drehen und der Standardanschluss der Vorlage.
 /// </summary>
 static class MarktringTests
@@ -12,8 +12,8 @@ static class MarktringTests
     const int Nord = 0, Sued = 1, West = 2;
 
     static readonly Lazy<Gebaeudekatalog> Katalog = new(() => Gebaeudekatalog.AusDatei(Path.Combine(Path.GetDirectoryName(Datenpfad.Wirtschaft())!, "katalog.json")));
-    static readonly Lazy<Stadtkarte> Koeln = new(() => Stadtkarte.AusDatei(Datenpfad.Karte("koeln")));
-    static readonly Lazy<Marktring> Ring = new(() => Marktring.Fuer(Koeln.Value)!);
+    static readonly Lazy<Stadtkarte> Pruefkarte = new(() => Ringpruefkarte.Karte);
+    static readonly Lazy<Marktring> Ring = new(() => Marktring.Fuer(Pruefkarte.Value)!);
 
     static void Nah(double soll, double ist, double spielraum, string was) =>
         Pruefe.Wahr(Math.Abs(soll - ist) <= spielraum, FormattableString.Invariant($"{was}: {ist:0.000} statt {soll:0.000}"));
@@ -42,7 +42,7 @@ static class MarktringTests
 
     public static IEnumerable<(string, Action)> Alle()
     {
-        yield return ("Köln hat den Ringplatz mit drei Anschlüssen, die Greybox keinen", () =>
+        yield return ("Die Prüfkarte hat den Ringplatz mit drei Anschlüssen, die Greybox keinen", () =>
         {
             var r = Ring.Value;
             Pruefe.Gleich("nord,sued,west", string.Join(",", r.Anschluesse.Select(a => a.Seite)));
@@ -198,7 +198,7 @@ static class MarktringTests
 
         yield return ("Drehen und Verschieben: vier Drehungen mit gleichen Bahnlängen, Rückgängig ergibt dieselbe Datei", () =>
         {
-            var text = File.ReadAllText(Datenpfad.Karte("koeln"));
+            var text = Ringpruefkarte.Text;
             var e = Kartenentwurf.AusJson(text, Katalog.Value);
             var vorher = e.ZuJson();
             var soll = Laengen(Ring.Value);
@@ -208,7 +208,7 @@ static class MarktringTests
                 var g = e.GebaeudeMit("MarktSued")!;
                 Pruefe.Gleich(grad, g.Drehung);
                 var karte = new Stadtkarte { Gebaeude = new List<Kartengebaeude> { new() { Kennung = "M", Katalog = Stadtkarte.MarktringKatalog, Punkt = new[] { g.X, g.Z }, Drehung = g.Drehung, Anschluesse = g.Anschluesse!.ToList(), Vorlage = 1 } } };
-                karte.Wege.AddRange(Koeln.Value.Wege.Where(w => w.Name is "Rheingasse" or "Rheingasse Süd" or "Malzbüchel").Select(w => new Kartenweg { Name = w.Name, Klasse = w.Klasse, Linie = w.Linie.Select(p => Gedreht(p, grad)).ToList() }));
+                karte.Wege.AddRange(Pruefkarte.Value.Wege.Where(w => w.Name is "Rheingasse" or "Rheingasse Süd" or "Malzbüchel").Select(w => new Kartenweg { Name = w.Name, Klasse = w.Klasse, Linie = w.Linie.Select(p => Gedreht(p, grad)).ToList() }));
                 var ist = Laengen(Marktring.Fuer(karte)!);
                 for (var i = 0; i < soll.Count; i++) Nah(soll[i], ist[i], 1e-3, $"Drehung {grad}, Länge {i}");
                 e.Rueckgaengig();

@@ -143,7 +143,7 @@ static class MarktbuchungLadenTests
         {
             var knoten = System.Text.Json.Nodes.JsonNode.Parse(OhneHafen.Value)!.AsObject();
             knoten["logistik"]!["weglaenge"]!["hoechstMinuten"] = 155;
-            var (sim, w, k) = HafenAufschlagTests.Koeln(knoten.ToJsonString(), HafenAufschlagTests.Minute(1, 10));
+            var (sim, w, k) = HafenAufschlagTests.Koeln(knoten.ToJsonString(), HafenAufschlagTests.Minute(1, 10), Ringpruefkarte.Neu()); // in Köln führt der Weg nach Süden seit dem 27.12.2026 nicht mehr am Platz vorbei
             w.KarrenAutomatisch = false;
             var (stadt, land) = (Haus(w, k, Schaenke, "Pferdekarren"), Haus(w, k, Sueden, art: Betriebsart.Mine));
             var karren = stadt.Karren[0];
@@ -243,11 +243,11 @@ static class MarktbuchungLadenTests
     };
 
     /// <summary>Köln mit allen Daten (Wegebau, Jahreszeiten), nur ohne Karrenfahrten zum Hafen.</summary>
-    internal static (Simulation Sim, Stadtwirtschaft W, Konto K) MitWegebau()
+    internal static (Simulation Sim, Stadtwirtschaft W, Konto K) MitWegebau(Stadtkarte? karte = null)
     {
         var knoten = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Datenpfad.Wirtschaft()))!.AsObject();
         knoten["schiffshandel"]!["karrenZumHafen"] = false;
-        var (sim, w, k) = HafenAufschlagTests.Koeln(knoten.ToJsonString(), HafenAufschlagTests.Minute(1, 10));
+        var (sim, w, k) = HafenAufschlagTests.Koeln(knoten.ToJsonString(), HafenAufschlagTests.Minute(1, 10), karte);
         w.KarrenAutomatisch = false;
         return (sim, w, k);
     }

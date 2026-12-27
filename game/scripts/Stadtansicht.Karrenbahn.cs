@@ -117,6 +117,8 @@ public partial class Stadtansicht
         KarrenAusbringen(gezeigt);
     }
 
+    private (Reichsgilde.Core.Bauen.Stadtkarte Karte, Func<Vektor, float> Bei)? _spurAufStrassen;
+
     private Buchungsfahrt BuchungsfahrtRechnen(Karren karren, BetriebsAnsicht ansicht, KarrenAnsicht gezeigt, Marktbuchung b, IReadOnlyList<Bahnpunkt> bahn, out Vector3[][] offen)
     {
         var fehlend = new List<Vector3[]>();
@@ -139,8 +141,11 @@ public partial class Stadtansicht
                 GD.Print(System.FormattableString.Invariant($"[karren] Buchungsweg {karren.Heimat.Name}, {karren.Typ}: roh {string.Join(' ', roh.Select(p => System.FormattableString.Invariant($"{p.X:0.###}/{p.Y:0.###}")))} geholt {string.Join(' ', geholt.Select(p => System.FormattableString.Invariant($"{p.X:0.###}/{p.Y:0.###}")))}"));
         static Fahrtende Art(Fahrziel z) => z.Art == Fahrzielart.Betrieb ? Fahrtende.Hof : Fahrtende.Handelsort;
         // Ziel ist bei einem Halt mit Ausfahrt, wohin er vom Halt fährt; ohne Ende hört die Bahn am Halt auf
-        return new(bahn, karren.Typ, gezeigt.Lauf ?? Wegbogen.Gespann(karren.Typ), KarrenSpurVon(ansicht), Art(b.Start), b.OhneEnde ? Fahrtende.Halt : Art(b.Ziel),
-            b.TorVon is { } von && b.TorBis is { } bis ? (von, bis) : null, Buchungsfahrt.Hofwege(hoefe));
+        var spur = KarrenSpurVon(ansicht);
+        // Auf den 5 m breiten Straßen weiter rechts, damit sich zwei Pferdewagen dort nicht streifen
+        if (_wirtschaft?.Karte is { } karte && !ReferenceEquals(_spurAufStrassen?.Karte, karte)) _spurAufStrassen = (karte, Buchungsfahrt.SpurAuf(karte.Wege, KarrenSpur));
+        return new(bahn, karren.Typ, gezeigt.Lauf ?? Wegbogen.Gespann(karren.Typ), spur, Art(b.Start), b.OhneEnde ? Fahrtende.Halt : Art(b.Ziel),
+            b.TorVon is { } von && b.TorBis is { } bis ? (von, bis) : null, Buchungsfahrt.Hofwege(hoefe), spur > 0 ? _spurAufStrassen?.Bei : null);
     }
 
     // ── Karren an einem anderen Marktplatz als dem ihres Betriebs ────────────

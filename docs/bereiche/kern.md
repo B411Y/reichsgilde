@@ -130,6 +130,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Heumarkt, 26.12.2026, Ersparnis im Wegebau) Ist der letzte Karren einer Art verkauft, rechnet `GesparteMinuten` dessen Fahrten vom Vorjahr mit dem Tempo der übrigen Karren (ohne Karren mit der festen Fahrzeit). Strecke und Anzahl stimmen, die Minuten sind geschätzt.
 - (Heumarkt, 26.12.2026, Standzeit null) Nur wer seine Abfahrt schon gebucht hat, fährt ohne Standzeit in derselben Minute weiter; sonst fragt er erst in der nächsten Minute an. Im Spiel sind es 20 Minuten Standzeit.
 - (Heumarkt, 26.12.2026, Testgrenzen) `KarrenwegBrunnenTests` vergleicht am Ring nur Summen (6 m); `MarktbuchungFaelleTests` prüft nicht, dass jede endliche Fahrt daheim ankommt; `MarktbuchungLadenTests` verlangt Tor, Brücke und Durchfahrt nicht als Pflichtabschnitte; kein Vergleich der Bahnen zwischen Linux und Windows.
+- (von Leveldesign, Heumarkt, 27.12.2026) Außerhalb der Buchungszone (z 62,5 bis 132,5) fährt ein schneller Wagen in einen langsamen vor ihm hinein, vor allem auf der Bayenstraße und dem Kartäuserwall. Gerechnet mit 18 Wagen in einem Lauf: 553 Viertelminuten an der alten Lage, etwa 380 an der neuen. Das Bild kann es nicht lösen, weil Ort und Minute aus der Buchung kommen. Vorschlag: Folgeabstand in `Marktbuchungen` auch auf den Zufahrten. Gegenverkehr berührt sich nur noch an Straßenecken (96, alte Lage 77).
 
 ## Entscheidungen
 
