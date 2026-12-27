@@ -47,11 +47,13 @@ Ohne Tritt (300, fern 44), ohne Plane (2.008, fern 28), ohne Schatten, gleiche S
 | Steinwarenstand | Dreiecke | Zeichenaufrufe |
 |---|---|---|
 | nah, Gestell und Unterlagen | 12.584 | 2 |
-| nah, mit der ganzen Ware | 51.220 | 9 |
+| nah, mit der ganzen Ware | 45.044 | 9 |
 | fern, Gestell und Unterlagen (`Stand_Fern`) | 694 | 1 |
-| fern, mit der ganzen Ware | 2.244 | 8 |
+| fern, mit der ganzen Ware | 2.434 | 8 |
 
-Ohne Planen (1.528, fern 56), ohne Schatten, gleiche Stücke zusammen gezeichnet.
+Der Löwe (`steinfigur.glb`) hat als einzige dieser Waren ein Reliefbild (2048 × 2560, nah und fern in einem Blatt).
+
+Ohne Planen (1.720, fern 56), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 
 **Feine Einrichtung der Schmiede Stufe 2** (`innen/schmied_s2_ausstattung.glb`, Bauquellen [tools/modelle/schmied_s2_ausstattung](../../tools/modelle/schmied_s2_ausstattung/)): Das Hausmodell bleibt unverändert, `Stadtansicht.SchmiedAusstattung.cs` setzt die Datei nur im Raum ein. Die Netze `Ausstattung_Halle` und `Ausstattung_Fluegel` und die Lichter `Licht_9` und `Licht_10` (Laternen) kommen unter `Raum_Werk`, ebenso `Ausstattung_Griff` und `Ausstattung_Riemen` (Zuggriff am Blasebalg: solange jemand zieht, dreht `SchmiedBalgGriffStellen` beide als einen geraden Zug zur Hand, je Volk und Geschlecht nach `Schmiedmodell.BalgGriffHand`; sonst hängen sie senkrecht); `Blasebalg_Klein`, `Blasebalg_Gross` und `Schuerzen` ersetzen die Netze von `Grundausstattung`, `Einrichtung_Blasebalg` und `Einrichtung_Schuerzen` (`Schmiedmodell.AusstattungsTausch`, Klickflächen bleiben). Gleichnamige Stoffe kommen aus dem Raum, Asche und Ruß sind Decals. Fehlt die Datei, sieht der Raum aus wie ohne sie.
 

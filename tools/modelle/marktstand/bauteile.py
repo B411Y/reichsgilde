@@ -274,9 +274,10 @@ class Dach:
         return t
 
 
-def plane(x0, x1, y0, y1, hoch=85, fern=False, haengt=35, flicken=True):
-    """Plane über dem leeren Tisch, 35 cm Überhang, mit Schnur gebunden. Über Böcken kürzer und ohne Flicken."""
-    b, h = (x1-x0)/2+1.6, (y1-y0)/2+1.2; mx, my = (x0+x1)/2, (y0+y1)/2; n = 12 if fern else 72; c = 5
+def plane(x0, x1, y0, y1, hoch=85, fern=False, haengt=35, flicken=True, ecke=5, luft=(1.6, 1.2)):
+    """Plane über dem leeren Tisch, 35 cm Überhang, mit Schnur gebunden. Über Böcken kürzer und ohne Flicken.
+    ecke = Eckradius, luft = Abstand des Tuchs von den Brettern quer und tief; beide so wählen, dass keine Brettecke durchkommt."""
+    b, h = (x1-x0)/2+luft[0], (y1-y0)/2+luft[1]; mx, my = (x0+x1)/2, (y0+y1)/2; n = 12 if fern else 72; c = ecke
     def rand(w, aus, wel):
         U = []
         ecken = [(b-c, h-c, 0), (-b+c, h-c, 1), (-b+c, -h+c, 2), (b-c, -h+c, 3)]; per = []
@@ -289,7 +290,7 @@ def plane(x0, x1, y0, y1, hoch=85, fern=False, haengt=35, flicken=True):
             for j in range(1, g): f = j/g; aussen.append((p[0]+(q[0]-p[0])*f, p[1]+(q[1]-p[1])*f, p[2], p[3]))
         s = 0
         for i, (ex, ey, nx, ny) in enumerate(aussen):
-            f = sin(i*1.15)+.7*sin(i*.53+1); r = c+aus+wel*f
+            f = sin(i*1.15)+.7*sin(i*.53+1); r = max(.25, c+aus+wel*f)
             U.append((mx+ex+nx*r, my+ey+ny*r))
         return U
     H = [(hoch-haengt, 1.6, 1.0), (hoch+.7, 0, 0)] if fern else [(hoch-haengt, 2.2, 1.7), *([(hoch-24, 1.6, 1.25)] if haengt > 24 else []), (hoch-14, .6, .6), (hoch-9, .05, .12), (hoch-4, .3, .2), (hoch-.4, 0, 0), (hoch+.55, -.9, 0), (hoch+.75, -3.4, 0)]
@@ -434,7 +435,7 @@ def stein():
         for b in (B1, B2): t += hocker(*b, fern=fern)
         t += brett(118, 172, -55, -50.5, 0, 45, 0, fern)      # Bohle hochkant, dahinter zwei Pflöcke
         for x in (127, 163): t.append((loft([(0, oval(x, -47.8, 2.6, 2.6, 4 if fern else 8)), (52, oval(x, -47.9, 2.4, 2.4, 4 if fern else 8))]), ('rund', 'stange', ((x, -47.8, 0), (x, -47.8, 52)), x/50, .95)))
-        K['Tisch'+e] = t; K['Plane'+e] = plane(*B1, fern=fern, haengt=20, flicken=False)+plane(*B2, fern=fern, haengt=20, flicken=False)
+        K['Tisch'+e] = t; K['Plane'+e] = [x for b in (B1, B2) for x in plane(*b, fern=fern, haengt=20, flicken=False, ecke=2, luft=(2.4, 2.2))]
     return dict(knoten=K, punkte=PUNKTE_STEIN, dach=d, auslage=AUSLAGE_STEIN, gehaengt=[])
 
 

@@ -7,6 +7,7 @@ Sieben Waren des Steinmetzes unter `game/assets/modelle/requisiten/steinwaren/`,
 1. Vorlagebilder: Codex CLI, Skill imagegen (OpenAI, Modellfassung unbekannt), 1536 × 1024. Anlagen waren eigene Bilder.
 2. `tools/modelle/steinwaren/steinform.py`: Formen nach Maß aus Sculta 0.4.7. Wo Bild und Maß abweichen, gilt das Maß.
 3. `tools/modelle/steinwaren/steinstreifen.py` und `tools/modelle/schmiedewaren/bau.py --satz=stein` (Blender 5.2): Farbe aus Ausschnitten der Vorlagebilder, Rauheit und Metall, Verschattung gerechnet als Eckfarbe, Export mit Fernstufe.
+4. Der Löwe hat eigene Skripte: `loewe_form.py` (feine Form, Sculta) und `loewe_bau.py` (Blender: ausdünnen, Farbe aus einer hellen Stelle seines eigenen Vorlagebilds, Meißelspuren und Locken als Reliefbild).
 
 Keine Modell-KI, keine fremden Netze. Die Vorlagebilder selbst liegen nicht im Repository.
 

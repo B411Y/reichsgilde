@@ -19,7 +19,7 @@ from form import an, bahn, bauen, dreh, exportiert, fase, fertig, kreis, liste, 
 from holzform import zuordnen as holz_zuordnen
 
 STOFF = 'Steinware_'
-WEITE = dict(schleifziegel=.02, grabstein=.05, muehlstein=.06, saeule=.06, taufbecken=.09, steinfigur=.035, grabmal=.08)      # Reichweite der Verschattung in m
+WEITE = dict(schleifziegel=.02, grabstein=.05, muehlstein=.06, saeule=.06, taufbecken=.09, grabmal=.08)      # Reichweite der Verschattung in m
 C8 = cos(pi/8)
 
 
@@ -80,7 +80,7 @@ def grabstein(fern=False):
 def muehlstein(fern=False):
     R, A, M = 45., 9., 45.; t = []; q = random.Random(4)
     if fern:
-        t.append((an(um_y(dreh([(9, -10), (45, -10), (45, 10), (9, 10)], 14)), 0, 0, M), ('muehle', 0)))
+        t.append((an(um_y(dreh([(9, -10), (45, -10), (45, 10), (9, 10)], 14)+' | rot(0,0,90)'), 0, 0, M), ('muehle', 0)))      # gedreht, damit eine Ecke unten aufsteht
     else:
         n = 44; W = [2*pi*i/n for i in range(n)]
         def ring(k, u): return [((R*k+q.uniform(-u, u*.3))*cos(w), (R*k+q.uniform(-u, u*.3))*sin(w)) for w in W]
@@ -103,9 +103,9 @@ def muehlstein(fern=False):
             t.append((an(s, 0, 0, M), ('strahl', 'feld', w, 9.9, 44.2)))
     # Stützhölzer: Rundhölzer, die von beiden Seiten gegen den Rand drücken
     for s in (-1, 1):
-        w = 45*pi/180; a = (s*(R-.4)*cos(w), M-(R-.4)*sin(w)); L = 15; e = (a[0]+s*L*cos(w), a[1]-L*sin(w)); n = 5 if fern else 9
-        y0, y1 = (2, -7); pf = [(e[0], y1, max(e[1], 3.0)), ((a[0]+e[0])/2, (y0+y1)/2, (a[1]+e[1])/2+.2), (a[0], y0, a[1])]
-        t.append((bahn(oval(0, 0, 3.1, 3.1, n), pf if not fern else pf[::2], ende=.92), ('stuetze', 'holz', 'hirn', pf)))
+        w = 45*pi/180; a = (s*(R-.4)*cos(w), M-(R-.4)*sin(w)); L = (a[1]-1.7)/sin(w); e = (a[0]+s*L*cos(w), a[1]-L*sin(w)); n = 5 if fern else 9
+        y0, y1 = (2, -7); pf = [(e[0], y1, e[1]), ((a[0]+e[0])/2, (y0+y1)/2, (a[1]+e[1])/2+.2), (a[0], y0, a[1])]
+        t.append((bahn(oval(0, 0, 3.1, 3.1, n), pf if not fern else pf[::2], ende=.92)+' | cut(box(140,60,20),at=(0,0,-10))', ('stuetze', 'holz', 'hirn', pf)))
     return t
 
 
@@ -148,11 +148,12 @@ def saeule(fern=False):
 # ---------------------------------------------------------------- Taufbecken, achteckig, 92 cm hoch, 80 cm breit
 def taufbecken(fern=False):
     acht = lambda p: dreh([(r/C8, h) for r, h in p], 8)+' | rot(0,0,22.5)'
+    breite = lambda t, b: [(x[0]+f' | scale({80/b:.6f},{80/b:.6f},1)', *x[1:]) for x in t]      # über den Wulst genau 80 cm
     G = ('acht', ('stein', 'glatt', 36, 17, -18, 26)); t = []
     if fern:
         t.append((acht([(0, 0), (34, 0), (34, 8), (27.5, 17), (20.8, 26), (20.8, 43), (0, 43)]), G))
         t.append((acht([(0, 42), (23, 42), (39.5, 52.5), (39.5, 87), (0, 87)]), ('acht', ('taufwand', 'wand', 'glatt'))))
-        t.append((acht([(0, 86.5), (40.6, 86.5), (40.6, 92), (0, 92)])+' | cut(cone(22,32.5,24,12),at=(0,0,80))', G)); return t
+        t.append((acht([(0, 86.5), (40.6, 86.5), (40.6, 92), (0, 92)])+' | cut(cone(22,32.5,24,12),at=(0,0,80))', G)); return breite(t, 81.2)
     t.append((acht([(0, 0), (33.7, 0), (34, .4), (34, 7.2), (33.2, 8.2), (31.2, 9.6), (31, 10), (31, 13.8), (27.7, 16.3), (27.5, 16.7), (27.5, 19), (22.8, 24.8), (20.9, 26), (20.7, 27), (20.7, 41), (0, 41)]), G))
     t.append((acht([(0, 40.8), (20.9, 40.8), (22.6, 41.6), (23.1, 43), (22.6, 44.6), (23.4, 45.6), (39.2, 52.3), (39.5, 53), (39.5, 54.2), (37.6, 54.4), (37.6, 87.6), (0, 87.6)])+' | cut(revolve([(0,60),(14,61),(25,65),(30,72),(31.5,80),(31.5,100),(0,100)],segs=24))', G))
     t.append((acht([(0, 86.6), (39.5, 86.6), (40.4, 87.2), (41, 88.4), (40.4, 89.4), (39.9, 89.8), (39.9, 91.6), (39.5, 92), (0, 92)])+' | cut(revolve([(0,80),(31.5,80),(31.7,90.9),(32.5,92.05),(33,100),(0,100)],segs=24))', G))
@@ -165,7 +166,7 @@ def taufbecken(fern=False):
         t.append(stelle((um_y(f'extrude2d({liste(aussen)},37.2,39.35,holes=[{liste(loch)}])'), wand), 45*i))
         t.append(stelle((um_y(loft([(37.3, loch), (37.75, klein(loch, (0, 68), .95)), (37.8, klein(loch, (0, 68), .74))])), wand), 45*i))
         t.append(stelle(wulst(W, -39.2, .55, wand, 5), 45*i))
-    return t
+    return breite(t, 82)
 
 
 # ---------------------------------------------------------------- Grabmal, 180 x 72 x 78
@@ -201,67 +202,9 @@ def grabmal(fern=False):
     return t
 
 
-# ---------------------------------------------------------------- Steinfigur, sitzender Löwe, 75 cm mit Platte 49 x 26
-def kugel(x, y, z, a, b, c, rot=(0, 0, 0)): return f'sphere(1,segs=20,rings=12) | scale({a},{b},{c}) | rot({rot[0]},{rot[1]},{rot[2]}) | move({x},{y},{z})'
-def strang(P, a, b, n=10):
-    """Glied aus Ringen: P = [(x, y, z, Halbmesser quer, Halbmesser tief)], waagrechte Schnitte."""
-    return loft([(z, oval(x, y, r, s, n)) for x, y, z, r, s in P])
-
-
-def steinfigur(fern=False):
-    U = ('stein', 'stein', 27, 12.6, .4, .7); t = []; q = random.Random(8)
-    if fern: t.append((an('box(26,49,7)', 0, 0, 3.5), ('stein', 'platte', 50, 8, -25, -.4, 'stein')))
-    else:
-        E = lambda a, b: [(x+q.uniform(-.25, .25), y+q.uniform(-.25, .25)) for x, y in [(-a+.8, -b), (-a*.3, -b), (a*.4, -b), (a-.8, -b), (a, -b+.8), (a, -b*.4), (a, b*.3), (a, b-.8), (a-.8, b), (a*.3, b), (-a*.4, b), (-a+.8, b), (-a, b-.8), (-a, b*.3), (-a, -b*.4), (-a, -b+.8)]]
-        t.append((loft([(0, E(12.6, 24.1)), (.6, E(13, 24.5)), (3.4, E(12.8, 24.3)), (6.3, E(13, 24.5)), (7, E(12.4, 23.9))]), ('stein', 'platte', 50, 8, -25, -.4, 'stein')))
-    # Leib aus einzelnen Massen, danach zu einer Haut verschmolzen
-    L = [kugel(0, 2, 32, 9.3, 17.5, 11, (-40, 0, 0)), kugel(0, -8, 41, 10, 9.5, 13), kugel(0, 13.5, 18.5, 10.3, 9, 11.8), kugel(0, -9, 52, 9.5, 8.5, 14)]
-    for s in (-1, 1):
-        L += [strang([(s*6.4, -15.5, 8.2, 3.1, 3.1), (s*6.3, -15.2, 13, 2.9, 2.9), (s*6.2, -14.6, 22, 3.2, 3.3), (s*6.1, -13.6, 31, 3.9, 4.3), (s*5.8, -11.5, 40, 4.6, 5.6), (s*4.6, -9, 46, 4, 5)], 0, 0),
-              kugel(s*6.5, -18.2, 9.3, 3.9, 4.8, 2.7), kugel(s*8.6, 9.5, 21.5, 4.6, 9.6, 11.5, (-24, 0, 0)), kugel(s*9.3, 2.5, 11.5, 2.9, 7.2, 3.4, (-12, 0, 0)), kugel(s*9.6, -4.2, 9.2, 3.6, 5.0, 2.6)]
-        for i in range(4):      # Zehen
-            L += [kugel(s*6.5+(i-1.5)*1.85, -21.6+.45*abs(i-1.5), 8.7, 1.0, 2.0, 1.75), kugel(s*9.6+(i-1.5)*1.7, -7.7+.45*abs(i-1.5), 8.5, .92, 1.9, 1.6)]
-    kopf = [kugel(0, -14.5, 61.5, 7.2, 7.6, 8.4), kugel(0, -20.2, 57.4, 4.3, 4.6, 3.4), kugel(-1.95, -22.0, 56.7, 2.7, 2.5, 2.1), kugel(1.95, -22.0, 56.7, 2.7, 2.5, 2.1), kugel(0, -20.3, 53.7, 3.1, 3.0, 1.9),
-            kugel(0, -19.8, 61.4, 2.2, 2.8, 4.6, (-24, 0, 0)), kugel(0, -23.4, 59.3, 2.2, 1.3, 1.2), kugel(-3.6, -18.6, 65.3, 2.7, 2, 1.1, (0, 10, 0)), kugel(3.6, -18.6, 65.3, 2.7, 2, 1.1, (0, -10, 0)), kugel(-3.9, -17.2, 59.2, 2.9, 3.0, 3.4), kugel(3.9, -17.2, 59.2, 2.9, 3.0, 3.4), kugel(-1.8, -19.4, 63.8, 2, 2, 2), kugel(1.8, -19.4, 63.8, 2, 2, 2)]
-    if fern:
-        t.append(('union(['+', '.join(L[:9]+L[17:22]+kopf[:2]+[kugel(0, -8.5, 54, 12.6, 11.6, 18)])+']) | remesh(1.6) | decimate(0.1)', U)); return t
-    t.append(('union(['+', '.join(L)+']) | remesh(0.75) | decimate(0.2)', U)); t.append(('union(['+', '.join(kopf)+']) | remesh(0.5) | decimate(0.28)', U))
-    for s in (-1, 1):      # Augen mit Lidern, Ohren
-        t.append((kugel(s*3.35, -20.05, 62.9, 1.45, 1.0, 1.0).replace('sphere(1,segs=20,rings=12)', 'sphere(1,segs=10,rings=6)'), U))
-        for k, r in ((1, .42), (-1, .3)): t.append((bahn(kreis(r, 5), [(s*(3.35+1.8*cos(w)), -20.35+.55*cos(w)**2*(1 if cos(w) > 0 else .6), 62.85+k*1.12*sin(w)) for w in [pi*i/6 for i in range(7)]]), U))
-        t.append((f'sphere(1,segs=12,rings=8) | scale(2.4,1.4,2.7) | cut(sphere(1,segs=12,rings=8) | scale(1.6,1.1,1.8),at=({s*.2},-1.2,.1)) | rot(-8,0,{s*22}) | move({s*7.6},-13.6,68.6)', U))
-    t.append((bahn([(.35, 0), (0, .3), (-.35, 0), (0, -.3)], [(-4.0, -20.4, 55.6), (-3.2, -21.8, 55.0), (-1.8, -23.0, 54.8), (-.6, -23.1, 55.2), (0, -23.0, 56.0), (.6, -23.1, 55.2), (1.8, -23.0, 54.8), (3.2, -21.8, 55.0), (4.0, -20.4, 55.6)]), ('stein', 'dunkel', 13, 13, 0, 0)))
-    # Mähne: Locken in Reihen, die oberen liegen über den unteren
-    mx, my, mz, ma, mb, mc = 0, -8, 55, 12.2, 11.2, 18.4
-    def haut(w, h, d=0):      # Punkt auf dem Mähnenkörper, w = Winkel (0 = vorn), h = Höhe
-        f = max(0, 1-((h-mz)/mc)**2)**.5 if h > mz else 1-.2*((mz-h)/18)**1.5; return ((ma*f+d)*sin(w), my-(mb*f+d)*cos(w), h)
-    t.append((loft([(h, [haut(2*pi*i/16, h, -.2)[:2] for i in range(16)]) for h in (38, 43, 49, 55, 60, 64, 67.5, 70, 71.8, 72.9)]), U))
-    def locke(w, h, lang, breit, s, dick=1.0):
-        R = []
-        for i, (f, b) in enumerate(((0, .55), (.22, .95), (.45, 1), (.68, .72), (.87, .36), (1, .06))):
-            hh = h-lang*f; ww = w+s*.13*sin(f*4.6); d = .2+1.5*sin(min(1, f*1.25)*pi*.62); k = breit/2*b/max(5, ma*(max(.3, 1-((hh-mz)/mc)**2)**.5 if hh > mz else 1-.2*((mz-hh)/18)**1.5))
-            k = max(k, .03); d = max(d, .25)
-            S = [haut(ww-k, hh, d-.5), haut(ww-k*.42, hh, d+.35), haut(ww, hh, d+.02), haut(ww+k*.42, hh, d+.45), haut(ww+k, hh, d-.5), haut(ww+k*.5, hh, d-1.3*dick), haut(ww-k*.5, hh, d-1.3*dick)]
-            R.append((hh, [(x, y) for x, y, _ in S]))
-        t.append((loft(R[::-1]), U))
-    for j, (h, n, lang) in enumerate(((44.5, 9, 9.5), (49.5, 11, 9.5), (54.5, 12, 9.5), (59.5, 12, 9.5), (64.5, 11, 9), (69, 9, 8.5), (72.4, 6, 7))):
-        for i in range(n):
-            w = 2*pi*(i+.5*(j % 2)+.25*(j == 6))/n; w = (w+pi) % (2*pi)-pi
-            if h > 53 and abs(w) < (.85 if h < 66 else .62 if h < 71 else .3): continue
-            locke(w+q.uniform(-.05, .05), h+q.uniform(-.6, .6), lang*q.uniform(.92, 1.08), 7.4 if h < 66 else 6, 1 if (i+j) % 2 else -1)
-    for s in (-1, 1):      # Locken neben dem Gesicht und auf der Stirn
-        for h, w, l in ((67.5, .72, 8.5), (62, .92, 8.5), (56.5, .88, 8)): locke(s*w, h, l, 5, s)
-        locke(s*.2, 53.6, 8.5, 6, s); locke(s*.62, 54.2, 9, 6, -s); locke(s*.28, 72.2, 5.5, 4.6, s); locke(s*.55, 70.8, 6, 4.6, s)
-    # Schwanz: hinten hoch, über den Schenkel nach vorn, Quaste
-    S = [(1, 21.5, 8.6), (6, 23.2, 9.5), (9.2, 21.5, 14), (10.2, 19, 21), (9.6, 17.5, 28), (9.4, 14, 34), (10.6, 9.5, 35.8), (12.1, 6.4, 33), (12.6, 5.4, 29.5)]
-    t.append((bahn(oval(0, 0, 1.35, 1.35, 8), S, ende=.8), U))
-    for i, (dy, dz) in enumerate(((-2.8, -8.5), (-.7, -10), (1.4, -8.6))): t.append((bahn(oval(0, 0, 1.45, 1.0, 6), [(12.6, 5.6+dy*.1, 30.5), (13.1, 5.2+dy*.5, 27.6), (13.0, 4.9+dy*.8, 24.5), (12.4, 3.9+dy, 30.5+dz)], ende=.15), U))
-    return t
-
-
 # ---------------------------------------------------------------- alle Knoten
 def alle():
-    return {w: [(n, f(), None), (n+'_Fern', f(True), None)] for w, n, f in (('schleifziegel', 'Schleifziegel', schleifziegel), ('grabstein', 'Grabstein', grabstein), ('muehlstein', 'Muehlstein', muehlstein), ('saeule', 'Saeule', saeule), ('taufbecken', 'Taufbecken', taufbecken), ('steinfigur', 'Steinfigur', steinfigur), ('grabmal', 'Grabmal', grabmal))}
+    return {w: [(n, f(), None), (n+'_Fern', f(True), None)] for w, n, f in (('schleifziegel', 'Schleifziegel', schleifziegel), ('grabstein', 'Grabstein', grabstein), ('muehlstein', 'Muehlstein', muehlstein), ('saeule', 'Saeule', saeule), ('taufbecken', 'Taufbecken', taufbecken), ('grabmal', 'Grabmal', grabmal))}
 
 
 def szenen():
@@ -282,7 +225,7 @@ def zuordnen(P, N, C, a, LAGE, np):
         _, vorn, oben, stirn, (l, b, h) = a; setze(K == 1, vorn, np.where(N[:, 1] < 0, x, -x)/l+.5, 1-z/h); setze(K == 2, oben, x/l+.5, .5-y/b*np.sign(N[:, 2])); setze(K == 0, stirn, np.sign(N[:, 0])*y/b+.5, 1-z/h)
     elif art == 'acht':      # jede Seite nach vorn (-Y) drehen
         w = np.round(np.degrees(np.arctan2(N[:, 0], -N[:, 1]))/45)*45; w[np.hypot(N[:, 0], N[:, 1]) < .05] = 0; name, u, v = zuordnen(gedreht(P, w), gedreht(N, w), gedreht(C, w), a[1], LAGE, np); r = np.hypot(C[:, 0], C[:, 1]); m = (z > 59.9) & (C[:, 2] < 91.8) & (r < 31.9) & (N[:, 2] > -.5)
-        q = np.degrees(np.arctan2(x, -y)); q0 = np.degrees(np.arctan2(C[:, 0], -C[:, 1])); q = q0+(q-q0+180) % 360-180; setze(m, 'glatt', tri(q/60), tri((z-60)/17)); setze(m & (C[:, 2] < 66), 'glatt', tri((x+18)/36), tri(y/17)); return name, u, v
+        q = np.degrees(np.arctan2(x, -y)); q0 = np.degrees(np.arctan2(C[:, 0], -C[:, 1])); q = q0+(q-q0+180) % 360-180; setze(m, 'glatt', tri(q/60), tri(np.interp(z, [60, 61, 65, 72, 80, 91], [0, 14, 25.7, 34.3, 42.5, 53.5])/14)); setze(m & (C[:, 2] < 66), 'glatt', tri((x+18)/36), tri(y/17)); return name, u, v
     elif art == 'lage':
         _, w, d, innen = a; w = np.full(n, float(w)); d = np.array(d); return zuordnen(gedreht(P-d, w), gedreht(N, w), gedreht(C-d, w), innen, LAGE, np)
     elif art == 'umriss':

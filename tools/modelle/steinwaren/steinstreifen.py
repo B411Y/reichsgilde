@@ -2,7 +2,7 @@
 S = dict(metall=0, rau=.9)
 H = dict(metall=0, rau=.8)
 G = dict(metall=.35, rau=.5)
-VORLAGE = {w: 'ware_'+w for w in ('schleifziegel', 'grabstein', 'muehlstein', 'saeule', 'taufbecken', 'steinfigur', 'grabmal')}
+VORLAGE = {w: 'ware_'+w for w in ('schleifziegel', 'grabstein', 'muehlstein', 'saeule', 'taufbecken', 'grabmal')}
 
 
 def V(a, b, c, d): return ([a, b], [d, c])      # Viereck: links oben, rechts oben, rechts unten, links unten
@@ -43,11 +43,6 @@ STREIFEN = {
 'taufbecken': {
     'wand': ('schienen', 504, 520, *V((590, 230), (934, 230), (934, 505), (590, 505)), dict(S, rand=.0)),
     'glatt': ('schienen', 504, 240, *V((640, 636), (892, 636), (892, 756), (640, 756)), dict(S, rand=.02)),
-},
-'steinfigur': {
-    'stein': ('schienen', 504, 240, *V((640, 636), (892, 636), (892, 756), (640, 756)), dict(S, rand=.02, hell=1.16, bild='taufbecken')),
-    'dunkel': ('schienen', 64, 64, *V((640, 636), (740, 636), (740, 736), (640, 736)), dict(S, rand=.02, hell=.55, bild='taufbecken')),
-    'platte': ('schienen', 640, 104, *V((662, 918), (1040, 842), (1040, 888), (662, 976)), dict(S, rand=.03)),
 },
 'grabmal': {
     'deckel': ('schienen', 760, 264, *V((196, 192), (1180, 110), (1384, 152), (366, 284)), dict(S, rand=.02)),
