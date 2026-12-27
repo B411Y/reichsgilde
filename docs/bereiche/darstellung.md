@@ -491,6 +491,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Passanten, 27.12.2026) Zieht jemand weg, während im selben Augenblick jemand zuzieht, bleibt die alte Figur stehen, bis die Zahl der Einwohner wieder abweicht: `PassantenAktualisieren` vergleicht nur die Anzahl, nicht die Nummern. War schon vorher so.
 - (Nachtlichter, 27.12.2026) Lichtfleck und echtes Licht folgen einer getragenen Laterne ein Bild später, weil `NachtlichterAktualisieren` vor `StrasseZeigen` läuft. War schon vorher so.
 - (Stadtkleidung, 27.12.2026) Der Strumpf steht über den Schuhrand: beim Menschenmann vorn als heller Zipfel (2,7 mm in Ruhe, bis 7,5 mm im Gang), bei Zwergin und Halblingsfrau hinten an der Ferse (im Gang gerechnet bis 20 und 15 mm). Ursache sind die Schuh- und Strumpfmaße in `kleidmass_<id>.json`; zuerst die vorhandene Anpassung `StrumpfTief` (bisher nur Elbin) auch dort probieren. Elbin nicht gemessen.
+- (Kamine, 27.12.2026) Ein gemeinsames Menschenkamin-Modell mit Wechselteilen statt drei Modellen (eigene Texturen; Stufe 1, Grundform 1 ist hinten 71 statt 48 cm tief). Nicht begonnen.
+- (Kamine, 27.12.2026) Rühren am Kessel samt Stand und Blick der Figur: eigener Auftrag.
 
 ## Entscheidungen
 
@@ -842,3 +844,15 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Fackel in Stadtkleidung | Auch die Fackel ist jetzt in der Hand, nah wie fern, auf demselben Weg wie die Laterne (`Handbahn`). In der Linie des Unterarms stünde die Flamme in Oberarm und Schulter. Darum ist sie 25° nach außen und 20° nach vorn geneigt, und die Hand greift 18 cm tiefer am Stiel. Gemessen in allen drei Gangarten und im Stand: Flamme mindestens 11 cm von Arm, Haar und Kleidung. Rest: Bei Halblingin und Zwergin streift der Stiel unten den Rock, höchstens 1 cm. | 27.12.2026 |
+
+### Kamin mit Kessel am Eisenarm (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Kamin | Jede Wohnstube hat den offenen Kamin ihres Volks mit Kessel an Kette und eisernem Schwenkarm. Nutzer: „Jetzt haben wir das Problem ja, dass der Kessel ganz am Rand steht. Das ist ja an sich nicht realistisch, weil soll ja mittig stehen … und wenn man dann rühren muss, kann man sich den ranziehen bis zum Rand vom Kamin.“ Alter Herd, Dreibein, Rauchfang und der Tripo-Kamin des ersten Hauses sind ganz entfallen. | 27.12.2026 |
+| Flammen | Beide Flammen mitten unter dem Kessel, Fuß 3 cm über der Platte des Volks (Menschen und Elben Y 53, Zwerge 45, Halblinge 30 cm). Die Zungen streuen höchstens 9 cm um ihre Flamme und bleiben über der Glut; andere Feuer sind unverändert. | 27.12.2026 |
+| Licht | Herdlicht in allen Stuben mit Kamin 0,935 (halbe frühere Stärke, wie bisher im ersten Menschenhaus): mit 1,87 waren Feuerwand und Gesichter überstrahlt. Ort nach dem Stubenplan (mittig vor der Flamme). Der Raum ist etwa so hell wie vor dem Umbau. | 27.12.2026 |
+| Schatten | Kessel und Arm werfen keinen Schatten (dunkler Kreis mitten im Feuer, Streifen an der Wand). | 27.12.2026 |
+| Gespiegelt | Stufe 1, Grundform 2 und 3: dasselbe Modell mit x-Maßstab −1 am gemeinsamen Elternknoten. | 27.12.2026 |
+| Platz schaffen | Regal der Stufen 4 und 5 26 cm, Vorratsbrett der Zwerge (Stufe 1) 15 cm vom Kamin weg; im ersten Menschenhaus steht der Eimer nicht mehr am Kochplatz. Bei den Halblingen ab Stufe 2 hängt das Hauswappen jetzt auf der anderen Seite des Kaminhalses, neben dem Hals verdeckte er es zur Hälfte. | 27.12.2026 |
+| Rühren | Nicht Teil dieses Schritts; der Arm lässt sich über `KesselSchwenken` stellen (Prüfoption `--kesselschwenk`). | 27.12.2026 |

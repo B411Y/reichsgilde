@@ -16,7 +16,7 @@ Wortlaut der Regel vor der Angabe an der Quelle prüfen; die Zusammenfassung sta
 
 ## Ausgeliefert und für Spieler sichtbar (Pre-Generated)
 
-Zusammen: 168 × Audio, 1906 × Bild, 145 × Modell, 25 × Textur.
+Zusammen: 168 × Audio, 1906 × Bild, 154 × Modell, 55 × Textur.
 
 | Inhalt | Anzahl | Art | Werkzeug | Modell | Bemerkung |
 |---|---|---|---|---|---|
@@ -120,6 +120,10 @@ Zusammen: 168 × Audio, 1906 × Bild, 145 × Modell, 25 × Textur.
 | `game/assets/modelle/gebaeude/zeilen/strohdach_fix10.glb` | 1 | Modell | Blender 5.2.2 LTS (Python bpy), tools/modelle/neubau/strohdach_fix10.py mit tripo_dach_v3.huelle_v3i | unbekannt (Tripo: Version nicht belegt; Task 01a245a7-920b-7860-a0be-0e858b9ad244) | Nur Geometrie, UV und Bündelfarbe. CC0-Reet von Poly Haven aus den vorhandenen strohdach_cc0-Texturen im Spiel. Keine neue KI-Abfrage. |
 | `game/assets/modelle/gebaeude/zeilen/strohdach_mensch_s1_v3i.glb` | 1 | Modell | Blender 5.2.5 LTS (Python bpy, Grafik-PC) mit tools/modelle/neubau/tripo_dach_v3.py --fassung=v3i, lokale Tripo-Rohdatei (Nutzerkonto, Abo) | unbekannt (Tripo: Version nicht belegt; Task 01a245a7-920b-7860-a0be-0e858b9ad244) | Strohdach v3i, 16.546 Dreiecke nah und 8.138 fern, Material Strohdach mit bearbeiteter CC0-Albedo und unveränderter Normalmap von Poly Haven |
 | `game/assets/modelle/innen/eisenbuendel_*.glb` | 2 | Modell | Vorlagebilder: image_gen (OpenAI, über Codex); Netz und Texturen: tools/modelle/warenkisten/ (Python 3, NumPy, OpenCV, SciPy; Export Blender 5.2.5) | unbekannt | Stangenbündel für Eisen im Lager; Unterleghölzer aus dem Vorlagebild des Blasebalgs |
+| `game/assets/modelle/innen/kamine/glut{,_elb,_halbling}.glb` | 3 | Modell | Eigener Code (Python) nach Vorlagebild aus OpenAI image_gen (Codex) | unbekannt | Glut mit fünf Scheiten in den Kaminen |
+| `game/assets/modelle/innen/kamine/glut{,_elb,_halbling}_{farbe,leuchten,normal,orm}.png` | 12 | Textur | Eigener Code (Python) nach Vorlagebild aus OpenAI image_gen (Codex) | unbekannt | Glut mit fünf Scheiten in den Kaminen (Texturen, aus dem Modell ausgelagert mit tools/modelle/kamine/bilder_auslagern.py) |
+| `game/assets/modelle/innen/kamine/kamin_{elb,halbling,mensch,mensch_ab_stufe_2,mensch_s1_g1,zwerg}.glb` | 6 | Modell | Eigener Code (Python, Blender) nach Vorlagebildern aus OpenAI image_gen (Codex) | unbekannt | Offene Kamine der vier Völker in den Wohnstuben |
+| `game/assets/modelle/innen/kamine/kamin_{elb,halbling,mensch,mensch_ab_stufe_2,mensch_s1_g1,zwerg}_{farbe,normal,orm}.png` | 18 | Textur | Eigener Code (Python, Blender) nach Vorlagebildern aus OpenAI image_gen (Codex) | unbekannt | Offene Kamine der vier Völker in den Wohnstuben (Texturen, aus dem Modell ausgelagert mit tools/modelle/kamine/bilder_auslagern.py) |
 | `game/assets/modelle/innen/props/abtropfgestell.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Wirt – abtropfgestell (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/arzneiflasche.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Alchimist – arzneiflasche (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/beschlag.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Schmied – beschlag (Innenraum, LOD0) |

@@ -442,6 +442,7 @@ public partial class Stadtansicht
     /// <summary>
     /// Herdlicht der Wohnstuben: Stärke in 1 m Abstand und wie steil es mit dem Abstand abfällt. Vorher 3,4 und 1,1: Wer am Herd stand, bekam an
     /// den Händen das Vierfache, Haut und Leinen wurden fast weiß. Der flache Abfall halbiert das und lässt den Raum ab etwa 2,7 m gleich hell.
+    /// Am Kamin (Wohnstube) die halbe Stärke: Das Licht sitzt dort dicht vor der hellen Feuerwand, mit der ganzen war sie samt den Gesichtern überstrahlt.
     /// </summary>
     private const float HerdlichtStaerke = 1.87f, HerdlichtAbfall = 0.5f;
 
@@ -457,10 +458,12 @@ public partial class Stadtansicht
             haus.AddChild(wurzel);
             GD.Print($"[neubau] Wohnstube aus {innenDatei}");
             NeubauEinkleiden(innenDatei, wurzel);
-            NeubauInnenBeleben(wurzel);
+            var kamin = Kaminplan.Fuer(innenDatei);
+            if (kamin is not null) KaminEinsetzen(wurzel, kamin);
+            NeubauInnenBeleben(wurzel, kamin);
             // Herdfeuer und ein schwaches Grundlicht unter dem Dach (ohne Schatten): sonst ist der Raum hinter den kleinen Fenstern schwarz
             if (wurzel.FindChild("Licht_Herd", true, false) is Node3D herd)
-                herd.AddChild(new OmniLight3D { LightColor = new Color(1.0f, 0.62f, 0.30f), LightEnergy = wurzel.FindChild("Kamin_Tripo", true, false) is null ? HerdlichtStaerke : HerdlichtStaerke / 2, OmniRange = 6.5f, ShadowEnabled = true, OmniAttenuation = HerdlichtAbfall });
+                herd.AddChild(new OmniLight3D { LightColor = new Color(1.0f, 0.62f, 0.30f), LightEnergy = kamin is null ? HerdlichtStaerke : HerdlichtStaerke / 2, OmniRange = 6.5f, ShadowEnabled = true, OmniAttenuation = HerdlichtAbfall });
             if (wurzel.FindChild("Licht_Raum", true, false) is Node3D raum)
                 raum.AddChild(new OmniLight3D { LightColor = new Color(0.95f, 0.88f, 0.76f), LightEnergy = 1.3f, OmniRange = 8f, ShadowEnabled = false });
             // Deckenlicht (Anker „Licht_Decke“ und „Licht_Decke_Ziel“, Wohnstuben der Menschen und Zwerge Stufe 2/3, Nutzer 21.11.2026): ein
@@ -587,7 +590,7 @@ public partial class Stadtansicht
     /// (Knoten „Einrichtung_&lt;Kennung&gt;“, sichtbar, wenn das Haus das Stück hat), die Hausfarbe, die Familie an den Plätzen
     /// „Platz_…“, das Herdfeuer und die Klickfläche für die Familientafel. Einmal je Innenraum.
     /// </summary>
-    private void NeubauInnenBeleben(Node3D wurzel)
+    private void NeubauInnenBeleben(Node3D wurzel, Kaminplan? kamin)
     {
         if (_wohnhausAnsicht is not { } a) return;
         var stuecke = new Dictionary<string, MeshInstance3D>();
@@ -623,10 +626,9 @@ public partial class Stadtansicht
             var zumRaum = Ort("Licht_Herd") is { } licht ? new Vector3(licht.X - feuer.X, 0, licht.Z - feuer.Z) : Vector3.Left;
             zumRaum = zumRaum.LengthSquared() > 1e-6f ? zumRaum.Normalized() : Vector3.Left;
             var quer = new Vector3(-zumRaum.Z, 0, zumRaum.X);
-            foreach (var d in new[] { -0.2f, 0.2f }) // zwei Flammen links und rechts unter dem Kessel, zum Raum hin
+            foreach (var d in new[] { -Kaminplan.Flammenquer, Kaminplan.Flammenquer }) // zwei Flammen in der Mitte unter dem Kessel
             {
-                var tripoKamin = wurzel.FindChild("Kamin_Tripo", true, false) is not null; // Tripo-Feuerstelle: größere Flammen, keine Funken (sie schwebten vor der Steinwand)
-                FlammeAnlegen(a, feuer + zumRaum * 0.18f + quer * d - a.Mitte, FeuerVorgabe.Esse, tripoKamin ? 1.8f : 1.25f, () => NeubauInnenAktiv, wurzel, herd: !tripoKamin, art: tripoKamin ? HerdfeuerOhneFunken() : null);
+                FlammeAnlegen(a, feuer + quer * d - a.Mitte, FeuerVorgabe.Esse, Kaminplan.Flammenfaktor, () => NeubauInnenAktiv, wurzel, art: Stubenfeuer(ohneFunken: kamin is { Sonderhaus: true }));
             }
         }
         // Gegenstände statt Reiterfenster: jeder Knoten „Gegenstand_<Name>“ bekommt eine Klickfläche um sein Netz, ein Namensschild
