@@ -709,12 +709,13 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ### Keine Grasbüschel unter Häusern (PR #…)
 
-| Frage | Entscheidung |
-|---|---|
-| Wo endet das Gras? | Büschel weichen den gedrehten Flächen aus `GrasSperrflaechen`. Wohnhäuser, Werkstätten und Baustellen belegen `Bauen.Flaeche(g)`, leere Bauplätze bleiben frei. Auch bebaute Plätze und Häuser der Zeilen tragen Gebäude. Die Sperre schließt die Kante ein. Der Vorplatz gehört zu dieser Fläche, wie beim Teppich; darüber hinaus wird nichts entfernt. |
-| Welche Ausnahmen bleiben? | Rohbauten und die teils größeren Modelle der Stufen 4 und 5 behalten ihre 30 cm Rand. Der Staubrand von 2 m gilt weiterhin nur für den Teppich. Die Natur räumt ihre Pflanzen separat. |
-| Wann wird geprüft? | `Verbinden` setzt die Simulation vor dem Stadtaufbau. Schon die erste Kachel liest die Grundstücke des Spielstands. Änderungen meldet `GrasBereichNeu`. Die Differenz der alten und neuen Flächen erfasst beide Lagen. Ein Brand sperrt weiter, solange Haus oder Baustelle bestehen. |
-| Was kostet der Wechsel? | Im Spiel höchstens eine Büschelkachel je Bild (in der Werkstatt wie bisher so viele, wie ins Budget passen). `BueschelSperre` filtert Flächen vor dem Punkttest nach ihrem umschließenden Rechteck. Nur bei einem Wechsel wird die Instanz verkleinert oder ihre gespeicherte Lage wiederhergestellt. Würfe, Reihenfolge und Anzahl bleiben gleich. Die gespeicherten Transformationen und Sichtbarkeiten brauchen rund 49 Byte je Halm ohne Verwaltungsdaten. |
+| Frage | Entscheidung | Datum |
+|---|---|---|
+| Wo endet das Gras? | Büschel weichen den gedrehten Flächen aus `GrasSperrflaechen`. Wohnhäuser, Werkstätten und Baustellen belegen `Bauen.Flaeche(g)`, leere Bauplätze bleiben frei. Auch bebaute Plätze und Häuser der Zeilen tragen Gebäude. Die Sperre schließt die Kante ein. Der Vorplatz gehört zu dieser Fläche, wie beim Teppich; darüber hinaus wird nichts entfernt. | 26.12.2026 |
+| Welche Ausnahmen bleiben? | Rohbauten und die teils größeren Modelle der Stufen 4 und 5 behalten ihre 30 cm Rand. Der Staubrand von 2 m gilt weiterhin nur für den Teppich. Die Natur räumt ihre Pflanzen separat. | 26.12.2026 |
+| Wann wird geprüft? | `Verbinden` setzt die Simulation vor dem Stadtaufbau. Schon die erste Kachel liest die Grundstücke des Spielstands. Änderungen meldet `GrasBereichNeu`. Die Differenz der alten und neuen Flächen erfasst beide Lagen. Ein Brand sperrt weiter, solange Haus oder Baustelle bestehen. | 26.12.2026 |
+| Was kostet der Wechsel? | Im Spiel höchstens eine Büschelkachel je Bild (in der Werkstatt wie bisher so viele, wie ins Budget passen). `BueschelSperre` filtert Flächen vor dem Punkttest nach ihrem umschließenden Rechteck. Nur bei einem Wechsel wird die Instanz verkleinert oder ihre gespeicherte Lage wiederhergestellt. Würfe, Reihenfolge und Anzahl bleiben gleich. Die gespeicherten Transformationen und Sichtbarkeiten brauchen rund 49 Byte je Halm ohne Verwaltungsdaten. | 26.12.2026 |
+
 ### Wimpel zum Festmarkt (PR #726)
 
 | Thema | Entscheidung | Datum |
