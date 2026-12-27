@@ -35,7 +35,7 @@ public partial class Stadtansicht
     /// <summary>Eine Arbeit in Schritten samt ihrer Zeiten fürs Protokoll.</summary>
     private sealed class Kleiderauftrag
     {
-        public required string Name { get; init; }
+        public required string Name { get; set; }
         public Satzwahl? Satz { get; init; }
         public IEnumerator<string> Lauf { get; set; } = null!;
         public string Herkunft { get; set; } = "gerechnet";
@@ -163,7 +163,11 @@ public partial class Stadtansicht
             ? gangbau.HinkenSchritte(skelett, spieler, probeArt, gang, bein == Koerperseite.Links, name)
             : gangbau.EinrichtenSchritte(skelett, spieler, probeArt, gang, name)) yield return schritt;
         if (hinkt is { } lahm && VersehrungsProbe is not null)
-            GD.Print($"[hinkgang] Stadtkörper {art.Datei}: " + PassantenGangBau.HinkenMessen(skelett, spieler.GetAnimation(name.Wert), probeArt, gang, lahm == Koerperseite.Links, 1));
+        {
+            var messung = new Ergebnis<string>();
+            foreach (var schritt in PassantenGangBau.HinkenMessenSchritte(skelett, spieler.GetAnimation(name.Wert), probeArt, gang, lahm == Koerperseite.Links, 1, messung)) yield return schritt;
+            GD.Print($"[hinkgang] Stadtkörper {art.Datei}: {messung.Wert}");
+        }
         spieler.Play(name.Wert);
         _standposen.TryAdd(art.Datei, stand); // erst nach dem ganzen Gang, ein Abbruch hinterlässt nichts
         aus.Wert = (spieler.GetAnimation(name.Wert).Length, stand);
@@ -181,7 +185,7 @@ public partial class Stadtansicht
             var rumpf = teile.Single(t => t.FindBlendShapeByName("Achsel_l") >= 0);
             // Noch ohne Kleider: Die Reihenfolge der Bilder hängt nur an der Modelldatei, die Ablage nennt sie nach ihrer Nummer
             var bilder = teile.SelectMany(t => Enumerable.Range(0, t.Mesh.GetSurfaceCount()).Select(i => (t.GetActiveMaterial(i) as BaseMaterial3D)?.AlbedoTexture)).OfType<Texture2D>().ToArray();
-            modell.AddChild(new Achselsteuerung { Skelett = skelett, Koerper = rumpf });
+            modell.AddChild(new Achselsteuerung { Skelett = skelett, Koerper = rumpf, Mitlaufen = false });
             var spieler = modell.FindChildren("*", nameof(AnimationPlayer), true, false).OfType<AnimationPlayer>().Single();
             spieler.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual; // zwischen den Schritten steht sie still
             AddChild(modell);

@@ -11,6 +11,12 @@ public partial class Achselsteuerung : Node
     [Export] public Skeleton3D Skelett { get; set; } = null!;
     [Export] public MeshInstance3D Koerper { get; set; } = null!;
 
+    /// <summary>
+    /// Rechnet nach jeder Änderung des Skeletts von selbst. Aus an der Figur zum Backen: Sie steht zwischen den Schritten in halb gestellten Haltungen
+    /// (beim Hinken mit Armdrehungen roh aus der Spur, nicht auf Länge 1), und <see cref="KleiderTraeger.Backen"/> ruft <see cref="Aktualisieren"/> je Bild selbst.
+    /// </summary>
+    public bool Mitlaufen { get; init; } = true;
+
     public float GewichtLinks { get; private set; }
     public float GewichtRechts { get; private set; }
 
@@ -29,7 +35,7 @@ public partial class Achselsteuerung : Node
         }
 
         _quelle = Skelett;
-        _quelle.SkeletonUpdated += Aktualisieren;
+        if (Mitlaufen) _quelle.SkeletonUpdated += Aktualisieren;
         Aktualisieren();
     }
 
@@ -96,7 +102,7 @@ public partial class Achselsteuerung : Node
 
     public override void _ExitTree()
     {
-        if (_quelle is not null && GodotObject.IsInstanceValid(_quelle))
+        if (Mitlaufen && _quelle is not null && GodotObject.IsInstanceValid(_quelle))
             _quelle.SkeletonUpdated -= Aktualisieren;
         _quelle = null;
         RequestReady();

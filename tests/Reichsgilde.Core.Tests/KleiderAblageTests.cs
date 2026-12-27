@@ -243,7 +243,7 @@ public static class KleiderAblageTests
                 .Append(UmzugKameraTests.Methode(UmzugKameraTests.Skript("Stadtansicht.Einkleiden.cs"), "private IEnumerable<string> GangSchritte("));
             var code = string.Concat(texte.SelectMany(t => t.Split('\n')).Select(z => z.Trim()).Where(z => !z.StartsWith("//", StringComparison.Ordinal)).SelectMany(z => z.Where(c => !char.IsWhiteSpace(c))));
             var summe = Convert.ToHexString(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(code)))[..12];
-            Pruefe.Gleich("1 476DD62A1B44", $"{KleiderAblage.Fassung} {summe}",
+            Pruefe.Gleich("1 D1B07F3651F2", $"{KleiderAblage.Fassung} {summe}",
                 "Rechencode der Stadtkleidung geändert. Ändert sich das Ergebnis, KleiderAblage.Fassung erhöhen (sonst zeigt das Spiel alte Dateien). Danach hier Fassung und Summe eintragen");
         });
 
@@ -258,6 +258,12 @@ public static class KleiderAblageTests
             Enthaelt("PassantenGangBau.Hinken.cs", "internal string HinkenEinrichten(", "HinkenSchritte(sk, spieler, art, gang, links, name, mass).Durchlaufen();");
             Enthaelt("KleiderNetz.cs", "internal static ArrayMesh Oberteil(", "OberteilSchritte(rumpf, satz, mass, ruhe, erster, netz).Durchlaufen();");
             Enthaelt("Stadtansicht.Einkleiden.cs", "private IEnumerable<string> KleidungBauen(", "finally", "figur.Modell.QueueFree();");
+            Enthaelt("PassantenGangBau.Hinken.cs", "internal static string HinkenMessen(", "HinkenMessenSchritte(sk, clip, art, gang, links, mass, aus).Durchlaufen();");
+            Enthaelt("KleiderNetz.cs", "internal static ShaderMaterial Stoff(", "StoffSchritte(satz, mass, zone, stoff, original, schichten).Durchlaufen();");
+            // Zwischen den Schritten steht die Figur halb gestellt: Die Achseln dürfen ihr nicht von selbst folgen, das Backen ruft sie je Bild
+            Enthaelt("Stadtansicht.Einkleiden.cs", "Backfigur(Koerperdaten art)", "Mitlaufen = false");
+            Enthaelt("KleiderTraeger.cs", "internal IEnumerable<string> Backen(", "steuerung.Aktualisieren();");
+            Enthaelt("Stadtansicht.Kleiderablage.cs", "IEnumerable<string> KleidungAblegen(", "\"nicht abgelegt\"", "Nicht(fehler);");
             Enthaelt("Stadtansicht.Kleiderablage.cs", "private void KleidungAufgeben(", "_kleidungLaeuft?.Lauf.Dispose();", "auftrag.Lauf.Dispose();");
             Enthaelt("Stadtansicht.cs", "public override void _ExitTree(", "KleidungAufgeben();");
         });

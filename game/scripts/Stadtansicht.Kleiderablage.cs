@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using Godot;
@@ -71,19 +72,30 @@ public partial class Stadtansicht
         if (leser.Grund is { } grund) GD.Print($"[einkleiden] {w}: Ablage gilt nicht ({grund}), wird neu gerechnet");
     }
 
-    private void KleidungVormerken(Satzwahl w, byte[][] bloecke) => Vormerken(w.ToString(), "abgelegt", KleidungAblegen(w, bloecke));
+    private void KleidungVormerken(Satzwahl w, byte[][] bloecke)
+    {
+        var auftrag = new Kleiderauftrag { Name = w.ToString(), Herkunft = "abgelegt" };
+        auftrag.Lauf = KleidungAblegen(w, bloecke, auftrag).GetEnumerator();
+        _ablegen.Enqueue(auftrag);
+    }
 
     private void Vormerken(string name, string herkunft, IEnumerable<string> schritte) =>
         _ablegen.Enqueue(new Kleiderauftrag { Name = name, Herkunft = herkunft, Lauf = schritte.GetEnumerator() });
 
-    private static IEnumerable<string> KleidungAblegen(Satzwahl w, byte[][] bloecke)
+    private static IEnumerable<string> KleidungAblegen(Satzwahl w, byte[][] bloecke, Kleiderauftrag auftrag)
     {
+        // Eine Zeile je Satz: Die Schlusszeile des Auftrags sagt selbst, ob und warum nichts auf der Platte liegt
+        void Nicht(string grund) => (auftrag.Herkunft, auftrag.Name) = ("nicht abgelegt", $"{w} ({grund})");
         var schluessel = new Ergebnis<string?>();
         foreach (var schritt in KleidungSchluessel(w, schluessel)) yield return schritt;
-        if (schluessel.Wert is null) yield break;
+        if (schluessel.Wert is null)
+        {
+            Nicht("eine Quelldatei ist nicht lesbar");
+            yield break;
+        }
         using var schreiber = new KleiderAblageSchreiber(KleiderPfad(w), schluessel.Wert, bloecke);
         while (schreiber.Schritt()) yield return "Schreiben";
-        if (schreiber.Fehler is { } fehler) GD.Print($"[einkleiden] {w} nicht abgelegt ({fehler})");
+        if (schreiber.Fehler is { } fehler) Nicht(fehler);
     }
 
     /// <summary>Ein Schritt am vordersten Auftrag (Kleiderdatei laden, ablegen, aufräumen). Ein Fehler kostet nur diesen Auftrag.</summary>
@@ -159,12 +171,13 @@ public partial class Stadtansicht
                       from gang in Enumerable.Range(0, PassantenGang.Zahl)
                       select new Satzwahl(art, gang, hinkt, barett)).ToList();
         int gleich = 0;
+        var dauern = new List<(double Ms, string Schritt, string Wo)>();
         for (int i = 0; i < saetze.Count; i++)
         {
             var wahl = saetze[i];
             var (zug, stueck, platte) = (new Ergebnis<(byte[][]? Bloecke, string Summen)>(), new Ergebnis<(byte[][]? Bloecke, string Summen)>(), new Ergebnis<(byte[][]? Bloecke, string Summen)>());
             KleiderNetz.OberteileVergessen();
-            Rechnen(wahl, false, zug).Durchlaufen();
+            Gemessen(Rechnen(wahl, false, zug), wahl).Durchlaufen();
             yield return (float)i / saetze.Count;
             KleiderNetz.OberteileVergessen();
             int schritte = 0;
@@ -193,6 +206,21 @@ public partial class Stadtansicht
         }
         KleiderNetz.OberteileVergessen();
         GD.Print($"[einkleiden] Prüfung aller Sätze: {gleich} von {saetze.Count} gleich{(gleich == saetze.Count ? ", bestanden" : ", NICHT BESTANDEN")}");
+
+        GD.Print($"[einkleiden] Längste Schritte: {string.Join(", ", dauern.OrderByDescending(d => d.Ms).Take(5).Select(d => $"{d.Ms:F1} ms {d.Schritt} ({d.Wo})"))}");
+
+        IEnumerable<string> Gemessen(IEnumerable<string> schritte, Satzwahl wahl)
+        {
+            using var lauf = schritte.GetEnumerator();
+            while (true)
+            {
+                var uhr = Stopwatch.GetTimestamp();
+                int geraeumt = GC.CollectionCount(2);
+                if (!lauf.MoveNext()) yield break; // der letzte Schritt zieht nur die Prüfsummen
+                dauern.Add((Stopwatch.GetElapsedTime(uhr).TotalMilliseconds, lauf.Current, wahl + (GC.CollectionCount(2) > geraeumt ? ", mit Speicherbereinigung" : "")));
+                yield return lauf.Current;
+            }
+        }
 
         // Jeder Durchgang mit eigenem Gangbau und leerem Vorrat, sonst teilten sich die Fassungen Clip und Oberteil
         IEnumerable<string> Rechnen(Satzwahl wahl, bool stoeren, Ergebnis<(byte[][]?, string)> aus)

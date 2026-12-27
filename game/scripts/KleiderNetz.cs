@@ -216,7 +216,18 @@ internal static class KleiderNetz
 
     internal static ShaderMaterial Stoff(FigurenLod.Gewandsatz satz, Kleidmass mass, int zone, BaseMaterial3D? original = null, int schichten = 0)
     {
-        var mat = new ShaderMaterial { Shader = Programm(schichten) };
+        var stoff = new Ergebnis<ShaderMaterial>();
+        StoffSchritte(satz, mass, zone, stoff, original, schichten).Durchlaufen();
+        return stoff.Wert;
+    }
+
+    /// <summary>Dasselbe in Schritten: Beim ersten Stoff übersetzt Godot das Programm und lädt die fünf Muster.</summary>
+    internal static IEnumerable<string> StoffSchritte(FigurenLod.Gewandsatz satz, Kleidmass mass, int zone, Ergebnis<ShaderMaterial> aus, BaseMaterial3D? original = null, int schichten = 0)
+    {
+        var programm = Programm(schichten);
+        yield return "Stoffprogramm";
+        var mat = new ShaderMaterial { Shader = programm };
+        yield return "Stoffprogramm";
         mat.SetShaderParameter("lang", satz.Lang);
         foreach (var (name, wert) in new[] { ("rumpf_ab", mass.RumpfAb), ("kragen_naht", mass.KragenNaht - mass.HalsInnen),
                      ("kragen_leinen", mass.KragenLeinen - mass.HalsInnen), ("kragen_borte", mass.KragenLeinen - mass.HalsInnen + .003f),
@@ -228,13 +239,14 @@ internal static class KleiderNetz
         mat.SetShaderParameter("schuhmuster", new Vector3(mass.SchuhMuster[0], mass.SchuhMuster[1], mass.SchuhMuster[2]));
         mat.SetShaderParameter("nahzone", zone);
         mat.SetShaderParameter("gebacken", schichten > 0);
-        KleiderKatalog.Belegen(mat,satz);
+        yield return "Stoffwerte";
+        foreach (var schritt in KleiderKatalog.Belegen(mat,satz)) yield return schritt;
         if (original != null)
         {
             mat.SetShaderParameter("ton", original.AlbedoColor);
             if (original.AlbedoTexture != null) mat.SetShaderParameter("haut", original.AlbedoTexture);
         }
-        return mat;
+        aus.Wert = mat;
     }
 
     // Nur die tatsächlich benötigten Punkte der Waden und Knie übernehmen.
@@ -254,6 +266,7 @@ internal static class KleiderNetz
             var ids=index.Distinct().ToArray();
             var neu=new int[v.Length];
             for(int j=0;j<ids.Length;j++) neu[ids[j]]=j;
+            yield return "Beinlinge wählen";
             var n=a[(int)A.Normal].AsVector3Array();
             var b=a[(int)A.Bones].AsInt32Array();
             var w=a[(int)A.Weights].AsFloat32Array();
@@ -284,10 +297,13 @@ internal static class KleiderNetz
                 daten[(int)A.Weights]=slots.Select(j=>w[j]).ToArray();
                 daten[(int)A.Index]=index.Select(j=>neu[j]).ToArray();
             }
+            yield return "Beinlinge einpassen";
             mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,daten,flags:
                 anzahl==8?Mesh.ArrayFormat.FlagUse8BoneWeights:0);
-            mesh.SurfaceSetMaterial(mesh.GetSurfaceCount()-1,Stoff(satz,mass,7));
             yield return "Beinlinge";
+            var stoff=new Ergebnis<ShaderMaterial>();
+            foreach (var schritt in StoffSchritte(satz,mass,7,stoff)) yield return schritt;
+            mesh.SurfaceSetMaterial(mesh.GetSurfaceCount()-1,stoff.Wert);
         }
         var teil=new MeshInstance3D { Name=KleiderKatalog.Name(satz,1),Mesh=mesh,Skin=rumpf.Skin,Skeleton=".." };
         sk.AddChild(teil);

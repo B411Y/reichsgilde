@@ -191,6 +191,13 @@ internal sealed partial class PassantenGangBau
     /// </summary>
     internal static string HinkenMessen(Skeleton3D sk, Animation clip, int art, int gang, bool links, float mass)
     {
+        var aus = new Ergebnis<string>();
+        HinkenMessenSchritte(sk, clip, art, gang, links, mass, aus).Durchlaufen();
+        return aus.Wert;
+    }
+
+    internal static IEnumerable<string> HinkenMessenSchritte(Skeleton3D sk, Animation clip, int art, int gang, bool links, float mass, Ergebnis<string> aus)
+    {
         var arbeit = sk.FindBone("Hips") >= 0;
         var plan = Hinkgang.Aus(PassantenGang.Profil(art, gang));
         var vorher = Enumerable.Range(0, sk.GetBoneCount()).Select(sk.GetBonePose).ToArray();
@@ -214,10 +221,11 @@ internal sealed partial class PassantenGangBau
                 if (u < .12f || u > Hinkgang.Last(lahm) - .01f) continue;
                 orte[s].Add(sk.GetBoneGlobalPose(ballen[s]).Origin + new Vector3(0, 0, plan.Schrittpaar * mass * u));
             }
+            if (j % 10 == 9) yield return "Hinkmessung";
         }
         for (var i = 0; i < vorher.Length; i++) sk.SetBonePose(i, vorher[i]);
         static float Spanne(List<Vector3> o) => o.SelectMany(a => o.Select(b => new Vector2(a.X - b.X, a.Z - b.Z).Length())).Max() * 1000;
         static float Hoehe(List<Vector3> o) => (o.Max(a => a.Y) - o.Min(a => a.Y)) * 1000;
-        return System.FormattableString.Invariant($"Ballen unter Last links {Spanne(orte[0]):0.00} mm, rechts {Spanne(orte[1]):0.00} mm; Höhe {Hoehe(orte[0]):0.00} / {Hoehe(orte[1]):0.00} mm; Tempo {plan.Tempo:0.0000} m/s, gesund {PassantenGang.Profil(art, gang).Tempo:0.0000} m/s");
+        aus.Wert = System.FormattableString.Invariant($"Ballen unter Last links {Spanne(orte[0]):0.00} mm, rechts {Spanne(orte[1]):0.00} mm; Höhe {Hoehe(orte[0]):0.00} / {Hoehe(orte[1]):0.00} mm; Tempo {plan.Tempo:0.0000} m/s, gesund {PassantenGang.Profil(art, gang).Tempo:0.0000} m/s");
     }
 }

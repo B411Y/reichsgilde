@@ -307,7 +307,10 @@ internal sealed class KleiderVat
         _schritt = zeilen * _breite;
         _lage = new byte[_breite * _hoehe * 8];
         _richtung = new byte[_breite * _hoehe * 4];
-        _stoff = KleiderNetz.Stoff(satz, mass, 0, schichten: roh.Schichten.Length);
+        yield return "Fernbilder anlegen";
+        var stoff = new Ergebnis<ShaderMaterial>();
+        foreach (var schritt in KleiderNetz.StoffSchritte(satz, mass, 0, stoff, schichten: roh.Schichten.Length)) yield return schritt;
+        _stoff = stoff.Wert;
         _stoff.SetShaderParameter("bildhoehe", zeilen);
         _stoff.SetShaderParameter("stand", Grund.Length);
         for (int i = 0; i < roh.Schichten.Length; i++)
