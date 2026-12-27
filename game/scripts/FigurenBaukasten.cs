@@ -83,9 +83,16 @@ public static class FigurenBaukasten
         art == 0 && variante == "gugel" && kopf is Kopfbedeckung.Keine or Kopfbedeckung.Kapuze ||
         art is 1 or 9 && variante == "haube" && kopf == Kopfbedeckung.Haube;
 
-    // Stadttracht G-1: geprüfte Frisuren der Piloten (Art 6 = e_m1, Art 9 = h_w1).
-    // em03, em07 und em09 stehen in der Ruhelage mit Karten im Rumpf.
-    private static readonly string[] ElbFrisurenFrei = { "em01", "em02", "em04", "em05", "em06", "em08", "em10" };
+    // Stadttracht mit freiem Kopf: geprüfte Frisuren je Art (4 = z_m1, 5 = z_w1, 6 = e_m1, 7 = e_w1, 8 = h_m1).
+    // Es fehlen em03, em07, em09, ew01, ew02, ew06, ew10 und zm05: Ihre Karten stecken 35 mm und tiefer im Hemd. zm02 gibt es nicht (Frisurwahl.Form nimmt dafür zm01).
+    private static readonly Dictionary<int, string[]> FrisurenFrei = new()
+    {
+        [4] = ["zm01", "zm03", "zm04", "zm06", "zm07", "zm08", "zm09", "zm10"],
+        [5] = ["zw01", "zw02", "zw03", "zw04", "zw05", "zw06", "zw07", "zw08", "zw09", "zw10"],
+        [6] = ["em01", "em02", "em04", "em05", "em06", "em08", "em10"],
+        [7] = ["ew03", "ew04", "ew05", "ew07", "ew08", "ew09"],
+        [8] = ["hm01", "hm02", "hm03", "hm04", "hm05", "hm06", "hm07", "hm08", "hm09", "hm10"],
+    };
     // Nur diese verschwinden hinten ganz unter der Haube (StadtTrachtPilotTests misst es nach).
     internal static readonly string[] HalblinginFrisurenUnterHaube = { "hw02", "hw05", "hw07" };
 
@@ -93,17 +100,20 @@ public static class FigurenBaukasten
     private static bool EinfacheRolle(string? rolle) => rolle is null or "Tagelöhner" or "Familie" or "Gast";
 
     /// <summary>
-    /// Ob eine Figur draußen den Stufe-20-Körper bekommt. Schürze und Last bleiben immer am Arbeitsmodell. Für die Piloten
-    /// e_m1 und h_w1 gilt zusätzlich: nur einfache Rollen und nur geprüfte Kombinationen aus Kopf, Variante und Frisur.
+    /// Ob eine Figur draußen den Stufe-20-Körper bekommt. Schürze und Last bleiben immer am Arbeitsmodell. Für die Männer
+    /// und Frauen der Zwerge, Elben und Halblinge gilt zusätzlich: nur einfache Rollen und nur geprüfte Kombinationen aus Kopf, Variante und Frisur.
     /// </summary>
     internal static bool StadtkoerperErlaubt(int art, string? rolle, Kopfbedeckung kopf, string variante, string frisur, bool schuerze, Last last)
     {
         if (schuerze || last != Last.Keine || !StadtKopfPasst(art, kopf, variante)) return false;
         return art switch
         {
-            // Keine Gugel: Für die Elbenohren gibt es noch keinen Schnitt.
-            6 => EinfacheRolle(rolle) && kopf == Kopfbedeckung.Keine && variante is "cotte" or "rock"
-                && System.Array.IndexOf(ElbFrisurenFrei, frisur) >= 0,
+            // Keine Gugel: Für diese Köpfe gibt es noch keinen Schnitt.
+            4 or 6 or 8 => EinfacheRolle(rolle) && kopf == Kopfbedeckung.Keine && variante is "cotte" or "rock"
+                && System.Array.IndexOf(FrisurenFrei[art], frisur) >= 0,
+            // Keine Haube, kein Gebende: ebenso ohne Schnitt. Ohne Kopfbedeckung heißt die Variante „haube“, bei der Elbin auch „offen“.
+            5 or 7 => EinfacheRolle(rolle) && kopf == Kopfbedeckung.Keine && variante is "haube" or "offen"
+                && System.Array.IndexOf(FrisurenFrei[art], frisur) >= 0,
             9 => EinfacheRolle(rolle) && variante == "haube" && (kopf == Kopfbedeckung.Keine
                 || kopf == Kopfbedeckung.Haube && System.Array.IndexOf(HalblinginFrisurenUnterHaube, frisur) >= 0),
             _ => true,

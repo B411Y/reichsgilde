@@ -3,7 +3,7 @@ using System.Text.Json;
 using Reichsgilde;
 using Reichsgilde.Core;
 
-/// <summary>Stadttracht G-1, die Piloten e_m1 (Art 6) und h_w1 (Art 9) im Spiel.</summary>
+/// <summary>Stadttracht der Völker im Spiel: z_m1 (Art 4), z_w1 (Art 5), e_m1 (Art 6), e_w1 (Art 7), h_m1 (Art 8) und h_w1 (Art 9).</summary>
 static class StadtTrachtPilotTests
 {
     private static byte[] Datei(params string[] teile)
@@ -22,20 +22,59 @@ static class StadtTrachtPilotTests
 
     // Sitz der Frisur auf dem Stufe-20-Körper wie in Stadtansicht.HaarSitze.
     private static readonly KleiderHaarkapseln.Kopfsitz Mann = new(new(.001f, 1.664f, -.007f), 1.05f), Frau = new(new(0, 1.534f, -.047f), .971f),
-        Elb = new(new(-.0012f, 1.822f, -.022f), 1.15f), Halblingin = new(new(-.0024f, .9012f, -.0193f), .899f);
+        Zwerg = new(new(-.003f, 1.1693f, .0047f), 1.247f), Elb = new(new(-.0012f, 1.822f, -.022f), 1.15f),
+        Halbling = new(new(-.0024f, .9674f, -.0018f), .968f), Zwergin = new(new(-.0027f, 1.1159f, -.0432f), 1.15f), Elbin = new(new(-.003f, 1.738f, 0), 1.085f), Halblingin = new(new(-.0024f, .9012f, -.0193f), .899f);
 
     private static bool Erlaubt(int art, Kopfbedeckung kopf, string variante, string frisur, string? rolle = "Tagelöhner", bool schuerze = false, Last last = Last.Keine) =>
         FigurenBaukasten.StadtkoerperErlaubt(art, rolle, kopf, variante, frisur, schuerze, last);
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Stadttracht: jeder Körper bekommt seinen Satz, die Piloten eigene Haarkapseln", () =>
+        ("Stadttracht: jeder Körper bekommt seinen Satz, die Völker eigene Haarkapseln", () =>
         {
-            Pruefe.Gleich(new FigurenLod.Gewandsatz(false, 0), FigurenLod.Gewand(6)!);
-            Pruefe.Gleich(new FigurenLod.Gewandsatz(true, 5), FigurenLod.Gewand(9)!);
-            for (int art = 0; art < 10; art++) Pruefe.Gleich(art is 6 or 9, FigurenLod.EigeneHaarkapseln(art), $"Art {art}");
+            foreach (int mann in new[] { 4, 6, 8 }) Pruefe.Gleich(new FigurenLod.Gewandsatz(false, 0), FigurenLod.Gewand(mann)!, $"Art {mann}");
+            foreach (int frau in new[] { 5, 7, 9 }) Pruefe.Gleich(new FigurenLod.Gewandsatz(true, 5), FigurenLod.Gewand(frau)!, $"Art {frau}");
+            for (int art = 0; art < 10; art++) Pruefe.Gleich(art >= 4, FigurenLod.EigeneHaarkapseln(art), $"Art {art}");
             Pruefe.Gleich("h_w1", Mass("h_w1").Kopfschnitt);
-            Pruefe.Wahr(Mass("e_m1").Kopfschnitt is null, "der Elb hat noch keine Gugel");
+            foreach (string id in new[] { "z_m1", "z_w1", "e_m1", "e_w1", "h_m1" }) Pruefe.Wahr(Mass(id).Kopfschnitt is null, id + " hat noch keine Kopfbedeckung");
+        }),
+        ("Stadttracht: Zwerg und Halbling nur mit freiem Kopf und geprüfter Frisur", () =>
+        {
+            foreach (var (art, vorsilbe) in new[] { (4, "zm"), (8, "hm") })
+            {
+                foreach (var variante in new[] { "cotte", "rock" })
+                foreach (var rolle in new[] { null, "Tagelöhner", "Familie", "Gast" })
+                    Pruefe.Gleich(true, Erlaubt(art, Kopfbedeckung.Keine, variante, vorsilbe + "01", rolle), $"Art {art} {rolle} {variante}");
+                // zm05 steckt 6 cm tief im Hemd, zm02 gibt es nicht.
+                for (int nr = 1; nr <= 10; nr++)
+                    Pruefe.Gleich(art == 8 || nr is not (2 or 5), Erlaubt(art, Kopfbedeckung.Keine, "cotte", $"{vorsilbe}{nr:00}"), $"{vorsilbe}{nr:00}");
+                foreach (var fremd in new[] { "", "m01", "em01", art == 4 ? "hm01" : "zm01" })
+                    Pruefe.Gleich(false, Erlaubt(art, Kopfbedeckung.Keine, "cotte", fremd), $"Art {art}: {fremd}");
+            }
+        }),
+        ("Stadttracht: Zwergin nur mit freiem Kopf und einfacher Rolle", () =>
+        {
+            foreach (var kopf in Enum.GetValues<Kopfbedeckung>())
+            foreach (var variante in new[] { "haube", "gebende", "bettler", "cotte" })
+                Pruefe.Gleich(kopf == Kopfbedeckung.Keine && variante == "haube", Erlaubt(5, kopf, variante, "zw01"), $"Zwergin {kopf} {variante}");
+            for (int nr = 1; nr <= 10; nr++) Pruefe.Gleich(true, Erlaubt(5, Kopfbedeckung.Keine, "haube", $"zw{nr:00}"), $"zw{nr:00}");
+            foreach (var fremd in new[] { "", "w03", "hw02", "zm01" }) Pruefe.Gleich(false, Erlaubt(5, Kopfbedeckung.Keine, "haube", fremd), fremd);
+            foreach (var rolle in new[] { "Bettler", "Magd", "Nonne" }) Pruefe.Gleich(false, Erlaubt(5, Kopfbedeckung.Keine, "haube", "zw01", rolle), rolle);
+            Pruefe.Gleich(false, Erlaubt(5, Kopfbedeckung.Keine, "haube", "zw01", schuerze: true), "Schürze");
+            Pruefe.Gleich(false, Erlaubt(5, Kopfbedeckung.Keine, "haube", "zw01", last: Last.Buendel), "Last");
+        }),
+        ("Stadttracht: Elbin nur mit freiem Kopf, einfacher Rolle und geprüfter Frisur", () =>
+        {
+            foreach (var kopf in Enum.GetValues<Kopfbedeckung>())
+            foreach (var variante in new[] { "haube", "offen", "gebende", "bettler", "cotte" })
+                Pruefe.Gleich(kopf == Kopfbedeckung.Keine && (variante is "haube" or "offen"), Erlaubt(7, kopf, variante, "ew03"), $"Elbin {kopf} {variante}");
+            // ew01, ew02, ew06 und ew10 stecken 37 mm und tiefer im Hemd.
+            for (int nr = 1; nr <= 10; nr++)
+                Pruefe.Gleich(nr is not (1 or 2 or 6 or 10), Erlaubt(7, Kopfbedeckung.Keine, "offen", $"ew{nr:00}"), $"ew{nr:00}");
+            foreach (var fremd in new[] { "", "w03", "hw02", "em01" }) Pruefe.Gleich(false, Erlaubt(7, Kopfbedeckung.Keine, "offen", fremd), fremd);
+            foreach (var rolle in new[] { "Bettler", "Magd", "Nonne" }) Pruefe.Gleich(false, Erlaubt(7, Kopfbedeckung.Keine, "offen", "ew03", rolle), rolle);
+            Pruefe.Gleich(false, Erlaubt(7, Kopfbedeckung.Keine, "offen", "ew03", schuerze: true), "Schürze");
+            Pruefe.Gleich(false, Erlaubt(7, Kopfbedeckung.Keine, "offen", "ew03", last: Last.Buendel), "Last");
         }),
         ("Stadttracht: Elb nur mit freiem Kopf und geprüfter Frisur", () =>
         {
@@ -58,16 +97,22 @@ static class StadtTrachtPilotTests
             foreach (var kopf in Enum.GetValues<Kopfbedeckung>())
             foreach (var variante in Varianten)
             {
-                Pruefe.Gleich(kopf == Kopfbedeckung.Keine && variante is "cotte" or "rock", Erlaubt(6, kopf, variante, "em01"), $"Elb {kopf} {variante}");
+                foreach (var (art, frisur) in new[] { (4, "zm01"), (6, "em01"), (8, "hm01") })
+                    Pruefe.Gleich(kopf == Kopfbedeckung.Keine && (variante is "cotte" or "rock"), Erlaubt(art, kopf, variante, frisur), $"Art {art} {kopf} {variante}");
                 Pruefe.Gleich(kopf is Kopfbedeckung.Keine or Kopfbedeckung.Haube && variante == "haube", Erlaubt(9, kopf, variante, "hw05"), $"Halblingin {kopf} {variante}");
             }
             foreach (var rolle in new[] { "Knecht", "Krämer", "Feldarbeiter", "Hirte", "Holzsammler", "Bote", "Witwer", "Bettler", "Mönch",
                          "Prediger", "Bürgersohn", "Oberhaupt", "Ratsherr", "Barde", "Torwächter", "Fuhrmann", "Arbeiter", "Neue Rolle" })
             {
-                Pruefe.Gleich(false, Erlaubt(6, Kopfbedeckung.Keine, "cotte", "em01", rolle), rolle);
+                foreach (var (art, frisur) in new[] { (4, "zm01"), (6, "em01"), (8, "hm01") })
+                    Pruefe.Gleich(false, Erlaubt(art, Kopfbedeckung.Keine, "cotte", frisur, rolle), $"Art {art} {rolle}");
                 Pruefe.Gleich(false, Erlaubt(9, Kopfbedeckung.Keine, "haube", "hw05", rolle), rolle);
             }
-            Pruefe.Gleich(false, Erlaubt(6, Kopfbedeckung.Keine, "cotte", "em01", schuerze: true));
+            foreach (var (art, frisur) in new[] { (4, "zm01"), (6, "em01"), (8, "hm01") })
+            {
+                Pruefe.Gleich(false, Erlaubt(art, Kopfbedeckung.Keine, "cotte", frisur, schuerze: true), $"Art {art} Schürze");
+                Pruefe.Gleich(false, Erlaubt(art, Kopfbedeckung.Keine, "cotte", frisur, last: Last.Buendel), $"Art {art} Last");
+            }
             Pruefe.Gleich(false, Erlaubt(9, Kopfbedeckung.Haube, "haube", "hw05", last: Last.Kiepe));
         }),
         ("Stadttracht: Menschen wie bisher, auch in Sonderrollen", () =>
@@ -77,7 +122,7 @@ static class StadtTrachtPilotTests
         }),
         ("Stadttracht: Stufenwechsel zeigt je Zustand genau eine Fassung", () =>
         {
-            foreach (int art in new[] { 6, 9 })
+            foreach (int art in new[] { 4, 5, 6, 7, 8, 9 })
             {
                 bool fern = false;
                 foreach (var (zoom, klip, soll) in new[] { (25, "Gehen", FigurenLod.Fassung.Nahkoerper), (50, "Gehen", FigurenLod.Fassung.Fernfassung),
@@ -132,7 +177,7 @@ static class StadtTrachtPilotTests
             HaarKapsel[] kittel = [new(new(0, -.125f, -.012f), new(0, -.153f, -.017f), .054f)];
             var mensch = KleiderHaarkapseln.Uebertragen(kittel, Mass("m_m1"), Mann, Mass("m_m1"), Mann)[0];
             Pruefe.Wahr(Vector3.Distance(mensch.A, kittel[0].A) < 1e-5f && MathF.Abs(mensch.Radius - kittel[0].Radius) < 1e-5f, "Mensch bleibt gleich");
-            foreach (var (vorbild, vorbildSitz, ziel, sitz) in new[] { ("m_m1", Mann, "e_m1", Elb), ("m_w1", Frau, "h_w1", Halblingin) })
+            foreach (var (vorbild, vorbildSitz, ziel, sitz) in new[] { ("m_m1", Mann, "z_m1", Zwerg), ("m_m1", Mann, "e_m1", Elb), ("m_m1", Mann, "h_m1", Halbling), ("m_w1", Frau, "z_w1", Zwergin), ("m_w1", Frau, "e_w1", Elbin), ("m_w1", Frau, "h_w1", Halblingin) })
             {
                 var k = KleiderHaarkapseln.Uebertragen(kittel, Mass(vorbild), vorbildSitz, Mass(ziel), sitz)[0];
                 var (von, vonTiefe) = KleiderHaarkapseln.Kragen(Mass(vorbild));
