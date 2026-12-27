@@ -54,21 +54,24 @@ static class BuchungsleuteTests
     /// <summary>Kein Haus in der Nähe: Auf dem Platz ist ringsum Pflaster.</summary>
     static readonly Begehbarkeit Platz = new();
 
-    internal static (int Leute, int Tief, float Tiefste, string Wo) Durchgang(string typ, bool heim, float spiel, int bilder, bool vorschau, bool gruppe)
+    /// <param name="versetzt">So viele Meter weiter auf der Bahn liegen alle Kreuzungen.</param>
+    /// <param name="alteLage">Der Heumarkt, wo er bis zum 27.12.2026 lag (<see cref="Ringpruefkarte"/>), statt wie auf der Kölner Karte.</param>
+    internal static (int Leute, int Tief, float Tiefste, string Wo) Durchgang(string typ, bool heim, float spiel, int bilder, bool vorschau, bool gruppe, float versetzt = 0f, bool alteLage = false)
     {
-        var (sim, w, k) = Stadt(8);
+        var (sim, w, k) = alteLage ? Ringstadt(8) : Stadt(8);
+        var mitte = alteLage ? new Vector2(39f, 103.5f) : new Vector2(16f, 97.5f);
         var karren = Haus(w, k, Westen, typ).Karren[0];
         var suche = w.Marktbuchungen.Suchen(karren, Fahrziel.Betrieb(karren.Heimat), Fahrziel.Markt(Heumarkt), sim.Zeit.VergangeneMinuten + 10, 20);
         w.Marktbuchungen.Eintragen(karren, suche.Buchung!);
-        var f = new Buchungsfahrt(w.Karrenbahn(karren)!, typ, Wegbogen.Gespann(typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, null, BuchungsfahrtTests.Spur);
+        var f = new Buchungsfahrt(w.Karrenbahn(karren)!, typ, Wegbogen.Gespann(typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, null, alteLage ? null : BuchungsfahrtTests.Spur);
         var (von, bis) = f.Abschnitte[heim ? 1 : 0];
         var dt = 1f / bilder;
         var (alle, tief, tiefste, wo) = (0, 0, -99f, "");
         // Alle 12 m seiner Bahn auf dem Platz kreuzt ein Weg, unter vier Winkeln und in beide Richtungen
-        for (var hier = von + 2f; hier < bis - 2f; hier += 12f)
+        for (var hier = von + 2f + versetzt; hier < bis - 2f; hier += 12f)
         {
             var (ort, kurs) = f.Bahn(hier);
-            if (Math.Abs(ort.X - 16) > 26 || Math.Abs(ort.Y - 97.5f) > 27) continue;
+            if (Math.Abs(ort.X - mitte.X) > 26 || Math.Abs(ort.Y - mitte.Y) > 27) continue;
             var ab = Math.Max(von + 0.5f, hier - 26f);
             var wagen = new Wagen(f, typ, ab, Math.Min(hier + 14f, bis - 1f), karren.Daten.MeterJeMinute);
             f.Stellen(wagen.Lauf, ab);
@@ -128,6 +131,20 @@ static class BuchungsleuteTests
                     ohne += Durchgang(typ, heim, 1f, 10, false, true).Tief;
                 }
             Pruefe.Wahr(ohne > 50, $"Gegenprobe: ohne Vorschau nur {ohne} im Wagen");
+        }),
+
+        // Ließ die Vorschau den Seitschritt des gezeigten Bildes aus, gerieten hier in der alten Lage drei Leute 11 cm tief in den Wagen
+        ("Buchungsleute: Auch an verschobenen Kreuzungen gerät bei Tempo 4 niemand in einen gebuchten Pferdewagen, weder am Heumarkt noch in seiner alten Lage", () =>
+        {
+            foreach (var alteLage in new[] { true, false })
+                foreach (var typ in new[] { "Großer Pferdekarren", "Pferdekarren" })
+                    foreach (var heim in new[] { false, true })
+                        foreach (var versetzt in new[] { 4f, 8f })
+                        {
+                            var d = Durchgang(typ, heim, 4f, 15, true, true, versetzt, alteLage);
+                            Pruefe.Wahr(d.Leute > 500, $"nur {d.Leute} Leute geprüft");
+                            Pruefe.Wahr(d.Tief == 0, $"{(alteLage ? "alte" : "neue")} Lage, {versetzt} m verschoben, {d.Wo}: {d.Tiefste * 100:0.0} cm im Wagen ({d.Tief} von {d.Leute})");
+                        }
         }),
     };
 }

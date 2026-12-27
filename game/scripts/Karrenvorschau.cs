@@ -316,6 +316,14 @@ internal static class Karrenvorschau
         var aus = (g.Ungesehen ? Math.Clamp(ziel, platz.WandLinks, platz.WandRechts) : g.Quer) - platz.Spur;
         // Ohne gesperrte Lage kehrt sie wie im Bild gemächlich in ihre Spur zurück
         var e = new Karrenausweichen.Ergebnis(ziel, 0, aktiv, not, ziel, ziel, geht ? float.PositiveInfinity : 0f);
+        // Den Seitschritt dieses Bildes hat sie schon getan, wenn man sie sieht; nach vorn geht sie erst bis zum nächsten Bild. Ohne ihn hinkte die Rechnung zur Seite ein Bild nach
+        if (g.Sekunden > 0f && !g.Ungesehen)
+        {
+            var (bild, wirklich, vorher) = (g.Sekunden / g.Spiel, g.Tempo * g.Bremse, aus);
+            aus = Karrenausweichen.Schritt(aus, Math.Clamp(ziel, platz.WandLinks, platz.WandRechts) - platz.Spur, e, Math.Max(wirklich, 0.4f * g.Tempo), winkel, bild);
+            var rate = (aus - vorher) / bild;
+            winkel = Passantenspur.Drehen(winkel, wirklich > 0.05f && Math.Abs(rate) > 0.01f ? Passantenspur.Ausweichwinkel(wirklich, rate) : 0f, bild * Math.Max(1f, wirklich / 1.3f));
+        }
         var (t, kosten, tief, enge, fahrend, zuletzt) = (0f, 0f, 0f, 99f, 99f, 0f);
         var (aufgehalten, angekommen) = (merk.Gehemmt >= Aufhalten, false);
         while (true)

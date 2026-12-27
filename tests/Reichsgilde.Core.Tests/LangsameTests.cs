@@ -78,7 +78,7 @@ static class LangsameTests
         ("BuchungssperreTests", "erst gebucht, während einer ausparkt", 1),                  // rund 1.800 Läufe mit Gegenprobe, spät gebuchte Rückfahrt, 27.12.2026
         ("BuchungssperreTests", "schon sichtbaren Rückfahrt", 1),                           // Rückfahrt bei vier Jahresdauern gegen jeden Stellplatz, 27.12.2026
         ("BuchungssperreTests", "Bild für Bild", 1),                                        // baut Köln dreimal auf, Ausparken gegen Durchfahrt nach der Meldefolge des Spiels, 27.12.2026
-        ("BuchungsleuteTests", null, 1),                                                    // 31 s, Leute vor gebuchten Wagen, je Kreuzung bis zu 380 Figuren, 27.12.2026
+        ("BuchungsleuteTests", null, 2),                                                    // 31 s und die verschobenen Kreuzungen, Leute vor gebuchten Wagen, je Kreuzung bis zu 380 Figuren, 27.12.2026
         ("KarrenZugpunktTests", "Auf allen Wegen zu den Stellplätzen", 1),                  // 11,2 s, Drehung je Bild auf allen Wegen zum Alten Markt, 24.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KarrenvorschauTests", "An der Ecke und an den Stellplätzen", 1),                  // 6 s, Figuren und Wagen am Kunibertswall mit und ohne Vorschau, 25.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KiHafenStandortTests", "baut die KI am Rheinhafen", 1),                           // 5,4 s, Marktbauorte in zwei Kölner Partien belegen
