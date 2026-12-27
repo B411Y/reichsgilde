@@ -473,7 +473,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Beenden, 25.12.2026) Wer das Spiel nach einem kalten Start beendet, solange noch Shader übersetzt werden, kann es bei „Wird beendet …“ stehen lassen (nicht behoben). Zweimal auf der NAS gesehen: gleich nach dem ersten Bild und einmal 14 Minuten nach dem Start, 25 s nach dem Einzug der Bürger (einer von drei solchen Läufen, gleicher Stapel). Auch das ist ein Fehler in Godot 4.7.2, 4.8 hat denselben Code: Stehen beim Beenden noch Aufgaben niedriger Dringlichkeit in der Schlange (Shader-Varianten nach einem kalten Start), legen sich die übrigen Arbeitsfäden schlafen und werden nie mehr geweckt, `Main::cleanup` wartet für immer (`WorkerThreadPool::exit_languages_threads`). In einem Mini-Projekt ohne das Spiel nachgestellt, 4 von 4. Vorschlag: in `Fenster.Beenden.cs` nach `Quit` eine Notgrenze (etwa 10 s), danach den Prozess hart beenden.
 - (Wimpel zum Festmarkt, bekannte Schwäche) Die sieben Stangen am Alten Markt sind kein Hindernis für die Wege: Selten geht jemand durch eine dünne Stange (im Prüflauf 1 von 20 Leuten auf dem Platz).
 - (Passanten, 26.12.2026) Reicht die Grenze von 2 s nicht (leerer `user://passanten_vat/`, langsamer Rechner), stockt das laufende Spiel wie früher: Der erste Schritt einer Art (Modell, Knochenhaltungen, Zwischenspeicher mit 34 bis 66 MB in einem Zug) dauert auf der belasteten NAS mit gefülltem Zwischenspeicher bis etwa 0,8 s; ohne ihn dauern einzelne Schritte dort 1 bis 7,4 s, auch hinter dem Ladebildschirm über die 2 s hinaus. Die Fassung mit Grenze ist nicht im Spiel gemessen.
-- (Warenkisten) Im Spiel zu prüfen: Brandzeichen und Eisenbündel im Pixel-Look (aus der Ferne könnte das Eisen nach Stein aussehen), Licht mittags und abends, Ladezeit des ersten Raums.
+- (Warenkisten) Ladezeit des ersten Raums mit Kisten messen.
+- (Warenkisten) Bei vollem Lager steckt der rechte Blick des Predigers in einem Stapel (schon früher mit den Quadern). Die Stapel stehen dort nur 80 cm auseinander; der Blickpunkt müsste wie beim Wirt versetzt werden.
 
 ## Entscheidungen
 
@@ -723,7 +724,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Zeichen von hinten | Bei Dieb (Blick 0 und R1), Wirt (R1, bei 0 zur Hälfte) und Prediger (L1) sieht die Kamera die Rückseite der Kisten und damit kein Zeichen. Nichts wird gedreht: Pauschales Drehen verschlechtert die Gegenblicke. | 26.12.2026 |
 | Laternen in den Lagerkellern (Teamleiter) | Die Laternen hängen samt Licht neben den Stapeln, vorher steckten sie bei vollem Lager in der obersten Kiste. Dieb: beide 25 cm weiter hinten über der Gasse. Wirt: eine 60 cm weiter über der Gasse (dort 7 cm höher, weil das Gewölbe höher ist), eine 35 cm zur Seite neben den letzten Stapel, damit sie nicht vor dem Blick die Gasse entlang hängt. Prediger: eine 50 cm vor ihre Stapel. Höher hängen allein ging nicht: Das Gewölbe lässt über den Kisten keinen Platz. | 27.12.2026 |
 | Linker Blick im Fasskeller | Der Blickpunkt des Wirts steht 67 cm weiter vorn rechts vor den Kisten (30 cm nach rechts, 60 cm nach vorn), Richtung und Höhe gleich; vorher lag die nächste Kiste vor der Nahgrenze der Kamera. Bei vollem Lager füllt sie gerechnet noch ein Drittel der Bildbreite; die Fässer an der Rückwand bleiben dann verdeckt. | 27.12.2026 |
-### Wimpel zum Festmarkt (PR #…)
+### Wimpel zum Festmarkt (PR #726)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
