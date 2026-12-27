@@ -16,6 +16,7 @@ from form import loft, bahn, an, um_x, um_y, oval, fase, kreis, pi, sin, cos
 
 R = 3.5         # Stange
 RQ = 2.7        # Querholz
+RS = 2.3        # Seitenholz am Dach
 SEIL = .42
 
 
@@ -55,10 +56,11 @@ def querholz(a, b, r=RQ, fern=False, durchhang=0.):
 
 
 def bindung(x, y1, y2, z, r1=R, r2=RQ, achse='x'):
-    """Seil um eine Kreuzung: Pfosten bei y1, Querholz bei y2 (läuft in X). achse='y': Rollen von X und Y vertauscht."""
+    """Seil um eine Kreuzung: Pfosten bei y1, Querholz bei y2 (läuft in X). achse='y': Rollen von X und Y vertauscht.
+    achse='z': Holz längs Y (Höhe y1) liegt auf Querholz (Höhe y2), z ist dann die Tiefe."""
     t = []; ym = (y1+y2)/2; hy = abs(y1-y2)/2+(r1+r2)/2+SEIL*.6; q = random.Random(f'b{x}{y1}{z}')
     def lege(P):
-        P = [(x+a, ym+b, z+c) if achse == 'x' else (x+b, ym+a, z+c) for a, b, c in P]
+        P = [(x+a, ym+b, z+c) if achse == 'x' else (x+b, ym+a, z+c) if achse == 'y' else (x+a, z+c, ym+b) for a, b, c in P]
         t.append(seil(SEIL, 4, P, True, q.random(), q.uniform(.9, 1.05)))
     for s in (-1, 1):
         for i in (-1, 0, 1):
@@ -93,7 +95,8 @@ def bock(x, y0, y1, oben, fern=False):
     for y in (y0+9, y1-9):
         for s in (-1, 1):
             a, b = (x+s*2, y, oben-3), (x+s*20, y+(-5 if y < (y0+y1)/2 else 5), 0); q = random.Random(f'{a}')
-            t.append((bahn(oval(0, 0, 2.3, 2.3, 4 if fern else 7), [a, b], ende=.92), ('rund', 'stange', (a, b), q.random(), q.uniform(.9, 1.02))))
+            n = 4 if fern else 7      # Fuß waagrecht abgesägt, steht genau auf dem Boden
+            t.append((loft([(0, oval(b[0], b[1], 2.1, 2.1, n)), (a[2], oval(a[0], a[1], 2.3, 2.3, n))]), ('rund', 'stange', (a, b), q.random(), q.uniform(.9, 1.02))))
     return t
 
 
@@ -132,7 +135,9 @@ class Dach:
         d.form, d.b, d.n = form, breite, streifen; d.v, d.h = vorn, hinten
         d.yp = tiefe/2-R-.2                         # Pfosten
         d.yq = d.yp-R-RQ-.1                         # Querholz innen am Pfosten
-        d.x1 = breite/2-17                          # Tuchkante
+        d.xp = breite/2-12                          # Pfosten
+        d.xs = d.xp-R-RS-.1                         # Seitenholz innen am Pfosten
+        d.x1 = d.xs-RS                              # Tuchkante liegt am Seitenholz an
         d.y0, d.y1 = -d.yq, d.yq
 
     def falte(d, x, s): return sin(pi*s)*(1.3*sin(x*.071+1)+.9*sin(x*.163+s*3))
@@ -140,7 +145,8 @@ class Dach:
     def punkt(d, x, s):
         y = d.y0+(d.y1-d.y0)*s; bauch = sin(pi*s)
         if d.form == 'schraeg':
-            z = d.v+(d.h-d.v)*s-bauch*(9+3.2*cos(2*pi*x/d.b*2.4))+d.falte(x, s)
+            k = max(0, min(1, (d.x1-abs(x))/45)); k = k*k*(3-2*k)      # am Rand hält das Seitenholz das Tuch straffer
+            z = d.v+(d.h-d.v)*s-bauch*(5+k*(4+3.2*cos(2*pi*x/d.b*2.4)))+k*d.falte(x, s)
         elif d.form == 'giebel':
             z = d.v+d.h*(1-abs(2*s-1))-3.5*abs(sin(2*pi*s))+.6*d.falte(x, s)
         elif d.form == 'bogen':
@@ -159,6 +165,19 @@ class Dach:
         P = [d.kante(x, t) for t in S_KANTE[::-1]]; y, z = d.punkt(x, 0)
         P += [(y-RQ*.72, z-RQ*.3)]+[d.punkt(x, s) for s in S_DACH]
         y, z = d.punkt(x, 1); return P+[(y+RQ*.8, z-RQ*.35), (y+RQ+.3, z-RQ-1.5), (y+RQ+.1, z-RQ-3.6)]
+
+    def seite(d, s, fern=False):
+        """Seitenholz (s = -1 links, 1 rechts): folgt dem Saum, liegt auf beiden Querhölzern und ist dort und am Saum gebunden."""
+        q = random.Random(f'seite{s}'); x = s*d.xs; m = lambda t: (x, d.punkt(s*d.x1, t)[0], d.punkt(s*d.x1, t)[1]+RS-.6-(.9 if fern else 0))
+        K = (0, .33, .66, 1) if fern else (0, .12, .25, .38, .5, .62, .75, .88, 1); P = [m(t) for t in K]
+        a = tuple(P[0][k]+(P[0][k]-P[1][k])*9/math.dist(P[0], P[1]) for k in range(3)); b = tuple(P[-1][k]+(P[-1][k]-P[-2][k])*9/math.dist(P[-1], P[-2]) for k in range(3))
+        t = [(bahn(oval(0, 0, RS, RS, 5 if fern else 8), [a]+P+[b], ende=.95), ('rund', 'stange', (a, b), q.random(), q.uniform(.92, 1.04)))]
+        if fern: return t
+        for i in (0, -1): t += bindung(x, P[i][2], P[i][2]-RS-RQ, P[i][1], RS, RQ, 'z')
+        for i in range(1, 6):      # Schnüre vom Saum um das Seitenholz
+            f = i/6; y, z = d.fest(s*(d.x1-1.6), f, d.punkt, S_DACH); u = d.xs-d.x1+1.6; c = m(f)[2]; r = RS+.75
+            t.append(seil(SEIL*.8, 4, [(x-s*(u+.5), y+.4, z+1), (x-s*(u*.55), y+.2, c+r*.75), (x, y, c+r), (x+s*r*.75, y-.1, c+r*.7), (x+s*r, y, c), (x+s*r*.7, y, c-r*.7), (x, y, c-r), (x-s*(u*.6), y+.2, z-1.4), (x-s*(u+.5), y+.4, z-.8)], True, q.random(), 1))
+        return t
 
     def bahn(d, X, linie, dick=.45, aussen=0.):
         st = []
@@ -187,7 +206,7 @@ class Dach:
         X.append(G[-1])
         t = [(d.bahn(X, lambda x: d.linie(x, fern)), ('tuch', d.n, -d.x1, d.x1, 1))]
         if fern: return t
-        for x in [-d.x1+5+(2*d.x1-10)*i/6 for i in range(7)]:      # Schnüre, die das Tuch am Querholz halten
+        for x in [-d.x1+5+(2*d.x1-10)*i/6 for i in range(1, 6)]:      # Schnüre, die das Tuch am Querholz halten; an den Ecken hält das Seitenholz
             for s in (0, 1):
                 y, z = d.punkt(x, s); z -= RQ; r = RQ+.85
                 t.append(seil(SEIL*.8, 4, [(x+.5*cos(w), y+r*cos(w), z+r*sin(w)) for w in [2*pi*k/9 for k in range(9)]], True, .1, 1))
@@ -263,6 +282,16 @@ def schlaufe(x, y, z, unten, eng=.9):
     return t
 
 
+def strang_fern(x, y, z, unten):
+    """Aufhänger der Fernstufe: ein Strang von der Warenstange bis in die Auflage der Ware."""
+    return [(bahn(kreis(.55, 3), [(x, y, z), (x, y, unten-.6)]), ('seil', [(x, y, z), (x, y, unten-.6)], False, .2, 1))]
+
+
+def wickel_fern(x, y0, y1, z):
+    """Bindung der Fernstufe: ein Block aus Seil um Pfosten und Warenstange."""
+    return [(an(f'box(9.6,{abs(y1-y0):.3f},6.4)', x, (y0+y1)/2, z), ('seil', [(x, (y0+y1)/2, z-3.2), (x, (y0+y1)/2, z+3.2)], False, .3, 1))]
+
+
 def kragenschlaufe(x, y, z, unten, rx, ry):
     """Zwei Stränge vor und hinter dem Hammerkopf, unten ein Ring um den Stiel."""
     r = 2.2+SEIL; P = [(x, y+r*cos(w), z+r*sin(w)) for w in [pi*k/5 for k in range(6)]]; e = ry+SEIL
@@ -272,23 +301,27 @@ def kragenschlaufe(x, y, z, unten, rx, ry):
 
 
 # ---------------------------------------------------------------- Stände
-WX = -109.3       # Warenstange (Y), 202 hoch
+WX = -110.5       # Warenstange (Y), 202 hoch
 HAKEN = [('Schmiedezange', -172, 'zange'), ('Schmiedehammer', -132, 'hammer'), ('Loeffelbohrer', -90, 'bohrer'), ('Schmiedezange', -48, 'zange'), ('Silberkette_Haengend', 92, 'kette'), ('Goldkette_Haengend', 110, 'kette')]
 
 
 def schmied():
     """Schmiedewaren: Rot und Weiß, schräges Dach, 4,6 x 2,4 m."""
-    d = Dach('schraeg', 460, 240, 11); T = (-206, 114, -105, -35); S = (-152, -32, -27, 5); X = d.b/2-12; xm = 129
+    d = Dach('schraeg', 460, 240, 11); T = (-206, 114, -105, -35); S = (-152, -32, -27, 5); X = d.xp; xm = 129
     K = {}
     for fern in (False, True):
         e = '_Fern' if fern else ''; g = []
         for x in (-X, xm, X): g += pfosten(x, -d.yp, d.v+9, fern)
         for x in (-X, X): g += pfosten(x, d.yp, d.h+9, fern)
-        g += querholz((-d.b/2+1, -d.yq, d.v), (d.b/2-1, -d.yq, d.v), RQ, fern)+querholz((-d.b/2+1, d.yq, d.h), (d.b/2-1, d.yq, d.h), RQ, fern)
-        xs = X+R+2.4
-        for s in (-1, 1): g += querholz((s*(xs), -d.yp-3, d.v+RQ+2.4), (s*(xs), d.yp+3, d.h+RQ+2.4), 2.3, fern, 2.5)
+        rq, zq = (RQ+.5, -.7) if fern else (RQ, 0)      # fern fünfeckig: etwas dicker, dafür tiefer, damit es nicht durchs Tuch sticht
+        for y, h in ((-d.yq, d.v+zq), (d.yq, d.h+zq)): g += querholz((-d.b/2+1, y, h), (d.b/2-1, y, h), rq, fern)
+        g += d.seite(-1, fern)+d.seite(1, fern)
         g += querholz((-X-6, WX, 202), (xm+6, WX, 202), 2.2, fern)
-        if not fern:
+        if fern:
+            for x in (-X, xm): g += wickel_fern(x, -d.yp-4.4, WX+3, 202)
+            for n, x, a in HAKEN:
+                for dx in ((-3.2, 3.2) if a == 'bohrer' else (0,)): g += strang_fern(x+dx, WX, 202, dict(zange=184, hammer=187, bohrer=188, kette=190)[a])
+        else:
             for x in (-X, xm, X): g += bindung(x, -d.yp, -d.yq, d.v)
             for x in (-X, X): g += bindung(x, d.yp, d.yq, d.h)
             for x in (-X, xm): g += bindung(x, -d.yp, WX, 202, R, 2.2)
@@ -297,7 +330,7 @@ def schmied():
                 if a == 'hammer': g += kragenschlaufe(x, WX, 202, 187, 1.35, 1.65)
                 if a == 'bohrer': g += schlaufe(x-3.2, WX, 202, 188, 1.75)+schlaufe(x+3.2, WX, 202, 188, 1.75)
                 if a == 'kette': g += schlaufe(x, WX, 202, 190, .45)
-            g += d.flicken(-150, .22, .36, 34, .84)+d.flicken(28, .58, .70, 22, 'A')+d.flicken(58, .22, .86, 24, .80, True)
+            g += d.flicken(-114, .71, .85, 33, .7)+d.flicken(76, .66, .75, 19, 'A')+d.flicken(15, .22, .9, 21, .7, True)      # Lage nach der Vorderansicht
         g += d.tuch(fern)
         K['Gestell'+e] = g
         K['Tisch'+e] = tisch(*T, fern=fern)+([] if fern else unterlage(82, -71, 40, 37, 85))
@@ -335,16 +368,19 @@ FARBEN = {'schmied': ('krapp', 'weiss')}
 
 def main():
     sculta, aus, *nur = sys.argv[1:]
-    os.makedirs(aus, exist_ok=True)
+    os.makedirs(aus, exist_ok=True); fehler = []
     for n, f in STAENDE.items():
         if nur and n not in nur: continue
         z = [f'{k}_t{i} = {t[0]}' for k, T in f()['knoten'].items() for i, t in enumerate(T)]
         q = os.path.join(aus, n+'.sculta'); open(q, 'w').write('\n'.join(z)+'\n')
+        if os.path.exists(q[:-6]+'glb'): os.remove(q[:-6]+'glb')      # nie mit einer alten Form weiterarbeiten
         e = subprocess.run([sculta, 'eval', '--scene', '-u', 'cm', '-o', os.path.join(aus, n+'.glb'), q], capture_output=True, text=True)
         s = (e.stdout+e.stderr).strip().splitlines(); schlecht = [x for x in s if 'WT=' in x and ('WT=ok' not in x or 'NM=0' not in x)]
         print(n, 'Rückgabe', e.returncode, 'Teile', len(z), 'undicht:', len(schlecht))
         for x in schlecht[:8]: print('   ', x[:180])
         if e.returncode: print('\n'.join(s[:12]))
+        if e.returncode or schlecht or not os.path.exists(q[:-6]+'glb'): fehler.append(n)
+    if fehler: sys.exit('Formenbau fehlgeschlagen: '+', '.join(fehler))
 
 
 if __name__ == '__main__': main()

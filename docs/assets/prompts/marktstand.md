@@ -76,7 +76,7 @@ No people, no writing, no dark contour lines, same painterly style.
 ```text
 $imagegen Create exactly one image, landscape 1536x1024: a flat MATERIAL SHEET for texturing a 3D model of the market stall in attachment 1. Same materials, same colours, same painterly brushwork as in that painting, but seen from very close and exactly straight on, flat, without perspective.
 The sheet consists of exactly FIVE horizontal bands, each running over the FULL width from the left image edge to the right image edge, stacked without gaps, with perfectly straight horizontal borders:
-Band 1 (y 0 to 190): surface of a peeled thin round spruce pole, light honey-brown wood, unrolled flat: long fine grain running strictly horizontally, a few small dark knots, small adze marks, slight cracks. 
+Band 1 (y 0 to 190): surface of a peeled thin round spruce pole, light honey-brown wood, unrolled flat: long fine grain running strictly horizontally, a few small dark knots, small adze marks, slight cracks.
 Band 2 (y 190 to 470): surface of one wide old oak table plank, grey-brown, grain strictly horizontal, light wear, a few scratches and two small knots. One single plank, no joints.
 Band 3 (y 470 to 850): coarse undyed off-white linen canvas, slightly yellowed, lying flat: visible coarse weave, soft painted mottling, a few faint wrinkles and slightly faded areas; no stripes, no seams, no patches, no holes.
 Band 4 (y 850 to 930): hemp rope surface: twisted strands seen very close, straight rope running horizontally and filling the whole band height, diagonal strands regular and equally spaced.
