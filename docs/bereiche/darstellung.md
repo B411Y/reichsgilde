@@ -484,7 +484,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Warenkisten) Ladezeit des ersten Raums mit Kisten messen.
 - (Warenkisten) Im Pixel-Look sind die Brandzeichen aus einigen Blicken (Schmied, Blick 0 und R1) nur als dunkler Fleck zu sehen, von links (L1) erkennt man sie.
 - (Warenkisten) Bei vollem Lager steckt der rechte Blick des Predigers in einem Stapel (schon früher mit den Quadern). Die Stapel stehen dort nur 80 cm auseinander; der Blickpunkt müsste wie beim Wirt versetzt werden.
-- (Raumlaternen, 27.12.2026) Bei Dieb, Wirt und Prediger zeigt eine ausgeschaltete Laterne eine dunkelrote Scheibe, und brennend sitzt die Flamme 3 cm neben der Mitte: `LaternenGruppen` (`Stadtansicht.Feuer.cs`) sammelt Scheiben im Umkreis von 0,16 m, die gegenüberliegende ist 0,17 m entfernt. Vorschlag: 0,2 m; gerechnet, nicht gebaut. Die Laterne wird neu modelliert (Nutzer, 27.12.2026).
+- (Raumlaterne, 27.12.2026) **Handlaterne der Wachen und Passanten** ist noch das alte Teil in `gebaeude/lichter.glb`. Ein Tausch braucht: Knoten `Griff` statt des Ursprungs in der Hand, Stellung „getragen“, eine Fernstufe (heute rund hundert statt 1.503 Dreiecke), ein Netz mit einem Stoff für die gebündelte Darstellung und das Horn im Nachtlicht-Shader (`laternenglas.gdshader`); `FlammenOrt` und `FlammenFuss` in `Stadtansicht.Nachtlichter.cs` anpassen. Beim Halbling (1,10 m) hängt sie nur gut 10 cm über dem Boden.
 - (Innenrelief, 26.12.2026) Beim ersten Umschalten von Niedrig oder Pixel-Look im Raum läuft der Aufbau in einem Bild, ein einmaliger Ruckler ist möglich (gelesen, nicht gemessen). An Steinrändern bleiben bei ganz flachem Blick aus wenigen Dezimetern feine Höhenlinien (8-Bit-Höhe).
 - (Stadtkleidung, 27.12.2026) Die Finger schließen sich noch nicht um den Bügel der Laterne und den Stiel der Fackel (eigener Zweig für die Hände).
 - (Nachtlichter, 27.12.2026) Bei der Arbeit steht die Fackel noch in der Linie des Unterarms, in der gebackenen Arbeitsstufe an fester Stelle neben der Figur; die Flamme kommt dort dem Arm nah. Nur die Stadtkleidung hat die geneigte Haltung.
@@ -838,6 +838,16 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Durchfahrt | Überall unter jeder Schnur tiefste Wimpelspitze mindestens 3,6 m (höchster Wagen mit Kutscher 2,81 m, gemessen), nicht nur über den bekannten Karrenwegen. | 26.12.2026 |
 | Orte | Feste Angaben in `Festwimpel.cs` statt Suche zur Laufzeit; fällt die Wand an einem Haken weg, fällt die Schnur weg. | 26.12.2026 |
 
+### Raumlaterne (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Aussehen | Nutzer: „Komplett neu modellieren und das dann auch als [Prop] für andere Szenen nutzen“ und „LT-2 Empfehlung.“: Vierkantlaterne aus Eiche mit Pyramidendach aus Eisenblech, geschmiedete Bänder statt Scharniere, vier gleiche, leicht trübe Hornscheiben, die Kerze bleibt gut sichtbar. | 27.12.2026 |
+| Modell | Ein Gegenstand `innen/props/laterne.glb` für alle Szenen, drei Stellungen über Bügel und Ring. 14 cm breit, 23 cm bis zur Dachspitze, 31 cm mit Bügel, 34,8 cm am Ring; die Faust aller Völker passt durch den Bügel. | 27.12.2026 |
+| Räume | Alle 40 eingebauten Laternen in 10 Raummodellen werden beim Laden an derselben Stelle ersetzt (39 hängen, 1 steht auf dem Bord der Wachstube). Die Raummodelle und das Licht der Räume bleiben unverändert. Der Boden liegt 2 bis 3 cm tiefer als bisher. | 27.12.2026 |
+| Scheiben finden | Umkreis 0,2 m statt 0,16 m (`Raumlaternen.Umkreis`): Gegenüberliegende Scheiben sind 0,17 m entfernt, vorher blieb bei Dieb, Wirt und Prediger eine als rote Glut stehen, und die Flamme saß neben der Mitte. | 27.12.2026 |
+| Stangen bis zur Decke | Nutzer: „LT-3-4: Ja.“ Alle 39 hängenden Laternen hängen jetzt an etwas Festem. 23 bekommen beim Laden ein Stück Vierkantstange in Stoff und Netz des Raumeisens (kein Zeichenaufruf mehr): 5 hatten gar keine Stange, bei 15 fehlten 20 bis 26 cm bis zu den Brettern zwischen den Balken, 2 beim Prediger endeten 1,4 und 4,7 cm unter dem Gewölbe, im Schlafboden der Diebe reicht die Stange 2,17 m weiter bis unter den First. Die Höhen stehen als Tabelle im Code (`Raumlaternen.Verlaengerungen`), der Test misst sie an den Raummodellen nach. Wandarm (Zelle) und Querstäbe (Schmiede) bleiben. Lage der Laternen und Licht unverändert. | 27.12.2026 |
+| Schein | Das Horn leuchtet bei der Arbeit nur matt (0,35), die Flamme bleibt der hellste Punkt. Aus: Die Kerze ist kalt zu sehen. | 27.12.2026 |
 ### Fackel in Stadtkleidung (PR #729)
 
 | Thema | Entscheidung | Datum |
