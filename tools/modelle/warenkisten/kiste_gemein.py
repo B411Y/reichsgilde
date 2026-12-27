@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from uv import richten, streckung
 cv2.setNumThreads(3)
 LUM = np.float32([.0722, .7152, .2126])
-FELD = (-.12, .12, -.136, -.006)                      # Zeichenfeld vorn: x0, x1, y0, y1
+FELD = (-.12, .12, -.136, -.006)                      # Zeichenfeld vorn und hinten: u0, u1, v0, v1 (u von aussen gesehen nach rechts)
 
 
 def ent(V, q, w, h):
@@ -88,6 +88,20 @@ def ruhig(c, h, x0, x1, y0, y1):
     return np.clip(c * (1 - .8 * g[..., None]) + n * .8 * g[..., None], 0, 1), h * (1 - .6 * g)
 
 
+def kranz(aussen, feld):
+    """Dreiecke zwischen dem Umriss einer ebenen Flaeche und dem Rechteck feld darin (beide gegen den Uhrzeigersinn, Anfang links unten); keine neuen Punkte"""
+    aussen, feld = [np.array(p, float) for p in aussen], [np.array(p, float) for p in feld]; mitte, halb = sum(feld) / 4, (feld[2] - feld[0]) / 2; no, ni = len(aussen), 4
+    def w(p, rund):                                   # Winkel ab der Ecke links unten; das Feld ist dabei ein Quadrat
+        a = (np.arctan2(*((p - mitte) / halb)[::-1]) + .75 * np.pi + np.pi / 4) % (2 * np.pi) - np.pi / 4; return a + (2 * np.pi if rund else 0)
+    kreuz = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); o = i = 0; aus = []
+    while o < no or i < ni:
+        P, Q = aussen[o % no], feld[i % ni]; A = (P, aussen[(o + 1) % no], Q); I = (P, feld[(i + 1) % ni], Q); gross = i < ni and kreuz(*I) > 1e-9; weiter = o < no and kreuz(*A) > 1e-9
+        if weiter and (not gross or w(aussen[(o + 1) % no], o + 1 == no) <= w(feld[(i + 1) % ni], i + 1 == ni)): aus.append(A); o += 1
+        else: assert gross, "Feld liegt nicht frei im Umriss"; aus.append(I); i += 1
+    flaeche = lambda p: sum(p[k][0] * p[(k + 1) % len(p)][1] - p[(k + 1) % len(p)][0] * p[k][1] for k in range(len(p))) / 2
+    assert abs(sum(kreuz(*d) / 2 for d in aus) - flaeche(aussen) + flaeche(feld)) < 1e-9, "Luecke oder Ueberlappung"; return aus
+
+
 class Netz:
     def __init__(s, R): s.R = R; s.P, s.U, s.N, s.K, s.A, s.F = [], [], [], [], [], []; s.karten = {}; s.dichte = {}
 
@@ -106,9 +120,10 @@ class Netz:
     def viereck(s, p, uv, k, n=None, achsen=None, feld=None):
         for i in ((0, 1, 2), (0, 2, 3)): s.tri([p[j] for j in i], [uv[j] for j in i], k, None if n is None else [n[j] for j in i], achsen, None if feld is None else [feld[j] for j in i])
 
-    def platte(s, ort, us, vs, dicke, fase, karte, null, waende="ulor", kante="K", stirn="H", feld=False, ju=None, jv=None, kv=0., oben=None):
+    def platte(s, ort, us, vs, dicke, fase, karte, null, waende="ulor", kante="K", stirn="H", feld=False, einsatz=None, ju=None, jv=None, kv=0., oben=None):
         """Brett. ort(u, v, t) -> Punkt (t = 0 Vorderflaeche, negativ nach hinten), u x v zeigt nach aussen; null = (u, v) der linken oberen Kartenecke;
-        ju(j, seite) / jv(i, seite): Versatz des Rands nach innen in m; waende: welche Seitenwaende (u unten, l, o, r); kv = Zeile in der Kantenkarte"""
+        ju(j, seite) / jv(i, seite): Versatz des Rands nach innen in m; feld: Zeichenfeld FELD, seine Raender stehen in us und vs;
+        einsatz: Zeichenfeld (u0, u1, v0, v1) frei in der Vorderflaeche, Raster und Kanten bleiben unberuehrt; waende: welche Seitenwaende (u unten, l, o, r); kv = Zeile in der Kantenkarte"""
         m, n = len(us), len(vs); ju = ju or (lambda j, q: 0.); jv = jv or (lambda i, q: 0.)
         aus = np.zeros((m, n, 2)); inn = np.zeros((m, n, 2))
         for i in range(m):
@@ -116,13 +131,16 @@ class Netz:
                 u, v = us[i], vs[j]; aus[i, j] = u + (ju(j, 0) if i == 0 else -ju(j, 1) if i == m - 1 else 0), v + (jv(i, 0) if j == 0 else -jv(i, 1) if j == n - 1 else 0)
                 inn[i, j] = aus[i, j] + [fase if i == 0 else -fase if i == m - 1 else 0, fase if j == 0 else -fase if j == n - 1 else 0]
         uvk = lambda q: (q[0] - null[0], null[1] - q[1])
-        fu = lambda q: ((q[0] - FELD[0]) / (FELD[1] - FELD[0]), (FELD[3] - q[1]) / (FELD[3] - FELD[2]))
-        for i in range(m - 1):
+        fd = einsatz or FELD; fu = lambda q: ((q[0] - fd[0]) / (fd[1] - fd[0]), (fd[3] - q[1]) / (fd[3] - fd[2]))
+        for i in range(0 if einsatz else m - 1):
             for j in range(n - 1):
                 q = [inn[i, j], inn[i + 1, j], inn[i + 1, j + 1], inn[i, j + 1]]; f = None
                 if feld and all(-1e-6 <= w <= 1 + 1e-6 for x in q for w in fu(x)): f = [fu(x) for x in q]
                 s.viereck([ort(*x, 0) for x in q], [uvk(x) for x in q], karte, feld=f)
         ring = [(i, 0, "u") for i in range(m - 1)] + [(m - 1, j, "r") for j in range(n - 1)] + [(i, n - 1, "o") for i in range(m - 1, 0, -1)] + [(0, j, "l") for j in range(n - 1, 0, -1)]
+        if einsatz:
+            q = [(fd[0], fd[2]), (fd[1], fd[2]), (fd[1], fd[3]), (fd[0], fd[3])]; s.viereck([ort(*x, 0) for x in q], [uvk(x) for x in q], karte, feld=[fu(x) for x in q])
+            for d in kranz([inn[i, j] for i, j, _ in ring], q): s.tri([ort(*x, 0) for x in d], [uvk(x) for x in d], karte)
         for a, (i, j, w) in enumerate(ring):
             i2, j2, _ = ring[(a + 1) % len(ring)]; A, B, a_, b_ = aus[i, j], aus[i2, j2], inn[i, j], inn[i2, j2]
             s.viereck([ort(*A, -fase), ort(*B, -fase), ort(*b_, 0), ort(*a_, 0)], [uvk(A), uvk(B), uvk(b_), uvk(a_)], karte)
