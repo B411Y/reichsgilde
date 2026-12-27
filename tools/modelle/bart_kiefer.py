@@ -36,7 +36,7 @@ alle = []
 for teil in ("haupt", "kotelette"):
     r = lesen(f"baerte/z_m1/kurzbart9_{teil}.tfx.gz"); n, s = struct.unpack_from("<ii", r, 4)
     alle.append(np.frombuffer(r, "<f4", n * s * 4, 160).reshape(n, s, 4)[..., :3].astype(float))
-alt = np.concatenate(alle); alt = alt[(np.abs(alt[:, 0, 0]) > .03) & (alt[:, 0, 1] > -.066)]
+alt = np.concatenate(alle); alt = alt[(np.abs(alt[:, 0, 0]) > .03) & (alt[:, 0, 1] > -.050) & (alt[:, 0, 2] < .078)]            # weiter unten laufen die Haare unter dem Kinn nach hinten
 
 # Wurzeln: gleichmäßig auf der Haut zwischen Koteletten und Kieferkante, zur Kante hin dünner
 oben, unten = np.interp(haut[:, 2], *OBEN), np.interp(haut[:, 2], *UNTEN)
@@ -51,12 +51,15 @@ for i, q in enumerate(wurzel):
     frei = np.clip((q[1] - np.interp(q[2], *UNTEN)) / .012, 0, 1)                      # an der Kante kurz, zum Bart hin voll
     lang = np.linalg.norm(np.diff(form, axis=0), axis=1).sum()
     form *= min(1, (.007 + .010 * frei) * zufall.uniform(.7, 1.25) / max(lang, 1e-4)) if q[2] < .058 else min(1, .024 * zufall.uniform(.7, 1.1) / max(lang, 1e-4))
+    zug = form[-1] / (np.linalg.norm(form[-1]) + 1e-9)                                 # gerader Verlauf, sonst wirkt die Kante krümelig
+    form = .35 * form + .65 * zug * np.linalg.norm(form[-1]) * np.linspace(0, 1, 16)[:, None]
     p = q + form
     h = .0006 + zufall.uniform(.0008, .0026) * weich(0, .5, np.linspace(0, 1, 16))
     for _ in range(3):
         _, k = baum.query(p); hoch = ((p - haut[k]) * norm[k]).sum(1)
-        p += norm[k] * (np.clip(hoch, h, h + .0015) - hoch)[:, None]
-        p[1:-1] = (p[:-2] + 2 * p[1:-1] + p[2:]) / 4
+        schub = ndimage.gaussian_filter1d(norm[k] * (np.clip(hoch, h, h + .0015) - hoch)[:, None], 2, axis=0, mode="nearest")
+        p += schub
+    for _ in range(6): p[1:-1] = (p[:-2] + 2 * p[1:-1] + p[2:]) / 4
     p[0] = q; neu[i] = p
 with open(os.path.join(F, "baerte/vorschau/kurzbart9_kiefer.gz"), "wb") as aus:
     with gzip.GzipFile(fileobj=aus, mode="wb", mtime=0, filename="") as z: z.write(struct.pack("<ii", ANZAHL, 16) + neu.astype("<f4").tobytes())
