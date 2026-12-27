@@ -317,8 +317,8 @@ public partial class Hauptszene : Node
     /// <summary>Läuft ein Aufbau unter dem Ladebildschirm, samt erster Bilder und Einzug? (Fenster.Beenden führt das Beenden erst dahinter aus.)</summary>
     internal static bool AufbauLaeuft => _aufbauten > 0;
 
-    /// <summary>Nach jedem Warten beim Aufbau prüfen: Wird die Szene inzwischen abgebaut, geht es nicht weiter.</summary>
-    private bool Verlassen => !IsInstanceValid(this) || !IsInsideTree();
+    /// <summary>Nach jedem Warten beim Aufbau prüfen: Wird die Szene inzwischen abgebaut oder das Spiel geschlossen, geht es nicht weiter.</summary>
+    private bool Verlassen => Fenster.Schliesst || !IsInstanceValid(this) || !IsInsideTree();
 
     private async Task PartieSchritteAufbauen(Dictionary<string, string> optionen)
     {
@@ -418,7 +418,7 @@ public partial class Hauptszene : Node
         if (_hinterzimmer.Visible) _hinterzimmer.Aufbauen();
         if (_spieler is null || _simulation.IstBeendet) return;
         // Automatisch speichern – überschreibt jedes Jahr denselben Spielstand (nicht in einer Probepartie der Kartenwerkstatt).
-        if (!_probepartie && !_simulationGestoert)
+        if (Beendenregel.AutomatischSpeichern(_probepartie, _simulationGestoert, Fenster.WirdBeendet))
         {
             var speichern = System.Diagnostics.Stopwatch.StartNew();
             if (Spielstaende.Speichern(_simulation, _spieler, Spielstaende.AutoDatei) is (null, var meldung)) Protokollieren(meldung);
@@ -1439,6 +1439,7 @@ public partial class Hauptszene : Node
 
     public override void _Process(double delta)
     {
+        if (!Beendenregel.BildRechnen(Fenster.WirdBeendet, AufbauLaeuft, Stadtansicht.Nachbackt)) return; // „Wird beendet …“: Die Partie steht (Fenster.Beenden.cs)
         Ladezeit.PhaseStart(); // --ladezeit=1|dauer: Abschnitte des Bildes (Ladezeit.cs)
         WuerfelnPflegen(delta); // Würfeln um die Startplätze (Hauptszene.Wuerfeln.cs)
         StartwahlPflegen(); // Platzwahl am Start: vor dem ersten Tick anhalten, Tafel offen halten (Hauptszene.Startwahl.cs)
@@ -1492,7 +1493,7 @@ public partial class Hauptszene : Node
             _charakterWartet = null;
             CharakterStartoption(wunsch);
         }
-        if (_speichernAls is not null && _bauAutoKlick == 0 && _spulen == 0 && _spieler is not null)
+        if (_speichernAls is not null && _bauAutoKlick == 0 && _spulen == 0 && _spieler is not null && !Fenster.WirdBeendet)
         {
             Protokollieren(Spielstaende.Speichern(_simulation, _spieler, _speichernAls).Meldung); // Spielstand für Tests ablegen
             _speichernAls = null;
