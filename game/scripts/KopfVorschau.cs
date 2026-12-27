@@ -645,7 +645,8 @@ public partial class KopfVorschau : SubViewportContainer
     {
         if (_portraetmodus) hoeheCm = Math.Min(hoeheCm, KopfhoeheCm);
         var (hoehe, mitte) = _ausschnitt.BildCm(AlsBueste ? _figur?.AusschnittCm(Bildausschnitt.Portraet) : null, hoeheCm, _ueberstandCm, _figur?.GrenzenCm, _zugabeCm,
-            ProbeOhneHaarplatz ? 0 : _haarObenCm, VerdecktOben);
+            // Tonsur und kahler Kopf: Über dem Haar steht der Schädel, auch er bleibt unter dem Steinbogen.
+            ProbeOhneHaarplatz ? 0 : Math.Max(_haarObenCm, _figur?.GrenzenCm.Oben ?? 0), VerdecktOben);
         _kamera.Size = hoehe / 100f;
         _kamera.Position = new Vector3(0, mitte / 100f, _kamera.Position.Z);
         Drehen();
