@@ -12,7 +12,10 @@ namespace Reichsgilde;
 /// </summary>
 public partial class CharaktereditorAnzeige : VBoxContainer
 {
-    private readonly KopfVorschau _vorschau = new();
+    private readonly KopfVorschau _vorschau = new() { MitFigur = true };
+    private Button _ansichtKopf = null!, _ansichtFigur = null!;
+    private CheckBox _leinen = null!;
+    private Label _ladeHinweis = null!;
     private readonly TabContainer _reiter = new();
     private readonly VBoxContainer _gesichtSeite = new();
     private readonly VBoxContainer _hautSeite = new();
@@ -54,6 +57,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         reihe.AddThemeConstantOverride("separation", EditorStil.Mass("spalte_abstand"));
         AddChild(reihe);
         var links = EditorStil.Container<VBoxContainer>(reihe, "EdSpalte");
+        _vorschauSpalte = links;
         var rahmen = EditorStil.Container<PanelContainer>(links, "EdVorschauRahmen");
         rahmen.AddChild(_vorschau);
         // Kein Kopf für dieses Volk und Geschlecht: ein klarer Hinweis statt eines leeren Bildes (die Partie lässt sich trotzdem starten)
@@ -63,7 +67,14 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _kopfHinweis.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         _kopfHinweis.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _kopfHinweis.MouseFilter = MouseFilterEnum.Ignore;
-        EditorStil.Text(links, "Ziehen dreht den Kopf, das Mausrad zoomt.", "EdHinweis", "vorschau_breite");
+        _ladeHinweis = EditorStil.Text(rahmen, "Figur wird geladen …", "EdName");
+        _ladeHinweis.HorizontalAlignment = HorizontalAlignment.Center;
+        _ladeHinweis.SizeFlagsVertical = SizeFlags.ShrinkEnd;
+        _ladeHinweis.MouseFilter = MouseFilterEnum.Ignore;
+        var bedienung = EditorStil.Text(links, "Ziehen dreht, das Mausrad zoomt.", "EdHinweis", "vorschau_breite");
+        Entbehrlich(_hinweis, nurLeer: true);
+        Entbehrlich(bedienung, nurLeer: false);
+        AnsichtBauen(links);
         var wuerfel = EditorStil.Container<HBoxContainer>(links, "EdZeile");
         EditorStil.Knopf(wuerfel, "Zufall", Wuerfeln);
         EditorStil.Knopf(wuerfel, "Zurücksetzen", Zuruecksetzen);
@@ -83,7 +94,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         GesichtBauen();
         HautBauen();
         _reiter.AddChild(_bartSeite);
-        VisibilityChanged += () => { if (IsVisibleInTree()) { _besucht = true; Callable.From(() => _reiter.GrabFocus()).CallDeferred(); } };
+        VisibilityChanged += () => { if (IsVisibleInTree()) { _besucht = true; Anpassen(); Callable.From(() => _reiter.GrabFocus()).CallDeferred(); } };
         _eingebaut = true;
         Aufbauen();
         // Passt Vorschau und Reiter nicht nebeneinander ins Bild (Hochformat, kleines Fenster), stehen sie untereinander statt waagrecht zu rollen
@@ -91,22 +102,95 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         TreeExiting += () => { if (GetViewport() is { } v) v.SizeChanged -= Anpassen; }; // nicht TreeExited: Dann gibt es kein Fenster mehr, und beim Umhängen hinge Anpassen doppelt daran
     }
 
+    /// <summary>„Kopf“ und „Ganze Figur“ springen zu den Enden des Zooms, dazwischen ist keiner gedrückt. „Leinenwäsche“ zeigt den Körper ohne Stadtkleidung.</summary>
+    private void AnsichtBauen(Control links)
+    {
+        var zeile = EditorStil.Container<HBoxContainer>(links, "EdZeile");
+        _ansichtKopf = EditorStil.Knopf(zeile, "Kopf", _vorschau.KopfAnsicht, breite: "");
+        _ansichtFigur = EditorStil.Knopf(zeile, "Ganze Figur", _vorschau.FigurAnsicht, breite: "");
+        _ansichtKopf.ToggleMode = _ansichtFigur.ToggleMode = true;
+        _leinen = new CheckBox { Text = "Leinenwäsche", ThemeTypeVariation = "EdHaken", FocusMode = FocusModeEnum.All };
+        _leinen.Toggled += an => _vorschau.Stadtkleid = !an;
+        zeile.AddChild(_leinen);
+        _vorschau.AnsichtGeaendert += AnsichtZeigen;
+        _vorschau.FigurGeladen += () =>
+        {
+            BartZeigen(); // der Hinweis unter dem Bart steht erst jetzt fest
+            _optionAnsicht?.Invoke();
+            _optionAnsicht = null;
+        };
+        AnsichtZeigen();
+    }
+
+    /// <summary>Die Stadtkleidung trägt die Farben des Wappens aus Schritt 1.</summary>
+    public void WappenSetzen(Wappen wappen) => _vorschau.Hauswappen = wappen;
+
+    /// <summary>Der Reiter „Porträt“ ist offen: Er zeigt dasselbe Bild wie die Vorschau, darum immer den Kopf in Stadtkleidung.</summary>
+    public void PortraetZeigen(bool offen) => _vorschau.Portraetmodus = offen;
+
+    private void AnsichtZeigen()
+    {
+        _ladeHinweis.Visible = _vorschau.FigurLaedt;
+        _ansichtFigur.SetPressedNoSignal(_vorschau.GanzGewaehlt);
+        _ansichtKopf.SetPressedNoSignal(!_vorschau.GanzGewaehlt && _vorschau.Figuranteil < .02f);
+        var grund = _vorschau.Portraetmodus ? "Der Reiter „Porträt“ zeigt den Kopf in Stadtkleidung." : _vorschau.FigurFehlt;
+        _ansichtFigur.Disabled = _leinen.Disabled = grund.Length > 0;
+        _ansichtFigur.TooltipText = _leinen.TooltipText = grund;
+    }
+
     private BoxContainer _reihe = null!;
+    private Control _vorschauSpalte = null!;
+    private readonly List<(Label Zeile, bool NurLeer)> _entbehrlich = [];
     private float _tafelBreite = -1;
 
-    /// <summary>Vorschau und Reiter nebeneinander, wenn die Oberfläche breit genug ist, sonst untereinander; die Mindestbreite der Tafel gibt dann nach, damit nichts hinausragt.</summary>
-    private void Anpassen()
+    /// <summary>Diese Zeile der Tafel fällt weg, wenn die Höhe knapp ist. Mit <paramref name="nurLeer"/> nur, solange nichts darin steht.</summary>
+    internal void Entbehrlich(Label zeile, bool nurLeer) => _entbehrlich.Add((zeile, nurLeer));
+
+    private void HinweisZeigen(string text)
+    {
+        _hinweis.Text = text;
+        Anpassen();
+    }
+
+    /// <summary>
+    /// Vorschau und Reiter nebeneinander, wenn die Oberfläche breit genug ist, sonst untereinander; die Mindestbreite der Tafel gibt dann nach, damit nichts hinausragt.
+    /// Nebeneinander richtet sich die Höhe der Vorschau nach dem Fenster: Figur und Knöpfe stehen zusammen im Bild (große Oberfläche, niedriges Fenster).
+    /// </summary>
+    internal void Anpassen()
     {
         if (!IsInsideTree() || GetParent() is not Control tafelInhalt) return;
         if (_tafelBreite < 0) _tafelBreite = tafelInhalt.CustomMinimumSize.X;
-        var logisch = GetViewportRect().Size.X;
+        var logisch = GetViewportRect().Size;
         var bedarf = EditorStil.Mass("vorschau_breite") + EditorStil.Mass("spalte_breite") + EditorStil.Mass("spalte_abstand");
-        var stapeln = logisch - EditorStil.Mass("tafel_rand") < bedarf;
+        var stapeln = logisch.X - EditorStil.Mass("tafel_rand") < bedarf;
         _reihe.Vertical = stapeln;
-        // Untereinander ist die Tafel hoch: Vorschau und Reiter niedriger, damit die Knöpfe unten ohne Rollen im Bild stehen
-        _vorschau.CustomMinimumSize = new Vector2(EditorStil.Mass("vorschau_breite"), EditorStil.Mass(stapeln ? "vorschau_hoehe_schmal" : "vorschau_hoehe"));
-        _reiter.CustomMinimumSize = new Vector2(EditorStil.Mass("spalte_breite"), EditorStil.Mass(stapeln ? "blatt_hoehe_schmal" : "blatt_hoehe"));
         tafelInhalt.CustomMinimumSize = new Vector2(stapeln ? 0 : _tafelBreite, tafelInhalt.CustomMinimumSize.Y);
+        float vorschau = EditorStil.Mass(stapeln ? "vorschau_hoehe_schmal" : "vorschau_hoehe"), blatt = EditorStil.Mass(stapeln ? "blatt_hoehe_schmal" : "blatt_hoehe");
+        void Setzen(float hoehe, float reiter)
+        {
+            _vorschau.CustomMinimumSize = new Vector2(EditorStil.Mass("vorschau_breite"), hoehe);
+            _reiter.CustomMinimumSize = new Vector2(EditorStil.Mass("spalte_breite"), reiter);
+        }
+        // Wie hoch die Vorschau sein darf, damit die Tafel ohne Rollen ins Fenster passt. In der Reihe zählt nur die linke Spalte: Die Reiter rollen selbst, und
+        // ein frisch gebauter Hinweis darin hat noch keine Breite. Er gälte als viele Zeilen hoch, und Titel und Hinweise verschwänden ohne Grund.
+        float Frei(bool knapp)
+        {
+            foreach (var (zeile, nurLeer) in _entbehrlich) zeile.Visible = !knapp || nurLeer && zeile.Text.Length > 0;
+            Setzen(vorschau, 0);
+            var platz = logisch.Y - 2 * Rollbereich.StandardAbstand - EditorStil.Thema.GetStylebox("panel", "EdTafel").GetMinimumSize().Y;
+            var uebrig = tafelInhalt.GetCombinedMinimumSize().Y - _reihe.GetCombinedMinimumSize().Y + _vorschauSpalte.GetCombinedMinimumSize().Y;
+            return platz - (uebrig - vorschau);
+        }
+        var frei = Frei(false);
+        if (stapeln)
+        {
+            Setzen(vorschau, blatt);
+            return;
+        }
+        if (frei < EditorStil.Mass("vorschau_hoehe_knapp")) frei = Frei(true);
+        vorschau = Mathf.Clamp(Mathf.Floor(frei), EditorStil.Mass("vorschau_hoehe_min"), vorschau);
+        Setzen(vorschau, 0);
+        Setzen(vorschau, Mathf.Min(blatt, _vorschauSpalte.GetCombinedMinimumSize().Y));
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -127,7 +211,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         _frisur = "";
         Wahl = new EditorWahl(volk, geschlecht);
         Aufbauen();
-        _hinweis.Text = hinweis ? "Volk oder Geschlecht geändert: alles auf dem Vorschlag des Volkes." : "";
+        HinweisZeigen(hinweis ? "Volk oder Geschlecht geändert: alles auf dem Vorschlag des Volkes." : "");
         return true;
     }
 
@@ -141,7 +225,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
             BartSeiteBauen();
             FrisurZeigen();
         }
-        _hinweis.Text = "";
+        HinweisZeigen("");
     }
 
     /// <summary>
@@ -163,7 +247,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
             Wahl.FreieHaut = null;
             if (Wahl.Fehler(_volk, _geschlecht) is null) break;
         }
-        _hinweis.Text = "";
+        HinweisZeigen("");
         ReglerBauen();
         HautZeigen();
     }
@@ -173,7 +257,7 @@ public partial class CharaktereditorAnzeige : VBoxContainer
     {
         _frisur = "";
         Wahl = new EditorWahl(_volk, _geschlecht);
-        _hinweis.Text = "";
+        HinweisZeigen("");
         Aufbauen();
     }
 
@@ -449,7 +533,17 @@ public partial class CharaktereditorAnzeige : VBoxContainer
         HautZeigen();
     }
 
-    public void AnsichtSetzen(float grad, int bildhoeheCm) => _vorschau.AnsichtSetzen(grad, bildhoeheCm);
+    /// <summary>Für Bilder: <c>--editoransicht=kopf|figur</c> und <c>--editorkleid=stadt|leinen</c>.</summary>
+    public void AnsichtAusOption(string? ansicht, string? kleid)
+    {
+        if (kleid != null) _leinen.ButtonPressed = kleid == "leinen";
+        if (ansicht == "figur") (_optionAnsicht += _vorschau.FigurAnsicht)();
+    }
+
+    // Ein Prüfbild fragt die Ansicht ab, bevor der Körper geladen ist, danach noch einmal.
+    private Action? _optionAnsicht;
+
+    public void AnsichtSetzen(float grad, int bildhoeheCm) => (_optionAnsicht += () => _vorschau.AnsichtSetzen(grad, bildhoeheCm))();
 
     public override void _UnhandledKeyInput(InputEvent e)
     {

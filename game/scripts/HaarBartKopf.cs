@@ -22,6 +22,9 @@ public sealed partial class HaarBartKopf : Node3D
     // Der Ansichtsdrehpunkt dreht den ganzen Körper, die Kopfpose darunter nur das Gesicht.
     internal Node3D? Koerper { get; init; }
 
+    /// <summary>Hautnetz außerhalb des Kopfmodells: an der ganzen Figur gehört der Kopf zum Körper.</summary>
+    internal MeshInstance3D? Hautnetz { get; set; }
+
     private double _messZeit, _messGpu, _messCpu;
     private int _messAnzahl;
     private bool _messGeschrieben;
@@ -101,7 +104,7 @@ public sealed partial class HaarBartKopf : Node3D
             return false;
         }
         var kopfDaten = d.RootElement.GetProperty("koepfe").GetProperty(kopf);
-        var haut = kopfModell.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()
+        var haut = Hautnetz ?? kopfModell.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()
             .FirstOrDefault(m => m.Name.ToString().EndsWith("_Kopf", StringComparison.Ordinal));
         if (GD.Load<GDScript>("res://scripts/HaarBart.gd").New().AsGodotObject() is not Node3D baustein) return false;
         baustein.Name = "HaarBart";

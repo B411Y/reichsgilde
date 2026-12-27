@@ -1,0 +1,7 @@
+{
+  "beschreibung": "Ganze Figur im Charaktereditor (Figurbueste.cs). Je Körper: 'art' = Zeile in Stadtansicht.Koerperarten, 'koepfe' = Anfang der Kopfnamen, die darauf passen, 'vorlage' = der Editor-Kopf, den der Körper selbst trägt. Lage und Maßstab des Kopfs und die Körperhöhe misst das Spiel beim Laden an den Netzen, eine neue Körperdatei braucht hier keine neuen Zahlen. 'hautbezug' = Hautfarbe des gemalten Rumpfes in OKLab für hautfarbe_v2 (nur bei neuer Körpertextur nachmessen). 'kleid' = Obergewand in KleiderKatalog, dessen Kapseln das Haar abhalten. 'portraet' = Ausschnitt C: Bildmitte über dem Boden und Bildhöhe am Körper in Metern. Ein Volk ohne Zeile zeigt nur den Kopf.",
+  "koerper": [
+    { "art": 0, "datei": "m_m1", "koepfe": "mensch_m", "vorlage": "mensch_m1", "hautbezug": [0.72, 0.048, 0.048], "kleid": "wollkittel", "portraet": [1.657, 0.337] },
+    { "art": 1, "datei": "m_w1", "koepfe": "mensch_w", "vorlage": "mensch_w1", "hautbezug": [0.835, 0.038, 0.052], "kleid": "arbeitskleid", "portraet": [1.539, 0.276] }
+  ]
+}

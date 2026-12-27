@@ -191,11 +191,13 @@ public partial class Stadtansicht
     /// <summary>Netze der Ork- und Oger-Dateien, die nie gezeigt werden (die Dateien enthalten alle Netze des gemeinsamen Bauskripts).</summary>
     private static readonly HashSet<string> ProbeUnfreiOhne = new(StringComparer.Ordinal) { "Fuss_halb", "Fuss_holz", "Zub_stroh", "Zub_eisenhut" };
 
-    private static int ProbeArtVon(FigurAussehen a) => a.Volk switch
+    private static int ProbeArtVon(FigurAussehen a) => ProbeArtVon(a.Volk, a.Frau);
+
+    private static int ProbeArtVon(Volk volk, bool frau) => volk switch
     {
         Volk.Ork => 2, Volk.Oger => 3,
-        Volk.Zwerg => a.Frau ? 5 : 4, Volk.Elb => a.Frau ? 7 : 6, Volk.Halbling => a.Frau ? 9 : 8,
-        _ => a.Frau ? 1 : 0,
+        Volk.Zwerg => frau ? 5 : 4, Volk.Elb => frau ? 7 : 6, Volk.Halbling => frau ? 9 : 8,
+        _ => frau ? 1 : 0,
     };
 
     /// <summary>Lederwams und Sackleinen der Orks und Oger (sRGB): Leder braun, Sackleinen ungefärbt.</summary>
@@ -705,7 +707,8 @@ public partial class Stadtansicht
         Array.Clear(_probeArtFertigStatisch);
         _probeVatAusSpeicher = 0;
         _probeVatBytes = 0;
-        // Nur Mensch, Ork, Oger und die Zugtiere gleich; Zwerge, Elben und Halblinge (Art 4 bis 9) erst, wenn die erste Figur der Art erscheint (ProbeArtAnfordern)
+        // Nur Mensch, Ork, Oger und die Zugtiere gleich; Zwerge, Elben und Halblinge (Art 4 bis 9) erst, wenn die Einwohner feststehen (KoerperAnfordern) oder die
+        // erste Figur der Art erscheint (ProbeArtAnfordern)
         var sofort = Enumerable.Range(0, ProbeArten.Length).Where(ProbeSofort).ToArray();
         for (var i = 0; i < sofort.Length; i++)
         {
@@ -820,6 +823,8 @@ public partial class Stadtansicht
     private Stopwatch? _probeArtUhr;
     /// <summary>Wie viele Millisekunden je Bild höchstens ins Nachbacken einer Art gehen (ein Netz je Schritt, beim Zwischenspeicher fast nichts).</summary>
     private const double ProbeNachbackenMs = 4.0;
+    /// <summary>Dasselbe hinter dem Ladebildschirm: viel je Bild, aber der Balken bleibt lebendig.</summary>
+    private const double ProbeNachbackenLadebildMs = 50.0;
 
     /// <summary>Ist die Art gebacken (das MultiMesh zeichnet sie)? Vorher bleibt das Skelett sichtbar.</summary>
     private bool ProbeArtGebacken(int art) => _probeVatNetze is not null && art >= 0 && art < _probeArtFertig.Length && _probeArtFertig[art];
@@ -831,12 +836,29 @@ public partial class Stadtansicht
         _probeArtWarteschlange.Enqueue(art);
     }
 
+    /// <summary>
+    /// Merkt alle Arten vor, die unter den Einwohnern vorkommen (auch die, die gerade niemand sieht); hinter dem Ladebildschirm, sobald der Kern die
+    /// Einwohner kennt (Hauptszene.Einzug.cs). Wer erst später in die Stadt kommt, wird wie bisher beim ersten Auftritt gebacken.
+    /// </summary>
+    public void KoerperAnfordern()
+    {
+        if (_probeVatNetze is null || _simulation?.Wirtschaft?.Einwohnerschaft is not { IstAktiv: true } ew) return;
+        foreach (var art in ew.Einwohner.Select(e => ProbeArtVon(ProbeVolkErzwingen ?? e.Volk, ProbeFrauenErzwingen || e.Geschlecht == Geschlecht.Frau)).Distinct().Order())
+            ProbeArtAnfordern(art);
+    }
+
+    /// <summary>Wartet noch eine Art auf das Backen (oder wird sie gerade gebacken)?</summary>
+    public bool KoerperOffen => _probeVatNetze is not null && !Fenster.WirdBeendet && (_probeArtLauf is not null || _probeArtWarteschlange.Count > 0);
+
+    /// <summary>Ein großes Stück weiterbacken (nur hinter dem Ladebildschirm).</summary>
+    public void KoerperBacken() => ProbeNachbacken(ProbeNachbackenLadebildMs);
+
     /// <summary>Jedes Bild: die wartende Art ein Stück weiterbacken (höchstens <see cref="ProbeNachbackenMs"/>), ohne Ruckler.</summary>
-    private void ProbeNachbacken()
+    private void ProbeNachbacken(double hoechstensMs = ProbeNachbackenMs)
     {
         if (_probeVatNetze is null) return;
         var uhr = Stopwatch.StartNew();
-        while (uhr.Elapsed.TotalMilliseconds < ProbeNachbackenMs)
+        while (uhr.Elapsed.TotalMilliseconds < hoechstensMs)
         {
             if (_probeArtLauf is null)
             {

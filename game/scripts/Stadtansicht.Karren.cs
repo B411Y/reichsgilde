@@ -81,8 +81,12 @@ public partial class Stadtansicht
         public Parkfahrt? Parken { get; set; }
         /// <summary>Er ist ausgeparkt und muss auf eine Sonderfahrt, die nicht über diese Straße führt: Er rollt noch ein Stück und blendet aus.</summary>
         public bool SonderAb { get; set; }
+        /// <summary>Er hat das Ausparken aufgegeben und ist ausgeblendet (<see cref="Marktsteuerung{T}.GibtAuf"/>): Im nächsten Bild gilt der Kern.</summary>
+        public bool VomKern { get; set; }
         /// <summary>So lange (Sekunden) ist der Start seiner Sonderfahrt schon versperrt, obwohl der Kern am Ziel ist (<see cref="Karrenblende.SonderGeduld"/>).</summary>
         public float SonderGesperrt { get; set; }
+        /// <summary>So lange (Sekunden) wartet diese Sonderfahrt schon am Start, weil dort jemand steht oder geht (höchstens <see cref="Karrenblende.SonderGeduld"/>).</summary>
+        public float LeuteGewartet { get; set; }
         /// <summary>Was er sich in der Schlange vor den Stellplätzen merkt (<see cref="Marktschlange"/>).</summary>
         public Schlangenstand Schlange { get; } = new();
         /// <summary>Wo seine Sonderfahrt vom Markt fort beginnt (Meter), wenn er am Markt keinen Stellplatz hat.</summary>
@@ -247,20 +251,21 @@ public partial class Stadtansicht
         var vorwaerts = karren.Wurzel.GlobalBasis * Vector3.Back; // Fahrtrichtung des Modells (+Z)
         var vorwaertsVorn = karren.Vorderwagen is { } vw ? vw.GlobalBasis * Vector3.Back : vorwaerts; // Vorderräder des Drehschemels fahren in Richtung des Vorderwagens
         var pause = _simulation?.Takt.IstPausiert == true;
+        var tempo = (float)(_simulation?.Takt.Tempo ?? 1);
         foreach (var rad in karren.Raeder)
         {
             // Jedes Rad dreht nach seinem eigenen Weg (Ortsänderung längs der Fahrtrichtung): innen langsamer als außen, bei der Wende gegenläufig
             var ort = rad.Knoten.GlobalPosition;
             var meter = rad.LetzteGueltig ? (ort - rad.Letzte).Dot(rad.AmVorderwagen ? vorwaertsVorn : vorwaerts) : 0f;
             (rad.Letzte, rad.LetzteGueltig) = (ort, true);
-            if (pause || Math.Abs(meter) > KarrenMaxTempo * Math.Max((float)delta, 1f / 60f)) continue; // Sprünge (Abgleich, Wende der Zeit) drehen nicht mit
+            if (pause || Karrenblende.RadSprung(meter, (float)delta, tempo)) continue; // Sprünge (Abgleich, Wende der Zeit) drehen nicht mit
             rad.Winkel = Mathf.PosMod(rad.Winkel + meter / rad.Radius, Mathf.Tau);
             if (sichtbar) rad.Knoten.Transform = rad.Ruhe.RotatedLocal(Vector3.Right, rad.Winkel);
         }
     }
 
-    /// <summary>Schneller als so viele Meter je Sekunde drehen sich die Räder nicht mehr mit (<see cref="KarrenRaederDrehen"/>).</summary>
-    private const float KarrenMaxTempo = 12f;
+    /// <summary>Schneller als so viele Meter je Sekunde gehen Tiere und Zieher im Bild nicht.</summary>
+    private const float KarrenMaxTempo = Karrenblende.MaxTempo;
 
     /// <summary>Ein Hash, der bei jedem Programmstart gleich ist (<c>string.GetHashCode</c> ist es nicht).</summary>
     private static uint StabilerHash(string text)
@@ -408,7 +413,6 @@ public partial class Stadtansicht
     private Wegauftrag _wegAuftrag;
     private IEnumerator<Vector3[]?>? _wegArbeit;
     private int _wegStand, _wegFehlt;
-    private int _wegeFertig; // so viele Wege sind ausgeholt; erst dann lohnt es, eine gebuchte Fahrt neu zu rechnen
     private readonly Dictionary<Wegauftrag, Vector3[]> _karrenPaarwege = new();
 
     // Der Weg wird gebraucht, ehe er ausgeholt ist (ein eben eröffneter Betrieb): Er kommt als nächster dran
@@ -476,7 +480,6 @@ public partial class Stadtansicht
         if (!_wegArbeit.MoveNext()) { _wegArbeit = null; return true; }
         if (_wegArbeit.Current is not { } fertig) return true;
         _wegArbeit = null;
-        _wegeFertig++;
         // Derselbe Weg bleibt dasselbe Feld: Fahrten und Zufahrten hängen daran
         if (_wegAuftrag.Nach is not null)
         {
@@ -621,7 +624,7 @@ public partial class Stadtansicht
         GeleitBewegen(karren, ansicht, imBild, beladen, faehrt, rollt, delta);
     }
 
-    private void KarrenBewegen(Karren karren, int nummer, BetriebsAnsicht ansicht, int fahrzeit, double jetztGenau, double delta, bool spieler)
+    private void KarrenBewegen(Karren karren, int nummer, BetriebsAnsicht ansicht, double jetztGenau, double delta, bool spieler)
     {
         var neu = false;
         if (!_karren.TryGetValue(karren, out var gezeigt))
@@ -633,6 +636,10 @@ public partial class Stadtansicht
         }
         // Gebuchte Fahrten am Platz mit Ringfahrbahn folgen genau der Bahn des Kerns (Stadtansicht.Karrenbahn.cs)
         if (KarrenGebuchtBewegen(karren, ansicht, gezeigt, jetztGenau, delta, neu)) return;
+        // Die Fahrzeit des Kerns hängt an Weglänge und Karrenart, Hin- und Rückfahrt am Hang verschieden lang (Stadtwirtschaft.Fahrzeit)
+        var tk = Ladezeit.Uhr();
+        var fahrzeit = _wirtschaft!.Fahrzeit(karren, zumMarkt: karren.Zustand != KarrenZustand.ZumBetrieb);
+        Ladezeit.Dazu("Karren: Fahrzeit (Kern)", tk);
         ansicht = MarktansichtVon(karren, ansicht);
         var knoten = gezeigt.Wurzel;
         // Selbst gefahren: am anderen Betrieb stehen oder von/zu einem anderen Betrieb fahren (Stadtansicht.Karrenfahrt.cs); sonst die gewohnte Fahrt Heimat <-> Markt.
@@ -641,6 +648,7 @@ public partial class Stadtansicht
         // Wer am Markt parkt und zu sehen ist, parkt erst aus (MarktSonderUebergeben)
         if ((gezeigt.Sonder || neu || gezeigt.Deckkraft <= 0f && gezeigt.Parken is null || !wagenImBild) && KarrenSonderBewegen(karren, ansicht, nummer, gezeigt, jetztGenau, delta, neu, wagenImBild))
         {
+            gezeigt.VomKern = false;
             MarktbildMelden(karren, gezeigt);
             return;
         }
@@ -706,11 +714,11 @@ public partial class Stadtansicht
         {
             zug.Weiter(sim.Takt.IstPausiert || steht ? 0 : delta * sim.Takt.TicksProSekunde, karren.Zustand, hin, zurueck, torWartet);
             // Sieht keiner hin (der Karren und der Ort, an dem der Kern ihn hätte, liegen außerhalb des Bildes), gilt der Kern
-            if (!imBild && !alteFahrt && !KarrenImBild(ToGlobal(AufFuss(PunktAufWeg(weg, Math.Min((float)kernAnteil, haltM / Math.Max(laenge, 0.01f))))))
+            if (gezeigt.VomKern || !imBild && !alteFahrt && !KarrenImBild(ToGlobal(AufFuss(PunktAufWeg(weg, Math.Min((float)kernAnteil, haltM / Math.Max(laenge, 0.01f))))))
                 && !(anfahrt is not null && (1 - kernAnteil) * laenge < MarktNah && MarktrandImBild(anfahrt, laenge, deichsel)))
             {
                 zug.Abgleichen(karren.Zustand, kernAnteil, hin, zurueck, torWartet);
-                abgeglichen = true;
+                (abgeglichen, gezeigt.VomKern) = (true, false);
             }
         }
         var tempo = sim.Takt.IstPausiert || steht ? 0f : (float)(zug.MeterJeMinute(hin, zurueck) * sim.Takt.TicksProSekunde);

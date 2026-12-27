@@ -411,7 +411,11 @@ public sealed partial class Stadtwirtschaft
     /// </summary>
     public IReadOnlyList<Kartenort>? Karrenverlauf(Karren karren) =>
         karren.ZielHafen && KarrenverlaufZumHafen(karren.Heimat, karren.Typ) is { } hafen ? hafen
-            : Gewohnt(karren) ? Karrenverlauf(karren.Heimat, karren.Typ) : Marktweg(karren)?.Hin.Punkte;
+            : KarrenverlaufZumMarkt(karren);
+
+    /// <summary>Wie oben, immer zum Marktplatz dieses Karrens (<see cref="Karren.MarktKennung"/>), auch während er zum Hafen fährt: Dort beginnt seine Fahrt vom Markt zum Hafen.</summary>
+    public IReadOnlyList<Kartenort>? KarrenverlaufZumMarkt(Karren karren) =>
+        Gewohnt(karren) ? Karrenverlauf(karren.Heimat, karren.Typ) : Marktweg(karren)?.Hin.Punkte;
 
     /// <summary>Die Stücke der Fahrt dieses Karrens (hin, zurück): zum Hafen oder zum Marktplatz, wie <see cref="Karrenverlauf(Karren)"/>.</summary>
     public (IReadOnlyList<Fahrtstueck> Hin, IReadOnlyList<Fahrtstueck> Zurueck)? Fahrten(Karren karren) =>

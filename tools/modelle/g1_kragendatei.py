@@ -5,6 +5,7 @@ python3 g1_kragendatei.py GODOT ZIELORDNER [ARTEN]      (Projekt vorher bauen un
 Rechnet mit dem Code des Spiels (KleiderKragenplan.Rechnen über Kleiderprobe.cs, headless). Nötig nach jeder Änderung an einem Körper in
 game/assets/modelle/figuren/koerper oder an kleidmass_<Körper>.json. Bei Änderungen am Bau des Oberteils
 zusätzlich KleiderKragenplan.Fassung erhöhen. Danach die Dateien nach game/daten kopieren. KleiderKragenplanTests.cs vergleicht sie mit einer frischen Rechnung.
+Ausnahme: Hat ein Körper eine Kleiderdatei (game/assets/modelle/figuren/kleidung/kleid_<Körper>.glb), bleiben seine zwei .res weg, sonst läge das Hemd doppelt im Spiel.
 """
 import subprocess
 import sys

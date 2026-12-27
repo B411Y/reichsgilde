@@ -33,6 +33,8 @@ internal sealed class Buchungsfahrt
     const float VersatzHoechstens = 3f;
     /// <summary>Beim Zurücksetzen verliert sich der Rest zwischen gezogener und fester Haltung auf so vielen Metern.</summary>
     const float RestMeter = 1f;
+    /// <summary>So wenig (Meter) bewegt er sich, während er am Halt steht (Rundung).</summary>
+    const float HaltMeter = 0.002f;
     /// <summary>Alle so vielen Punkte ist die Haltung des Gespanns gemerkt.</summary>
     const int Merkabstand = 4;
 
@@ -59,14 +61,25 @@ internal sealed class Buchungsfahrt
     {
         _verborgen = tor;
         _amHalt = ende == Fahrtende.Halt;
+        var frei = new List<(int Von, int Bis)>();
         bahn = OhneKehre(bahn, start == Fahrtende.Hof, ende == Fahrtende.Hof);
         for (var i = 0; i < bahn.Count;)
         {
             var j = i;
             while (j + 1 < bahn.Count && bahn[j + 1].Fest == bahn[i].Fest) j++;
             if (bahn[i].Fest) FestesStueck(bahn, i, j);
-            else FreiesStueck(bahn, i, j, spur, start == Fahrtende.Hof, ende == Fahrtende.Hof, ausholen);
+            else
+            {
+                var ab0 = _punkte.Count;
+                FreiesStueck(bahn, i, j, spur, start == Fahrtende.Hof, ende == Fahrtende.Hof, ausholen);
+                frei.Add((ab0, _punkte.Count));
+            }
             i = j + 1;
+        }
+        foreach (var (von, bis) in frei)
+        {
+            EckenRunden(von, bis);
+            KursBeruhigen(von, bis);
         }
         var deichsel = (float)bauart.Deichsel;
         (_von, _bis) = Zeigen(typ, deichsel, start, ende);
@@ -74,7 +87,7 @@ internal sealed class Buchungsfahrt
         // Abschnitte zwischen den Standzeiten: Hinfahrt und Heimfahrt
         var ab = 0f;
         for (var i = 1; i < _punkte.Count; i++)
-            if (_punkte[i].Fest && _punkte[i - 1].Fest && _punkte[i].Minute - _punkte[i - 1].Minute > 0.5 && _punkte[i].Meter - _punkte[i - 1].Meter < 0.002f)
+            if (_punkte[i].Fest && _punkte[i - 1].Fest && _punkte[i].Minute - _punkte[i - 1].Minute > 0.5 && _punkte[i].Meter - _punkte[i - 1].Meter < HaltMeter)
             {
                 _abschnitte.Add((ab, _punkte[i].Meter));
                 ab = _punkte[i].Meter;
@@ -150,17 +163,24 @@ internal sealed class Buchungsfahrt
         if (ecken.Count < 2) { foreach (var e in ecken) if (davor is null && danach is null) Dazu(e.Ort, Richtung(bahn[von].Blick), e.An, false, false); return; }
 
         var roh = ecken.Select(e => e.Ort).ToArray();
-        var linie = ausholen?.Invoke(roh) ?? roh;
-        var laenge = 0f;
-        for (var i = 1; i < linie.Length; i++) laenge += Vector2.Distance(linie[i - 1], linie[i]);
-
+        var linie = ausholen?.Invoke(roh) is { Length: >= 2 } geholt ? AmFestenGerade(roh, geholt, davor is not null, danach is not null) : roh;
         // Wo die Ecken auf der (ausgerundeten) Linie liegen: Dort gelten ihre Minuten, dazwischen fährt er gleichmäßig
+        var laenge = 0f;
         var knoten = new List<(float Stelle, double An, double Weiter)>();
-        for (var i = 0; i < ecken.Count; i++)
+        bool Knoten()
         {
-            var stelle = i == 0 ? 0f : i == ecken.Count - 1 ? laenge : Math.Max(Naechste(linie, ecken[i].Ort, knoten[^1].Stelle), knoten[^1].Stelle);
-            knoten.Add((stelle, ecken[i].An, ecken[i].Weiter));
+            laenge = 0f;
+            for (var i = 1; i < linie.Length; i++) laenge += Vector2.Distance(linie[i - 1], linie[i]);
+            knoten.Clear();
+            for (var i = 0; i < ecken.Count; i++)
+            {
+                var stelle = i == 0 ? 0f : i == ecken.Count - 1 ? laenge : Math.Max(Naechste(linie, ecken[i].Ort, knoten[^1].Stelle), knoten[^1].Stelle);
+                knoten.Add((stelle, ecken[i].An, ecken[i].Weiter));
+            }
+            return Gleichmaessig(knoten, roh);
         }
+        // Ein Bogen mit einer Spitze (er holte über den Hof hinaus aus und kehrte dort um) oder einer, für den die gebuchte Zeit nicht reicht, gilt nicht
+        if ((!Knoten() || Spitz(linie)) && linie != roh) { linie = roh; Knoten(); }
 
         (Vector2 Ort, Vector2 Kurs) Roh(float s)
         {
@@ -182,7 +202,6 @@ internal sealed class Buchungsfahrt
             ort += anfang * (1 - Glatt(s / gleiten)) + ende * (1 - Glatt((laenge - s) / gleiten));
             Dazu(ort, kurs, minute, false, false);
         }
-        var erster = _punkte.Count;
         // Das feste Stück setzt seinen eigenen Punkt: Der Anfang bzw. das Ende dort entfällt hier
         if (davor is null) { Setzen(0f, knoten[0].An); if (knoten[0].Weiter > knoten[0].An) Setzen(0f, knoten[0].Weiter); }
         var schritte = Math.Max(1, (int)MathF.Ceiling(laenge / Abtastung));
@@ -199,20 +218,148 @@ internal sealed class Buchungsfahrt
             Setzen(s, v.Stelle > u.Stelle ? u.Weiter + (v.An - u.Weiter) * Math.Clamp((s - u.Stelle) / (v.Stelle - u.Stelle), 0f, 1f) : v.An);
         }
         if (danach is null && knoten[^1].Weiter > knoten[^1].An) Setzen(laenge, knoten[^1].Weiter);
-        KursBeruhigen(erster);
     }
 
-    // Der Kurs wird über einen Meter gemittelt: An einer Straßenecke gleich vor der festen Bahn drehte das Tier sonst ruckartig. Der Ort bleibt, wie er ist.
-    private void KursBeruhigen(int erster)
+    /// <summary>
+    /// Ein Bogen an der Straßenecke gleich vor einem festen Stück liefe schräg in dieses hinein, und das Tier wendete dort auf der Stelle. An den festen Enden geht die Linie darum gerade wie
+    /// die Straße: Ein Bogen, der dort nicht fertig wird, entfällt, und die Ecke wird erst vom Zugpunkt ausgerundet.
+    /// </summary>
+    private static Vector2[] AmFestenGerade(Vector2[] roh, Vector2[] geholt, bool vorn, bool hinten)
+    {
+        if (hinten) geholt = Hinten(roh, geholt);
+        return vorn ? Hinten(roh.Reverse().ToArray(), geholt.Reverse().ToArray()).Reverse().ToArray() : geholt;
+
+        static Vector2[] Hinten(Vector2[] roh, Vector2[] geholt)
+        {
+            static Vector2 Kurs(Vector2 a, Vector2 b) => (b - a).LengthSquared() > 1e-8f ? Vector2.Normalize(b - a) : Vector2.Zero;
+            bool Gerade(int i) => Vector2.Dot(Kurs(geholt[i - 1], geholt[i]), Kurs(roh[^2], roh[^1])) > 0.995f && AufStrecke(geholt[i - 1], roh[^2], roh[^1]);
+            if (Gerade(geholt.Length - 1)) return geholt;
+            // zurück bis dorthin, wo beide wieder dieselbe Straße fahren, und von da über die Eckpunkte
+            for (var i = geholt.Length - 2; i >= 1; i--)
+                for (var k = roh.Length - 2; k >= 1; k--)
+                    if (AufStrecke(geholt[i], roh[k - 1], roh[k]) && AufStrecke(geholt[i - 1], roh[k - 1], roh[k]) && Vector2.Dot(Kurs(geholt[i - 1], geholt[i]), Kurs(roh[k - 1], roh[k])) > 0.995f)
+                        return geholt.Take(i + 1).Concat(roh.Skip(k)).ToArray();
+            return roh;
+        }
+    }
+
+    private static bool Spitz(Vector2[] linie)
+    {
+        for (var i = 2; i < linie.Length; i++)
+            if (Vector2.Dot(linie[i - 1] - linie[i - 2], linie[i] - linie[i - 1]) < 0) return true;
+        return false;
+    }
+
+    /// <summary>So viel schneller als auf der Straßenmitte darf er auf einem Bogen höchstens sein, sonst teilt er sich die Zeit mit dem Nachbarstück.</summary>
+    const float Eile = 1.3f;
+
+    // Ein Bogen am Hof ist oft viel länger als das kurze Stück der Straßenmitte, dessen Minuten er hat: Der Wagen schösse hindurch. Eckpunkte ohne Wartezeit geben ihre Minute dann auf.
+    // Falsch: Auch so bleibt er zu schnell
+    private static bool Gleichmaessig(List<(float Stelle, double An, double Weiter)> knoten, Vector2[] roh)
+    {
+        var (gut, mitte) = (true, new List<float> { 0f });
+        for (var i = 1; i < roh.Length; i++) mitte.Add(mitte[^1] + Vector2.Distance(roh[i - 1], roh[i]));
+        for (var i = 1; i < knoten.Count; i++)
+        {
+            if (knoten[i].Stelle - knoten[i - 1].Stelle <= Math.Max((mitte[i] - mitte[i - 1]) * Eile, 0.05f)) continue;
+            // mit dem längeren Nachbarn zusammen, über Wartestellen hinweg nicht
+            bool Los(int k) => k > 0 && k < knoten.Count - 1 && knoten[k].Weiter <= knoten[k].An;
+            var weg = (Los(i - 1), Los(i)) switch
+            {
+                (true, true) => mitte[i - 1] - mitte[i - 2] > mitte[i + 1] - mitte[i] ? i - 1 : i,
+                (true, false) => i - 1,
+                (false, true) => i,
+                _ => -1,
+            };
+            if (weg < 0) { gut = false; continue; }
+            knoten.RemoveAt(weg);
+            mitte.RemoveAt(weg);
+            (gut, i) = (true, 0);
+        }
+        return gut;
+    }
+
+    /// <summary>So weit (Grad) dreht der Kurs auf <see cref="DrehWeg"/> Metern höchstens: Bei Tempo 4 und 15 Bildern je Sekunde fährt der schnellste Wagen 0,57 m in einem Bild, außen im Bogen etwas mehr.</summary>
+    const float DrehGrad = 8.5f, DrehWeg = 0.75f;
+    /// <summary>So weit (Meter) um eine zu enge Stelle herum verteilt sich die Drehung in einem Durchgang.</summary>
+    const float DrehRaum = 2f;
+
+    /// <summary>Schärfer (Grad auf <see cref="DrehWeg"/> Metern, gut 1 m Halbmesser) knickt der Weg des Zugpunkts außerhalb der festen Bahn nirgends.</summary>
+    const float KnickGrad = 30f;
+
+    // An einer Straßenecke knickt die versetzte Linie auf der Stelle, und die Deichsel risse das Tier mit herum: Diese Ecken werden rund, höchstens 0,5 m neben der alten Linie
+    private void EckenRunden(int erster, int ende)
+    {
+        var orte = new Vector2[ende - erster];
+        for (var i = 0; i < orte.Length; i++) orte[i] = _punkte[erster + i].Ort;
+        var (n, grenze, anders) = ((int)MathF.Round(DrehWeg / Abtastung), MathF.Cos(KnickGrad * MathF.PI / 180), false);
+        for (var durchgang = 0; durchgang < 20; durchgang++)
+        {
+            var dran = new bool[orte.Length];
+            var eng = false;
+            for (var i = 1; i + n < orte.Length; i++)
+            {
+                var (a, b) = (orte[i] - orte[i - 1], orte[i + n] - orte[i + n - 1]);
+                if (a.LengthSquared() < 1e-6f || b.LengthSquared() < 1e-6f || Vector2.Dot(Vector2.Normalize(a), Vector2.Normalize(b)) >= grenze) continue;
+                eng = true;
+                for (var k = Math.Max(1, i - n); k <= Math.Min(orte.Length - 2, i + 2 * n - 1); k++) dran[k] = true;
+            }
+            if (!eng) break;
+            var neu = (Vector2[])orte.Clone();
+            for (var i = 1; i < orte.Length - 1; i++)
+                if (dran[i] && _punkte[erster + i].Meter - _punkte[erster + i - 1].Meter > 1e-4f && _punkte[erster + i + 1].Meter - _punkte[erster + i].Meter > 1e-4f) // nicht, wo er wartet
+                    neu[i] = (orte[i - 1] + 2 * orte[i] + orte[i + 1]) / 4;
+            (orte, anders) = (neu, true);
+        }
+        if (!anders) return;
+        for (var i = 0; i < orte.Length; i++) _punkte[erster + i] = _punkte[erster + i] with { Ort = orte[i] };
+        var meter = _punkte[erster].Meter;
+        for (var (i, vorher) = (erster + 1, _punkte[erster]); i < _punkte.Count; i++)
+        {
+            var p = _punkte[i];
+            meter += Vector2.Distance(vorher.Ort, p.Ort);
+            _punkte[i] = vorher = p with { Meter = meter };
+        }
+    }
+
+    // Der Kurs wird über einen Meter gemittelt; wo er danach noch zu schnell dreht (Straßenecke gleich an der festen Bahn), immer wieder, bis die Drehung auf genug Weg verteilt ist.
+    // Der Ort bleibt, wie er ist: Das Tier wendet sich nur früher in die Ecke und richtet sich später auf.
+    private void KursBeruhigen(int erster, int ende)
     {
         const int weit = 2; // Punkte vor und zurück, je Abtastung
-        var kurse = _punkte.Skip(erster).Select(p => p.Kurs).ToArray();
-        for (var i = weit; i < kurse.Length - weit; i++)
+        if (ende <= erster) return;
+        // Die ersten Meter der festen Stücke daneben gehören dazu, bleiben aber, wie sie sind
+        var (von, bis) = (erster, ende);
+        while (von > 0 && _punkte[erster].Meter - _punkte[von - 1].Meter < DrehRaum && !_punkte[von - 1].Zurueck) von--;
+        while (bis < _punkte.Count && _punkte[bis].Meter - _punkte[ende - 1].Meter < DrehRaum && !_punkte[bis].Zurueck) bis++;
+        var kurse = _punkte.Skip(von).Take(bis - von).Select(p => p.Kurs).ToArray();
+        float Meter(int i) => _punkte[von + i].Meter;
+        var dran = Enumerable.Repeat(true, kurse.Length).ToArray();
+        var grenze = MathF.Cos(DrehGrad * MathF.PI / 180);
+        for (var durchgang = 0; durchgang < 200; durchgang++)
         {
-            var summe = Vector2.Zero;
-            for (var j = i - weit; j <= i + weit; j++) summe += kurse[j];
-            if (summe.LengthSquared() > 1e-4f) _punkte[erster + i] = _punkte[erster + i] with { Kurs = Vector2.Normalize(summe) };
+            var neu = (Vector2[])kurse.Clone();
+            for (var i = Math.Max(weit, erster - von); i < Math.Min(kurse.Length - weit, ende - von); i++)
+            {
+                if (!dran[i]) continue;
+                var summe = Vector2.Zero;
+                for (var j = i - weit; j <= i + weit; j++) summe += kurse[j];
+                if (summe.LengthSquared() > 1e-4f) neu[i] = Vector2.Normalize(summe);
+            }
+            kurse = neu;
+            Array.Fill(dran, false);
+            var eng = false;
+            for (int i = 0, j = 0; i < kurse.Length; i++)
+            {
+                while (j + 1 < kurse.Length && Meter(j) - Meter(i) < DrehWeg) j++;
+                if (Vector2.Dot(kurse[i], kurse[j]) >= grenze) continue;
+                eng = true;
+                for (var k = i; k >= 0 && Meter(i) - Meter(k) <= DrehRaum; k--) dran[k] = true;
+                for (var k = i; k < kurse.Length && Meter(k) - Meter(j) <= DrehRaum; k++) dran[k] = true;
+            }
+            if (!eng) break;
         }
+        for (var i = erster; i < ende; i++) _punkte[i] = _punkte[i] with { Kurs = kurse[i - von] };
     }
 
     // Der Punkt auf der Straßenmitte neben dem Anfang bzw. Ende eines festen Stücks: Die Straße geht dort gerade auf den nächsten Eckpunkt zu
@@ -352,6 +499,12 @@ internal sealed class Buchungsfahrt
 
     // ── Abfragen ─────────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// So viele Sekunden der Blende vergehen in diesem Bild, wenn eine alte Fahrt der gebuchten Platz macht. Die gebuchte läuft nach der Spielzeit weiter, also auch die Blende: Bei
+    /// 32-fachem Tempo dauerte eine echte Sekunde 40 Spielminuten, und der Anfang der Fahrt fehlte. In der Pause steht beides.
+    /// </summary>
+    internal static float Uebergabe(double delta, double tempo) => (float)(delta * tempo);
+
     // Der letzte Punkt, dessen Wert höchstens so groß ist
     private int Stelle(double wert, bool minute)
     {
@@ -388,6 +541,36 @@ internal sealed class Buchungsfahrt
     /// <summary>Fährt er an dieser Stelle rückwärts?</summary>
     internal bool Zurueck(float meter) => Stelle(meter, false) is var i && i + 1 < _punkte.Count && _punkte[i + 1].Zurueck && meter > _punkte[i].Meter;
 
+    /// <summary>
+    /// Ist er in diesem Bild rückwärts gefahren? Es zählt die Strecke, die er wirklich gefahren ist: Genau am Wendepunkt gehört die Stelle zu beiden Richtungen, und der Zieher
+    /// machte dort einen Schritt in die falsche. Steht er, gilt die Stelle.
+    /// </summary>
+    internal bool Zurueck(float von, float bis)
+    {
+        if (Math.Abs(bis - von) < 1e-4f) return Zurueck(bis);
+        var (a, b) = (Math.Min(von, bis), Math.Max(von, bis));
+        var zurueck = 0f;
+        for (var i = Stelle(a, false); i + 1 < _punkte.Count && _punkte[i].Meter < b; i++)
+            if (_punkte[i + 1].Zurueck) zurueck += Math.Min(b, _punkte[i + 1].Meter) - Math.Max(a, _punkte[i].Meter);
+        return zurueck > (b - a) / 2;
+    }
+
+    /// <summary>Auf welchem Abschnitt (<see cref="Abschnitte"/>) er an dieser Stelle ist, und ob er dort am Halt steht: zwischen Hin- und Heimfahrt oder am Ende einer Fahrt ohne Ende.</summary>
+    internal (int Teil, bool AmHalt) Abschnitt(float meter)
+    {
+        var teil = 0;
+        while (teil + 1 < _abschnitte.Count && meter > _abschnitte[teil].Bis + HaltMeter) teil++;
+        return (teil, (teil + 1 < _abschnitte.Count || _amHalt) && meter >= _abschnitte[teil].Bis - HaltMeter);
+    }
+
+    internal double MinuteBei(float meter)
+    {
+        var i = Stelle(meter, false);
+        if (i + 1 >= _punkte.Count) return _punkte[i].Minute;
+        var (a, b) = (_punkte[i], _punkte[i + 1]);
+        return b.Meter - a.Meter < 1e-5f ? b.Minute : a.Minute + (b.Minute - a.Minute) * Math.Clamp((meter - a.Meter) / (b.Meter - a.Meter), 0f, 1f);
+    }
+
     /// <summary>Ist er zu dieser Minute zu sehen?</summary>
     internal bool Sichtbar(double minute)
     {
@@ -417,6 +600,18 @@ internal sealed class Buchungsfahrt
         var linie = new Vector2[n + 1];
         for (var i = 0; i <= n; i++) linie[i] = Bahn(abschnitt.Von + (abschnitt.Bis - abschnitt.Von) * i / n).Zug;
         return linie;
+    }
+
+    /// <summary>Setzt an beiden Enden einer Linie den ersten passenden der schon ausgeholten Hofwege ein (<see cref="Einsetzen"/>); jeder Weg beginnt am Hof.</summary>
+    internal static Func<Vector2[], Vector2[]> Hofwege(IReadOnlyList<(Vector2[] Roh, Vector2[] Geholt)> wege)
+    {
+        Vector2[] VomHof(Vector2[] weg)
+        {
+            foreach (var (roh, geholt) in wege)
+                if (Einsetzen(weg, roh, geholt) is var neu && !ReferenceEquals(neu, weg)) return neu;
+            return weg;
+        }
+        return linie => VomHof(VomHof(linie).Reverse().ToArray()).Reverse().ToArray();
     }
 
     /// <summary>

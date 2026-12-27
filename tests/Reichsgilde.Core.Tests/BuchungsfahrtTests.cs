@@ -18,9 +18,9 @@ static class BuchungsfahrtTests
         [("Schänke", Schaenke), ("Norden", Norden), ("Westen", Westen), ("Süden", Sueden), ("Malzbüchel", MarktbuchungTests.Ort(8.5, 111.5))];
 
     /// <summary>Jede Karrenart von jedem Hof: die ganze Fahrt hin, 20 Minuten Halt und heim.</summary>
-    static IReadOnlyList<Probefahrt> Fahrten() => _fahrten.Value;
+    internal static IReadOnlyList<Probefahrt> Fahrten() => _fahrten.Value;
     static readonly Lazy<IReadOnlyList<Probefahrt>> _fahrten = new(() => Rechnen().ToList());
-    record Probefahrt(string Name, string Typ, (Kartenort, Kartenort) Hof, Marktbuchung B, IReadOnlyList<Bahnpunkt> Bahn, Buchungsfahrt F);
+    internal record Probefahrt(string Name, string Typ, (Kartenort, Kartenort) Hof, Marktbuchung B, IReadOnlyList<Bahnpunkt> Bahn, Buchungsfahrt F);
 
     static IEnumerable<Probefahrt> Rechnen()
     {
@@ -68,32 +68,87 @@ static class BuchungsfahrtTests
         return luft;
     }
 
-    /// <summary>Dreht sich das Tier auf den gebuchten Fahrten bei Tempo 4 je Bild (0,24 m, auf den festen Bahnen auch 0,57 m) höchstens so weit (Grad), und läuft der Zugpunkt nur beim Zurücksetzen rückwärts?</summary>
-    internal static void RuhigAmRing(float grad)
+    /// <summary>Die Ecken eines freien Stücks wie im Spiel ausgeholt (Stadtansicht.KarrenWegAusholen): enge Straßenecken und, mit <paramref name="bogen"/>, der Bogen bis an den Hofanker.</summary>
+    internal static Func<Vector2[], Vector2[]> Hofbogen(Kartenort hof, bool bogen) => linie =>
     {
-        foreach (var (name, typ, _, b, bahn, f) in Fahrten())
-            foreach (var weit in new[] { 0.24f, 0.57f })
+        var weg = Wegbogen.Ausholen(linie, 9f, (_, _) => true);
+        if (!bogen) return weg;
+        var ort = new Vector2((float)hof.X, (float)hof.Z);
+        if (Vector2.Distance(weg[0], ort) < 3f) weg = Wegbogen.Hofbogen(weg, _ => true);
+        if (Vector2.Distance(weg[^1], ort) < 3f) weg = Wegbogen.Hofbogen(weg.Reverse().ToArray(), _ => true).Reverse().ToArray();
+        return weg;
+    };
+
+    /// <summary>Dieselben Fahrten mit den Hofwegen, die das Spiel neben seinen Hindernissen wirklich ausgeholt hat (<see cref="KarrenhofwegeImSpiel"/>), hin und heim eingesetzt wie dort.</summary>
+    static IEnumerable<(string, string, Marktbuchung, string, Buchungsfahrt)> WieImSpiel()
+    {
+        foreach (var typ in Arten)
+            foreach (var (name, wege) in KarrenhofwegeImSpiel.Hoefe)
             {
-                // Die weiten Schritte gelten auf den neuen Bahnen samt Übergang; die Straßenecken davor fährt er wie jede andere Fahrt (Wegknicke: 8,5 Grad auf 0,24 m)
-                var fest = weit > 0.24f ? bahn.Where(p => p.Fest).Select(Ort).ToList() : null;
-                var lauf = Wegbogen.Gespann(typ);
-                Vector2? vor = null;
-                // Bild für Bild nach der Uhr, wie im Spiel: Der Weg je Bild gilt auf der Straßenmitte, innen in einer Ecke läuft der Zugpunkt kürzer
-                for (double m = b.Abfahrt; m <= b.Daheim!.Value; m += weit / b.Karren!.Daten.MeterJeMinute)
+                var (sim, w, k) = Stadt(8);
+                var (anker, tor) = (wege[0].Roh[0], wege[0].Roh[1]);
+                var karren = Haus(w, k, (new(anker.X, anker.Y), new(tor.X, tor.Y)), typ).Karren[0];
+                w.Marktbuchungen.Eintragen(karren, w.Marktbuchungen.Suchen(karren, Fahrziel.Betrieb(karren.Heimat), Fahrziel.Markt(Heumarkt), sim.Zeit.VergangeneMinuten + 10, 20).Buchung!);
+                var (einsetzen, enden) = (Buchungsfahrt.Hofwege(wege), 0);
+                var f = new Buchungsfahrt(w.Karrenbahn(karren)!, typ, Wegbogen.Gespann(typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, linie =>
                 {
-                    if (!f.Sichtbar(m)) continue;
-                    f.Stellen(lauf, f.Gezeigt(m));
-                    if (fest is not null && !fest.Any(p => Vector2.Distance(p, new((float)lauf.ZugX, (float)lauf.ZugZ)) < Buchungsfahrt.Gleiten)) { vor = null; continue; }
-                    var tier = new Vector2((float)lauf.KursX, (float)lauf.KursZ);
-                    if (vor is { } v)
-                    {
-                        var dreht = MathF.Acos(Math.Clamp(Vector2.Dot(tier, v) / tier.Length() / v.Length(), -1, 1)) * 180 / MathF.PI;
-                        Pruefe.Wahr(dreht <= grad, $"{name}: Das Tier dreht {dreht:0.0} Grad in einem Bild ({weit} m) bei {lauf.ZugX:0.0}/{lauf.ZugZ:0.0}");
-                    }
-                    vor = tier;
-                }
+                    var neu = einsetzen(linie);
+                    if (!neu.SequenceEqual(linie)) enden++;
+                    return neu;
+                });
+                Pruefe.Wahr(enden >= 2, $"{typ}, {name}: Der Weg aus dem Spiel passt nur an {enden} Enden");
+                yield return ($"{typ}, {name}", typ, w.BuchungVon(karren)!, "Hofwege aus dem Spiel", f);
             }
     }
+
+    /// <summary>
+    /// Dreht sich das Tier auf den gebuchten Fahrten, hin und zurück und auf der ganzen Strecke, bei Tempo 4 und 15 Bildern je Sekunde höchstens so weit (Grad) in einem Bild: der Kurs und bei Pferden auch die Deichsel? Mit und ohne
+    /// die Bögen an Hof und Straßenecken, mit drei Startphasen; dazu jeder Wagen mit 0,57 m je Bild (der Große, 24.12.2026 im Spiel gemessen).
+    /// </summary>
+    internal static void RuhigAmRing(float grad)
+    {
+        var (schlimm, wo, amKurs, anDerDeichsel) = (0f, "", 0f, 0f);
+        foreach (var (name, typ, b, was, f) in Fahrten().SelectMany(p => new[]
+                {
+                    (p.Name, p.Typ, p.B, "ohne Bögen", p.F),
+                    (p.Name, p.Typ, p.B, "Straßenecken ausgeholt", new Buchungsfahrt(p.Bahn, p.Typ, Wegbogen.Gespann(p.Typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, Hofbogen(p.Hof.Item1, false))),
+                    (p.Name, p.Typ, p.B, "mit Hofbogen", new Buchungsfahrt(p.Bahn, p.Typ, Wegbogen.Gespann(p.Typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, Hofbogen(p.Hof.Item1, true))),
+                }).Concat(WieImSpiel()))
+            {
+                var (hier, hierWo) = (0f, "");
+                foreach (var weit in new[] { (float)b.Karren!.Daten.Tempo * 4 / 15, 0.57f })
+                    for (var phase = 0; phase < 3; phase++)
+                    {
+                        var lauf = Wegbogen.Gespann(typ);
+                        (Vector2 Kurs, Vector2 Deichsel)? vor = null;
+                        var bild = weit / b.Karren!.Daten.MeterJeMinute; // Bild für Bild nach der Uhr, wie im Spiel
+                        for (var m = b.Abfahrt + phase * bild / 3; m <= b.Daheim!.Value; m += bild)
+                        {
+                            if (!f.Sichtbar(m)) continue;
+                            var schritt = Math.Abs(f.Gezeigt(m) - f.Gezeigt(Math.Max(m - bild, b.Abfahrt)));
+                            Pruefe.Wahr(schritt <= weit * 1.4f, $"{name}, {was}: springt {schritt:0.00} m statt {weit:0.00} m bei {f.Bahn(f.Gezeigt(m)).Zug}");
+                            f.Stellen(lauf, f.Gezeigt(m));
+                            // Der Zieher geht in Richtung des Kurses, Pferde stehen in Richtung der Deichsel (Stadtansicht.GespannKurs)
+                            var (kurs, deichsel) = (new Vector2((float)lauf.KursX, (float)lauf.KursZ), new Vector2((float)lauf.DeichselX, (float)lauf.DeichselZ));
+                            if (vor is { } v)
+                            {
+                                var (k, d) = (Grad(kurs, v.Kurs), typ == "Handkarren" ? 0f : Grad(deichsel, v.Deichsel));
+                                amKurs = Math.Max(amKurs, k);
+                                anDerDeichsel = Math.Max(anDerDeichsel, d);
+                                if (Math.Max(k, d) is var dreht && dreht > hier)
+                                    (hier, hierWo) = (dreht, $"{name}, {was}: {(d > k ? "Die Deichsel" : "Der Kurs")} dreht {dreht:0.0} Grad in einem Bild ({weit:0.00} m) bei {lauf.ZugX:0.0}/{lauf.ZugZ:0.0}");
+                            }
+                            vor = (kurs, deichsel);
+                        }
+                    }
+                if (hier > grad) Console.WriteLine($"RUHIG {hierWo}");
+                if (hier > schlimm) (schlimm, wo) = (hier, hierWo);
+            }
+        Console.WriteLine($"RUHIG größte Drehung: {wo}; Kurs {amKurs:0.0}, Deichsel der Pferdekarren {anDerDeichsel:0.0} Grad");
+        Pruefe.Wahr(schlimm <= grad, wo);
+    }
+
+    static float Grad(Vector2 a, Vector2 b) => MathF.Acos(Math.Clamp(Vector2.Dot(a, b) / a.Length() / b.Length(), -1, 1)) * 180 / MathF.PI;
 
     static Vector2 Ort(Bahnpunkt p) => new((float)p.X, (float)p.Z);
 
