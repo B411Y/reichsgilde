@@ -69,7 +69,32 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 - (von Modelle, Halslänge Runde 3) `z_w1` und `h_w1` haben einen kürzeren Hals (Runde 5: Kopf 18,5 und 25,6 mm tiefer, Tabelle unten; Runde 3 waren 9,5 und 13,4 mm, Runde 4 12,5 und 17,6 mm, beide vom Nutzer als noch zu lang beurteilt); der Nutzer entscheidet danach neu. Die Körper sind damit 1264 und 1021 mm hoch (vorher 1283, 1046). Der Hals von `h_w1` ist um bis zu 45 % gestaucht (`z_w1` 31 %); noch kürzer ginge nur mit breiterer Stauchzone oder neuem Halsnetz. Die Haarsitze `zwerg_w1` und `halbling_w1` in `Stadtansicht.Frisuren.cs` sind mitgezogen (Runde 6); offen bleibt für Darstellung die Körperhöhe in `Stadtansicht.Koerper.cs` (steht dort unter „Offen“). Ein Bart an einer Zwergin auf dem gesenkten Kopf ist im Spiel noch nicht gesehen. Die Brust von `e_w1` ist an der Stelle des Flecks jetzt sehr glatt (kein gemaltes Schlüsselbein). Alte Punkte, die der Prüfer an `z_w1` und `h_w1` sah und die bleiben: heller senkrechter Fleck vorn am Hals von `h_w1`, dunkle Striche an Halsseite und Nacken, gezackte Kerbe am rechten Träger.
 - (von Leveldesign, 25.12.2026) Torburgen am Hang: Die Torburg steht waagrecht auf der Höhe der Tormitte. In Köln fällt der Boden am Eigelstein- und Severinstor auf der Talseite um rund 0,3 m ab, dort hängt der Fuß der Torburg in der Luft. Unter dem Mauerstumpf schließt seit dem 25.12.2026 die Mauer den Spalt (`Koeln.TorstreckenAnlegen`), unter dem Torbau selbst bleibt er. In eigenen Karten mit Hügeln trifft es jedes Tor am Hang. Empfehlung: `Tor` und `Tor_*` in `stadtmauer.glb` und `stadtmauer_koeln.glb` 0,5 m unter den Boden verlängern. Dazu: Die Mauerstücke haben keine Stirnflächen; an der allgemeinen Torburg bleibt auf der Stadtseite eine Fuge von 11 cm zur Mauer, durch die man hinausschaut (so am Ehrentor bis 25.12.2026, an Kunibert- und Bayentor, in Deutz und auf den anderen Karten rechnerisch weiter). Empfehlung: Stirnflächen am `Mauerstueck`.
 
+- (von Modelle, Gesicht der Menschenfrau) `koerper_gesicht_tauschen.py` muss als letzter Schritt auf dem Endstand von `koerper/m_w1.glb` neu laufen (nach Halslänge und Fingerknochen), danach SHA-256 im Protokoll nachführen. Der Nutzer entscheidet anhand der Tafel zwischen Fassung A (im Zweig) und B. Nicht angefasst: `koerper/m_m1.glb` trägt laut Prüfung am Grafik-PC ebenfalls eine ältere Kopfhaut, der neuen aber fast gleich (Ähnlichkeit 0,996).
+
 ## Entscheidungen
+
+### Gesicht der Menschenfrau (Branch modelle/menschenfrau-gesicht)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ursache | `koerper/m_w1.glb` trug noch die Haut des Kopfs v5 (Schattierung herausgerechnet). Der Editor-Kopf bekam am 14.12. die gemalte Haut `m_w1_tripo2_albedo_roh_2048`, der Körper hat eine eigene Kopie und wurde vergessen. | 27.12.2026 |
+| Fassung A (im Zweig, vorbehaltlich Nutzer) | `tools/modelle/koepfe/koerper_gesicht_tauschen.py` setzt die Haut des Editor-Kopfs unverändert ein (Nutzer 30.11.: „Tripo2 ohne herausgerechnete Schattierung, ohne Rezept-Neutralisierung, endgültig für alle Köpfe“). An der Halsnaht bleibt das Körperbild, die Malerei ist ab 0,16 und der Ton ab 0,32 Kopfhöhen ganz da. Nur ein Bild geändert, alles andere bitgleich. Die UVs von Kopf und Körper sind gleich bis auf 14 Ecken, die nur am Halsrand des Körpers liegen. | 27.12.2026 |
+| Fassung B (Versuch, nur auf der Tafel) | `--fassung=B`: vorhandene weiche Schatten verstärkt, Lippen, Brauen und Wangen kräftiger, keine neue Zeichnung. | 27.12.2026 |
+| Sommersprossen | Die neue Haut hat eigene, blassere Sommersprossen als die alte; nichts übernommen oder entfernt. | 27.12.2026 |
+
+Messung nur in der Gesichtsfläche (OKLab mal 100; Spalten ab „Augenhöhle“: wie viel dunkler als Wange und Stirn, „Rouge“: wie viel röter die Wange als die Stirn):
+
+| Kopf | Streuung | Umfang | Augenhöhle | Nase | Kiefer | Lippen | Brauen | Rouge |
+|---|---|---|---|---|---|---|---|---|
+| m_w1 alt | 2,0 | 8,7 | 6,2 | 7,8 | 0,9 | 8,5 | 30,7 | 1,2 |
+| m_w1 A | 7,2 | 26,9 | 11,5 | 18,8 | 7,5 | 16,4 | 41,6 | 0,6 |
+| m_w1 B | 8,1 | 30,2 | 14,8 | 24,0 | 7,3 | 20,6 | 44,0 | 1,1 |
+| e_w1 | 8,8 | 30,8 | 14,5 | 28,2 | 12,5 | 25,3 | 47,4 | 0,6 |
+| e_m1 | 7,6 | 28,0 | 14,0 | 23,8 | 10,7 | 16,5 | 33,6 | 0,4 |
+| m_m1 | 11,7 | 38,6 | 16,3 | 26,8 | 21,3 | 18,4 | 49,8 | 0,9 |
+| z_w1 | 7,5 | 26,7 | 14,7 | 21,5 | 9,7 | 17,7 | 39,6 | 1,2 |
+| z_m1 | 10,1 | 34,4 | 13,0 | 24,2 | 17,0 | 13,1 | 32,8 | 0,8 |
+| h_w1 | 7,9 | 29,4 | 12,9 | 26,2 | 12,0 | 22,6 | 67,7 | 1,1 |
 
 ### Tripo-Möbel in der Stube Mensch S1 (Branch phase5/moebel-tripo-s1)
 
