@@ -493,6 +493,13 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Stadtkleidung, 27.12.2026) Der Strumpf steht über den Schuhrand: beim Menschenmann vorn als heller Zipfel (2,7 mm in Ruhe, bis 7,5 mm im Gang), bei Zwergin und Halblingsfrau hinten an der Ferse (im Gang gerechnet bis 20 und 15 mm). Ursache sind die Schuh- und Strumpfmaße in `kleidmass_<id>.json`; zuerst die vorhandene Anpassung `StrumpfTief` (bisher nur Elbin) auch dort probieren. Elbin nicht gemessen.
 - (Kamine, 27.12.2026) Ein gemeinsames Menschenkamin-Modell mit Wechselteilen statt drei Modellen (eigene Texturen; Stufe 1, Grundform 1 ist hinten 71 statt 48 cm tief). Nicht begonnen.
 - (Kamine, 27.12.2026) Rühren am Kessel samt Stand und Blick der Figur: eigener Auftrag.
+- (Charakterbaukasten, 27.12.2026) Schritt 2: Der Stadtkörper nimmt den Kopf aus `koepfe/`. Probe mit der Menschenfrau, erst nach Hals, Fingern und Gesichtshaut. Alle Schritte in `docs/CHARAKTERBAUKASTEN.md`.
+- (Charakterbaukasten, 27.12.2026) Vorschlag zu Schritt 2: Die gleichen kleinen Bilder in den Köpfen (Zunge, Schatten, leeres Relief) zu je einer Datei zusammenlegen.
+- (Charakterbaukasten, 27.12.2026) Schritt 3: Eine Person ist überall gleich, jeder Bürger behält sein Gesicht (CB-2, CB-3).
+- (Charakterbaukasten, 27.12.2026) Schritt 4: Körper im Porträt für Zwerg, Elb und Halbling.
+- (Charakterbaukasten, 27.12.2026) Schritt 5: Räume, Berufe, Kinder und Ork auf den Baukasten umstellen, zuletzt Oger.
+- (Charakterbaukasten, 27.12.2026) Schritt 6: Alte Figuren löschen, erst nach dem Ja des Nutzers.
+- (Charakterbaukasten, 27.12.2026) Figurenschau im Entwicklerfenster (CB-5).
 
 ## Entscheidungen
 
@@ -867,3 +874,20 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Gespiegelt | Stufe 1, Grundform 2 und 3: dasselbe Modell mit x-Maßstab −1 am gemeinsamen Elternknoten. | 27.12.2026 |
 | Platz schaffen | Regal der Stufen 4 und 5 26 cm, Vorratsbrett der Zwerge (Stufe 1) 15 cm vom Kamin weg; im ersten Menschenhaus steht der Eimer nicht mehr am Kochplatz. Bei den Halblingen ab Stufe 2 hängt das Hauswappen jetzt auf der anderen Seite des Kaminhalses, neben dem Hals verdeckte er es zur Hälfte. | 27.12.2026 |
 | Rühren | Nicht Teil dieses Schritts; der Arm lässt sich über `KesselSchwenken` stellen (Prüfoption `--kesselschwenk`). | 27.12.2026 |
+### Leere Sammelknoten der Passanten (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ausgeblendet, solange leer | Teamleiter: Der gemeinsame Knoten (MultiMesh) eines gebackenen Netzes, einer Frisur oder eines Haaransatzes ist nur sichtbar, wenn in diesem Bild jemand darin steht (`Passantendeckel.KnotenZeigen`, gestellt in `ProbeVatZeichnen` nach dem Füllen, vor dem Zeichnen). Grund: Die Engine zeichnet auch einen leeren, je zwei Aufrufe; durch die neuen Frisuren der Zwerge, Elben und Halblinge kamen 156 dazu, das waren 312 Aufrufe ohne Bild. | 27.12.2026 |
+
+### Ein Charakterbaukasten für alle Figuren (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Regel | Nutzer: „Die sollen alle die gleichen Dateien verwenden.“ Editor, Porträt, Straße und Räume bauen jede Person aus denselben Dateien. Stand, Ziel und Schritte in `docs/CHARAKTERBAUKASTEN.md`. | 27.12.2026 |
+| CB-1 | Bis dahin keine neuen Figuren-Extras, nur Laufendes fertig machen. | 27.12.2026 |
+| CB-2 | In der Stadt alle 4 Gesichter je Volk und Geschlecht mit kleinen Unterschieden, wenn die Messung passt. Ork und Oger haben heute nur je zwei Köpfe, für sie geht das noch nicht. | 27.12.2026 |
+| CB-3 | Jeder Bürger behält sein Gesicht fest, Familie und Mitarbeiter sind draußen wiederzuerkennen. | 27.12.2026 |
+| CB-4 | Weit entfernte Figuren dürfen einfacher sein, vom Spiel aus denselben Dateien berechnet. | 27.12.2026 |
+| CB-5 | Figurenschau im Entwicklerfenster: eine Person nebeneinander in Editor, Porträt, Raum, Stadt nah und fern. | 27.12.2026 |
+| Sperre | Drei Tests verhindern neue Ladestellen, abweichende Kopfhaut am Stadtkörper und doppelte Figurendateien. Ihre Listen dürfen nur kürzer werden. | 27.12.2026 |
