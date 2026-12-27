@@ -123,7 +123,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Wegeschicht (Schritt 5g): In der Werkstatt rechnet jede Änderung eines Weges die berührten Kacheln (128 m) neu, auch beim Ziehen eines Stützpunkts in jedem Bild – im Debug-Build etwa 25 ms je Kachel. Wird das bei großen Karten spürbar: nur alle paar Bilder oder nur den Ausschnitt um die Änderung rechnen.
 - Wegeschicht (Schritt 5g): In einer Furt liegt der Weg auf dem Grund unter dem Wasser (früher ein ebenes Band auf Höhe von `FurtBoden`); Figuren und Karren gehen weiter auf der Fahrfläche der Furt.
 - Jahreszeit und Nässe im Boden (Gras im Herbst gelblich, im Winter fahl; Boden am Wasser dunkler und feucht): eigenes Thema nach 5h (Wunsch des Nutzers, 24.10.2026).
-- Boden (Schritt 5h): Im Spiel wird der Freiraum für Grasbüschel (Gebäude) nur neu gelesen, wenn sich die Wegeschicht einer Kachel ändert. Ein Neubau auf einer Bauzone ist ohnehin frei. Ein Gebäude an anderer Stelle (falls es das später gibt) könnte über Büscheln stehen.
+- Boden (Schritt 5h): Die Stube blieb im Spiel nach Laden, Brand, Abriss und Neubau frei (27.12.2026, `n4/bueschel_haus/TAFEL_BUESCHEL.jpg`). Noch nicht im Spiel angesehen: ein Haus genau auf einer Kachelgrenze, die Reparatur nach einem Brand und Köln.
 - Boden (Schritt 5h): Die neuen Texturen (je 1024 × 11264, zwei Felder) liegen unkomprimiert im Grafikspeicher (etwa 2 × 60 MB mit Mipmaps); bei Bedarf VRAM-Kompression (BPTC) im Import einschalten und die Bildqualität vergleichen
 - Grasteppich (Schritt 5i): Er folgt nicht der Jahreszeit (gehört zum Thema Jahreszeit und Nässe), wirft keinen Schatten und steht nur auf den Geländekacheln (eine flache Karte ohne Wege und Texturen hat keine). Unter Natur-Teilen (Bäume, Steine, Bodendeko) wächst er weiter. In der Werkstatt sind die Bauzonen ausgespart (ihre farbige Fläche), im Spiel wächst er dort (Schritt 5j)
 - Grasteppich (Schritt 5i): Auf Hoch ist er wegen der Grenze von 10 % Bilder/s licht (2,5 Büschel je m² beim Standard-Zoom); von nahem dicht. Fürs Budget wäre ein Weg ohne Ecken je Halm nötig (z. B. Halme als Muster im Boden-Shader und 3D-Halme nur von nahem) – erst, wenn der Nutzer mehr Dichte auf Hoch will
@@ -707,7 +707,16 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Lesbarkeit | Die Augen heben sich auf jeder Würfelfläche mindestens 4,4 : 1 ab (verlangt sind 3,1 : 1), gemessen in Köln bei 1280 × 720, 1600 × 900 und 3840 × 2160. | 25.12.2026 |
 | Kosten | NAS (RTX 2000 Ada), 1600 × 900: 1,6 ms je Bild auf der Grafikkarte wie vorher; 3840 × 2160: 6,1 bis 6,3 ms (vorher 5,9). Ladezeit: 0,2 s für das Lesen der Karte; gezeichnet wird im Hintergrund (3,5 s), fertig vor dem Ende des Ladebildschirms. Speicher der Grafikkarte: der ganze Tisch 330 MB, davon der Plan 35 MB; nach dem Schwarz ist alles wieder frei. Beim allerersten Start (leerer Shader-Speicher) braucht der Tisch 14 bis 16 s hinter dem Ladebildschirm, danach 1 s. | 26.12.2026 |
 
-### Wimpel zum Festmarkt (PR #…)
+### Keine Grasbüschel unter Häusern (PR #…)
+
+| Frage | Entscheidung | Datum |
+|---|---|---|
+| Wo endet das Gras? | Büschel weichen den gedrehten Flächen aus `GrasSperrflaechen`. Wohnhäuser, Werkstätten und Baustellen belegen `Bauen.Flaeche(g)`, leere Bauplätze bleiben frei. Auch bebaute Plätze und Häuser der Zeilen tragen Gebäude. Die Sperre schließt die Kante ein. Der Vorplatz gehört zu dieser Fläche, wie beim Teppich; darüber hinaus wird nichts entfernt. | 26.12.2026 |
+| Welche Ausnahmen bleiben? | Rohbauten und die teils größeren Modelle der Stufen 4 und 5 behalten ihre 30 cm Rand. Der Staubrand von 2 m gilt weiterhin nur für den Teppich. Die Natur räumt ihre Pflanzen separat. | 26.12.2026 |
+| Wann wird geprüft? | `Verbinden` setzt die Simulation vor dem Stadtaufbau. Schon die erste Kachel liest die Grundstücke des Spielstands. Änderungen meldet `GrasBereichNeu`. Die Differenz der alten und neuen Flächen erfasst beide Lagen. Ein Brand sperrt weiter, solange Haus oder Baustelle bestehen. | 26.12.2026 |
+| Was kostet der Wechsel? | Im Spiel höchstens eine Büschelkachel je Bild (in der Werkstatt wie bisher so viele, wie ins Budget passen). `BueschelSperre` filtert Flächen vor dem Punkttest nach ihrem umschließenden Rechteck. Nur bei einem Wechsel wird die Instanz verkleinert oder ihre gespeicherte Lage wiederhergestellt. Würfe, Reihenfolge und Anzahl bleiben gleich. Die gespeicherten Transformationen und Sichtbarkeiten brauchen rund 49 Byte je Halm ohne Verwaltungsdaten. | 26.12.2026 |
+
+### Wimpel zum Festmarkt (PR #726)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
