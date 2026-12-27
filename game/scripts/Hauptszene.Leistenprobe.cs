@@ -57,19 +57,27 @@ public partial class Hauptszene
     /// <summary>Der ganze Bildschirm im laufenden Spiel, mittags und nachts, je Kopf ein Bild.</summary>
     private async Task LeisteBilder(string ordner)
     {
-        foreach (var (kopf, frisur, bart) in Leistenkoepfe)
+        KopfVorschau.ProbeFlamme = 3.0;
+        try
         {
-            await BuesteZeigen(kopf, frisur, bart);
-            foreach (var (zeit, stunde) in new[] { ("mittag", 12), ("nacht", 23) })
+            foreach (var (kopf, frisur, bart) in Leistenkoepfe)
+            foreach (var voll in new[] { false, true }) // zum Vergleich mit allen Gliedern je Strähne
             {
-                _stadt.LichtUhrVorgeben(stunde);
-                await Warten(3);
-                using var bild = GetViewport().GetTexture().GetImage();
-                bild.SavePng($"{ordner}/{kopf}_{bart}_{zeit}.png");
-                using var fach = Aufnahme(leiste: false);
-                fach.SavePng($"{ordner}/{kopf}_{bart}_{zeit}_fach.png");
+                HaarBartKopf.ProbeVolleGlieder = voll;
+                await BuesteZeigen(kopf, frisur, bart);
+                foreach (var (zeit, stunde) in new[] { ("mittag", 12), ("nacht", 23) })
+                {
+                    _stadt.LichtUhrVorgeben(stunde);
+                    await Warten(3);
+                    var name = $"{ordner}/{kopf}_{bart}_{zeit}{(voll ? "_voll" : "")}";
+                    using var bild = GetViewport().GetTexture().GetImage();
+                    if (!voll) bild.SavePng($"{name}.png");
+                    using var fach = Aufnahme(leiste: false);
+                    fach.SavePng($"{name}_fach.png");
+                }
             }
         }
+        finally { (KopfVorschau.ProbeFlamme, HaarBartKopf.ProbeVolleGlieder) = (null, false); }
     }
 
     /// <summary>Grafikzeit des kleinen Fensters je gezeichnetem Bild, jede Maßnahme im Wechsel mit dem heutigen Stand; dazu die gezeichneten Dreiecke.</summary>
@@ -95,6 +103,12 @@ public partial class Hauptszene
             KopfVorschau.ProbeJedesBild = true;
             long Dreiecke(IEnumerable<MeshInstance3D> m) => m.Sum(n => Enumerable.Range(0, n.Mesh.GetSurfaceCount()).Sum(i => n.Mesh.SurfaceGetArrays(i) is var a && a[(int)Mesh.ArrayType.Index].AsInt32Array() is { Length: > 0 } ecken ? ecken.LongLength / 3 : a[(int)Mesh.ArrayType.Vertex].AsVector3Array().LongLength / 3));
             GD.Print($"[portraetprobe] LEISTE {kopf} {frisur} {bart}: Fenster {fenster.Size}, Netze {netze.Count} mit {Dreiecke(netze)} Dreiecken, Haar {haar.Count} mit {Dreiecke(haar)}, werfen Schatten {schatten.Count} mit {Dreiecke(schatten)}");
+            void Glieder(bool voll)
+            {
+                HaarBartKopf.ProbeVolleGlieder = voll;
+                modell.BartSetzen("", HaarFarbe.Grau);
+                modell.BartSetzen(bart, HaarFarbe.Grau);
+            }
             void Groesse(float f) { modell.Size = (groesse * f).Ceil(); modell.Scale = stelle * groesse / modell.Size; }
             var faelle = new (string Name, Action An, Action Aus)[]
             {
@@ -118,6 +132,8 @@ public partial class Hauptszene
             for (var runde = 0; runde < 9; runde++) grund.Add(await Messen());
             GD.Print($"[portraetprobe] LEISTE   je gezeichnetem Bild: {Z(grund.Order().ElementAt(4))} ms ({Z(grund.Min())} bis {Z(grund.Max())})");
             if (!gemessen.Add(kopf)) faelle = []; // jede Maßnahme einmal je Kopf
+            if (bart != "") // dasselbe mit allen Gliedern je Bartsträhne; der Bart ist danach ein anderer, darum zuletzt gemessen
+                faelle = [.. faelle, ("alle Glieder am Bart", () => Glieder(true), () => Glieder(false))];
             foreach (var (name, an, aus) in faelle)
             {
                 var (mit, ohne) = (new List<double>(), new List<double>());
@@ -130,6 +146,7 @@ public partial class Hauptszene
                 }
                 GD.Print($"[portraetprobe] LEISTE   {name}: {Z(ohne.Order().ElementAt(1))} -> {Z(mit.Order().ElementAt(1))} ms");
             }
+            HaarBartKopf.ProbeVolleGlieder = false;
             // Der Takt selbst: mit „--fixed-fps 60“ zählt jedes Bild als 1/60 s
             KopfVorschau.ProbeJedesBild = false;
             var vorher = modell.Gezeichnet;

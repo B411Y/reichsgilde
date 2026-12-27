@@ -14,6 +14,9 @@ public sealed partial class HaarBartKopf
     private const string BasisPfad = "res://assets/modelle/figuren/";
     /// <summary>Nur Prüfläufe: Vollbart ohne Büschel, für den Kostenvergleich.</summary>
     internal static bool ProbeOhneBueschel;
+    /// <summary>Im kleinen Fenster der Leiste genügt je Strähne die halbe Zahl an Gliedern; das spart die Hälfte der Dreiecke des Barts.</summary>
+    internal bool Kleinbild { get; init; }
+    internal static bool ProbeVolleGlieder; // nur Prüfläufe
     private static readonly Vector4 ZopfTon = new(1, .86f, .72f, 1); // das Zopfnetz ist sonst heller und grauer als die Strähnen daneben (gemessen)
     private readonly List<MeshInstance3D> _ruheZoepfe = new();
     private readonly List<ShaderMaterial> _ruheMaterialien = new(); // je Teil eins
@@ -273,7 +276,9 @@ public sealed partial class HaarBartKopf
                 static V Ort(P p) => new(p.X, p.Y, p.Z);
                 if (!zopfteil) straehnen.Add((Ort(punkte[32 * i]), Ort(punkte[32 * i + 31])));
             }
-            var netz = HaarStreifen.Bauen(punkte, new HaarStreifen.Plan(1, kraus ? 18 : 12, 1), n, false);
+            int glieder = kraus ? 18 : 12;
+            if (Kleinbild && !ProbeVolleGlieder) glieder /= 2;
+            var netz = HaarStreifen.Bauen(punkte, new HaarStreifen.Plan(1, glieder, 1), n, false);
             var stoff = new ShaderMaterial { Shader = schattierer };
             stoff.SetShaderParameter("fiber_radius", kraus ? .00125f : zusatz || id == "schnurrbart" ? .0005f : .00072f);
             if (zusatz || id == "schnurrbart") stoff.SetShaderParameter("einzelton", .32f);

@@ -464,7 +464,7 @@ public partial class KopfVorschau : SubViewportContainer
     {
         if (_bart is null)
         {
-            _bart = new HaarBartKopf { Name = "Bartrahmen", Koerper = _drehpunkt };
+            _bart = new HaarBartKopf { Name = "Bartrahmen", Koerper = _drehpunkt, Kleinbild = AlsBueste };
             _haltung.AddChild(_bart);
         }
         (_bartKennung, _bartton) = (kennung, farbe);
