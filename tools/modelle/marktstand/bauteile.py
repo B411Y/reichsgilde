@@ -503,8 +503,11 @@ def speis():
     d = Dach('bogen', 480, 223.4, 11, 220, 65, R, (-5/11, 0, 5/11)); T = (-210, 135, -98, -28); X = d.xp; K = {}      # Tisch hinter der vorderen Mittelstange
     for fern in (False, True):
         e = '_Fern' if fern else ''; g = []; rq = RQ+.4 if fern else RQ
-        for x in (-X, 7.2, X):       # die Mittelstange steht neben der mittleren Rute
-            for s in (-1, 1): g += pfosten(x, s*(d.yp-1.1*fern), d.v+7, fern)+([] if fern else bindung(x, s*d.yp, s*d.yq, d.v, R, RQ))
+        for x in (-X, 7.2, X):       # die Mittelstange steht neben der mittleren Rute und außen vor dem Tuchsaum, das Seil hält sie am Traufholz
+            yp = d.yp+1.4 if x == 7.2 else d.yp-1.1*fern
+            for s in (-1, 1): g += pfosten(x, s*yp, d.v+7, fern)+([] if fern else bindung(x, s*yp, s*d.yq, d.v, R, RQ))
+            if fern and x == 7.2:      # ein Klotz unter dem Saum ersetzt fern das Seil
+                for s in (-1, 1): g += brett(x-2.4, x+2.4, *sorted((s*(d.yq-1), s*(yp-1))), d.v-4.2, d.v-1.3, 1, True)
         for y in (-d.yq, d.yq): g += querholz((-d.b/2+1, y, d.v), (d.b/2-1, y, d.v), rq, fern)
         g += d.bogen(fern)
         if not fern: g += d.flicken(-142, .25, .34, 27, .5)+d.flicken(41, .36, .425, 15, 'B')+d.flicken(118, .055, .14, 24, .5)      # Lage nach der Vorderansicht

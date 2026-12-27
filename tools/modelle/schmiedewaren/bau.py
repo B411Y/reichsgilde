@@ -3,9 +3,10 @@
 Aufruf: blender.sh -b --factory-startup --python-exit-code 1 -P bau.py -- [--satz=holz] <formordner> <vorlagenordner> <zielordner> [ware ...]
 Vorher: python3 form.py <sculta> <formordner>. Ohne --satz entstehen die Schmiedewaren, mit --satz=holz die Holzwaren (../holzwaren/holzform.py, holzstreifen.py).
 """
-import bpy, math, os, sys, tempfile
+import bmesh, bpy, math, os, sys, tempfile
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 
@@ -251,6 +252,39 @@ def verschatten(o, weite, partner=()):
     f.data.foreach_set('color', a.ravel())
 
 
+def innen_weg(o):
+    """Flächen weglassen, die ganz in einem anderen geschlossenen Teil liegen (Rand .2 mm); Außenflächen und Normalen bleiben."""
+    m = o.data; V = [v.co.copy() for v in m.vertices]; P = [tuple(p.vertices) for p in m.polygons]; vater = list(range(len(V))); ort = {}
+    def wurzel(i):
+        while vater[i] != i: vater[i] = vater[vater[i]]; i = vater[i]
+        return i
+    for i, v in enumerate(V): vater[wurzel(i)] = wurzel(ort.setdefault(tuple(round(c*1e6) for c in v), i))
+    for p in P:
+        for i in p[1:]: vater[wurzel(i)] = wurzel(p[0])
+    teile = {}
+    for k, p in enumerate(P): teile.setdefault(wurzel(p[0]), []).append(k)
+    baum = {t: BVHTree.FromPolygons(V, [P[k] for k in K]) for t, K in teile.items()}
+    def drin(b, p):
+        if b.find_nearest(p)[3] < 2e-4: return False
+        for r in (Vector((.31, .17, .93)), Vector((-.52, .77, -.36))):
+            n, q = 0, p
+            while n < 200:
+                h = b.ray_cast(q, r.normalized())[0]
+                if h is None: break
+                n += 1; q = h+r.normalized()*1e-6
+            if n % 2 == 0: return False
+        return True
+    weg = set()
+    for t, K in teile.items():
+        for k in K:
+            E = [V[i] for i in P[k]]; M = sum(E, Vector())/len(E); S = [M]+E+[(a+b)/2 for a, b in zip(E, E[1:]+E[:1])]
+            if any(all(drin(b, s) for s in S) for u, b in baum.items() if u != t): weg.add(k)
+    if not weg: return
+    m.calc_loop_triangles(); alt = [tuple(n.vector) for n in m.corner_normals]; N = [alt[l] for p in m.polygons if p.index not in weg for l in p.loop_indices]
+    b = bmesh.new(); b.from_mesh(m); b.faces.ensure_lookup_table(); bmesh.ops.delete(b, geom=[b.faces[k] for k in weg], context='FACES'); b.to_mesh(m); b.free()
+    m.normals_split_custom_set(N); print('INNEN', o.name, len(weg), 'Flächen weggelassen')
+
+
 def stoff(name, farbe, orm):
     m = bpy.data.materials.new(name); m.use_nodes = True; k, l = m.node_tree.nodes, m.node_tree.links; b = k['Principled BSDF']
     t = k.new('ShaderNodeTexImage'); t.image = farbe; l.new(t.outputs['Color'], b.inputs['Base Color'])
@@ -289,6 +323,8 @@ for ware, knoten in form.alle().items():
         if o.name.endswith('_Fern'): continue
         partner = [q for q in fertig if ware == 'silberringe' and not q.name.endswith('_Fern')]
         verschatten(o, getattr(form, 'WEITE', {}).get(ware, .012 if 'kette' in ware else .03), partner)
+    for o in fertig:
+        if ware in getattr(form, 'VERDECKT', ()): innen_weg(o)
     bpy.ops.object.select_all(action='DESELECT')
     for o in fertig:
         o.select_set(True); o.data.calc_loop_triangles()

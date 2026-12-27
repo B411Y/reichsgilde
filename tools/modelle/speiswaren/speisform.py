@@ -17,6 +17,7 @@ from arzneiform import faden, rund  # noqa: E402
 from speisstreifen import RAND  # noqa: E402
 
 STOFF = 'Speisware_'
+VERDECKT = ('koernermahlzeit', 'schaedelbrand')      # Waren, bei denen bau.py ganz im Inneren liegende Flächen weglässt
 WEITE = dict(festbier=.05, duennbier=.03, starkbier=.03, weingeist=.03, kraeuterlikoer=.03, koernermahlzeit=.03, schaedelbrand=.03)
 arzneiform.LINIEN.update(RAND)
 
@@ -79,7 +80,7 @@ def festbier(fern=False):
               (an(dreh([(0, -3.2), (.7, -3.2), (.95, -1.2), (.95, 1.8), (1.25, 2.2), (1.25, 2.8), (.75, 3.4), (.7, 4.6), (1.1, 5.2), (0, 5.4)], 9), 0, -26.9, A-9.2), ('kasten', 'hahn', 7)),
               (an(um_x(loft([(-2.9, oval(0, 0, .4, .45, 7)), (-2.3, oval(0, 0, .75, .75, 7)), (-1.1, oval(0, 0, .55, .6, 7)), (0, oval(0, 0, .8, .8, 7)), (1.1, oval(0, 0, .55, .6, 7)), (2.3, oval(0, 0, .75, .75, 7)), (2.9, oval(0, 0, .4, .45, 7))])), 0, -26.9, A-9.2+5.5), ('kasten', 'hahn', 7))]
     # Lagerholz: zwei Böcke mit Mulde, zwei Leisten durchgesteckt
-    ru = 16.4 if fern else 18.15; bogen = [(ru*sin(w), A-ru*cos(w)) for w in [(-.80+1.60*i/(4 if fern else 10)) for i in range(5 if fern else 11)]]
+    ru = 17.0 if fern else 18.15; bogen = [(ru*sin(w), A-ru*cos(w)) for w in [(-.80+1.60*i/(4 if fern else 10)) for i in range(5 if fern else 11)]]
     U = [(-17.6, 0), (-12.2, 0), (-9.8, 2.2), (9.8, 2.2), (12.2, 0), (17.6, 0), (15.6, 9.9)]+bogen[::-1][0:]+[(-15.6, 9.9)]
     if fern: U = [(-17.6, 0), (17.6, 0), (15.6, 9.9)]+bogen[::-1]+[(-15.6, 9.9)]
     for y in (-15.6, 12.6): t.append((an(um_y(platte(U, -3, 0)), 0, y, 0), ('kasten', 'bock', 16)))
@@ -87,11 +88,16 @@ def festbier(fern=False):
         for x in (-13.6, 13.6): t.append((an('box(1.9,38,2.6) | bevel(all,.25)', x, 0, 4.6), ('kasten', 'leiste', 20)))
     # Hopfenranke auf der rechten Schulter, liegt auf dem Holz
     def auf(y, w, h=.35): r = fassradius(y)+h; return (r*sin(w), y, A+r*cos(w))
-    if fern: return t+[blatt('laub', (700, 50, 864, 226), LAUB[::3], (783, 140), .062, 20, -66, 20, auf(-6, .15, -.2), .05), blatt('laub2', (944, 260, 1060, 392), LAUB2[::3], (1000, 325), .062, 0, -30, 62, auf(4, .95, .2), .05)]
-    R = [auf(*p) for p in ((-15, -.35, .6), (-11, -.12, .9), (-6, .08, .7), (-1, .28, .8), (4, .48, .6), (7, .72, .9), (8, .95, .8), (6.5, 1.18, 1.0))]; t.append((bahn(kreis(.3, 5), R, ende=.5), ('stange', 'ranke', R, None)))
-    for st, Q, U, m0, k, w, kipp, z, o in (('laub', (700, 50, 864, 226), LAUB, (783, 140), .062, 15, -68, 10, auf(-7, .10, 1.5)), ('laub2', (944, 260, 1060, 392), LAUB2, (1000, 325), .062, -10, -38, 68, auf(5, .85, .5)), ('laub2', (944, 260, 1060, 392), LAUB2, (1000, 325), .05, 160, -72, -20, auf(-14, -.30, .75)), ('laub', (700, 50, 864, 226), LAUB, (783, 140), .04, 200, -60, 40, auf(1, .42, 1.6))):
+    if fern: return t+[blatt('laub', (700, 50, 864, 226), LAUB[::3], (783, 140), .075, 20, -58, 20, auf(-6, .15, .5), .05), blatt('laub2', (944, 260, 1060, 392), LAUB2[::3], (1000, 325), .062, 0, -30, 62, auf(4, .95, .2), .05), blatt('laub2', (944, 260, 1060, 392), LAUB2[::3], (1000, 325), .055, -60, -60, 78, auf(-1, .5, -.4), .05), blatt('laub2', (944, 260, 1060, 392), LAUB2[::3], (1000, 325), .05, 20, -72, -20, auf(-13, -.25, -.75), .05)]
+    R = [auf(*p) for p in ((-15, -.35, .6), (-11, -.12, .9), (-6, .08, .7), (-1, .28, .8), (4, .48, .6), (7, .72, .9), (8, .95, .8), (6.5, 1.18, 1.0), (5.2, 1.38, .8))]; t.append((bahn(kreis(.3, 5), R, ende=.5), ('stange', 'ranke', R, None)))
+    for st, Q, U, m0, k, w, kipp, z, o in (('laub', (700, 50, 864, 226), LAUB, (783, 140), .075, 15, -68, 10, auf(-6.5, .12, 1.5)), ('laub2', (944, 260, 1060, 392), LAUB2, (1000, 325), .062, -10, -38, 68, auf(5, .85, .5)), ('laub2', (944, 260, 1060, 392), LAUB2, (1000, 325), .05, 160, -72, -20, auf(-14, -.30, .75)), ('laub', (700, 50, 864, 226), LAUB, (783, 140), .04, 200, -60, 40, auf(1, .42, 1.6)),
+        ('laub2', (944, 260, 1060, 392), LAUB2, (1000, 325), .046, 40, -74, 60, auf(-11.5, .12, .75)),
+        ('laub2', (944, 260, 1060, 392), LAUB2, (1000, 325), .052, -60, -62, 78, auf(-2.2, .48, .8)),
+        ('laub2', (944, 260, 1060, 392), LAUB2, (1000, 325), .05, 60, -46, 80, auf(8.6, .66, .9)),
+        ('laub2', (944, 260, 1060, 392), LAUB2, (1000, 325), .046, 20, -24, 86, auf(9.4, 1.1, .8)),
+        ('laub2', (944, 260, 1060, 392), LAUB2, (1000, 325), .04, 190, -70, -60, auf(-15.5, -.42, .7))):      # die kleinen füllen die Ranke auf
         t.append(blatt(st, Q, U, m0, k, w, kipp, z, o))
-    for y, w in ((-9.5, .28), (-2.5, .52), (8.5, 1.12), (5.2, 1.25)):      # Dolden
+    for y, w in ((-9.5, .28), (-2.5, .52), (8.5, 1.12), (5.2, 1.25), (-12.6, .02), (2.6, .72), (7.6, 1.36)):      # Dolden
         x, yy, z = auf(y, w, 1.0); t.append((an(dreh([(0, -1.9), (.75, -1.3), (1.12, -.2), (1.0, .8), (.45, 1.6), (0, 1.75)], 8), x, yy, z), ('dolde', x, yy, z)))
         an_ = min((tuple(a+(b-a)*k/6 for a, b in zip(p, q)) for p, q in zip(R, R[1:]) for k in range(7)), key=lambda p: math.dist(p, (x, yy, z+1.4))); S = [(x, yy, z+.9), an_]      # Stiel bis in die Ranke
         t.append(faden(S, .13, 4)[:1]+(('stange', 'ranke', S, None),))
@@ -103,8 +109,8 @@ def duennbier(fern=False):
     n = 12 if fern else 24; H = 18; r = lambda z: 7.0-1.55*z/H
     def s(q, f=1): return [(q*(1 if fern or i % 2 else .975)*f*cos(2*pi*i/n), q*(1 if fern or i % 2 else .975)*f*sin(2*pi*i/n)) for i in range(n)]
     aussen = loft([(0, s(r(0)-.2)), (.3, s(r(.3)))]+[(z, s(r(z))) for z in ((17.6,) if fern else (6, 12, 17.7))]+[(18, s(r(18)-.12))])
-    t = [(aussen+f' | cut(revolve([(0,14.5),({r(15)-.8:.3f},14.5),({r(18)-.75:.3f},19),(0,19)],segs={n}))', ('daube', 12)),
-         (dreh([(0, 14.8), (r(15)-.7, 14.8), (r(15)-.7, 15.35), (3.2, 15.5), (0, 15.4)] if not fern else [(0, 14.8), (r(15)-.7, 14.8), (r(15)-.7, 15.4), (0, 15.4)], n if fern else 18), ('scheibe', 'bier', r(15)-.7, 0))]
+    t = [(aussen+f' | cut(revolve([(0,15.7),({r(16.2)-.8:.3f},15.7),({r(18)-.75:.3f},19),(0,19)],segs={n}))', ('daube', 12)),
+         (dreh([(0, 16.0), (r(16.2)-.7, 16.0), (r(16.2)-.7, 16.55), (3.2, 16.7), (0, 16.6)] if not fern else [(0, 16.0), (r(16.2)-.7, 16.0), (r(16.2)-.7, 16.6), (0, 16.6)], n if fern else 18), ('scheibe', 'bier', r(16.2)-.7, 0))]
     P = [(5.2, 0, 15.9), (7.6, 0, 16.5), (9.6, 0, 16.1), (10.7, 0, 14.3), (10.7, 0, 11.3), (9.9, 0, 8.3), (8.4, 0, 6.2), (6.4, 0, 5.0)]
     if fern: return t+[henkel([P[0], P[2], P[4], P[7]], .9, .8, 4)]
     for z in (1.5, 2.7, 13.5, 14.7): t.append(ring('weide', r(z)+.18, z, .42, 20, 5, .08))
@@ -114,7 +120,7 @@ def duennbier(fern=False):
 def starkbier(fern=False):
     """Steinzeugkrug 23 cm hoch mit Wellenfuß und Henkel."""
     P = profil('starkbier', 15.2); G = ('gefaess', 'krug', 'starkbier', 11.2); H = [(4.0, 0, 21.4), (6.2, 0, 22.6), (8.4, 0, 21.9), (9.6, 0, 19.6), (9.5, 0, 16.8), (8.4, 0, 14.2), (6.3, 0, 12.1)]
-    if fern: return [rund([(P[0][0], 0)]+[P[i] for i in (3, 5, 7, 9, 11, 14)]+[(4.4, 23), (3.7, 23), (3.6, 21.6)], 9, G), (dreh([(0, 21.3), (3.7, 21.3), (3.7, 21.8), (0, 21.8)], 8), ('scheibe', 'bier', 3.7, 0)), henkel([H[0], H[2], H[4], H[6]], .85, .6, 4)]
+    if fern: return [rund([(P[0][0], 0)]+[P[i] for i in (3, 5, 7, 9, 11, 14)]+[(4.4, 23), (3.7, 23), (3.6, 21.6)], 9, G), (dreh([(0, 21.3), (3.7, 21.3), (3.7, 21.8), (0, 21.8)], 8), ('scheibe', 'bier', 3.7, 0)), henkel([H[0], (7.4, 0, 22.7), H[4], H[6]], .85, .6, 4)]
     m = 40; w = [2*pi*i/m for i in range(m)]
     fuss = [(z, [(r*(1+f*cos(10*a))*cos(a), r*(1+f*cos(10*a))*sin(a)) for a in w]) for z, r, f in ((0, 4.8, .05), (.5, 5.15, .05), (1.1, 4.95, .03), (1.9, 4.75, .0))]
     return [(loft(fuss), G), rund([(4.5, 1.5)]+P[2:4]+P[4:16:1][::1]+[(4.42, 22.3), (4.42, 22.8), (4.2, 23), (3.85, 22.9), (3.7, 22.4), (3.65, 20.8)], 22, G),
@@ -158,7 +164,7 @@ def koernermahlzeit(fern=False):
     """Gedrechselte Holzschale 18 cm breit, 8 cm hoch, mit Körnerbrei und Holzlöffel."""
     P = profil('schale', 18); n = 10 if fern else 28; G = ('gefaess', 'schale', 'schale', 0); q = random.Random(4)
     L = [(3.2, .8, 6.4), (5.0, 1.4, 8.4), (6.6, 1.9, 10.2), (8.2, 2.4, 12.0)]
-    if fern: return [rund([(P[0][0], 0), P[2], P[4], P[6], (9, 8), (8.2, 8), (7.8, 6)], n, G), (dreh([(0, 5.8), (7.9, 5.8), (7.9, 6.4), (0, 7.1)], n), ('brei',)), (bahn(kreis(.5, 4), [L[0], L[3]]), ('stange', 'holz', [L[0], L[3]], None))]
+    if fern: return [rund([(P[0][0], 0), P[2], P[4], P[6], (9, 8), (8.2, 8), (7.8, 6)], n, G), (dreh([(0, 5.8), (7.9, 5.8), (7.9, 6.4), (0, 7.1)], n), ('brei',)), (bahn(kreis(.5, 4), [L[0], (9.25, 2.73, 13.2)]), ('stange', 'holz', [L[0], (9.25, 2.73, 13.2)], None))]
     t = [(dreh([(0, 0), (P[0][0]-.15, 0)]+P[:7]+[(9, 7.7), (8.85, 8), (8.45, 8), (8.25, 7.7), (7.9, 6.4), (7.3, 5.2), (0, 5.0)], n), G)]
     m = 26; w = [2*pi*i/m for i in range(m)]; t.append((loft([(z+dz, [(r*(1+q.uniform(-.035, .035))*cos(a), r*(1+q.uniform(-.035, .035))*sin(a)) for a in w]) for z, dz, r in ((5.3, 0, 7.2), (6.2, 0, 7.85), (6.55, 0, 7.0), (6.8, 0, 5.4), (6.95, 0, 3.4), (7.0, 0, 1.2))]), ('brei',)))
     for i in range(16):       # einzelne Körner obenauf
@@ -175,13 +181,13 @@ def koernermahlzeit(fern=False):
 
 def schaedelbrand(fern=False):
     """Schwarzer Krug 21 cm hoch mit Henkel, Eisenband und Holzstopfen, darauf ein kleiner Schädel aus Bein."""
-    P = profil('schaedelbrand', 14.2); G = ('gefaess', 'krug', 'schaedelbrand', -1); H = [(1.9, 0, 13.6), (3.6, 0, 14.9), (5.4, 0, 15.1), (7.2, 0, 13.9), (8.3, 0, 11.8), (8.3, 0, 9.6), (6.5, 0, 7.2)]
-    zs = 19.35; B = ('bein', .0, zs)
-    if fern: return [rund([(P[0][0], 0)]+[P[i] for i in (2, 4, 7, 10, 13, 16)]+[(2.4, 16.4)], 9, G), henkel([H[0], H[2], H[4], H[6]], .75, .6, 4), (dreh([(0, 16.2), (1.5, 16.2), (1.55, 18), (0, 18)], 6), ('kasten', 'holz', 5)), ('icosphere(1,subdiv=1) | scale(1.3,1.25,1.3) | move(0,0,19.2)', B)]
+    P = profil('schaedelbrand', 14.2); G = ('gefaess', 'krug', 'schaedelbrand', -1); H = [(1.9, 0, 13.6), (3.6, 0, 14.9), (5.4, 0, 15.1), (7.8, 0, 14.0), (9.25, 0, 11.9), (9.25, 0, 9.6), (6.6, 0, 7.2)]
+    zs = 19.7; B = ('bein', .0, zs)
+    if fern: return [rund([(P[0][0], 0)]+[P[i] for i in (2, 4, 7, 10, 13, 16)]+[(2.4, 16.4)], 9, G), henkel([H[0], H[2], (9.8, 0, 11.9), H[6]], .75, .6, 4), (dreh([(0, 16.2), (1.5, 16.2), (1.55, 18.5), (0, 18.5)], 6), ('kasten', 'holz', 5)), ('icosphere(1,subdiv=1) | scale(1.3,1.25,1.3) | move(0,0,19.7)', B)]
     m = 40; w = [2*pi*i/m for i in range(m)]; s = lambda r, f: [(r*(1-f*abs(cos(5*a))**6)*cos(a), r*(1-f*abs(cos(5*a))**6)*sin(a)) for a in w]
     f = lambda z: .045 if 2 < z < 11.2 else .02 if 1.2 < z < 12 else 0          # zehn flache Rippen am Bauch
     Q = [(P[0][0]-.25, 0)]+P[:3]+P[3:14]+[P[16], (2.36, 15.5), (2.44, 15.8), (2.42, 16.2), (2.25, 16.45), (1.9, 16.5)]
-    t = [(loft([(z, s(r, f(z))) for r, z in Q]), G), henkel(H, .82, .62, 8), (dreh([(0, 16.2), (1.42, 16.2), (1.52, 17.9), (1.4, 18.05), (0, 18.1)], 12), ('kasten', 'holz', 5)),
+    t = [(loft([(z, s(r, f(z))) for r, z in Q]), G), henkel(H, .82, .62, 8), (dreh([(0, 16.2), (1.42, 16.2), (1.52, 18.25), (1.4, 18.4), (0, 18.45)], 12), ('kasten', 'holz', 5)),
          (dreh([(2.0, 13.95), (2.36, 13.95), (2.42, 14.05), (2.42, 14.75), (2.36, 14.85), (2.0, 14.85)], 22), ('stange', 'eisen', [(2.4*cos(2*pi*i/8), 2.4*sin(2*pi*i/8), 14.4) for i in range(9)], None)),
          (an('box(.95,.35,1.05) | bevel(all,.08)', 0, -2.42, 14.4), ('kasten', 'eisen', 3)), ('sphere(.28,segs=8,rings=5) | move(0,-2.62,14.4)', ('kasten', 'eisen', 3))]
     k = lambda c, r: f'sphere(1,segs=18,rings=12) | scale({r[0]},{r[1]},{r[2]}) | move({c[0]},{c[1]},{c[2]})'

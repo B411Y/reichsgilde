@@ -71,9 +71,9 @@ Ohne Plane (1.904, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 | Stand Speis und Trank | Dreiecke | Zeichenaufrufe |
 |---|---|---|
 | nah, Gestell, Tisch und Tritt | 23.752 | 3 |
-| nah, mit der ganzen Ware | 84.420 | 10 |
-| fern, `Stand_Fern` und Tritt | 894 | 2 |
-| fern, mit der ganzen Ware | 7.398 | 9 |
+| nah, mit der ganzen Ware | 83.936 | 10 |
+| fern, `Stand_Fern` und Tritt | 918 | 2 |
+| fern, mit der ganzen Ware | 7.408 | 9 |
 
 Ohne Plane (2.580, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 

@@ -17,3 +17,5 @@ blender.sh -b --factory-startup --python-exit-code 1 -P ../schmiedewaren/bau.py 
 Sculta und die Vorlagebilder liegen nicht im Repository. Prompts: `docs/assets/prompts/speiswaren.md`.
 
 Knoten: `<Name>` nah, `<Name>_Fern` fern. Ursprung unten in der Mitte, Vorderseite −Y in Blender. Hilfen für Drehkörper kommen aus `../arzneiwaren/`. Glas ist deckend gemalt und glatt, ohne durchsichtige Schichten. Der Hahn des Fasses zeigt nach vorn (−Y).
+
+`VERDECKT` nennt die Waren, bei denen `bau.py` Flächen weglässt, die ganz im Inneren eines anderen Teils liegen (Brei, Eisenband). Das Bild bleibt dabei gleich, nachgemessen am 27.12.2026.
