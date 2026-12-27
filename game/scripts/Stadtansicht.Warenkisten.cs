@@ -7,7 +7,7 @@ namespace Reichsgilde;
 /// <see cref="Warenbehaelter"/>; hier stehen Netze und Stoffe (<c>innen/reisekiste_*.glb</c>, <c>innen/nagelkiste_*.glb</c>,
 /// <c>innen/eisenbuendel_*.glb</c>, gebaut von <c>tools/modelle/warenkisten/</c>).
 ///
-/// <b>Brandzeichen:</b> Das Zeichenfeld ist ein Stück des Vorderbretts mit eigener zweiter UV-Lage (überall sonst 0/0, dort ist das Bild durchsichtig). Das Bild
+/// <b>Brandzeichen:</b> Die Zeichenfelder sind je ein Stück der vier Seitenbretter mit eigener zweiter UV-Lage (überall sonst 0/0, dort ist das Bild durchsichtig). Das Bild
 /// der Ware wird als Detail des Holzstoffs daraufgerechnet: keine aufgelegte Fläche, die flimmern könnte, und ein Stoff je Kiste.
 /// </summary>
 public partial class Stadtansicht

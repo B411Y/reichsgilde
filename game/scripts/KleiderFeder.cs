@@ -79,18 +79,22 @@ internal sealed class KleiderFeder
     // hinteren Faltenzug. Bewegungen der Beine gehen nur in die Hülle ein.
     internal static Vector3[] Form(Skeleton3D sk, bool lang, Kleidmass mass, bool ruhe = false)
     {
-        Vector3 Ort(string name)
-        {
-            int b = sk.FindBone(name);
-            if (b < 0) throw new InvalidOperationException("Stufe 20 ohne " + name);
-            return (ruhe ? sk.GetBoneGlobalRest(b) : sk.GetBoneGlobalPose(b)).Origin;
-        }
-        var becken = Ort("pelvis");
-        var l = Ort("thigh_l"); var r = Ort("thigh_r");
-        var kl = Ort("calf_l"); var kr = Ort("calf_r");
-        var fl = Ort("foot_l"); var fr = Ort("foot_r");
-        var bund = becken + new Vector3(mass.RockQuer[0], mass.BundUeber, mass.BundVor);
+        var b = Beinknochen(sk);
+        Vector3 Ort(int i) => (ruhe ? sk.GetBoneGlobalRest(b[i]) : sk.GetBoneGlobalPose(b[i])).Origin;
         var lage = new Vector3[Anzahl];
+        Form(lage, mass, Ort(0), Ort(1), Ort(2), Ort(3), Ort(4), Ort(5), Ort(6));
+        return lage;
+    }
+
+    /// <summary>Becken, dann Oberschenkel, Waden und Füße, jeweils links und rechts. Die Reihenfolge der Orte in <see cref="Form(Vector3[], Kleidmass, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3)"/>.</summary>
+    internal static int[] Beinknochen(Skeleton3D sk) =>
+        Array.ConvertAll(new[] { "pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r" },
+            name => sk.FindBone(name) is >= 0 and var b ? b : throw new InvalidOperationException("Stufe 20 ohne " + name));
+
+    /// <summary>Schreibt die Hülle nach <paramref name="lage"/>, ohne Speicher anzulegen (Raumfiguren rechnen sie laufend).</summary>
+    internal static void Form(Vector3[] lage, Kleidmass mass, Vector3 becken, Vector3 l, Vector3 r, Vector3 kl, Vector3 kr, Vector3 fl, Vector3 fr)
+    {
+        var bund = becken + new Vector3(mass.RockQuer[0], mass.BundUeber, mass.BundVor);
         for (int g = 0; g < Reihen; g++)
         {
             float t = g / 3f;
@@ -121,6 +125,5 @@ internal sealed class KleiderFeder
                 lage[i] = new Vector3(mitte.X + rx*u.X, y + hub, mitte.Z + rz*u.Z);
             }
         }
-        return lage;
     }
 }

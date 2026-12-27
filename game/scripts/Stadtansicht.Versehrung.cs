@@ -60,14 +60,14 @@ public partial class Stadtansicht
         r with { Versehrung = Versehrungsdarstellung.Lesen(buch, p, VersehrungsProbe) };
 
     /// <summary>Baut Verband und Klappe an alle Skelette der Figur, die es schon gibt; der Stadtkörper folgt beim Anlegen (<see cref="KoerperAnlegen"/>).</summary>
-    private void VersehrungAnlegen(Figur f, Versehrungsbild? bild)
+    private void VersehrungAnlegen(Figur f, Versehrungsbild? bild, MeshInstance3D? rumpf = null)
     {
         var an = Versehrungsdarstellung.Anbau(bild);
         if (an.IstLeer) return;
         _versehrte.AddOrUpdate(f, an);
-        if (an.Hinken is { } lahm && f.Probe && f.ProbeArt == 0) HinkenAnlegen(f, lahm);
+        if (an.Hinken is { } lahm && f.Raum is null && f.Probe && f.ProbeArt == 0) HinkenAnlegen(f, lahm);
         foreach (var sk in f.Modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>())
-            VersehrungAnSkelett(f, sk, null);
+            VersehrungAnSkelett(f, sk, rumpf);
         GD.Print($"[versehrung] Figur {f.Nummer}: Verband {an.Verband?.ToString() ?? "-"}, Klappe {an.Klappe?.ToString() ?? "-"}, Hinken {an.Hinken?.ToString() ?? "-"}{(f.KoerperBauen is null ? "" : ", Stadtkörper folgt")}");
     }
 
@@ -411,6 +411,7 @@ public partial class Stadtansicht
         foreach (var (name, stoff) in teile)
         {
             var fern = name.StartsWith("fern", StringComparison.Ordinal);
+            if (fern && f.Raum is not null) continue; // im Raum immer die nahe Fassung
             if (wurzel.FindChild(name, true, false) is not MeshInstance3D quelle) continue;
             var schluessel = (traeger.Mesh.GetInstanceId(), datei + name);
             if (!_bahnNetze.TryGetValue(schluessel, out var netz))
@@ -432,7 +433,7 @@ public partial class Stadtansicht
             }
             var teil = new MeshInstance3D { Name = "Versehrung_" + name, Mesh = netz, Skin = traeger.Skin, Skeleton = "..",
                 CastShadow = traeger.CastShadow, MaterialOverlay = traeger.MaterialOverlay };
-            if (stadt && hautgewichte)
+            if (stadt && hautgewichte && f.Raum is null)
             {
                 if (fern) teil.VisibilityRangeBegin = ProbeEgoNahRadius; else teil.VisibilityRangeEnd = ProbeEgoNahRadius;
             }
