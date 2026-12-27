@@ -74,7 +74,7 @@ def netz(o, z, dach, farben):
     x, y, h = V.T; feld = np.array(['leinen']*nl, object); u = np.zeros(nl); v = np.zeros(nl); farbe = np.ones((nl, 3))
     art = z[0]
     if art == 'rund':
-        _, f, (a, e), vs, ton = z; a, e = np.array(a, float), np.array(e, float); T = (e-a)/np.linalg.norm(e-a); q = np.array([0, 0, 1.]) if abs(T[2]) < .9 else np.array([0, -1., 0]); n1 = q-(q@T)*T; n1 /= np.linalg.norm(n1); n2 = np.cross(T, n1)
+        _, f, (a, e), vs, ton = z[:5]; a, e = np.array(a, float), np.array(e, float); T = (e-a)/np.linalg.norm(e-a); q = np.array([0, 0, 1.]) if abs(T[2]) < .9 else np.array([0, -1., 0]); n1 = q-(q@T)*T; n1 /= np.linalg.norm(n1); n2 = np.cross(T, n1)
         W = V-a; s = W@T; P = a+s[:, None]*T; mitte = np.zeros((nl, 3))
         # Winkel um die wirkliche Mitte des (krummen) Holzes: Normale der Ecke
         m.calc_loop_triangles(); vn = np.empty(len(m.vertices)*3); m.vertices.foreach_get('normal', vn); vn = vn.reshape(-1, 3)[vi]
@@ -82,6 +82,7 @@ def netz(o, z, dach, farben):
         if f == 'stange':
             stirn = np.abs(N@T) > .8; feld[stirn] = 'hirn'; u[stirn] = (vs+(W@n1)/45)[stirn]; v[stirn] = (.5+(W@n2)/9)[stirn]
         else: u = vs+(W@n1)/45; v = .5+(W@n2)/9
+        if len(z) > 5: s, w, _ = entlang(z[5], False, V); feld[:] = 'stange'; u = s/CM['stange']+vs; v = np.abs(w)*2      # gebogenes Holz: am Verlauf entlang
         farbe *= ton
     elif art == 'brett':
         _, f, la, vs, ton = z; ab = np.abs(N); stirn = ab[:, la] > .7; quer = 1 if la == 0 else 0; breite = V[:, quer].max()-V[:, quer].min(); sk = max(26, breite*1.02)

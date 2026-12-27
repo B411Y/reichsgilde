@@ -1,6 +1,6 @@
 # Marktstand
 
-Baut leichte Marktstände nach `game/assets/modelle/requisiten/marktstand/`. Bisher: `schmied.glb` (Rot und Weiß, schräges Dach, 4,6 × 2,4 m), `holz.glb` (Grün und Weiß, Giebel, 4,8 × 2,4 m) und `stein.glb` (Blau und Weiß, schräges Dach, 3,8 × 2,6 m, ohne Tisch und Tritt).
+Baut leichte Marktstände nach `game/assets/modelle/requisiten/marktstand/`. Bisher: `schmied.glb` (Rot und Weiß, schräges Dach, 4,6 × 2,4 m), `holz.glb` (Grün und Weiß, Giebel, 4,8 × 2,4 m), `stein.glb` (Blau und Weiß, schräges Dach, 3,8 × 2,6 m, ohne Tisch und Tritt) und `arznei.glb` (Gelb und Weiß, Bogen, 3,0 × 1,9 m).
 
 | Datei | Aufgabe |
 |---|---|
@@ -19,7 +19,7 @@ Hilfsfunktionen für Formen kommen aus `../schmiedewaren/form.py`. Sculta und da
 ## Neuer Stand
 
 1. In `bauteile.py` eine Funktion wie `schmied()` oder `holz()` schreiben und in `STAENDE` eintragen.
-2. Dachform: `Dach('schraeg' | 'giebel' | 'bogen', breite, tiefe, streifen, vorn, hinten)`. Bei Giebel und Bogen ist `vorn` die Höhe der Traufe und `hinten` die Höhe des Firsts darüber. Der Giebel hat First, Sparren und Seilringe (`holz()`). Beim Bogen ist nur das Tuch auf Dichtheit geprüft; First und Ruten kommen mit dem ersten solchen Stand dazu.
+2. Dachform: `Dach('schraeg' | 'giebel' | 'bogen', breite, tiefe, streifen, vorn, hinten)`. Bei Giebel und Bogen ist `vorn` die Höhe der Traufe und `hinten` die Höhe des Firsts darüber. Der Giebel hat First, Sparren und Seilringe (`holz()`). Beim Bogen tragen gebogene Ruten (`Dach.bogen`) das Tuch, die Stangen sind 6 cm dick und das Traufholz bleibt vorn und hinten unter dem Tuchrand sichtbar (`arznei()`).
 3. Farbpaar in `FARBEN` eintragen. Die Farben des Farbplans stehen in `bau.py` (`FARBE`).
 4. Standplätze, Ablageplätze und Gehängtes je Stand anlegen (Muster `PUNKTE_HOLZ`, `AUSLAGE_HOLZ`, `HAENGT_HOLZ`) und als `punkte`, `auslage` und `gehaengt` zurückgeben.
 

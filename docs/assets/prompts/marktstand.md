@@ -211,3 +211,69 @@ $imagegen Edit the attached painting (attachment 1) and return exactly one image
 4. Each of the two small trestles is covered by its own plain old undyed grey-beige linen cloth, lying flat on top with a few soft folds, one patch, hanging down about 25 cm on all sides, tied round with one thin hemp rope; nothing under it; the feet of the trestles are visible below.
 No people, no writing, no dark contour lines, same painterly style.
 ```
+
+## Stand Arzneien (`arznei.glb`)
+
+Vorlagebilder vom Nutzer freigegeben (AZ-1 bis AZ-6).
+
+### Von vorn, Runde 1
+
+```
+$imagegen Create exactly one image, landscape 1536x1024: a LIGHT, quickly put up medieval market stall of an apothecary and herb woman, with the seller. Attachment 1 is a measured grey-box render: keep its construction, proportions, camera angle and framing exactly, and the place and size of every object. Attachment 2 is the already approved sister stall of the blacksmith: same world, same brushwork, same kind of poles, rope lashings, linen and table, same background, but do NOT copy its roof shape, colours, goods, hanging pole or man. Attachment 3 is a close view of the grey-box table showing how many vessels stand where. Attachment 4 is a sheet with the seven goods for sale: paint exactly these vessels, SMALL and in true scale as in attachments 1 and 3 (the tallest is only 24 cm high, about as long as a forearm).
+CONSTRUCTION: exactly four thin round wooden corner poles, peeled young trunks only 6 to 7 cm thick, slightly crooked, with knots, standing directly on the ground. On top of them thin round eaves poles, and four thin bent hazel rods that arch from the front eaves pole over to the rear one, joined by a few thin lengthwise rods, all LASHED with hemp rope, clear rope windings at every crossing. Over the rods lies ONE linen cloth forming a low BARREL-shaped ARCHED roof, tied with short cords to the front and rear eaves poles, sagging very slightly between the rods; the two short arched ends are open. The cloth has exactly SEVEN broad stripes running from the front edge up over the arch and down behind: muted warm yellow (weld plant dye, faded, slightly greenish-ochre, never bright) and undyed off-white linen, yellow at both ends; sun-bleached, a few sewn-on patches with visible hand stitches, a little dust. No wall, no hanging pole, nothing hangs from the roof.
+TABLE: table 85 cm high: three loose rough boards on two simple trestles with splayed round legs, 1.70 m long, standing at the left; the space between its right end and the right front pole is completely open to the ground, there the seller walks in and out; behind the table at the left one low plank step bench on the ground.
+GOODS, only these seven kinds and exactly this many, all standing on the table in neat groups: at the left end FOUR open red clay pots with muted blue paint; next to them at the back SIX grey-beige stoneware bottles; in front of these at the front edge SIX small turned wooden ointment boxes, five closed and one open; in the middle at the back FOUR pale green long-necked bottles; in front of them FIVE small dark green round bottles with red wax; at the right at the back THREE white jars with blue tendrils and parchment covers; at the right in front TWO small wooden bowls with dark red powder. Free table boards remain visible between the groups. Nothing else on the table, nothing on the ground.
+SELLER: one kindly but shrewd woman about fifty-five, slim, 1.68 m tall, weathered face with fine wrinkles, clean plain white linen veil and wimple covering all her hair, a completely different person than in attachment 2. long plain wool gown in muted dark plum, sleeves pushed up to just below the elbow, undyed linen apron, narrow leather belt with one small plain cloth pouch, simple brown ankle shoes; no jewellery, no book, no tool. She stands on the ground exactly where the grey figure stands, behind the table right of the step bench, whole head clearly below the cloth. Relaxed pose, looking at the customers with a small smile: her left hand rests flat on the free boards at the rear right part of the table, her right hand is laid loosely on her belt. HANDS exactly right: each hand has four fingers and one thumb, natural size, natural joints, correct left and right hand, not touching or merging with vessels. Exactly one person.
+Everything must really carry load, nothing floats, nothing passes through anything else. No writing or signs on any vessel, no cork, no paper labels.
+Style: painterly realism like hand-painted concept art for a 3D game (mood of Arcane and Dishonored): visible soft broad opaque brush planes, realistic but slightly exaggerated shapes, warm muted earthy colours, softly painted light: folds, crevices and undersides a little darker, edges a little lighter, no hard specular highlights, no dramatic light. No dark contour lines, no woodcut, no pixel art, no photo, no flat vector look. Plain warm-grey neutral background with only a soft contact shadow on the ground.
+Period: Rhineland, Holy Roman Empire, around 1400. Not a fairground tent, not a modern market stall, no metal frame, no sewn scalloped edge, no fringe, no printed fabric.
+STRICTLY no thick beams, no squared posts, no foundation stones, no shingles, no iron bands, no hook boards, no board walls, no anvil, no lantern, no writing, no letters, no numbers, no logos.
+```
+
+### Von vorn, Runde 2
+
+```
+$imagegen Edit the painting attachment 1 and return exactly one image, landscape 1536x1024: exactly the SAME picture, same camera, framing, stall, cloth, table, step bench, woman, face, both hands and background, and the same number, size and place of all vessels on the table. Change only how the vessels look; attachment 2 shows each of them in detail, paint them like that in small:
+- the five small dark green bottles: ball-shaped free-blown glass, not cylindrical, neck covered with a scrap of linen and dripping dark red sealing wax, no screw cap, tiny round silver disc on a thread; still only 14 cm high, no wider than now;
+- the four pale green long-necked bottles: clear thin glass with round belly and faint rosy water, mouth covered with a scrap of linen tied with thread;
+- the six stoneware bottles: beige-grey with fine throwing rings, mouth covered with waxed linen tied with hemp thread and a tiny green sprig;
+- the six ointment boxes: light brown turned maple wood, the open one with grey-green ointment and its lid leaning against it;
+- the two bowls: light turned wood, a low heap of dull dark brownish-red powder with a small lump.
+The four paint pots and three blue and white jars stay as they are. No writing, no cork, no dark contour lines, same painterly style.
+```
+
+### Von hinten, Runde 1
+
+```
+$imagegen Create exactly one image, landscape 1536x1024: the SAME market stall and the SAME seller as in the painting attachment 1, now seen from BEHIND. Attachment 2 is a measured grey-box render from this camera: keep its camera, framing, construction, proportions and the place of every object exactly. Attachment 3 is the sheet with the goods.
+CONSTRUCTION: exactly four thin round wooden corner poles, peeled young trunks only 6 to 7 cm thick, slightly crooked, with knots, standing directly on the ground. On top of them thin round eaves poles, and four thin bent hazel rods that arch from the front eaves pole over to the rear one, joined by a few thin lengthwise rods, all LASHED with hemp rope, clear rope windings at every crossing. Over the rods lies ONE linen cloth forming a low BARREL-shaped ARCHED roof, tied with short cords to the front and rear eaves poles, sagging very slightly between the rods; the two short arched ends are open. The cloth has exactly SEVEN broad stripes running from the front edge up over the arch and down behind: muted warm yellow (weld plant dye, faded, slightly greenish-ochre, never bright) and undyed off-white linen, yellow at both ends; sun-bleached, a few sewn-on patches with visible hand stitches, a little dust. No wall, no hanging pole, nothing hangs from the roof.
+Exactly four poles are visible; the back of the stall is completely open.
+From here the table stands at the right on the far side: table 85 cm high: three loose rough boards on two simple trestles with splayed round legs, 1.70 m long, ; the space between its right end and the right front pole is completely open to the ground, there the seller walks in and out; behind the table one low plank step bench on the ground. The open entrance is at the left. The low step bench stands on the ground on our side of the table, right of the seller, nobody on it.
+GOODS on the table, the same and only these, small and in true scale, from left to right: TWO small bowls with dark red powder (far side) and THREE white and blue jars (near side); then, partly hidden by the seller, small dark green bottles and pale green long-necked bottles; SIX grey-beige stoneware bottles; at the right end FOUR red clay pots with blue paint, with small wooden boxes behind them.
+SELLER: one kindly but shrewd woman about fifty-five, slim, 1.68 m tall, weathered face with fine wrinkles, clean plain white linen veil and wimple covering all her hair, seen from behind: the veil falls over neck and shoulders; long plain wool gown in muted dark plum, sleeves pushed up to just below the elbow, undyed linen apron, narrow leather belt with one small plain cloth pouch, simple brown ankle shoes; no jewellery, no book, no tool; the apron strings are tied at her back. She stands on the ground where the grey figure stands, between table and viewer, facing away towards the customers, both arms hanging relaxed at her sides. HANDS exactly right: four fingers and one thumb each, natural size. Exactly one person.
+Everything must really carry load, nothing floats, nothing passes through anything else. No writing.
+Style: painterly realism like hand-painted concept art for a 3D game (mood of Arcane and Dishonored): visible soft broad opaque brush planes, realistic but slightly exaggerated shapes, warm muted earthy colours, softly painted light: folds, crevices and undersides a little darker, edges a little lighter, no hard specular highlights, no dramatic light. No dark contour lines, no woodcut, no pixel art, no photo, no flat vector look. Plain warm-grey neutral background with only a soft contact shadow on the ground.
+Period: Rhineland, Holy Roman Empire, around 1400. Not a fairground tent, not a modern market stall, no metal frame, no sewn scalloped edge, no fringe, no printed fabric.
+STRICTLY no thick beams, no squared posts, no foundation stones, no shingles, no iron bands, no hook boards, no board walls, no anvil, no lantern, no writing, no letters, no numbers, no logos.
+```
+
+### Von hinten, Runde 2
+
+```
+$imagegen Edit the attached painting and return exactly one image, landscape 1536x1024: exactly the SAME picture, same camera, framing, stall, table, step bench, woman, hands and background. Change only:
+1. The two wooden ointment boxes behind the red paint pots are much too big: make them small, only half as high as the paint pots, so that just their light lids are seen between and behind the pots.
+2. The two wooden bowls with red powder behind the white and blue jars are too big and too high: make them flat and low, standing further back on the table at the far edge, only a narrow strip of bowl and dull red powder visible between the jars, each bowl only slightly wider than a jar.
+3. The small cloth pouch hangs from the belt at the woman's LEFT hip, which is on the LEFT side of the picture since we see her from behind; nothing hangs at the right hip.
+4. The first stripe of the cloth at the left end has the same muted warm ochre yellow as the other yellow stripes, no green.
+No writing, no dark contour lines, same painterly style.
+```
+
+### Ausverkauft
+
+```
+$imagegen Edit the attached painting (attachment 1) and return exactly one image, landscape 1536x1024: the SAME light market stall, same camera, framing, four poles, ropes, bent rods, yellow and off-white striped arched cloth with the same patches, trestles, step bench and background, but SOLD OUT and left alone. Attachment 2 is a grey-box render showing where the cover lies. Change only:
+1. The woman is gone; behind the table one simply sees the background, the step bench and the rear poles.
+2. ALL goods are gone from the table: no pots, bottles, boxes, jars, bowls.
+3. The whole table is covered by one plain old undyed grey-beige linen tarpaulin, lying flat on the boards with a few soft folds and one sewn-on patch, hanging down about 35 cm at the front, the back and both ends, and tied round with one thin hemp rope. Nothing lies under it, no bumps of goods. The trestle legs are visible below. The cloth does not pass through any pole.
+No people, no writing, no dark contour lines, same painterly style.
+```
