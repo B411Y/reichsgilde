@@ -18,6 +18,9 @@ uniform vec3 lippenfarbe : source_color = vec3(0.62, 0.17, 0.15);   // Test 30: 
 uniform float lippen_staerke : hint_range(0.0, 1.0) = 0.62;
 uniform float glanz : hint_range(0.0, 1.0) = 0.35;
 
+uniform vec4 ausschnitt = vec4(0.0, 0.0, 1.0, 1.0);   // gemalte Fläche (UV links, oben, rechts, unten): Schnurr- und Kinnbart nutzen nur ihren Teil
+uniform float ausschnitt_saum = 0.012;
+
 #include "res://assets/shader/kopf_hals.gdshaderinc"
 
 void fragment() {
@@ -45,7 +48,9 @@ void fragment() {
 	ALBEDO = mix(ALBEDO, lippenfarbe, step(haar_a + 0.0001, lip_a));
 	float tint = mix(0.55, 0.72, seite) * nase * fl * smoothstep(0.0, 0.0030, lab) * (1.0 - smoothstep(0.008 / sc, 0.020 / sc, lab)) * deckung;      // Test 32c: zarter Barttoenung im Hautsaum, damit er nicht wie ein helles Rechteck wirkt
 	ALBEDO = mix(ALBEDO, haar * 0.55, step(haar_a, tint) * step(0.0001, tint));
-	ALPHA = max(max(haar_a, lip_a), tint);
+	vec2 rein = smoothstep(ausschnitt.xy - ausschnitt_saum, ausschnitt.xy + ausschnitt_saum, UV)
+		* (1.0 - smoothstep(ausschnitt.zw - ausschnitt_saum, ausschnitt.zw + ausschnitt_saum, UV));
+	ALPHA = max(max(haar_a, lip_a), tint) * rein.x * rein.y;
 	ROUGHNESS = mix(0.8, 0.5, t.g);
 	SPECULAR = 0.25 * glanz * cov;
 }

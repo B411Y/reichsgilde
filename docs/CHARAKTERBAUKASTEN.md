@@ -17,6 +17,7 @@ Der Nutzer am 27.12.2026:
 | CB-3 | Jeder Bürger behält sein Gesicht fest. Familie und Mitarbeiter sind draußen wiederzuerkennen. |
 | CB-4 | Weit entfernte Figuren dürfen einfacher sein. Das Spiel berechnet sie aus denselben Dateien. |
 | CB-5 | Im Entwicklerfenster gibt es eine Figurenschau: eine Person nebeneinander in Editor, Porträt, Raum, Stadt nah und Stadt fern. |
+| BK-2 | Zwei Ausnahmen in den Sperren für die Bärte im Porträt: `HaarBartKopf.Ruhe.cs` lädt an 7 statt 3 Stellen aus `baerte/` (Hautschicht, Zopfteil, Ringtextur). Kern und Leder der Zöpfe von Bartzopf und Gabelbart haben gleiche Dreiecke, aber eine andere Form. |
 
 ## Wer benutzt heute was
 
@@ -55,6 +56,8 @@ Die ganz alten Figuren `figur_<volk>.glb` sieht man nur noch, wenn das Arbeitsmo
 4. **Körper im Porträt** für Zwerg, Elb und Halbling.
 5. **Räume, Berufe, Kinder, Ork,** zuletzt Oger.
 6. **Alte Figuren löschen,** erst nach dem Ja des Nutzers.
+
+Für einen späteren Schritt vorgemerkt: Kern und Leder der Zöpfe (Bartzopf, Gabelbart) aus einer gemeinsamen Quelle bauen, dann fällt die Ausnahme aus BK-2 weg.
 
 Dazu kommt die Figurenschau (CB-5). Schritte 2 bis 6 und die Figurenschau sind noch nicht begonnen.
 

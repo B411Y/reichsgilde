@@ -25,6 +25,7 @@ public partial class KopfVorschau : SubViewportContainer
     private MeshInstance3D? _wimpern;
     private Action<float>? _kiefer;
     private KopfPose _pose;
+    private bool _formNeu; // Gesichtsregler bewegt, der Bart zieht im nächsten Bild nach
     private readonly Camera3D _kamera = new() { Projection = Camera3D.ProjectionType.Orthogonal, KeepAspect = Camera3D.KeepAspectEnum.Height };
     private readonly KopfAusschnitt _ausschnitt = new(EditorStil.Mass("kopf_hoehe"), EditorStil.Mass("zoom_start"),
         EditorStil.Mass("zoom_nah"), EditorStil.Mass("zoom_fern"));
@@ -50,6 +51,7 @@ public partial class KopfVorschau : SubViewportContainer
     internal static IEnumerable<(string Id, string Name)> Auswahl(string gruppe) =>
         Frisuren() is { } k ? Frisurwahl.Alle(k.RootElement, gruppe) : [];
 
+    internal static bool ProbeRuheform; // nur Prüfläufe (--portraetprobe=wuchs:)
     internal bool Ruheform { get; set; } = !HaarBartKopf.TressfxDa;
 
     // Pro Kopf und Form teilen sich Editor, Porträt und Innenraum nur die Ruheform.
@@ -59,7 +61,7 @@ public partial class KopfVorschau : SubViewportContainer
     private float? _haarUnten;
     private float _haarObenCm, _zugabeCm;
 
-    private static System.Text.Json.JsonDocument? Frisuren()
+    internal static System.Text.Json.JsonDocument? Frisuren()
     {
         if (_frisuren is not null) return _frisuren;
         try
@@ -152,7 +154,8 @@ public partial class KopfVorschau : SubViewportContainer
         if (id.Length == 0) return true;
         if (_kopf is null || _platzhalter || _kopfhaut is null) return false;
         var lage = new Transform3D(Basis.FromScale(_kopf.Scale * HaarBartKopf.KopfraumFaktor), _kopf.Position);
-        if (HaarAnlegen(_haltung, lage, _kopfName, id, _kopfhaut, farbe, _figur?.Daten.Kleid ?? "", Ruheform, _figur != null ? _drehpunkt : null) is not { } haar) return false;
+        if (HaarAnlegen(_haltung, lage, _kopfName, id, _kopfhaut, farbe, _figur?.Daten.Kleid ?? "", Ruheform || ProbeRuheform, _figur != null ? _drehpunkt : null) is not { } haar) return false;
+        if (ProbeOhneAnsatz) _kopfhaut.NextPass = _kopfhaut.NextPass?.NextPass;
         _frisur = haar;
         _form = id;
         var katalog = Frisuren()!.RootElement;
@@ -194,7 +197,16 @@ public partial class KopfVorschau : SubViewportContainer
         return haar;
     }
 
+    /// <summary>Büste: Anteil der Bildhöhe, den der Rahmen oben abdeckt. Hohe Frisuren bleiben darunter.</summary>
+    internal float VerdecktOben { get; init; }
+
+    // Nur für Prüfläufe: die Büste wie ohne Platz für die Frisur, und die Maße, aus denen der Ausschnitt entsteht.
+    internal static bool ProbeOhneHaarplatz, ProbeOhneAnsatz;
+    internal string AusschnittProbe() => FormattableString.Invariant(
+        $"haarlage {(_frisur?.Position.Y ?? 0) * 100f:F3} cm, massstab {_frisur?.Scale.Y ?? 0:F5}, fest {_figur?.AusschnittCm(Bildausschnitt.Portraet)}, kamera {_kamera.Size * 100f:F2} / {_kamera.Position.Y * 100f:F2}, haaroben {_haarObenCm:F2}");
+
     internal Texture2D Bild => _fenster.GetTexture();
+    internal Rid Bildfenster => _fenster.GetViewportRid();
 
     internal void AlsPortraet(bool lebendig)
     {
@@ -224,7 +236,7 @@ public partial class KopfVorschau : SubViewportContainer
         _fenster.Msaa3D = Viewport.Msaa.Msaa4X;
         _fenster.HandleInputLocally = true;
         AddChild(_fenster);
-        _fenster.AddChild(new WorldEnvironment { Environment = new Godot.Environment
+        _fenster.AddChild(new WorldEnvironment { Environment = _umwelt = new Godot.Environment
         {
             BackgroundMode = Godot.Environment.BGMode.Color,
             BackgroundColor = EditorStil.Farbe("vorschau_grund"),
@@ -241,8 +253,15 @@ public partial class KopfVorschau : SubViewportContainer
         Licht(new Vector3(-10, 40, 0), EditorStil.Mass("licht_fuell") / 100f);
     }
 
-    private void Licht(Vector3 gradDrehung, float staerke) =>
-        _fenster.AddChild(new DirectionalLight3D { RotationDegrees = gradDrehung, LightColor = EditorStil.Farbe("licht"), LightEnergy = staerke });
+    private readonly Godot.Environment _umwelt;
+    private readonly List<DirectionalLight3D> _gleichmaessig = [];
+
+    private void Licht(Vector3 gradDrehung, float staerke)
+    {
+        var licht = new DirectionalLight3D { RotationDegrees = gradDrehung, LightColor = EditorStil.Farbe("licht"), LightEnergy = staerke };
+        _gleichmaessig.Add(licht);
+        _fenster.AddChild(licht);
+    }
 
     /// <summary>
     /// Lädt den Kopf dieses Namens (Name der Kopfform im Kern, Dateien laut <see cref="EditorKoepfe"/>) und ersetzt den bisherigen. Fehlt er (keine Zeile, kein Modell), bleibt
@@ -313,6 +332,7 @@ public partial class KopfVorschau : SubViewportContainer
                 if (i >= 0) _mimik.Add((m, i, wert));
             }
             if (m.Name.ToString().EndsWith("_Kopf", StringComparison.Ordinal)) _hautNetz = m;
+            if (m.Name.ToString().Contains("_Auge_", StringComparison.Ordinal)) AugeBinden(m); // Lichtpunkt der Büste (KopfVorschau.Raumlicht.cs)
             // Bei diesen fünf v6-Netzen ziehen einzelne Wimpern beim Blinzeln quer über das Auge.
             // Nur die Wimpern ausblenden, die Lider selbst schließen ganz normal.
             if (m.Name.ToString() is "z_m1_Wimpern" or "z_m2_Wimpern" or "z_w1_Wimpern" or "z_w2_Wimpern" or "z_w3_Wimpern")
@@ -389,13 +409,47 @@ public partial class KopfVorschau : SubViewportContainer
         }
     }
 
+    /// <summary>
+    /// Die Büste der Leiste wird höchstens 30-mal je Sekunde bewegt und gezeichnet, bei 60 Bildern also jedes zweite Mal: Atem und Blick sind so langsam, dass man es nicht sieht, und die
+    /// Grafikkarte spart die Hälfte. <paramref name="delta"/> wird zur Zeit seit dem letzten Mal.
+    /// </summary>
+    private bool BuesteDran(ref double delta)
+    {
+        if (_verdeckt || _probeGross || !IsVisibleInTree())
+        {
+            _imTakt = false;
+            return true;
+        }
+        _seit += delta;
+        if (!_imTakt || ProbeJedesBild) (_imTakt, _takt) = (true, 0); // das erste sichtbare Bild sofort, erst danach sammeln
+        else
+        {
+            _takt += delta;
+            if (_takt < BuestenTakt - .001) return false;
+            _takt = Math.Min(_takt - BuestenTakt, BuestenTakt / 2);
+        }
+        (delta, _seit) = (_seit, 0);
+        _fenster.RenderTargetUpdateMode = SubViewport.UpdateMode.Once; // jedes Mal neu, denn der Behälter stellt beim Einblenden auf „immer“
+        Gezeichnet++;
+        return true;
+    }
+
+    private const double BuestenTakt = 1 / 30.0;
+    private double _seit, _takt;
+    private bool _imTakt, _probeGross;
+    internal static bool ProbeJedesBild; // nur Prüfläufe
+    internal int Gezeichnet { get; private set; }
+
     public override void _Process(double delta)
     {
         BewegungSchritt(delta);
         FigurAbwarten();
+        if (_kerze != null && IsVisibleInTree()) RaumlichtSchritt(delta);
+        if (AlsBueste && !BuesteDran(ref delta)) return;
         if (_kopf is null || _platzhalter || !IsVisibleInTree()) return;
-        var neu = _idle.Schritt(delta);
+        var neu = ProbePose ?? _idle.Schritt(delta);
         if (_figur != null) _haltung.Transform = _figur.Stellen(new Vector3(neu.Nicken, neu.Gier, neu.Schraeg), _idle.Atem, (float)delta);
+        if (_formNeu) { _formNeu = false; _bart?.MimikFolgen(); }
         if (neu == _pose) return;
         if (_figur == null && (neu.Nicken != _pose.Nicken || neu.Gier != _pose.Gier || neu.Schraeg != _pose.Schraeg))
         {
@@ -407,6 +461,7 @@ public partial class KopfVorschau : SubViewportContainer
         }
         foreach (var (netz, i, wert) in _mimik)
             if (wert(neu) != wert(_pose)) netz.SetBlendShapeValue(i, wert(neu));
+        _bart?.MimikFolgen();
         if (_wimpern != null && neu.Lid != _pose.Lid) _wimpern.Transparency = Math.Min(1, neu.Lid * 1.6f);
         if (neu.Kiefer != _pose.Kiefer) _kiefer?.Invoke(neu.Kiefer);
         _pose = neu;
@@ -417,7 +472,7 @@ public partial class KopfVorschau : SubViewportContainer
     {
         if (_bart is null)
         {
-            _bart = new HaarBartKopf { Name = "Bartrahmen", Koerper = _drehpunkt };
+            _bart = new HaarBartKopf { Name = "Bartrahmen", Koerper = _drehpunkt, Kleinbild = AlsBueste };
             _haltung.AddChild(_bart);
         }
         (_bartKennung, _bartton) = (kennung, farbe);
@@ -564,6 +619,7 @@ public partial class KopfVorschau : SubViewportContainer
     public void FormSetzen(IEnumerable<string> namen, float form)
     {
         form = Math.Clamp(form, -1f, 1f);
+        _formNeu = true;
         foreach (var name in namen)
             foreach (var m in Kopfnetze())
                 if (m.FindBlendShapeByName(name) is var i and >= 0)
@@ -606,7 +662,8 @@ public partial class KopfVorschau : SubViewportContainer
         var ueberstand = Math.Max(_ausschnitt.UeberstandCm(unten), _ausschnitt.UeberstandCm(_haarUnten));
         // Hohe Knoten und Locken brauchen auch oben Platz. Den Zoom beim Farbwechsel erhalten.
         var zugabe = Math.Max(0f, 2 * (_haarObenCm + 1.5f) - _ausschnitt.StartCm);
-        if (ueberstand == _ueberstandCm && zugabe == _zugabeCm) return;
+        // Die Büste prüft bei jeder Frisur neu: Ihr Rand oben ist ein anderer als der der Kopfansicht.
+        if (!AlsBueste && ueberstand == _ueberstandCm && zugabe == _zugabeCm) return;
         var ganz = Figuranteil > .05f;
         _zugabeCm = zugabe;
         _ueberstandCm = ueberstand;
@@ -622,10 +679,31 @@ public partial class KopfVorschau : SubViewportContainer
         Drehen();
     }
 
+    /// <summary>Nahaufnahme für Prüfbilder: Drehung und Neigung in Grad, sichtbare Höhe und Bildmitte über der Kopfmitte in cm.</summary>
+    /// <summary>Nur Prüfläufe: rechnet die Büste in dieser Größe, unabhängig vom Fenster.</summary>
+    internal void ProbeGross(int kante)
+    {
+        _probeGross = true;
+        Stretch = false;
+        _fenster.Size = new Vector2I(kante, kante);
+        _fenster.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
+    }
+
+    internal static KopfPose? ProbePose; // nur Prüfläufe: hält einen Ausdruck fest
+
+    internal void ProbeNah(float gierGrad, float neigungGrad, float hoeheCm, float mitteCm)
+    {
+        _drehpunkt.Rotation = new Vector3(Mathf.DegToRad(neigungGrad), Mathf.DegToRad(gierGrad), 0);
+        _kamera.Size = hoeheCm / 100f;
+        _kamera.Position = new Vector3(0, (_kopf?.Position.Y ?? 0) + mitteCm / 100f, _kamera.Position.Z);
+    }
+
     private void ZoomSetzen(float hoeheCm)
     {
         if (_portraetmodus) hoeheCm = Math.Min(hoeheCm, KopfhoeheCm);
-        var (hoehe, mitte) = _ausschnitt.ZoomCm(hoeheCm, _ueberstandCm, _figur?.GrenzenCm, _zugabeCm);
+        var (hoehe, mitte) = _ausschnitt.BildCm(AlsBueste ? _figur?.AusschnittCm(Bildausschnitt.Portraet) : null, hoeheCm, _ueberstandCm, _figur?.GrenzenCm, _zugabeCm,
+            // Tonsur und kahler Kopf: Über dem Haar steht der Schädel, auch er bleibt unter dem Steinbogen.
+            ProbeOhneHaarplatz ? 0 : Math.Max(_haarObenCm, _figur?.GrenzenCm.Oben ?? 0), VerdecktOben);
         _kamera.Size = hoehe / 100f;
         _kamera.Position = new Vector3(0, mitte / 100f, _kamera.Position.Z);
         Drehen();
