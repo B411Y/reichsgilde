@@ -191,7 +191,7 @@ public partial class Stadtansicht
         _ => id[0] == 'f' || id[1] == 'w' ? "arbeitskleid" : "wollkittel"
     };
 
-    // stadtArt: Art eines Stufe-20-Körpers mit eigenen Haarkapseln, sonst -1 (Arbeitsmodell und Menschen).
+    // stadtArt: Art eines Stufe-20-Körpers mit eigenen Haarkapseln oder gekürztem Hals (StadtKarten), sonst -1 (Arbeitsmodell, Menschenmann).
     private ShaderMaterial Kartenfarbe(Color farbe, string kleid = "", int stadtArt = -1)
     {
         var key = (farbe, kleid, stadtArt);
@@ -199,8 +199,7 @@ public partial class Stadtansicht
         mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_karten.gdshader") };
         mat.SetShaderParameter("haarton", farbe);
         mat.SetShaderParameter("muster", _straehnen ??= Kartenmuster());
-        var stoff = KleiderKatalog.Kollision(kleid);
-        if (stadtArt >= 0) stoff = StadtKapseln(stoff, kleid, stadtArt);
+        var stoff = stadtArt >= 0 ? StadtKapseln(kleid, stadtArt) : KleiderKatalog.Kollision(kleid);
         var a = new Vector4[3];
         var b = new Vector3[3];
         for (int i = 0; i < stoff.Length; i++)
@@ -217,10 +216,11 @@ public partial class Stadtansicht
 
     // Kragenkapseln vom Menschen gleichen Schnitts auf den Kragen des Zielkörpers übertragen.
     // Die Kapsel unter der Leinenhaube hängt am Kopf und gilt im Kopfraum jedes Körpers.
-    private static HaarKapsel[] StadtKapseln(HaarKapsel[] vorbild, string kleid, int art)
+    private static HaarKapsel[] StadtKapseln(string kleid, int art)
     {
-        if (kleid is not ("wollkittel" or "arbeitskleid")) return vorbild;
         int mensch = kleid == "arbeitskleid" ? 1 : 0;
+        var vorbild = KleiderKatalog.Kollision(kleid, HalsFuer(mensch));
+        if (art == mensch || kleid is not ("wollkittel" or "arbeitskleid")) return vorbild;
         static KleiderHaarkapseln.Kopfsitz Sitz(int a) =>
             new(new System.Numerics.Vector3(HaarSitze[a].Nah.X, HaarSitze[a].Nah.Y, HaarSitze[a].Nah.Z), HaarSitze[a].NahMass);
         return KleiderHaarkapseln.Uebertragen(vorbild, KleidmassFuer(Koerperarten[mensch]!.Datei), Sitz(mensch),
@@ -321,11 +321,11 @@ public partial class Stadtansicht
         }
         // Gelingt das echte Haar nicht, bleiben die Haarkarten.
         if (innen && schnitt == HaarRuhe.Schnitt.Frei && KopfVorschau.HaarAnlegen(halter, lage, sitz.Kopf, id, null, farbe, kleid, hals: nah ? HalsFuer(f.ProbeArt) : null) is not null) return;
-        bool stadt = nah && FigurenLod.EigeneHaarkapseln(f.ProbeArt);
+        int stadtArt = nah && StadtKarten(f.ProbeArt) ? f.ProbeArt : -1;
         var haar = new MeshInstance3D
         {
-            Name = "Haarkarten_" + id, Mesh = Karte(id, schnitt, HaarRuhe.Stufe.Nah, nah && StadtKarten(f.ProbeArt) ? f.ProbeArt : -1), Transform = lage,
-            MaterialOverride = Kartenfarbe(farbe, kleid, stadt ? f.ProbeArt : -1), CastShadow = f.Teile[0].CastShadow,
+            Name = "Haarkarten_" + id, Mesh = Karte(id, schnitt, HaarRuhe.Stufe.Nah, stadtArt), Transform = lage,
+            MaterialOverride = Kartenfarbe(farbe, kleid, stadtArt), CastShadow = f.Teile[0].CastShadow,
             MaterialOverlay = f.Teile[0].MaterialOverlay,
         };
         halter.AddChild(haar);
@@ -353,7 +353,7 @@ public partial class Stadtansicht
                 Anlegen(KartenName(id, schnitt, stufe), Karte(id, schnitt, stufe), Kartenfarbe(Colors.White, HaarKleid(id, schnitt)));
                 if (StadtKarten(art))
                     Anlegen(KartenName(id, schnitt, stufe) + StadtZusatz, Karte(id, schnitt, stufe, art),
-                        Kartenfarbe(Colors.White, HaarKleid(id, schnitt), FigurenLod.EigeneHaarkapseln(art) ? art : -1));
+                        Kartenfarbe(Colors.White, HaarKleid(id, schnitt), art));
             }
             if (art != 0 || !FigurenBaukasten.BarettFertig) continue; // das Barett trägt nur der Stadtmann der Menschen
             foreach (var stufe in new[] { HaarRuhe.Stufe.Mittel, HaarRuhe.Stufe.Fern })

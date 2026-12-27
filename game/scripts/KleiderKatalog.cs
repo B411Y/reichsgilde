@@ -14,8 +14,13 @@ internal static class KleiderKatalog
     // Oberer Rücken des Elben im Arbeitsrock, im Kopfraum der gebackenen Animation.
     internal static readonly HaarKapsel Elbenrock = new(new(-.09f,-.19f,-.025f), new(.09f,-.19f,-.025f), .12f);
 
-    internal static HaarKapsel[] Kollision(string name) =>
-        Teile.FirstOrDefault(t => t.Name == name)?.Kapseln ?? [];
+    /// <param name="hals">Kürzung des Halses am Stadtkörper, null am Arbeitsmodell und bei unverändertem Hals.</param>
+    internal static HaarKapsel[] Kollision(string name, Halskuerzung? hals = null)
+    {
+        var kapseln = Teile.FirstOrDefault(t => t.Name == name)?.Kapseln ?? [];
+        return hals is { } h ? h.KragenAnheben(name, kapseln) : kapseln;
+    }
+
     private static readonly Schnitt[] Teile =
     [
         new("wendeschuh", "503C30", "624738", "795741", "453933", "705342"),
@@ -35,7 +40,7 @@ internal static class KleiderKatalog
         new("langhemd", "C8B99E", "B4A88F", "C2B49A", "BFB59F", "AE9C80"),
         new("arbeitskleid", "804C42", "455E6B", "636B50", "866341", "65515B")
         {
-            Kapseln = [new(new(0,-.1081f,-.006f),new(0,-.1381f,-.009f),.048f)]
+            Kapseln = [new(new(0,-.125f,-.006f),new(0,-.155f,-.009f),.048f)]
         },
         new("leinenhaube", "C2B292", "B4A588", "BBAE98", "AA9C82", "BCA581")
         {

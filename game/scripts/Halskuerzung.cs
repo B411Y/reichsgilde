@@ -39,6 +39,17 @@ internal readonly record struct Halskuerzung(string Koerper, float Hub, float Ob
         return Array.ConvertAll(kapseln, k => k with { A = hals.Anheben(k.A), B = hals.Anheben(k.B) });
     }
 
+    /// <summary>
+    /// Kragenkapseln eines Kleids (KleiderKatalog, am langen Hals gemessen). Der Kragen sitzt am Rumpf und rückt um das ganze Maß an den Kopf heran,
+    /// die Kapsel unter der Leinenhaube hängt am Kopf und bleibt.
+    /// </summary>
+    internal HaarKapsel[] KragenAnheben(string kleid, HaarKapsel[] kapseln)
+    {
+        if (kleid is not ("wollkittel" or "arbeitskleid")) return kapseln;
+        var hub = new Vector3(0, Hub, 0);
+        return Array.ConvertAll(kapseln, k => k with { A = k.A + hub, B = k.B + hub });
+    }
+
     /// <summary>Alle Punkte der Leitsträhnen einer entpackten TFX-Datei (Aufbau wie in <see cref="HaarAnpassung.Einpassen"/>). Die Wurzeln liegen über dem Kinn und bleiben.</summary>
     internal void StraehnenAnheben(byte[] tfx)
     {

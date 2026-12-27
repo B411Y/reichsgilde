@@ -11,6 +11,7 @@ static class HalskuerzungTests
         yield return ("Halskürzung: nur Menschenfrau und Elbin", NurZweiKoerper);
         yield return ("Halskürzung: Gesicht bleibt, Schulterhaar steigt um das ganze Maß, dazwischen kein Knick", Verlauf);
         yield return ("Halskürzung: Nacken, Schulter, Rücken und Brust der acht Köpfe steigen mit, Schädel und Kinn bleiben", Kapseln);
+        yield return ("Halskürzung: Der Kragen rückt um das ganze Maß an den Kopf, die Haube bleibt am Kopf", Kragen);
         yield return ("Halskürzung: Porträthaar behält Wurzel und Abstand zum Körper, lange Spitzen steigen um das ganze Maß", Portraethaar);
     }
 
@@ -66,9 +67,29 @@ static class HalskuerzungTests
             {
                 Pruefe(neu[i].Radius == alt[i].Radius && neu[i].A with { Y = 0 } == alt[i].A with { Y = 0 } && neu[i].B with { Y = 0 } == alt[i].B with { Y = 0 }, $"{kopf} Kapsel {i}: nur die Höhe darf sich ändern");
                 if (i < 3) Pruefe(MathF.Abs(neu[i].A.Y - alt[i].A.Y) + MathF.Abs(neu[i].B.Y - alt[i].B.Y) < 1e-4f, $"{kopf} Kapsel {i}: Schädel und Hals bis zum Kinn bleiben");
+                if (i == 3) Pruefe(MathF.Abs(neu[i].A.Y - (koerper == "m_w1" ? -.07191f : -.07192f)) + MathF.Abs(neu[i].B.Y - (koerper == "m_w1" ? -.13225f : -.13594f)) < 5e-5f, $"{kopf}: Nacken {neu[i].A.Y} bis {neu[i].B.Y}");
                 if (i > 3) Pruefe(MathF.Abs(neu[i].B.Y - alt[i].B.Y - h.Hub) < 1e-4f, $"{kopf} Kapsel {i}: Schulter, Rücken und Brust steigen um das ganze Maß");
             }
         }
+    }
+
+    private static void Kragen()
+    {
+        HaarKapsel[] kapseln = [new(new(0, -.125f, -.006f), new(0, -.155f, -.009f), .048f)];
+        foreach (var id in new[] { "m_w1", "e_w1" })
+        {
+            var h = Halskuerzung.Fuer(id)!.Value;
+            foreach (var kleid in new[] { "arbeitskleid", "wollkittel" })
+            {
+                var k = h.KragenAnheben(kleid, kapseln)[0];
+                Pruefe(Vector3.Distance(k.A, new(0, -.125f + h.Hub, -.006f)) + Vector3.Distance(k.B, new(0, -.155f + h.Hub, -.009f)) < 1e-6f && k.Radius == .048f, $"{id} {kleid}");
+            }
+            Pruefe(h.KragenAnheben("leinenhaube", kapseln)[0] == kapseln[0], $"{id}: Haube verschoben");
+        }
+        Pruefe(kapseln[0].A.Y == -.125f, "Der gemessene Kragen am langen Hals darf sich nicht ändern, das Arbeitsmodell braucht ihn");
+        // Das Arbeitsmodell liest denselben Katalog ohne Kürzung: dort steht der Kragen am langen Hals.
+        var katalog = File.ReadAllText(Path.Combine(Spiel(), "scripts", "KleiderKatalog.cs"));
+        Pruefe(katalog.Contains("new(new(0,-.125f,-.006f),new(0,-.155f,-.009f),.048f)"), "Kragen des Arbeitskleids im Katalog verschoben, die Kürzung gehört nach Halskuerzung.cs");
     }
 
     private static void Portraethaar()
