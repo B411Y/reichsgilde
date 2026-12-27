@@ -137,20 +137,10 @@ public partial class Stadtansicht
         if (KarrenMessung)
             foreach (var (roh, geholt) in hoefe)
                 GD.Print(System.FormattableString.Invariant($"[karren] Buchungsweg {karren.Heimat.Name}, {karren.Typ}: roh {string.Join(' ', roh.Select(p => System.FormattableString.Invariant($"{p.X:0.###}/{p.Y:0.###}")))} geholt {string.Join(' ', geholt.Select(p => System.FormattableString.Invariant($"{p.X:0.###}/{p.Y:0.###}")))}"));
-        Vektor[] Ausholen(Vektor[] linie)
-        {
-            Vektor[] VomHof(Vektor[] weg)
-            {
-                foreach (var (roh, geholt) in hoefe)
-                    if (Buchungsfahrt.Einsetzen(weg, roh, geholt) is var neu && !ReferenceEquals(neu, weg)) return neu;
-                return weg;
-            }
-            return VomHof(VomHof(linie).Reverse().ToArray()).Reverse().ToArray();
-        }
         static Fahrtende Art(Fahrziel z) => z.Art == Fahrzielart.Betrieb ? Fahrtende.Hof : Fahrtende.Handelsort;
         // Ziel ist bei einem Halt mit Ausfahrt, wohin er vom Halt fährt; ohne Ende hört die Bahn am Halt auf
         return new(bahn, karren.Typ, gezeigt.Lauf ?? Wegbogen.Gespann(karren.Typ), KarrenSpurVon(ansicht), Art(b.Start), b.OhneEnde ? Fahrtende.Halt : Art(b.Ziel),
-            b.TorVon is { } von && b.TorBis is { } bis ? (von, bis) : null, Ausholen);
+            b.TorVon is { } von && b.TorBis is { } bis ? (von, bis) : null, Buchungsfahrt.Hofwege(hoefe));
     }
 
     // ── Karren an einem anderen Marktplatz als dem ihres Betriebs ────────────

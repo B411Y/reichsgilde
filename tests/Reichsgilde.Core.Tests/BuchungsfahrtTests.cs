@@ -79,6 +79,28 @@ static class BuchungsfahrtTests
         return weg;
     };
 
+    /// <summary>Dieselben Fahrten mit den Hofwegen, die das Spiel neben seinen Hindernissen wirklich ausgeholt hat (<see cref="KarrenhofwegeImSpiel"/>), hin und heim eingesetzt wie dort.</summary>
+    static IEnumerable<(string, string, Marktbuchung, string, Buchungsfahrt)> WieImSpiel()
+    {
+        foreach (var typ in Arten)
+            foreach (var (name, wege) in KarrenhofwegeImSpiel.Hoefe)
+            {
+                var (sim, w, k) = Stadt(8);
+                var (anker, tor) = (wege[0].Roh[0], wege[0].Roh[1]);
+                var karren = Haus(w, k, (new(anker.X, anker.Y), new(tor.X, tor.Y)), typ).Karren[0];
+                w.Marktbuchungen.Eintragen(karren, w.Marktbuchungen.Suchen(karren, Fahrziel.Betrieb(karren.Heimat), Fahrziel.Markt(Heumarkt), sim.Zeit.VergangeneMinuten + 10, 20).Buchung!);
+                var (einsetzen, enden) = (Buchungsfahrt.Hofwege(wege), 0);
+                var f = new Buchungsfahrt(w.Karrenbahn(karren)!, typ, Wegbogen.Gespann(typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, linie =>
+                {
+                    var neu = einsetzen(linie);
+                    if (!neu.SequenceEqual(linie)) enden++;
+                    return neu;
+                });
+                Pruefe.Wahr(enden >= 2, $"{typ}, {name}: Der Weg aus dem Spiel passt nur an {enden} Enden");
+                yield return ($"{typ}, {name}", typ, w.BuchungVon(karren)!, "Hofwege aus dem Spiel", f);
+            }
+    }
+
     /// <summary>
     /// Dreht sich das Tier auf den gebuchten Fahrten, hin und zurück und auf der ganzen Strecke, bei Tempo 4 und 15 Bildern je Sekunde höchstens so weit (Grad) in einem Bild: der Kurs und bei Pferden auch die Deichsel? Mit und ohne
     /// die Bögen an Hof und Straßenecken, mit drei Startphasen; dazu jeder Wagen mit 0,57 m je Bild (der Große, 24.12.2026 im Spiel gemessen).
@@ -86,13 +108,12 @@ static class BuchungsfahrtTests
     internal static void RuhigAmRing(float grad)
     {
         var (schlimm, wo, amKurs, anDerDeichsel) = (0f, "", 0f, 0f);
-        foreach (var (name, typ, hof, b, bahn, ohne) in Fahrten())
-            foreach (var (was, f) in new[]
+        foreach (var (name, typ, b, was, f) in Fahrten().SelectMany(p => new[]
                 {
-                    ("ohne Bögen", ohne),
-                    ("Straßenecken ausgeholt", new Buchungsfahrt(bahn, typ, Wegbogen.Gespann(typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, Hofbogen(hof.Item1, false))),
-                    ("mit Hofbogen", new Buchungsfahrt(bahn, typ, Wegbogen.Gespann(typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, Hofbogen(hof.Item1, true))),
-                })
+                    (p.Name, p.Typ, p.B, "ohne Bögen", p.F),
+                    (p.Name, p.Typ, p.B, "Straßenecken ausgeholt", new Buchungsfahrt(p.Bahn, p.Typ, Wegbogen.Gespann(p.Typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, Hofbogen(p.Hof.Item1, false))),
+                    (p.Name, p.Typ, p.B, "mit Hofbogen", new Buchungsfahrt(p.Bahn, p.Typ, Wegbogen.Gespann(p.Typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null, Hofbogen(p.Hof.Item1, true))),
+                }).Concat(WieImSpiel()))
             {
                 var (hier, hierWo) = (0f, "");
                 foreach (var weit in new[] { (float)b.Karren!.Daten.Tempo * 4 / 15, 0.57f })

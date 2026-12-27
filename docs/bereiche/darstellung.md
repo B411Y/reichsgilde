@@ -475,6 +475,12 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Heumarkt, 26.12.2026) Der Platz hat noch kein Modell: Zu sehen sind Pflaster und Name, keine Stände, kein Brunnen, keine Marktleute. Mit dem Modell `markt_ring` zugleich anpassen: das fest eingetragene Marktkreuz (`Marktmoebel`, `MarktV3Aufbauen`) und die quadratische `Marktflaeche` (der Platz ist 36 × 38 m).
 - (Wimpel zum Festmarkt, bekannte Schwäche) Die sieben Stangen am Alten Markt sind kein Hindernis für die Wege: Selten geht jemand durch eine dünne Stange (im Prüflauf 1 von 20 Leuten auf dem Platz).
 - (Passanten, 26.12.2026) Reicht die Grenze von 2 s nicht (leerer `user://passanten_vat/`, langsamer Rechner), stockt das laufende Spiel wie früher: Der erste Schritt einer Art (Modell, Knochenhaltungen, Zwischenspeicher mit 34 bis 66 MB in einem Zug) dauert auf der belasteten NAS mit gefülltem Zwischenspeicher bis etwa 0,8 s; ohne ihn dauern einzelne Schritte dort 1 bis 7,4 s, auch hinter dem Ladebildschirm über die 2 s hinaus. Die Fassung mit Grenze ist nicht im Spiel gemessen.
+- (Karren am Heumarkt, Prüfbefund 27.12.2026) Ein Wagen, der beim Rechnen der Wege schon zu sehen ist, behält die Bahn ohne Bögen; nach dem Laden kann er die mit Bögen bekommen. Auf freien Straßen ist die Stelle dann nicht genau dieselbe.
+- (Karren am Heumarkt, Prüfbefund 27.12.2026) Die Blende von ungebuchter zu gebuchter Fahrt läuft mit dem Spieltempo und steht in der Pause, die anderen Blenden laufen nach der Uhr.
+- (Karren am Heumarkt, Prüfbefund 27.12.2026) Hat ein Betrieb mehrere Karren, stammt die Anschlussstrecke einer Fahrt weiter vom ersten Karren (`Stadtwirtschaft.Karrenfahrt.cs`). Mit verschiedenen Marktplätzen kann das eine falsche Verbindung ergeben; eigener Schritt.
+- (Karren am Heumarkt, Prüfbefund 27.12.2026) In der gebackenen Fernansicht fehlen die Gespanne verkaufter Wagen, die noch zu Ende fahren.
+- (Karren am Heumarkt, Prüfbefund 27.12.2026) Bei hohem Tempo zählen kleine Sprünge der Stelle als Rollen (Räder drehen sich mit), und jeder Karren meldet sich jedes Bild bei allen Zufahrten, auch wenn er dort nicht ist.
+- (Karren am Heumarkt, Prüfbefund 27.12.2026) Am Hof im Westen ragt der lange Kasten in der Kurve bei −33/118 nach Rechnung bis 0,8 m über die Grenze der Bauzone M10. Eine Hauswand berührt er in den Filmen nicht; nachmessen, wenn dort gebaut ist.
 
 ## Entscheidungen
 
@@ -714,12 +720,13 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Bild folgt dem Kern | Eine gebuchte Fahrt zeichnet das Bild aus der Karrenbahn des Kerns, höchstens 0,05 m daneben. Kein eigenes Warten, Ausweichen oder Parken im Bild: Der Kern hat die Zeiten schon so gelegt, dass sich niemand trifft. | 26.12.2026 |
-| Haltung aus der Minute | Das Gespann wird für jede Stelle der Bahn einmal gerechnet und gemerkt, nicht Bild für Bild fortgeschrieben. So steht es nach dem Laden genau wie ohne. | 26.12.2026 |
+| Haltung aus der Minute | Das Gespann wird für jede Stelle der Bahn einmal gerechnet und gemerkt, nicht Bild für Bild fortgeschrieben. So steht es nach dem Laden genau wie ohne, solange er dieselbe Bahn hat; auf enger Straße und Platz immer (höchstens 0,05 m neben dem Kern). | 26.12.2026 |
 | Alte Märkte | Fahrten ohne Buchung, Stellplätze und Schlange am Alten Markt und in den anderen Städten bleiben, wie sie sind. | 26.12.2026 |
 | Leute auf der Insel | Wer auf dem Heumarkt verweilt, steht zwischen den langen Halten (11 × 15,8 m), nie auf Fahrbahn oder Halt: Im Spiel liefen die Pferde sonst durch Stehende hindurch. Laufende weichen den Karren aus wie überall; mit der Vorhersage vom 26.12.2026 (`d703e417f`) geht an der Südwestecke keiner mehr durch die Pferde (`BuchungsleuteTests`). | 26.12.2026 |
 | Kein Ersatzblock | Ein Marktplatz ohne Modell zeigt nur sein Pflaster. Vorher stand dort ein grauer Block, durch den die Karren gefahren wären. | 26.12.2026 |
-| Alter Markt | Kommt ein gebuchter Wagen durch die Zufahrt im Norden, parkt dort bis zu seiner Durchfahrt keiner aus (ab 40 Spielminuten vorher). Den gebuchten hält nichts auf. | 27.12.2026 |
-| Drehung des Zugtiers | Höchstens 10 Grad je Bild bei Tempo 4 und 15 Bildern je Sekunde, geprüft auf der ganzen Strecke hin und zurück, mit und ohne Bögen, auch mit 0,57 m je Bild. | 27.12.2026 |
+| Alter Markt | Kommt ein gebuchter Wagen durch die Zufahrt im Norden, parkt dort bis zu seiner Durchfahrt keiner aus (ab 40 Spielminuten vorher). Vorgemerkt wird gleich aus der Buchung, nicht erst, wenn der Wagen zu sehen ist. Den gebuchten hält nichts auf; parkt beim kurzfristigen Buchen schon einer aus, bleibt der gebuchte verborgen, bis der fort ist, und blendet dann auf seiner Bahn ein. | 27.12.2026 |
+| Obergrenze | Folgen gebuchte Wagen lückenlos, wartet ein Parkender höchstens 240 Spielminuten (gut 3 Minuten bei Tempo 1). Dann blendet er auf seinem Platz aus und erscheint dort, wo der Kern ihn hat. Losfahren ginge nur durch einen gebuchten Wagen hindurch. | 27.12.2026 |
+| Drehung des Zugtiers | Höchstens 10 Grad je Bild bei Tempo 4 und 15 Bildern je Sekunde, für den Kurs und bei Pferden für die Deichsel (danach stehen sie im Bild), geprüft auf der ganzen Strecke hin und zurück, mit und ohne Bögen, auch mit 0,57 m je Bild und mit den Hofwegen aus dem Spiel (`KarrenhofwegeImSpiel`). | 27.12.2026 |
 
 ### Wimpel zum Festmarkt (PR #…)
 

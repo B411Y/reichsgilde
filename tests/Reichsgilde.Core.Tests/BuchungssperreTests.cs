@@ -74,12 +74,12 @@ static class BuchungssperreTests
                 foreach (var platz in Nord.Plaetze)
                 {
                     // Der Parkende will kurz vor oder nach dem Buchen heim (er rangiert schon, wenn die Buchung kommt), vor der Abfahrt, während der Durchfahrt
-                    for (var ab = jetzt - 38.0; ab <= zeiten[0].Bis; ab += 4)
+                    for (var ab = jetzt - 38.0; ab <= zeiten[0].Bis; ab += 2)
                     {
                         faelle++;
                         var (weit, fort, verborgen) = Fahren(typ, platz, karren, b, bahn, f, jetzt, ab, zeiten[0].Bis + 45, Meldung.Buchung);
                         (neu, laengste) = (Math.Min(neu, weit), Math.Max(laengste, verborgen));
-                        Pruefe.Wahr(weit > 0.1f, $"{typ}, {platz.Name}, heim ab {ab - jetzt:0}: {weit:0.00} m neben dem gebuchten Wagen");
+                        Pruefe.Wahr(weit > 1f, $"{typ}, {platz.Name}, heim ab {ab - jetzt:0}: {weit:0.00} m neben dem gebuchten Wagen");
                         Pruefe.Wahr(fort, $"{typ}, {platz.Name}, heim ab {ab - jetzt:0}: Er kommt nach der Durchfahrt nicht los");
                         alt = Math.Min(alt, Fahren(typ, platz, karren, b, bahn, f, jetzt, ab, zeiten[0].Bis + 45, Meldung.ErstImBild).Abstand);
                     }
@@ -89,11 +89,11 @@ static class BuchungssperreTests
                         faelle++;
                         var (weit, _, verborgen) = Fahren(typ, platz, karren, b, bahn, f, jetzt, ab, zeiten[1].Bis, Meldung.Buchung);
                         (neu, laengste) = (Math.Min(neu, weit), Math.Max(laengste, verborgen));
-                        Pruefe.Wahr(weit > 0.1f, $"{typ}, {platz.Name}, heimwärts, heim ab {ab - zeiten[1].Von:0}: {weit:0.00} m neben dem gebuchten Wagen");
+                        Pruefe.Wahr(weit > 1f, $"{typ}, {platz.Name}, heimwärts, heim ab {ab - zeiten[1].Von:0}: {weit:0.00} m neben dem gebuchten Wagen");
                     }
                 }
                 Console.WriteLine($"SPERRE {typ}: {faelle} Fälle, mindestens {neu:0.00} m, Meldung erst im Bild {alt:0.00} m; ein gebuchter Wagen bleibt höchstens {laengste:0} Minuten verborgen");
-                Pruefe.Wahr(alt <= 0f, $"{typ}: Gegenprobe {alt:0.00} m");
+                Pruefe.Wahr(alt < 0.2f, $"{typ}: Gegenprobe {alt:0.00} m"); // der Handkarren streift nur, die Pferde fahren hindurch
                 Pruefe.Wahr(laengste <= Marktsteuerung<object>.GebuchtVorher, $"{typ}: {laengste:0} Minuten verborgen");
             }
         }),

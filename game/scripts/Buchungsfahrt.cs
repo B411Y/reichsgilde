@@ -602,6 +602,18 @@ internal sealed class Buchungsfahrt
         return linie;
     }
 
+    /// <summary>Setzt an beiden Enden einer Linie den ersten passenden der schon ausgeholten Hofwege ein (<see cref="Einsetzen"/>); jeder Weg beginnt am Hof.</summary>
+    internal static Func<Vector2[], Vector2[]> Hofwege(IReadOnlyList<(Vector2[] Roh, Vector2[] Geholt)> wege)
+    {
+        Vector2[] VomHof(Vector2[] weg)
+        {
+            foreach (var (roh, geholt) in wege)
+                if (Einsetzen(weg, roh, geholt) is var neu && !ReferenceEquals(neu, weg)) return neu;
+            return weg;
+        }
+        return linie => VomHof(VomHof(linie).Reverse().ToArray()).Reverse().ToArray();
+    }
+
     /// <summary>
     /// Setzt einen schon ausgeholten Weg (<paramref name="geholt"/>, Bögen an Hof und engen Ecken) in eine Linie mit demselben Anfang ein: so weit, wie beide dieselbe Straße fahren und der
     /// Weg wieder durch einen Eckpunkt oder das Ende der Linie geht. Reicht ein Bogen darüber hinaus, bleibt dort die Ecke.
