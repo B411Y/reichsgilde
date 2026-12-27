@@ -39,7 +39,7 @@ Legen Gauner Feuer – ein Anschlag auf eine Werkstatt oder eine Brandstiftung a
 
 ## Brunnen und Eimerkette
 
-In der Mitte jedes Marktplatzes steht ein **Ziehbrunnen**. In Köln findet ihr ihn auf dem Heumarkt, dem Alten Markt und dem Neumarkt in Deutz. Vier **Gassenbrunnen** verteilen sich auf Trankgasse, Bayenstraße, Wollgasse und Hohe Straße Nord. Der Holzeimer hängt am Seil über dem Schacht. Im Winter schimmert das Wasser eisblau. Solange niemand Löschwasser holt, steht die Kurbel still.
+In der Mitte jedes Marktplatzes steht ein **Ziehbrunnen**. Auf dem **Heumarkt** stehen darum acht Marktstände in zwei Reihen, vier weitere in den Ecken; die Wagen fahren im Kreis um die Mitte. In Köln findet ihr ihn auf dem Heumarkt, dem Alten Markt und dem Neumarkt in Deutz. Vier **Gassenbrunnen** verteilen sich auf Trankgasse, Bayenstraße, Wollgasse und Hohe Straße Nord. Der Holzeimer hängt am Seil über dem Schacht. Im Winter schimmert das Wasser eisblau. Solange niemand Löschwasser holt, steht die Kurbel still.
 
 Diese Brunnen gehören zur [Karte](kartenwerkstatt.md), können kein Feuer fangen und lassen sich während der Partie nicht bauen. Der [Stadtrat](stand-rat-und-glaube.md) kann unabhängig davon einen Brunnen gegen Krankheiten beschließen. Auch die dekorativen Wasserstellen auf freien Flächen zählen nicht als Löschwasserquellen.
 
