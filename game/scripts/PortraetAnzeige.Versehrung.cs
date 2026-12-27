@@ -48,6 +48,8 @@ public partial class PortraetAnzeige
     {
         var an = _versehrungStand;
         _versehrungAngewendet = true;
+        // Erbfall: Solange der alte Kopf noch steht, behält er seine eigene Versehrung; die neue kommt mit dem neuen Kopf (KopfEinsetzen)
+        if (_naechstes is not null && _modell is not null) return;
         if (an.IstLeer && _versehrungsebene is null) { _modell?.KlappeSetzen(null); return; }
         if (_versehrungsebene is null)
         {

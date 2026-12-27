@@ -682,6 +682,8 @@ public partial class Stadtansicht
         public required ShaderMaterial? Stoff { get; init; }
         public float[] Puffer { get; set; } = Array.Empty<float>();
         public int Anzahl { get; set; }
+        /// <summary>Ob der Knoten sichtbar ist. Das stellt nur <see cref="ProbeVatZeichnen"/>.</summary>
+        public bool Gezeigt { get; set; } = true;
     }
 
     /// <summary>Gebackene Netze, Schlüssel „&lt;Art&gt;:&lt;Netzname&gt;“ (Art 0 Mann, 1 Frau).</summary>
@@ -1424,6 +1426,8 @@ public partial class Stadtansicht
             if (v.Knoten.CastShadow != schatten) v.Knoten.CastShadow = schatten;
             mm.VisibleInstanceCount = Math.Min(v.Anzahl, mm.InstanceCount);
             if (v.Anzahl > 0) RenderingServer.MultimeshSetBuffer(mm.GetRid(), v.Puffer);
+            // Erst nach dem Füllen einblenden: noch vor dem Zeichnen dieses Bildes, darum fehlt keine Figur ein Bild lang
+            if (v.Gezeigt != Passantendeckel.KnotenZeigen(v.Anzahl)) v.Knoten.Visible = v.Gezeigt = !v.Gezeigt;
         }
         _probePaletteNeu = false;
     }
@@ -1455,7 +1459,7 @@ public partial class Stadtansicht
             {
                 var ton = tracht.HaarTon.SrgbToLinear();
                 var lageKopf = fern.GlobalTransform * kopf;
-                HaarMitAnsatzEintragen(tracht, lageKopf * HaarSitze[tracht.Art].Lage(true), lageKopf * AnsatzLage(tracht.Art), ton, FigurenLod.EigeneHaarkapseln(tracht.Art), tracht.Stadtbarett);
+                HaarMitAnsatzEintragen(tracht, lageKopf * HaarSitze[tracht.Art].Lage(true), lageKopf * AnsatzLage(tracht.Art), ton, StadtKarten(tracht.Art), tracht.Stadtbarett);
             }
             _kleiderImBild.Add(fern);
             _probeGezeichnet++;

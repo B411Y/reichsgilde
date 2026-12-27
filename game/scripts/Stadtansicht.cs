@@ -893,6 +893,10 @@ public partial class Stadtansicht : Node3D
         Ladezeit.Dazu("im Bild: Fahrweg und Ampeln", uhr);
     }
 
+    /// <summary>Stellt die Uhr des Büstenlichts (<see cref="Portraetlicht"/>), auch vor dem ersten Bild der Stadt: Sonst stünde dort noch die der vorigen Partie.</summary>
+    internal void BuesteUhrStellen(Spielzeit zeit, double bruchteil = 0) =>
+        Portraetlicht.UhrStellen(_lichtUhrVorgabe is { } lichtUhr ? lichtUhr * 60f : zeit.UhrzeitInMinuten + (float)bruchteil, GezeigteJahreszeit(zeit.Jahreszeit));
+
     private void HimmelZeigen(Spielzeit zeit, double bruchteil, double delta)
     {
         Ladezeit.PhaseStart();
@@ -900,6 +904,7 @@ public partial class Stadtansicht : Node3D
         Ladezeit.Phase("im Bild: FensterNacht");
         WetterAktualisieren(zeit.VergangeneMinuten + bruchteil, zeit.Jahreszeit, delta); // vor dem Licht: Wolken dämpfen es (Stadtansicht.Wetter.cs)
         LichtNachUhrzeit(_lichtUhrVorgabe is { } lichtUhr ? lichtUhr * 60f : zeit.UhrzeitInMinuten + (float)bruchteil, delta, GezeigteJahreszeit(zeit.Jahreszeit)); // Stadtansicht.Licht.cs
+        BuesteUhrStellen(zeit, bruchteil); // die Büste der Leiste folgt derselben Uhr
         Ladezeit.Phase("im Bild: Licht nach Uhrzeit");
         NachtlichterAktualisieren(delta); // Stadtansicht.Nachtlichter.cs
         Ladezeit.Phase("im Bild: Nachtlichter");

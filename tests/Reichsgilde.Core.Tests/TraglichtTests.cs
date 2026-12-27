@@ -32,6 +32,22 @@ static class TraglichtTests
             Pruefe.Gleich(Laternenhand.ArbeitGebacken, Traglichtregel.Hand(false, true, false, false), "Kleidung noch nicht fertig, fern");
             Pruefe.Gleich(Laternenhand.ArbeitGebacken, Traglichtregel.Hand(false, false, false, true), "fern wieder bei der Arbeit");
         }),
+        ("Traglicht: Fehlt Hand oder Finger, hängt der Griff am Unterarm statt an Knochen -1", () =>
+        {
+            static (int, int, int) Griff(params string[] knochen) => Traglichtregel.Griffknochen(name => Array.IndexOf(knochen, name));
+            Pruefe.Gleich((0, 1, 2), Griff("lowerarm_r", "hand_r", "middle_02_r"), "Stadtkörper");
+            Pruefe.Gleich((0, -1, -1), Griff("lowerarm_r", "middle_02_r"), "ohne Hand");
+            Pruefe.Gleich((0, -1, -1), Griff("lowerarm_r", "hand_r"), "ohne Finger");
+            Pruefe.Gleich((1, -1, -1), Griff("hand_r", "Unterarm_R", "middle_02_r"), "altes Rig");
+            Pruefe.Gleich((0, -1, -1), Griff("RightLowerArm"), "Passanten-Skelett");
+            Pruefe.Gleich((-1, -1, -1), Griff(), "gar kein Arm");
+        }),
+        ("Traglicht: Fehlt am Stadtkörper die Hand, hängt das Licht im Handabstand und nicht am Ellbogen, nah wie fern (am Quelltext)", () =>
+        {
+            var nah = UmzugKameraTests.Methode(UmzugKameraTests.Skript("Stadtansicht.Nachtlichter.cs"), "private Transform3D TraglichtLage(");
+            Pruefe.Wahr(nah.Contains("Handgriff.Jetzt(f.Koerper.Skelett, licht.HandAbstand)", StringComparison.Ordinal), "nah");
+            Pruefe.Wahr(UmzugKameraTests.Skript("Stadtansicht.Einkleiden.cs").Contains("AssignedAnimation), HandAbstand(ProbeVolkVon(wahl.Art)), gang.Wert.Stand", StringComparison.Ordinal), "fern");
+        }),
         ("Traglicht: Laterne und Fackel fehlen an keiner Fassung (am Quelltext)", () =>
         {
             var stellen = UmzugKameraTests.Methode(UmzugKameraTests.Skript("Stadtansicht.Nachtlichter.cs"), "private void TraglichterStellen(");
