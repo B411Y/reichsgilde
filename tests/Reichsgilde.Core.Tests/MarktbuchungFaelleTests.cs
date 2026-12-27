@@ -421,6 +421,6 @@ static class MarktbuchungFaelleTests
             sim.Tick();
             z.Pruefen(sim);
         }
-        Pruefe.Wahr(z.Zahl > 800 && z.Direkt < z.Zahl / 5 && z.OhneEnde > 4, z.Text); // gemessen 993 Buchungen, nur 93 ohne Warten, 7 ohne Ende
+        Pruefe.Wahr(z.Zahl > (koeln ? 450 : 800) && z.Direkt < z.Zahl / 5 && z.OhneEnde > 4, z.Text); // Köln: gemessen 529 Buchungen (die Fahrten sind dort doppelt so lang), 36 ohne Warten, 7 ohne Ende; Prüfkarte: gemessen 993 Buchungen, nur 93 ohne Warten, 7 ohne Ende
     }
 }

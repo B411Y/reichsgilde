@@ -56,7 +56,7 @@ static class LangsameTests
         ("DoppelteStartnamenTests", "Startwert", 2),                                        // 20,5 und 21,1 s, Köln über ein Jahr, zweimal gerechnet
         ("DauertestTests", "Startzahl", 5),                                                  // je 2–7 s, zusammen 16 s (Cloud, 4 Kerne): Partien mit Zufallsbefehlen, zweimal gerechnet
         ("DauertestTests", "auf die nötigen Schritte gekürzt", 1),                           // 5 s, ein halbes Dutzend kurze Partien
-        ("MarktbuchungFaelleTests", "20 Jahre", 3),                                       // rund 3 × 40 s, jede Buchung gegen alle anderen
+        ("MarktbuchungFaelleTests", "20 Jahre", 4),                                       // rund 4 × 40 s, jede Buchung gegen alle anderen
         ("MarktbuchungFaelleTests", "Speichern und Laden mitten in einer Partie", 1),     // 12,6 s, drei Tage doppelt mit Prüfsummen
         ("MarktbuchungLadenTests", "Köln, drei Jahre", 1),                                // 8,3 s, Laden in jedem Abschnitt der Fahrten und an jedem Jahreswechsel
         ("MehrspielerGleichheitTests", "unter jeder Ländereinstellung", 1),                  // 4,2 s, dieselbe Partie mit Zufallsbefehlen unter fünf Ländereinstellungen

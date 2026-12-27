@@ -23,6 +23,8 @@ public sealed partial class Koeln
         if (p.X > -34 && p.X < 37 && p.Z > 8 && p.Z < 44) return null;
         // An den engen Straßen zum Heumarkt (Ringfahrbahn, 25.12.2026; neue Lage 27.12.2026): Trichter und Haltebuchten der Handkarren, kein Bauland
         if (Math.Abs(p.X - HeumarktX) < 7.5 && (p.Z is > HeumarktNordkante - 12 and < HeumarktNordkante || p.Z is > HeumarktSuedkante and < HeumarktSuedkante + 12)) return null;
+        // Hinter dem Alten Markt bleibt der Streifen am Ufer frei (vor dem 27.12.2026 lag er außerhalb der Mauer): Dort schwenken die Handkarren auf ihre Stellplätze
+        if (p.X is > 50 and < 57 && p.Z is > -126 and < -94) return null;
         // Deutz: innerhalb der kleinen Mauer
         if (p.X is > 124 and < 213 && p.Z is > -47 and < 41) return Lage.Vorstadt;
         // Altstadt: innerhalb der Mauer bis zum Rheinufer

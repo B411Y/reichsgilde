@@ -551,7 +551,7 @@ static class MarktsteuerungTests
         Pruefe.Gleich("", Pruefen(json), "die Karte im Spiel");
         // Gegenproben: Markt verschoben, Bauplatz näher am Ufer, Rhein breiter
         Pruefe.Wahr(Pruefen(Anders(j => j["gebaeude"]!.AsArray().First(g => (string?)g!["name"] == "Alter Markt")!["punkt"]![1] = -112)).Contains("Zufahrt"), "Markt 2 m weiter nördlich");
-        Pruefe.Wahr(Pruefen(ohneWeg: true, text: Anders(j => { foreach (var p in Zone(j, "M17")["flaeche"]!.AsArray()) p![1] = (int)p[1]! - 2; })).Contains("M17"), "Bauplatz 2 m weiter nördlich");
+        Pruefe.Wahr(Pruefen(ohneWeg: true, text: Anders(j => { foreach (var p in Zone(j, "M19")["flaeche"]!.AsArray()) p![1] = (int)p[1]! - 2; })).Contains("M19"), "Bauplatz 2 m weiter nördlich");
         Pruefe.Wahr(Pruefen(ohneWeg: true, text: Anders(j => { foreach (var p in j["wasser"]![0]!["linie"]!.AsArray()) p![2] = (int)p[2]! + 8; })).Contains("Rhein"), "Rhein 4 m breiter je Seite");
 
         string Anders(Action<JsonNode> tu) { var j = JsonNode.Parse(json)!; tu(j); return j.ToJsonString(); }

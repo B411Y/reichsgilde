@@ -15,7 +15,7 @@ static class WortformTests
     static readonly Dictionary<string, string> Besonders = new()
     {
         ["Hohe Straße"] = "an der Hohen Straße", ["Breite Straße"] = "an der Breiten Straße", ["Alter Markt"] = "am Alten Markt", ["Unter Fettenhennen"] = "Unter Fettenhennen",
-        ["Heumarkt"] = "am Heumarkt", ["Neumarkt"] = "am Neumarkt", ["Marktplatz"] = "am Marktplatz", ["Eigelstein"] = "am Eigelstein", ["Malzbüchel"] = "am Malzbüchel",
+        ["Heumarkt"] = "am Heumarkt", ["Neumarkt"] = "am Neumarkt", ["Marktplatz"] = "am Marktplatz", ["Eigelstein"] = "am Eigelstein", ["Malzbüchel"] = "am Malzbüchel", ["Malzbüchel Ost"] = "am Malzbüchel Ost", ["Filzengraben"] = "am Filzengraben",
         ["Kartäuserwall"] = "am Kartäuserwall", ["Kunibertswall"] = "am Kunibertswall", ["Mauritiuswall"] = "am Mauritiuswall", ["Mülheimer Weg"] = "am Mülheimer Weg",
         ["Leinpfad Nord"] = "am Leinpfad Nord", ["Leinpfad Süd"] = "am Leinpfad Süd", ["Weinmarktgässchen"] = "am Weinmarktgässchen",
         ["Fußweg Feld"] = "am Fußweg Feld", ["Fußweg Wald"] = "am Fußweg Wald", ["Fußweg Weide"] = "am Fußweg Weide", ["Domweg"] = "am Domweg", ["Waldweg"] = "am Waldweg",

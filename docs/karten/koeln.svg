@@ -774,7 +774,8 @@
 <polygon points="-8,80 -6,80 -6,68 -4,68 -4,64 12,64 12,66 8,66 8,76 -4,76 -4,94 -8,94" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="20,60 34,60 34,76 24,76 24,66 20,66" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="20,128 24,128 24,120 34,120 34,134 20,134" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
-<polygon points="40,-146 56,-146 56,-64 50,-64 50,-66 48,-66 48,-70 46,-70 46,-74 44,-74 44,-76 42,-76 42,-80 40,-80 40,-96 52,-96 52,-124 40,-124" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
+<polygon points="40,-146 56,-146 56,-126 50,-126 50,-124 40,-124" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
+<polygon points="40,-96 50,-96 50,-94 56,-94 56,-64 50,-64 50,-66 48,-66 48,-70 46,-70 46,-74 44,-74 44,-76 42,-76 42,-80 40,-80" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="40,50 42,50 42,48 44,48 44,46 56,46 56,50 48,50 48,62 56,62 56,146 40,146" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="-206,-22 -202,-22 -202,-24 -182,-24 -182,-26 -160,-26 -160,-28 -142,-28 -142,-32 -138,-32 -138,-34 -128,-34 -128,-30 -130,-30 -130,-18 -132,-18 -132,-2 -154,-2 -154,0 -176,0 -176,2 -196,2 -196,4 -206,4" fill="#E2DCC6" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="-206,12 -202,12 -202,10 -184,10 -184,8 -164,8 -164,6 -142,6 -142,4 -132,4 -132,18 -130,18 -130,30 -128,30 -128,34 -136,34 -136,36 -140,36 -140,32 -158,32 -158,34 -178,34 -178,36 -198,36 -198,38 -204,38 -204,22 -206,22" fill="#E2DCC6" stroke="#6B6E66" stroke-width="0.4"/>
@@ -1195,8 +1196,9 @@
 <text x="0" y="75" font-size="6" text-anchor="middle" fill="#6B6E66">M15</text>
 <text x="26" y="67" font-size="6" text-anchor="middle" fill="#6B6E66">M16</text>
 <text x="26" y="127" font-size="6" text-anchor="middle" fill="#6B6E66">M17</text>
-<text x="46" y="-88" font-size="6" text-anchor="middle" fill="#6B6E66">M18</text>
-<text x="48" y="67" font-size="6" text-anchor="middle" fill="#6B6E66">M19</text>
+<text x="49" y="-132" font-size="6" text-anchor="middle" fill="#6B6E66">M18</text>
+<text x="47" y="-78" font-size="6" text-anchor="middle" fill="#6B6E66">M19</text>
+<text x="48" y="67" font-size="6" text-anchor="middle" fill="#6B6E66">M20</text>
 <text x="-162" y="-18" font-size="6" text-anchor="middle" fill="#6B6E66">V1</text>
 <text x="-164" y="23" font-size="6" text-anchor="middle" fill="#6B6E66">V2</text>
 <text x="-153" y="-64" font-size="6" text-anchor="middle" fill="#6B6E66">V3</text>
