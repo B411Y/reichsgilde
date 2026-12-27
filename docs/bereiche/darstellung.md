@@ -718,7 +718,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Kerzen an den Säulen | Nutzer, DO-3 „Kerzenhalter an den Säulen wären passend, denke ich.“: schlichte Eisenhalter an drei Säulenpaaren, zwei gedämpfte Lichter ohne Schatten, der Altar bleibt der hellste Punkt. | 26.12.2026 |
 | Hände des Geistlichen | Nutzer, DO-4: „Ich denke mal, die sollen zusammengehalten werden, wie als würde jemand beten.“ Die Handflächen liegen jetzt aneinander, die Finger zeigen nach oben, nichts durchdringt sich in allen Atemphasen; Ärmel und Ärmelansatz dazu neu gebaut. | 26.12.2026 |
 | Haar des Geistlichen | Vorgabe: Jede Frisur hat eine sichtbare Haartextur auf der Kopfhaut und wirft Schatten auf die Haut. Form und Zopf der Stadtfrisur `em01`, dazu eigenes Strähnenbild (`haar_straehnen.png`) und eigene Shader (`haar_geistlicher*.gdshader`): Strähnen vom Wirbel zum Rand, dunkelbraun-schwarz, kurze Haare am Ansatz, weicher Schatten. Vorher war die Grundfarbe fast schwarz und die Karten endeten hart. Andere Figuren unverändert. | 27.12.2026 |
-### Wimpel zum Festmarkt (PR #…)
+### Wimpel zum Festmarkt (PR #726)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
