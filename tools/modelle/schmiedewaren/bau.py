@@ -3,7 +3,7 @@
 Aufruf: blender.sh -b --factory-startup --python-exit-code 1 -P bau.py -- <formordner> <vorlagenordner> <zielordner> [ware ...]
 Vorher: python3 form.py <sculta> <formordner>
 """
-import bpy, math, os, sys
+import bpy, math, os, sys, tempfile
 import numpy as np
 from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -12,7 +12,9 @@ import form
 from streifen import STREIFEN, VORLAGE
 
 FORM, BILDER, ZIEL, *NUR = sys.argv[sys.argv.index('--')+1:]
-os.makedirs(ZIEL, exist_ok=True)
+FORMEN = form.fertig(FORM, form.szenen())      # vor dem ersten Import alles prüfen
+if set(NUR)-set(FORMEN): raise SystemExit('Unbekannte Ware: '+', '.join(sorted(set(NUR)-set(FORMEN))))
+os.makedirs(ZIEL, exist_ok=True); AUSGABE, DATEIEN = tempfile.mkdtemp(prefix='ausgabe_', dir=ZIEL), []      # Vorhandenes bleibt unberührt
 
 
 # ------------------------------------------------ Farbbild
@@ -245,7 +247,7 @@ for ware, knoten in form.alle().items():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     farbe, orm, LAGE = farbbild(ware)
     st = stoff('Schmiedeware_'+ware, farbe, orm)
-    bpy.ops.import_scene.gltf(filepath=form.fertig(FORM, ware))
+    bpy.ops.import_scene.gltf(filepath=FORMEN[ware])
     roh = {o.name: o for o in bpy.data.objects if o.type == 'MESH'}
     fertig = []
     for ki, (name, teile, dreh) in enumerate(knoten):
@@ -274,6 +276,9 @@ for ware, knoten in form.alle().items():
     for o in fertig:
         o.select_set(True); o.data.calc_loop_triangles()
         d = o.dimensions*100; print('NETZ', ware, o.name, len(o.data.loop_triangles), 'Dreiecke, cm %.1f x %.1f x %.1f' % tuple(d))
-    ziel = os.path.join(ZIEL, ware+'.glb')
-    bpy.ops.export_scene.gltf(filepath=ziel, export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_animations=False, export_image_format='AUTO')
-    print('DATEI', ziel, os.path.getsize(ziel)//1024, 'KB')
+    ziel = os.path.join(AUSGABE, ware+'.glb')
+    e = bpy.ops.export_scene.gltf(filepath=ziel, export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_animations=False, export_image_format='AUTO')
+    DATEIEN.append(form.exportiert(e, ziel))
+
+for d in DATEIEN: print('DATEI', d, os.path.getsize(d)//1024, 'KB')
+print('AUSGABEORDNER', AUSGABE)

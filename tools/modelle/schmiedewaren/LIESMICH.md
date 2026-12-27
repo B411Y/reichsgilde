@@ -14,7 +14,7 @@ python3 -B form.py <sculta> <ablage>      # letzte Zeile: FORMORDNER <ablage>/la
 blender.sh -b --factory-startup --python-exit-code 1 -P bau.py -- <ablage>/lauf_… <vorlagenordner> <zielordner> [ware …]
 ```
 
-Jeder Lauf von `form.py` legt einen neuen Ordner an und lässt ältere stehen. Die Liste `FERTIG` entsteht darin nur, wenn Sculta jedes einzelne Teil als dicht meldet; ohne sie bricht `bau.py` ab.
+Jeder Lauf von `form.py` legt einen neuen Ordner an und lässt ältere stehen. Die Liste `FERTIG` entsteht darin nur, wenn Sculta jedes einzelne Teil als dicht meldet; fehlt sie, ein Teil oder eine Datei, bricht `bau.py` ab. `bau.py` schreibt in einen neuen Ordner `<zielordner>/ausgabe_…` und nennt ihn erst als `AUSGABEORDNER`, wenn jeder Export gelungen ist; von dort ins Spiel kopieren.
 
 Sculta und die Vorlagebilder liegen nicht im Repository. Prompts: `docs/assets/prompts/schmiedewaren.md`.
 
