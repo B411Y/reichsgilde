@@ -12,13 +12,13 @@ Teil der Architektur-Doku (Übersicht: [ARCHITEKTUR.md](../ARCHITEKTUR.md)). Ble
 
 **Marktstand** (`requisiten/marktstand/schmied.glb`, Bauquellen [tools/modelle/marktstand](../../tools/modelle/marktstand/)): leichter Schmiedestand, noch nicht eingebaut. Netze: `Gestell` (Stangen, Seile, Tuch, Warenstange), `Tisch`, `Tritt` (nur bei Zwerg und Halbling zeigen), `Plane` (nur wenn ausverkauft, immer allein ohne Ware); fern ersetzt `Stand_Fern` Gestell und Tisch, dazu `Tritt_Fern` und `Plane_Fern`. `Stand_Fern` enthält vereinfachte Aufhänger, die Ware an der Stange darf also länger sichtbar bleiben als das Gestell. Ein Stoff für alles, Streifenfarbe und Verschattung stecken in der Eckfarbe: `VertexColorUseAsAlbedo` einschalten, sonst ist das Tuch weiß. Leere Knoten: `Platz_Verkaeufer`, `Platz_Verkaeufer_Tritt`, `Platz_Ausgang_Innen`, `Platz_Ausgang_Aussen`, `Platz_Kunde_1` bis `_3` (Figuren schauen ohne Drehung nach +Z in Godot, zur Kundenseite) und 23 mal `Ware_…` (17 auf dem Tisch, 6 an der Stange), zusammen 30. Jeder Warenpunkt trägt in den Metadaten `extras`: `modell` (Pfad unter `assets/modelle` ohne Endung), `knoten` (welche Netze zeigen) und `sicht_m` (Vorschlag, ab wann ausblenden). Die Ware wird ohne eigene Verschiebung unter den Punkt gehängt. Punkte mit gleichem `modell` und `knoten` zeigen dasselbe Netz: je Netz ein `MultiMeshInstance3D` (auch über mehrere Stände), dann kostet die volle Ware 12 statt 24 Zeichenaufrufe. Die Bauteile sind für die übrigen sieben Stände gedacht.
 
-Stufen des Schmiedestands beim Einbau. Die Stadtkamera ist orthogonal und steht immer 150 m vor dem Blickpunkt, maßgeblich ist deshalb die Bildhöhe (`Camera3D.Size`, im Spiel 25 bis 140 m), nicht der Abstand. Ein Bildpunkt ist Bildhöhe geteilt durch Zeilenzahl; eine Einzelheit löst sich nicht mehr auf, wenn ihr Teilmaß kleiner ist. In der freien Kamera (perspektivisch, 50°) gilt der Abstand.
+Stufen des Schmiedestands beim Einbau. Die Stadtkamera ist orthogonal und steht immer 150 m vor dem Blickpunkt, maßgeblich ist deshalb die Bildhöhe (`Camera3D.Size`, im Spiel 25 bis 140 m), nicht der Abstand. Ein Bildpunkt ist Bildhöhe geteilt durch Zeilenzahl; eine Einzelheit löst sich nicht mehr auf, wenn ihr Teilmaß kleiner ist. In der freien Kamera (perspektivisch, 60°) gilt der Abstand.
 
-| Fernform ab | Teilmaß | Bildhöhe bei 1080 / 1440 / 2160 Zeilen | Abstand bei 50° |
+| Fernform ab | Teilmaß | Bildhöhe bei 1080 / 1440 / 2160 Zeilen | Abstand bei 60° |
 |---|---|---|---|
-| Silberkette | 0,54 cm je Glied | 5,8 / 7,8 / 11,7 m | 6,3 / 8,3 / 12,5 m |
-| Goldkette | 1,18 cm je Glied | 12,7 / 17,0 / 25,5 m | 13,7 / 18,2 / 27,3 m |
-| Ringkästchen mit Deckel | 1,5 cm von Ring zu Ring | 16,2 / 21,6 / 32,4 m | 17,4 / 23,2 / 34,7 m |
+| Silberkette | 0,54 cm je Glied | 5,8 / 7,8 / 11,7 m | 5,1 / 6,7 / 10,1 m |
+| Goldkette | 1,18 cm je Glied | 12,7 / 17,0 / 25,5 m | 11,0 / 14,7 / 22,1 m |
+| Ringkästchen mit Deckel | 1,5 cm von Ring zu Ring | 16,2 / 21,6 / 32,4 m | 14,0 / 18,7 / 28,1 m |
 
 Vorgabe: In der Stadtansicht die Ketten immer in der vorhandenen Fernform zeigen (selbst ganz nah ist ein Glied höchstens etwa einen Bildpunkt groß), danach das Ringkästchen nach der Tabelle. Das spart nah 33.334 und weitere 4.468 Dreiecke: 71.265 → 37.931 → 33.463. Ob der Wechsel sichtbar springt, wird beim Einbau im Spiel geprüft.
 
@@ -29,7 +29,7 @@ Vorgabe: In der Stadtansicht die Ketten immer in der vorhandenen Fernform zeigen
 | 30 bis 32 m, dazu 4 Hämmer und 3 Zangen | 1.829 | 4 |
 | mit der ganzen Ware (Bild auf der Tafel) | 5.897 | 13 |
 
-Ohne Tritt (44) und Plane (28), ohne Schatten, gleiche Stücke zusammen gezeichnet. Die Meterangaben folgen `sicht_m`, gerechnet als Abstand einer perspektivischen Kamera. Als `VisibilityRange` taugen sie in der Stadtansicht nicht, weil deren Kamera immer 150 m entfernt steht: beim Einbau in Bildhöhe umrechnen (Abstand × 0,93) und die Grenzen im Spiel festlegen.
+Ohne Tritt (44) und Plane (28), ohne Schatten, gleiche Stücke zusammen gezeichnet. Die Meterangaben folgen `sicht_m`, gerechnet als Abstand einer perspektivischen Kamera. Als `VisibilityRange` taugen sie in der Stadtansicht nicht, weil deren Kamera immer 150 m entfernt steht: beim Einbau in Bildhöhe umrechnen (Abstand × 1,155 bei 60°) und die Grenzen im Spiel festlegen.
 
 **Feine Einrichtung der Schmiede Stufe 2** (`innen/schmied_s2_ausstattung.glb`, Bauquellen [tools/modelle/schmied_s2_ausstattung](../../tools/modelle/schmied_s2_ausstattung/)): Das Hausmodell bleibt unverändert, `Stadtansicht.SchmiedAusstattung.cs` setzt die Datei nur im Raum ein. Die Netze `Ausstattung_Halle` und `Ausstattung_Fluegel` und die Lichter `Licht_9` und `Licht_10` (Laternen) kommen unter `Raum_Werk`, ebenso `Ausstattung_Griff` und `Ausstattung_Riemen` (Zuggriff am Blasebalg: solange jemand zieht, dreht `SchmiedBalgGriffStellen` beide als einen geraden Zug zur Hand, je Volk und Geschlecht nach `Schmiedmodell.BalgGriffHand`; sonst hängen sie senkrecht); `Blasebalg_Klein`, `Blasebalg_Gross` und `Schuerzen` ersetzen die Netze von `Grundausstattung`, `Einrichtung_Blasebalg` und `Einrichtung_Schuerzen` (`Schmiedmodell.AusstattungsTausch`, Klickflächen bleiben). Gleichnamige Stoffe kommen aus dem Raum, Asche und Ruß sind Decals. Fehlt die Datei, sieht der Raum aus wie ohne sie.
 

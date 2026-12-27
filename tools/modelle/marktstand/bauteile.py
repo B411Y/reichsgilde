@@ -371,10 +371,15 @@ STAENDE = {'schmied': schmied}
 FARBEN = {'schmied': ('krapp', 'weiss')}
 
 
+def szenen(nur=()):
+    if set(nur)-set(STAENDE): raise SystemExit('Unbekannter Stand: '+', '.join(sorted(set(nur)-set(STAENDE))))
+    return {n: [f'{k}_t{i} = {t[0]}' for k, T in f()['knoten'].items() for i, t in enumerate(T)] for n, f in STAENDE.items() if not nur or n in nur}
+
+
 def main():
     sculta, aus, *nur = sys.argv[1:]
     if set(nur)-set(STAENDE): sys.exit('Unbekannter Stand: '+', '.join(set(nur)-set(STAENDE)))
-    bauen(sculta, aus, {n: [f'{k}_t{i} = {t[0]}' for k, T in f()['knoten'].items() for i, t in enumerate(T)] for n, f in STAENDE.items() if not nur or n in nur})
+    bauen(sculta, aus, szenen(nur))
 
 
 if __name__ == '__main__': main()

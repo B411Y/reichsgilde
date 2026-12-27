@@ -12,7 +12,7 @@ python3 -B bauteile.py <sculta> <ablage> [stand …]      # letzte Zeile: FORMOR
 blender.sh -b --factory-startup --python-exit-code 1 -P bau.py -- <ablage>/lauf_… <materialblatt.png> <repo>/game/assets/modelle <zielordner> [stand …]
 ```
 
-Jeder Formenbau legt einen neuen Ordner an und lässt ältere stehen. `bau.py` nimmt nur einen Ordner mit der Liste `FERTIG` an; sie entsteht, wenn jedes Teil einzeln als dicht gemeldet ist.
+Jeder Formenbau legt einen neuen Ordner an und lässt ältere stehen. `bau.py` nimmt nur einen Ordner mit der Liste `FERTIG` an; sie entsteht, wenn jedes Teil einzeln als dicht gemeldet ist, und wird vor dem Bauen gegen alle erwarteten Teile und Dateien geprüft. Die Ausgabe landet in einem neuen Ordner `<zielordner>/ausgabe_…`, der erst als `AUSGABEORDNER` genannt wird, wenn jeder Export gelungen ist; von dort ins Spiel kopieren.
 
 Hilfsfunktionen für Formen kommen aus `../schmiedewaren/form.py`. Sculta und das Materialblatt liegen nicht im Repository; Prompts: `docs/assets/prompts/marktstand.md`.
 

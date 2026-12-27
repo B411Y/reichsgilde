@@ -3,16 +3,17 @@
 Aufruf: blender.sh -b --factory-startup --python-exit-code 1 -P bau.py -- <formordner> <materialblatt.png> <modellordner des Spiels> <zielordner> [stand ...]
 Vorher: python3 bauteile.py <sculta> <formordner>
 """
-import bpy, bmesh, math, os, sys
+import bpy, bmesh, math, os, sys, tempfile
 import numpy as np
 from mathutils import Euler, Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import bauteile as bt
-from form import fertig as form_fertig
+from form import exportiert, fertig as form_fertig
 
 FORM, BLATT, MODELLE, ZIEL, *NUR = sys.argv[sys.argv.index('--')+1:]
-os.makedirs(ZIEL, exist_ok=True)
+FORMEN = form_fertig(FORM, bt.szenen(NUR))      # vor dem ersten Import alles prüfen
+os.makedirs(ZIEL, exist_ok=True); AUSGABE, DATEIEN = tempfile.mkdtemp(prefix='ausgabe_', dir=ZIEL), []      # Vorhandenes bleibt unberührt
 lin = lambda c: np.where(np.array(c)/255 <= .04045, np.array(c)/255/12.92, ((np.array(c)/255+.055)/1.055)**2.4)
 
 # Feld: Zeilen im Materialblatt (Bruchteil der Höhe), Höhe im Farbbild, mittlere Farbe aus der freigegebenen Standvorlage
@@ -156,7 +157,7 @@ for stand, bau in bt.STAENDE.items():
     plan = bau(); farbe, LAGE = farbbild()
     st = bpy.data.materials.new('Marktstand'); st.use_nodes = True; k, l = st.node_tree.nodes, st.node_tree.links; t = k.new('ShaderNodeTexImage'); t.image = farbe
     l.new(t.outputs['Color'], k['Principled BSDF'].inputs['Base Color']); k['Principled BSDF'].inputs['Roughness'].default_value = .9; k['Principled BSDF'].inputs['Metallic'].default_value = 0; st.use_backface_culling = True
-    bpy.ops.import_scene.gltf(filepath=form_fertig(FORM, stand)); roh = {o.name: o for o in bpy.data.objects if o.type == 'MESH'}; fertig = {}
+    bpy.ops.import_scene.gltf(filepath=FORMEN[stand]); roh = {o.name: o for o in bpy.data.objects if o.type == 'MESH'}; fertig = {}
     teile = dict(plan['knoten']); namen = {n: [(n, i) for i in range(len(T))] for n, T in teile.items()}
     namen['Stand_Fern'] = namen.pop('Gestell_Fern')+namen.pop('Tisch_Fern')      # fern ein Zeichenaufruf
     auf = {}
@@ -175,6 +176,9 @@ for stand, bau in bt.STAENDE.items():
     for n, datei, kn, x, z, auf in bt.GEHAENGT: punkt('Ware_'+n, (x, bt.WX, z-auf), (0, 0, 0), modell=datei, knoten=','.join(kn), sicht_m=bt.SICHT[datei.split('/')[-1]])
     bpy.ops.object.select_all(action='SELECT')
     for n, o in fertig.items(): o.data.calc_loop_triangles(); print('NETZ', stand, n, len(o.data.loop_triangles), 'Dreiecke, m %.2f x %.2f x %.2f' % tuple(o.dimensions))
-    ziel = os.path.join(ZIEL, stand+'.glb')
-    bpy.ops.export_scene.gltf(filepath=ziel, export_format='GLB', use_selection=True, export_image_format='WEBP' if False else 'AUTO', export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_extras=True, export_yup=True, export_animations=False, export_skins=False, export_morph=False)
-    print('DATEI', ziel, os.path.getsize(ziel)//1024, 'KB')
+    ziel = os.path.join(AUSGABE, stand+'.glb')
+    e = bpy.ops.export_scene.gltf(filepath=ziel, export_format='GLB', use_selection=True, export_image_format='WEBP' if False else 'AUTO', export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_extras=True, export_yup=True, export_animations=False, export_skins=False, export_morph=False)
+    DATEIEN.append(exportiert(e, ziel))
+
+for d in DATEIEN: print('DATEI', d, os.path.getsize(d)//1024, 'KB')
+print('AUSGABEORDNER', AUSGABE)
