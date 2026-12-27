@@ -19,7 +19,7 @@ Hilfsfunktionen für Formen kommen aus `../schmiedewaren/form.py`. Sculta und da
 ## Neuer Stand
 
 1. In `bauteile.py` eine Funktion wie `schmied()` oder `holz()` schreiben und in `STAENDE` eintragen.
-2. Dachform: `Dach('schraeg' | 'giebel' | 'bogen', breite, tiefe, streifen, vorn, hinten)`. Bei Giebel und Bogen ist `vorn` die Höhe der Traufe und `hinten` die Höhe des Firsts darüber. Der Giebel hat First, Sparren und Seilringe (`holz()`). Beim Bogen tragen gebogene Ruten (`Dach.bogen`) das Tuch, die Stangen sind 6 cm dick und das Traufholz bleibt vorn und hinten unter dem Tuchrand sichtbar (`arznei()`).
+2. Dachform: `Dach('schraeg' | 'giebel' | 'bogen', breite, tiefe, streifen, vorn, hinten)`. Bei Giebel und Bogen ist `vorn` die Höhe der Traufe und `hinten` die Höhe des Firsts darüber. Der Giebel hat First, Sparren und Seilringe (`holz()`). Beim Bogen tragen gebogene Ruten (`Dach.bogen`) das Tuch, die Stangen sind 6 cm dick und das Traufholz bleibt vorn und hinten unter dem Tuchrand sichtbar (`arznei()`). Fern rücken Ruten und Pfosten näher heran (`Dach.FERN`), weil die eckigen Querschnitte sich sonst nicht berühren.
 3. Farbpaar in `FARBEN` eintragen. Die Farben des Farbplans stehen in `bau.py` (`FARBE`).
 4. Standplätze, Ablageplätze und Gehängtes je Stand anlegen (Muster `PUNKTE_HOLZ`, `AUSLAGE_HOLZ`, `HAENGT_HOLZ`) und als `punkte`, `auslage` und `gehaengt` zurückgeben.
 

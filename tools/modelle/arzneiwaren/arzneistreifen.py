@@ -56,7 +56,7 @@ STREIFEN = {
     'salbe': ('schienen', 248, 248, *V((378, 208), (870, 208), (870, 452), (378, 452)), dict(rau=.4, metall=0, rund=1)),
 },
 'rosenwasser': {
-    'glas': gefaess('rosenwasser', 632, 312, **GLAS),
+    'glas': gefaess('rosenwasser', 632, 312, **GLAS, hell=(.965, 1.0, .94)),
     'haube': haube('rosenwasser', **TUCH),
     'schnur': ('schienen', 128, 24, *V((706, 119), (800, 123), (800, 138), (706, 134)), dict(SEIL, rand=.05)),
     'rose': ('schienen', 64, 64, [(848, 357), (836, 330), (838, 302), (856, 284)], [(878, 357), (886, 330), (886, 302), (868, 284)], dict(rau=.8, metall=0)),

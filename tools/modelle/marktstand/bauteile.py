@@ -183,11 +183,13 @@ class Dach:
         """Mitte der gebogenen Rute beim Winkel a (0 vorn an der Traufe, pi hinten), ab = Abstand nach außen."""
         n = (-cos(a)/d.yb, sin(a)/d.h); l = math.hypot(*n); return -d.yb*cos(a)+n[0]/l*ab, d.v+d.h*sin(a)+n[1]/l*ab
 
+    FERN = 1.25     # cm, an den Vieleckflächen gemessen
+
     def bogen(d, fern=False):
         """Vier Ruten, unten innen an die Traufhölzer gebunden, und drei dünne Längshölzer darunter; mit den Traufen sind es fünf."""
-        t = []; q = random.Random('bogen')
+        t = []; q = random.Random('bogen'); f = d.FERN if fern else 0      # die eckigen fernen Ruten rücken nach außen, bis sie Traufholz und Tuch berühren
         for x in (d.ruten[0], d.ruten[3]) if fern else d.ruten:
-            P = [(x, -d.yb, d.v-9)]+[(x, *d.rute(pi*i/(6 if fern else 14))) for i in range((6 if fern else 14)+1)]+[(x, d.yb, d.v-9)]
+            P = [(x, -d.yb-f, d.v-9)]+[(x, *d.rute(pi*i/(6 if fern else 14), f)) for i in range((6 if fern else 14)+1)]+[(x, d.yb+f, d.v-9)]
             t.append((bahn(oval(0, 0, RB, RB, 4 if fern else 7), P, ende=.95), ('rund', 'stange', ((x, 0, 0), (x, 0, 1)), q.random(), q.uniform(.92, 1.04), P)))
         if fern: return t
         for a in (pi/4, pi/2, pi*3/4):
@@ -484,7 +486,7 @@ def arznei():
     for fern in (False, True):
         e = '_Fern' if fern else ''; g = []; rq = RQ+.4 if fern else RQ
         for x in (-X, X):
-            for y in (-d.yp, d.yp): g += pfosten(x, y, d.v+7, fern, 3)
+            for s in (-1, 1): g += pfosten(x, s*(d.yp-1.1*fern), d.v+7, fern, 3)      # fern näher heran, damit die eckigen Hölzer sich berühren
         for y in (-d.yq, d.yq): g += querholz((-d.b/2+1, y, d.v), (d.b/2-1, y, d.v), rq, fern)
         g += d.bogen(fern)
         if not fern:
@@ -561,7 +563,7 @@ def reihe(platz, datei, knoten, P): return [(f'{platz}_{i+1}', 'requisiten/arzne
 AUSLAGE_ARZNEI = [
     *reihe('Farbe', 'farbe', 'Farbe', [(-109, -26, 20), (-92, -24, -35), (-109.5, -45, 70), (-92, -43, 150)]),
     *reihe('Kraeuterschnaps', 'kraeuterschnaps', 'Kraeuterschnaps', [(-72, -24, 8), (-57, -23.5, -12), (-42, -24, 4), (-71, -41, -8), (-56, -40.5, 12), (-41.5, -41, -3)]),
-    *reihe('Heilsalbe', 'heilsalbe', 'Heilsalbe', [(-108, -68, 10), (-96, -69, 95), (-84, -68, 200), (-102, -58, 150), (-90, -57.5, 40), (-70, -65, -12, 'Heilsalbe_Offen')]),
+    *reihe('Heilsalbe', 'heilsalbe', 'Heilsalbe', [(-108, -74, 10), (-96, -74.5, 95), (-84, -74, 200), (-102, -63.6, 150), (-90, -63.4, 40), (-70, -65, -12, 'Heilsalbe_Offen')]),
     *reihe('Rosenwasser', 'rosenwasser', 'Rosenwasser', [(-24, -24, -8), (-12, -23, 10), (-24, -38, 6), (-12, -37, -14)]),
     *reihe('Gegengift', 'gegengift', 'Gegengift', [(-46, -67, -6), (-35, -67.5, 5), (-24, -67, 0), (-40.5, -56, 8), (-29.5, -56, -9)]),
     *reihe('Theriak', 'theriak', 'Theriak', [(7, -25, -6), (23, -24.5, 4), (39, -25, 10)]),

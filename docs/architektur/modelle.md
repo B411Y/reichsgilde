@@ -62,7 +62,7 @@ Ohne Planen (1.720, fern 56), ohne Schatten, gleiche Stücke zusammen gezeichnet
 | nah, Gestell, Tisch und Tritt | 17.240 | 3 |
 | nah, mit der ganzen Ware | 57.056 | 11 |
 | fern, `Stand_Fern` und Tritt | 704 | 2 |
-| fern, mit der ganzen Ware | 5.788 | 10 |
+| fern, mit der ganzen Ware | 5.928 | 10 |
 
 Ohne Plane (1.904, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 

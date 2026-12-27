@@ -60,7 +60,7 @@ SPITZE = [(835, 185), (840, 150), (843, 120), (851, 126), (855, 98), (868, 107),
 def kraeuterschnaps(fern=False):
     """Steinzeugflasche 24 cm hoch, 13 cm breit; Leinen, Schnur, Holzpflock, Kräuterzweig."""
     P = profil('kraeuterschnaps', 13); A = ('gefaess', 'krug', 'kraeuterschnaps', -1)
-    if fern: return [rund([(P[0][0], 0)]+[P[i] for i in (2, 4, 6, 8, 11)]+[(1.9, 19)], 8, A), haube('kraeuterschnaps', .0285, 0, 0, True)]
+    if fern: return [rund([(P[0][0], 0)]+[P[i] for i in (2, 4, 6, 8, 11)]+[(1.9, 19)], 8, A), haube('kraeuterschnaps', .0285, 0, 0, True), (loft([(22.5, oval(0, 0, .9, .9, 6)), (24, oval(0, 0, .9, .9, 6))]), ('kasten', 'pflock', 3))]
     n = 20; fuss = [(0, 3.55), (.35, 3.95), (.8, 3.85), (1.5, 3.75)]      # Wellenfuß
     t = [(loft([(z, [(r*(1+(.035 if z < .9 else .01)*cos(13*a))*cos(a), r*(1+(.035 if z < .9 else .01)*cos(13*a))*sin(a)) for a in [2*pi*i/39 for i in range(39)]]) for z, r in fuss]), A),
          rund([(3.7, 1.4)]+P[2:4]+P[5:8]+P[9::2]+[(1.95, 20)], n, A), haube('kraeuterschnaps', .0285, 7, .085, False),
@@ -114,7 +114,7 @@ def rosenwasser(fern=False):
 def gegengift(fern=False):
     """Kugelflasche 14 cm hoch, 9 cm breit, dunkelgrünes Glas; Leinen, rotes Wachs, Silberplättchen mit Schlange."""
     P = profil('gegengift', 9); A = ('gefaess', 'glas', 'gegengift', 4.6, .70)
-    if fern: return [rund([(P[0][0], 0)]+[P[i] for i in (2, 5, 7, 9, 10)]+[(1.05, 11.5)], 9, A), (dreh([(0, 11.2), (2.0, 11.2), (1.8, 13.4), (1.2, 14), (0, 14)], 7), ('gefaess', 'wachs', 'wachs', 0)), (an(um_y(dreh([(0, 0), (1.25, 0), (1.25, .2), (0, .2)], 6)), 0, -4.05, 6.6), ('scheibe_v', 'silber', 0, 6.6, 1.26))]
+    if fern: return [rund([(P[0][0], 0)]+[P[i] for i in (2, 5, 7, 9, 10)]+[(1.05, 11.5)], 9, A), (dreh([(0, 11.2), (2.0, 11.2), (1.8, 13.4), (1.2, 14), (0, 14)], 7), ('gefaess', 'wachs', 'wachs', 0)), (um_y(dreh([(0, -.06), (1.27, -.06), (1.27, .14), (0, .14)], 7))+' | rot(-27,0,0) | move(0,-3.95,6.55)', ('scheibe_v', 'silber', 0, 6.55, 1.29))]
     t = [rund([(P[0][0]-.2, 0)]+P[1:10]+[P[11], (1.05, 11.9)], 22, A)]
     m = 18; q = random.Random(3); saum = lambda r, w: [(r*(1+w*sin(6*a+1)+w*.6*sin(11*a))*cos(a), r*(1+w*sin(6*a+1)+w*.6*sin(11*a))*sin(a)) for a in [2*pi*i/m for i in range(m)]]
     t.append((loft([(10.75, saum(2.15, .11)), (11.5, saum(1.85, .05)), (12.1, saum(1.6, .02))]), ('kasten', 'leinen', 4)))
