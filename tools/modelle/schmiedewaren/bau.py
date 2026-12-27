@@ -245,7 +245,7 @@ for ware, knoten in form.alle().items():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     farbe, orm, LAGE = farbbild(ware)
     st = stoff('Schmiedeware_'+ware, farbe, orm)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(FORM, ware+'.glb'))
+    bpy.ops.import_scene.gltf(filepath=form.fertig(FORM, ware))
     roh = {o.name: o for o in bpy.data.objects if o.type == 'MESH'}
     fertig = []
     for ki, (name, teile, dreh) in enumerate(knoten):

@@ -10,9 +10,11 @@ Baut acht Waren nach `game/assets/modelle/requisiten/schmiedewaren/`: Prunkschwe
 | `griffprobe.py` | legt eine Ware in die Hand eines Spielkörpers und schließt die Finger |
 
 ```bash
-python3 -B form.py <sculta> <formordner>
-blender.sh -b --factory-startup --python-exit-code 1 -P bau.py -- <formordner> <vorlagenordner> <zielordner> [ware …]
+python3 -B form.py <sculta> <ablage>      # letzte Zeile: FORMORDNER <ablage>/lauf_…
+blender.sh -b --factory-startup --python-exit-code 1 -P bau.py -- <ablage>/lauf_… <vorlagenordner> <zielordner> [ware …]
 ```
+
+Jeder Lauf von `form.py` legt einen neuen Ordner an und lässt ältere stehen. Die Liste `FERTIG` entsteht darin nur, wenn Sculta jedes einzelne Teil als dicht meldet; ohne sie bricht `bau.py` ab.
 
 Sculta und die Vorlagebilder liegen nicht im Repository. Prompts: `docs/assets/prompts/schmiedewaren.md`.
 
