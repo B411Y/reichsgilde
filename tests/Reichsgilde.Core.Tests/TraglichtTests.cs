@@ -36,6 +36,8 @@ static class TraglichtTests
         {
             var stellen = UmzugKameraTests.Methode(UmzugKameraTests.Skript("Stadtansicht.Nachtlichter.cs"), "private void TraglichterStellen(");
             Pruefe.Wahr(stellen.Contains("licht.Halter.Visible = true;", StringComparison.Ordinal) && !stellen.Contains("licht.Laterne", StringComparison.Ordinal), "wer ein Licht trägt, zeigt es immer");
+            int aus = stellen.IndexOf("if (!licht.An) continue;", StringComparison.Ordinal), an = stellen.IndexOf("licht.Halter.Visible = true;", StringComparison.Ordinal);
+            Pruefe.Wahr(aus >= 0 && aus < an, "ein ausgeschaltetes Licht wird nicht wieder gezeigt");
         }),
         ("Traglicht: In Stadtkleidung ist die Fackel in der Hand und geneigt, nah wie fern", () =>
         {
