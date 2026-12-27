@@ -33,7 +33,8 @@ public partial class Hauptszene
             var (art, ordner) = teile.Length == 2 ? (teile[0], teile[1]) : ("koepfe", wahl);
             DirAccess.MakeDirRecursiveAbsolute(ordner);
             await Warten(3);
-            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => MitLichtprobe(() => LichtBilder(ordner)), "lichtfilm" => MitLichtprobe(() => LichtFilme(ordner)), "lichtmessen" => MitLichtprobe(LichtMessen), "frisuren" => FrisurenProbe(ordner), "bart" => MitLichtprobe(() => BartBilder(ordner)), "bartformen" => MitLichtprobe(() => BartFormen(ordner)), "wuensche" => MitLichtprobe(() => Wuensche(ordner)), "zopfring" => MitLichtprobe(() => Zopfring(ordner)), "oberkopf" => MitLichtprobe(() => Oberkopf(ordner)), "bartvergleich" => MitLichtprobe(() => BartVergleich(ordner)), "bartmimik" => MitLichtprobe(() => BartMimikProbe(ordner)), "ungueltig" => MitLichtprobe(UngueltigZaehlen), "wuchs" => MitLichtprobe(() => WuchsBilder(ordner)), "haar" => MitLichtprobe(() => HaarBilder(ordner)), "haaralle" => MitLichtprobe(() => HaarAlle(ordner)), "bartzeiten" => MitLichtprobe(() => BartZeiten(ordner)), _ => KopfProbe(ordner) });
+            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => MitLichtprobe(() => LichtBilder(ordner)), "lichtfilm" => MitLichtprobe(() => LichtFilme(ordner)), "lichtmessen" => MitLichtprobe(LichtMessen), "frisuren" => FrisurenProbe(ordner), "bart" => MitLichtprobe(() => BartBilder(ordner)), "bartformen" => MitLichtprobe(() => BartFormen(ordner)), "wuensche" => MitLichtprobe(() => Wuensche(ordner)), "zopfring" => MitLichtprobe(() => Zopfring(ordner)), "oberkopf" => MitLichtprobe(() => Oberkopf(ordner)), "bartvergleich" => MitLichtprobe(() => BartVergleich(ordner)),
+                "schnurrbart" => MitLichtprobe(() => SchnurrbartProbe(ordner)), "bartmimik" => MitLichtprobe(() => BartMimikProbe(ordner)), "ungueltig" => MitLichtprobe(UngueltigZaehlen), "wuchs" => MitLichtprobe(() => WuchsBilder(ordner)), "haar" => MitLichtprobe(() => HaarBilder(ordner)), "haaralle" => MitLichtprobe(() => HaarAlle(ordner)), "bartzeiten" => MitLichtprobe(() => BartZeiten(ordner)), _ => KopfProbe(ordner) });
             GD.Print("[portraetprobe] fertig");
         }
         catch (Exception fehler) { GD.PushError($"[portraetprobe] {fehler}"); }
@@ -706,6 +707,47 @@ public partial class Hauptszene
             }
         }
         finally { (KopfVorschau.ProbePose, PortraetAnzeige.ProbeHaar, HaarBartKopf.ProbeOhneBueschel) = (null, null, false); }
+    }
+
+    /// <summary>Oberlippe groß: Schnurrbart in Ruhe, mit Lächeln und offenem Mund, bei Tag und Nacht; dazu jeder andere Bart mit Haar auf der Oberlippe.</summary>
+    private async Task SchnurrbartProbe(string ordner)
+    {
+        KopfVorschau.ProbeFlamme = 3.0;
+        var posen = new[] { ("ruhe", new KopfPose()), ("laecheln", new KopfPose(Laecheln: .8f, Wange: .3f)), ("offen", new KopfPose(Kiefer: .15f, Lippen: .15f)) };
+        try
+        {
+            foreach (var (kopf, frisur, baerte) in new[]
+            {
+                ("mensch_m2", "m01", "schnurrbart mensch_vollbart mensch_kurzbart kurzbart9 bartzopf gabelbart zwerg_vollbart_41d"), ("mensch_m1", "m01", "schnurrbart"), ("mensch_m4", "m01", "schnurrbart"),
+                ("halbling_m1", "hm01", "halbling_kurzbart"), ("zwerg_m1", "zm09", "kurzbart9 bartzopf"), ("zwerg_w1", "zw01", "zwergin_paar zwergin_lang")
+            })
+            foreach (var bart in baerte.Split(' '))
+            {
+                PortraetAnzeige.ProbeHaar = new Color(.41f, .27f, .157f);
+                bool haupt = bart == "schnurrbart";
+                foreach (var (pose, form) in posen)
+                {
+                    if (!haupt && pose != "ruhe") continue;
+                    KopfVorschau.ProbePose = form;
+                    await BuesteZeigen(kopf, frisur, bart);
+                    var modell = _ladePortraet.FindChildren("*", "", true, false).OfType<KopfVorschau>().Last(k => !k.IsQueuedForDeletion());
+                    modell.ProbeGross(1200);
+                    foreach (var (zeit, stunde) in new[] { ("tag", 12), ("nacht", 23) })
+                    {
+                        if (!haupt && zeit == "nacht") continue;
+                        _stadt.LichtUhrVorgeben(stunde);
+                        foreach (var (seite, gier) in new[] { ("vorn", 0f), ("schraeg", 45f) })
+                        {
+                            modell.ProbeNah(gier, 0, haupt ? 14f : 16f, -2.5f);
+                            await Warten(2);
+                            using var bild = modell.Bild.GetImage();
+                            bild.SavePng($"{ordner}/{kopf}_{bart}_{pose}_{seite}_{zeit}.png");
+                        }
+                    }
+                }
+            }
+        }
+        finally { (KopfVorschau.ProbePose, PortraetAnzeige.ProbeHaar) = (null, null); }
     }
 
     /// <summary>

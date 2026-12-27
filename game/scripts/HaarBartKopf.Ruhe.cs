@@ -267,7 +267,8 @@ public sealed partial class HaarBartKopf
             }
             var netz = HaarStreifen.Bauen(punkte, new HaarStreifen.Plan(1, kraus ? 18 : 12, 1), n, false);
             var stoff = new ShaderMaterial { Shader = schattierer };
-            stoff.SetShaderParameter("fiber_radius", kraus ? .00125f : .00072f);
+            stoff.SetShaderParameter("fiber_radius", kraus ? .00125f : id == "schnurrbart" ? .0005f : .00072f);
+            if (id == "schnurrbart") stoff.SetShaderParameter("einzelton", .32f);
             stoff.SetShaderParameter("bart", true);
             if (zopfteil) stoff.SetShaderParameter("mimik_fest", true);
             else stoff.SetShaderParameter("mimik_ab", straehnen.Count - n);

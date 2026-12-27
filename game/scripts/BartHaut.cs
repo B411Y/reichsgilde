@@ -26,7 +26,7 @@ internal static class BartHaut
         {
             "zwerg_vollbart_41d" => new(voll, lippen),
             "mensch_kurzbart" or "zwergin_kurz" => new(kurz, lippen),
-            "schnurrbart" => new(kurz, lippen, .43f, .46f, .57f, .548f), // breiter als seine Wurzeln, damit er voll wirkt
+            "schnurrbart" => new($"vorschau/{bart}.png", lippen), // aus den eigenen Strähnen gemalt (tools/modelle/bart_ansatz.py)
             "kurzbart9" or "halbling_koteletten" or "halbling_kurzbart" or "kinnbart" or "mensch_vollbart" or "bartzopf" or "gabelbart" => new($"vorschau/{bart}.png", lippen),
             "zwergin_flaum" => new($"z_{kopf[^2..]}/flaum_haupt.png", $"z_{kopf[^2..]}/lippenabstand.png", Staerke: .76f),
             "zwergin_paar" => new($"z_{kopf[^2..]}/paar_haupt.png", $"z_{kopf[^2..]}/lippenabstand.png", Staerke: .82f),

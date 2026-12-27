@@ -3,7 +3,8 @@
 
 Je Frisur entstehen aus dem Stand vor der Überarbeitung (Commit QUELLE)
   <form>.tfx.gz  Strähnen in unregelmäßigen Büscheln, freie Spitzen verschieden lang, Säume an Topfschnitt und Pagenkopf nach innen gebogen,
-                 Schläfenhaar langer Frisuren hinter das Ohr gekämmt. Wurzeln, Anzahl und Flechten bleiben gleich.
+                 Schläfenhaar langer Frisuren hinter das Ohr gekämmt. Anzahl und Flechten bleiben gleich, an breiten
+                 Scheiteln rückt ein Teil der Wurzeln (VERLEGT) in die Lücke.
   <form>.png     Rot Deckung mit weich auslaufendem Haaransatz, Grün Fasern entlang des Wuchses, Blau der gemalte Haarschatten auf der Haut.
 Danach steht auf der Ausgabe die Auswahl „editor_lod“ für m04 (daten/haar_physik.json).
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Malt die eigene Hautschicht einzelner Bärte aus ihren Strähnen (Nutzerregel 05.12.2026: jeder Bart mit Hautschicht).
 
-Die Ansätze von Voll- und Kurzbart passen diesen Formen nicht: Sie reichen nicht bis an den hinteren Rand der Koteletten oder malen Wangen und Hals zu, wo kein Haar steht. Rot = Deckung, Grün = Hell-Dunkel je Strähne, Blau = Bartfläche,
+Die Ansätze von Voll- und Kurzbart passen diesen Formen nicht: Sie reichen nicht bis an den hinteren Rand der Koteletten oder malen Wangen und Hals zu, wo kein Haar steht. Die Schicht des Kurzbarts 9 schreibt bart_kiefer.py. Rot = Deckung, Grün = Hell-Dunkel je Strähne, Blau = Bartfläche,
 wie bei baerte/z_m1/decal_textur.png. Aufruf: python3 bart_ansatz.py     (numpy, scipy, Pillow)
 """
 import gzip, os, struct
@@ -18,7 +18,7 @@ def roh(pfad): return gzip.decompress(open(os.path.join(F, pfad + ".gz"), "rb").
 
 
 zufall = np.random.default_rng(27)
-for bart, kopf in (("halbling_koteletten", "halbling_m/h_m1"), ("halbling_kurzbart", "halbling_m/h_m1"), ("kinnbart", "m/m_m1"), ("mensch_vollbart", "m/m_m1"), ("bartzopf", "zwerg_m/z_m1"), ("gabelbart", "zwerg_m/z_m1")):
+for bart, kopf in (("halbling_koteletten", "halbling_m/h_m1"), ("halbling_kurzbart", "halbling_m/h_m1"), ("kinnbart", "m/m_m1"), ("mensch_vollbart", "m/m_m1"), ("bartzopf", "zwerg_m/z_m1"), ("gabelbart", "zwerg_m/z_m1"), ("schnurrbart", "m/m_m1")):
     b = roh("frisuren/" + kopf + ".bin"); nv, nt = struct.unpack("<ii", b[:8])
     v = np.frombuffer(b, "<f4", nv * 3, 20).reshape(-1, 3); t = np.frombuffer(b, "<i4", nt * 3, 20 + nv * 12).reshape(-1, 3)
     uv = np.frombuffer(b, "<f4", nv * 2, 20 + nv * 12 + nt * 12).reshape(-1, 2)

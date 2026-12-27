@@ -8,7 +8,7 @@ using System.Text.Json;
 /// </summary>
 static class HaarWurzelTests
 {
-    private const float Grenze = .001f;     // gemessen höchstens 0,3 mm
+    private const float Grenze = .001f;     // gemessen höchstens 0,44 mm (zw07)
 
     public static IEnumerable<(string, Action)> Alle() =>
     [
@@ -36,7 +36,7 @@ static class HaarWurzelTests
                     for (int i = 0; i < n; i++)
                     {
                         float d = Vector3.Distance(Ort(haut, uv[i]), new Vector3(punkte[i * schritte].X, punkte[i * schritte].Y, punkte[i * schritte].Z));
-                        if (!(d > Grenze)) continue;
+                        if (d <= Grenze) continue;      // NaN zählt als Fehler
                         weit++;
                         groesste = Math.Max(groesste, d);
                     }

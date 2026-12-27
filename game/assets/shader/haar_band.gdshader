@@ -31,6 +31,7 @@ uniform float tiefe_staerke = 1.0;
 // Bart: Die Haare gehen an der Haut hell und ohne dunkle Fuge in die gemalte Schicht über.
 uniform bool bart = false;
 // Bart in Ruheform folgt der Haut (BartMimik.cs): je Strähne der Weg von Wurzel und Spitze, ab dieser Strähne. -1 = steht still.
+uniform float einzelton = 0.10; // Hell-Dunkel von Strähne zu Strähne; kurze dichte Haare brauchen mehr, sonst wirken sie wie eine glatte Fläche
 uniform bool wange = false; // dünne Haare vor dem Ohr: Licht und Ton wie die Haut darunter
 uniform sampler2D mimik : filter_nearest;
 uniform int mimik_ab = -1;
@@ -201,7 +202,7 @@ void vertex() {
     tangente = mat3(VIEW_MATRIX) * t;
     faser = vec3(sign(UV.y) * 0.5 + 0.5, flaum || kinnanker ? -1.0 : u, h);
     // Hell und dunkel in Büscheln, dazu nur wenig Unterschied von Strähne zu Strähne.
-    float ton = flaum ? 0.82 + 0.36 * h : mix(wange ? 0.86 : 0.68, wange ? 1.04 : 1.24, UV2.x) * (0.90 + 0.20 * h);
+    float ton = flaum ? 0.82 + 0.36 * h : mix(wange ? 0.86 : 0.68, wange ? 1.04 : 1.24, UV2.x) * (1.0 - einzelton + 2.0 * einzelton * h);
     farbe = haarfarbe.rgb * ton * mix(bart ? 0.60 : 0.74, bart ? 1.0 : 1.10, smoothstep(0.0, 0.65, u));
     // Netze ohne diese Angabe haben Weiß und bekommen keinen Eigenschatten.
     float tiefe = COLOR.r + COLOR.g + COLOR.b > 2.997 ? 0.0 : tiefe_staerke;

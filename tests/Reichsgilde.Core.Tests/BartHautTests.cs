@@ -163,7 +163,15 @@ static class BartHautTests
             int n = BitConverter.ToInt32(b, 4), schritt = BitConverter.ToInt32(b, 8);
             for (int s = 0; s < n; s++) aus.Add(MemoryMarshal.Read<Vector3>(b.AsSpan(160 + s * schritt * 16)));
         }
+        if (bart == "kurzbart9") Zusatz(aus, Path.Combine(ordner, "vorschau", "kurzbart9_kiefer.gz")); // Strähnen an der Kieferkante, nur in Ruheform
         return aus;
+    }
+
+    private static void Zusatz(List<Vector3> aus, string pfad)
+    {
+        var b = Haardaten.Lesen(pfad);
+        int n = BitConverter.ToInt32(b), schritt = BitConverter.ToInt32(b, 4);
+        for (int s = 0; s < n; s++) aus.Add(MemoryMarshal.Read<Vector3>(b.AsSpan(8 + s * schritt * 12)));
     }
 
     private static void FolgtDerHaut()
