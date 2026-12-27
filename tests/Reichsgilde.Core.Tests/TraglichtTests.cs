@@ -32,15 +32,19 @@ static class TraglichtTests
             Pruefe.Gleich(Laternenhand.ArbeitGebacken, Traglichtregel.Hand(false, true, false, false), "Kleidung noch nicht fertig, fern");
             Pruefe.Gleich(Laternenhand.ArbeitGebacken, Traglichtregel.Hand(false, false, false, true), "fern wieder bei der Arbeit");
         }),
-        ("Traglicht: Die Laterne fehlt an keiner Fassung, die Fackel nur nah in Stadtkleidung", () =>
+        ("Traglicht: Laterne und Fackel fehlen an keiner Fassung (am Quelltext)", () =>
+        {
+            var stellen = UmzugKameraTests.Methode(UmzugKameraTests.Skript("Stadtansicht.Nachtlichter.cs"), "private void TraglichterStellen(");
+            Pruefe.Wahr(stellen.Contains("licht.Halter.Visible = true;", StringComparison.Ordinal) && !stellen.Contains("licht.Laterne", StringComparison.Ordinal), "wer ein Licht trägt, zeigt es immer");
+        }),
+        ("Traglicht: In Stadtkleidung ist die Fackel in der Hand und geneigt, nah wie fern", () =>
         {
             foreach (var hand in Enum.GetValues<Laternenhand>())
-                foreach (var stufe in new[] { false, true })
-                {
-                    Pruefe.Wahr(Traglichtregel.Zeigt(true, hand, stufe), $"Laterne, {hand}, gebackene Stufe {stufe}");
-                    var fehlt = hand == Laternenhand.Stadtkoerper || hand == Laternenhand.Fernfassung && !stufe;
-                    Pruefe.Gleich(!fehlt, Traglichtregel.Zeigt(false, hand, stufe), $"Fackel, {hand}, gebackene Stufe {stufe}");
-                }
+            {
+                Pruefe.Wahr(Traglichtregel.InDerHand(true, hand) && !Traglichtregel.Geneigt(true, hand), $"Laterne, {hand}: hängt am Unterarm");
+                Pruefe.Gleich(hand != Laternenhand.ArbeitGebacken, Traglichtregel.InDerHand(false, hand), $"Fackel in der Hand, {hand}");
+                Pruefe.Gleich(hand is Laternenhand.Stadtkoerper or Laternenhand.Fernfassung, Traglichtregel.Geneigt(false, hand), $"Fackel geneigt, {hand}");
+            }
         }),
         ("Traglicht: Ein Hinkender wechselt vom Skelett zur Fernfassung über zwei Bilder, die Laterne hängt in jedem an genau einer", () =>
         {

@@ -358,8 +358,15 @@ public partial class Stadtansicht
     /// <summary>Handbahnen der gebackenen Arbeitsmodelle je Art und Zeile; sie entstehen mit den gebackenen Netzen (ProbeVatBackenArt).</summary>
     private readonly Dictionary<int, Handbahn[]> _arbeitsbahnen = new();
 
-    /// <summary>Ungefähre Lage der rechten Hand im Raum des Modells (Meter, Mensch): Dort steht die Fackel neben einer gebackenen Figur.</summary>
+    /// <summary>Ungefähre Lage der rechten Hand im Raum des Modells (Meter, Mensch): Dort steht die Fackel neben einer gebackenen Arbeitsfigur.</summary>
     private static readonly Vector3 FernHand = new(-0.26f, 0.92f, 0.08f);
+
+    /// <summary>
+    /// Die Fackel in Stadtkleidung: 25° nach außen und 20° nach vorn, und die Hand greift 18 cm tiefer am Stiel. So bleibt die Flamme bei allen
+    /// Körpern und Gängen von Arm, Haar und Kleidung frei; steiler oder höher gegriffen berührt sie den Ärmel oder der Stiel unten den Rock.
+    /// </summary>
+    private static readonly Basis Fackelneigung = new(new Quaternion(Vector3.Up, new Vector3(-0.466f, 1, 0.364f).Normalized()));
+    private const float FackelTiefer = 0.18f;
 
     /// <summary>
     /// Wo die Mitte der Hand im Knochenraum von <c>Unterarm_R</c> liegt (Meter vom Ellbogen, 0,72 · Unterarm + 0,06; siehe
@@ -430,9 +437,8 @@ public partial class Stadtansicht
             if (!licht.An) continue;
             var f = licht.Figur;
             var hand = LaternenhandVon(f);
-            var zeigen = Traglichtregel.Zeigt(licht.Laterne, hand, _probeVat);
-            if (zeigen) licht.Halter.GlobalTransform = TraglichtLage(licht, hand);
-            if (licht.Halter.Visible != zeigen) licht.Halter.Visible = zeigen;
+            licht.Halter.GlobalTransform = TraglichtLage(licht, hand);
+            if (!licht.Halter.Visible) licht.Halter.Visible = true;
         }
     }
 
@@ -443,7 +449,7 @@ public partial class Stadtansicht
     {
         var f = licht.Figur;
         var modell = f.Modell.GlobalTransform;
-        if (!licht.Laterne && hand is (Laternenhand.ArbeitGebacken or Laternenhand.Fernfassung))
+        if (!Traglichtregel.InDerHand(licht.Laterne, hand))
             return new Transform3D(modell.Basis.Orthonormalized(), modell * FernHand);
         var (raum, griff) = hand switch
         {
@@ -452,6 +458,11 @@ public partial class Stadtansicht
             Laternenhand.ArbeitGebacken when _arbeitsbahnen.TryGetValue(f.ProbeArt, out var bahnen) => (licht.Arbeit.GlobalTransform, bahnen[GebackeneZeile(f)].Bei(f.Phase / f.Dauer)),
             _ => (licht.Arbeit.GlobalTransform, Handgriff.Jetzt(licht.Arbeit, licht.HandAbstand)),
         };
+        if (Traglichtregel.Geneigt(licht.Laterne, hand))
+        {
+            var haltung = modell.Basis * Fackelneigung;
+            return new Transform3D(haltung, raum * griff.Ort + haltung.Y * FackelTiefer);
+        }
         // Die Laterne hängt in Richtung des Unterarms und schwingt mit ihm, in jeder Fassung gleich groß
         var arm = modell.Basis.Orthonormalized().Inverse() * (raum.Basis * griff.Arm).Normalized();
         return new Transform3D(modell.Basis * new Basis(new Quaternion(Vector3.Up, -arm)), raum * griff.Ort);

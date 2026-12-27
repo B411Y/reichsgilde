@@ -30,9 +30,14 @@ public static class Traglichtregel
         : modell ? Laternenhand.Arbeitsmodell : Laternenhand.ArbeitGebacken;
 
     /// <summary>
-    /// Ob das Licht an dieser Fassung zu sehen ist. Die Laterne immer. Die Fackel fehlt in Stadtkleidung noch, solange die Figur nicht in der
-    /// gebackenen Stufe (<paramref name="gebackeneStufe"/>) gezeichnet wird.
+    /// Ob das Licht seinen Griff an der rechten Hand dieser Fassung hat. Nur die Fackel in der gebackenen Arbeitsstufe steht noch an einer festen
+    /// Stelle neben der Figur.
     /// </summary>
-    public static bool Zeigt(bool laterne, Laternenhand hand, bool gebackeneStufe) =>
-        laterne || hand is Laternenhand.Arbeitsmodell or Laternenhand.ArbeitGebacken || hand == Laternenhand.Fernfassung && gebackeneStufe;
+    public static bool InDerHand(bool laterne, Laternenhand hand) => laterne || hand != Laternenhand.ArbeitGebacken;
+
+    /// <summary>
+    /// In Stadtkleidung hält die Hand die Fackel weiter unten am Stiel und vom Körper weg geneigt. In der Linie des Unterarms wie am Arbeitsmodell
+    /// stünde die Flamme in Oberarm und Schulter.
+    /// </summary>
+    public static bool Geneigt(bool laterne, Laternenhand hand) => !laterne && hand is (Laternenhand.Stadtkoerper or Laternenhand.Fernfassung);
 }
