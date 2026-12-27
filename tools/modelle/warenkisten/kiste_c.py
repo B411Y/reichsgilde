@@ -87,12 +87,13 @@ w1, w2, w3, w4 = welle(3, .005), welle(4, .005), welle(5, .005), welle(6, .005)
 fuge = lambda w: (lambda i, q: w(i, q) if q == 0 else 0.)
 N.platte(VORN(.291), us, [js_ + jj, .168], .025, .003, "F", (-.383, .168), "ulr", ju=lambda j_, q: .0035 if q else w3(j_, 0), jv=lambda i, q: w1(i, 0) * .7 if q == 0 else 0.)
 N.platte(VORN(.291), us, [UB, -.136, -.006, js_ - jj], .025, .003, "F", (-.383, .168), "olr", ju=lambda j_, q: w4(j_, q), jv=lambda i, q: w2(i, 1) * .7 if q else 0., feld=True)
-N.platte(HINT(-.291), [-.383, -.1, .15, .383], [js_ + jj, .168], .025, .003, "B", (-.383, .168), "ulr", ju=lambda j_, q: w4(j_ + 4, q)); N.platte(HINT(-.291), [-.383, -.15, .1, .383], [UB, js_ - jj], .025, .003, "B", (-.383, .168), "olr", ju=lambda j_, q: w3(j_ + 4, q))
+N.platte(HINT(-.291), [-.383, -.1, .15, .383], [js_ + jj, .168], .025, .003, "B", (-.383, .168), "ulr", ju=lambda j_, q: w4(j_ + 4, q)); N.platte(HINT(-.291), [-.383, -.15, .1, .383], [UB, js_ - jj], .025, .003, "B", (-.383, .168), "olr", ju=lambda j_, q: w3(j_ + 4, q), einsatz=FELD)
 jS = .168 - js / pm
 for s in (-1, 1):                                     # Innenseite der ueberstehenden Brettenden
     for z, q in ((-.266, 1), (.266, -1)): a, b = sorted((s * .365, s * .378)); p = [(a, UB, z), (b, UB, z), (b, .168, z), (a, .168, z)]; N.viereck(p if q > 0 else [p[1], p[0], p[3], p[2]], [(.343, .002), (.343, .015), (0, .015), (0, .002)], "H")
+SF = (-.083, .083, -.116, -.026)                      # Zeichenfeld der Seiten: im Verhaeltnis so breit wie vorn, gleiche Mitte
 for ort, kk in ((LINK(-.374), "L"), (RECH(.374), "R")):
-    N.platte(ort, [-.266, -.09, .08, .266], [jS + .002, .168], .012, .002, kk, (-.266, .168), "u", jv=lambda i, q: w1(i + 8, 0) * .6 if q == 0 else 0.); N.platte(ort, [-.266, .05, .266], [UB, jS - .002], .012, .002, kk, (-.266, .168), "o")
+    N.platte(ort, [-.266, -.09, .08, .266], [jS + .002, .168], .012, .002, kk, (-.266, .168), "u", jv=lambda i, q: w1(i + 8, 0) * .6 if q == 0 else 0.); N.platte(ort, [-.266, .05, .266], [UB, jS - .002], .012, .002, kk, (-.266, .168), "o", einsatz=SF)
 def dunkel(p):
     a, b = np.linalg.norm(np.subtract(p[1], p[0])), np.linalg.norm(np.subtract(p[2], p[1])); N.viereck(p, [(0, b), (a, b), (a, 0), (0, 0)], "U")
 dunkel([(-.38, js_ - .015, .272), (.38, js_ - .015, .272), (.38, js_ + .015, .272), (-.38, js_ + .015, .272)]); dunkel([(.38, js_ - .015, -.272), (-.38, js_ - .015, -.272), (-.38, js_ + .015, -.272), (.38, js_ + .015, -.272)])
