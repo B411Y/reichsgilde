@@ -498,6 +498,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Nachtlichter, 27.12.2026) Lichtfleck und echtes Licht folgen einer getragenen Laterne ein Bild später, weil `NachtlichterAktualisieren` vor `StrasseZeigen` läuft. War schon vorher so.
 - (Stadtkleidung, 27.12.2026) Der Strumpf steht über den Schuhrand: beim Menschenmann vorn als heller Zipfel (2,7 mm in Ruhe, bis 7,5 mm im Gang), bei Zwergin und Halblingsfrau hinten an der Ferse (im Gang gerechnet bis 20 und 15 mm). Ursache sind die Schuh- und Strumpfmaße in `kleidmass_<id>.json`; zuerst die vorhandene Anpassung `StrumpfTief` (bisher nur Elbin) auch dort probieren. Elbin nicht gemessen.
 - (Porträt, 27.12.2026) em08 und em10 zeigen von schräg oben einen schmalen hellen Scheitel.
+- (Porträt, 27.12.2026) Bei Kurzbart 9 (auf Menschenköpfen), 41d, Bartzopf, Gabelbart und Menschen-Kurzbart endet das Haar der Oberlippe oben noch als gezackte Kante auf der gemalten Hautschicht (Bild: Probe `--portraetprobe=schnurrbart:<ordner>`). Beim Schnurrbart gelöst mit `bart_oberlippe.py`.
+- (Porträt, 27.12.2026) Bei offenem Mund ist hinter den Zähnen eine weiße Fläche zu sehen (Pose `KopfPose(Kiefer: .15f, Lippen: .15f)`).
 
 ## Entscheidungen
 

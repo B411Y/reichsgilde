@@ -22,7 +22,8 @@ for bart, kopf in (("halbling_koteletten", "halbling_m/h_m1"), ("halbling_kurzba
     b = roh("frisuren/" + kopf + ".bin"); nv, nt = struct.unpack("<ii", b[:8])
     v = np.frombuffer(b, "<f4", nv * 3, 20).reshape(-1, 3); t = np.frombuffer(b, "<i4", nt * 3, 20 + nv * 12).reshape(-1, 3)
     uv = np.frombuffer(b, "<f4", nv * 2, 20 + nv * 12 + nt * 12).reshape(-1, 2)
-    w = zufall.dirichlet((1, 1, 1), 60)
+    fein = bart == "schnurrbart"                                      # schmale Form: Der gemalte Rand darf nicht breiter als das Haar sein und keine Zacken zeigen
+    w = zufall.dirichlet((1, 1, 1), 600 if fein else 60)
     haut = (v[t].transpose(0, 2, 1) @ w.T).transpose(0, 2, 1).reshape(-1, 3); ort = (uv[t].transpose(0, 2, 1) @ w.T).transpose(0, 2, 1).reshape(-1, 2)
     baum = cKDTree(haut)
 
@@ -38,7 +39,7 @@ for bart, kopf in (("halbling_koteletten", "halbling_m/h_m1"), ("halbling_kurzba
         lauf = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
         for k in range(6):
             ziel = np.linspace(0, zufall.uniform(.004, .009), 8)
-            q = np.stack([np.interp(ziel, lauf, p[:, a]) for a in range(3)], 1) + (zufall.normal(0, .0011, 3) if k else 0)
+            q = np.stack([np.interp(ziel, lauf, p[:, a]) for a in range(3)], 1) + (zufall.normal(0, .0005 if fein else .0011, 3) if k else 0)
             u = ort[baum.query(q)[1]]
             if np.abs(np.diff(u, axis=0)).max() > .02: continue        # über eine Naht hinweg
             u = ndimage.gaussian_filter1d(u, 1.5, axis=0, mode="nearest") * M
@@ -50,5 +51,7 @@ for bart, kopf in (("halbling_koteletten", "halbling_m/h_m1"), ("halbling_kurzba
     if bart in ("bartzopf", "gabelbart"): zu[575:] = ndimage.grey_closing(r, 61)[575:]      # nur unter dem Mund: Lücken am Kinn, die das Haar überspannt
     flaeche = ndimage.gaussian_filter(zu, 3)
     r = np.maximum(r, .55 * np.clip(flaeche * 1.6, 0, 1))              # Grund zwischen den Strähnen
+    if fein:
+        rand = np.clip((ndimage.gaussian_filter(zu, 2.5) - .40) / .55, 0, 1); rand *= rand * (3 - 2 * rand); r *= rand; flaeche = flaeche * rand
     bild = np.clip(np.stack([r, g, np.clip(flaeche * 1.3, 0, 1)], -1) * 255 + .5, 0, 255).astype(np.uint8)
     Image.fromarray(bild).save(os.path.join(F, "baerte/vorschau/" + bart + ".png"), optimize=True)
