@@ -1452,10 +1452,13 @@ public partial class Stadtansicht
     /// <summary>Die Figuren des Baukastens in den Räumen aus Grundkörpern und ihr Körperknoten – bewegt werden sie nur, solange man hineinsieht (<see cref="SitzendeBewegen"/>).</summary>
     private readonly Dictionary<Node3D, Figur> _sitzende = new();
 
-    /// <summary>Bewegt die sichtbaren Figuren der Grundkörper-Räume, solange man hineinsieht (in der Pause nicht; „Sitzen“ ist langsam, also jedes dritte Bild).</summary>
+    /// <summary>Bewegt die sichtbaren Figuren der Grundkörper-Räume, solange man hineinsieht (in der Pause nicht; „Sitzen“ ist langsam und wird gestaffelt, Raumfiguren mit Stufe-20-Körper bewegen sich rund 60-mal je Sekunde, <see cref="FigurenLod.RaumTeiler"/>).</summary>
     private void SitzendeBewegen()
     {
-        var sekunden = _simulation?.Takt.IstPausiert == true ? 0 : GetProcessDeltaTime();
+        var bildzeit = GetProcessDeltaTime();
+        _raumBildzeit = FigurenLod.BildzeitMittel(_raumBildzeit, bildzeit);
+        _raumTeiler = FigurenLod.RaumTeiler(_raumTeiler, _raumBildzeit);
+        var sekunden = _simulation?.Takt.IstPausiert == true ? 0 : bildzeit;
         List<Node3D>? weg = null;
         foreach (var (koerper, figur) in _sitzende)
             if (!IsInstanceValid(koerper)) (weg ??= new()).Add(koerper); // mit dem Raum abgebaut (Kapseln und Innenfiguren aus dem Baukasten)
