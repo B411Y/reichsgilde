@@ -245,7 +245,7 @@ static class MarktbuchungTests
 
             // Pferdekarren fährt hinaus nach Norden, Kante 640: ein Halt mit dieser Ausfahrt
             w.Marktbuchungen.Streichen(anderer.Karren[0]);
-            var p = Haus(w, k, Norden, "Pferdekarren").Karren[0];
+            var p = Haus(w, k, Ort(35.5, -8), "Pferdekarren").Karren[0]; // ein anderer Hof: Diese Buchung von Hand hat nur Fenster, keine Fahrzeiten für den Abstand am selben Hof
             var ring = w.Marktring!;
             var kante = ring.Bewegung(Karrenklasse.Pferdekarren, -1, 2, 0);
             var q = 1 / p.Daten.MeterJeMinute;

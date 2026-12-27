@@ -122,6 +122,8 @@
     <Compile Include="..\..\game\scripts\Gespannlauf.cs" Link="Gehtempo\Gespannlauf.cs" />
     <!-- Ausholen an engen Straßenecken – WegbogenTests.cs -->
     <Compile Include="..\..\game\scripts\Wegbogen.cs" Link="Gehtempo\Wegbogen.cs" />
+    <!-- Der Bogen um eine Straßenecke gleich neben einem festen Stück der Buchungsfahrt – HeumarktPruefzielTests.cs -->
+    <Compile Include="..\..\game\scripts\Eckbogen.cs" Link="Gehtempo\Eckbogen.cs" />
     <!-- Karren parken am Marktrand: Bahnen, Raumprüfung, Vergabe – MarktparkTests.cs -->
     <Compile Include="..\..\game\scripts\Marktparkraum.cs" Link="Gehtempo\Marktparkraum.cs" />
     <Compile Include="..\..\game\scripts\Marktparkplaetze.cs" Link="Gehtempo\Marktparkplaetze.cs" />

@@ -33,7 +33,22 @@ public sealed partial class Stadtwirtschaft
     /// <summary>Eine feste Zeit auf der Fahrt: bei so vielen gerechneten Minuten ist er zur Minute <paramref name="An"/> dort und fährt zur Minute <paramref name="Weiter"/> weiter.</summary>
     private readonly record struct Bahnzeit(double Bei, double An, double Weiter);
 
-    private List<Bahnpunkt> BahnRechnen(Marktbuchung b, Platzfahrt f, bool vomHalt)
+    /// <summary>
+    /// Die Zeiten einer Hälfte der Buchung (zum Halt bzw. Ziel oder vom Halt weg) für den Abstand zu anderen Wagen desselben Hofs. Von Hof zu Hof sind es zwei: einmal
+    /// vom Starthof aus, einmal auf den Zielhof zu. Jedes Mal neu gerechnet, damit nach dem Laden dasselbe herauskommt.
+    /// </summary>
+    internal IEnumerable<Hofabstand.Hoffahrt> Hofzeiten(Marktbuchung b, bool vomHalt)
+    {
+        var hinaus = !vomHalt && b.Start.Art == Fahrzielart.Betrieb;
+        var hinein = (vomHalt || b.Halt is null) && b.Ziel.Art == Fahrzielart.Betrieb;
+        if (!hinaus && !hinein || WegDerBuchung(b, vomHalt) is not { } f) yield break;
+        var (bis, minute) = Zeitplan(b, f, vomHalt);
+        if (hinaus) yield return Hofabstand.Zeiten(f, true, bis, minute, b.Klasse);
+        if (hinein) yield return Hofabstand.Zeiten(f, false, bis, minute, b.Klasse);
+    }
+
+    /// <summary>Die gerechneten Minuten an jedem Punkt und dazu die Spielminute (kommt an oder fährt weiter).</summary>
+    private (double[] Bis, Func<double, bool, double> Minute) Zeitplan(Marktbuchung b, Platzfahrt f, bool vomHalt)
     {
         var (stuecke, punkte) = (f.Stuecke, f.Punkte);
         // die Minuten vom Buchen, nicht die von heute: Belag und Jahreszeit können sich geändert haben
@@ -67,7 +82,14 @@ public sealed partial class Stadtwirtschaft
             }
             return zeiten[^1].Weiter;
         }
+        return (bis, Minute);
+    }
 
+    private List<Bahnpunkt> BahnRechnen(Marktbuchung b, Platzfahrt f, bool vomHalt)
+    {
+        var punkte = f.Punkte;
+        var (bis, Minute) = Zeitplan(b, f, vomHalt);
+        var tor = b.TorVon is not null && !vomHalt ? Torpunkt(f) : ((int Stueck, double Anteil)?)null;
         var liste = new List<Bahnpunkt>();
         double Blick(int i)
         {

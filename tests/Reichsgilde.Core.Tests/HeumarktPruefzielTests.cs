@@ -68,9 +68,6 @@ static class HeumarktPruefzielTests
     /// <summary>Der Platz und die beiden Zufahrten, wo die Buchung gilt (wie in <see cref="BuchungsfahrtTests"/>).</summary>
     static bool InZone(Gespannlauf l) => l.ZugZ is > 62.5 and < 132.5 && l.ZugX is > -6 and < 34.5;
 
-    /// <summary>Stand vom 27.12.2026 vor den Zufahrten, über alle Höfe mit ein, zwei und drei Wagen: Minuten, in denen sich zwei Wagen überdecken, und größter Winkel des Tiers zum Weg.</summary>
-    static readonly Dictionary<string, (double Minuten, double Grad)> Heute = new() { ["Handkarren"] = (33.5, 10), ["Pferdekarren"] = (26, 27), ["Großer Pferdekarren"] = (63, 27) };
-
     static float Luft(Rechteck brunnen, Vector2[] weg) =>
         Enumerable.Range(0, weg.Length - 1).Min(i => Enumerable.Range(0, 21).Min(t => { var p = Vector2.Lerp(weg[i], weg[i + 1], t / 20f); return brunnen.Abstand(p.X, p.Y); }));
 
@@ -151,7 +148,7 @@ static class HeumarktPruefzielTests
             var fehler = new List<string>();
             foreach (var typ in BuchungsfahrtTests.Arten)
             {
-                var (nachbar, stand, brunnen, tier, tierWo, draussen, draussenWo) = (float.MaxValue, float.MaxValue, float.MaxValue, 0.0, "", 0.0, "");
+                var (nachbar, stand, brunnen, tier, tierWo, draussen) = (float.MaxValue, float.MaxValue, float.MaxValue, 0.0, "", float.MaxValue);
                 var (tierDraussen, tierDraussenWo) = (0.0, "");
                 var drift = new KarrenDriftTests.Querdrift();
                 foreach (var (hof, ort) in BuchungsfahrtTests.Hoefe)
@@ -203,13 +200,9 @@ static class HeumarktPruefzielTests
                                     if (!an[j]) continue;
                                     var (kasten, zug) = Marktparkraum.Huellen(laeufe[j], typ);
                                     var d = Marktparkraum.Abstand(huellen, [("Kasten", kasten), ("Zugtier", zug)], 9f).Abstand;
-                                    // die Buchung hält die Wagen auf dem Platz und in den Zufahrten auseinander; draußen fährt jeder für sich (offen, docs/bereiche/kern.md)
-                                    if (!InZone(l) || !InZone(laeufe[j]))
-                                    {
-                                        if (d <= 0) (draussen, draussenWo) = (draussen + schritt, draussenWo.Length > 0 ? draussenWo : $"{wo}, Wagen {j} bei {laeufe[j].ZugX:0.0}/{laeufe[j].ZugZ:0.0}");
-                                        continue;
-                                    }
-                                    nachbar = Math.Min(nachbar, d);
+                                    // auf dem Platz und in den Zufahrten halten die Fenster der Buchung die Wagen auseinander, davor der Abstand am selben Hof (Hofabstand)
+                                    if (InZone(l) && InZone(laeufe[j])) nachbar = Math.Min(nachbar, d);
+                                    else draussen = Math.Min(draussen, d);
                                     Pruefe.Wahr(d > 0, $"{wo} und Wagen {j} bei {laeufe[j].ZugX:0.0}/{laeufe[j].ZugZ:0.0} übereinander (Minute {m - sim.Zeit.VergangeneMinuten:0.0})");
                                 }
                             }
@@ -221,13 +214,10 @@ static class HeumarktPruefzielTests
                         }
                     }
                 Console.WriteLine($"HEUMARKT {typ}: zwischen Wagen {nachbar:0.00} m, Stand {stand:0.00} m, Brunnen {brunnen:0.00} m, Tier {tier:0.0} Grad ({tierWo}), Querdrift {drift}");
-                Console.WriteLine($"HEUMARKT {typ} außerhalb der Buchung: {draussen:0.0} Minuten übereinander ({draussenWo}), Tier {tierDraussen:0.0} Grad ({tierDraussenWo})");
+                Console.WriteLine($"HEUMARKT {typ} vor den Zufahrten: zwischen Wagen {draussen:0.00} m, Tier {tierDraussen:0.0} Grad ({tierDraussenWo})");
                 if (!(drift.Groesste < 20 && drift.UeberZweiMm <= 0.02 * drift.Schritte + 1)) fehler.Add($"Querdrift {typ}: {drift}");
                 if (tier >= 10) fehler.Add($"Tier quer {typ}: {tier:0.0} Grad ({tierWo})");
-                // Offen (docs/bereiche/kern.md): Vor den Zufahrten halten die Fahrten die Ziele der alten Plätze (keine Berührung, Tier unter 10 Grad) nicht ein. Hier darf es nur nicht schlechter werden
-                var (minuten, grad) = Heute[typ];
-                if (draussen > minuten) fehler.Add($"{typ} außerhalb der Buchung: {draussen:0.0} statt höchstens {minuten} Minuten übereinander ({draussenWo})");
-                if (tierDraussen > grad) fehler.Add($"{typ} außerhalb der Buchung: Tier {tierDraussen:0.0} statt höchstens {grad} Grad neben dem Weg ({tierDraussenWo})");
+                if (tierDraussen >= 10) fehler.Add($"Tier quer vor den Zufahrten {typ}: {tierDraussen:0.0} Grad ({tierDraussenWo})");
             }
             Pruefe.Wahr(fehler.Count == 0, string.Join("; ", fehler));
         }),

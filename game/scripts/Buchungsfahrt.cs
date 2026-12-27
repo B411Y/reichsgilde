@@ -69,6 +69,7 @@ internal sealed class Buchungsfahrt
         _verborgen = tor;
         _amHalt = ende == Fahrtende.Halt;
         var frei = new List<(int Von, int Bis)>();
+        var mitten = new List<Vector2[]>();
         bahn = OhneKehre(bahn, start == Fahrtende.Hof, ende == Fahrtende.Hof);
         for (var i = 0; i < bahn.Count;)
         {
@@ -78,11 +79,12 @@ internal sealed class Buchungsfahrt
             else
             {
                 var ab0 = _punkte.Count;
-                FreiesStueck(bahn, i, j, spur, start == Fahrtende.Hof, ende == Fahrtende.Hof, ausholen, spurBei);
+                mitten.Add(FreiesStueck(bahn, i, j, spur, start == Fahrtende.Hof, ende == Fahrtende.Hof, ausholen, spurBei));
                 frei.Add((ab0, _punkte.Count));
             }
             i = j + 1;
         }
+        if (ausholen is not null && typ != "Handkarren") AusFestemAusholen(frei, mitten);
         foreach (var (von, bis) in frei)
         {
             EckenRunden(von, bis);
@@ -180,7 +182,7 @@ internal sealed class Buchungsfahrt
         for (var i = von; i <= bis; i++) Dazu(Ort(bahn[i]), Richtung(bahn[i].Blick), bahn[i].Minute, bahn[i].Rueckwaerts, true);
     }
 
-    private void FreiesStueck(IReadOnlyList<Bahnpunkt> bahn, int von, int bis, float spurFest, bool amHofLos, bool zumHof, Func<Vector2[], Vector2[]>? ausholen, Func<Vector2, float>? spurBei)
+    private Vector2[] FreiesStueck(IReadOnlyList<Bahnpunkt> bahn, int von, int bis, float spurFest, bool amHofLos, bool zumHof, Func<Vector2[], Vector2[]>? ausholen, Func<Vector2, float>? spurBei)
     {
         // Die Eckpunkte auf der Straßenmitte, jeder mit Ankunft und Weiterfahrt (vor Tor und Brücke wartet er)
         var ecken = new List<(Vector2 Ort, double An, double Weiter)>();
@@ -193,7 +195,7 @@ internal sealed class Buchungsfahrt
         if (davor is { } d) Ecke(Mitte(d, Ort(bahn[von]), spurFest), d.Minute);
         for (var i = von; i <= bis; i++) Ecke(Ort(bahn[i]), bahn[i].Minute);
         if (danach is { } n) Ecke(Mitte(n, Ort(bahn[bis]), spurFest), n.Minute);
-        if (ecken.Count < 2) { foreach (var e in ecken) if (davor is null && danach is null) Dazu(e.Ort, Richtung(bahn[von].Blick), e.An, false, false); return; }
+        if (ecken.Count < 2) { foreach (var e in ecken) if (davor is null && danach is null) Dazu(e.Ort, Richtung(bahn[von].Blick), e.An, false, false); return []; }
 
         var roh = ecken.Select(e => e.Ort).ToArray();
         var linie = ausholen?.Invoke(roh) is { Length: >= 2 } geholt ? AmFestenGerade(roh, geholt, davor is not null, danach is not null) : roh;
@@ -253,6 +255,55 @@ internal sealed class Buchungsfahrt
             Setzen(s, v.Stelle > u.Stelle ? u.Weiter + (v.An - u.Weiter) * Math.Clamp((s - u.Stelle) / (v.Stelle - u.Stelle), 0f, 1f) : v.An);
         }
         if (danach is null && knoten[^1].Weiter > knoten[^1].An) Setzen(laenge, knoten[^1].Weiter);
+        return roh;
+    }
+
+    /// <summary>Halbmesser (Meter), mit dem Pferdewagen sonst um enge Straßenecken ausholen (Stadtansicht.KarrenAusholRadius).</summary>
+    const float Ausholradius = 9f;
+
+    /// <summary>
+    /// Wo eine Straßenecke so nah an einem festen Stück liegt, dass der gewohnte Bogen nicht passt, holt der Wagen schon auf dessen letzten geraden Metern aus (<see cref="Eckbogen"/>).
+    /// Diese Meter gehören danach zum freien Stück. Die Minuten an beiden Enden des Bogens bleiben, dazwischen fährt er gleichmäßig.
+    /// </summary>
+    private void AusFestemAusholen(List<(int Von, int Bis)> frei, List<Vector2[]> mitten)
+    {
+        var geaendert = false;
+        for (var n = frei.Count - 1; n >= 0; n--)
+            foreach (var zumFesten in new[] { true, false })
+            {
+                var (von, bis) = frei[n];
+                if (zumFesten ? bis >= _punkte.Count : von == 0) continue;
+                // auf der Fahrt zum festen Stück hin alles von dort aus rückwärts
+                var (z, mitte) = (_punkte.Count - 1, mitten[n]);
+                int I(int i) => zumFesten ? z - i : i;
+                var orte = Enumerable.Range(0, z + 1).Select(i => _punkte[I(i)].Ort).ToArray();
+                var fest = Enumerable.Range(0, z + 1).Select(i => _punkte[I(i)] is { Fest: true, Zurueck: false }).ToArray();
+                if (Eckbogen.Rechnen(orte, fest, I(zumFesten ? bis : von - 1), I(zumFesten ? von : bis - 1), zumFesten ? mitte.Reverse().ToArray() : mitte, Ausholradius) is not { } b) continue;
+                var (erster, letzter) = zumFesten ? (I(b.Bis), I(b.Von)) : (b.Von, b.Bis);
+                if (Wartet(erster, letzter)) continue;
+                if (zumFesten) b.Orte.Reverse();
+                var (a, e) = (_punkte[erster], _punkte[letzter]);
+                var meter = new float[b.Orte.Count];
+                for (var i = 1; i < meter.Length; i++) meter[i] = meter[i - 1] + Vector2.Distance(b.Orte[i - 1], b.Orte[i]);
+                var neu = new List<Punkt>();
+                for (var i = 1; i + 1 < meter.Length; i++)
+                    neu.Add(new(b.Orte[i], Vector2.Normalize(b.Orte[i + 1] - b.Orte[i - 1]), a.Minute + (e.Minute - a.Minute) * meter[i] / meter[^1], 0f, false, false));
+                _punkte.RemoveRange(erster + 1, letzter - erster - 1);
+                _punkte.InsertRange(erster + 1, neu);
+                var mehr = neu.Count - (letzter - erster - 1);
+                frei[n] = (Math.Min(von, erster + 1), zumFesten ? erster + 1 + neu.Count : bis + mehr);
+                for (var k = n + 1; k < frei.Count; k++) frei[k] = (frei[k].Von + mehr, frei[k].Bis + mehr);
+                geaendert = true;
+            }
+        if (!geaendert) return;
+        for (var i = 1; i < _punkte.Count; i++) _punkte[i] = _punkte[i] with { Meter = _punkte[i - 1].Meter + Vector2.Distance(_punkte[i - 1].Ort, _punkte[i].Ort) };
+
+        bool Wartet(int ab, int bis)
+        {
+            for (var i = ab + 1; i <= bis; i++)
+                if (Vector2.Distance(_punkte[i - 1].Ort, _punkte[i].Ort) < 1e-4f && _punkte[i].Minute - _punkte[i - 1].Minute > 0.01) return true;
+            return false;
+        }
     }
 
     /// <summary>

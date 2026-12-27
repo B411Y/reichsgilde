@@ -156,7 +156,7 @@ static class MarktbuchungFaelleTests
             Besetzen(w, Haus(w, k, Sueden).Karren[0], 5);
             Besetzen(w, Haus(w, k, Westen).Karren[0], 6);
             var hinweg = w.Reisezeit(w.HalteFuer(n, Fahrziel.Betrieb(n.Heimat)).First(h => h.Halt == 4).Hin, n);
-            var g = Haus(w, k, Norden, "Großer Pferdekarren").Karren[0];
+            var g = Haus(w, k, Ort(35.5, -8), "Großer Pferdekarren").Karren[0]; // ein anderer Hof: Vom selben käme der Abstand davor dazu (HofabstandTests)
             Bis(w, g, 0, t + 100_000);
             var s = w.Marktbuchungen.Suchen(n, Fahrziel.Betrieb(n.Heimat), Platz, t + 690 - hinweg, 20).Buchung!;
             Pruefe.Gleich((t + 690, t + 710), (s.Ankunft, s.HaltBis!.Value));
