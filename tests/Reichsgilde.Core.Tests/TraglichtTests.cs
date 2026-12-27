@@ -42,6 +42,12 @@ static class TraglichtTests
             Pruefe.Gleich((0, -1, -1), Griff("RightLowerArm"), "Passanten-Skelett");
             Pruefe.Gleich((-1, -1, -1), Griff(), "gar kein Arm");
         }),
+        ("Traglicht: Fehlt am Stadtkörper die Hand, hängt das Licht im Handabstand und nicht am Ellbogen, nah wie fern (am Quelltext)", () =>
+        {
+            var nah = UmzugKameraTests.Methode(UmzugKameraTests.Skript("Stadtansicht.Nachtlichter.cs"), "private Transform3D TraglichtLage(");
+            Pruefe.Wahr(nah.Contains("Handgriff.Jetzt(f.Koerper.Skelett, licht.HandAbstand)", StringComparison.Ordinal), "nah");
+            Pruefe.Wahr(UmzugKameraTests.Skript("Stadtansicht.Einkleiden.cs").Contains("AssignedAnimation), HandAbstand(ProbeVolkVon(wahl.Art)), gang.Wert.Stand", StringComparison.Ordinal), "fern");
+        }),
         ("Traglicht: Laterne und Fackel fehlen an keiner Fassung (am Quelltext)", () =>
         {
             var stellen = UmzugKameraTests.Methode(UmzugKameraTests.Skript("Stadtansicht.Nachtlichter.cs"), "private void TraglichterStellen(");

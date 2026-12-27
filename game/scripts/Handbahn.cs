@@ -5,7 +5,8 @@ namespace Reichsgilde;
 /// <summary>Der Griff der rechten Hand im Raum des Skeletts: wo der Bügel sitzt und wohin der Unterarm zeigt.</summary>
 internal readonly record struct Handgriff(Vector3 Ort, Vector3 Arm)
 {
-    /// <summary>Der Griff des Skeletts in seiner jetzigen Haltung. Am Arbeitsmodell gibt <paramref name="abstand"/> die Handmitte ab dem Ellbogen an, am Stadtkörper sitzt der Bügel in den Fingern.</summary>
+    /// <summary>Der Griff des Skeletts in seiner jetzigen Haltung. Am Arbeitsmodell gibt <paramref name="abstand"/> die Handmitte ab dem Ellbogen an, am Stadtkörper sitzt der Bügel in den Fingern
+    /// und der Abstand gilt nur, wenn ihm Hand oder Finger fehlen.</summary>
     internal static Handgriff Jetzt(Skeleton3D sk, float abstand)
     {
         var (arm, hand, finger) = Knochen(sk);
