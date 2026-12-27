@@ -183,6 +183,7 @@
     <Compile Include="..\..\game\scripts\Staendeleiter.cs" Link="Rathaus\Staendeleiter.cs" />
     <Compile Include="..\..\game\scripts\Domlicht.cs" Link="Dom\Domlicht.cs" />
     <Compile Include="..\..\game\scripts\Domeinrichtung.cs" Link="Dom\Domeinrichtung.cs" />
+    <Compile Include="..\..\game\scripts\Domgeistlicher.cs" Link="Dom\Domgeistlicher.cs" />
     <Compile Include="..\..\game\scripts\SteinMip.cs" Link="Rathaus\SteinMip.cs" />
     <Compile Include="..\..\game\scripts\Innenrelief.cs" Link="Darstellung\Innenrelief.cs" />
     <Compile Include="..\..\game\scripts\Reliefnetz.cs" Link="Darstellung\Reliefnetz.cs" />
@@ -238,5 +239,6 @@
     <Compile Include="..\..\game\scripts\Dunstzeit.cs" Link="Darstellung\Dunstzeit.cs" />
     <Compile Include="..\..\game\scripts\Schwarmzeit.cs" Link="Darstellung\Schwarmzeit.cs" />
     <Compile Include="..\..\game\scripts\Stubenwahl.cs" Link="Darstellung\Stubenwahl.cs" />
+    <Compile Include="..\..\game\scripts\Raumlaternen.cs" Link="Darstellung\Raumlaternen.cs" />
   </ItemGroup>
 </Project>
