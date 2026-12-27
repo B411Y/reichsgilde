@@ -26,8 +26,9 @@ public partial class Stadtansicht
     private void MarktplaetzeVergeben(Stadtwirtschaft w, double jetzt)
     {
         _platzvorfahrt.Beginnt();
-        if (_begehbar is null) return;
-        foreach (var s in _marktsteuerung.Values) s.KernBeginnt();
+        if (_begehbar is null || _simulation is not { } sim) return;
+        var minutenJeSekunde = sim.Takt.TicksProSekunde / sim.Takt.Tempo; // je nach eingestellter Jahresdauer
+        foreach (var s in _marktsteuerung.Values) s.KernBeginnt(minutenJeSekunde);
         foreach (var (betrieb, ansicht) in _betriebe)
             for (var i = 0; i < betrieb.Karren.Count; i++)
             {
@@ -40,7 +41,7 @@ public partial class Stadtansicht
             foreach (var betrieb in _betriebe.Keys)
                 foreach (var k in betrieb.Karren)
                     if (w.Karrenbahn(k) is { Count: >= 2 } bahn)
-                        foreach (var s in _marktsteuerung.Values) s.GebuchtMelden(k, bahn, jetzt);
+                        foreach (var s in _marktsteuerung.Values) s.GebuchtMelden(k, bahn, jetzt, _karren.TryGetValue(k, out var a) && a is { Gebucht: not null, Deckkraft: > 0f });
         foreach (var s in _marktsteuerung.Values)
         {
             s.KernFertig(jetzt, w.Daten.Logistik.VerweilenMinuten);
@@ -132,7 +133,7 @@ public partial class Stadtansicht
         var heim = fort || zug.Fahrt > k.Fahrt.Fahrt || zug.Etappe is Etappe.Zurueck or Etappe.Hof;
         var verweilen = _wirtschaft?.Daten.Logistik.VerweilenMinuten ?? 0;
         // Zu lange von gebuchten Wagen aufgehalten: Er blendet auf dem Platz aus, dann gilt der Kern wie außerhalb des Bildes
-        var auf = heim && p.Phase == Parkphase.Stand && steuerung.GibtAuf(karren, jetzt);
+        var auf = p.Phase == Parkphase.Stand && steuerung.GibtAuf(karren, heim, jetzt) || steuerung.Eingeholt(p, jetzt);
         var deck = Karrenblende.Schritt(k.Deckkraft, !auf, (float)delta, false);
         if (auf && deck <= 0f)
         {

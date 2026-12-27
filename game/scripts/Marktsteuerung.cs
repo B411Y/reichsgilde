@@ -1,5 +1,6 @@
 using System.Numerics;
 using Reichsgilde.Core.Wirtschaft;
+using Reichsgilde.Core.Zeit;
 
 namespace Reichsgilde;
 
@@ -60,8 +61,10 @@ internal sealed class Marktsteuerung<T> where T : class
 
     // ── Kern ──
 
-    public void KernBeginnt()
+    /// <param name="minutenJeSekunde">Spielminuten je Sekunde bei Spieltempo 1 (<see cref="StandardMinutenJeSekunde"/> bei 15 Minuten je Jahr): Rangiert wird nach Sekunden, gebucht nach Minuten.</param>
+    public void KernBeginnt(double minutenJeSekunde = StandardMinutenJeSekunde)
     {
+        _minutenJeSekunde = minutenJeSekunde;
         _kern.Clear();
         (_gebucht, _gebuchtVorher) = (_gebuchtVorher, _gebucht);
         _gebucht.Clear();
@@ -97,13 +100,13 @@ internal sealed class Marktsteuerung<T> where T : class
         if (bild is { } b)
         {
             _bild[wagen] = b;
-            if (b.Phase != Parkphase.Stand) _willHeim.Remove(wagen);
+            if (b.Phase != Parkphase.Stand) _gesperrtSeit.Remove(wagen);
             if (!_nummer.ContainsKey(wagen)) _nummer[wagen] = _naechste++;
             if (_vorfeld == wagen && (b.Phase is not null || !b.Hin)) _vorfeld = null;
             return;
         }
         _bild.Remove(wagen);
-        _willHeim.Remove(wagen);
+        _gesperrtSeit.Remove(wagen);
         _nummer.Remove(wagen);
         if (_vorfeld == wagen) _vorfeld = null;
     }
@@ -118,33 +121,57 @@ internal sealed class Marktsteuerung<T> where T : class
 
     /// <summary>
     /// Kommt gerade oder gleich ein Wagen mit gebuchter Fahrt durch diese Zufahrt (<see cref="GebuchtMelden"/>)? Er fährt nach seinem Fahrplan und wartet auf niemanden, also fährt bis
-    /// dahin keiner vom Rand los.
+    /// dahin keiner aus der Schlange zurück (<see cref="KehreFrei"/>). Für das Ausparken gilt der längere Vorlauf des Platzes (<see cref="Gesperrt"/>).
     /// </summary>
     public bool GebuchterKommt { get; private set; }
 
-    /// <summary>So lange (Spielminuten) vorher fährt keiner mehr los: Das Ausparken dauert höchstens so lange (hinterster Platz gut 36).</summary>
+    /// <summary>So lange (Spielminuten) vorher erscheint kein Umkehrer mehr auf der Gegenspur.</summary>
     internal const double GebuchtVorher = 40;
 
-    /// <summary>Länger (Spielminuten) wartet keiner auf gebuchte Wagen, wenn sie lückenlos aufeinander folgen (<see cref="GibtAuf"/>). Eine Durchfahrt allein sperrt nie so lange.</summary>
+    /// <summary>Länger (Spielminuten) wartet keiner auf gebuchte Wagen, wenn sie lückenlos aufeinander folgen (<see cref="GibtAuf"/>). Eine Durchfahrt allein sperrt nur bei sehr kurzen Jahren so lange.</summary>
     internal const double GebuchtHoechstens = 240;
 
-    private Dictionary<T, (IReadOnlyList<Bahnpunkt> Bahn, List<(double Von, double Bis)> Zeiten)> _gebucht = new(ReferenceEqualityComparer.Instance), _gebuchtVorher = new(ReferenceEqualityComparer.Instance);
-    private readonly Dictionary<T, double> _willHeim = new(ReferenceEqualityComparer.Instance);
+    internal const double StandardMinutenJeSekunde = 1 / Taktgeber.SekundenJeSpielminute;
+    /// <summary>Zugabe zur Dauer der Ausfahrt: Er fährt bildweise.</summary>
+    const double Zugabe = 1.1;
+    private double _minutenJeSekunde = StandardMinutenJeSekunde, _jetzt;
+    private double[]? _ausfahrt;
+
+    /// <summary>So lange (Spielminuten) vor einem gebuchten Wagen fährt aus diesem Platz keiner mehr los: die Dauer seiner Ausfahrt bei der eingestellten Jahresdauer. Null: der längste.</summary>
+    internal double Vorlauf(int? platz)
+    {
+        _ausfahrt ??= Array.ConvertAll(Zufahrt.Plaetze, p => Parkfahrt.Ausfahrtdauer(Zufahrt, p));
+        return (platz is { } nummer ? _ausfahrt[nummer] : _ausfahrt.Max()) * _minutenJeSekunde * Zugabe;
+    }
+
+    /// <summary>Hält ein gebuchter Wagen diesen Parkenden auf?</summary>
+    bool Gesperrt(T ich)
+    {
+        if (_gebucht.Count == 0) return false;
+        var vorlauf = Vorlauf(_bild.TryGetValue(ich, out var b) && b.Phase is not null ? b.Platz : null);
+        foreach (var g in _gebucht.Values) if (Braucht(g.Zeiten, _jetzt, vorlauf)) return true;
+        return false;
+    }
+
+    private Dictionary<T, (IReadOnlyList<Bahnpunkt> Bahn, List<(double Von, double Bis)> Zeiten, bool Sichtbar)> _gebucht = new(ReferenceEqualityComparer.Instance), _gebuchtVorher = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<T, double> _gesperrtSeit = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>
     /// Dieser Wagen hat eine Fahrt gebucht, auf dieser Bahn: jedes Bild nach <see cref="KernBeginnt"/> und vor den Bewegungen, auch wenn er noch nicht losgefahren oder nicht zu sehen
     /// ist. Seine Durchfahrten werden je Bahn nur einmal gerechnet.
     /// </summary>
-    public void GebuchtMelden(T wagen, IReadOnlyList<Bahnpunkt> bahn, double jetzt)
+    /// <param name="sichtbar">Er ist im Bild schon auf dieser Fahrt zu sehen.</param>
+    public void GebuchtMelden(T wagen, IReadOnlyList<Bahnpunkt> bahn, double jetzt, bool sichtbar = false)
     {
+        _jetzt = jetzt;
         var zeiten = _gebuchtVorher.TryGetValue(wagen, out var alt) && ReferenceEquals(alt.Bahn, bahn) ? alt.Zeiten : Durchfahrten(bahn, Zufahrt.Ende);
-        _gebucht[wagen] = (bahn, zeiten);
-        GebuchterKommt |= Braucht(zeiten, jetzt);
+        _gebucht[wagen] = (bahn, zeiten, sichtbar);
+        GebuchterKommt |= Braucht(zeiten, jetzt, GebuchtVorher);
     }
 
-    static bool Braucht(List<(double Von, double Bis)> zeiten, double jetzt)
+    static bool Braucht(List<(double Von, double Bis)> zeiten, double jetzt, double vorlauf)
     {
-        foreach (var (von, bis) in zeiten) if (jetzt >= von - GebuchtVorher && jetzt <= bis) return true;
+        foreach (var (von, bis) in zeiten) if (jetzt >= von - vorlauf && jetzt <= bis) return true;
         return false;
     }
 
@@ -189,19 +216,33 @@ internal sealed class Marktsteuerung<T> where T : class
     /// </summary>
     public bool GebuchterErscheint(T wagen, double jetzt)
     {
-        if (!_gebucht.TryGetValue(wagen, out var g) || !Braucht(g.Zeiten, jetzt)) return true;
-        foreach (var b in _bild.Values) if (b.Phase == Parkphase.Ausfahrt) return false;
+        if (!_gebucht.TryGetValue(wagen, out var g)) return true;
+        foreach (var b in _bild.Values) if (b.Phase == Parkphase.Ausfahrt && Braucht(g.Zeiten, jetzt, Vorlauf(b.Platz))) return false;
         return true;
     }
 
     /// <summary>
-    /// Der Parkende will heim: Wartet er schon <see cref="GebuchtHoechstens"/> Minuten, und noch immer kommt ein gebuchter Wagen? Dann fährt er nicht mehr aus, sondern blendet auf
+    /// Er parkt schon aus, und ein sichtbarer gebuchter Wagen wäre da, bevor er fertig ist: Dessen Fahrt wurde erst nach seinem Losfahren gebucht (nur bei sehr kurzen Jahren dauert
+    /// das Ausparken so lange). Keiner der beiden kann warten; der Ausparkende blendet aus und folgt dem Kern.
+    /// </summary>
+    public bool Eingeholt(Parkfahrt fahrt, double jetzt)
+    {
+        if (fahrt.Phase != Parkphase.Ausfahrt) return false;
+        double? rest = null;
+        foreach (var g in _gebucht.Values)
+            if (g.Sichtbar && Braucht(g.Zeiten, jetzt, rest ??= fahrt.Rest * _minutenJeSekunde)) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// Der Parkende will heim (<paramref name="heim"/>): Sperren ihn gebuchte Wagen seit <see cref="GebuchtHoechstens"/> Minuten ohne Lücke? Dann fährt er nicht mehr aus, sondern blendet auf
     /// seinem Platz aus und erscheint dort, wo der Kern ihn hat. Durch den gebuchten Wagen führe er sonst hindurch.
     /// </summary>
-    public bool GibtAuf(T ich, double jetzt)
+    public bool GibtAuf(T ich, bool heim, double jetzt)
     {
-        if (!_willHeim.TryGetValue(ich, out var seit)) _willHeim[ich] = seit = jetzt;
-        return GebuchterKommt && jetzt - seit >= GebuchtHoechstens;
+        if (!heim || !Gesperrt(ich)) { _gesperrtSeit.Remove(ich); return false; }
+        if (!_gesperrtSeit.TryGetValue(ich, out var seit)) _gesperrtSeit[ich] = seit = jetzt;
+        return jetzt - seit >= GebuchtHoechstens;
     }
 
     /// <summary>Wer gerade ein- oder ausparkt (höchstens einer).</summary>
@@ -410,5 +451,5 @@ internal sealed class Marktsteuerung<T> where T : class
     }
 
     /// <summary>Darf der Parkende losfahren? Nicht, solange ein anderer rangiert oder ein Ankommender durchs Vorfeld rollt; steht der schon am Abzweig, ist neben ihm Platz.</summary>
-    public bool DarfAusfahren(T ich) => !GebuchterKommt && !AndererRangiert(ich) && (_vorfeld is null || _bild.TryGetValue(_vorfeld, out var v) && !(_bild.TryGetValue(ich, out var b) && Sperrt(v, b)) && !v.Ganz && v.VorEnde <= Marktparkplaetze.WartenVon(v.Typ, v.Ecke) + Rand);
+    public bool DarfAusfahren(T ich) => !Gesperrt(ich) && !AndererRangiert(ich) && (_vorfeld is null || _bild.TryGetValue(_vorfeld, out var v) && !(_bild.TryGetValue(ich, out var b) && Sperrt(v, b)) && !v.Ganz && v.VorEnde <= Marktparkplaetze.WartenVon(v.Typ, v.Ecke) + Rand);
 }
