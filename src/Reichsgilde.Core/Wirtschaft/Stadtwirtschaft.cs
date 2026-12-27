@@ -347,13 +347,17 @@ public sealed partial class Stadtwirtschaft
         if (karrenNr < 0 || karrenNr >= betrieb.Karren.Count) return $"{betrieb.Name} hat keinen Karren Nr. {karrenNr + 1}.";
         var karren = betrieb.Karren[karrenNr];
         if (karren.Zustand != KarrenZustand.AmBetrieb)
-            return $"{karren.Name} ist unterwegs – verkaufen geht erst, wenn er wieder am Betrieb steht.";
+            return $"{karren.Name} {WoIstKarren(karren)} – verkaufen geht erst, wenn er wieder am Betrieb steht.";
         // Die Ladung kommt ins Lager, und dort muss sie hineinpassen (KF-10): Ein verkaufter Karren kann keinen Rest behalten.
         var lager = karren.StandortVon(this) ?? betrieb;
         if (karren.OhneLagerplatz(lager) is { Count: > 0 } rest)
             return $"Erst Platz im Lager von {lager.Name} schaffen: {WarenText(rest)} von {karren.Name} passen nicht hinein.";
         return null;
     }
+
+    /// <summary>Für Ablehnungen: Wo ist ein Karren, der nicht am Betrieb steht? Am Handelsort wie auf der Karte, sonst unterwegs.</summary>
+    private string WoIstKarren(Karren karren) => karren.Verweilt(Uhr) ? $"lädt am {karren.Handelsort}"
+        : karren.Zustand == KarrenZustand.AmMarkt ? $"steht am {karren.Handelsort}" : "ist unterwegs";
 
     /// <summary>Warum dieser Handelsauftrag nicht geht – oder null.</summary>
     /// <param name="vormerken">Für einen Karren, der unterwegs ist: Zustand und Marktzeit werden erst beim Start geprüft.</param>
@@ -364,7 +368,7 @@ public sealed partial class Stadtwirtschaft
         if (karrenNr < 0 || karrenNr >= betrieb.Karren.Count) return $"{betrieb.Name} hat keinen Karren Nr. {karrenNr + 1}.";
         var karren = betrieb.Karren[karrenNr];
         if (VerwalterhandelVerboten(betrieb.Konto) is { } selbst) return selbst;
-        if ((karren.Zustand != KarrenZustand.AmBetrieb || karren.Buchung is not null) && !vormerken) return $"{karren.Name} ist unterwegs – erst wenn er wieder am Betrieb steht.";
+        if ((karren.Zustand != KarrenZustand.AmBetrieb || karren.Buchung is not null) && !vormerken) return $"{karren.Name} {WoIstKarren(karren)} – erst wenn er wieder am Betrieb steht.";
         // Er lädt am Heimatbetrieb: Von einem anderen Betrieb aus spränge er samt Ladung ohne Fahrt heim
         if (karren.StandortBetrieb is { } dort) return $"{karren.Name} steht an {dort} – erst wenn er wieder an {betrieb.Name} steht.";
         var verkaufen = verkauf.Where(x => x.Value > 0).ToList();

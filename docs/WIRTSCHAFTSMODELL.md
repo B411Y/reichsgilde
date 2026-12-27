@@ -3504,3 +3504,20 @@ Nach dieser Messung hat eine Prüfung Wegebau (jede Fahrt zählt auf dem Weg, de
 - **Abhilfen, probeweise gerechnet, nicht eingebaut:** Kein Gegenverkehr-Warten im Malzbüchel: +3,9 % nach Plan, Vermögen +1.600 [+300 … +2.800]. Karren weichen zum anderen Markt aus, wenn sie so früher daheim sind: +7,5 %, Vermögen +800 [+40 … +1.500].
 
 **Nicht gemessen:** andere Städte mit dem neuen Karrentempo (dort ändern sich nur die 10 % Tempo), mehr als 20 Jahre, ein Mensch als Spieler.
+
+### Abstand zwischen Wagen vom selben Hof (28.12.2026)
+
+Gemessen auf main 55f424f1d + dieser PR: Köln, fünf Höfe, ein bis drei Wagen derselben Art, alle zur selben Minute zum Heumarkt geschickt, 20 Minuten Halt, sonst leere Straßen. Zusätzliche Minuten gegenüber der Buchung ohne den Abstand, im Mittel je Fahrt; der Anteil zählt vom Auftrag bis zur Ankunft bzw. Heimkehr, das Warten daheim eingeschlossen.
+
+| Karrenart | Wagen | Ankunft | Heimkehr | größte Verspätung daheim |
+|---|---|---|---|---|
+| alle | 1 | 0 | 0 | 0 |
+| Handkarren | 2 | +6,0 (5,0 %) | +6,0 (2,5 %) | 17 |
+| Handkarren | 3 | +7,3 (4,9 %) | +11,7 (4,4 %) | 43 |
+| Pferdekarren | 2 | +2,2 (0,8 %) | +2,2 (0,4 %) | 11 |
+| Pferdekarren | 3 | +2,3 (0,8 %) | +2,3 (0,4 %) | 11 |
+| Großer Pferdekarren | 2 | +2,2 (1,4 %) | +2,2 (0,6 %) | 9 |
+| Großer Pferdekarren | 3 | +3,9 (2,4 %) | +2,5 (0,7 %) | 9 |
+
+- **Warum der Handkarren am meisten wartet:** Der zweite durfte genau dann in die Zufahrt, wenn der erste herauskam. An der Ecke passen beide nicht aneinander vorbei, und bei 0,87 m je Minute dauert es rund 13 Minuten, bis der erste durch ist.
+- **Nicht gemessen:** die Wirkung auf Vermögen und Tagesablauf in einer ganzen Partie.

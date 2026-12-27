@@ -59,6 +59,7 @@ static class HofabstandTests
                 var vorher = Text(Suche(w, wagen[2], ab).Buchung!);
                 var (sim2, _) = Speicherung.Laden(Speicherung.Speichern(sim, k, new DateTime(2026, 1, 1)));
                 var w2 = sim2.Wirtschaft!;
+                foreach (var x in wagen) w2.WegeFuerTestSetzen(w2.BetriebMitName(x.Heimat.Name)!, ort); // die Höfe setzt nur der Test, gespeichert sind sie nicht
                 var dritter = w2.Betriebe.Single(b => b.Name == wagen[2].Heimat.Name).Karren[0];
                 Pruefe.Gleich(vorher, Text(Suche(w2, dritter, ab).Buchung!), typ);
             }
