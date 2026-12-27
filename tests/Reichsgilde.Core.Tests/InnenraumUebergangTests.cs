@@ -7,6 +7,8 @@ static class InnenraumUebergangTests
 {
     const double Bild = 1.0 / 60.0;
 
+    static string Spielordner() => Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft()))!;
+
     /// <summary>Läuft Bild für Bild, bis die Bedingung gilt (höchstens 16 Sekunden); liefert die Bilderzahl.</summary>
     static int Bis(InnenraumUebergang u, ref long gezeichnet, Func<bool> bedingung)
     {
@@ -17,6 +19,18 @@ static class InnenraumUebergangTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
+        ("Übergang: Unter der Maus wird nur ein fertiger Raum vorbereitet, der Dom nie – auch nicht nach einem anderen Innenraum", () =>
+        {
+            Pruefe.Wahr(InnenraumUebergang.BeimSchweben("Rathaus", true), "fertiger Raum");
+            Pruefe.Wahr(!InnenraumUebergang.BeimSchweben("betrieb:x", false), "fehlender Raum erst im Schwarzen");
+            Pruefe.Wahr(!InnenraumUebergang.BeimSchweben("Dom", true), "Dom erst im Schwarzen");
+            // Der einzige Weg von der Maus zum Raum geht über diese Regel.
+            var quelle = File.ReadAllText(Path.Combine(Spielordner(), "scripts", "Stadtansicht.Uebergang.cs"));
+            var anfang = quelle.IndexOf("public void InnenSchweben(", StringComparison.Ordinal);
+            var schweben = quelle[anfang..quelle.IndexOf("/// <summary>", anfang, StringComparison.Ordinal)];
+            Pruefe.Wahr(schweben.Contains("if (InnenraumUebergang.BeimSchweben(kennung, ansicht.InnenBauer is null)) InnenVorbereitenJetzt(ansicht);"), "Regel fehlt in InnenSchweben");
+            Pruefe.Gleich(1, schweben.Split("InnenVorbereitenJetzt(").Length - 1);
+        }),
         ("Übergang: voller Ablauf ohne Klinke – Aus, Laden, Warten (2 Bilder), Ein, Ruhe", () =>
         {
             var u = new InnenraumUebergang();

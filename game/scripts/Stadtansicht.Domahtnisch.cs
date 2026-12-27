@@ -27,6 +27,8 @@ public partial class Stadtansicht
         public Domgeistlicher? Person { get; set; }
         /// <summary>Wovon die Person abhängt; solange es gleich bleibt, wird nichts gerechnet.</summary>
         public (Reichsgilde.Core.Dynastie.Person? Amt, Reichsgilde.Core.Glaube.Konfession? Glaube, bool Alt)? Stand { get; set; }
+        /// <summary>Haar und Bart, die noch fehlen: Im Schwarzen der Blende kommen sie ein Bild nach dem Kopf.</summary>
+        public Action? HaarOffen { get; set; }
         /// <summary>Zuletzt gesetzter Atemwert; in der Pause bleibt er gleich und nichts wird neu gesetzt.</summary>
         public float Wert { get; set; } = -1f;
     }

@@ -34,6 +34,13 @@ public partial class Stadtansicht
     private void DomGeistlicherNachfuehren(DomAhtnisch d, Stadtwirtschaft w)
     {
         if (_simulation is null || d.Geistlicher is not { } figur) return;
+        if (!_domHaarSpaeter && d.HaarOffen is { } haarOffen)
+        {
+            d.HaarOffen = null;
+            var beginn = Time.GetTicksUsec();
+            haarOffen();
+            GD.Print($"[domahtnisch] Geistlicher: Haar und Bart {(Time.GetTicksUsec() - beginn) / 1000} ms");
+        }
         Person? amt = null;
         amt = w.Domamt.Inhaber is { } haus ? w.Familien.Von(haus)?.Oberhaupt : null; // Amtsinhaber am Altar; ohne diese Zeile steht immer die feste Person dort
         var glaube = DomGlaubeOption is { Gesetzt: true } vorgabe ? vorgabe.Glaube : w.Glaube.Stadtglaube;
@@ -49,10 +56,13 @@ public partial class Stadtansicht
         GD.Print($"[domahtnisch] Geistlicher: {person.Kopf}, {(person.Bart ?? "ohne Bart")}, {(amt is null ? "feste Person der Partie" : "Amtsinhaber oder Ersatz")}, {(Time.GetTicksUsec() - anfang) / 1000} ms");
     }
 
-    private static void DomKopfBauen(DomAhtnisch d, Node3D figur, Domgeistlicher person)
+    private bool _domHaarSpaeter; // Schritt „Vorbereiten“ der Blende: Haar und Bart erst im nächsten Bild (Stadtansicht.Uebergang.cs)
+
+    private void DomKopfBauen(DomAhtnisch d, Node3D figur, Domgeistlicher person)
     {
         d.Kopf?.Free();
         d.Kopf = null;
+        d.HaarOffen = null;
         d.Wert = -1f;
         figur.Scale = Vector3.One * person.Mass;
         if (figur.FindChild("Kopf_Sitz", true, false) is not Node3D sitz || figur.FindChild("Halsansatz", true, false) is not MeshInstance3D { Mesh: { } hals } vorlage)
@@ -92,8 +102,14 @@ public partial class Stadtansicht
             stoff?.SetShaderParameter("staerke", 1f);
         }
 
+        if (_domHaarSpaeter) d.HaarOffen = () => DomHaarBauen(figur, sitz, halter, kopf, kopfhaut, person);
+        else DomHaarBauen(figur, sitz, halter, kopf, kopfhaut, person);
+    }
+
+    private static void DomHaarBauen(Node3D figur, Node3D sitz, Node3D halter, Node3D kopf, ShaderMaterial? kopfhaut, Domgeistlicher person)
+    {
         var haarfarbe = person.Grau ? HaarFarbe.Grau : person.Haar is { } haar ? PortraetAnzeige.Farbe(haar) : HaarFarbe.AusWerten(person.Haarton);
-        var form = KopfVorschau.FormFuer(KopfVorschau.Haargruppe(person.Volk, person.Geschlecht), Gen("frisur"), person.Editorfrisur);
+        var form = KopfVorschau.FormFuer(KopfVorschau.Haargruppe(person.Volk, person.Geschlecht), person.Erbgut.SichtbarerWert("frisur"), person.Editorfrisur);
         var lage = new Transform3D(Basis.FromScale(Vector3.One * HaarBartKopf.KopfraumFaktor), Vector3.Zero);
         if (KopfVorschau.HaarAnlegen(halter, lage, person.Kopf, form, kopfhaut, haarfarbe, ruhe: true) is null)
             GD.PushWarning($"Dom ahtnisch: Frisur {form} für {person.Kopf} fehlt.");
