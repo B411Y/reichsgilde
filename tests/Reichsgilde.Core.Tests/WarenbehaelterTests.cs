@@ -38,9 +38,10 @@ static class WarenbehaelterTests
 
     /// <summary>
     /// Die Zeichenfelder eines Kistenmodells je Seite (Dreiecke, deren zweite UV-Lage nicht 0/0 ist): Maße von außen gesehen, <c>Rechts</c> und <c>Unten</c>
-    /// sagen, ob das Bild nach rechts und nach unten läuft wie im Original, also weder gespiegelt ist noch kopfsteht.
+    /// sagen, ob das Bild nach rechts und nach unten läuft wie im Original, also weder gespiegelt ist noch kopfsteht. <c>Versatz</c> ist die größte Abweichung
+    /// einer Dreiecksecke von der Bildstelle, die zu ihrer Lage im Feld gehört, <c>Deckung</c> die Fläche aller Dreiecke durch die des Felds.
     /// </summary>
-    static Dictionary<string, (float Links, float Rand, float Unterkante, float Oberkante, bool Rechts, bool Unten, bool GanzesBild)> Zeichenfelder(string pfad)
+    static Dictionary<string, (float Links, float Rand, float Unterkante, float Oberkante, bool Rechts, bool Unten, bool GanzesBild, float Versatz, float Deckung)> Zeichenfelder(string pfad)
     {
         var bytes = File.ReadAllBytes(pfad);
         var json = BitConverter.ToInt32(bytes, 12);
@@ -74,9 +75,12 @@ static class WarenbehaelterTests
         }
         return seiten.ToDictionary(s => s.Key, s =>
         {
-            var p = s.Value;
-            return (p.Min(q => q.H), p.Max(q => q.H), p.Min(q => q.Y), p.Max(q => q.Y), p.MaxBy(q => q.H).U > p.MinBy(q => q.H).U, p.MinBy(q => q.Y).V > p.MaxBy(q => q.Y).V,
-                p.All(q => (q.U < 0.001f || q.U > 0.999f) && (q.V < 0.001f || q.V > 0.999f)));
+            var p = s.Value; // je drei aufeinanderfolgende Punkte sind ein Dreieck
+            var (links, rand, unten, oben) = (p.Min(q => q.H), p.Max(q => q.H), p.Min(q => q.Y), p.Max(q => q.Y));
+            var versatz = p.Max(q => Math.Max(Math.Abs(q.U - (q.H - links) / (rand - links)), Math.Abs(q.V - (oben - q.Y) / (oben - unten))));
+            var flaeche = Enumerable.Range(0, p.Count / 3).Select(n => (A: p[n * 3], B: p[n * 3 + 1], C: p[n * 3 + 2])).Sum(d => Math.Abs((d.B.H - d.A.H) * (d.C.Y - d.A.Y) - (d.C.H - d.A.H) * (d.B.Y - d.A.Y)) / 2);
+            return (links, rand, unten, oben, p.MaxBy(q => q.H).U > p.MinBy(q => q.H).U, p.MinBy(q => q.Y).V > p.MaxBy(q => q.Y).V,
+                p.All(q => (q.U < 0.001f || q.U > 0.999f) && (q.V < 0.001f || q.V > 0.999f)), versatz, flaeche / ((rand - links) * (oben - unten)));
         });
     }
 
@@ -144,6 +148,8 @@ static class WarenbehaelterTests
                         var wo = $"{kiste.Name}_{teil} {seite}";
                         Pruefe.Wahr(f.Rechts && f.Unten, wo + ": gespiegelt oder kopfstehend");
                         Pruefe.Wahr(f.GanzesBild, wo + ": nur ein Ausschnitt des Zeichens");
+                        Pruefe.Wahr(f.Versatz < 0.001f, wo + ": in einem Dreieck passt das Bild nicht zur Lage");
+                        Pruefe.Wahr(Math.Abs(f.Deckung - 1) < 0.001f, wo + ": Lücke oder doppelte Fläche im Feld");
                         Pruefe.Wahr(Math.Abs(f.Links + f.Rand) < 0.001f, wo + ": nicht mittig");
                         Pruefe.Wahr(Math.Abs((f.Rand - f.Links) / (f.Oberkante - f.Unterkante) - 24f / 13) < 0.02f, wo + ": verzerrt");
                         var anteil = (f.Rand - f.Links) / (seite is "vorn" or "hinten" ? breit : schmal);

@@ -86,9 +86,9 @@ js_ = YD - j / pm; g = .0016
 w1, w2, w3, w4 = (welle(q, .0035) for q in (13, 14, 15, 16)); NF = (-.37, YD)
 us = [-.37, -.25, -.12, .12, .25, .37]; mitte = lambda w, q0: (lambda i, q: w(i, 0) * .7 if q == q0 and 0 < i < 5 else 0.)
 N.platte(VORN(.305), us, [js_ + g, .13, YD], .025, .003, "F", NF, "ulr", ju=lambda j_, q: w3(j_, q), jv=mitte(w1, 0)); N.platte(VORN(.305), us, [-.21, -.136, -.006, js_ - g], .025, .003, "F", NF, "ulor", ju=lambda j_, q: w4(j_, q), jv=mitte(w2, 1), feld=True)
-N.platte(HINT(-.305), [-.37, -.1, .15, .37], [js_ + g, YD], .025, .003, "B", NF, "ulr", ju=lambda j_, q: w4(j_ + 5, q)); N.platte(HINT(-.305), [-.37, -.12, .12, .37], [-.21, -.136, -.006, js_ - g], .025, .003, "B", NF, "ulor", ju=lambda j_, q: w3(j_ + 5, q), feld=True)
+N.platte(HINT(-.305), [-.37, -.1, .15, .37], [js_ + g, YD], .025, .003, "B", NF, "ulr", ju=lambda j_, q: w4(j_ + 5, q)); N.platte(HINT(-.305), [-.37, -.15, .1, .37], [-.21, js_ - g], .025, .003, "B", NF, "ulor", ju=lambda j_, q: w3(j_ + 5, q), einsatz=FELD)
 SF = (-.091, .091, -.177, -.078)                     # Zeichenfeld der Seiten: im Verhaeltnis so breit wie vorn, unter der Seilschlaufe
-for ort, kk in ((LINK(-.366), "L"), (RECH(.366), "R")): N.platte(ort, [-.28, SF[0], SF[1], .28], [-.21, SF[2], SF[3], YD], .012, .0045, kk, (-.28, YD), "u", feld=SF)
+for ort, kk in ((LINK(-.366), "L"), (RECH(.366), "R")): N.platte(ort, [-.28, -.1, .1, .28], [-.21, YD], .012, .0045, kk, (-.28, YD), "u", einsatz=SF)
 def dunkel(p):
     a, b = np.linalg.norm(np.subtract(p[1], p[0])), np.linalg.norm(np.subtract(p[2], p[1])); N.viereck(p, [(0, b), (a, b), (a, 0), (0, 0)], "U")
 dunkel([(-.368, js_ - .012, .288), (.368, js_ - .012, .288), (.368, js_ + .012, .288), (-.368, js_ + .012, .288)]); dunkel([(.368, js_ - .012, -.288), (-.368, js_ - .012, -.288), (-.368, js_ + .012, -.288), (.368, js_ + .012, -.288)])

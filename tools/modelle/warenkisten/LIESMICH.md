@@ -29,11 +29,11 @@ blender -b --factory-startup -P eisen_glb.py -- eisenbuendel_a <arbeit> <arbeit>
 
 ## Maße
 
-78 × 42 × 62 cm, Ursprung in der Mitte, vorn ist +Z. Ober- und Unterseite tragen eben, die Lagen stehen ohne Luft aufeinander. Dreiecke: Reisekiste 1.214, Nagelkiste 944.
+78 × 42 × 62 cm, Ursprung in der Mitte, vorn ist +Z. Ober- und Unterseite tragen eben, die Lagen stehen ohne Luft aufeinander. Dreiecke: Reisekiste 1.154, Nagelkiste 900.
 
 Eisenbündel: 78 × 30 cm, 1.178 Dreiecke, vorn (Knoten) ist +Z. Ursprung an der **Unterkante** der Hölzer, die nächste Lage liegt bei 17 cm auf, Schnur und Kupfer stehen 9 mm darüber hinaus. Zwei Stück je Lage, ±15,1 cm aus der Mitte, das hintere gewendet; Lagen höchstens ±1,5 Grad und ±8 mm verdreht, sonst drücken die Hölzer in die Bindung.
 
-Zeichenfelder auf allen vier senkrechten Seiten, je zweite UV-Lage 0 bis 1 im Feld, sonst 0/0: vorn und hinten 24 × 13 cm (`FELD`), Mitte 13,9 cm über der Unterkante; an den Schmalseiten (`SF`) Reisekiste 16,6 × 9 cm auf gleicher Höhe, Nagelkiste 18,2 × 9,9 cm, Mitte 8,3 cm über der Unterkante, weil darüber die Seilschlaufe hängt. Der Rand der Zeichenbilder muss ganz durchsichtig bleiben.
+Zeichenfelder auf allen vier senkrechten Seiten, je zweite UV-Lage 0 bis 1 im Feld, sonst 0/0: vorn und hinten 24 × 13 cm (`FELD`), Mitte 13,9 cm über der Unterkante; an den Schmalseiten (`SF`) Reisekiste 16,6 × 9 cm auf gleicher Höhe, Nagelkiste 18,2 × 9,9 cm, Mitte 8,3 cm über der Unterkante, weil darüber die Seilschlaufe hängt. Hinten und seitlich ist das Feld in die ebene Brettfläche eingesetzt (`einsatz`), Raster und Kanten des Bretts ändern sich dadurch nicht. Der Rand der Zeichenbilder muss ganz durchsichtig bleiben.
 
 ## Einlesen in Godot
 
