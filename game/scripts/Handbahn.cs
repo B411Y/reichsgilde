@@ -9,10 +9,14 @@ internal readonly record struct Handgriff(Vector3 Ort, Vector3 Arm)
     internal static Handgriff Jetzt(Skeleton3D sk, float abstand)
     {
         var (arm, finger) = Knochen(sk);
-        return finger < 0 ? AmArm(sk.GetBoneGlobalPose(arm), abstand) : InHand(sk.GetBoneGlobalPose(arm), sk.GetBoneGlobalPose(finger));
+        return finger < 0 ? AmArm(sk.GetBoneGlobalPose(arm), abstand) : InHand(sk.GetBoneGlobalPose(arm), sk.GetBoneGlobalPose(sk.FindBone(Hand)), sk.GetBoneGlobalPose(finger));
     }
 
     private static readonly string[] Arbeitsarme = { "Unterarm_R", "RightLowerArm" }; // altes Rig, Passanten-Skelett (Baukasten)
+
+    // Im Raum des Handknochens, 1 = Länge bis zum Mittelfinger. Zwerge und Halblinge halten den Bügel etwas weiter vorn, sonst streift der Stiel den Rock mehr
+    private static readonly Vector3 Gross = new(-0.09f, 1, 0.045f), Klein = new(-0.03f, 1, 0.15f);
+    internal const string Hand = "hand_r";
 
     internal static (int Arm, int Finger) Knochen(Skeleton3D sk)
     {
@@ -22,7 +26,13 @@ internal readonly record struct Handgriff(Vector3 Ort, Vector3 Arm)
     }
 
     internal static Handgriff AmArm(Transform3D arm, float abstand) => new(arm * new Vector3(0, abstand, 0), arm.Basis.Y.Normalized());
-    internal static Handgriff InHand(Transform3D arm, Transform3D finger) => new(finger.Origin, (finger.Origin - arm.Origin).Normalized());
+    /// <summary>Der Bügel hängt außen an der Hand, so weit vorn wie der Mittelfinger. Direkt am Fingerknochen stäche der Fackelstiel durch die Finger bis in den Rock.</summary>
+    internal static Handgriff InHand(Transform3D arm, Transform3D hand, Transform3D finger)
+    {
+        float laenge = (hand.AffineInverse() * finger.Origin).Y, unterarm = (hand.AffineInverse() * arm.Origin).Length();
+        var ort = hand * ((laenge > 0.75f * unterarm ? Klein : Gross) * laenge); // Hand zu Unterarm: Menschen und Elben 0,62, Zwerge und Halblinge ab 0,86
+        return new(ort, (ort - arm.Origin).Normalized());
+    }
 
     internal Handgriff Mischen(Handgriff b, float t) => new(Ort.Lerp(b.Ort, t), Arm.Lerp(b.Arm, t).Normalized());
 }
@@ -61,7 +71,7 @@ internal sealed class Handbahn
                 var lage = sk.GetBoneParent(k) is >= 0 and var eltern ? Gesamt(eltern) * pose(k) : pose(k);
                 return k == oberarm ? new Transform3D(abspreizen * lage.Basis, lage.Origin) : lage;
             }
-            return finger < 0 ? Handgriff.AmArm(Gesamt(arm), abstand) : Handgriff.InHand(Gesamt(arm), Gesamt(finger));
+            return finger < 0 ? Handgriff.AmArm(Gesamt(arm), abstand) : Handgriff.InHand(Gesamt(arm), Gesamt(sk.FindBone(Handgriff.Hand)), Gesamt(finger));
         }
 
         Transform3D Pose(int k, double zeit)
