@@ -968,9 +968,9 @@ public partial class Stadtansicht
     /// Muss vor <see cref="InnenModellStoffe"/> laufen, weil ein neues Netz die Überschreibung der Materialien neu anfängt.
     /// </summary>
     private sealed record Altflammen(List<(Vector3 Ort, MeshInstance3D Teil)> Kamine, List<(Vector3 Ort, float Hoehe, MeshInstance3D Teil)> Kerzen, List<(Vector3 Ort, float Breite, MeshInstance3D Teil)> Loecher,
-        List<(Vector3 Ort, MeshInstance3D Teil)> Laternen);
+        List<(Vector3 Ort, MeshInstance3D Teil, Laternenstellung? Neu)> Laternen);
 
-    private static Altflammen KegelflammenErsetzen(Node3D wurzel)
+    private static Altflammen KegelflammenErsetzen(Node3D wurzel, string datei)
     {
         var alt = new Altflammen(new(), new(), new(), new());
         foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
@@ -997,10 +997,15 @@ public partial class Stadtansicht
                     var vorn = l.Groesse.X < l.Groesse.Z ? new Vector3(Mathf.Sign(l.Normale.X), 0, 0) : new Vector3(0, 0, Mathf.Sign(l.Normale.Z));
                     alt.Loecher.Add((new Vector3(l.Mitte.X, l.Min.Y + 0.02f, l.Mitte.Z) + vorn * 0.05f, Mathf.Max(l.Groesse.X, l.Groesse.Z), teil));
                 }
-                // Laternen: vier senkrechte Scheiben (0,16 × 0,23 m, ohne Deckel und Boden) um eine Mitte; sie werden durchscheinendes Horn, die Flamme steht darin
+                // Laternen: vier senkrechte Scheiben (0,16 × 0,23 m, ohne Deckel und Boden) um eine Mitte; an ihre Stelle kommt das Modell der Raumlaterne (Stadtansicht.Raumlaternen.cs).
+                // Fehlt es, werden sie durchscheinendes Horn, die Flamme steht darin
                 var laternen = LaternenGruppen(scheiben);
-                foreach (var l in laternen) alt.Laternen.Add((new Vector3(l.Mitte.X, l.MinY + 0.03f, l.Mitte.Z), teil));
-                var rest = NetzOhneBauteile(netz, i, kegel.Concat(kerzen).ToList(), (loecher, Glutreste()), (laternen.SelectMany(l => l.Scheiben).ToList(), Laternenglas()));
+                var laternenScheiben = laternen.SelectMany(l => l.Scheiben).ToList();
+                var neu = laternen.Count > 0 && Modell(Raumlaternen.Modell) is not null;
+                var weg = kegel.Concat(kerzen).Concat(neu ? laternenScheiben : new()).ToList();
+                var rest = NetzOhneBauteile(netz, i, weg, (loecher, Glutreste()), (neu ? new() : laternenScheiben, Laternenglas()));
+                if (neu && rest is not null) rest = LaternenrahmenEntfernen(rest, laternen, teil, alt, datei[(datei.LastIndexOf('/') + 1)..]);
+                else foreach (var l in laternen) alt.Laternen.Add((new Vector3(l.Mitte.X, l.MinY + 0.03f, l.Mitte.Z), teil, null));
                 if (rest is null) teil.Visible = false; // das ganze Netz bestand aus Kegeln (Teil „Flammen“)
                 else teil.Mesh = rest;
                 break; // ein Glut-Material je Netz
@@ -1009,12 +1014,8 @@ public partial class Stadtansicht
         return alt;
     }
 
-    /// <summary>Eine Scheibe einer Laterne im Raum: senkrecht, 0,14–0,18 m breit und 0,2–0,26 m hoch (vier davon bilden einen Körper ohne Deckel und Boden).</summary>
-    private static bool IstLaternenscheibe(Bauteil b)
-    {
-        var g = b.Groesse;
-        return Mathf.Min(g.X, g.Z) < 0.01f && Mathf.Max(g.X, g.Z) is >= 0.14f and <= 0.18f && g.Y is >= 0.2f and <= 0.26f;
-    }
+    /// <summary>Eine Scheibe einer Laterne im Raum (Maße in <see cref="Raumlaternen"/>).</summary>
+    private static bool IstLaternenscheibe(Bauteil b) => Raumlaternen.IstScheibe(b.Groesse.X, b.Groesse.Y, b.Groesse.Z);
 
     /// <summary>Eine Laterne aus mindestens drei Scheiben gleicher Höhe, die um dieselbe Mitte stehen: ihre Mitte, Unterkante und die Scheiben.</summary>
     private sealed record RaumLaterne(Vector3 Mitte, float MinY, List<Bauteil> Scheiben);
@@ -1024,7 +1025,7 @@ public partial class Stadtansicht
         var gruppen = new List<List<Bauteil>>();
         foreach (var b in scheiben)
         {
-            var gruppe = gruppen.FirstOrDefault(g => Mathf.Abs(g[0].Mitte.Y - b.Mitte.Y) < 0.02f && new Vector2(g[0].Mitte.X - b.Mitte.X, g[0].Mitte.Z - b.Mitte.Z).Length() < 0.16f);
+            var gruppe = gruppen.FirstOrDefault(g => Raumlaternen.Zusammen(g[0].Mitte.X - b.Mitte.X, g[0].Mitte.Y - b.Mitte.Y, g[0].Mitte.Z - b.Mitte.Z));
             if (gruppe is null) gruppen.Add(new List<Bauteil> { b });
             else gruppe.Add(b);
         }
@@ -1185,9 +1186,22 @@ public partial class Stadtansicht
             loecher++;
         }
 
-        // Laternen: ein Flämmchen im Horn (wie die Handlaternen der Stadt), es brennt wie die Glut
-        foreach (var (laternenOrt, laternenTeil) in alt.Laternen)
+        // Laternen: das Modell der Raumlaterne mit einer Kerzenflamme; ohne Modell ein Flämmchen im Horn (wie die Handlaternen der Stadt). Beides brennt wie die Glut
+        foreach (var (laternenOrt, laternenTeil, neu) in alt.Laternen)
         {
+            if (neu is { } stellung && RaumlaterneBauen(stellung, md) is { } laterne)
+            {
+                laterne.Position = laternenOrt;
+                laternenTeil.AddChild(laterne);
+                var kerze = Feuer.Neu(FeuerVorgabe.Kerze, false, (Streuung(laternen + 13, (int)(laternenOrt.X * 1000)) & 0xFFFF) / 65535f, 0.85f);
+                kerze.Ausrichtung = FeuerAusrichtung.Hochachse;
+                kerze.Name = "Kerzenflamme";
+                kerze.Visible = immer || md.Glueht;
+                laterne.GetNode<Node3D>("Flamme").AddChild(kerze);
+                if (!immer) md.Flammen.Add(kerze);
+                laternen++;
+                continue;
+            }
             var flamme = Feuer.Neu(FeuerVorgabe.Laterne, false, (Streuung(laternen + 13, (int)(laternenOrt.X * 1000)) & 0xFFFF) / 65535f, 1.2f);
             Einhaengen(flamme, laternenTeil, laternenOrt, false);
             laternen++;
