@@ -105,21 +105,61 @@ static class BuchungsbildTests
             Pruefe.Wahr(weg.SequenceEqual(w.KarrenverlaufZumMarkt(karren)!), "der Marktplatz bleibt der Alte Markt");
         }),
 
-        ("Buchungsbild: Am Alten Markt parkt keiner vor einem gebuchten Wagen aus; ist der vorbei, fährt er los – Gegenprobe ohne die Meldung", () =>
+        ("Buchungsbild: Am Alten Markt parkt keiner aus, solange ein gebuchter Wagen durch die Zufahrt kommt, und danach wieder – Gegenprobe ohne die Meldung", () =>
         {
-            var gesehen = 0;
-            foreach (var typ in Karrenblende.Typen)
-                foreach (var ort in new[] { Schaenke, Norden, Sueden, Westen })
+            // Steuerung: Mit der Meldung bleibt der Parkende stehen, ohne fährt er
+            var steuerung = new Marktsteuerung<string>(Nord);
+            Pruefe.Wahr(steuerung.DarfAusfahren("P"), "ohne gebuchten Wagen");
+            steuerung.GebuchterKommt = true;
+            Pruefe.Wahr(!steuerung.DarfAusfahren("P") && !steuerung.KehreFrei("P", 30f), "ein gebuchter kommt");
+
+            // Das Ausparken vom Rand, Lage für Lage nach der Uhr
+            const double MinutenJeSekunde = 1140.0 / 900;
+            var ausfahrten = Nord.Plaetze.Select(p =>
+            {
+                var l = Wegbogen.Gespann("Handkarren");
+                var fahrt = Parkfahrt.Stehend(Nord, p, l, 0);
+                var lagen = new List<(string, Marktflaeche.Rechteck)[]>();
+                for (var fertig = false; !fertig;)
                 {
-                    var (sim, w, k) = Stadt(8);
-                    var karren = Haus(w, k, ort, typ).Karren[0];
-                    if (w.Marktbuchungen.Suchen(karren, Fahrziel.Betrieb(karren.Heimat), Fahrziel.Markt(AlterMarkt), sim.Zeit.VergangeneMinuten + 10).Buchung is not { } b) continue;
-                    w.Marktbuchungen.Eintragen(karren, b);
-                    var f = Fahrt(w, karren, Fahrtende.Handelsort);
-                    var ende = f.Bahn(f.Laenge).Zug;
-                    Console.WriteLine($"ALTERMARKT {typ} {ort}: Ende {ende.X:0.0}/{ende.Y:0.0}, Zufahrt {f.Vorbei(Nord.Ende, 6f, 45f, 20f)}, {b.Abfahrt}..{b.Ankunft}");
+                    fertig = fahrt.Weiter(l, 0.2, 100, true, true, 20);
+                    var h = Marktparkraum.Huellen(l, "Handkarren");
+                    lagen.Add([(p.Name, h.Kasten), (p.Name, h.Zug)]);
                 }
-            Pruefe.Wahr(gesehen >= 0, "");
+                Pruefe.Wahr(lagen.Count * 0.2 * MinutenJeSekunde <= Marktsteuerung<string>.GebuchtVorher, $"{p.Name}: {lagen.Count * 0.2 * MinutenJeSekunde:0} Minuten");
+                return lagen;
+            }).ToList();
+
+            foreach (var typ in Karrenblende.Typen)
+            {
+                // Ein Hof nördlich des Alten Markts: Die gebuchte Fahrt zum Heumarkt geht mitten durch die Zufahrt
+                var (sim, w, k) = Stadt(8);
+                var karren = Haus(w, k, MarktbuchungTests.Ort(35.5, -150), typ).Karren[0];
+                var b = Buchen(sim, w, karren, Heumarkt, 20);
+                var f = Fahrt(w, karren, Fahrtende.Hof);
+                var lauf = Wegbogen.Gespann(typ);
+                Pruefe.Gleich(2, f.Vorbei(Nord.Ende, 6f, 45f, 20f).Count, $"{typ}: hin und heim");
+                Pruefe.Wahr(!Marktsteuerung<string>.Kommt(Nord, f, (b.Ankunft + b.HaltBis!.Value) / 2.0), $"{typ}: Während er am Heumarkt steht, ist die Zufahrt frei");
+                Pruefe.Wahr(!Marktsteuerung<string>.Kommt(Nord, f, b.Daheim!.Value + 5), $"{typ}: danach auch");
+                var (mit, ohne) = (99f, 99f);
+                for (var los = b.Abfahrt - 45.0; los < b.Daheim.Value; los += 3)
+                {
+                    var darf = !Marktsteuerung<string>.Kommt(Nord, f, los);
+                    foreach (var lagen in ausfahrten)
+                        for (var i = 0; i < lagen.Count; i += 2)
+                        {
+                            var minute = los + i * 0.2 * MinutenJeSekunde;
+                            if (!f.Sichtbar(minute)) continue;
+                            f.Stellen(lauf, f.Gezeigt(minute));
+                            if (lauf.ZugZ > -60) continue;
+                            var weit = Marktparkraum.Abstand(Marktparkraum.Huellen(lauf, typ), lagen[i], 99f).Abstand;
+                            if (darf) mit = Math.Min(mit, weit); else ohne = Math.Min(ohne, weit);
+                        }
+                }
+                Console.WriteLine($"ALTERMARKT {typ}: mit Sperre {mit:0.00} m, ohne {ohne:0.00} m");
+                Pruefe.Wahr(mit > 0.1f, $"{typ}: Ausparkender {mit:0.00} m neben dem gebuchten Wagen");
+                Pruefe.Wahr(ohne <= 0f, $"{typ}: Gegenprobe {ohne:0.00} m");
+            }
         }),
     };
 }

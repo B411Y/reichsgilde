@@ -18,9 +18,9 @@ static class BuchungsfahrtTests
         [("Schänke", Schaenke), ("Norden", Norden), ("Westen", Westen), ("Süden", Sueden), ("Malzbüchel", MarktbuchungTests.Ort(8.5, 111.5))];
 
     /// <summary>Jede Karrenart von jedem Hof: die ganze Fahrt hin, 20 Minuten Halt und heim.</summary>
-    static IReadOnlyList<Probefahrt> Fahrten() => _fahrten.Value;
+    internal static IReadOnlyList<Probefahrt> Fahrten() => _fahrten.Value;
     static readonly Lazy<IReadOnlyList<Probefahrt>> _fahrten = new(() => Rechnen().ToList());
-    record Probefahrt(string Name, string Typ, (Kartenort, Kartenort) Hof, Marktbuchung B, IReadOnlyList<Bahnpunkt> Bahn, Buchungsfahrt F);
+    internal record Probefahrt(string Name, string Typ, (Kartenort, Kartenort) Hof, Marktbuchung B, IReadOnlyList<Bahnpunkt> Bahn, Buchungsfahrt F);
 
     static IEnumerable<Probefahrt> Rechnen()
     {
@@ -69,7 +69,7 @@ static class BuchungsfahrtTests
     }
 
     /// <summary>Die Ecken eines freien Stücks wie im Spiel ausgeholt (Stadtansicht.KarrenWegAusholen): enge Straßenecken und, mit <paramref name="bogen"/>, der Bogen bis an den Hofanker.</summary>
-    static Func<Vector2[], Vector2[]> Hofbogen(Kartenort hof, bool bogen) => linie =>
+    internal static Func<Vector2[], Vector2[]> Hofbogen(Kartenort hof, bool bogen) => linie =>
     {
         var weg = Wegbogen.Ausholen(linie, 9f, (_, _) => true);
         if (!bogen) return weg;
@@ -104,6 +104,8 @@ static class BuchungsfahrtTests
                         for (var m = b.Abfahrt + phase * bild / 3; m <= b.Daheim!.Value; m += bild)
                         {
                             if (!f.Sichtbar(m)) continue;
+                            var schritt = Math.Abs(f.Gezeigt(m) - f.Gezeigt(Math.Max(m - bild, b.Abfahrt)));
+                            Pruefe.Wahr(schritt <= weit * 1.4f, $"{name}, {was}: springt {schritt:0.00} m statt {weit:0.00} m bei {f.Bahn(f.Gezeigt(m)).Zug}");
                             f.Stellen(lauf, f.Gezeigt(m));
                             var tier = new Vector2((float)lauf.KursX, (float)lauf.KursZ);
                             if (vor is { } v)

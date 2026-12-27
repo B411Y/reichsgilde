@@ -111,12 +111,12 @@ internal sealed class Marktsteuerung<T> where T : class
     /// </summary>
     public bool GebuchterKommt { get; set; }
 
-    /// <summary>So lange (Spielminuten) vorher fährt keiner mehr los: Ausparken und das erste Stück heim dauern höchstens so lange.</summary>
-    internal const double GebuchtVorher = 25;
+    /// <summary>So lange (Spielminuten) vorher fährt keiner mehr los: Das Ausparken dauert höchstens so lange (hinterster Platz gut 36).</summary>
+    internal const double GebuchtVorher = 40;
 
     /// <summary>Braucht diese gebuchte Fahrt die Zufahrt jetzt oder in den nächsten Minuten? Solange sie auf den letzten 45 m davor fährt und bis 20 m dahinter.</summary>
     public static bool Kommt(Marktzufahrt z, Buchungsfahrt fahrt, double jetzt) =>
-        fahrt.Vorbei(z.Ende, 6f, 45f, 20f) is var (von, bis) && jetzt >= von - GebuchtVorher && jetzt <= bis;
+        fahrt.Vorbei(z.Ende, 6f, 45f, 20f).Exists(d => jetzt >= d.Von - GebuchtVorher && jetzt <= d.Bis);
 
     /// <summary>Wer gerade ein- oder ausparkt (höchstens einer).</summary>
     bool AndererRangiert(T ich) => _bild.Any(b => b.Key != ich && b.Value.Phase is Parkphase.Einfahrt or Parkphase.Ausfahrt);
