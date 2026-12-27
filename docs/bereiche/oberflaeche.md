@@ -321,7 +321,7 @@ Die Entwürfe B bis H und die alte Produktionstafel sind entfernt. Zu malen wär
 der Kasten je Ware (gemaltes Holz statt getönter Eichenfläche), Lagerbrett als Regal, ein gemaltes Schloss (heute das Strichzeichen
 `symbole/schloss.svg`) und ein gemalter Stern (gefüllt und leer).
 
-### Karrenfenster nach Entwurf D2 (PR #…)
+### Karrenfenster nach Entwurf D2 (PR #727)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -354,7 +354,7 @@ der Kasten je Ware (gemaltes Holz statt getönter Eichenfläche), Lagerbrett als
 
 Umgesetzt mit selbst gezeichneten Umrissen (`tools/assets/zeichenschrift_bauen.py`). Die gezeichneten Haken und Kreuze beim Bauen (`Kreuz.Zeile`) bleiben.
 
-### Karrenfenster an die Kernregeln (PR folgt)
+### Karrenfenster an die Kernregeln (PR #728)
 
 | Frage | Entscheidung | Datum |
 |---|---|---|

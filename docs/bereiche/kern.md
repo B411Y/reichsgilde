@@ -445,7 +445,7 @@ Messung: WIRTSCHAFTSMODELL „Balancing 5“, Kurzfassung für den Nutzer [balan
 | Nicht geändert | Wechselgebühr des Geldleihers und Karrentempo (BA-8, später zusammen). | 24.12.2026 |
 | Sollwerte in Tests | Ablasspreis (95 statt 145 Gulden im Beispiel) und Beute folgen den neuen Werten. `Datenpfad.WieVorBalancing5` gibt die Werte von Datenversion 112; `Balancing4Tests` prüft diesen Stand, `Balancing5Tests` den neuen samt den nicht freigegebenen Werten. | 24.12.2026 |
 
-### Karren: Abladen bis zur Lagergrenze, feste Kennung, bestätigter Preis (PR offen)
+### Karren: Abladen bis zur Lagergrenze, feste Kennung, bestätigter Preis (PR #728)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|

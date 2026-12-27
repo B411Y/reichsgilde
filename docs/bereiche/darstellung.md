@@ -480,7 +480,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Warenkisten) Ladezeit des ersten Raums mit Kisten messen.
 - (Warenkisten) Im Pixel-Look sind die Brandzeichen aus einigen Blicken (Schmied, Blick 0 und R1) nur als dunkler Fleck zu sehen, von links (L1) erkennt man sie.
 - (Warenkisten) Bei vollem Lager steckt der rechte Blick des Predigers in einem Stapel (schon früher mit den Quadern). Die Stapel stehen dort nur 80 cm auseinander; der Blickpunkt müsste wie beim Wirt versetzt werden.
-- (Raumlaternen, 27.12.2026) Bei Dieb, Wirt und Prediger zeigt eine ausgeschaltete Laterne eine dunkelrote Scheibe, und brennend sitzt die Flamme 3 cm neben der Mitte: `LaternenGruppen` (`Stadtansicht.Feuer.cs`) sammelt Scheiben im Umkreis von 0,16 m, die gegenüberliegende ist 0,17 m entfernt. Vorschlag: 0,2 m; gerechnet, nicht gebaut.
+- (Raumlaternen, 27.12.2026) Bei Dieb, Wirt und Prediger zeigt eine ausgeschaltete Laterne eine dunkelrote Scheibe, und brennend sitzt die Flamme 3 cm neben der Mitte: `LaternenGruppen` (`Stadtansicht.Feuer.cs`) sammelt Scheiben im Umkreis von 0,16 m, die gegenüberliegende ist 0,17 m entfernt. Vorschlag: 0,2 m; gerechnet, nicht gebaut. Die Laterne wird neu modelliert (Nutzer, 27.12.2026).
 - (Innenrelief, 26.12.2026) Beim ersten Umschalten von Niedrig oder Pixel-Look im Raum läuft der Aufbau in einem Bild, ein einmaliger Ruckler ist möglich (gelesen, nicht gemessen). An Steinrändern bleiben bei ganz flachem Blick aus wenigen Dezimetern feine Höhenlinien (8-Bit-Höhe).
 
 ## Entscheidungen
@@ -716,7 +716,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Lesbarkeit | Die Augen heben sich auf jeder Würfelfläche mindestens 4,4 : 1 ab (verlangt sind 3,1 : 1), gemessen in Köln bei 1280 × 720, 1600 × 900 und 3840 × 2160. | 25.12.2026 |
 | Kosten | NAS (RTX 2000 Ada), 1600 × 900: 1,6 ms je Bild auf der Grafikkarte wie vorher; 3840 × 2160: 6,1 bis 6,3 ms (vorher 5,9). Ladezeit: 0,2 s für das Lesen der Karte; gezeichnet wird im Hintergrund (3,5 s), fertig vor dem Ende des Ladebildschirms. Speicher der Grafikkarte: der ganze Tisch 330 MB, davon der Plan 35 MB; nach dem Schwarz ist alles wieder frei. Beim allerersten Start (leerer Shader-Speicher) braucht der Tisch 14 bis 16 s hinter dem Ladebildschirm, danach 1 s. | 26.12.2026 |
 
-### Keine Grasbüschel unter Häusern (PR #…)
+### Keine Grasbüschel unter Häusern (PR #728)
 
 | Frage | Entscheidung | Datum |
 |---|---|---|
@@ -725,7 +725,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Wann wird geprüft? | `Verbinden` setzt die Simulation vor dem Stadtaufbau. Schon die erste Kachel liest die Grundstücke des Spielstands. Änderungen meldet `GrasBereichNeu`. Die Differenz der alten und neuen Flächen erfasst beide Lagen. Ein Brand sperrt weiter, solange Haus oder Baustelle bestehen. | 26.12.2026 |
 | Was kostet der Wechsel? | Im Spiel höchstens eine Büschelkachel je Bild (in der Werkstatt wie bisher so viele, wie ins Budget passen). `BueschelSperre` filtert Flächen vor dem Punkttest nach ihrem umschließenden Rechteck. Nur bei einem Wechsel wird die Instanz verkleinert oder ihre gespeicherte Lage wiederhergestellt. Würfe, Reihenfolge und Anzahl bleiben gleich. Die gespeicherten Transformationen und Sichtbarkeiten brauchen rund 49 Byte je Halm ohne Verwaltungsdaten. | 26.12.2026 |
 
-### Kein Hänger beim Beenden (PR #…)
+### Kein Hänger beim Beenden (PR #728)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -737,7 +737,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Notgrenze | 300 s nach dem Warten auf das Laden beendet sich der Prozess selbst. Nur letzte Sicherung, keine zugesagte Höchstdauer: Die Uhr beginnt erst nach dem Laden, und steht der Hauptfaden schon vorher, hilft sie nicht. Gespeichert wird dann nichts mehr, Shader- und Brandvolumen-Zwischenspeicher könnten es sein. | 26.12.2026 |
 | Gemessen (NAS) | Vorher 4 Hänger in 6 kalten Läufen, zweite Fassung 0 in 7, diese Fassung 0 in 5 (4 kalt, darunter `--bildrate=2` und Werkstatt, dazu ein Neustart nach Abbruch). Vom Wunsch bis zum Prozessende 11 bis 72 s. Nach dem Einmergen von #718 bis #725 noch 2 kalte Läufe ohne Hänger: Stadt 8,5 s, beim Backen der Körper hinter dem Ladebild 116 s (das Backen endet sofort, das lange Bild danach ist der Bau der Wohnhäuser). Hart beendet, während Godot seinen Pipeline-Zwischenspeicher schrieb: Der nächste Start verwarf ihn und lief normal (1 Lauf). Jahreswechsel kurz nach dem Wunsch: automatischer Spielstand unverändert (1 Lauf, Gegenprobe ohne Sperre: überschrieben). Den Windows-PC nennt die nächste Zeile. | 26.12.2026 |
 | Gemessen (Grafik-PC) | 26 Starts, main 458e51cec gegen Zweig c0dc4be22, Sekunden vom Schließen bis zum Prozessende: Stadt kalt 4,2 / 3,7 / 4,1 gegen 2,6 / 2,6 / 3,0, Stadt warm 2,2 bis 2,4 gegen 2,0 bis 2,2, Backen kalt 18,5 / 19,3 / 20,5 gegen 18,9 / 18,3 / 19,6, Hauptmenü 1,6 bis 2,3, Kartenwerkstatt 0,8 bis 1,1. Kein Hänger, auch nicht in main: belegt hier nur „nicht schlechter“, die Wirkung zeigen die Läufe auf der NAS. | 27.12.2026 |
-### Holzkisten mit Brandzeichen im Lager (PR #…)
+### Holzkisten mit Brandzeichen im Lager (PR #728)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -752,8 +752,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Zeichen von hinten | Bei Dieb (Blick 0 und R1), Wirt (R1, bei 0 zur Hälfte) und Prediger (L1) sieht die Kamera die Rückseite der Kisten und damit kein Zeichen. Nichts wird gedreht: Pauschales Drehen verschlechtert die Gegenblicke. | 26.12.2026 |
 | Laternen in den Lagerkellern (Teamleiter) | Die Laternen hängen samt Licht neben den Stapeln, vorher steckten sie bei vollem Lager in der obersten Kiste. Dieb: beide 25 cm weiter hinten über der Gasse. Wirt: eine 60 cm weiter über der Gasse (dort 7 cm höher, weil das Gewölbe höher ist), eine 35 cm zur Seite neben den letzten Stapel, damit sie nicht vor dem Blick die Gasse entlang hängt. Prediger: eine 50 cm vor ihre Stapel. Höher hängen allein ging nicht: Das Gewölbe lässt über den Kisten keinen Platz. | 27.12.2026 |
 | Linker Blick im Fasskeller | Der Blickpunkt des Wirts steht 67 cm weiter vorn rechts vor den Kisten (30 cm nach rechts, 60 cm nach vorn), Richtung und Höhe gleich; vorher lag die nächste Kiste vor der Nahgrenze der Kamera. Bei vollem Lager füllt sie gerechnet noch ein Drittel der Bildbreite; die Fässer an der Rückwand bleiben dann verdeckt. | 27.12.2026 |
-### Wimpel zum Festmarkt (PR #726)
-### Wand und Boden der Schmiede Stufe 1 mit Tiefe (PR #…)
+
+### Wand und Boden der Schmiede Stufe 1 mit Tiefe (PR #728)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -767,8 +767,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Kein verschobenes Netz | Gerechnet gegen die Höhenkarte (Fehler im Mittel in Bildpunkten bei 1080 Zeilen): Wand streifend 0,99 mit Netz (24 mm Raster) gegen 0,18 mit 4 und 0,09 mit 8 Parallax-Schritten, Boden aus 1,5 m 0,14 gegen 0,01 und 0,00. Das Netz hätte bei jedem Schwenk neu gebaut werden müssen. Das feste Netz (rund 4.600 Dreiecke) entsteht einmal je Raum im Schwarzen. | 26.12.2026 |
 | Messung am PC | Bildzeit am Grafik-PC auf Hoch und Ultra höchstens 0,05 ms Unterschied (Grenze 0,2 ms). Erstes Betreten der Schmiede kalt auf Ultra: 947 auf 1094 ms, danach kein Unterschied. | 26.12.2026 |
 
-### Wimpel zum Festmarkt (PR #…)
-### Dom der Ahtnen (PR #…)
+### Dom der Ahtnen (PR #728)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -777,6 +776,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Kerzen an den Säulen | Nutzer, DO-3 „Kerzenhalter an den Säulen wären passend, denke ich.“: schlichte Eisenhalter an drei Säulenpaaren, zwei gedämpfte Lichter ohne Schatten, der Altar bleibt der hellste Punkt. | 26.12.2026 |
 | Hände des Geistlichen | Nutzer, DO-4: „Ich denke mal, die sollen zusammengehalten werden, wie als würde jemand beten.“ Die Handflächen liegen jetzt aneinander, die Finger zeigen nach oben, nichts durchdringt sich in allen Atemphasen; Ärmel und Ärmelansatz dazu neu gebaut. | 26.12.2026 |
 | Haar des Geistlichen | Vorgabe: Jede Frisur hat eine sichtbare Haartextur auf der Kopfhaut und wirft Schatten auf die Haut. Form und Zopf der Stadtfrisur `em01`, dazu eigenes Strähnenbild (`haar_straehnen.png`) und eigene Shader (`haar_geistlicher*.gdshader`): Strähnen vom Wirbel zum Rand, dunkelbraun-schwarz, kurze Haare am Ansatz, weicher Schatten. Vorher war die Grundfarbe fast schwarz und die Karten endeten hart. Andere Figuren unverändert. | 27.12.2026 |
+
 ### Wimpel zum Festmarkt (PR #726)
 
 | Thema | Entscheidung | Datum |
