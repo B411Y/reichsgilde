@@ -19,9 +19,16 @@ public partial class Stadtansicht
     /// <param name="Wurzel">Knoten <c>Einrichtung_Ahtnisch</c> unter dem Raum.</param>
     /// <param name="Aus">Stücke der festen Einrichtung, die im ahtnischen Dom weggehen.</param>
     /// <param name="Geistlicher">Festes Netz ohne Skelett (null: keiner), <paramref name="Atem"/> seine Netze mit dem Formschlüssel „Atem“.</param>
-    /// <param name="Haar">Knoten des Haars mit seiner Ruhehöhe (folgt dem Atem).</param>
-    private sealed record DomAhtnisch(Node3D Wurzel, List<Node3D> Aus, Node3D? Geistlicher, List<(MeshInstance3D Netz, int Form)> Atem, Node3D? Haar, float HaarHoehe)
+    /// <param name="Hand">Hautstoff der Hände, sie bekommen den Hautton des Kopfs.</param>
+    private sealed record DomAhtnisch(Node3D Wurzel, List<Node3D> Aus, Node3D? Geistlicher, List<(MeshInstance3D Netz, int Form)> Atem, ShaderMaterial? Hand)
     {
+        /// <summary>Kopf mit Haar und Bart unter <c>Kopf_Sitz</c>, folgt dem Atem (Stadtansicht.Domgeistlicher.cs).</summary>
+        public Node3D? Kopf { get; set; }
+        public Domgeistlicher? Person { get; set; }
+        /// <summary>Wovon die Person abhängt; solange es gleich bleibt, wird nichts gerechnet.</summary>
+        public (Reichsgilde.Core.Dynastie.Person? Amt, Reichsgilde.Core.Glaube.Konfession? Glaube, bool Alt)? Stand { get; set; }
+        /// <summary>Haar und Bart, die noch fehlen: Im Schwarzen der Blende kommen sie ein Bild nach dem Kopf.</summary>
+        public Action? HaarOffen { get; set; }
         /// <summary>Zuletzt gesetzter Atemwert; in der Pause bleibt er gleich und nichts wird neu gesetzt.</summary>
         public float Wert { get; set; } = -1f;
     }
@@ -36,14 +43,14 @@ public partial class Stadtansicht
         if (wert == d.Wert) return;
         d.Wert = wert;
         foreach (var (netz, form) in d.Atem) netz.SetBlendShapeValue(form, wert);
-        if (d.Haar is { } haar) haar.Position = new Vector3(haar.Position.X, d.HaarHoehe + 0.003f * wert, haar.Position.Z);
+        if (d.Kopf is { } kopf) kopf.Position = new Vector3(0f, 0.003f * wert / kopf.GetParent<Node3D>().Scale.Y, 0f);
     }
 
     /// <summary>
-    /// Der Geistliche: Netz aus <c>geistlicher.glb</c> (nur Stoffnamen, keine Hautbilder). Haut, Augen und Mund bekommen die Stoffe des
-    /// Stadtkörpers <c>e_m1</c> gleichen Namens, Gewand und Gold ihre eigenen; Haar wie beim Stadtelben unter dem Knoten <c>Kopf_Sitz</c>.
+    /// Der Geistliche: Netz aus <c>geistlicher.glb</c> (Gewand und Hände, nur Stoffnamen, keine Hautbilder). Die Hände bekommen das Bild des
+    /// Stadtkörpers <c>e_m1</c>, das Gewand seine eigenen. Der Kopf kommt danach auf den Knoten <c>Kopf_Sitz</c> (Stadtansicht.Domgeistlicher.cs).
     /// </summary>
-    private (Node3D Figur, List<(MeshInstance3D, int)> Atem, Node3D? Haar) DomAhtnischGeistlicher(Node3D wurzel, JsonElement plan, StandardMaterial3D atlas)
+    private (Node3D Figur, List<(MeshInstance3D, int)> Atem, ShaderMaterial? Hand) DomAhtnischGeistlicher(Node3D wurzel, JsonElement plan, StandardMaterial3D atlas)
     {
         var datei = DomAhtnischOrdner + plan.GetProperty("datei").GetString();
         var szene = Modell(datei) ?? throw new InvalidOperationException($"{datei} lädt nicht");
@@ -68,16 +75,17 @@ public partial class Stadtansicht
         var aermel = Stoff("aermel", 0.78f);
 
         var atem = new List<(MeshInstance3D, int)>();
+        ShaderMaterial? hand = null;
         foreach (var teil in figur.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
         {
-            if (teil.Mesh is not ArrayMesh netz) continue;
+            if (teil.Mesh is not ArrayMesh netz || teil.Name == "Halsansatz") continue;
             for (var i = 0; i < netz.GetSurfaceCount(); i++)
             {
                 var name = netz.SurfaceGetMaterial(i)?.ResourceName ?? "";
                 Material? stoff = name.StartsWith("Gewand_kleid", StringComparison.Ordinal) || name.StartsWith("Kleid", StringComparison.Ordinal) ? kleid
                     : name.StartsWith("Gewand_aermel", StringComparison.Ordinal) || name.StartsWith("Aermel", StringComparison.Ordinal) ? aermel
                     : name is "Gold" or "Ahtnisch" ? atlas
-                    : koerper.GetValueOrDefault(name);
+                    : koerper.GetValueOrDefault(name) is BaseMaterial3D bild ? hand = DomHandstoff(bild) : null;
                 if (stoff is null && name is not ("Guertel" or "Futter")) // diese beiden tragen ihre Farbe in der Datei
                 {
                     GD.PushWarning($"Dom ahtnisch: Stoff {name} des Geistlichen fehlt.");
@@ -89,36 +97,7 @@ public partial class Stadtansicht
             if (form >= 0) atem.Add((teil, form));
         }
 
-        Node3D? haar = null;
-        if (figur.FindChild("Kopf_Sitz", true, false) is Node3D sitz)
-        {
-            const int elb = 6;
-            // Form und Zopf der Stadtfrisur em01, aber eigene Stoffe: sichtbare Strähnen, weicher Ansatz und Schatten auf der Haut.
-            var schwarz = new Color(0.075f, 0.062f, 0.055f);
-            var bild = Vorladen.Laden<Texture2D>($"res://assets/modelle/{DomAhtnischOrdner}haar_straehnen.png");
-            var karten = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_geistlicher.gdshader") };
-            karten.SetShaderParameter("straehnen", bild);
-            var kragen = Kartenfarbe(schwarz, HaarKleid("em01", HaarRuhe.Schnitt.Frei), elb);
-            foreach (var wert in new[] { "zahl", "anfang", "ende" }) karten.SetShaderParameter(wert, kragen.GetShaderParameter(wert));
-            var haut = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_geistlicher_haut.gdshader") };
-            haut.SetShaderParameter("straehnen", bild);
-            // Karten und Kopfhaut haben eigene Lagen; die Mitte der Haarkugel muss in beiden dieselbe sein.
-            haut.SetShaderParameter("mitte", AnsatzLage(elb).AffineInverse() * (HaarSitze[elb].Lage(true) * new Vector3(0f, 0.0357f, 0.0096f)));
-            haar = new Node3D { Name = "Haar" };
-            sitz.AddChild(haar);
-            haar.AddChild(new MeshInstance3D
-            {
-                Name = "Haarkarten_em01", Mesh = Karte("em01", HaarRuhe.Schnitt.Frei, HaarRuhe.Stufe.Nah, stadtArt: elb),
-                Transform = HaarSitze[elb].Lage(true), MaterialOverride = karten,
-            });
-            haar.AddChild(new MeshInstance3D
-            {
-                Name = "Haaransatz_em01", Mesh = Haaransatz(HaarSitze[elb], "em01", schwarz).Netz, MaterialOverride = haut, Transform = AnsatzLage(elb),
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            });
-        }
-        else GD.PushWarning("Dom ahtnisch: Kopf_Sitz fehlt, der Geistliche hat kein Haar.");
-        return (figur, atem, haar);
+        return (figur, atem, hand);
     }
 
     private static Vector3 DomAhtnischOrt(JsonElement o) => new(o[0].GetSingle(), o[1].GetSingle(), o[2].GetSingle());
@@ -179,7 +158,7 @@ public partial class Stadtansicht
     /// Baut die Einrichtung unter <paramref name="raum"/>. Erst wird der ganze Plan geprüft; gezeigt und zurückgegeben wird sie nur, wenn jedes
     /// Teil gebaut ist. null: für diesen Dom gibt es keine oder etwas fehlt; dann bleibt der Dom ganz, wie er ist.
     /// </summary>
-    private DomAhtnisch? DomAhtnischBauen(Node3D raum, string dom, DomKoelnLicht? domlicht)
+    private DomAhtnisch? DomAhtnischBauen(Node3D raum, string dom, DomKoelnLicht? domlicht, Reichsgilde.Core.Wirtschaft.Stadtwirtschaft w)
     {
         Node3D? wurzel = null;
         try
@@ -245,7 +224,8 @@ public partial class Stadtansicht
                 else throw new InvalidOperationException($"{name.GetString()} fehlt in der festen Einrichtung");
             wurzel.Visible = false;
             raum.AddChild(wurzel); // Lichter mit eigenem Ort brauchen den Raum
-            var fertig = new DomAhtnisch(wurzel, aus, geistlicher.Figur, geistlicher.Atem, geistlicher.Haar, geistlicher.Haar?.Position.Y ?? 0f);
+            var fertig = new DomAhtnisch(wurzel, aus, geistlicher.Figur, geistlicher.Atem, geistlicher.Hand);
+            DomGeistlicherNachfuehren(fertig, w);
             GD.Print($"[domahtnisch] {dom}: {nummer} Leuchter, {aus.Count} Stücke aus, {(Time.GetTicksUsec() - anfang) / 1000} ms");
             domlicht?.KerzenAnlegen(wurzel, plan); // letzter Schritt, der scheitern kann; meldet alle Kerzen an oder keine
             wurzel.Visible = true;

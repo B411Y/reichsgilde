@@ -89,6 +89,8 @@ public partial class Stadtansicht
         /// <summary>Abstand zur Blickachse in Metern, für die Reihenfolge der Schlange.</summary>
         public float Achsabstand { get; set; }
         public Nahkoerper? Koerper { get; set; }
+        /// <summary>Stufe-20-Körper ohne Arbeitsmodell in einem Raum (Stadtansicht.Raumfiguren.cs), sonst null.</summary>
+        public Raumkoerper? Raum { get; init; }
         /// <summary>Fingerknochen und ihre Stufe (Stadtansicht.FigurenLod.cs); null bei Figuren ohne Finger.</summary>
         public FingerStufe? Finger { get; set; }
         /// <summary>Federketten von Rock, Kleid und Schürze (Stadtansicht.Stoff.cs); null bei Figuren ohne Kettenknochen.</summary>
@@ -246,6 +248,7 @@ public partial class Stadtansicht
     private static void BewegungSetzen(Figur f, string bewegung, float takt = 1, string[]? werkzeug = null)
     {
         f.Takt = takt;
+        if (f.Raum is not null) { RaumBewegungSetzen(f, bewegung); return; }
         if (f.Probe) { ProbeBewegungSetzen(f, bewegung, takt); return; }
         if (f.Bewegung == bewegung) return;
         f.Bewegung = bewegung;
@@ -263,6 +266,13 @@ public partial class Stadtansicht
     /// <summary>Zählt die Phase um <paramref name="sekunden"/> (echte Zeit, mal Abspieltempo) weiter und setzt die Pose.</summary>
     private static void FigurBewegen(Figur f, double sekunden, float? weg = null)
     {
+        if (f.Raum is { } raum)
+        {
+            f.Phase = (f.Phase + sekunden * f.Takt) % f.Dauer;
+            RaumPoseStellen(f, raum);
+            f.Neu = false;
+            return;
+        }
         bool vat = f.Probe && !f.ProbeInnen && _probeVat && !f.ProbeNah && _probeArtFertigStatisch[f.ProbeArt];
         // In der gebackenen Stufe fordert ProbeVatEintragen seinen Satz an, hier läuft bis dahin nur das Skelett
         bool hinktAmSkelett = vat && HinktAmSkelett(f);
@@ -367,7 +377,7 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Bewegt eine sichtbare Figur um <paramref name="sekunden"/> weiter, aber nur, wenn sie im Bild ist, und ganz herausgezoomt nur jedes
-    /// zweite oder dritte Bild (über die Nummer verteilt), langsame Schleifen noch dreimal seltener. Die ausgelassene Zeit wird nachgeholt,
+    /// zweite oder dritte Bild (über die Nummer verteilt), langsame Schleifen noch dreimal seltener (Raumfiguren rund 60-mal je Sekunde, <see cref="FigurenLod.HaltungJetzt"/>). Die ausgelassene Zeit wird nachgeholt,
     /// damit das Tempo stimmt.
     /// </summary>
     private void FigurImBildBewegen(Figur f, Vector3? lage, double sekunden) // lage in Koordinaten der Stadt; null = ohne Prüfung (Innenraum)
@@ -396,7 +406,7 @@ public partial class Stadtansicht
         }
         else f.LetzterSchritt = null;
         f.NurStufe = false;
-        if (!f.Neu && !f.GehtFrei && !gewand && (_figurenBild + f.Nummer) % (_figurenTeiler * (f.Langsam ? LangsamTeiler : 1)) != 0) return;
+        if (!FigurenLod.HaltungJetzt(f.Neu || f.GehtFrei || gewand, f.Raum is not null, sekunden, _figurenBild, f.Raum?.Reihe ?? f.Nummer, _figurenTeiler * (f.Langsam ? LangsamTeiler : 1), _raumTeiler, f.Aufgespart)) return;
         FigurBewegen(f, f.Aufgespart, weg);
         f.Aufgespart = 0;
         _figurenBewegt++;
