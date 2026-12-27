@@ -4,7 +4,7 @@ Alle Einträge unter „Offen“ in `docs/bereiche/*.md`, neu verglichen mit `ma
 
 **Ergebnis:** 703 Einträge standen auf main. 99 sind erledigt oder gegenstandslos, 20 doppelt. 584 sind weiter offen, dazu bei 22 der erledigten ein kleiner Rest. 93 Einträge fehlten in der Liste vom 23.12. Weitere 29 offene Punkte stehen außerhalb der Abschnitte „Offen“ und sind hier mit aufgenommen.
 
-**Wie geprüft wurde:** Nur am Text, am Code und an der Historie. Das Spiel lief nicht, Bilder und Töne sind nicht beurteilt. Von den 584 offenen Einträgen sind 96 einzeln nachgesehen. Bei 147 ist nur festgestellt, dass eine im Eintrag genannte Stelle noch im Code steht. 341 sind gelesen, aber **nicht einzeln geprüft**: Dort ist kein Grund zum Streichen aufgefallen, mehr sagt die Liste nicht. 57 dieser 341 ließen sich ohnehin nur im Spiel prüfen, 38 warten auf eine Antwort.
+**Wie geprüft wurde:** Nur am Text, am Code und an der Historie. Das Spiel lief nicht, Bilder und Töne sind nicht beurteilt. Von den 584 offenen Einträgen sind 96 einzeln nachgesehen. Bei 147 ist nur festgestellt, dass eine im Eintrag genannte Stelle noch im Code steht. 341 sind gelesen, aber **nicht einzeln geprüft**: Dort ist kein Grund zum Streichen aufgefallen, mehr sagt die Liste nicht. 57 dieser 341 ließen sich ohnehin nur im Spiel prüfen, 38 warten auf eine Antwort. Bei den gestrichenen Einträgen der alten Liste ist jeder Beleg vom 23.12. auf dem heutigen main nachgeschlagen und wo nötig berichtigt, die Sache selbst aber nicht neu im Spiel untersucht.
 
 ## Die 25 wichtigsten offenen Punkte
 
@@ -128,6 +128,7 @@ Diese Punkte halten keine Arbeit auf. Ob eine Antwort schon irgendwo gegeben wur
 | S25 | Pausen der Musik in echten Minuten? | Ja, wie gebaut | Eintrag |
 | S28 | Musik auf Git LFS oder kleiner? | Vorerst so lassen | infra |
 | L4 | Vier Wege der Greybox laufen über Betriebe. Neu führen? | Nur selbst in der Kartenwerkstatt; danach die Startplätze neu messen | Eintrag |
+| L21 | Namen der drei verlegten Liegenschaften | Die jetzigen Namen behalten | infra |
 | KI6 | Werkstattplätze direkt am Kölner Hafen? | Ja, wenige Plätze | Eintrag |
 | I2 | Anwaltsprüfung der Lizenz | Erst zur Veröffentlichung, schon entschieden | Eintrag |
 
