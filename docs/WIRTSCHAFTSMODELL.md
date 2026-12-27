@@ -2432,7 +2432,18 @@ Beim Würfeln um die Startplätze zieht es die Rivalen je nach Stärke zur Stadt
 |---|---|---|
 | Leicht | 1 (jede Stelle gleich, wie vorher) | – |
 | Normal | 1,15 | `stadtmitteNormal` |
-| Schwer | 2 | `stadtmitteSchwer` |
+| Schwer | 2,5 (bis Datenversion 117: 2) | `stadtmitteSchwer` |
+
+**Schwer 2 → 2,5 (Datenversion 118, Nutzer 27.12.2026: „HM-7 Empfehlung“):** Seit der Heumarkt westlich der Rheingasse liegt, stand Schwer in Köln kaum noch näher als Normal. Mittlerer Weg aller gesetzten Rivalen (Wohnhaus und Werkstatt) zum Markt in Minuten, 16 Startwerte (1 bis 16), in Klammern Schwer ÷ Normal:
+
+| Karte, Rivalen | Normal | Schwer mit 2 | Schwer mit 2,5 |
+|---|---|---|---|
+| Köln, 7 | 118 | 90 (0,76; alte Platzlage 0,63) | 74 (0,62) |
+| Probestadt, 7 | 94 | 74 (0,78) | 64 (0,68) |
+| Messstadt, 7 | 119 | 88 (0,74) | 77 (0,64) |
+| Greybox, 3 | 79 | 65 (0,83) | 60 (0,77) |
+
+Zwischenwerte in Köln (16 Startwerte / nur 1 bis 3 wie im Test): 2,1: 0,73 / 0,83; 2,2: 0,70 / 0,79; 2,3: 0,69 / 0,83; 2,4: 0,65 / 0,74; 2,5: 0,62 / 0,69; 2,6: 0,60 / 0,75. Drei Startwerte schwanken stark, darum zählen die 16. In allen Partien fand jedes Haus Platz. Gemessen am 27.12.2026 auf main `d880198d2` + Zweig `leveldesign/heumarkt-west` (`488608ff2`) + dieser Änderung. Vermögen nach 20 Jahren ist mit 2,5 nicht gemessen; alle folgenden Messungen dieses Abschnitts gelten für 2 und die alte Platzlage.
 
 **Maß:** die Fahrzeit eines Handkarrens von der Haustür zum nächsten Marktplatz, für jeden Beruf gleich, nicht die Luftlinie. Die Luftlinie ordnet die Stellen nur in Köln fast genauso (Rangkorrelation 0,92 bis 0,96); in Probestadt, Messstadt und Greybox sagt sie wenig (0,03 bis 0,55). Beispiel Probestadt: 37 m Luftlinie zur Mitte des Marktplatzes, aber 212 Minuten Fahrt.
 
