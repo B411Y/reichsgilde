@@ -202,6 +202,23 @@ public sealed partial class HaarBartPhysik : Node
         if (_netz != null) _netz.Visible = stufe != HaarStreifen.Stufe.Fern;
     }
 
+    /// <summary>Ändert die Punkte aller Stufen in Ruheform (Kopfraum der Werkstatt, zwei Ecken je Punkt; UV.x nennt die Strähne), etwa damit das Haar auf einem Gewand liegt.</summary>
+    internal void StufenAendern(Action<Vector3[], Vector2[]> aendern)
+    {
+        for (int i = 0; i < _stufen.Length; i++)
+        {
+            if (_stufen[i] is not { } alt) continue;
+            using var daten = alt.SurfaceGetArrays(0);
+            var punkte = daten[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+            aendern(punkte, daten[(int)Mesh.ArrayType.TexUV].AsVector2Array());
+            daten[(int)Mesh.ArrayType.Vertex] = punkte;
+            var neu = new ArrayMesh();
+            neu.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, daten);
+            _stufen[i] = neu;
+            if (_band.Mesh == alt) _band.Mesh = neu;
+        }
+    }
+
     private string _form = "";
     private Action? _starten;
 

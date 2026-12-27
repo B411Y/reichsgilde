@@ -291,7 +291,7 @@ public partial class KopfVorschau : SubViewportContainer
             _kopf = modell;
             MimikBinden(modell, zeile.Modell);
             _editorhaut = _hautNetz;
-            _hautMaterialien = HautShaderAnwenden(modell, zeile);
+            _hautMaterialien = HautShaderAnwenden(modell, zeile, out _kopfhaut);
             EditorKoepfe.Abgleich(name, Formschluessel(), Editorgene.Where(g => EditorKoepfe.Form(g.Kennung) is null).Select(g => g.Kennung));
         }
         else if (EditorStil.ReglerOhneKopf)
@@ -485,8 +485,10 @@ public partial class KopfVorschau : SubViewportContainer
     /// Hautfarben-Shader auf das Hautmaterial („…_Haut“ am Netz „…_Kopf“) und auf die Ohren (eigene Netze „…Ohr_L/R“, ohne Maske: alles Haut), wie im Kopfpaket beschrieben;
     /// gibt die Materialien zurück (leer ohne Shader, Maske oder Bezug). Bezug der Ohren: <c>hautbezug_ohr</c> der Zeile, sonst der des Kopfes.
     /// </summary>
-    private List<ShaderMaterial> HautShaderAnwenden(Node modell, KopfZeile zeile)
+    /// <param name="kopfhaut">Das Material der Kopfhaut, an dem der Haaransatz hängt.</param>
+    internal static List<ShaderMaterial> HautShaderAnwenden(Node modell, KopfZeile zeile, out ShaderMaterial? kopfhaut)
     {
+        kopfhaut = null;
         var liste = new List<ShaderMaterial>();
         if (zeile.Hautbezug.Length != 3 || !ResourceLoader.Exists(EditorKoepfe.HautShader) || !ResourceLoader.Exists(zeile.Hautmaske)) return liste;
         var shader = GD.Load<Shader>(EditorKoepfe.HautShader);
@@ -518,7 +520,7 @@ public partial class KopfVorschau : SubViewportContainer
                 m.SetShaderParameter("lippen_anteil", EditorKoepfe.LippenAnteil);
                 mi.SetSurfaceOverrideMaterial(s, m);
                 liste.Add(m);
-                if (kopf) { _kopfhaut = m; break; }
+                if (kopf) { kopfhaut = m; break; }
             }
         }
         return liste;
