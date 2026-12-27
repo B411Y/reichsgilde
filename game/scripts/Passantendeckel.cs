@@ -97,4 +97,10 @@ public static class Passantendeckel
     /// Netze und Farben. Beide Seiten fragen hier, damit nie zwei Fassungen und nie keine zu sehen ist.
     /// </summary>
     public static bool ZeichnetGebacken(bool gebackeneStufe, bool artFertig) => gebackeneStufe && artFertig;
+
+    /// <summary>
+    /// Ob der gemeinsame Knoten eines gebackenen Netzes oder einer Frisur sichtbar ist. Die Engine zeichnet auch einen leeren (je zwei Aufrufe), und in
+    /// der Stadt stehen über 700 davon.
+    /// </summary>
+    public static bool KnotenZeigen(int figuren) => figuren > 0;
 }

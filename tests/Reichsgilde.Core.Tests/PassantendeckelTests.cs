@@ -97,5 +97,17 @@ static class PassantendeckelTests
             Pruefe.Wahr(!Passantendeckel.Gebacken(false, true, 45), "45: zurück zum Skelett");
             Pruefe.Wahr(Passantendeckel.Gebacken(true, false, 0), "ab der mittleren Zoomstufe immer gebacken");
         }),
+
+        ("Passantendeckel: Leere gemeinsame Knoten sind aus und kommen im selben Bild wieder, in dem jemand darin steht (am Quelltext)", () =>
+        {
+            Pruefe.Wahr(!Passantendeckel.KnotenZeigen(0) && Passantendeckel.KnotenZeigen(1) && Passantendeckel.KnotenZeigen(400), "aus nur, wenn niemand darin steht");
+            var quelle = UmzugKameraTests.Skript("Stadtansicht.Passantenprobe.cs");
+            var zeichnen = UmzugKameraTests.Methode(quelle, "private void ProbeVatZeichnen(");
+            int eintragen = zeichnen.IndexOf("KarrenVatEintragen();", StringComparison.Ordinal), fuellen = zeichnen.IndexOf("MultimeshSetBuffer(", StringComparison.Ordinal);
+            int zeigen = zeichnen.IndexOf("v.Knoten.Visible = v.Gezeigt = !v.Gezeigt;", StringComparison.Ordinal);
+            Pruefe.Wahr(eintragen >= 0 && eintragen < fuellen && fuellen < zeigen, "erst alle eintragen, dann füllen, dann zeigen");
+            Pruefe.Wahr(zeichnen.Contains("if (v.Gezeigt != Passantendeckel.KnotenZeigen(v.Anzahl))", StringComparison.Ordinal), "die Stückzahl dieses Bildes entscheidet");
+            Pruefe.Wahr(quelle.Contains("public bool Gezeigt { get; set; } = true;", StringComparison.Ordinal), "neue Knoten sind sichtbar, bis sie das erste Mal leer sind");
+        }),
     };
 }

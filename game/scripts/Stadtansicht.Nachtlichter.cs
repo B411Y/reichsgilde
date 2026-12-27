@@ -453,7 +453,7 @@ public partial class Stadtansicht
             return new Transform3D(modell.Basis.Orthonormalized(), modell * FernHand);
         var (raum, griff) = hand switch
         {
-            Laternenhand.Stadtkoerper => (f.Koerper!.Skelett.GlobalTransform, Handgriff.Jetzt(f.Koerper.Skelett, 0)),
+            Laternenhand.Stadtkoerper => (f.Koerper!.Skelett.GlobalTransform, Handgriff.Jetzt(f.Koerper.Skelett, licht.HandAbstand)),
             Laternenhand.Fernfassung => (modell * new Transform3D(Basis.FromScale(Vector3.One * Koerperfaktor(f.ProbeArt)), Vector3.Zero), Ferngriff(f)),
             Laternenhand.ArbeitGebacken when _arbeitsbahnen.TryGetValue(f.ProbeArt, out var bahnen) => (licht.Arbeit.GlobalTransform, bahnen[GebackeneZeile(f)].Bei(f.Phase / f.Dauer)),
             _ => (licht.Arbeit.GlobalTransform, Handgriff.Jetzt(licht.Arbeit, licht.HandAbstand)),

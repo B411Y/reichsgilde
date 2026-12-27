@@ -320,7 +320,7 @@ public partial class Stadtansicht
             f.Teile.Add(ansatz);
         }
         // Gelingt das echte Haar nicht, bleiben die Haarkarten.
-        if (innen && schnitt == HaarRuhe.Schnitt.Frei && KopfVorschau.HaarAnlegen(halter, lage, sitz.Kopf, id, null, farbe, kleid) is not null) return;
+        if (innen && schnitt == HaarRuhe.Schnitt.Frei && KopfVorschau.HaarAnlegen(halter, lage, sitz.Kopf, id, null, farbe, kleid, hals: nah ? HalsFuer(f.ProbeArt) : null) is not null) return;
         bool stadt = nah && FigurenLod.EigeneHaarkapseln(f.ProbeArt);
         var haar = new MeshInstance3D
         {

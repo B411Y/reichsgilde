@@ -22,6 +22,7 @@ uniform float tip_percentage = 0.5;
 uniform float wurzel_schatten : hint_range(0.0, 1.0) = 0.4;
 uniform float laenge_v = 0.75;          // UV.y-Bereich einer Zopflaenge im Atlas (Wurzel 0 .. Spitze 1)
 uniform float uv_richtung_anteil : hint_range(0.0, 1.0) = 0.0;
+uniform float falten : hint_range(0.0, 1.0) = 0.0; // Flechten: abgewandte Flächen dunkler, sonst wirkt der Zopf im weichen Licht der Büste flach
 uniform float schere = 0.33;
 uniform float k_diffuse = 0.30;
 uniform float k_spec1 = 0.01;
@@ -41,6 +42,7 @@ void fragment() {
 	vec3 farbe = v > 1.0 - tip_percentage ? mix(wurzel, haarfarbe.rgb * spitze_faktor, v) : wurzel;
 	farbe *= rel;
 	farbe *= vec3(1.0 + d, 1.0, 1.0 - d);
+	farbe *= mix(1.0, mix(0.25, 1.1, smoothstep(0.35, 0.95, abs(dot(normalize(NORMAL), normalize(VIEW))))), falten);
 	ALBEDO = farbe;
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = schere;

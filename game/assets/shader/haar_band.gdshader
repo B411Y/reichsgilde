@@ -26,8 +26,21 @@ uniform vec4 stab_winkel[4];
 uniform vec3 stab_gelenk[4];
 uniform int fest_ab = 8192;
 uniform int fest_bis = 8192;
+// Zur Prüfung: 1 zeigt das Haar mit seinem weichen Eigenschatten, 0 ohne.
+uniform float tiefe_staerke = 1.0;
+// Bart: Die Haare gehen an der Haut hell und ohne dunkle Fuge in die gemalte Schicht über.
+uniform bool bart = false;
+// Bart in Ruheform folgt der Haut (BartMimik.cs): je Strähne der Weg von Wurzel und Spitze, ab dieser Strähne. -1 = steht still.
+uniform float einzelton = 0.10; // Hell-Dunkel von Strähne zu Strähne; kurze dichte Haare brauchen mehr, sonst wirken sie wie eine glatte Fläche
+uniform bool wange = false; // dünne Haare vor dem Ohr: Licht und Ton wie die Haut darunter
+uniform sampler2D mimik : filter_nearest;
+uniform int mimik_ab = -1;
+uniform bool mimik_fest = false; // Zöpfe: alle Strähnen gehen denselben Weg
 varying vec3 farbe;
 varying vec3 tangente;
+varying vec4 durchlass;
+varying vec3 lichtweg; // Versatz, mit dem die Schattenkarte gelesen wird
+varying vec3 faser; // Lage quer im Band (0 bis 1), Lage längs, Zufall je Band
 
 vec3 hautdelta(int v) {
     vec3 d = vec3(0.0);
@@ -73,6 +86,11 @@ void vertex() {
     vec3 t = normalize(NORMAL);
     bool flechte = g >= zopf_ab;
     vec3 kinn = mat3(MODEL_MATRIX) * kinnweg;
+    if (mimik_ab >= 0) {
+        int i = (mimik_ab + (mimik_fest ? 0 : g)) * 2;
+        vec3 d = mix(texelFetch(mimik, ivec2(i % 512, i / 512), 0).xyz, texelFetch(mimik, ivec2(i % 512 + 1, i / 512), 0).xyz, smoothstep(0.1, 1.0, u));
+        p += mat3(MODEL_MATRIX) * d;
+    }
     if (kinnanker && !flechte && j >= 25) { p += kinn; }
     if (kinnanker && j < (flechte ? 5 : 25)) {
         ivec3 ind = ivec3(texelFetch(anker, ivec2(0, g), 0).xyz);
@@ -156,7 +174,16 @@ void vertex() {
     vec3 quer = cross(t, blick);
     quer = dot(quer, quer) < 1e-8 ? INV_VIEW_MATRIX[0].xyz : normalize(quer);
     float r = fiber_radius * breite * length(MODEL_MATRIX[0].xyz);
-    r *= mix(0.42, 1.0, smoothstep(0.0, 0.15, u)) * (1.0 - 0.58 * u) * (1.0 - 0.93 * smoothstep(0.78, 1.0, u));
+    // Breite Wurzeln schließen den Scheitel.
+    r *= mix(flaum ? 0.42 : 0.66, 1.0, smoothstep(0.0, 0.15, u)) * (1.0 - 0.50 * u) * (1.0 - 0.93 * smoothstep(0.82, 1.0, u));
+    if (!flaum && !kinnanker) { r *= mix(1.0, mix(0.30, 0.62, smoothstep(0.0, 0.4, u)), UV2.y); }
+    if (bart) { r *= mix(0.35, 1.0, smoothstep(0.0, 0.35, u)); } // fein aus der Haut, sonst stehen auf der Wange breite Striche
+    if (!flaum) {
+        // Im kleinen Porträt ist ein Band schmaler als ein Bildpunkt und flimmert. Es wird dort so breit wie ein halber.
+        float bildpunkt = (PROJECTION_MATRIX[3][3] == 1.0 ? 1.0 : distance(p, INV_VIEW_MATRIX[3].xyz))
+            / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+        r = max(r, min(bildpunkt * 0.5, r * 1.8) * (1.0 - smoothstep(0.90, 1.0, u)));
+    }
     float h = fract(float(g) * 0.618034);
     if (flaum) {
         // Zwei feinere Haare je Hautanker. Erst über der Haut auffächern,
@@ -173,18 +200,57 @@ void vertex() {
     VERTEX = p + quer * sign(UV.y) * r;
     NORMAL = normalize(cross(quer, t));
     tangente = mat3(VIEW_MATRIX) * t;
-    farbe = haarfarbe.rgb * (0.82 + 0.36 * h) * mix(0.70, 1.08, smoothstep(0.0, 0.65, u));
+    faser = vec3(sign(UV.y) * 0.5 + 0.5, flaum || kinnanker ? -1.0 : u, h);
+    // Hell und dunkel in Büscheln, dazu nur wenig Unterschied von Strähne zu Strähne.
+    float ton = flaum ? 0.82 + 0.36 * h : mix(wange ? 0.86 : 0.68, wange ? 1.04 : 1.24, UV2.x) * (1.0 - einzelton + 2.0 * einzelton * h);
+    farbe = haarfarbe.rgb * ton * mix(bart ? 0.60 : 0.74, bart ? 1.0 : 1.10, smoothstep(0.0, 0.65, u));
+    // Netze ohne diese Angabe haben Weiß und bekommen keinen Eigenschatten.
+    float tiefe = COLOR.r + COLOR.g + COLOR.b > 2.997 ? 0.0 : tiefe_staerke;
+    durchlass = mix(vec4(0.0, 0.0, 0.0, 0.8), vec4(mat3(VIEW_MATRIX) * normalize(MODEL_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz * (COLOR.r * 2.0 - 1.0)
+        + mat3(VIEW_MATRIX) * normalize(MODEL_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz * (COLOR.g * 2.0 - 1.0)
+        + mat3(VIEW_MATRIX) * normalize(MODEL_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz * (COLOR.b * 2.0 - 1.0), COLOR.a), tiefe);
+    lichtweg = durchlass.xyz / max(length(durchlass.xyz), 0.05) * 0.028;
+    if (bart) {
+        // Am Ansatz weist der freie Weg nach oben, dort läge der Bart im Schatten der Nase. Darum vor dem Gesicht und etwas tiefer lesen.
+        // Kurze Haare am Mund liegen auf ganzer Länge im Nasenschatten, deshalb reicht der Schattenweg weiter als die Aufhellung.
+        float ansatz = 1.0 - smoothstep(0.05, 0.45, u);
+        vec3 seite = mat3(MODEL_MATRIX) * vec3(1.0, 0.0, 0.0), vorn = mat3(MODEL_MATRIX) * vec3(0.0, 0.0, 1.0), unten = mat3(MODEL_MATRIX) * vec3(0.0, -1.0, 0.0);
+        vec3 ab = p - MODEL_MATRIX[3].xyz;
+        vec3 frei = normalize(normalize(seite * dot(ab, seite) + vorn * dot(ab, vorn)) + normalize(vorn) * 0.5 + normalize(unten) * 0.35);
+        lichtweg = mix(lichtweg, mat3(VIEW_MATRIX) * frei * (wange ? 0.012 : 0.040), 1.0 - 0.8 * smoothstep(0.45, 1.0, u));
+        durchlass.a = mix(durchlass.a, max(durchlass.a, 0.54), ansatz);
+        // Haarlicht kennt keine Hautrichtung: auf der Schattenseite der Wange leuchteten die Haare vor dunkler Haut.
+        if (wange) { durchlass = vec4(mat3(VIEW_MATRIX) * normalize(seite * dot(ab, seite) + vorn * dot(ab, vorn)) * 0.55, 0.30); }
+    }
 }
 
 void fragment() {
-    ALBEDO = farbe;
+    float ton = 1.0;
+    if (faser.y >= 0.0) {
+        // Ein Band trägt drei Haare: jedes mit eigenem Ton, zur Spitze hin laufen sie auseinander.
+        float x = faser.x * 3.0 + faser.z * 0.8;
+        float nah = clamp(1.4 - fwidth(x), 0.0, 1.0); // aus der Ferne verschwindet die Teilung, statt zu flimmern
+        float mitte = abs(fract(x) - 0.5) * 2.0;
+        if (mitte > 1.0 - 0.75 * nah * smoothstep(0.45, 1.0, faser.y)) { discard; }
+        ton = mix(1.0, (0.84 + 0.32 * fract(sin((floor(x) + faser.z * 61.0) * 12.9898) * 437.585)) * (1.12 - 0.30 * mitte * mitte), nah);
+    }
+    // Licht, das tiefer durchs Haar geht, wird satter und wärmer.
+    ALBEDO = pow(farbe, vec3(1.0 + 0.28 * tiefe_staerke * (1.0 - clamp(1.6 * durchlass.a, 0.0, 1.0)))) * mix(vec3(1.0), vec3(1.05, 1.0, 0.92), tiefe_staerke) * ton;
     ROUGHNESS = 0.82;
+    SPECULAR = 0.0; // der Glanz entsteht unten entlang der Faser
+    // Tiefe zwischen den Strähnen auch im Umgebungslicht
+    AO = mix(1.0, clamp(0.30 + 1.70 * durchlass.a, 0.0, 1.0), tiefe_staerke);
+    AO_LIGHT_AFFECT = 0.0;
+    // Schattenkarten außerhalb des Haars lesen: Kopf, Hut und Wand verdunkeln es, die eigenen Strähnen machen keine Streifen.
+    LIGHT_VERTEX = VERTEX + lichtweg;
 }
 
 void light() {
     float l = dot(tangente, LIGHT);
     float h = dot(tangente, normalize(LIGHT + VIEW));
     vec3 licht = LIGHT_COLOR * ATTENUATION / PI;
-    DIFFUSE_LIGHT += k_diffuse * sqrt(max(0.0, 1.0 - l*l)) * licht;
-    SPECULAR_LIGHT += 0.018 * pow(max(0.0, 1.0 - h*h), 12.0) * licht;
+    float an = clamp(durchlass.a * 0.9 + dot(durchlass.xyz, LIGHT) * 1.25, 0.17, 1.15);
+    DIFFUSE_LIGHT += k_diffuse * 1.45 * sqrt(max(0.0, 1.0 - l*l)) * an * licht;
+    // Breiter schwacher Glanz in der Haarfarbe
+    SPECULAR_LIGHT += 0.42 * sqrt(farbe) * pow(max(0.0, 1.0 - h*h), 9.0) * an * an * licht * 0.22;
 }
