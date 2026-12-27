@@ -276,7 +276,8 @@ public partial class Stadtansicht
     /// Welche Waren auf den Ständen liegen. Zuerst bekommen Handwerke einen Stand, die im letzten Spieljahr (19 Spielstunden) etwas auf den Markt gebracht
     /// haben (Verkäufe der Häuser, nach Wert); dann füllt die Grundversorgung der Stadt (Gesamtangebot ohne die Verkäufe der Häuser, nach Wert)
     /// die übrigen Stände. Ein Stand behält seine Auslage, solange sie da ist; eine verkaufte Ware verdrängt bei Bedarf die kleinste
-    /// Grundversorgung. Bei sieben Ständen und acht Warengruppen fehlt am ersten Tag meist die kleinste.
+    /// Grundversorgung. Bei sieben Ständen und acht Warengruppen fehlt am ersten Tag meist die kleinste; bei zwölf Ständen (Ringplatz) liegen die
+    /// reichlichsten auf einem zweiten Stand.
     /// </summary>
     private void AuslagenVerteilen(Stadtwirtschaft w)
     {
@@ -304,7 +305,8 @@ public partial class Stadtansicht
                 if (staende.Any(s => s.Auslage == auslage)) continue;
                 var platz = staende.FirstOrDefault(s => s.Auslage is null)
                             ?? staende.Where(s => !verkauft.ContainsKey(s.Auslage!))
-                                      .OrderBy(s => versorgung.GetValueOrDefault(s.Auslage!)).FirstOrDefault();
+                                      .OrderBy(s => staende.Count(t => t.Auslage == s.Auslage) > 1 ? 0 : 1) // zuerst eine Ware, die noch auf einem zweiten Stand liegt
+                                      .ThenBy(s => versorgung.GetValueOrDefault(s.Auslage!)).FirstOrDefault();
                 if (platz is null) break;
                 platz.Auslage = auslage;
             }
@@ -312,6 +314,13 @@ public partial class Stadtansicht
             foreach (var auslage in versorgung.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key))
             {
                 if (staende.Any(s => s.Auslage == auslage)) continue;
+                if (staende.FirstOrDefault(s => s.Auslage is null) is not { } frei) break;
+                frei.Auslage = auslage;
+            }
+            // Mehr Stände als Warengruppen (zwölf am Ringplatz): Die reichlichsten Waren liegen auf einem zweiten Stand, keiner bleibt leer
+            foreach (var auslage in versorgung.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key))
+            {
+                if (staende.Count(s => s.Auslage == auslage) > 1) continue;
                 if (staende.FirstOrDefault(s => s.Auslage is null) is not { } frei) break;
                 frei.Auslage = auslage;
             }
