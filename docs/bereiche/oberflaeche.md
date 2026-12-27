@@ -76,6 +76,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 - (Würfeln um die Startplätze) Mehrspieler: `StartplatzVerfallen` mit den Fristen zählt die Oberfläche noch nicht. Würfelcontroller nur nach Code geprüft.
 - (Bautafel) Bei 200 % auf 1280 × 800 rollt die Tafel „Euer Platz in der Stadt“ stark (alter Stil, nicht Teil des Würfelns).
+- Karrenfenster: Die Lagergrenze beim Abladen und beim Verkauf eines beladenen Karrens sperren nur die Fenster (Karrenfenster und „Umland → Mehr“). Sobald kern das begrenzt, die Sperren und Hinweise nachziehen.
 
 ## Entscheidungen
 
@@ -321,6 +322,31 @@ Die Entwürfe B bis H und die alte Produktionstafel sind entfernt. Zu malen wär
 der Kasten je Ware (gemaltes Holz statt getönter Eichenfläche), Lagerbrett als Regal, ein gemaltes Schloss (heute das Strichzeichen
 `symbole/schloss.svg`) und ein gemalter Stern (gefüllt und leer).
 
+### Karrenfenster nach Entwurf D2 (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Aufbau | Ein Fenster statt drei Tafeln: links die Karren nach Standort, rechts Lager bzw. Marktwaren, Ware ziehen; Rechtsklick wählt die Menge (statt Umschalttaste). Karren unterwegs nur ansehen. | 26.12.2026 |
+| Plätze und Balken | Lager- und Karrenplätze gleich groß, keine Zeile „… Ladeflächen belegt“; Balken von unten, grün mit Platz, rot wenn voll. | 26.12.2026 |
+| Markt | Kauf und Verkauf fragen nach; reicht das Geld nicht, Abbruch mit Meldung als Fenster. | 26.12.2026 |
+| Abladen | Nur so viel ins Lager, wie hineinpasst, der Rest bleibt auf dem Karren (auch „Alles abladen“; Kern folgt). | 26.12.2026 |
+| Kaufen eines Karrens | Bei Geldmangel gesperrt, der Fehlbetrag steht im Hinweis (wie in der früheren Tafel). | 26.12.2026 |
+
+### Rückfrage auch im Marktfenster (PR folgt)
+
+| Frage | Entscheidung |
+|---|---|
+| KF-12: Im Karrenfenster fragt das Spiel vor Kauf und Verkauf nach. Soll das bestehende Marktfenster das auch tun? | Ja (Nutzer, 26.12.). Derselbe Baustein (`Rueckfragefenster`), ohne Einstellung zum Abschalten. |
+
+### Karren verkaufen und Preis in der Rückfrage (PR folgt)
+
+| Frage | Entscheidung | Datum |
+|---|---|---|
+| Karren verkaufen oder abgeben | Erst eine Rückfrage mit Karren, Betrieb, Erlös und Ladung (FE-5), im Karrenhof und unter „Umland → Mehr“; beim Bestätigen wird alles neu geprüft. | 23.12.2026 |
+| Preis | Der angezeigte Betrag gilt. Hat er sich beim Klick geändert, wird nicht gehandelt, sondern mit dem neuen Betrag gefragt. | 26.12.2026 |
+| Rückfragen | Nur eine offen; die Tastatur bleibt im Blatt und beginnt auf „Abbrechen“; Esc schließt nur, was oben liegt. Ein zweiter Klick innerhalb von 0,4 s bestätigt nichts. | 26.12.2026 |
+| Abdeckung | Ist Hilfe, Menü, Lexikon oder ein Brief offen oder liegt etwas über der Frage, nimmt sie keine Taste an; danach beginnt die Tastatur wieder auf „Abbrechen“. | 26.12.2026 |
+| Esc | Ein Esc schließt genau eins, das sichtbar Oberste: Einstellungen, Spielmenü, Hilfe, Lexikon, dann Rückfrage, dann Fenster (auch Briefe). Hilfe und Spielmenü samt Einstellungen öffnen über den Fenstern. | 26.12.2026 |
 ### Zeichenschrift gegen leere Kästchen (PR #…)
 
 | Frage | Entscheidung des Nutzers (25.12.2026) |

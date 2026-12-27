@@ -17,6 +17,7 @@ public partial class MarktTischAnzeige : TischFenster
     private Simulation? _simulation;
     private Konto? _spieler;
     private bool _gebaut;
+    private Rueckfragefenster? _frage;
     private double _seit;
 
     private Control _ernte = null!, _marktmeister = null!, _keinKarren = null!;
@@ -36,7 +37,14 @@ public partial class MarktTischAnzeige : TischFenster
     public override void _Ready()
     {
         base._Ready();
-        VisibilityChanged += () => { if (!Visible) MenueSchliessen(); };
+        VisibilityChanged += () =>
+        {
+            if (Visible) return;
+            MenueSchliessen();
+            // Zu mit offener Rückfrage: Es wird nichts gehandelt, und das steht in der Meldungsecke
+            if (_frage is { Offen: true }) Gemeldet?.Invoke("✗ Abgebrochen: " + (_frage.LetzterGrund ?? "Das Marktfenster wurde geschlossen."));
+            _frage?.Schliessen();
+        };
     }
 
     public void Verbinden(Simulation simulation, Konto spieler)
@@ -48,6 +56,9 @@ public partial class MarktTischAnzeige : TischFenster
         if (simulation.Wirtschaft is { } w) Vorladen.Anfordern(w.Daten.Waren.Keys.Select(Warenbild.Pfad));
         _karren = _gezeigt = _fort = null;
         _wunsch = null;
+        _partie++; // Antworten auf Befehle der alten Partie werden verworfen
+        Rueckfragefenster.OffeneSchliessen();
+        _frage?.Schliessen(); // eine Frage aus der alten Partie gilt nicht mehr
         if (!_gebaut) return;
         MenueSchliessen();
         UiHilfe.KinderEntfernen(Rahmen);
@@ -82,6 +93,9 @@ public partial class MarktTischAnzeige : TischFenster
         var vorwahl = karrenSchluessel is not null ? am.FirstOrDefault(x => x.Schluessel == karrenSchluessel)
             : betrieb is not null ? am.FirstOrDefault(x => x.Heimat == betrieb) : null;
         if (vorwahl is not null) _karren = vorwahl.Karren;
+        // Neue Vorwahl bei offener Frage (angeheftetes Fenster): Die alte Frage gilt nicht mehr
+        if (_frage is { Offen: true, Gegenstand: { } alt } && Karrenrechnung.Verwerfen(alt, vorwahl?.Karren, betrieb))
+            _frage.Abbruch(w, Grund.Abgebrochen($"Ein anderer Karren wurde gewählt.", $"Die Frage zu {alt.Name} ({alt.Heimat.Name}) ist verworfen."));
         Show();
         Anpassen();
         Aktualisieren();
@@ -100,6 +114,12 @@ public partial class MarktTischAnzeige : TischFenster
         leib.AddChild(ListeBauen(w));
         leib.AddChild(HandelBauen(w));
         Waehlen(_ware ?? _zeilen.Keys.First());
+        if (_frage is null) // einmal; liegt über allem, was im Rahmen neu gebaut wird
+        {
+            _frage = new Rueckfragefenster();
+            _frage.Gemeldet += text => Gemeldet?.Invoke(text);
+            AddChild(_frage);
+        }
     }
 
     private Control Kopfzeile()
@@ -184,6 +204,7 @@ public partial class MarktTischAnzeige : TischFenster
         if (!Visible || !_gebaut) return;
         Anpassen();
         WegfahrtPruefen();
+        _frage?.Pruefen(); // die offene Rückfrage prüft jedes Bild
         _seit += delta;
         if (_seit >= 0.25) Aktualisieren();
     }

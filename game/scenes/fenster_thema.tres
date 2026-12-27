@@ -389,6 +389,9 @@ content_margin_bottom = 0.0
 [sub_resource type="StyleBoxLine" id="Linie"]
 color = Color(0.235, 0.157, 0.04, 0.28)
 
+[sub_resource type="StyleBoxLine" id="KarrenLinie"]
+color = Color(0.96, 0.76, 0.3, 0.45)
+
 [sub_resource type="StyleBoxLine" id="LinieHoch"]
 color = Color(0.235, 0.157, 0.04, 0.28)
 vertical = true
@@ -860,6 +863,67 @@ Haupt = false
 [sub_resource type="StyleBoxFlat" id="TischBalkenRot"]
 bg_color = Color(0.69, 0.2, 0.13, 1)
 
+; ── Karrenfenster (KarrenTischAnzeige): Zeilen, freier Platz, Stückzahl ──
+[sub_resource type="StyleBoxFlat" id="KarrenZeile"]
+bg_color = Color(0.196, 0.118, 0.067, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.349, 0.235, 0.137, 1)
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="KarrenZeileUeber"]
+bg_color = Color(0.243, 0.153, 0.086, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.478, 0.341, 0.2, 1)
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="KarrenZeileWahl"]
+bg_color = Color(0.337, 0.212, 0.114, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.91, 0.749, 0.42, 1)
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="KarrenFrei"]
+bg_color = Color(0.141, 0.086, 0.051, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.06, 0.035, 0.02, 1)
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+
+[sub_resource type="StyleBoxFlat" id="KarrenZahl"]
+bg_color = Color(0.09, 0.055, 0.031, 0.85)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+content_margin_left = 4.0
+content_margin_top = 0.0
+content_margin_right = 4.0
+content_margin_bottom = 0.0
+
 [resource]
 
 BaumRaster/base_type = &"GridContainer"
@@ -933,18 +997,6 @@ FensterMasse/constants/fenster_unten = 310
 FensterMasse/constants/griff = 62
 FensterMasse/constants/griff_ohne_kopf = 34
 ; ── Karrenfahrt (Transportmenü, Ladefenster, Handelsfenster): Breite der Tafeln, Spalten, Schriftgrößen ──
-FensterMasse/constants/karren_breite = 780
-FensterMasse/constants/karren_spalte_name = 150
-FensterMasse/constants/karren_spalte_zustand = 250
-FensterMasse/constants/karren_spalte_ladung = 150
-FensterMasse/constants/karren_spalte_ware = 130
-FensterMasse/constants/karren_spalte_zahl = 80
-FensterMasse/constants/karren_feld = 90
-FensterMasse/constants/karren_schritt = 44
-FensterMasse/constants/karren_auswahl = 280
-FensterMasse/constants/karren_schrift = 14
-FensterMasse/constants/karren_klein = 12
-FensterMasse/constants/karren_titel = 24
 ; ── Alte Tafeln (Wohnhaus, Bericht, Verkauf): Breiten und Maße, die im Code standen ──
 FensterMasse/constants/wohnhaus_breite = 400
 FensterMasse/constants/bericht_breite = 400
@@ -1038,6 +1090,12 @@ FensterFlach/colors/font_hover_pressed_color = Color(0.353, 0.114, 0.078, 1)
 FensterFlach/colors/font_focus_color = Color(0.141, 0.094, 0.051, 1)
 FensterFlach/colors/font_disabled_color = Color(0.333, 0.251, 0.122, 1)
 ; Häkchen und Schalter erben sonst die Holzfläche der Knöpfe (CheckBox ist in Godot ein Button): ohne Fläche, Schrift in Tinte
+KarrenHaken/base_type = &"CheckBox"
+KarrenHaken/colors/font_color = Color(1, 0.945, 0.824, 1)
+KarrenHaken/colors/font_hover_color = Color(1, 0.945, 0.824, 1)
+KarrenHaken/colors/font_pressed_color = Color(1, 0.945, 0.824, 1)
+KarrenHaken/colors/font_hover_pressed_color = Color(1, 0.945, 0.824, 1)
+KarrenHaken/colors/font_focus_color = Color(1, 0.945, 0.824, 1)
 CheckBox/styles/normal = SubResource("Leer")
 CheckBox/styles/hover = SubResource("Leer")
 CheckBox/styles/pressed = SubResource("Leer")
@@ -1108,6 +1166,8 @@ TabBar/colors/font_unselected_color = Color(0.141, 0.094, 0.051, 1)
 TabBar/colors/font_hovered_color = Color(0.353, 0.114, 0.078, 1)
 TabBar/colors/font_disabled_color = Color(0.333, 0.251, 0.122, 1)
 HSeparator/styles/separator = SubResource("Linie")
+KarrenLinie/base_type = &"HSeparator"
+KarrenLinie/styles/separator = SubResource("KarrenLinie")
 VSeparator/styles/separator = SubResource("LinieHoch")
 ProgressBar/styles/background = SubResource("BalkenGrund")
 ProgressBar/styles/fill = SubResource("BalkenFuellung")
@@ -1918,3 +1978,102 @@ Werkbank/constants/regale_breite_eng = 138
 Werkbank/constants/regale_hoehe = 44
 Werkbank/constants/regale_hoehe_flach = 28
 Werkbank/constants/regale_hoehe_eng = 38
+
+; Karrenfenster: Zeile, Platz, Balken (Farben und Maße nur hier)
+KarrenZeile/base_type = &"Button"
+KarrenZeile/styles/normal = SubResource("KarrenZeile")
+KarrenZeile/styles/hover = SubResource("KarrenZeileUeber")
+KarrenZeile/styles/pressed = SubResource("KarrenZeile")
+KarrenZeile/styles/hover_pressed = SubResource("KarrenZeileUeber")
+KarrenZeile/styles/disabled = SubResource("KarrenZeile")
+KarrenZeile/styles/focus = SubResource("TischFokus")
+KarrenZeileWahl/base_type = &"Button"
+KarrenZeileWahl/styles/normal = SubResource("KarrenZeileWahl")
+KarrenZeileWahl/styles/hover = SubResource("KarrenZeileWahl")
+KarrenZeileWahl/styles/pressed = SubResource("KarrenZeileWahl")
+KarrenZeileWahl/styles/hover_pressed = SubResource("KarrenZeileWahl")
+KarrenZeileWahl/styles/disabled = SubResource("KarrenZeileWahl")
+KarrenZeileWahl/styles/focus = SubResource("TischFokus")
+KarrenFrei/base_type = &"PanelContainer"
+KarrenFrei/styles/panel = SubResource("KarrenFrei")
+KarrenZahl/base_type = &"PanelContainer"
+KarrenZahl/styles/panel = SubResource("KarrenZahl")
+KarrenGruppe/base_type = &"Label"
+KarrenGruppe/colors/font_color = Color(0.95, 0.78, 0.36, 1)
+KarrenGruppe/font_sizes/font_size = 17
+KarrenGruppe/fonts/font = SubResource("Fett")
+KarrenName/base_type = &"Label"
+KarrenName/colors/font_color = Color(1, 0.945, 0.824, 1)
+KarrenName/font_sizes/font_size = 18
+KarrenName/fonts/font = SubResource("Fett")
+KarrenStueck/base_type = &"Label"
+KarrenStueck/colors/font_color = Color(1, 0.945, 0.824, 1)
+KarrenStueck/font_sizes/font_size = 16
+KarrenStueck/fonts/font = SubResource("Fett")
+KarrenPreis/base_type = &"Label"
+KarrenPreis/colors/font_color = Color(0.95, 0.78, 0.36, 1)
+KarrenPreis/font_sizes/font_size = 16
+KarrenPreis/fonts/font = SubResource("Fett")
+KarrenHinweis/base_type = &"Label"
+KarrenHinweis/colors/font_color = Color(0.95, 0.78, 0.36, 1)
+KarrenHinweis/font_sizes/font_size = 17
+KarrenHinweis/fonts/font = SubResource("Fett")
+KarrenBlattTitel/base_type = &"Label"
+KarrenBlattTitel/colors/font_color = Color(0.1647, 0.102, 0.0627, 1)
+KarrenBlattTitel/font_sizes/font_size = 26
+KarrenBlattTitel/fonts/font = SubResource("Fett")
+KarrenBlattText/base_type = &"Label"
+KarrenBlattText/colors/font_color = Color(0.1647, 0.102, 0.0627, 1)
+KarrenBlattText/font_sizes/font_size = 19
+KarrenBlattWarnung/base_type = &"Label"
+KarrenBlattWarnung/colors/font_color = Color(0.55, 0.09, 0.06, 1)
+KarrenBlattWarnung/font_sizes/font_size = 19
+KarrenBlattFett/base_type = &"Label"
+KarrenBlattFett/colors/font_color = Color(0.1647, 0.102, 0.0627, 1)
+KarrenBlattFett/font_sizes/font_size = 19
+KarrenBlattFett/fonts/font = SubResource("Fett")
+KarrenGross/base_type = &"Label"
+KarrenGross/colors/font_color = Color(0.95, 0.78, 0.36, 1)
+KarrenGross/font_sizes/font_size = 26
+KarrenGross/fonts/font = SubResource("Fett")
+KarrenFenster/constants/links = 556
+KarrenFenster/constants/kachel = 76
+KarrenFenster/constants/balken = 7
+KarrenFenster/constants/balken_luecke = 3
+KarrenFenster/constants/zeile = 32
+KarrenFenster/constants/klein = 30
+KarrenFenster/constants/klein_balken = 4
+KarrenFenster/constants/spalten = 5
+KarrenFenster/constants/plaetze = 15
+KarrenFenster/constants/hof_bild = 90
+KarrenFenster/constants/hof_spalte = 228
+KarrenFenster/constants/luecke = 6
+KarrenFenster/constants/warenluecke = 14
+KarrenFenster/constants/fahrtleiste = 46
+KarrenFenster/constants/haken = 26
+KarrenFenster/constants/zeichen = 28
+KarrenFenster/constants/blatt_breite = 520
+KarrenFenster/constants/blatt_bild = 72
+KarrenFenster/constants/menge = 90
+KarrenFenster/constants/quadrat = 40
+KarrenFenster/constants/ziel = 170
+KarrenFenster/constants/geleit = 232
+KarrenFenster/constants/wahl_rand = 6
+KarrenFenster/constants/zweite = 32
+KarrenFenster/constants/zeilen_rand = 6
+KarrenFenster/constants/zeilen_abstand = 4
+KarrenFenster/constants/rahmen_zugabe = 16
+KarrenFenster/constants/mindestbreite = 100
+KarrenFenster/constants/zustand_breite = 60
+KarrenFenster/constants/eng = 2
+KarrenFenster/constants/unterwegs_bild = 170
+KarrenFenster/constants/ziehbild = 76
+KarrenFenster/colors/platz = Color(0.45, 0.62, 0.28, 1)
+KarrenFenster/colors/voll = Color(0.72, 0.2, 0.14, 1)
+KarrenFenster/colors/nut = Color(0.12, 0.078, 0.047, 1)
+KarrenFenster/colors/kante = Color(0.04, 0.024, 0.012, 1)
+KarrenFenster/colors/schraffur = Color(0, 0, 0, 0.35)
+KarrenFenster/colors/ziel = Color(0.62, 0.82, 0.4, 1)
+KarrenFenster/colors/ziel_wahl = Color(0.98, 0.83, 0.42, 1)
+KarrenFenster/colors/gedaempft = Color(0.5, 0.5, 0.5, 1)
+KarrenFenster/colors/schleier = Color(0, 0, 0, 0.55)
