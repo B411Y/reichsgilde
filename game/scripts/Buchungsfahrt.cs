@@ -563,22 +563,6 @@ internal sealed class Buchungsfahrt
         return (teil, (teil + 1 < _abschnitte.Count || _amHalt) && meter >= _abschnitte[teil].Bis - HaltMeter);
     }
 
-    /// <summary>
-    /// Von wann bis wann (Minuten) er sichtbar an diesem Ort vorbeikommt oder dort ankommt, je Durchfahrt (hin und heim): ab <paramref name="vorher"/> Metern davor bis
-    /// <paramref name="danach"/> Meter dahinter. Leer: Sein Weg führt nicht auf <paramref name="nah"/> Meter heran.
-    /// </summary>
-    internal List<(double Von, double Bis)> Vorbei(Vector2 ort, float nah, float vorher, float danach)
-    {
-        var meter = new List<(float Erster, float Letzter)>();
-        foreach (var p in _punkte)
-        {
-            if (p.Meter < _von || p.Meter > _bis || Vector2.Distance(p.Ort, ort) > nah) continue;
-            if (meter.Count > 0 && p.Meter - meter[^1].Letzter <= vorher + danach) meter[^1] = (meter[^1].Erster, p.Meter);
-            else meter.Add((p.Meter, p.Meter));
-        }
-        return meter.ConvertAll(m => (MinuteBei(Math.Max(_von, m.Erster - vorher)), MinuteBei(Math.Min(_bis, m.Letzter + danach))));
-    }
-
     internal double MinuteBei(float meter)
     {
         var i = Stelle(meter, false);

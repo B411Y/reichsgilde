@@ -1,4 +1,5 @@
 using System.Numerics;
+using Reichsgilde.Core.Wirtschaft;
 
 namespace Reichsgilde;
 
@@ -59,7 +60,13 @@ internal sealed class Marktsteuerung<T> where T : class
 
     // ── Kern ──
 
-    public void KernBeginnt() => _kern.Clear();
+    public void KernBeginnt()
+    {
+        _kern.Clear();
+        (_gebucht, _gebuchtVorher) = (_gebuchtVorher, _gebucht);
+        _gebucht.Clear();
+        GebuchterKommt = false;
+    }
 
     /// <summary>Der Kern hat diesen Wagen an dieser Zufahrt. Wer ankommt, bekommt seinen Platz nach <paramref name="ankunft"/>; wer dort steht und keinen hat (Spiel geladen, alle Plätze
     /// besetzt), wird jedes Bild wieder angemeldet. <paramref name="platz"/>: Gibt es für ihn Stellplätze? Pferdekarren stehen nur auf der Straße.</summary>
@@ -90,11 +97,13 @@ internal sealed class Marktsteuerung<T> where T : class
         if (bild is { } b)
         {
             _bild[wagen] = b;
+            if (b.Phase != Parkphase.Stand) _willHeim.Remove(wagen);
             if (!_nummer.ContainsKey(wagen)) _nummer[wagen] = _naechste++;
             if (_vorfeld == wagen && (b.Phase is not null || !b.Hin)) _vorfeld = null;
             return;
         }
         _bild.Remove(wagen);
+        _willHeim.Remove(wagen);
         _nummer.Remove(wagen);
         if (_vorfeld == wagen) _vorfeld = null;
     }
@@ -105,18 +114,95 @@ internal sealed class Marktsteuerung<T> where T : class
         foreach (var w in _bild.Keys.Where(k => !gibtEs(k)).ToList()) Bild(w, null);
     }
 
+    // ── Gebuchte Durchfahrten ──
+
     /// <summary>
-    /// Kommt gerade oder gleich ein Wagen mit gebuchter Fahrt durch diese Zufahrt (<see cref="Kommt"/>)? Er fährt nach seinem Fahrplan und wartet auf niemanden, also fährt bis dahin
-    /// keiner vom Rand los. Jedes Bild neu gesetzt.
+    /// Kommt gerade oder gleich ein Wagen mit gebuchter Fahrt durch diese Zufahrt (<see cref="GebuchtMelden"/>)? Er fährt nach seinem Fahrplan und wartet auf niemanden, also fährt bis
+    /// dahin keiner vom Rand los.
     /// </summary>
-    public bool GebuchterKommt { get; set; }
+    public bool GebuchterKommt { get; private set; }
 
     /// <summary>So lange (Spielminuten) vorher fährt keiner mehr los: Das Ausparken dauert höchstens so lange (hinterster Platz gut 36).</summary>
     internal const double GebuchtVorher = 40;
 
-    /// <summary>Braucht diese gebuchte Fahrt die Zufahrt jetzt oder in den nächsten Minuten? Solange sie auf den letzten 45 m davor fährt und bis 20 m dahinter.</summary>
-    public static bool Kommt(Marktzufahrt z, Buchungsfahrt fahrt, double jetzt) =>
-        fahrt.Vorbei(z.Ende, 6f, 45f, 20f).Exists(d => jetzt >= d.Von - GebuchtVorher && jetzt <= d.Bis);
+    /// <summary>Länger (Spielminuten) wartet keiner auf gebuchte Wagen, wenn sie lückenlos aufeinander folgen (<see cref="GibtAuf"/>). Eine Durchfahrt allein sperrt nie so lange.</summary>
+    internal const double GebuchtHoechstens = 240;
+
+    private Dictionary<T, (IReadOnlyList<Bahnpunkt> Bahn, List<(double Von, double Bis)> Zeiten)> _gebucht = new(ReferenceEqualityComparer.Instance), _gebuchtVorher = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<T, double> _willHeim = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
+    /// Dieser Wagen hat eine Fahrt gebucht, auf dieser Bahn: jedes Bild nach <see cref="KernBeginnt"/> und vor den Bewegungen, auch wenn er noch nicht losgefahren oder nicht zu sehen
+    /// ist. Seine Durchfahrten werden je Bahn nur einmal gerechnet.
+    /// </summary>
+    public void GebuchtMelden(T wagen, IReadOnlyList<Bahnpunkt> bahn, double jetzt)
+    {
+        var zeiten = _gebuchtVorher.TryGetValue(wagen, out var alt) && ReferenceEquals(alt.Bahn, bahn) ? alt.Zeiten : Durchfahrten(bahn, Zufahrt.Ende);
+        _gebucht[wagen] = (bahn, zeiten);
+        GebuchterKommt |= Braucht(zeiten, jetzt);
+    }
+
+    static bool Braucht(List<(double Von, double Bis)> zeiten, double jetzt)
+    {
+        foreach (var (von, bis) in zeiten) if (jetzt >= von - GebuchtVorher && jetzt <= bis) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// Von wann bis wann (Minuten) die gebuchte Bahn eine Zufahrt mit diesem Ende braucht, je Durchfahrt (hin und heim): auf den letzten 45 m davor und bis 20 m dahinter. Leer: Sie
+    /// führt nicht auf 6 m heran.
+    /// </summary>
+    internal static List<(double Von, double Bis)> Durchfahrten(IReadOnlyList<Bahnpunkt> bahn, Vector2 ort)
+    {
+        const double Nah = 6, Vorher = 45, Danach = 20, Schritt = 0.5;
+        var ab = new double[bahn.Count];
+        for (var i = 1; i < bahn.Count; i++) ab[i] = ab[i - 1] + Weit(bahn[i - 1].X - bahn[i].X, bahn[i - 1].Z - bahn[i].Z);
+        var meter = new List<(double Erster, double Letzter)>();
+        for (var i = 1; i < bahn.Count; i++)
+        {
+            var n = Math.Max(1, (int)Math.Ceiling((ab[i] - ab[i - 1]) / Schritt));
+            for (var j = 0; j <= n; j++)
+            {
+                var t = (double)j / n;
+                if (Weit(bahn[i - 1].X + (bahn[i].X - bahn[i - 1].X) * t - ort.X, bahn[i - 1].Z + (bahn[i].Z - bahn[i - 1].Z) * t - ort.Y) > Nah) continue;
+                var hier = ab[i - 1] + (ab[i] - ab[i - 1]) * t;
+                if (meter.Count > 0 && hier - meter[^1].Letzter <= Vorher + Danach) meter[^1] = (meter[^1].Erster, hier);
+                else meter.Add((hier, hier));
+            }
+        }
+        return meter.ConvertAll(m => (Minute(m.Erster - Vorher, false), Minute(m.Letzter + Danach, true)));
+
+        static double Weit(double x, double z) => Math.Sqrt(x * x + z * z);
+        // Steht er genau dort (Tor, Brücke, Halt), zählt für den Anfang die Ankunft, für das Ende die Abfahrt
+        double Minute(double m, bool spaet)
+        {
+            if (m <= 0) return bahn[0].Minute;
+            if (m >= ab[^1]) return bahn[^1].Minute;
+            var i = spaet ? Array.FindLastIndex(ab, a => a <= m) : Array.FindIndex(ab, a => a >= m) - 1;
+            return ab[i + 1] - ab[i] < 1e-9 ? bahn[i].Minute : bahn[i].Minute + (bahn[i + 1].Minute - bahn[i].Minute) * (m - ab[i]) / (ab[i + 1] - ab[i]);
+        }
+    }
+
+    /// <summary>
+    /// Darf dieser gebuchte Wagen im Bild erscheinen? Nicht, solange er die Zufahrt braucht und dort noch einer ausparkt: Der fuhr los, bevor die Fahrt gebucht war. Ein gebuchter Wagen
+    /// kann nicht warten; er bleibt so lange verborgen und blendet dann auf seiner Bahn ein.
+    /// </summary>
+    public bool GebuchterErscheint(T wagen, double jetzt)
+    {
+        if (!_gebucht.TryGetValue(wagen, out var g) || !Braucht(g.Zeiten, jetzt)) return true;
+        foreach (var b in _bild.Values) if (b.Phase == Parkphase.Ausfahrt) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Der Parkende will heim: Wartet er schon <see cref="GebuchtHoechstens"/> Minuten, und noch immer kommt ein gebuchter Wagen? Dann fährt er nicht mehr aus, sondern blendet auf
+    /// seinem Platz aus und erscheint dort, wo der Kern ihn hat. Durch den gebuchten Wagen führe er sonst hindurch.
+    /// </summary>
+    public bool GibtAuf(T ich, double jetzt)
+    {
+        if (!_willHeim.TryGetValue(ich, out var seit)) _willHeim[ich] = seit = jetzt;
+        return GebuchterKommt && jetzt - seit >= GebuchtHoechstens;
+    }
 
     /// <summary>Wer gerade ein- oder ausparkt (höchstens einer).</summary>
     bool AndererRangiert(T ich) => _bild.Any(b => b.Key != ich && b.Value.Phase is Parkphase.Einfahrt or Parkphase.Ausfahrt);

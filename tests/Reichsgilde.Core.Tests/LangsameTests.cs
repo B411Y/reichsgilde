@@ -75,7 +75,7 @@ static class LangsameTests
         ("KarrenFahrtTests", "zurück in messstadt", 1),                                     // 15,7 s, Fahrprobe der Karren, vier Halte mit langen Wegen, 22.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KarrenZugpunktTests", "Auf keinem Weg", 1),                                       // 14 s, alle Fahrten in Köln über die Marktplätze, 24.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("BuchungsfahrtTests", "Bild und Karrenbahn", 1),                                   // 6,9 s, baut die Stadt Köln und alle Fahrten zum Heumarkt auf, 26.12.2026
-        ("BuchungsbildTests", "Am Alten Markt parkt keiner", 1),                            // 2,4 s, baut Köln dreimal auf, Ausparken gegen Durchfahrt, 27.12.2026
+        ("BuchungssperreTests", "Bild für Bild", 1),                                        // baut Köln dreimal auf, Ausparken gegen Durchfahrt nach der Meldefolge des Spiels, 27.12.2026
         ("BuchungsleuteTests", null, 1),                                                    // 31 s, Leute vor gebuchten Wagen, je Kreuzung bis zu 380 Figuren, 27.12.2026
         ("KarrenZugpunktTests", "Auf allen Wegen zu den Stellplätzen", 1),                  // 11,2 s, Drehung je Bild auf allen Wegen zum Alten Markt, 24.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KarrenvorschauTests", "An der Ecke und an den Stellplätzen", 1),                  // 6 s, Figuren und Wagen am Kunibertswall mit und ohne Vorschau, 25.12.2026 auf dem Grafik-PC mit Idle-Priorität

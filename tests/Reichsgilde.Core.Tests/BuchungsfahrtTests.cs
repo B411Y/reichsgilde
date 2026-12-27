@@ -80,12 +80,12 @@ static class BuchungsfahrtTests
     };
 
     /// <summary>
-    /// Dreht sich das Tier auf den gebuchten Fahrten, hin und zurück und auf der ganzen Strecke, bei Tempo 4 und 15 Bildern je Sekunde höchstens so weit (Grad) in einem Bild? Mit und ohne
+    /// Dreht sich das Tier auf den gebuchten Fahrten, hin und zurück und auf der ganzen Strecke, bei Tempo 4 und 15 Bildern je Sekunde höchstens so weit (Grad) in einem Bild: der Kurs und bei Pferden auch die Deichsel? Mit und ohne
     /// die Bögen an Hof und Straßenecken, mit drei Startphasen; dazu jeder Wagen mit 0,57 m je Bild (der Große, 24.12.2026 im Spiel gemessen).
     /// </summary>
     internal static void RuhigAmRing(float grad)
     {
-        var (schlimm, wo) = (0f, "");
+        var (schlimm, wo, amKurs, anDerDeichsel) = (0f, "", 0f, 0f);
         foreach (var (name, typ, hof, b, bahn, ohne) in Fahrten())
             foreach (var (was, f) in new[]
                 {
@@ -99,7 +99,7 @@ static class BuchungsfahrtTests
                     for (var phase = 0; phase < 3; phase++)
                     {
                         var lauf = Wegbogen.Gespann(typ);
-                        Vector2? vor = null;
+                        (Vector2 Kurs, Vector2 Deichsel)? vor = null;
                         var bild = weit / b.Karren!.Daten.MeterJeMinute; // Bild für Bild nach der Uhr, wie im Spiel
                         for (var m = b.Abfahrt + phase * bild / 3; m <= b.Daheim!.Value; m += bild)
                         {
@@ -107,21 +107,27 @@ static class BuchungsfahrtTests
                             var schritt = Math.Abs(f.Gezeigt(m) - f.Gezeigt(Math.Max(m - bild, b.Abfahrt)));
                             Pruefe.Wahr(schritt <= weit * 1.4f, $"{name}, {was}: springt {schritt:0.00} m statt {weit:0.00} m bei {f.Bahn(f.Gezeigt(m)).Zug}");
                             f.Stellen(lauf, f.Gezeigt(m));
-                            var tier = new Vector2((float)lauf.KursX, (float)lauf.KursZ);
+                            // Der Zieher geht in Richtung des Kurses, Pferde stehen in Richtung der Deichsel (Stadtansicht.GespannKurs)
+                            var (kurs, deichsel) = (new Vector2((float)lauf.KursX, (float)lauf.KursZ), new Vector2((float)lauf.DeichselX, (float)lauf.DeichselZ));
                             if (vor is { } v)
                             {
-                                var dreht = MathF.Acos(Math.Clamp(Vector2.Dot(tier, v) / tier.Length() / v.Length(), -1, 1)) * 180 / MathF.PI;
-                                if (dreht > hier) (hier, hierWo) = (dreht, $"{name}, {was}: Das Tier dreht {dreht:0.0} Grad in einem Bild ({weit:0.00} m) bei {lauf.ZugX:0.0}/{lauf.ZugZ:0.0}");
+                                var (k, d) = (Grad(kurs, v.Kurs), typ == "Handkarren" ? 0f : Grad(deichsel, v.Deichsel));
+                                amKurs = Math.Max(amKurs, k);
+                                anDerDeichsel = Math.Max(anDerDeichsel, d);
+                                if (Math.Max(k, d) is var dreht && dreht > hier)
+                                    (hier, hierWo) = (dreht, $"{name}, {was}: {(d > k ? "Die Deichsel" : "Der Kurs")} dreht {dreht:0.0} Grad in einem Bild ({weit:0.00} m) bei {lauf.ZugX:0.0}/{lauf.ZugZ:0.0}");
                             }
-                            vor = tier;
+                            vor = (kurs, deichsel);
                         }
                     }
                 if (hier > grad) Console.WriteLine($"RUHIG {hierWo}");
                 if (hier > schlimm) (schlimm, wo) = (hier, hierWo);
             }
-        Console.WriteLine($"RUHIG größte Drehung: {wo}");
+        Console.WriteLine($"RUHIG größte Drehung: {wo}; Kurs {amKurs:0.0}, Deichsel der Pferdekarren {anDerDeichsel:0.0} Grad");
         Pruefe.Wahr(schlimm <= grad, wo);
     }
+
+    static float Grad(Vector2 a, Vector2 b) => MathF.Acos(Math.Clamp(Vector2.Dot(a, b) / a.Length() / b.Length(), -1, 1)) * 180 / MathF.PI;
 
     static Vector2 Ort(Bahnpunkt p) => new((float)p.X, (float)p.Z);
 

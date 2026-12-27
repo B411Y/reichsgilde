@@ -75,7 +75,8 @@ public partial class Stadtansicht
         var vorher = bild.Meter;
         var gefahren = Math.Abs(meter - vorher);
         bild.Meter = meter;
-        var zeigen = bahn is not null && ReferenceEquals(bild.Bahn, bahn) && f.Sichtbar(jetztGenau);
+        var zeigen = bahn is not null && ReferenceEquals(bild.Bahn, bahn) && f.Sichtbar(jetztGenau)
+            && (gezeigt.Deckkraft > 0f || _marktsteuerung.Values.All(s => s.GebuchterErscheint(karren, jetztGenau))); // am Alten Markt parkt noch einer aus
         var deck = Karrenblende.Schritt(gezeigt.Deckkraft, zeigen, (float)delta, verborgen && (neu || !BuchungImBild(f, meter)));
         var (teil, amHalt) = f.Abschnitt(meter);
 
@@ -133,6 +134,9 @@ public partial class Stadtansicht
                 }
         }
         offen = fehlend.ToArray();
+        if (KarrenMessung)
+            foreach (var (roh, geholt) in hoefe)
+                GD.Print(System.FormattableString.Invariant($"[karren] Buchungsweg {karren.Heimat.Name}, {karren.Typ}: roh {string.Join(' ', roh.Select(p => System.FormattableString.Invariant($"{p.X:0.###}/{p.Y:0.###}")))} geholt {string.Join(' ', geholt.Select(p => System.FormattableString.Invariant($"{p.X:0.###}/{p.Y:0.###}")))}"));
         Vektor[] Ausholen(Vektor[] linie)
         {
             Vektor[] VomHof(Vektor[] weg)
