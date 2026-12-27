@@ -3,7 +3,7 @@ namespace Reichsgilde;
 /// <summary>
 /// Die Ladung, die „Karren schicken“ für die Karrenfahrt vorschlägt (geladen wird erst beim Losschicken). Sie gilt bis zum nächsten Öffnen der
 /// Tafel ohne Vorbereitung. Beim „Ziel im Bild wählen“ geht die Tafel zu und drinnen wieder auf – dabei muss sie bleiben, sonst fuhr der Karren
-/// leer. Ohne Godot, damit die Tests sie prüfen (<c>KarrenFahrtAnzeige</c>).
+/// leer. Ohne Godot, damit die Tests sie prüfen (<c>KarrenTischAnzeige</c>).
 /// </summary>
 public sealed class Frachtmerker
 {

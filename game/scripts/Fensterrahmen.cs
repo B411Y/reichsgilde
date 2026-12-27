@@ -179,6 +179,10 @@ public partial class Fensterrahmen : Node
         tafel.Hide();
     }
 
+    /// <summary>Liegt kein anderes schließbares Fenster später geöffnet oder angeklickt über dieser Tafel? (Für Esc in kleinen Fragen darin.)</summary>
+    public static bool IstOberste(Control tafel) =>
+        Von(tafel) is not { } eigen || !Alle.Any(r => r != eigen && r._schliessbar && r.FuerEsc && r._tafel.IsVisibleInTree() && r._zuletzt > eigen._zuletzt);
+
     /// <summary>Schließt das oberste sichtbare Fenster (Esc). Gibt false zurück, wenn keins offen ist.</summary>
     public static bool ObersteSchliessen()
     {

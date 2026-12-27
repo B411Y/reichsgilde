@@ -198,7 +198,9 @@ public partial class Tooltips : Node
     public static void SchliessenAus(Node wurzel)
     {
         if (_instanz is null) return;
-        foreach (var t in _instanz._tipps.Where(x => x.Quelle is { } q && IsInstanceValid(q) && (q == wurzel || wurzel.IsAncestorOf(q))).ToArray())
+        // Auch über das Fenster, aus dem er stammt: Die Quelle eines festgehefteten Hinweises kann beim Neuaufbau verschwunden sein
+        bool Darunter(Node? n) => n is not null && IsInstanceValid(n) && (n == wurzel || wurzel.IsAncestorOf(n));
+        foreach (var t in _instanz._tipps.Where(x => Darunter(x.Quelle) || Darunter(x.Fenster)).ToArray())
             _instanz.Entfernen(t, auchFeste: true);
     }
 
@@ -213,6 +215,9 @@ public partial class Tooltips : Node
     public static bool FesteOffen => _instanz?._tipps.Any(t => t.Fest) ?? false;
 
     private static Tooltips? _instanz;
+
+    /// <summary>Das laufende Ziehen soll ohne neue Hinweise bleiben (Karrenfenster); gilt nur bis zum Ende dieses Ziehens.</summary>
+    public static bool ZiehenOhneHinweise;
 
     public override void _EnterTree() => _instanz = this;
 
@@ -238,7 +243,9 @@ public partial class Tooltips : Node
     {
         var viewport = GetViewport();
         var maus = viewport.GetMousePosition();
-        QuelleAktualisieren(ListeUnterMaus(maus) ?? viewport.GuiGetHoveredControl(), delta);
+        // Während eines Ziehens, das es verlangt (ZiehenOhneHinweise), geht kein neuer Hinweis auf: Er läge über dem Ziel.
+        if (!viewport.GuiIsDragging()) ZiehenOhneHinweise = false;
+        QuelleAktualisieren(ZiehenOhneHinweise ? null : ListeUnterMaus(maus) ?? viewport.GuiGetHoveredControl(), delta);
 
         if (_quelle is not null && _quelleSeit >= Verzoegerung && !_unterdrueckt && _quelleText != ""
             && !_tipps.Any(t => t.Eltern is null && t.Quelle == _quelle)) // auch nicht neben einem festgehefteten: nie zwei gleiche
