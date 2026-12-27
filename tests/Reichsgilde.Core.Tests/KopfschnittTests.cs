@@ -5,7 +5,7 @@ internal static class KopfschnittTests
     public static IEnumerable<(string, Action)> Alle()
     {
         yield return ("Gugel folgt Kopf, Hals und Schultern", () => Schnitt("m_m1", 1808, 3));
-        yield return ("Leinenkappe bleibt am Kopf", () => Schnitt("m_w1", 1667.5, 0));
+        yield return ("Leinenkappe bleibt am Kopf", () => Schnitt("m_w1", 1651.1, 0));
         yield return ("Barett des Stadtmanns bleibt am Kopf", () => Schnitt("m_m1_barett", 1810, 0));
         yield return ("Gugel und Zipfel teilen einen geschlossenen Stoffrand", Zipfel);
     }

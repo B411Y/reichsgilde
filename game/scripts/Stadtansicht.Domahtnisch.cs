@@ -108,7 +108,7 @@ public partial class Stadtansicht
             sitz.AddChild(haar);
             haar.AddChild(new MeshInstance3D
             {
-                Name = "Haarkarten_em01", Mesh = Karte("em01", HaarRuhe.Schnitt.Frei, HaarRuhe.Stufe.Nah, stadt: true),
+                Name = "Haarkarten_em01", Mesh = Karte("em01", HaarRuhe.Schnitt.Frei, HaarRuhe.Stufe.Nah, stadtArt: elb),
                 Transform = HaarSitze[elb].Lage(true), MaterialOverride = karten,
             });
             haar.AddChild(new MeshInstance3D

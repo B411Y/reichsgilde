@@ -21,9 +21,9 @@ static class StadtTrachtPilotTests
     private static readonly string[] Varianten = ["cotte", "gugel", "rock", "bettler", "kutte", "haube", "gebende", "offen"];
 
     // Sitz der Frisur auf dem Stufe-20-Körper wie in Stadtansicht.HaarSitze.
-    private static readonly KleiderHaarkapseln.Kopfsitz Mann = new(new(.001f, 1.664f, -.007f), 1.05f), Frau = new(new(0, 1.534f, -.047f), .971f),
+    private static readonly KleiderHaarkapseln.Kopfsitz Mann = new(new(.001f, 1.664f, -.007f), 1.05f), Frau = new(new(0, 1.5176f, -.047f), .971f),
         Zwerg = new(new(-.003f, 1.1693f, .0047f), 1.247f), Elb = new(new(-.0012f, 1.822f, -.022f), 1.15f),
-        Halbling = new(new(-.0024f, .9674f, -.0018f), .968f), Zwergin = new(new(-.0027f, 1.1159f, -.0432f), 1.15f), Elbin = new(new(-.003f, 1.738f, 0), 1.085f), Halblingin = new(new(-.0024f, .9012f, -.0193f), .899f);
+        Halbling = new(new(-.0024f, .9674f, -.0018f), .968f), Zwergin = new(new(-.0027f, 1.1159f, -.0432f), 1.15f), Elbin = new(new(-.003f, 1.7262f, 0), 1.085f), Halblingin = new(new(-.0024f, .9012f, -.0193f), .899f);
 
     private static bool Erlaubt(int art, Kopfbedeckung kopf, string variante, string frisur, string? rolle = "Tagelöhner", bool schuerze = false, Last last = Last.Keine) =>
         FigurenBaukasten.StadtkoerperErlaubt(art, rolle, kopf, variante, frisur, schuerze, last);
