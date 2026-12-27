@@ -70,7 +70,7 @@ def bindung(x, y1, y2, z, r1=R, r2=RQ, achse='x'):
             P = [(1, -.55), (1, .55), (.62, 1), (-.62, 1), (-1, .55), (-1, -.55), (-.62, -1), (.62, -1)]
             lege([((g*L-s*d)*.7071, h*(hy+(.35 if s > 0 else 0)), s*(g*L+s*d)*.7071) for g, h in P])
     for i in (0, 1):        # Schlag unter der Kreuzung um den Pfosten
-        w = [2*pi*k/10 for k in range(10)]; e = r1+SEIL*.75; m = y1-ym
+        w = [2*pi*k/10 for k in range(10)]; e = r1+SEIL*.2; m = y1-ym
         lege([(e*cos(k), m+e*sin(k), -r2-1.5-i*.9+.3*sin(k)) for k in w])
     return t
 
@@ -300,7 +300,7 @@ class Dach:
         return t
 
     def flicken(d, x, s0, s1, breit, ton, behang=False):
-        """Aufgesetzter Flicken mit Überwendlingsstichen."""
+        """Aufgesetzter Flicken mit Überwendlingsstichen. ton: Helligkeit des Leinens, 'A'/'B' wie der Streifen oder eine Farbe (aus der Vorlage, dem Streifen angenähert)."""
         q = random.Random(f'f{x}'); K = S_KANTE if behang else d.S; roh = d.kante if behang else d.punkt; f = lambda x, s: d.fest(x, s, roh, K)
         X = sorted({x-breit/2, x+breit/2, *[g for g in d.linien() if abs(g-x) < breit/2-1]})
         S = sorted({s0, s1, *[k for k in K if s0+.01 < k < s1-.01]}); S = S[::-1] if behang else S
@@ -514,10 +514,25 @@ def kirche():
                 for s in (-1, 1): g += bindung(x, s*d.yp, s*d.yq, d.v)
             for s in (-1, 1):
                 for y in (-d.yp, d.yp): g += eckbindung(s*X, y, zb-1.2, RQ, -s)
-            g += d.flicken(-104, .20, .31, 30, .7)+d.flicken(-14, .13, .20, 20, .6)+d.flicken(98, .20, .29, 34, .85)      # Lage nach der Vorderansicht
+            g += d.flicken(-104, .20, .31, 30, (92, 84, 82))+d.flicken(-14, .13, .20, 20, (74, 76, 88))+d.flicken(98, .20, .29, 34, (184, 144, 92))      # Lage nach der Vorderansicht
         g += d.tuch(fern)
         K['Gestell'+e] = g; K['Tisch'+e] = tisch(*T, fern=fern, rand=24); K['Tritt'+e] = tritt(-125, -15, 18, 50, fern=fern); K['Plane'+e] = plane(*T, fern=fern, ecke=3 if fern else 4, luft=(2.4, 2.0))
     return dict(knoten=K, punkte=PUNKTE_KIRCHE, dach=d, auslage=AUSLAGE_KIRCHE, gehaengt=[])
+
+
+def duft():
+    """Duftwaren: Violett und Altrosa, Bogendach, 2,8 x 1,9 m. Ausgang rechts neben dem Tisch."""
+    d = Dach('bogen', 280, 173.4, 7, 215, 50, R); T = (-112, 45, -81, -11); X = d.xp; K = {}
+    for fern in (False, True):
+        e = '_Fern' if fern else ''; g = []; rq = RQ+.4 if fern else RQ
+        for x in (-X, X):
+            for s in (-1, 1): g += pfosten(x, s*(d.yp-1.1*fern), d.v+7, fern)+([] if fern else bindung(x, s*d.yp, s*d.yq, d.v, R, RQ))
+        for y in (-d.yq, d.yq): g += querholz((-d.b/2+1, y, d.v), (d.b/2-1, y, d.v), rq, fern)
+        g += d.bogen(fern)
+        if not fern: g += d.flicken(-103, .25, .35, 23, (128, 93, 88))+d.flicken(4, .2, .29, 16, (159, 114, 90))+d.flicken(104, .07, .17, 20, (114, 80, 78))      # Lage nach der Vorderansicht
+        g += d.tuch(fern); K['Gestell'+e] = g
+        K['Tisch'+e] = tisch(*T, fern=fern, rand=24); K['Tritt'+e] = tritt(-115, -10, 2, 34, fern=fern); K['Plane'+e] = plane(*T, fern=fern, ecke=2, luft=(2.8, 2.3))
+    return dict(knoten=K, punkte=PUNKTE_DUFT, dach=d, auslage=AUSLAGE_DUFT, gehaengt=[])
 
 
 def speis():
@@ -536,6 +551,32 @@ def speis():
         g += d.tuch(fern); K['Gestell'+e] = g
         K['Tisch'+e] = tisch(*T, fern=fern, rand=24); K['Tritt'+e] = tritt(-120, 0, -15, 17, fern=fern); K['Plane'+e] = plane(*T, fern=fern, ecke=2, luft=(2.8, 2.3))
     return dict(knoten=K, punkte=PUNKTE_SPEIS, dach=d, auslage=AUSLAGE_SPEIS, gehaengt=[])
+
+
+def rohstoff():
+    """Rohstoffe: Braun und Natur, Giebeldach mit First längs, 5,2 x 2,4 m, sechs Stangen. Links Ware am Boden, Ausgang rechts neben dem Tisch."""
+    d = Dach('giebel', 520, 240, 11, 230, 60); T = (-42, 145, -85, -15); X = d.xp; xq = X-R-RQ-.1; M = -55; K = {}
+    for fern in (False, True):
+        e = '_Fern' if fern else ''; g = []; rq, zq = (RQ+.5, -.7) if fern else (RQ, 0)
+        for x in (-X, M, X):       # die Mittelstangen stehen außen vor dem Tuchsaum, das Seil hält sie am Traufholz
+            yp = d.yp+1.4 if x == M else d.yp-1.1*fern
+            for s in (-1, 1): g += pfosten(x-1.3*fern*(x/X)*(x != M), s*yp, d.v+9, fern)
+            if fern and x == M:      # ein Klotz unter dem Saum ersetzt fern das Seil
+                for s in (-1, 1): g += brett(x-2.4, x+2.4, *sorted((s*(d.yq-1), s*(yp-1))), d.v-4.2, d.v-1.3, 1, True)
+        for y, h in ((-d.yq, d.v+zq), (d.yq, d.v+zq), (0, d.v+d.h+zq)): g += querholz((-d.b/2+1, y, h), (d.b/2-1, y, h), rq, fern)
+        zb = d.v-2*RQ-.2          # Querbalken an den Giebelseiten, unter den Traufhölzern
+        for s in (-1, 1): g += querholz((s*xq, -d.yp-7, zb), (s*xq, d.yp+7, zb), RQ, fern)
+        g += d.seite(-1, fern)+d.seite(1, fern)
+        if not fern:
+            for x in (-X, M, X):
+                for s in (-1, 1): g += bindung(x, s*(d.yp+1.4*(x == M)), s*d.yq, d.v)
+            for s in (-1, 1):
+                for y in (-d.yp, d.yp): g += eckbindung(s*X, y, zb-1.2, RQ, -s)
+            g += d.flicken(-209, .10, .19, 27, (124, 90, 66))+d.flicken(87, .36, .435, 17, (164, 134, 104))+d.flicken(134, .19, .30, 33, (126, 92, 68))      # Lage nach der Vorderansicht
+        g += d.tuch(fern)
+        for y in (-94, -62): g += balken(-240, -165, y, 8, fern)      # Lagerhölzer für das Holz, bleiben ausverkauft liegen
+        K['Gestell'+e] = g; K['Tisch'+e] = tisch(*T, fern=fern, rand=24); K['Tritt'+e] = tritt(-40, 70, 20, 52, fern=fern); K['Plane'+e] = plane(*T, fern=fern, ecke=3 if fern else 4, luft=(2.4, 2.0))
+    return dict(knoten=K, punkte=PUNKTE_ROHSTOFF, dach=d, auslage=AUSLAGE_ROHSTOFF, gehaengt=[])
 
 
 # Ware auf dem Tisch: Platz, Datei, Knoten, (x, y), Drehung in Grad; die Höhe rechnet bau.py aus der Ware.
@@ -649,8 +690,52 @@ PUNKTE_KIRCHE = {
     'Ausgang_Innen': (100, 20, 0, 0), 'Ausgang_Aussen': (100, -146, 0, 0),
     'Kunde_1': (-105, -146, 0, 180), 'Kunde_2': (-40, -149, 0, 180), 'Kunde_3': (25, -146, 0, 180),
 }
-STAENDE = {'schmied': schmied, 'holz': holz, 'stein': stein, 'arznei': arznei, 'speis': speis, 'kirche': kirche}
-FARBEN = {'schmied': ('krapp', 'weiss'), 'holz': ('wau_waid', 'weiss'), 'stein': ('waid_dunkel', 'weiss'), 'arznei': ('wau', 'weiss'), 'speis': ('wau', 'krapp'), 'kirche': ('waid_nacht', 'wau')}
+# ---- Duftwaren: 21 Stück, die Dolche liegen in der Scheide mit dem Griff nach rechts
+_k = 'duftwaren'
+AUSLAGE_DUFT = [
+    *reihe('Politur', 'politur', 'Politur', [(-103, -31, 0), (-85, -20.5, 25), (-84, -40, -20)], _k),
+    *reihe('Fechterduft', 'fechterduft', 'Fechterduft', [(-103, -71, -8), (-92, -70.5, 10), (-81, -71, 0), (-70, -70, -15)], _k),
+    *reihe('Blume', 'blume', 'Blume', [(-64.5, -21, -8), (-47.5, -23, 6), (-30.5, -21, -3)], _k),
+    *reihe('Moschusduft', 'moschusduft', 'Moschusduft', [(-58, -46, 10), (-46, -45, -5), (-34, -46, 15), (-52, -57.5, -12), (-40, -57, 4)], _k),
+    *reihe('Heiligenduft', 'heiligenduft', 'Heiligenduft', [(-11, -23, 0), (3, -22, 12), (17, -23, -8)], _k),
+    *reihe('Schattendolch', 'schattendolch', 'Schattendolch', [(17, -46.5, 183)], _k),
+    *reihe('Giftdolch', 'giftdolch', 'Giftdolch', [(18, -61.6, 181), (19.5, -73, 179)], _k),
+]
+SICHT.update(politur=22, fechterduft=22, blume=30, moschusduft=20, heiligenduft=22, giftdolch=24, schattendolch=24)
+PUNKTE_DUFT = {
+    'Verkaeufer': (12, 20, 0, 0), 'Verkaeufer_Tritt': (-45, 18, 22, 0),
+    'Ausgang_Innen': (86, 10, 0, 0), 'Ausgang_Aussen': (86, -142, 0, 0),
+    'Kunde_1': (-90, -142, 0, 180), 'Kunde_2': (-32, -145, 0, 180), 'Kunde_3': (24, -142, 0, 180),
+}
+
+# ---- Rohstoffe: Holz, Stein, Getreide und Eisen stehen am Boden, der Rest auf dem Tisch
+_r = 'rohstoffwaren'
+# Scheite 6 + 5 + 4 + 3: Mitte quer, tiefster Punkt über der Tischplatte, um die eigene Achse gedreht; aus den Querschnitten gerechnet, jeder liegt in der Mulde der unteren
+STAPEL = [(-236.01, -77.03, 160), (-222.74, -77.03, 225), (-209.39, -77.03, 335), (-195.88, -77.03, 15), (-182.53, -77.03, 295), (-168.99, -77.03, 155),
+          (-229.47, -65.31, 30), (-215.66, -65.37, 100), (-202.33, -65.16, 70), (-188.6, -64.78, 235), (-174.96, -65.17, 300),
+          (-222.47, -53.94, 155), (-209.1, -52.95, 240), (-195.47, -53.41, 345), (-181.38, -53.27, 65), (-215.98, -41.98, 155), (-201.98, -41.49, 5), (-188.53, -41.74, 135)]
+AUSLAGE_ROHSTOFF = [
+    *[(f'Holz_{i+1}', f'requisiten/{_r}/holz', ['Scheit'], (x-7*sin(math.radians(w)), -78), (0, w, 0), h) for i, (x, h, w) in enumerate(STAPEL)],
+    *reihe('Bruchstein', 'gestein', 'Bruchstein', [(-126, -86, 0)], _r, BODEN), *reihe('Granit', 'gestein', 'Granit', [(-66, -80, 0)], _r, BODEN),
+    *reihe('Gerste', 'garbe', 'Gerste', [(-222, 84, 0), (-194, 48, 130), (-162, 84, 250)], _r, BODEN), *reihe('Roggen', 'garbe', 'Roggen', [(-131, 48, 0), (-100, 84, 130), (-70, 48, 250)], _r, BODEN),
+    *reihe('Eisen', 'eisen', 'Barren', [(9, -50, .8), (17.5, -52, -.8), (26, -49, .5), (34.5, -51, 0)], _r, BODEN),
+    *[(f'Eisen_{i+5}', f'requisiten/{_r}/eisen', ['Barren'], (x, y), (0, 0, w), BODEN+3.52) for i, (x, y, w) in enumerate([(13.2, -50, .8), (21.8, -51.5, -.8), (30.3, -49.5, .6)])],
+    *reihe('Stoff', 'stoff', 'Stoff', [(-20.5, -34.5, 0)], _r), *reihe('Wachs', 'wachs', 'Wachs', [(16, -31, 0), (43, -30, 140)], _r),
+    *reihe('Kraeuter', 'kraut', 'Kraeuter', [(-33, -68.5, 0), (-17.7, -67.5, 1.5), (-2.3, -68.5, -1), (13.1, -67.8, 1), (28.4, -68.5, 0)], _r),
+    *reihe('Lavendel', 'kraut', 'Lavendel', [(42.2, -68, 0), (53.4, -67, 1.5), (64.6, -68.3, -1), (75.8, -67.4, 1), (87, -68, 0)], _r),
+    *reihe('Jasmin', 'kraut', 'Jasmin', [(76, -31, 0)], _r),
+    *reihe('Silberkasten', 'edelmetall', 'Silberkasten', [(108, -58, 1.5)], _r), *reihe('Goldkasten', 'edelmetall', 'Goldkasten', [(133.4, -55, -2)], _r),
+    *reihe('Silber', 'edelmetall', 'Silber', [(102.2, -52.6, 0), (113.4, -52.4, 100), (102.6, -63.8, 210), (113.8, -63.4, 310)], _r, .96),
+    *reihe('Gold', 'edelmetall', 'Gold', [(129.5, -52.2, 0), (137.4, -52.4, 120), (133.3, -58.5, 240)], _r, 1.1),
+]
+SICHT.update(holz=70, gestein=70, garbe=80, eisen=40, stoff=35, wachs=26, kraut=26, edelmetall=20)
+PUNKTE_ROHSTOFF = {
+    'Verkaeufer': (45, 4, 0, 0), 'Verkaeufer_Tritt': (15, 36, 22, 0),
+    'Ausgang_Innen': (195, 0, 0, 0), 'Ausgang_Aussen': (195, -170, 0, 0),
+    'Kunde_1': (-110, -170, 0, 180), 'Kunde_2': (0, -168, 0, 180), 'Kunde_3': (110, -170, 0, 180),
+}
+STAENDE = {'schmied': schmied, 'holz': holz, 'stein': stein, 'arznei': arznei, 'speis': speis, 'kirche': kirche, 'duft': duft, 'rohstoff': rohstoff}
+FARBEN = {'schmied': ('krapp', 'weiss'), 'holz': ('wau_waid', 'weiss'), 'stein': ('waid_dunkel', 'weiss'), 'arznei': ('wau', 'weiss'), 'speis': ('wau', 'krapp'), 'kirche': ('waid_nacht', 'wau'), 'duft': ('violett', 'altrosa'), 'rohstoff': ('braun', 'natur')}
 
 
 def szenen(nur=()):

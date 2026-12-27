@@ -22,8 +22,8 @@ FELD = {'leinen': (.4435, .787, 400, (218, 198, 168)), 'brett': (.176, .4335, 24
 CM = {'leinen': 190, 'brett': 170, 'stange': 170, 'seil': 26, 'hirn': 60}      # Zentimeter je Bildbreite
 # Streifenfarben, wie sie auf dem Leinen erscheinen (Farbplan LS-2, mit Pflanzen färbbar)
 FARBE = {'weiss': (218, 198, 168), 'krapp': (152, 62, 48), 'plane': (178, 160, 134), 'wau_waid': (104, 114, 70), 'waid': (74, 98, 126), 'wau': (188, 141, 68),
-         'waid_dunkel': (58, 80, 112), 'waid_nacht': (42, 52, 78), 'violett': (108, 74, 102), 'altrosa': (206, 148, 126), 'braun': (108, 80, 56), 'natur': (188, 164, 124), 'dunkel': (66, 62, 62)}
-ton_von = lambda n: np.clip(lin(FARBE[n])/lin(FARBE['weiss']), 0, 1)
+         'waid_dunkel': (58, 80, 112), 'waid_nacht': (42, 52, 78), 'violett': (104, 73, 82), 'altrosa': (178, 122, 108), 'braun': (104, 66, 46), 'natur': (194, 168, 138), 'dunkel': (66, 62, 62)}
+ton_von = lambda n: np.clip(lin(FARBE.get(n, n))/lin(FARBE['weiss']), 0, 1)
 
 
 def farbbild(W=1024, H=1024, R=6):
@@ -107,7 +107,7 @@ def netz(o, z, dach, farben):
         else:
             ab = np.abs(N); oben = ab[:, 2] > .55; seit = ab[:, 0] > np.maximum(ab[:, 1], .7)
             u = np.where(seit & ~oben, y, x)/CM['leinen']+.21; v = tri(np.where(oben, y, h)/42)
-            farbe *= ton_von(ton) if ton in ('plane', 'dunkel') else ton_von(farben[0])*1.12 if ton == 'A' else ton_von(farben[1]) if ton == 'B' else ton
+            farbe *= ton_von(ton) if ton in ('plane', 'dunkel') or isinstance(ton, tuple) else ton_von(farben[0])*1.12 if ton == 'A' else ton_von(farben[1]) if ton == 'B' else ton
     o1 = np.array([LAGE[q] for q in feld]); v = np.clip(v, .015, .985)
     uv = m.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv', np.c_[u, 1-(o1[:, 0]+v*o1[:, 1])].ravel())
     c = m.color_attributes.new('Schatten', 'BYTE_COLOR', 'CORNER'); c.data.foreach_set('color', np.c_[np.clip(farbe, 0, 1), np.ones(nl)].astype(np.float32).ravel())
