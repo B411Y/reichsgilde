@@ -229,7 +229,7 @@ public static class KleiderAblageTests
 
         yield return ("Stadtkleidung: Hinkende hinken am Skelett, bis ihr Satz fertig ist, und alle Stellen fragen dieselbe Regel (am Quelltext)", () =>
         {
-            foreach (var (datei, methode) in new[] { ("Stadtansicht.Figuren.cs", "private static void FigurBewegen("), ("Stadtansicht.Passantenprobe.cs", "private void ProbeVatEintragen("), ("Stadtansicht.Nachtlichter.cs", "private void FernlichtSchalten(") })
+            foreach (var (datei, methode) in new[] { ("Stadtansicht.Figuren.cs", "private static void FigurBewegen("), ("Stadtansicht.Passantenprobe.cs", "private void ProbeVatEintragen(") })
                 Pruefe.Wahr(UmzugKameraTests.Methode(UmzugKameraTests.Skript(datei), methode).Contains("HinktAmSkelett(", StringComparison.Ordinal), methode);
             Pruefe.Wahr(UmzugKameraTests.Skript("Stadtansicht.Passanten.cs").Contains("!HinktAmSkelett(modell)", StringComparison.Ordinal), "das Skelett bleibt sichtbar");
         });

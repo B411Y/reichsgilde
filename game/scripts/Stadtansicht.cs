@@ -1012,6 +1012,7 @@ public partial class Stadtansicht : Node3D
         BlitzbrandAktualisieren(w, zeit.VergangeneMinuten, bruchteil, delta); // Blitzschlag: Strahl, Feuer, Ruß, Löschkette (Stadtansicht.Blitzbrand.cs)
         // Erst nach der Kettenpose zeichnen, damit auch gebackene Geber und Eimer dasselbe Bild zeigen.
         ProbeVatZeichnen();
+        TraglichterStellen(); // erst jetzt steht fest, welche Fassung jede Figur zeigt (Stadtansicht.Nachtlichter.cs)
         StoffFedernWaehlen(); // erst nach Modellwechsel und Kettenpose, auch bei der Rückkehr aus VAT
         ProbeMelden(delta);
     }

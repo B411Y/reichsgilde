@@ -269,7 +269,7 @@ public partial class Stadtansicht
     /// <summary>Flammen der festen Lichter nur, solange die Lichter brennen (bei Tag steht der Feuerkorb kalt, die Laterne ist aus).</summary>
     private void FesteFlammenStellen()
     {
-        var an = _lampenAn > TragenAb;
+        var an = _lampenAn > Traglichtregel.TragenAb;
         if (an == _festeFlammenAn) return;
         _festeFlammenAn = an;
         _festeFlammen.RemoveAll(f => !IsInstanceValid(f));
@@ -338,21 +338,27 @@ public partial class Stadtansicht
     //  Licht in der Hand (Passanten und Nachtwächter)
     // ═════════════════════════════════════════════════════════════════════════
 
-    /// <summary>Eine Laterne oder Fackel in der rechten Hand einer Figur: ein <see cref="BoneAttachment3D"/> auf <c>Unterarm_R</c>, das dem Arm folgt.</summary>
+    /// <summary>
+    /// Eine Laterne oder Fackel in der rechten Hand einer Figur. Es gibt je Figur nur dieses eine Licht: <see cref="TraglichterStellen"/> hängt es in
+    /// jedem Bild an die Hand der Fassung, die gerade zu sehen ist (Arbeitsmodell, Stadtkörper oder eine der gebackenen).
+    /// </summary>
     private sealed class Traglicht
     {
-        public required BoneAttachment3D Anhang { get; init; }
+        public required Node3D Halter { get; init; }
+        public required Figur Figur { get; init; }
+        /// <summary>Skelett des Arbeitsmodells und die Handmitte an seinem Unterarm.</summary>
+        public required Skeleton3D Arbeit { get; init; }
+        public required float HandAbstand { get; init; }
+        public required bool Laterne { get; init; }
         public bool An { get; set; }
-        /// <summary>
-        /// Das Licht für die gebackene Stufe (VAT, Zoom 50 und 100): Dort ist das Skelett samt Anhang ausgeblendet, die Figur zeichnet das MultiMesh
-        /// ohne Laterne. Darum steht neben dem Modell ein zweites Licht an der ungefähren Handlage (Nutzer 21.11.2026: nachts leuchteten die Lichter
-        /// der Passanten nur beim nächsten Zoom). Null, bis es zum ersten Mal gebraucht wird.
-        /// </summary>
-        public MeshInstance3D? Fern { get; set; }
-        public Lichtart Art { get; init; }
     }
 
-    /// <summary>Ungefähre Lage der rechten Hand einer stehenden oder gehenden Figur im Raum des Modells (Meter, Mensch): rechts, auf Hüfthöhe.</summary>
+    private readonly List<Traglicht> _traglichter = new();
+
+    /// <summary>Handbahnen der gebackenen Arbeitsmodelle, je Art und Clip einmal.</summary>
+    private readonly Dictionary<(int Art, string Clip), Handbahn> _arbeitsbahnen = new();
+
+    /// <summary>Ungefähre Lage der rechten Hand im Raum des Modells (Meter, Mensch): Dort steht die Fackel neben einer gebackenen Figur.</summary>
     private static readonly Vector3 FernHand = new(-0.26f, 0.92f, 0.08f);
 
     /// <summary>
@@ -364,84 +370,106 @@ public partial class Stadtansicht
         Volk.Zwerg => 0.276f, Volk.Elb => 0.3624f, Volk.Halbling => 0.2472f, _ => 0.3336f,
     };
 
-    /// <summary>
-    /// Gibt der Figur eine Laterne oder Fackel in die rechte Hand (zunächst aus). Die Knochenachse zeigt in der Ruhelage nach unten,
-    /// darum bekommt das Licht eine halbe Drehung um die X-Achse – dann steht es aufrecht und folgt dem Armschwung. Null, wenn das Skelett fehlt.
-    /// </summary>
+    /// <summary>Gibt der Figur eine Laterne oder Fackel in die rechte Hand (zunächst aus). Null, wenn das Skelett fehlt.</summary>
     private Traglicht? TraglichtBauen(Figur figur, Volk volk, Lichtart art, int nummer)
     {
         var skelett = figur.Modell.FindChild("Skelett", true, false) as Skeleton3D
-                      ?? figur.Modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().FirstOrDefault();
-        var knochen = skelett?.FindBone("Unterarm_R") >= 0 ? "Unterarm_R" : "RightLowerArm"; // altes Rig bzw. Passanten-Skelett (Baukasten)
-        if (skelett is null || skelett.FindBone(knochen) < 0 || LichtKnoten(art, nummer, wandert: true) is not { } lampe) return null;
-        var anhang = new BoneAttachment3D { Name = "Licht", Visible = false };
-        skelett.AddChild(anhang);
-        anhang.BoneName = knochen;
-        var halter = new Node3D { Position = new Vector3(0, HandAbstand(volk), 0), Basis = new Basis(Vector3.Right, Mathf.Pi) };
-        anhang.AddChild(halter);
+                      ?? figur.Modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().FirstOrDefault(s => Handgriff.Knochen(s) is { Arm: >= 0, Finger: < 0 });
+        if (skelett is null || Handgriff.Knochen(skelett).Arm < 0 || figur.Modell.GetParent() is not { } eltern || LichtKnoten(art, nummer, wandert: true) is not { } lampe) return null;
+        var halter = new Node3D { Name = "Licht", Visible = false };
+        eltern.AddChild(halter);
         halter.AddChild(lampe);
         _lichtquellen.Add(new Lichtquelle { Knoten = lampe, Versatz = FlammenOrt(art), Art = art, Phase = nummer * 0.37f, Flamme = FlammeVon(lampe) });
-        return new Traglicht { Anhang = anhang, Art = art };
+        var licht = new Traglicht { Halter = halter, Figur = figur, Arbeit = skelett, HandAbstand = HandAbstand(volk), Laterne = art == Lichtart.Handlaterne };
+        _traglichter.Add(licht);
+        return licht;
     }
 
-    /// <summary>Schaltet das Licht in der Hand ein oder aus – nur beim Wechsel.</summary>
+    /// <summary>Löscht das Licht in der Hand oder zündet es an; an die Hand kommt es in <see cref="TraglichterStellen"/>.</summary>
     private static void TraglichtSchalten(Traglicht licht, bool an)
     {
-        if (licht.An == an) return;
         licht.An = an;
-        licht.Anhang.Visible = an;
+        if (!an && licht.Halter.Visible) licht.Halter.Visible = false;
     }
-
-    /// <summary>Ab wann Lichter in der Hand getragen werden (Anteil von <see cref="_lampenAn"/>).</summary>
-    private const float TragenAb = 0.05f;
 
     /// <summary>
     /// Wer draußen im Dunkeln unterwegs ist, trägt ein Licht: etwa zwei von drei eine Handlaterne, jeder dritte eine Fackel (fest je Einwohner).
-    /// Das Licht entsteht erst, wenn es gebraucht wird; bei Tag hängt es unsichtbar am Arm.
+    /// Das Licht entsteht erst, wenn es gebraucht wird; bei Tag ist es aus.
     /// </summary>
     private void PassantLichtStellen(Passant p, Einwohner e)
     {
         // Hafenarbeit (Stadtansicht.Hafenarbeit.cs): Träger haben die Hände voll und tragen kein Licht, der Vorarbeiter immer eine Laterne
         var hafen = e.Ort == Stadtort.Hafen || p.Stand is { Ort.Ort: Stadtort.Hafen } ? HafenRolle(e) : 0;
-        var soll = _lampenAn > TragenAb && p.Knoten.Visible && p.Figur is not null && hafen != 1;
-        if (hafen == 2 && p.Licht is { } fackel && p.LichtFackel)
+        var soll = p.Figur is not null && Traglichtregel.Traegt(_lampenAn, p.Knoten.Visible, hafen);
+        if (hafen == Traglichtregel.Vorarbeiter && p.Licht is { Laterne: false } fackel)
         {
             // Der Vorarbeiter bekommt statt seiner Fackel eine Laterne (er behält sie danach)
-            fackel.Anhang.QueueFree();
-            fackel.Fern?.QueueFree();
+            fackel.Halter.QueueFree();
+            _traglichter.Remove(fackel);
             p.Licht = null;
         }
         if (!soll && p.Licht is null) return;
         if (soll && p.Licht is null)
         {
-            var art = hafen == 2 || Streuung(e.Nummer, 313) % 3 != 0 ? Lichtart.Handlaterne : Lichtart.Fackel;
+            var art = Traglichtregel.Laterne(hafen, Streuung(e.Nummer, 313)) ? Lichtart.Handlaterne : Lichtart.Fackel;
             p.Licht = TraglichtBauen(p.Figur!, e.Volk, art, e.Nummer);
-            p.LichtFackel = art == Lichtart.Fackel;
             if (p.Licht is null) return;
         }
         TraglichtSchalten(p.Licht!, soll);
-        FernlichtSchalten(p, e, soll);
     }
 
     /// <summary>
-    /// Zeigt in der gebackenen Stufe (die Figur zeichnet das MultiMesh, das Skelett ist aus) das Ersatzlicht neben dem Modell, sonst nicht. Es ist
-    /// eine eigene Lichtquelle: Flamme, Lichtfleck und echtes Licht aus dem Pool gelten wie bei jedem Licht (Stadtansicht.Lichtflecken.cs).
+    /// Einmal je Bild, wenn alle Figuren stehen und feststeht, welche Fassung sie zeigen: jedes getragene Licht an die sichtbare Hand. Flamme,
+    /// Lichtfleck und echtes Licht hängen am selben Knoten und wandern mit.
     /// </summary>
-    private void FernlichtSchalten(Passant p, Einwohner e, bool soll)
+    private void TraglichterStellen()
     {
-        if (p.Licht is not { } licht || p.Figur is not { } figur) return;
-        var fern = soll && figur.Probe && _probeVat && !figur.ProbeNah && ProbeArtGebacken(figur.ProbeArt) && !HinktAmSkelett(figur);
-        if (licht.Fern is null)
+        _traglichter.RemoveAll(l => !IsInstanceValid(l.Halter) || !IsInstanceValid(l.Figur.Modell));
+        foreach (var licht in _traglichter)
         {
-            if (!fern || figur.Modell.GetParent() is not { } eltern || LichtKnoten(licht.Art, e.Nummer, wandert: true) is not { } lampe) return;
-            lampe.Name = "Fernlicht";
-            lampe.Visible = false;
-            eltern.AddChild(lampe);
-            licht.Fern = lampe;
-            _lichtquellen.Add(new Lichtquelle { Knoten = lampe, Versatz = FlammenOrt(licht.Art), Art = licht.Art, Phase = e.Nummer * 0.37f + 0.1f, Flamme = FlammeVon(lampe) });
+            if (!licht.An) continue;
+            var f = licht.Figur;
+            var hand = LaternenhandVon(f);
+            var zeigen = Traglichtregel.Zeigt(licht.Laterne, hand, _probeVat);
+            if (zeigen) licht.Halter.GlobalTransform = TraglichtLage(licht, hand);
+            if (licht.Halter.Visible != zeigen) licht.Halter.Visible = zeigen;
         }
-        if (fern) licht.Fern.Position = figur.Modell.Position + figur.Modell.Basis * FernHand;
-        if (licht.Fern.Visible != fern) licht.Fern.Visible = fern;
+    }
+
+    private static Laternenhand LaternenhandVon(Figur f) =>
+        Traglichtregel.Hand(f.Modell.Visible, Stadtgewand(f), f.Koerper?.Modell.Visible == true, f.Fernleib?.Arbeit.Visible == false);
+
+    private Transform3D TraglichtLage(Traglicht licht, Laternenhand hand)
+    {
+        var f = licht.Figur;
+        var modell = f.Modell.GlobalTransform;
+        if (!licht.Laterne && hand is (Laternenhand.ArbeitGebacken or Laternenhand.Fernfassung))
+            return new Transform3D(modell.Basis.Orthonormalized(), modell * FernHand);
+        var (raum, griff) = hand switch
+        {
+            Laternenhand.Stadtkoerper => (f.Koerper!.Skelett.GlobalTransform, Handgriff.Jetzt(f.Koerper.Skelett, 0)),
+            Laternenhand.Fernfassung => (modell * new Transform3D(Basis.FromScale(Vector3.One * Koerperfaktor(f.ProbeArt)), Vector3.Zero), Ferngriff(f)),
+            Laternenhand.ArbeitGebacken => (licht.Arbeit.GlobalTransform, Arbeitsbahn(licht).Bei(f.Phase / f.Dauer)),
+            _ => (licht.Arbeit.GlobalTransform, Handgriff.Jetzt(licht.Arbeit, licht.HandAbstand)),
+        };
+        // Die Laterne hängt in Richtung des Unterarms und schwingt mit ihm, in jeder Fassung gleich groß
+        var arm = modell.Basis.Orthonormalized().Inverse() * (raum.Basis * griff.Arm).Normalized();
+        return new Transform3D(modell.Basis * new Basis(new Quaternion(Vector3.Up, -arm)), raum * griff.Ort);
+    }
+
+    private static Handgriff Ferngriff(Figur f)
+    {
+        var leib = f.Fernleib!;
+        return leib.Satz.Hand.Bei(leib.Phase / leib.Dauer, leib.Ganganteil < 0 ? (f.KiKlip == "Gehen" ? 1 : 0) : leib.Ganganteil);
+    }
+
+    private Handbahn Arbeitsbahn(Traglicht licht)
+    {
+        var f = licht.Figur;
+        var clip = f.Spieler.HasAnimation(f.KiKlip) ? f.KiKlip : f.Spieler.AssignedAnimation.ToString();
+        if (!_arbeitsbahnen.TryGetValue((f.ProbeArt, clip), out var bahn))
+            _arbeitsbahnen[(f.ProbeArt, clip)] = bahn = new Handbahn(licht.Arbeit, f.Spieler.GetAnimation(clip), licht.HandAbstand);
+        return bahn;
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -517,7 +545,7 @@ public partial class Stadtansicht
         var gezeigt = Fenster.PassantenMenge > 0 && _raum is null;
         var sekundenJeMinute = _simulation.Takt.RundenDauerSekunden / Spielzeit.MinutenProTag;
         var vergangen = zeit.UhrzeitInMinuten - zeit.UhrzeitInMinuten / 120 * 120 + bruchteil; // Minuten seit dem Wachwechsel
-        var an = _lampenAn > TragenAb;
+        var an = _lampenAn > Traglichtregel.TragenAb;
 
         if (gezeigt)
             foreach (var (haus, stand, reihe) in _streifen)

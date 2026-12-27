@@ -141,8 +141,6 @@ public partial class Stadtansicht
         public int AlteMarktstelle { get; set; } = -1;
         /// <summary>Laterne oder Fackel in der Hand, solange es dunkel ist (Stadtansicht.Nachtlichter.cs); null, bis die Figur das erste Mal im Dunkeln draußen ist.</summary>
         public Traglicht? Licht { get; set; }
-        /// <summary>Ist <see cref="Licht"/> eine Fackel (sonst eine Laterne)?</summary>
-        public bool LichtFackel { get; set; }
 
         // Markt v3 (Stadtansicht.Marktbummel.cs): von Ziel zu Ziel über den Platz
         /// <summary>Geht sie gerade auf dem Markt von einer Stelle zur nächsten (ein Weg der Darstellung, nicht des Kerns)?</summary>

@@ -30,6 +30,8 @@ public partial class Stadtansicht
     {
         public required KleiderVat Vat { get; init; }
         public required double Dauer { get; init; }
+        /// <summary>Wo die rechte Hand in Gang und Stand ist, für die Laterne an der gebackenen Fassung.</summary>
+        public Handbahn Hand { get; set; } = null!;
     }
 
     /// <summary>Eine Arbeit in Schritten samt ihrer Zeiten fürs Protokoll.</summary>
@@ -335,7 +337,8 @@ public partial class Stadtansicht
                     satz = new Kleidersatz { Vat = traeger.Vat, Dauer = gang.Wert.Dauer };
                 }
             }
-            _kleider[wahl] = satz!;
+            satz!.Hand = new Handbahn(figur.Skelett, figur.Spieler.GetAnimation(figur.Spieler.AssignedAnimation), 0, gang.Wert.Stand, mass.Armwinkel);
+            _kleider[wahl] = satz;
             if (rechnen) _gebacken++;
             else _gelesen++;
             if (rechnen && abzug.Wert is { } fertig) KleidungVormerken(wahl, fertig);
