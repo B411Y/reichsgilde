@@ -251,9 +251,11 @@ public partial class PortraetAnzeige : Control
             if (_modell != null) _silhouette.Visible = false;
             neu.FigurGeladen += () =>
             {
+                // Ein Neubau am gezeigten Kopf kann auch scheitern, etwa nach einer neuen Tönung.
+                if (_modell == neu && !neu.Zeigbar) KopfEinsetzen(null);
                 if (_naechstes != neu) return;
                 _naechstes = null;
-                if (!neu.FrisurSteht)
+                if (!neu.Zeigbar)
                 {
                     neu.QueueFree();
                     neu = null;
@@ -261,7 +263,15 @@ public partial class PortraetAnzeige : Control
                 KopfEinsetzen(neu);
             };
         }
-        else KopfEinsetzen(neu);
+        else
+        {
+            if (neu is { Zeigbar: false })
+            {
+                neu.QueueFree();
+                neu = null;
+            }
+            KopfEinsetzen(neu);
+        }
     }
 
     /// <summary>Zeigt diesen Kopf anstelle des bisherigen, ohne Kopf das gemalte Bild oder den Schattenriss.</summary>

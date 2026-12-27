@@ -34,6 +34,12 @@ public partial class KopfVorschau
     /// <summary>Kopf und Haar stehen. Falsch, solange die Figur entsteht oder wenn die Frisur fehlt.</summary>
     internal bool FrisurSteht => _frisur != null;
 
+    /// <summary>Das Bild darf gezeigt werden. Eine Büste braucht auch ihren Körper: Scheitert sein Aufbau, stünde sonst ein bloßer Kopf im Rahmen.</summary>
+    internal bool Zeigbar => FrisurSteht && (!AlsBueste || _figur != null);
+
+    /// <summary>Prüflauf: der nächste Körper lässt sich nicht bauen.</summary>
+    internal static bool ProbeKoerperFehlt;
+
     /// <summary>Die Figur steht unter dem gewählten Kopf, Haar und Bart sitzen wieder.</summary>
     internal event Action? FigurGeladen;
     /// <summary>Zoom, Körper oder Ladezustand haben sich geändert.</summary>
@@ -203,6 +209,7 @@ public partial class KopfVorschau
             if (!AlsBueste && !IsVisibleInTree()) return;
             try
             {
+                if (ProbeKoerperFehlt) throw new InvalidOperationException("Prüflauf ohne Körper");
                 var fertig = _auftrag.Schritt();
                 while (!fertig && _eilig && Figurbueste.ProbePause == 0) fertig = _auftrag.Schritt();
                 if (!fertig) return;

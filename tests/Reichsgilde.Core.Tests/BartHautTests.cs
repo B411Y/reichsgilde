@@ -1,0 +1,154 @@
+using Reichsgilde;
+using Reichsgilde.Core;
+using Reichsgilde.Core.Dynastie;
+using System.Buffers.Binary;
+using System.IO.Compression;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+
+/// <summary>Verbindliche Nutzerregel vom 05.12.2026: Jeder Bart liegt auf einer gemalten Hautschicht, auch in Ruheform.</summary>
+static class BartHautTests
+{
+    public static IEnumerable<(string, Action)> Alle()
+    {
+        yield return ("Bart: Jede erlaubte Form hat auf jedem Kopf eine Hautschicht", JedeForm);
+        yield return ("Bart: Die Hautschicht liegt unter den Haarwurzeln", UnterDenWurzeln);
+    }
+
+    private static string Figuren()
+    {
+        var d = new DirectoryInfo(AppContext.BaseDirectory);
+        while (d != null && !Directory.Exists(Path.Combine(d.FullName, "game/daten"))) d = d.Parent;
+        return Path.Combine(d!.FullName, "game/assets/modelle/figuren");
+    }
+
+    private static IEnumerable<(string Kopf, string Bart)> Paare() =>
+        from volk in Enum.GetValues<Volk>()
+        from geschlecht in Enum.GetValues<Geschlecht>()
+        from bart in Bartkatalog.BaerteFuer(volk, geschlecht)
+        from nummer in Enumerable.Range(1, 4)
+        select ($"{volk.ToString().ToLowerInvariant()}_{(geschlecht == Geschlecht.Frau ? "w" : "m")}{nummer}", bart.Kennung);
+
+    private static void JedeForm()
+    {
+        var baerte = Path.Combine(Figuren(), "baerte");
+        var paare = Paare().ToList();
+        Pruefe.Gleich(Bartkatalog.Baerte.Count, paare.Select(p => p.Bart).Distinct().Count());
+        foreach (var (kopf, bart) in paare)
+        {
+            var s = BartHaut.Fuer(kopf, bart);
+            Pruefe.Wahr(s != null, $"{bart} auf {kopf} ohne Hautschicht");
+            Pruefe.Wahr(File.Exists(Path.Combine(baerte, s!.Bild)) && File.Exists(Path.Combine(baerte, s.Lippen)), $"{bart} auf {kopf}: Textur fehlt");
+            Pruefe.Wahr(s.Staerke > .5f && s.Links < s.Rechts && s.Oben < s.Unten, $"{bart} auf {kopf}: nichts zu sehen");
+        }
+    }
+
+    private static void UnterDenWurzeln()
+    {
+        var geprueft = new HashSet<(string, string)>();
+        foreach (var (kopf, bart) in Paare())
+        {
+            var quelle = BartHaut.Quelle(kopf, bart);
+            if (!geprueft.Add((quelle, bart))) continue;
+            var s = BartHaut.Fuer(quelle, bart)!;
+            var (n, pixel) = Png(Path.Combine(Figuren(), "baerte", s.Bild));
+            float Deckung(Vector2 u) => u.X < s.Links || u.X > s.Rechts || u.Y < s.Oben || u.Y > s.Unten ? 0
+                : pixel[3 * (Math.Clamp((int)(u.Y * n), 0, n - 1) * n + Math.Clamp((int)(u.X * n), 0, n - 1))] / 255f;
+            var wurzeln = Wurzeln(quelle, bart);
+            if (wurzeln.Count == 0)
+            {
+                // Bartzopf und Gabelbart sind feste Netze am Kinn.
+                Pruefe.Wahr(bart is "bartzopf" or "gabelbart", $"{bart}: keine Strähnen");
+                Pruefe.Wahr(Deckung(new(.5f, .6f)) > .3f && Deckung(new(.42f, .57f)) > .3f && Deckung(new(.58f, .57f)) > .3f, $"{bart}: Kinn ohne Hautschicht");
+                continue;
+            }
+            var haut = Haut(quelle);
+            int gut = 0, zahl = 0;
+            for (int i = 0; i < wurzeln.Count; i += Math.Max(1, wurzeln.Count / 300))
+            {
+                var w = wurzeln[i];
+                var ort = haut.MinBy(h => Vector3.DistanceSquared(h.Ort, w)).Uv;
+                zahl++;
+                if (Deckung(ort) > .15f) gut++; // der Kinnflaum ist mit rund .24 mit Absicht dünn
+            }
+            Pruefe.Wahr(gut >= zahl * .8f, $"{bart} auf {quelle}: nur {gut} von {zahl} Wurzeln auf gemalter Haut");
+        }
+        Pruefe.Wahr(geprueft.Count >= Bartkatalog.Baerte.Count, "Bartformen nicht geprüft");
+    }
+
+    private static List<(Vector3 Ort, Vector2 Uv)> Haut(string kopf)
+    {
+        var gruppe = kopf.StartsWith("mensch_") ? "m" : kopf[..^1];
+        var b = Haardaten.Lesen(Path.Combine(Figuren(), $"frisuren/{gruppe}/{kopf[0]}_{kopf[^2..]}.bin.gz"));
+        int nv = BitConverter.ToInt32(b), nt = BitConverter.ToInt32(b, 4);
+        var v = MemoryMarshal.Cast<byte, Vector3>(b.AsSpan(20, nv * 12));
+        var t = MemoryMarshal.Cast<byte, int>(b.AsSpan(20 + nv * 12, nt * 12));
+        var uv = MemoryMarshal.Cast<byte, Vector2>(b.AsSpan(20 + (nv + nt) * 12, nv * 8));
+        var aus = new List<(Vector3, Vector2)>();
+        for (int i = 0; i < t.Length; i += 3)
+            for (int j = 0; j <= 4; j++)
+                for (int k = 0; k <= 4 - j; k++)
+                {
+                    float f = j / 4f, g = k / 4f, h = 1 - f - g;
+                    aus.Add((v[t[i]] * h + v[t[i + 1]] * f + v[t[i + 2]] * g, uv[t[i]] * h + uv[t[i + 1]] * f + uv[t[i + 2]] * g));
+                }
+        return aus;
+    }
+
+    private static List<Vector3> Wurzeln(string kopf, string bart)
+    {
+        var aus = new List<Vector3>();
+        var ordner = Path.Combine(Figuren(), "baerte");
+        var vorschau = Path.Combine(ordner, "vorschau", bart + ".gz");
+        if (File.Exists(vorschau))
+        {
+            var b = Haardaten.Lesen(vorschau);
+            for (int i = 0; i < b.Length;)
+            {
+                int n = BitConverter.ToInt32(b, i), schritt = BitConverter.ToInt32(b, i + 4);
+                for (int s = 0; s < n; s++) aus.Add(MemoryMarshal.Read<Vector3>(b.AsSpan(i + 8 + s * schritt * 12)));
+                i += 8 + n * schritt * 12;
+            }
+            return aus;
+        }
+        using var daten = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Figuren(), "../../../daten/haar_baerte.json")));
+        if (!daten.RootElement.GetProperty("koepfe").TryGetProperty(kopf, out var k) || !k.GetProperty("baerte").TryGetProperty(bart, out var rezept)) return aus;
+        foreach (var teil in new[] { "haupt", "kinn", "schnauzer", "wange", "kotelette", "uebergang" })
+        {
+            var pfad = Path.Combine(ordner, $"z_{kopf[^2..]}", rezept.GetProperty("dateimuster").GetString()!.Replace("{teil}", teil) + ".gz");
+            if (!File.Exists(pfad)) continue;
+            var b = Haardaten.Lesen(pfad);
+            int n = BitConverter.ToInt32(b, 4), schritt = BitConverter.ToInt32(b, 8);
+            for (int s = 0; s < n; s++) aus.Add(MemoryMarshal.Read<Vector3>(b.AsSpan(160 + s * schritt * 16)));
+        }
+        return aus;
+    }
+
+    /// <summary>RGB8 mit allen Zeilenfiltern.</summary>
+    private static (int Breite, byte[] Pixel) Png(string pfad)
+    {
+        var png = File.ReadAllBytes(pfad);
+        int Zahl(int i) => BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(i));
+        int n = Zahl(16), breit = n * 3;
+        Pruefe.Wahr(Zahl(20) == n && png[24] == 8 && png[25] == 2 && png[28] == 0, pfad);
+        using var idat = new MemoryStream();
+        for (int i = 8; i < png.Length; i += Zahl(i) + 12)
+            if (png.AsSpan(i + 4, 4).SequenceEqual("IDAT"u8)) idat.Write(png, i + 8, Zahl(i));
+        idat.Position = 0;
+        using var zlib = new ZLibStream(idat, CompressionMode.Decompress);
+        var p = new byte[n * breit];
+        for (int y = 0; y < n; y++)
+        {
+            int filter = zlib.ReadByte(), z = y * breit;
+            zlib.ReadExactly(p.AsSpan(z, breit));
+            for (int x = 0; x < breit; x++)
+            {
+                int a = x >= 3 ? p[z + x - 3] : 0, b = y > 0 ? p[z + x - breit] : 0, c = x >= 3 && y > 0 ? p[z + x - breit - 3] : 0;
+                int q = a + b - c, da = Math.Abs(q - a), db = Math.Abs(q - b), dc = Math.Abs(q - c);
+                p[z + x] += (byte)(filter switch { 0 => 0, 1 => a, 2 => b, 3 => (a + b) / 2, 4 => da <= db && da <= dc ? a : db <= dc ? b : c, _ => throw new InvalidDataException(pfad) });
+            }
+        }
+        return (n, p);
+    }
+}

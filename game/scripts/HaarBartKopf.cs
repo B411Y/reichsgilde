@@ -103,7 +103,7 @@ public sealed partial class HaarBartKopf : Node3D
         if (ruhe || !TressfxDa || !Hat(kopf, kennung))
         {
             if (!RuheBauen(kopf, kennung, farbe)) return false;
-            if (!ProbeOhneHaut) RuheHautMalen(haut, kennung, farbe);
+            if (!ProbeOhneHaut) RuheHautMalen(haut, kopf, kennung, farbe);
             if (ProbeOhneStraehnen && _baustein is Node3D straehnen) straehnen.Visible = false;
             return true;
         }
@@ -158,12 +158,12 @@ public sealed partial class HaarBartKopf : Node3D
     /// <summary>Haarfarbe (sRGB) für Bart, Zöpfe und Decal dieser einen Figur (Instanzparameter, kein globaler).</summary>
     public void FarbeSetzen(Color farbe)
     {
-        if (_ruheKern != null) _ruheKern.AlbedoColor = farbe;
-        else if (_ruheMaterial != null)
+        if (Ruhebild)
         {
             var c = farbe.SrgbToLinear();
             var ton = new Vector4(c.R, c.G, c.B, 1);
-            _ruheMaterial.SetShaderParameter("haarfarbe", ton);
+            if (_ruheKern != null) _ruheKern.AlbedoColor = farbe;
+            _ruheMaterial?.SetShaderParameter("haarfarbe", ton);
             _ruheHaut?.SetInstanceShaderParameter("haarfarbe", ton);
             foreach (var zopf in _ruheZoepfe) zopf.SetInstanceShaderParameter("haarfarbe", ton);
         }

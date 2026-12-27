@@ -33,7 +33,7 @@ public partial class Hauptszene
             var (art, ordner) = teile.Length == 2 ? (teile[0], teile[1]) : ("koepfe", wahl);
             DirAccess.MakeDirRecursiveAbsolute(ordner);
             await Warten(3);
-            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => MitLichtprobe(() => LichtBilder(ordner)), "lichtfilm" => MitLichtprobe(() => LichtFilme(ordner)), "lichtmessen" => MitLichtprobe(LichtMessen), "frisuren" => FrisurenProbe(ordner), "bart" => MitLichtprobe(() => BartBilder(ordner)), "ungueltig" => MitLichtprobe(UngueltigZaehlen), "wuchs" => MitLichtprobe(() => WuchsBilder(ordner)), "haar" => MitLichtprobe(() => HaarBilder(ordner)), "haaralle" => MitLichtprobe(() => HaarAlle(ordner)), "bartzeiten" => MitLichtprobe(() => BartZeiten(ordner)), _ => KopfProbe(ordner) });
+            await (art switch { "film" => FilmProbe(ordner), "erbfall" => ErbfallProbe(ordner), "messen" => MessProbe(), "zweite" => ZweiteProbe(ordner), "licht" => MitLichtprobe(() => LichtBilder(ordner)), "lichtfilm" => MitLichtprobe(() => LichtFilme(ordner)), "lichtmessen" => MitLichtprobe(LichtMessen), "frisuren" => FrisurenProbe(ordner), "bart" => MitLichtprobe(() => BartBilder(ordner)), "bartformen" => MitLichtprobe(() => BartFormen(ordner)), "ungueltig" => MitLichtprobe(UngueltigZaehlen), "wuchs" => MitLichtprobe(() => WuchsBilder(ordner)), "haar" => MitLichtprobe(() => HaarBilder(ordner)), "haaralle" => MitLichtprobe(() => HaarAlle(ordner)), "bartzeiten" => MitLichtprobe(() => BartZeiten(ordner)), _ => KopfProbe(ordner) });
             GD.Print("[portraetprobe] fertig");
         }
         catch (Exception fehler) { GD.PushError($"[portraetprobe] {fehler}"); }
@@ -519,6 +519,41 @@ public partial class Hauptszene
             Knipsen($"{ordner}/versehrt_9_neu.png");
         }
         finally { Stadtansicht.VersehrungsProbe = vorher; }
+    }
+
+    /// <summary>
+    /// Alle Bartformen in Ruhe, die nicht für Menschen gebaut sind (mit, ohne Hautschicht und nur die Haut), dazu lange Frisuren anderer Völker und
+    /// eine Büste, deren Körper sich nicht bauen lässt: Dann muss das gemalte Bild stehen.
+    /// </summary>
+    private async Task BartFormen(string ordner)
+    {
+        _stadt.LichtUhrVorgeben(12);
+        async Task Zeigen(string kopf, string frisur, string bart, string name, bool nurHaut = false, bool ohneHaut = false)
+        {
+            (HaarBartKopf.ProbeOhneStraehnen, HaarBartKopf.ProbeOhneHaut) = (nurHaut, ohneHaut);
+            await BuesteZeigen(kopf, frisur, bart);
+            Knipsen($"{ordner}/{name}.png");
+        }
+        foreach (var bart in new[] { "kurzbart9", "zwerg_vollbart_41d", "bartzopf", "gabelbart", "zwergin_kurz", "halbling_kurzbart", "halbling_koteletten" })
+        {
+            await Zeigen("mensch_m2", "m01", bart, $"mensch_{bart}");
+            await Zeigen("mensch_m2", "m01", bart, $"mensch_{bart}_haut", nurHaut: true);
+            await Zeigen("mensch_m2", "m01", bart, $"mensch_{bart}_vorher", ohneHaut: true);
+        }
+        HaarBartKopf.ProbeOhneTressfx = true;
+        foreach (var (kopf, frisur, bart) in new[] { ("halbling_m1", "hm05", "halbling_koteletten"), ("halbling_m1", "hm05", "halbling_kurzbart"), ("zwerg_m1", "zm09", "bartzopf"),
+            ("zwerg_w1", "zw07", "zwergin_kurz"), ("zwerg_w1", "zw07", "zwergin_flaum"), ("zwerg_w1", "zw07", "zwergin_paar"), ("zwerg_w1", "zw07", "zwergin_lang") })
+        {
+            await Zeigen(kopf, frisur, bart, $"{kopf}_{bart}");
+            await Zeigen(kopf, frisur, bart, $"{kopf}_{bart}_haut", nurHaut: true);
+        }
+        HaarBartKopf.ProbeOhneTressfx = false;
+        foreach (var frisur in new[] { "f10", "zw07", "ew01", "ew02", "ew05", "ew10" }) await Zeigen("mensch_w1", frisur, "", $"frisur_{frisur}");
+        foreach (var frisur in new[] { "zm05", "em02", "em03", "em05", "em06", "em09" }) await Zeigen("mensch_m1", frisur, "", $"frisur_{frisur}");
+        KopfVorschau.ProbeKoerperFehlt = true;
+        try { await Zeigen("mensch_m3", "m01", "", "ohne_koerper"); }
+        finally { KopfVorschau.ProbeKoerperFehlt = false; }
+        await Zeigen("mensch_m3", "m01", "", "mit_koerper");
     }
 
     /// <summary>Die vier Tageszeiten für Mann, Frau und Mann mit Bart, dazu der Zwergenbart nachts mit und ohne Kerzenschatten.</summary>
