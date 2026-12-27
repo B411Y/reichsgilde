@@ -310,7 +310,7 @@ class Dach:
         lang = math.dist(f(x, s0), f(x, s1)); e = 1.1/lang*(s1-s0)
         st = [((u, s, 0, k)) for s, k in ((s0, -1), (s1, 1)) for u in [x-breit/2+breit*(i+.5)/7 for i in range(7)]]+[((u, s, k, 0)) for u, k in ((x-breit/2, -1), (x+breit/2, 1)) for s in [s0+(s1-s0)*(i+.5)/5 for i in range(5)]]
         for u, s, kx, ks in st:
-            a = pt(u-kx*1.2+q.uniform(-.3, .3), s-ks*e, 1.0); b = pt(u+kx*1.1+q.uniform(-.3, .3), s+ks*e, .55)
+            a = pt(u-kx*1.2+q.uniform(-.3, .3), s-ks*e, .85); b = pt(u+kx*1.1+q.uniform(-.3, .3), s+ks*e, .4)
             m = tuple((i+j)/2 for i, j in zip(a, b)); n = pt(u, s, 1.35); t.append(seil(.2, 3, [a, n, b], False, .3, .8)+('auf',))
         return t
 
@@ -348,9 +348,9 @@ def plane(x0, x1, y0, y1, hoch=85, fern=False, haengt=35, flicken=True, ecke=5, 
     if flicken:
       fx, fb, fz0, fz1 = x1-88, 13, hoch-32, hoch-14; Z = [fz0, hoch-28, hoch-24, hoch-19, fz1]
       X = sorted({fx-fb, fx+fb, *[u for u, w in ringe[0][1] if w < my and abs(u-fx) < fb-1], *[u for u, w in ringe[1][1] if w < my and abs(u-fx) < fb-1]})
-      t.append((um_x(loft([(x, [(-z, vorn(x, z)-.5) for z in Z]+[(-z, vorn(x, z)-.05) for z in Z[::-1]]) for x in X])), ('tuch', 0, x0, x1, .8), 'auf'))
+      t.append((um_x(loft([(x, [(-z, vorn(x, z)-.5) for z in Z]+[(-z, vorn(x, z)+.1) for z in Z[::-1]]) for x in X])), ('tuch', 0, x0, x1, .8), 'auf'))
       for x, z, ex, ez in [(fx-fb+2*fb*(i+.5)/7, z, 0, k) for i in range(7) for z, k in ((fz0, -1), (fz1, 1))]+[(x, fz0+(fz1-fz0)*(i+.5)/5, k, 0) for i in range(5) for x, k in ((fx-fb, -1), (fx+fb, 1))]:
-          t.append(seil(.2, 3, [(x-ex*1.2, vorn(x-ex*1.2, z-ez*1.2)-.7, z-ez*1.2), (x, vorn(x, z)-.95, z), (x+ex*1.1, vorn(x+ex*1.1, z+ez*1.1)-.25, z+ez*1.1)], False, .3, .8)+('auf',))
+          t.append(seil(.2, 3, [(x-ex*1.2, vorn(x-ex*1.2, z-ez*1.2)-.45, z-ez*1.2), (x, vorn(x, z)-.8, z), (x+ex*1.1, vorn(x+ex*1.1, z+ez*1.1)+.02, z+ez*1.1)], False, .3, .8)+('auf',))
     S = rand(0, .75, .1); z = hoch-9
     t.append(seil(SEIL, 5, [(x, y, z+.4*sin(i*.7)) for i, (x, y) in enumerate(S)], True, .2, 1))
     kx = x1-(32 if flicken else 14); ky = y0-2.4
