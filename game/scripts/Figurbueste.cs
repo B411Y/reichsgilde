@@ -239,7 +239,7 @@ internal sealed partial class Figurbueste : Node3D
     }
 
     /// <summary>Anteil des Körperhalses: oben am Kopf 0, an der Naht zum Rumpf 1. Das vorspringende Kinn gehört ganz zum Kopf (wie kopf_hals.gdshaderinc).</summary>
-    private static float Halsanteil(Vector3 p)
+    internal static float Halsanteil(Vector3 p)
     {
         float kinn = Mathf.SmoothStep(.50f, .80f, p.Z) * Mathf.SmoothStep(-1.05f, -.86f, p.Y);
         return 1 - Mathf.Max(Mathf.SmoothStep(-.86f, -.38f, p.Y), kinn);

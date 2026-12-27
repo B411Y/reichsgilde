@@ -348,8 +348,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Dom katholisch) Brand am neuen Dom (`--blitzschlag=Dom`) nicht angesehen; die Stoffnamen sind die des Rathauses (Schiefer, Bruchstein, Sandstein, Bretter), der Brandschaden sollte greifen wie dort
 - (Dom-Folge) Im Dom innen zeichnen sich im Pixel-Look die Mauerlagen als waagerechte Streifen ab (Blatt `dom_innen_trim`, Zweig „Pixel-Look im Haus“ des Shaders); außen behoben, innen nicht Teil des Auftrags
 - (Dom der Ahtnen) Bisher nur Köln; die Neubau-Dome zeigen bei ahtnischem Stadtglauben weiter keine Einrichtung.
-- (Dom der Ahtnen) Der Geistliche steht fest und atmet nur; sein Haar ist jetzt gezeichnet, der Umriss des Kopfes bleibt von nah eckig (Form der Stadtfrisur). Von ganz nah und von der Seite sieht man dünne Spalte zwischen seinen Fingern.
-- (Dom der Ahtnen, GE-1, Nutzer 27.12.2026) Der Geistliche soll je Partie eine andere Person aus dem Charakterbaukasten sein; noch nicht gebaut.
+- (Dom der Ahtnen) Der Geistliche steht fest und atmet nur, er blinzelt nicht. Von ganz nah und von der Seite sieht man dünne Spalte zwischen seinen Fingern.
+- (Dom der Ahtnen) Zwerge und Halblinge passen nicht ins Gewand; hat einer von ihnen das Amt, steht die feste Person der Partie da. Männer können die Frisur „Tonsur“ bekommen.
 - (Dom der Ahtnen) Die Säulenkerzen gibt es nur im ahtnischen Dom; ob die anderen Glaubensrichtungen sie auch bekommen, ist offen. Bildzeit noch nicht gemessen.
 - (Karren selbst fahren) Kamera zum Karren (Knopf in der Fahrtafel, springt zum gewählten Karren) ist nicht gebaut: Es braucht eine Rückmeldung von der Tafel an die Kamera und das Wiederfinden des Karrens beim Zoomen; Empfehlung: ein Knopf „Hinsehen“ in der Zeile des Karrens (`KarrenFahrtAnzeige`), dazu `Stadtansicht.KarrenZeigen(karren)` (ruft `Kamerafahrt` auf die Stelle von `_karren[karren].Wurzel`).
 - (Karren selbst fahren) Fahrt Betrieb → Betrieb zeigt der Karren auf dem Weg des Kerns (`Stadtwirtschaft.KarrenverlaufZwischen`, mit Fahrzeit nach der Kernzeit: gleichmäßig, ohne Folgeregel und ohne Warten an der Klappbrücke); am Halt des Heimatbetriebs am Markt springt die Reihe der Karren um den Rückstand (ein paar Meter). Die Hofreihe fremder Betriebe zeigt nur die Nummer des Karrens als Abstand; zwei fremde Karren am selben Betrieb stehen nebeneinander, mehr als drei überlappen.
@@ -485,7 +485,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Warenkisten) Ladezeit des ersten Raums mit Kisten messen.
 - (Warenkisten) Im Pixel-Look sind die Brandzeichen aus einigen Blicken (Schmied, Blick 0 und R1) nur als dunkler Fleck zu sehen, von links (L1) erkennt man sie.
 - (Warenkisten) Bei vollem Lager steckt der rechte Blick des Predigers in einem Stapel (schon früher mit den Quadern). Die Stapel stehen dort nur 80 cm auseinander; der Blickpunkt müsste wie beim Wirt versetzt werden.
-- (Raumlaternen, 27.12.2026) Bei Dieb, Wirt und Prediger zeigt eine ausgeschaltete Laterne eine dunkelrote Scheibe, und brennend sitzt die Flamme 3 cm neben der Mitte: `LaternenGruppen` (`Stadtansicht.Feuer.cs`) sammelt Scheiben im Umkreis von 0,16 m, die gegenüberliegende ist 0,17 m entfernt. Vorschlag: 0,2 m; gerechnet, nicht gebaut. Die Laterne wird neu modelliert (Nutzer, 27.12.2026).
+- (Raumlaterne, 27.12.2026) **Handlaterne der Wachen und Passanten** ist noch das alte Teil in `gebaeude/lichter.glb`. Ein Tausch braucht: Knoten `Griff` statt des Ursprungs in der Hand, Stellung „getragen“, eine Fernstufe (heute rund hundert statt 1.503 Dreiecke), ein Netz mit einem Stoff für die gebündelte Darstellung und das Horn im Nachtlicht-Shader (`laternenglas.gdshader`); `FlammenOrt` und `FlammenFuss` in `Stadtansicht.Nachtlichter.cs` anpassen. Beim Halbling (1,10 m) hängt sie nur gut 10 cm über dem Boden.
 - (Innenrelief, 26.12.2026) Beim ersten Umschalten von Niedrig oder Pixel-Look im Raum läuft der Aufbau in einem Bild, ein einmaliger Ruckler ist möglich (gelesen, nicht gemessen). An Steinrändern bleiben bei ganz flachem Blick aus wenigen Dezimetern feine Höhenlinien (8-Bit-Höhe).
 - (Stadtkleidung, 27.12.2026) Die Finger schließen sich noch nicht um den Bügel der Laterne und den Stiel der Fackel (eigener Zweig für die Hände).
 - (Nachtlichter, 27.12.2026) Bei der Arbeit steht die Fackel noch in der Linie des Unterarms, in der gebackenen Arbeitsstufe an fester Stelle neben der Figur; die Flamme kommt dort dem Arm nah. Nur die Stadtkleidung hat die geneigte Haltung.
@@ -503,6 +503,13 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Karren am Alten Markt, Prüfbefund 27.12.2026) Beim Laden werden ein laufendes Ausparken und eine halbe Blende nicht wiederhergestellt; ein vorher verborgener gebuchter Wagen kann sofort zu sehen sein.
 - (Karren am Alten Markt, Prüfbefund 27.12.2026, `7690a9ea3`) Bei 1 Minute je Jahr und zugleich Tempo 32 können sich ein Ausparkender und ein spät gebuchter Rückkehrer für Bruchteile einer Sekunde überdecken: Die Ausfahrt läuft mit dem Tempo, das Ausblenden (`Eingeholt`) braucht eine echte Sekunde. Errechnet, nicht beobachtet; ein ganzes Jahr dauert dort rund 2 Sekunden. Die Prüfung hat den Fall als Pflicht vor dem Merge eingestuft, der Teamleiter hat ihn zurückgestellt. Lösung: Blende vor der gemeinsamen Spur abschließen; im Test Echtzeit (Blende) und Echtzeit × Tempo (Fahrt) trennen und den Abstand auch bei Tempo 32 prüfen (`BuchungssperreTests`).
 - (Karren am Heumarkt, Prüfbefund 27.12.2026) Der Drehtest zählt die eingesetzten Hofwege vor dem möglichen Rückfall auf die rohe Linie. Besser an der fertigen Bahn prüfen, dass beide Hofbögen darin sind.
+- (Charakterbaukasten, 27.12.2026) Schritt 2: Der Stadtkörper nimmt den Kopf aus `koepfe/`. Probe mit der Menschenfrau, erst nach Hals, Fingern und Gesichtshaut. Alle Schritte in `docs/CHARAKTERBAUKASTEN.md`.
+- (Charakterbaukasten, 27.12.2026) Vorschlag zu Schritt 2: Die gleichen kleinen Bilder in den Köpfen (Zunge, Schatten, leeres Relief) zu je einer Datei zusammenlegen.
+- (Charakterbaukasten, 27.12.2026) Schritt 3: Eine Person ist überall gleich, jeder Bürger behält sein Gesicht (CB-2, CB-3).
+- (Charakterbaukasten, 27.12.2026) Schritt 4: Körper im Porträt für Zwerg, Elb und Halbling.
+- (Charakterbaukasten, 27.12.2026) Schritt 5: Räume, Berufe, Kinder und Ork auf den Baukasten umstellen, zuletzt Oger.
+- (Charakterbaukasten, 27.12.2026) Schritt 6: Alte Figuren löschen, erst nach dem Ja des Nutzers.
+- (Charakterbaukasten, 27.12.2026) Figurenschau im Entwicklerfenster (CB-5).
 
 ## Entscheidungen
 
@@ -811,7 +818,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Tuch unten | Nutzer, DO-2 „A“: unter dem Tisch, auf Stufen und Boden weich in Falten gelegt. | 26.12.2026 |
 | Kerzen an den Säulen | Nutzer, DO-3 „Kerzenhalter an den Säulen wären passend, denke ich.“: schlichte Eisenhalter an drei Säulenpaaren, zwei gedämpfte Lichter ohne Schatten, der Altar bleibt der hellste Punkt. | 26.12.2026 |
 | Hände des Geistlichen | Nutzer, DO-4: „Ich denke mal, die sollen zusammengehalten werden, wie als würde jemand beten.“ Die Handflächen liegen jetzt aneinander, die Finger zeigen nach oben, nichts durchdringt sich in allen Atemphasen; Ärmel und Ärmelansatz dazu neu gebaut. | 26.12.2026 |
-| Haar des Geistlichen | Vorgabe: Jede Frisur hat eine sichtbare Haartextur auf der Kopfhaut und wirft Schatten auf die Haut. Form und Zopf der Stadtfrisur `em01`, dazu eigenes Strähnenbild (`haar_straehnen.png`) und eigene Shader (`haar_geistlicher*.gdshader`): Strähnen vom Wirbel zum Rand, dunkelbraun-schwarz, kurze Haare am Ansatz, weicher Schatten. Vorher war die Grundfarbe fast schwarz und die Karten endeten hart. Andere Figuren unverändert. | 27.12.2026 |
+| Wechsel mit dem Amt | Nutzer, GE-2 Ja: Die Person am Altar wechselt mit dem Amt des Dompredigers. | 27.12.2026 |
+| Person am Altar | Nutzer: „ich würde mir wünschen, wenn da halt wirklich eine Person steht aus diesem Charakterbaukasten, also nicht immer die gleiche […]. Zwar mit der Kleidung und dem Gewand“; GE-1 Ja: in jeder neuen Partie jemand anderes, innerhalb einer Partie gleich, auch nach dem Laden. Umsetzung: `Domgeistlicher` wählt aus dem Startwert der Partie (steht im Spielstand, kein neues Feld, kein Kernzufall); hat ein Haus das Amt des Dompredigers und passt sein Oberhaupt ins Gewand, steht das Oberhaupt da. Altahtnisch nur Elben (der Glaube nimmt keine Menschen auf), neuahtnisch auch Menschen, je Männer und Frauen. Kopf, Haar, Bart und Hautton aus dem Baukasten, Gewand und Hände unverändert; andere Größen durch gleichmäßiges Verkleinern der ganzen Figur (Mensch 91 %, Elbin 95 %, Menschenfrau 84 %). | 27.12.2026 |
 | Ärmelfutter | Nutzer, DO-6: bleibt, wie es ist. | 27.12.2026 |
 
 ### Stadtkörper und Kleidung der Zwerge, Elben und Halblinge (PR #729)
@@ -868,8 +876,36 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Durchfahrt | Überall unter jeder Schnur tiefste Wimpelspitze mindestens 3,6 m (höchster Wagen mit Kutscher 2,81 m, gemessen), nicht nur über den bekannten Karrenwegen. | 26.12.2026 |
 | Orte | Feste Angaben in `Festwimpel.cs` statt Suche zur Laufzeit; fällt die Wand an einem Haken weg, fällt die Schnur weg. | 26.12.2026 |
 
+### Raumlaterne (PR #732)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Aussehen | Nutzer: „Komplett neu modellieren und das dann auch als [Prop] für andere Szenen nutzen“ und „LT-2 Empfehlung.“: Vierkantlaterne aus Eiche mit Pyramidendach aus Eisenblech, geschmiedete Bänder statt Scharniere, vier gleiche, leicht trübe Hornscheiben, die Kerze bleibt gut sichtbar. | 27.12.2026 |
+| Modell | Ein Gegenstand `innen/props/laterne.glb` für alle Szenen, drei Stellungen über Bügel und Ring. 14 cm breit, 23 cm bis zur Dachspitze, 31 cm mit Bügel, 34,8 cm am Ring; die Faust aller Völker passt durch den Bügel. | 27.12.2026 |
+| Räume | Alle 40 eingebauten Laternen in 10 Raummodellen werden beim Laden an derselben Stelle ersetzt (39 hängen, 1 steht auf dem Bord der Wachstube). Die Raummodelle und das Licht der Räume bleiben unverändert. Der Boden liegt 2 bis 3 cm tiefer als bisher. | 27.12.2026 |
+| Scheiben finden | Umkreis 0,2 m statt 0,16 m (`Raumlaternen.Umkreis`): Gegenüberliegende Scheiben sind 0,17 m entfernt, vorher blieb bei Dieb, Wirt und Prediger eine als rote Glut stehen, und die Flamme saß neben der Mitte. | 27.12.2026 |
+| Stangen bis zur Decke | Nutzer: „LT-3-4: Ja.“ Alle 39 hängenden Laternen hängen jetzt an etwas Festem. 23 bekommen beim Laden ein Stück Vierkantstange in Stoff und Netz des Raumeisens (kein Zeichenaufruf mehr): 5 hatten gar keine Stange, bei 15 fehlten 20 bis 26 cm bis zu den Brettern zwischen den Balken, 2 beim Prediger endeten 1,4 und 4,7 cm unter dem Gewölbe, im Schlafboden der Diebe reicht die Stange 2,17 m weiter bis unter den First. Die Höhen stehen als Tabelle im Code (`Raumlaternen.Verlaengerungen`), der Test misst sie an den Raummodellen nach. Wandarm (Zelle) und Querstäbe (Schmiede) bleiben. Lage der Laternen und Licht unverändert. | 27.12.2026 |
+| Schein | Das Horn leuchtet bei der Arbeit nur matt (0,35), die Flamme bleibt der hellste Punkt. Aus: Die Kerze ist kalt zu sehen. | 27.12.2026 |
 ### Fackel in Stadtkleidung (PR #729)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Fackel in Stadtkleidung | Auch die Fackel ist jetzt in der Hand, nah wie fern, auf demselben Weg wie die Laterne (`Handbahn`). In der Linie des Unterarms stünde die Flamme in Oberarm und Schulter. Darum ist sie 25° nach außen und 20° nach vorn geneigt, und die Hand greift 18 cm tiefer am Stiel. Gemessen in allen drei Gangarten und im Stand: Flamme mindestens 11 cm von Arm, Haar und Kleidung. Rest: Bei Halblingin und Zwergin streift der Stiel unten den Rock, höchstens 1 cm. | 27.12.2026 |
+
+### Leere Sammelknoten der Passanten (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ausgeblendet, solange leer | Teamleiter: Der gemeinsame Knoten (MultiMesh) eines gebackenen Netzes, einer Frisur oder eines Haaransatzes ist nur sichtbar, wenn in diesem Bild jemand darin steht (`Passantendeckel.KnotenZeigen`, gestellt in `ProbeVatZeichnen` nach dem Füllen, vor dem Zeichnen). Grund: Die Engine zeichnet auch einen leeren, je zwei Aufrufe; durch die neuen Frisuren der Zwerge, Elben und Halblinge kamen 156 dazu, das waren 312 Aufrufe ohne Bild. | 27.12.2026 |
+
+### Ein Charakterbaukasten für alle Figuren (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Regel | Nutzer: „Die sollen alle die gleichen Dateien verwenden.“ Editor, Porträt, Straße und Räume bauen jede Person aus denselben Dateien. Stand, Ziel und Schritte in `docs/CHARAKTERBAUKASTEN.md`. | 27.12.2026 |
+| CB-1 | Bis dahin keine neuen Figuren-Extras, nur Laufendes fertig machen. | 27.12.2026 |
+| CB-2 | In der Stadt alle 4 Gesichter je Volk und Geschlecht mit kleinen Unterschieden, wenn die Messung passt. Ork und Oger haben heute nur je zwei Köpfe, für sie geht das noch nicht. | 27.12.2026 |
+| CB-3 | Jeder Bürger behält sein Gesicht fest, Familie und Mitarbeiter sind draußen wiederzuerkennen. | 27.12.2026 |
+| CB-4 | Weit entfernte Figuren dürfen einfacher sein, vom Spiel aus denselben Dateien berechnet. | 27.12.2026 |
+| CB-5 | Figurenschau im Entwicklerfenster: eine Person nebeneinander in Editor, Porträt, Raum, Stadt nah und fern. | 27.12.2026 |
+| Sperre | Drei Tests verhindern neue Ladestellen, abweichende Kopfhaut am Stadtkörper und doppelte Figurendateien. Ihre Listen dürfen nur kürzer werden. | 27.12.2026 |

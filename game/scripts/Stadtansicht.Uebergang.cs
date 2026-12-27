@@ -31,7 +31,7 @@ public partial class Stadtansicht
         if (_innen == ansicht) return true;
         var schritte = new List<(string, Action)>
         {
-            ("Vorbereiten", () => { if (AnsichtZu(kennung) is { } a) InnenVorbereitenJetzt(a); }),
+            ("Vorbereiten", () => { _domHaarSpaeter = true; try { if (AnsichtZu(kennung) is { } a) InnenVorbereitenJetzt(a); } finally { _domHaarSpaeter = false; } }),
             ("Betreten", () => { _kameraSprung = true; try { InnenansichtBetreten(kennung); } finally { _kameraSprung = false; } }),
         };
         if (!Blende().Starten(UebergangRichtung.Betreten, kennung, schritte, klinke: true)) return false;
@@ -64,7 +64,7 @@ public partial class Stadtansicht
         blende.Ablauf.Schweben(kennung);
         if (blende.Ablauf.VorladenNoetig && kennung is not null && AnsichtZu(kennung) is { HatInnenraum: true } ansicht)
         {
-            if (ansicht.InnenBauer is null) InnenVorbereitenJetzt(ansicht); // ein fehlender Raum wird nicht beim Schweben gebaut (Ruckeln), sondern im Schwarzen
+            if (InnenraumUebergang.BeimSchweben(kennung, ansicht.InnenBauer is null)) InnenVorbereitenJetzt(ansicht); // ein fehlender Raum wird nicht beim Schweben gebaut (Ruckeln), sondern im Schwarzen
             blende.Ablauf.VorladenFertig(kennung);
         }
     }
