@@ -508,6 +508,16 @@ def alle():
     return W
 
 
+def teilnamen(zeilen): return [x.split(' = ')[0] for x in zeilen]
+
+
+def dicht(zeilen):
+    """Genau eine Prüfzeile, jedes Feld darin nur einmal, wasserdicht und ohne offene Kanten."""
+    if len(zeilen) != 1: return False
+    feld = [f.split('=', 1)[0] for f in zeilen[0] if '=' in f]
+    return len(feld) == len(set(feld)) and 'WT=ok' in zeilen[0] and 'NM=0' in zeilen[0]
+
+
 def bauen(sculta, aus, szenen):
     """Formt je Szene (Name -> Zeilen 'teil = Ausdruck') eine GLB. Jeder Lauf bekommt einen neuen Ordner unter <aus>, Vorhandenes bleibt unberührt.
     Nur wenn jedes Teil einzeln als dicht gemeldet ist, entsteht dort die Liste FERTIG; ohne sie nimmt bau.py den Ordner nicht an."""
@@ -516,34 +526,48 @@ def bauen(sculta, aus, szenen):
         q = os.path.join(lauf, n+'.sculta'); ziel = os.path.join(lauf, n+'.glb')
         with open(q, 'x') as d: d.write('\n'.join(zeilen)+'\n')
         e = subprocess.run([sculta, 'eval', '--scene', '-u', 'cm', '-o', ziel, q], capture_output=True, text=True)
-        s = (e.stdout+e.stderr).strip().splitlines(); namen = [x.split(' = ')[0] for x in zeilen]; befund = {}
+        s = (e.stdout+e.stderr).strip().splitlines(); namen = teilnamen(zeilen); befund = {}
         for x in s:
             m = re.match(r'- (\S+): (.*)', x)
             if m: befund.setdefault(m[1], []).append(m[2].split())
-        schlecht = [k for k in namen if len(befund.get(k, [])) != 1 or 'WT=ok' not in befund[k][0] or 'NM=0' not in befund[k][0]]
+        schlecht = [k for k in namen if not dicht(befund.get(k, []))]
         da = os.path.isfile(ziel) and os.path.getsize(ziel) > 0
         print(n, 'Rückgabe', e.returncode, 'Teile', len(namen), 'nicht als dicht bestätigt:', len(schlecht), '' if da else 'GLB fehlt')
         for k in schlecht[:8]: print('   ', k, *[' '.join(b)[:160] for b in befund.get(k, [['kein Prüfergebnis']])])
         if e.returncode: print('\n'.join(s[:12]))
         if e.returncode or schlecht or not namen or not da: fehler.append(n)
     if fehler or not szenen: sys.exit('Formenbau fehlgeschlagen: '+(', '.join(fehler) or 'nichts zu bauen')+' (Ordner '+lauf+')')
-    with open(os.path.join(lauf, 'FERTIG'), 'x') as d: d.write('\n'.join(szenen)+'\n')
+    liste = os.path.join(lauf, 'FERTIG')      # je Zeile Datei und ihre Teile; erst vollständig schreiben, dann benennen
+    with open(liste+'.neu', 'x') as d: d.write(''.join(' '.join([n]+teilnamen(zeilen))+'\n' for n, zeilen in szenen.items()))
+    os.rename(liste+'.neu', liste)
     print('FORMORDNER', lauf)
     return lauf
 
 
-def fertig(ordner, name):
-    """Pfad der Form aus einem vollständig gelungenen Lauf, sonst Abbruch."""
+def fertig(ordner, szenen):
+    """Name -> Pfad aller Formen eines vollständig gelungenen Laufs. Fehlt eine erwartete Szene, ein Teil oder eine Datei: Abbruch."""
     liste = os.path.join(ordner, 'FERTIG')
     if not os.path.isfile(liste): raise SystemExit('Kein erfolgreicher Formenbau in '+ordner)
-    with open(liste) as d:
-        if name not in d.read().split(): raise SystemExit(name+' gehört nicht zu diesem Lauf: '+ordner)
-    return os.path.join(ordner, name+'.glb')
+    with open(liste) as d: da = {z.split()[0]: z.split()[1:] for z in d if z.strip()}
+    pfad = {n: os.path.join(ordner, n+'.glb') for n in szenen}
+    fehlt = [n for n, zeilen in szenen.items() if da.get(n) != teilnamen(zeilen) or not os.path.isfile(pfad[n]) or not os.path.getsize(pfad[n])]
+    if fehlt or not szenen: raise SystemExit('Formenbau unvollständig oder veraltet: '+(', '.join(fehlt) or 'nichts erwartet')+' (Ordner '+ordner+')')
+    return pfad
+
+
+def exportiert(ergebnis, pfad):
+    """Pfad der Ausgabe, wenn Blender FINISHED meldet und die Datei da ist, sonst Abbruch."""
+    if ergebnis != {'FINISHED'} or not os.path.isfile(pfad) or not os.path.getsize(pfad): raise SystemExit(f'Export fehlgeschlagen: {pfad} {ergebnis}')
+    return pfad
+
+
+def szenen():
+    return {ware: [f'k{ki}_t{ti} = {t[0]}' for ki, (_, teile, _) in enumerate(knoten) for ti, t in enumerate(teile)] for ware, knoten in alle().items()}
 
 
 def main():
     sculta, aus = sys.argv[1:3]
-    bauen(sculta, aus, {ware: [f'k{ki}_t{ti} = {t[0]}' for ki, (_, teile, _) in enumerate(knoten) for ti, t in enumerate(teile)] for ware, knoten in alle().items()})
+    bauen(sculta, aus, szenen())
 
 
 if __name__ == '__main__': main()
