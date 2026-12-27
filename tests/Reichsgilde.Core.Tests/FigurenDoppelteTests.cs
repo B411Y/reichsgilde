@@ -33,6 +33,9 @@ static class FigurenDoppelteTests
         Datei schnauzer.tfx.gz | baerte < baerte | 1
         Datei wange.anker.gz | baerte < baerte | 1
         Datei wange.tfx.gz | baerte < baerte | 1
+        # Ausnahme, Nutzer 27.12.2026, BK-2: Zopfteile von Bartzopf und Gabelbart. Gleiche Dreiecke, andere Form: Die Punkte liegen bis zu 41 mm (Kern) und 22 mm (Leder) auseinander.
+        Netz kern | baerte < baerte | 1
+        Netz leder | baerte < baerte | 1
         """;
 
     /// <summary>Ab so vielen Dreiecken zählt ein Netz auch verschoben oder vergrößert als dasselbe (gleiche Dreiecke, gleiche Lage auf der Textur).</summary>

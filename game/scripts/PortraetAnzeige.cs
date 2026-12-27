@@ -88,13 +88,40 @@ public partial class PortraetAnzeige : Control
     private readonly double _phase = GD.Randf() * 100;
 
     /// <summary>Ein Porträt in <paramref name="groesse"/> Pixeln Kantenlänge. Ohne <paramref name="lebendig"/> steht es still (Vorschau, Bildschirmfoto).</summary>
-    public static PortraetAnzeige Neu(int groesse, bool lebendig = true) => new()
+    public static PortraetAnzeige Neu(int groesse, bool lebendig = true, bool bueste = false) => new()
     {
         CustomMinimumSize = new Vector2(groesse, groesse),
         MouseFilter = MouseFilterEnum.Pass,
         SizeFlagsVertical = SizeFlags.ShrinkCenter,
         _lebendig = lebendig,
+        Bueste = bueste,
     };
+
+    /// <summary>
+    /// Zeigt die Person als Büste mit Hals, Schultern und Kleid in den Hausfarben, sofern ihr Volk schon einen Körper hat (<c>editor_koerper.json</c>). Bisher nur das eigene
+    /// Oberhaupt in der Leiste. Alle anderen Porträts zeigen weiter den Kopf allein.
+    /// </summary>
+    private bool Bueste { get; init; }
+
+    /// <summary>Anteil der Kantenlänge, den der Rahmen oben abdeckt.</summary>
+    internal float VerdecktOben { get; set; }
+
+    /// <summary>Das Wappen des Hauses. Seine Farben trägt das Kleid der Büste.</summary>
+    internal Wappen? Hauswappen
+    {
+        get => _hauswappen;
+        set
+        {
+            value = ProbeWappen ?? value;
+            if (_hauswappen == value) return;
+            _hauswappen = value;
+            foreach (var bild in new[] { _modell, _naechstes })
+                if (bild != null && value is { } w) bild.Hauswappen = w;
+        }
+    }
+
+    private Wappen? _hauswappen;
+    internal static Wappen? ProbeWappen; // nur Prüfläufe: andere Hausfarben
 
     public override void _Ready()
     {
@@ -184,6 +211,21 @@ public partial class PortraetAnzeige : Control
 
     private Person? _kopfPerson;
     private KopfVorschau? _modell;
+    private KopfVorschau? _naechstes; // die Büste, die gerade entsteht. Bis sie steht, bleibt das vorige Bild
+
+    // Nur für Prüfläufe (Hauptszene.Portraetprobe.cs): zeigt in der Leiste diesen Kopf mit dieser Frisur und diesem Bart.
+    internal static (string Kopf, string Frisur, string Bart)? Probe;
+    internal static Color? ProbeHaar;
+    internal void NeuBauen() => KopfZeigen();
+    internal Rid? Bildfenster => _modell?.Bildfenster;
+    internal string AusschnittProbe => _modell?.AusschnittProbe() ?? "kein Bild";
+    internal void ModellZeigen(bool an) { if (_modell != null) _modell.Visible = an; }
+
+    /// <summary>Eine Büste entsteht noch.</summary>
+    internal bool BuesteLaedt => _naechstes != null;
+
+    /// <summary>Hinter dem Ladebild: die entstehende Büste ohne Pause zwischen ihren Schritten bauen.</summary>
+    internal void BuesteEilt() => _naechstes?.FigurEilt();
 
     // Die fünf gemalten Auswahlbilder im Menü bleiben Vergleichsbilder. Die große Vorschau
     // teilt dort den bereits gerenderten Editor-Kopf, einschließlich aller Regler und des Barts.
@@ -199,28 +241,92 @@ public partial class PortraetAnzeige : Control
     private void KopfZeigen()
     {
         if (!IsInsideTree() || _zuletzt is not { } daten) return;
+        _naechstes?.QueueFree();
+        _naechstes = null;
+        var neu = KopfBauen(daten);
+        if (neu is { FigurLaedt: true })
+        {
+            _naechstes = neu;
+            neu.Visible = false;
+            if (_modell != null) _silhouette.Visible = false;
+            neu.FigurGeladen += () =>
+            {
+                // Ein Neubau am gezeigten Kopf kann auch scheitern, etwa nach einer neuen Tönung.
+                if (_modell == neu && !neu.Zeigbar) KopfEinsetzen(null);
+                if (_naechstes != neu) return;
+                _naechstes = null;
+                if (!neu.Zeigbar)
+                {
+                    neu.QueueFree();
+                    neu = null;
+                }
+                KopfEinsetzen(neu);
+            };
+        }
+        else
+        {
+            if (neu is { Zeigbar: false })
+            {
+                neu.QueueFree();
+                neu = null;
+            }
+            KopfEinsetzen(neu);
+        }
+    }
+
+    /// <summary>Zeigt diesen Kopf anstelle des bisherigen, ohne Kopf das gemalte Bild oder den Schattenriss.</summary>
+    private void KopfEinsetzen(KopfVorschau? bild)
+    {
         _modell?.QueueFree();
-        _modell = null;
-        _person.Visible = true;
+        _modell = bild;
+        if (Bueste && bild is null) WandBeleuchten(null);
+        _person.Visible = bild is null;
+        _silhouette.Visible = bild is null && _person.Texture is null;
+        if (bild is null)
+        {
+            if (IsNodeReady()) VersehrungAnwenden(); // zurück aufs gemalte Bild: dessen Klappe und Verband
+            return;
+        }
+        bild.Visible = true;
+        if (Bueste)
+        {
+            // Wand und Kopf aus demselben Stand, auch beim Erbfall (KopfVorschau.Raumlicht.cs)
+            Modulate = Colors.White;
+            bild.WandGeaendert = WandBeleuchten;
+            bild.RaumlichtAbgleichen();
+        }
+        if (IsNodeReady()) VersehrungAnwenden(); // der 3D-Kopf entsteht erst hier: Klappe ans Modell, Ebene wieder obenauf
+    }
+
+    /// <summary>Der 3D-Kopf dieser Person oder null, wenn es für sie nur das gemalte Bild gibt.</summary>
+    private KopfVorschau? KopfBauen((Volk, Geschlecht, Aussehen, Altersstufe, Kleidung, Standgruppe) daten)
+    {
         var (volk, geschlecht, aussehen, alter, _, _) = daten;
-        if (alter == Altersstufe.Kind || !HaarBartKopf.TressfxDa || Name == "EditorPortraet") return;
+        if (alter == Altersstufe.Kind || (!Bueste && !HaarBartKopf.TressfxDa) || Name == "EditorPortraet") return null; // die Büste hat ohne TressFX Haar in Ruheform
         var p = _kopfPerson;
         var gruppe = KopfVorschau.Haargruppe(volk, geschlecht);
         var kopf = p?.Kopf is not null ? Kopfkatalog.KopfformVon(p).Name :
             $"{volk.ToString().ToLowerInvariant()}_{(geschlecht == Geschlecht.Frau ? "w" : "m")}{1 + aussehen.Gesicht % (volk is Volk.Ork or Volk.Oger ? 2 : 4)}";
         var form = KopfVorschau.FormFuer(gruppe, p?.Erbgut.SichtbarerWert("frisur") ?? (aussehen.Gesicht * 53 % 256), editor: p?.Kopf != null);
-        if (form == "" || !EditorKoepfe.Vorhanden(kopf)) return;
-        var bild = new KopfVorschau();
+        var bartform = Personenbild.Bart(volk, geschlecht, p?.Bart);
+        if (Bueste && Probe is { } probe) (kopf, form, bartform) = probe;
+        if (form == "" || !EditorKoepfe.Vorhanden(kopf)) return null;
+        var alsBueste = Bueste && KopfVorschau.HatKoerper(kopf);
+        if (Bueste && !alsBueste && Probe is null) return null; // ohne eigenen Körper stünde der Kopf nackt im Rahmen; bis es ihn gibt, das gemalte Bild
+        var bild = new KopfVorschau { MitFigur = alsBueste, AlsBueste = alsBueste, VerdecktOben = VerdecktOben };
+        if (Bueste) bild.RaumlichtAnlegen(); // Kerze und Fenster nur in der Leiste (KopfVorschau.Raumlicht.cs)
+        if (_hauswappen is { } haus) bild.Hauswappen = haus;
         bild.AlsPortraet(_lebendig && CustomMinimumSize.X >= Mittel);
         AddChild(bild);
-        bild.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var farbe = alter == Altersstufe.Alt ? HaarFarbe.Grau :
+        if (Bueste) SchaerfeAngleichen(bild);
+        else bild.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        var farbe = Bueste && ProbeHaar is { } haarprobe ? haarprobe : alter == Altersstufe.Alt ? HaarFarbe.Grau :
             FigurenBaukasten.EditorHaar(p) is { } ton ? HaarFarbe.AusWerten(ton) :
             Farbe(aussehen.Haar == Haarfarbe.Kahl ? Haarfarbe.Schwarz : aussehen.Haar);
         if (!bild.KopfLaden(kopf) || !bild.FrisurSetzen(form, farbe))
         {
             bild.QueueFree();
-            return;
+            return null;
         }
         int Gen(string id) => p?.Erbgut.SichtbarerWert(id) ?? Erbgutvorlage.Standard.Gen(id)!.Grenzen(volk).Mittel;
         bild.HautSetzen(p?.Hautfarbe is { } h ? Color.Color8((byte)h.Rot, (byte)h.Gruen, (byte)h.Blau) :
@@ -234,13 +340,54 @@ public partial class PortraetAnzeige : Control
                 var d = Gen(gen.Kennung) - m;
                 bild.FormSetzen(z.Formschluessel, z.Grenze * d / Math.Max(1f, d >= 0 ? 255 - m : m));
             }
-            if (p.Bart is { } bart && Bartkatalog.DarfBart(volk, geschlecht) && HaarBartKopf.Hat(kopf, bart))
-                bild.BartSetzen(bart, p.Bartfarbe is { } b ? HaarFarbe.AusWerten(b) : farbe);
+            if (bartform.Length > 0)
+                bild.BartSetzen(bartform, p.Bartfarbe is { } b ? HaarFarbe.AusWerten(b) : farbe);
         }
         bild.AnsichtSetzen(-13);
-        _modell = bild;
-        _person.Visible = _silhouette.Visible = false;
-        if (IsNodeReady()) VersehrungAnwenden(); // der 3D-Kopf entsteht erst hier: Klappe ans Modell, Ebene wieder obenauf
+        return bild;
+    }
+
+    internal void RaumlichtSetzen(bool an) => _modell?.RaumlichtSetzen(an);
+
+    private TextureRect? _schein;
+
+    /// <summary>Die gemalte Wand hinter der Büste folgt der Tageszeit: dunkler und getönt, mit einem breiten warmen Schein von links, wo das Kerzenlicht herkommt. Er beginnt außerhalb des Bilds: ohne sichtbare Kerze kein heller Fleck.</summary>
+    private void WandBeleuchten((Color Wand, Color Schein)? licht)
+    {
+        if (_schein == null)
+        {
+            var schein = new Vector2(-0.35f, 0.45f);
+            var verlauf = new Gradient();
+            verlauf.SetColor(0, Colors.White);
+            verlauf.SetColor(1, new Color(1, 1, 1, 0));
+            _schein = new TextureRect
+            {
+                Texture = new GradientTexture2D { Gradient = verlauf, Width = 128, Height = 128, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = schein, FillTo = schein + new Vector2(1.25f, 0) },
+                Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add },
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            _schein.SetAnchorsPreset(LayoutPreset.FullRect);
+            AddChild(_schein);
+            MoveChild(_schein, _grund.GetIndex() + 1); // vor der Wand, hinter der Person
+        }
+        if (_grund.Modulate != (licht?.Wand ?? Colors.White)) _grund.Modulate = licht?.Wand ?? Colors.White;
+        _schein.Visible = licht != null;
+        if (licht is { } l) _schein.SelfModulate = l.Schein;
+    }
+
+    private const float FeinBis = 420;
+
+    // Die Oberfläche ist auf großen Bildschirmen vergrößert, ein Fenster darin aber nicht: Ohne Ausgleich zeichnete es in 4K so grob wie bei 1600 x 900.
+    private void SchaerfeAngleichen(KopfVorschau bild)
+    {
+        var faktor = Math.Max(1f, GetWindow().ContentScaleFactor);
+        // Im kleinen Bild sind Haare schmaler als ein Bildpunkt: doppelt so fein zeichnen, sonst flimmern ihre Kanten.
+        if (Size.X * faktor < FeinBis && Kerzenlicht) faktor *= 2;
+        var groesse = (Size * faktor).Ceil();
+        if (groesse.X < 1 || groesse.Y < 1 || bild.Size == groesse) return;
+        bild.Size = groesse;
+        bild.Scale = Size / groesse;
     }
 
     public void Zeigen(Volk volk, Geschlecht geschlecht, Aussehen aussehen, Altersstufe alter, Kleidung kleidung, Standgruppe gruppe)
@@ -338,6 +485,7 @@ public partial class PortraetAnzeige : Control
             if (_blinzelnT >= Dauer) _blinzelnT = -1;
         }
         if (!_hatZu) blinzeln = 0;
+        if (Bueste && _modell is { } bueste) SchaerfeAngleichen(bueste);
 
         // Atmen: ~4 s je Zug, ±0,6 %
         var atmen = 1f + 0.006f * (float)Math.Sin(t * Math.Tau / 4.0);
@@ -356,8 +504,10 @@ public partial class PortraetAnzeige : Control
         _material.SetShaderParameter("nicken", nicken);
         _versehrungsebene?.Mitgehen(atmen, nicken); // Klappe geht mit dem Gesicht (VS-1)
 
+        // Die Büste mit Raumlicht flackert selbst. Sonst gilt das Flackern der gemalten Bilder.
         // Kerzenlicht: zwei unregelmäßige Wellen, warm getönt; in der Stufe Niedrig aus
-        if (Kerzenlicht)
+        if (_modell is { HatRaumlicht: true }) Modulate = Colors.White;
+        else if (Kerzenlicht)
         {
             var f = 0.5f + 0.5f * (float)(Math.Sin(t * 5.3) * 0.5 + Math.Sin(t * 12.1 + 1.7) * 0.3 + Math.Sin(t * 2.1) * 0.2);
             var a = 0.94f + 0.06f * f;

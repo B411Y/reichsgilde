@@ -123,10 +123,11 @@ public partial class Hauptszene
         grund.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         maske.AddChild(grund);
         var seite = LadeStil.Mass("portraet_breite") - 2 * rand;
-        _ladePortraet = PortraetAnzeige.Neu(seite); // das Oberhaupt (PR #211), blinzelt ab und zu
+        _ladePortraet = PortraetAnzeige.Neu(seite, bueste: !OS.GetCmdlineUserArgs().Contains("--portraetbueste=0")); // das Oberhaupt (PR #211) als Büste
         _ladePortraet.MouseFilter = Control.MouseFilterEnum.Ignore;
         _ladePortraet.Position = new Vector2(rand, LadeStil.Mass("portraet_hoehe") - rand - seite); // steht auf der Schwelle, der Bogen schneidet oben ab
         _ladePortraet.Size = new Vector2(seite, seite);
+        _ladePortraet.VerdecktOben = Math.Max(0, rand - _ladePortraet.Position.Y) / seite;
         maske.AddChild(_ladePortraet);
         var bogen = new TextureRect
         {
@@ -142,6 +143,24 @@ public partial class Hauptszene
         _ladeName = LadeStil.Text(_ladeNamensschild, "", "LadeName");
         _ladeName.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _ladeName.HorizontalAlignment = HorizontalAlignment.Center;
+    }
+
+    /// <summary>
+    /// Hinter dem Ladebildschirm: wartet, bis die Büste des Oberhaupts steht, und zeichnet sie einmal (Shader). Begonnen hat sie mit den ersten Bildern der Stadt,
+    /// meist ist sie also schon fertig. Nach 10 s geht es ohne sie weiter, dann erscheint sie im Spiel.
+    /// </summary>
+    private async Task BuesteAbwarten()
+    {
+        var anfang = Time.GetTicksMsec();
+        LadeWerteAnzeigen(); // nach einem Einzug steht vielleicht erst jetzt fest, wer das Haus führt
+        _ladePortraet.BuesteEilt();
+        var nochBilder = _ladePortraet.BuesteLaedt ? 2 : 0;
+        while ((_ladePortraet.BuesteLaedt || nochBilder-- > 0) && Time.GetTicksMsec() - anfang < 10000)
+        {
+            await Ladebildschirm.Bild(GetTree());
+            if (Verlassen) return;
+        }
+        Ladezeit.Marke("Büste des Oberhaupts");
     }
 
     /// <summary>Klick aufs Porträt: die Charakterseite des eigenen Oberhaupts (ein zweiter Klick schließt sie).</summary>
@@ -318,6 +337,7 @@ public partial class Hauptszene
         var oberhaupt = w.Familien.Von(_spieler)?.Oberhaupt;
         _ladePortraetfach.Visible = _ladeNamensschild.Visible = true;
         _ladePortraet.Visible = oberhaupt is not null;
+        _ladePortraet.Hauswappen = _spieler.Wappen;
         if (oberhaupt is not null) _ladePortraet.Zeigen(w.Familien, oberhaupt);
         var stand = w.StandVon(_spieler).Name;
         Setzen(_ladeName, oberhaupt is not null ? $"{oberhaupt.Vorname} · {stand}" : stand);
