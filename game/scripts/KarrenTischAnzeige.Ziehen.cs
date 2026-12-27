@@ -76,8 +76,7 @@ public partial class KarrenTischAnzeige
             text = vorgang.Art switch
             {
                 Art.Laden => $"{was} aufladen\n{Zahlenformat.Ganz(zug.Lager!.ImLager(zug.Ware) - menge)} bleiben im Lager",
-                Art.Abladen => $"{was} abladen\n{Zahlenformat.Ganz(vorgang.Karren.Ladung.GetValueOrDefault(zug.Ware) - menge)} bleiben auf dem Karren" +
-                    (vorgang.Karren.OhneLagerplatz(vorgang.Lager!).TryGetValue(zug.Ware, out var zuviel) ? $"\n{Zahlenformat.Ganz(zuviel)} passen nicht ins Lager" : ""),
+                Art.Abladen => $"{was} abladen\n{Abladerest(vorgang, zug.Ware, menge)}",
                 Art.Kaufen => $"{was} kaufen\nfür {Zahlenformat.Kommazahl(w.KarrenKaufpreis(zug.Ware, menge))} {geld}",
                 _ => $"{was} verkaufen\nfür {Zahlenformat.Kommazahl(w.KarrenHandelBarerloes(vorgang.Karren, zug.Ware, menge))} {geld}",
             };
@@ -158,6 +157,16 @@ public partial class KarrenTischAnzeige
                 flaeche.Modulate = Colors.White;
                 flaeche.QueueRedraw();
             }
+    }
+
+    /// <summary>Was nach dem Abladen auf dem Karren bleibt – und wie viel davon nur deshalb, weil es nicht ins Lager passt.</summary>
+    private static string Abladerest(Vorgang v, string ware, int menge)
+    {
+        var bleibt = v.Karren.Ladung.GetValueOrDefault(ware) - menge;
+        if (!v.Karren.OhneLagerplatz(v.Lager!).TryGetValue(ware, out var zuviel)) return $"{Zahlenformat.Ganz(bleibt)} bleiben auf dem Karren";
+        return zuviel == bleibt
+            ? $"{Zahlenformat.Ganz(bleibt)} passen nicht ins Lager\nund bleiben auf dem Karren"
+            : $"{Zahlenformat.Ganz(bleibt)} bleiben auf dem Karren\n{Zahlenformat.Ganz(zuviel)} passen nicht ins Lager";
     }
 
     private void Abgelegt(Func<Zug, Vorgang?> ziel)
