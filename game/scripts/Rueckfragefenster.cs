@@ -288,9 +288,11 @@ public partial class Rueckfragefenster : Control
         var angebot = new Angebot();
         var gehalten = false; // solange der Knopf gedrückt ist, bleibt stehen, was man bestätigt
 
+        double Betrag(Stadtwirtschaft jetzt) => kauf ? jetzt.KarrenKaufpreis(ware, menge) : jetzt.KarrenHandelBarerloes(karren, ware, menge);
+
         string Frage(Stadtwirtschaft jetzt)
         {
-            var betrag = kauf ? jetzt.KarrenKaufpreis(ware, menge) : jetzt.KarrenHandelBarerloes(karren, ware, menge);
+            var betrag = Betrag(jetzt);
             return $"{Zahlenformat.Ganz(menge)} {ware} für {Zahlenformat.Kommazahl(betrag)} {jetzt.Daten.Allgemein.Waehrung} {(kauf ? "kaufen" : "verkaufen")}?";
         }
 
@@ -307,11 +309,12 @@ public partial class Rueckfragefenster : Control
         {
             if (ZuFrueh || simulation.Wirtschaft is not { } jetzt) return;
             if (Stand(jetzt, out var e) is { } nein) { Abbruch(jetzt, nein); return; }
-            if (!angebot.Bestaetigen(Frage(jetzt))) { NeuFragen(titel, hinweis, angebot); return; }
+            if (!angebot.Bestaetigen(Frage(jetzt))) { angebot.Betrag = Betrag(jetzt); NeuFragen(titel, hinweis, angebot); return; }
             Schliessen();
             var waren = new Dictionary<string, int> { [ware] = menge };
             var leer = new Dictionary<string, int>();
-            senden(new KarrenHandeln(e!.Heimat.Name, e.Nr, kauf ? leer : waren, kauf ? waren : leer));
+            senden(new KarrenHandeln(e!.Heimat.Name, e.Nr, kauf ? leer : waren, kauf ? waren : leer, e.Karren.Kennung,
+                Mindesterloes: kauf ? null : angebot.Betrag, Hoechstkosten: kauf ? angebot.Betrag : null));
         });
         ja.ButtonDown += () => gehalten = true;
         ja.ButtonUp += () => gehalten = false;
@@ -321,7 +324,11 @@ public partial class Rueckfragefenster : Control
         {
             if (simulation.Wirtschaft is not { } jetzt) return;
             if (Stand(jetzt, out _) is { } nein) { Abbruch(jetzt, nein); return; }
-            if (!gehalten) Setzen(titel, angebot.Gezeigt = Frage(jetzt));
+            if (!gehalten)
+            {
+                angebot.Betrag = Betrag(jetzt);
+                Setzen(titel, angebot.Gezeigt = Frage(jetzt));
+            }
             var geld = jetzt.Daten.Allgemein.Waehrung;
             Setzen(zeilen[1], $"In der Kasse: {Zahlenformat.Ganz(spieler.Vermoegen)} {geld}" + (kauf ? "" : " · Erlös nach Steuer"));
         }
@@ -373,10 +380,10 @@ public partial class Rueckfragefenster : Control
         {
             if (ZuFrueh || simulation.Wirtschaft is not { } jetzt) return;
             if (Karrenrechnung.VerkaufGrund(jetzt, spieler, b, karren) is { } nein) { Abbruch(jetzt, Grund.Abgebrochen(nein)); return; }
-            if (!angebot.Bestaetigen(Frage(jetzt))) { NeuFragen(titel, hinweis, angebot); return; }
+            if (!angebot.Bestaetigen(Frage(jetzt))) { angebot.Betrag = jetzt.KarrenErloes(karren); NeuFragen(titel, hinweis, angebot); return; }
             var nr = Karrenrechnung.Nummer(b, karren);
             Schliessen();
-            senden(new KarrenVerkaufen(b.Name, nr));
+            senden(new KarrenVerkaufen(b.Name, nr, karren.Kennung, angebot.Betrag));
         });
         ja.ButtonDown += () => gehalten = true;
         ja.ButtonUp += () => gehalten = false;
@@ -386,7 +393,11 @@ public partial class Rueckfragefenster : Control
         {
             if (simulation.Wirtschaft is not { } jetzt) return;
             if (Karrenrechnung.VerkaufGrund(jetzt, spieler, b, karren) is { } nein) { Abbruch(jetzt, Grund.Abgebrochen(nein)); return; }
-            if (!gehalten) Setzen(titel, angebot.Gezeigt = Frage(jetzt));
+            if (!gehalten)
+            {
+                angebot.Betrag = jetzt.KarrenErloes(karren);
+                Setzen(titel, angebot.Gezeigt = Frage(jetzt));
+            }
             var lager = karren.StandortVon(jetzt) ?? b;
             var ladung = karren.Ladung.Where(x => x.Value > 0).OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => (x.Key, x.Value)).ToList();
             Setzen(zeilen[1], ladung.Count == 0 ? "Ladung: keine" : $"Ladung ins Lager von {lager.Name}: {Karrenrechnung.Posten(ladung)}");

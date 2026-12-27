@@ -76,7 +76,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 - (Würfeln um die Startplätze) Mehrspieler: `StartplatzVerfallen` mit den Fristen zählt die Oberfläche noch nicht. Würfelcontroller nur nach Code geprüft.
 - (Bautafel) Bei 200 % auf 1280 × 800 rollt die Tafel „Euer Platz in der Stadt“ stark (alter Stil, nicht Teil des Würfelns).
-- Karrenfenster: Die Lagergrenze beim Abladen und beim Verkauf eines beladenen Karrens sperren nur die Fenster (Karrenfenster und „Umland → Mehr“). Sobald kern das begrenzt, die Sperren und Hinweise nachziehen.
 
 ## Entscheidungen
 
@@ -354,3 +353,12 @@ der Kasten je Ware (gemaltes Holz statt getönter Eichenfläche), Lagerbrett als
 | F5 (TP-5): Zeichen wie „⚠“, „✗“, „✔“ fehlen den Spielschriften | Eine kleine Zeichenschrift als Ausweichschrift, an einer Stelle in `Schriften.cs` |
 
 Umgesetzt mit selbst gezeichneten Umrissen (`tools/assets/zeichenschrift_bauen.py`). Die gezeichneten Haken und Kreuze beim Bauen (`Kreuz.Zeile`) bleiben.
+
+### Karrenfenster an die Kernregeln (PR folgt)
+
+| Frage | Entscheidung | Datum |
+|---|---|---|
+| Welcher Karren | Jeder Karrenbefehl der Oberfläche schickt die feste Kennung mit (auch Marktfenster, „Umland → Mehr“ und Werkstattfenster). | 27.12.2026 |
+| Bestätigter Preis | Kauf, Verkauf und Karrenverkauf schicken den angezeigten Betrag ungerundet mit, gemerkt beim Anzeigen (`Angebot.Betrag`). | 27.12.2026 |
+| Sperren | Lagerplatz und Geld für einen neuen Karren sagt der Kern (`FreierLagerplatz`, `OhneLagerplatz`, `KarrenKaufVerboten`, `KarrenVerkaufVerboten`); beim Warenkauf bleibt die Überschrift „Nicht genug Geld“ im Fenster, der Kern lehnt dasselbe ab. | 27.12.2026 |
+| Abladen mit Rest | Mengenfrage und Ziehvorschau nennen, wie viel nicht ins Lager passt; „Alles abladen“ nennt den Rest im Hinweis, der Kern in der Meldung. | 27.12.2026 |

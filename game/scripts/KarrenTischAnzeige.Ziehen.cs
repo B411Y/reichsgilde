@@ -76,7 +76,8 @@ public partial class KarrenTischAnzeige
             text = vorgang.Art switch
             {
                 Art.Laden => $"{was} aufladen\n{Zahlenformat.Ganz(zug.Lager!.ImLager(zug.Ware) - menge)} bleiben im Lager",
-                Art.Abladen => $"{was} abladen\n{Zahlenformat.Ganz(vorgang.Karren.Ladung.GetValueOrDefault(zug.Ware) - menge)} bleiben auf dem Karren",
+                Art.Abladen => $"{was} abladen\n{Zahlenformat.Ganz(vorgang.Karren.Ladung.GetValueOrDefault(zug.Ware) - menge)} bleiben auf dem Karren" +
+                    (vorgang.Karren.OhneLagerplatz(vorgang.Lager!).TryGetValue(zug.Ware, out var zuviel) ? $"\n{Zahlenformat.Ganz(zuviel)} passen nicht ins Lager" : ""),
                 Art.Kaufen => $"{was} kaufen\nfür {Zahlenformat.Kommazahl(w.KarrenKaufpreis(zug.Ware, menge))} {geld}",
                 _ => $"{was} verkaufen\nfür {Zahlenformat.Kommazahl(w.KarrenHandelBarerloes(vorgang.Karren, zug.Ware, menge))} {geld}",
             };
@@ -172,8 +173,8 @@ public partial class KarrenTischAnzeige
     {
         if (_simulation?.Wirtschaft is not { } w || Eintrag(w, v.Karren) is not { } e) return;
         var waren = new Dictionary<string, int> { [v.Ware] = menge };
-        if (v.Art == Art.Laden) Befehlen(new KarrenBeladen(e.Heimat.Name, e.Nr, waren));
-        else if (v.Art == Art.Abladen) Befehlen(new KarrenAbladen(e.Heimat.Name, e.Nr, waren));
+        if (v.Art == Art.Laden) Befehlen(new KarrenBeladen(e.Heimat.Name, e.Nr, waren, e.Karren.Kennung));
+        else if (v.Art == Art.Abladen) Befehlen(new KarrenAbladen(e.Heimat.Name, e.Nr, waren, e.Karren.Kennung));
         else Rueckfrage(v, menge);
     }
 
@@ -182,8 +183,7 @@ public partial class KarrenTischAnzeige
 
     /// <summary>
     /// Geht dieser Vorgang jetzt? Null: ja, <paramref name="menge"/> ist dann die Stückzahl (<paramref name="wunsch"/>, ohne ihn so viel, wie
-    /// passt). <paramref name="geld"/>: beim Kauf auch die Kasse prüfen. Die Sperrgründe kommen aus dem Kern; das volle Lager prüft bisher nur
-    /// das Fenster (der Kern lädt über die Höchstmenge ab, Entscheidung 26.12.).
+    /// passt). <paramref name="geld"/>: beim Kauf auch die Kasse prüfen. Die Sperrgründe und der freie Lagerplatz kommen aus dem Kern.
     /// </summary>
     private Grund? Pruefen(Stadtwirtschaft w, Vorgang v, int? wunsch, bool geld, out int menge)
     {
@@ -210,7 +210,8 @@ public partial class KarrenTischAnzeige
                     if (k.Ladung.GetValueOrDefault(v.Ware) == 0) return Grund.Abgebrochen($"{k.Name} hat keine Ware „{v.Ware}“ mehr geladen.");
                     passend = Karrenrechnung.Abladmenge(lager, k, v.Ware, v.Gewaehlt);
                     if (passend == 0)
-                        return Grund.Abgebrochen($"Das Lager von {lager.Name} ist für „{v.Ware}“ voll: {Zahlenformat.Ganz(lager.ImLager(v.Ware))} von {Zahlenformat.Ganz(lager.LagerKapazitaetJeWare)}.");
+                        return Grund.Abgebrochen(w.KarrenAbladenVerboten(_spieler!, e.Heimat, e.Nr, new Dictionary<string, int> { [v.Ware] = 1 })
+                            ?? $"Das Lager von {lager.Name} ist für „{v.Ware}“ voll.");
                 }
                 break;
             case Art.Kaufen:

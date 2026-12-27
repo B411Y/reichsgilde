@@ -455,11 +455,10 @@ public partial class BetriebsVerwaltung : VBoxContainer
             VerkaufenAngleichen(verkaufen, b, i, w);
         }
         // Höchstzahl je Ort aus dem Kern (Datenversion 66: Werkstatt 3, Umland 5) – gesperrt mit Grund im Tooltip
-        var grenze = w.KarrenKaufVerboten(b);
-        var fehlt = w.Daten.Logistik.Karren[_karrenTypen[Math.Max(0, _karrenTyp.Selected)]].Preis - b.Konto.Vermoegen;
-        _kaufenKnopf.Disabled = grenze is not null || fehlt > 0;
-        _kaufenKnopf.TooltipText = grenze ?? (fehlt > 0 ? $"Dafür fehlen {Zahlenformat.Ganz(Math.Ceiling(fehlt))} {w.Daten.Allgemein.Waehrung}."
-            : w.Daten.Logistik.HoechstKarren(b.Ort) is { } n ? $"Höchstens {n} Karren je Betrieb {(b.Ort == Arbeitsort.Umland ? "im Umland" : "in der Stadt")}." : "");
+        var kaufGrund = w.KarrenKaufVerboten(_spieler ?? b.Konto, b, _karrenTypen[Math.Max(0, _karrenTyp.Selected)]); // Höchstzahl, Geld, Ratssitzung …
+        _kaufenKnopf.Disabled = kaufGrund is not null;
+        _kaufenKnopf.TooltipText = kaufGrund
+            ?? (w.Daten.Logistik.HoechstKarren(b.Ort) is { } n ? $"Höchstens {n} Karren je Betrieb {(b.Ort == Arbeitsort.Umland ? "im Umland" : "in der Stadt")}." : "");
         _handelKnopf.Visible = w.Daten.Handel is not null && b.Karren.Count > 0;
         // Selbst gefahren: kein Handelsauftrag, sondern das Transportmenü (Handelsauftrag, Vormerkung und „zurückhalten“ gibt es dann nicht)
         _selbstFahren = _spieler is not null && w.VerwalterhandelVerboten(_spieler) is not null;
@@ -851,9 +850,9 @@ public partial class BetriebsVerwaltung : VBoxContainer
             {
                 var wahl = Zeile(spalte);
                 FensterStil.Text(wahl, "Geleit:", "TafelText");
-                eskorte = new Geleitwahl(wahl, spalte, w, stufe => Umstellen(karren, new EskorteWaehlen(b.Name, nummer, stufe)));
+                eskorte = new Geleitwahl(wahl, spalte, w, stufe => Umstellen(karren, new EskorteWaehlen(b.Name, nummer, stufe, karren.Kennung)));
                 nachts = new CheckBox { Text = "nachts", FocusMode = FocusModeEnum.None };
-                nachts.Toggled += an => Umstellen(karren, new NachtfahrtErlauben(b.Name, nummer, an));
+                nachts.Toggled += an => Umstellen(karren, new NachtfahrtErlauben(b.Name, nummer, an, karren.Kennung));
                 nachts.TooltipText = "Auch in der Dunklen Nacht ins Umland fahren (doppeltes Überfallrisiko)" + (w.Daten.Logistik.Tore is { } tore
                     ? $". {Zahlenformat.Ganz(tore.Torgeld)} {w.Daten.Allgemein.Waehrung} Torgeld je Durchfahrt nach Torschluss ({tore.SchliessenUm} Uhr). Ohne Erlaubnis wartet der Karren bis zum Morgen vor dem Tor."
                     : "");

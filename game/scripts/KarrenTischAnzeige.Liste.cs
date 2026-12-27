@@ -215,17 +215,15 @@ public partial class KarrenTischAnzeige
         if (grund is null && k.StandortVon(w) is { } lager)
         {
             var rest = Karrenrechnung.OhnePlatz(lager, k);
-            if (Karrenrechnung.Abladbar(lager, k).Count == 0) grund = tipp = $"Das Lager von {lager.Name} hat keinen Platz für {Karrenrechnung.Posten(rest)}.";
-            else tipp = rest.Count == 0 ? "Die ganze Ladung ins Lager dieses Betriebs." : $"So viel, wie ins Lager passt. Auf dem Karren bleiben: {Karrenrechnung.Posten(rest)}.";
+            tipp = rest.Count == 0 ? "Die ganze Ladung ins Lager dieses Betriebs." : $"So viel, wie ins Lager passt. Auf dem Karren bleiben: {Karrenrechnung.Posten(rest)}.";
         }
         knopf.Disabled = grund is not null;
         knopf.TooltipText = tipp ?? "";
         knopf.Pressed += () =>
         {
-            // Nummer und freier Platz erst jetzt
-            if (_simulation?.Wirtschaft is { } jetzt && Eintrag(jetzt, k) is { } da && k.StandortVon(jetzt) is { } hier &&
-                Karrenrechnung.Abladbar(hier, k) is { Count: > 0 } waren)
-                Befehlen(new KarrenAbladen(da.Heimat.Name, da.Nr, waren));
+            // Alles (null): Der Kern lädt ab, was hineinpasst, und nennt den Rest oder den Grund
+            if (_simulation?.Wirtschaft is { } jetzt && Eintrag(jetzt, k) is { } da)
+                Befehlen(new KarrenAbladen(da.Heimat.Name, da.Nr, null, k.Kennung));
         };
         zeile.AddChild(knopf);
     }
