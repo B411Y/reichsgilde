@@ -726,6 +726,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Haube | Die Frau trägt die Haube ihrer Tracht auch drinnen, wie bisher und wie auf der Straße. Der Mann behält den freien Kopf. |
 | Bewegung jedes Bild | Ruhende Raumfiguren (Mann und Frau) bekamen je nach Zoom der Stadt nur jedes 3., 6. oder 9. Bild eine neue Haltung und ruckelten bei niedriger Bildrate. Jetzt jedes Bild, in der Pause gar nicht. Rechnet das Spiel schneller als rund 120 Bilder je Sekunde, genügt jedes zweite, ab 180 jedes dritte Bild (mindestens rund 60 Haltungen je Sekunde). Nur ganze Teiler: Eine feste Uhr mit 60 je Sekunde würde bei 75 oder 144 Bildern ungleichmäßig ruckeln. Das betrifft nur erwachsene Menschen im eigenen Wohnhaus, höchstens sechs zugleich. Alle anderen Figuren bleiben gestaffelt. |
 | Herdlicht | Am Herd bekam eine Figur an den Händen das Vierfache an Licht, Haut und Leinen wurden fast weiß. Das Herdlicht fällt jetzt flacher ab (Stärke 1,87 statt 3,4, Abfall 0,5 statt 1,1, `HerdlichtStaerke` in `Stadtansicht.Neubau.cs`). Es gilt in allen 56 Wohnstuben der vier Völker, nicht in Werkstätten, Wirtshaus oder Rathaus. |
+
 ### Wimpel zum Festmarkt (PR #…)
 
 | Thema | Entscheidung | Datum |
