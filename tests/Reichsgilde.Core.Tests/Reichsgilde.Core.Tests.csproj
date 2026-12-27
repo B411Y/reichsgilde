@@ -96,6 +96,8 @@
     <Compile Include="..\..\game\scripts\Streifengang.cs" Link="Gehtempo\Streifengang.cs" />
     <!-- Die Marktrunde der Streife (Haltepunkte um den Platz, Mindestlänge) – StreifeMarktrundeTests.cs -->
     <Compile Include="..\..\game\scripts\Marktrunde.cs" Link="Gehtempo\Marktrunde.cs" />
+    <!-- Waren auf den Marktständen, Zweitstände am Ringplatz – MarktauslageTests.cs -->
+    <Compile Include="..\..\game\scripts\Marktauslage.cs" Link="Gehtempo\Marktauslage.cs" />
     <!-- Die Spuren der Passanten (Rechtsverkehr, Schwanken, weiche Übergänge) – PassantenspurTests.cs -->
     <Compile Include="..\..\game\scripts\Passantenspur.cs" Link="Gehtempo\Passantenspur.cs" />
     <!-- Reihenabstand, Markise und Marktmöbel der Karren – KarrenFahrtTests.cs -->

@@ -297,33 +297,9 @@ public partial class Stadtansicht
         // Ein Markt der Stadt: Jeder Platz verteilt dieselben Waren auf seine eigenen Stände (gleiche Reihenfolge, also auf jedem Platz dasselbe Angebot)
         foreach (var staende in _marktstaende.GroupBy(s => s.Platz?.Nummer ?? 0).Select(g => g.ToList()))
         {
-            foreach (var stand in staende.Where(s => s.Auslage is not null && !verkauft.ContainsKey(s.Auslage) && !versorgung.ContainsKey(s.Auslage)))
-                stand.Auslage = null;
-            // Verkaufte Ware zuerst: freier Stand, sonst der mit der kleinsten Grundversorgung (nicht der eines anderen Verkaufs)
-            foreach (var auslage in verkauft.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key))
-            {
-                if (staende.Any(s => s.Auslage == auslage)) continue;
-                var platz = staende.FirstOrDefault(s => s.Auslage is null)
-                            ?? staende.Where(s => !verkauft.ContainsKey(s.Auslage!))
-                                      .OrderBy(s => staende.Count(t => t.Auslage == s.Auslage) > 1 ? 0 : 1) // zuerst eine Ware, die noch auf einem zweiten Stand liegt
-                                      .ThenBy(s => versorgung.GetValueOrDefault(s.Auslage!)).FirstOrDefault();
-                if (platz is null) break;
-                platz.Auslage = auslage;
-            }
-            // Die übrigen Stände füllt die Grundversorgung, die größte zuerst
-            foreach (var auslage in versorgung.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key))
-            {
-                if (staende.Any(s => s.Auslage == auslage)) continue;
-                if (staende.FirstOrDefault(s => s.Auslage is null) is not { } frei) break;
-                frei.Auslage = auslage;
-            }
-            // Mehr Stände als Warengruppen (zwölf am Ringplatz): Die reichlichsten Waren liegen auf einem zweiten Stand, keiner bleibt leer
-            foreach (var auslage in versorgung.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key))
-            {
-                if (staende.Count(s => s.Auslage == auslage) > 1) continue;
-                if (staende.FirstOrDefault(s => s.Auslage is null) is not { } frei) break;
-                frei.Auslage = auslage;
-            }
+            // Der Ringplatz hat mehr Stände (zwölf) als es Warengruppen gibt: Nur dort liegen die reichlichsten Waren auf einem zweiten Stand
+            var auslagen = Marktauslage.Verteilen(staende.Select(s => s.Auslage).ToList(), verkauft, versorgung, zweitstaende: staende[0].Platz?.HatRing ?? false);
+            for (var i = 0; i < staende.Count; i++) staende[i].Auslage = auslagen[i];
         }
         var nachher = string.Join(", ", _marktstaende.Select(s => s.Auslage ?? "–"));
         if (nachher != vorher)
