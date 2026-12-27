@@ -143,7 +143,7 @@ static class HafenRuhtTests
         ("Hafen ruht: Datenversion 70, der Schalter schiffshandel.aktiv steht in wirtschaft.json auf false; ohne Angabe läuft der Schiffshandel (alte Daten)", () =>
         {
             var d = Wirtschaftsdaten.AusJson(Json.Value);
-            Pruefe.Gleich(116, d.Version);
+            Pruefe.Gleich(117, d.Version);
             Pruefe.Wahr(d.Schiffshandel is { Aktiv: false }, "schiffshandel.aktiv: false");
             Pruefe.Wahr(Wirtschaftsdaten.AusJson(Datenpfad.MitSchiffshandel(Json.Value)).Schiffshandel is { Aktiv: true }, "MitSchiffshandel: an");
             var ohne = Json.Value.Replace("\"schiffshandel\": {\n    \"aktiv\": false,", "\"schiffshandel\": {");
@@ -255,7 +255,7 @@ static class HafenRuhtTests
         ("Hafen ruht: Schalter an – die Partie mit Schiff (Greybox, 3 Jahre) läuft bitgleich wie festgehalten (bis 16.11.2026: wie der Kern vor dem Schalter)", () =>
         {
             // ohne die Erntejahre (Datenversion 91), die Feuersteuer (96), den Vorrat auf Verdacht der KI (ki.vorrat, 16.11.2026) und die Häuserzeilen (102), die es damals nicht gab
-            var ist = Partie(BauenTests.OhneZeilen(Datenpfad.MitSchiffshandel(KiVorratTests.OhneVorrat(Datenpfad.OhneErnte(Datenpfad.OhneAhtnentum(Datenpfad.OhneFeuersteuer(Datenpfad.OhneVerweilen(Datenpfad.OhneBremseDiebGeldleiher(Json.Value)))))))), 3); // und ohne Feuersteuer (22.11.2026), Ahtnentum und Verweilen am Markt (23.11.2026), Bremse für Dieb und Geldleiher (01.12.2026)
+            var ist = Partie(BauenTests.OhneZeilen(Datenpfad.MitSchiffshandel(KiVorratTests.OhneVorrat(Datenpfad.OhneErnte(Datenpfad.OhneAhtnentum(Datenpfad.OhneFeuersteuer(Datenpfad.OhneVerweilen(Datenpfad.OhneBremseDiebGeldleiher(Datenpfad.OhneKarrentempo(Json.Value))))))))), 3); // und ohne Feuersteuer (22.11.2026), Ahtnentum und Verweilen am Markt (23.11.2026), Bremse für Dieb und Geldleiher (01.12.2026)
             Pruefe.Gleich(string.Join("\n", Sollwerte), string.Join("\n", ist));
         }),
     };

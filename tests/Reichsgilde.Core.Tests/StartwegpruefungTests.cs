@@ -45,7 +45,7 @@ static class StartwegpruefungTests
                 {
                     if (w.Bauen.PlatzVon(b.Name)?.Gebaeude?.Kennung is not { } platz || !wege.TryGetValue(platz, out var weg)) continue;
                     if (b.InDerStadt && b.Artdaten.Beruf != Startwegpruefung.Bezugsberuf) continue;
-                    var kern = w.Fahrten(b)!.Value.Hin.Sum(s => s.Laenge);
+                    var kern = w.Fahrten(b, "Handkarren")!.Value.Hin.Sum(s => s.Laenge); // die Prüfung rechnet mit einem Handkarren
                     Pruefe.Ungefaehr(kern, weg.Meter!.Value, 1e-9);
                     Pruefe.Gleich(w.MarktplatzVon(b)!.Name, weg.Markt, $"{kennung} {platz}");
                     verglichen++;

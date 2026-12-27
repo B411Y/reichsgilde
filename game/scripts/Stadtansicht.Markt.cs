@@ -47,6 +47,11 @@ public partial class Stadtansicht
         public required Vector3 Mitte { get; init; }
         public required float Hoehe { get; init; }
         public required float Halb { get; init; }
+        /// <summary>Halbe Breite und halbe Tiefe des Pflasters: beim Platz mit Ringfahrbahn verschieden, sonst beide <see cref="Halb"/>.</summary>
+        public required Vector2 Halbmass { get; init; }
+        /// <summary>Fahren um die Mitte Wagen auf einer Ringfahrbahn? Dann stehen Leute nur auf der Insel zwischen den langen Halten (x ±<see cref="InselX"/>, z ±<see cref="InselZ"/> ab der Mitte).</summary>
+        public bool HatRing => Gebaeude.Katalog == Stadtkarte.MarktringKatalog;
+        public const float InselX = 5.5f, InselZ = 7.9f;
         public string Name => Gebaeude.Name;
 
         /// <summary>Kennung der Klickfläche: „Marktplatz“ beim ersten Platz (wie immer), bei weiteren „Marktplatz:&lt;Name&gt;“ – jede öffnet dieselbe Preistafel.</summary>
@@ -72,7 +77,7 @@ public partial class Stadtansicht
         public float Abstand(Vector3 p)
         {
             var lokal = Lokal(p);
-            return new Vector2(Mathf.Max(0, Mathf.Abs(lokal.X) - Halb), Mathf.Max(0, Mathf.Abs(lokal.Z) - Halb)).Length();
+            return new Vector2(Mathf.Max(0, Mathf.Abs(lokal.X) - Halbmass.X), Mathf.Max(0, Mathf.Abs(lokal.Z) - Halbmass.Y)).Length();
         }
 
         /// <summary>Liegt der Punkt auf dem Pflaster?</summary>
@@ -80,7 +85,7 @@ public partial class Stadtansicht
         {
             if (Halb <= 0) return false;
             var lokal = Lokal(p);
-            return Mathf.Abs(lokal.X) <= Halb && Mathf.Abs(lokal.Z) <= Halb;
+            return Mathf.Abs(lokal.X) <= Halbmass.X && Mathf.Abs(lokal.Z) <= Halbmass.Y;
         }
     }
 
@@ -177,7 +182,7 @@ public partial class Stadtansicht
         // Klickfläche (das Pflaster ohne Rand) und Name: Die Kennung „Marktplatz“ (bei weiteren Plätzen „Marktplatz:<Name>“) öffnet die Preistafel (Hauptszene)
         var mitte = new Node3D { Name = "Markt_" + markt.Kennung, Transform = new Transform3D(ansicht.Lage.Basis.Orthonormalized(), ansicht.Mitte + new Vector3(0, ansicht.Hoehe, 0)) };
         AddChild(mitte);
-        Klickflaeche(ansicht.Kennung, new Vector3(0, 1, 0), new Vector3(2 * ansicht.Halb - 2, 2, 2 * ansicht.Halb - 2), mitte).GetParent().SetMeta("ego_frei", true); // der Platz ist begehbar (Ego-Perspektive)
+        Klickflaeche(ansicht.Kennung, new Vector3(0, 1, 0), new Vector3(2 * ansicht.Halbmass.X - 2, 2, 2 * ansicht.Halbmass.Y - 2), mitte).GetParent().SetMeta("ego_frei", true); // der Platz ist begehbar (Ego-Perspektive)
         Beschriftung(markt.Name, new Vector3(0, 6, 0), 56, mitte, ansicht.Kennung);
     }
 
@@ -195,7 +200,7 @@ public partial class Stadtansicht
         if (ModellEinsetzen("gebaeude/marktstaende", this, lage.Origin, new ModellZustand()) is not { } modell) return;
         modell.Wurzel.Basis = lage.Basis;
         var stand = new StandAnsicht { Wurzel = modell.Wurzel, Platz = platz };
-        var form = Standmarkise.Form(nummer); // Standform je Stellplatz (Karrenabstand.cs, auch für die Markisen der Karren)
+        var form = Standmarkise.Form(nummer, platz.HatRing); // Standform je Stellplatz (Karrenabstand.cs, auch für die Markisen der Karren)
         // Hindernis: Tisch 2,8 × 1,4 m samt Pfosten und Plane als drei Kreise längs des Tisches; der Handkarren hat hinten eine Deichsel
         foreach (var dx in new[] { -1f, 0f, 1f })
             _marktHindernisse.Add((lage * new Vector3(dx, 0, 0), 0.95f));
@@ -271,7 +276,8 @@ public partial class Stadtansicht
     /// Welche Waren auf den Ständen liegen. Zuerst bekommen Handwerke einen Stand, die im letzten Spieljahr (19 Spielstunden) etwas auf den Markt gebracht
     /// haben (Verkäufe der Häuser, nach Wert); dann füllt die Grundversorgung der Stadt (Gesamtangebot ohne die Verkäufe der Häuser, nach Wert)
     /// die übrigen Stände. Ein Stand behält seine Auslage, solange sie da ist; eine verkaufte Ware verdrängt bei Bedarf die kleinste
-    /// Grundversorgung. Bei sieben Ständen und acht Warengruppen fehlt am ersten Tag meist die kleinste.
+    /// Grundversorgung. Bei sieben Ständen und acht Warengruppen fehlt am ersten Tag meist die kleinste; bei zwölf Ständen (Ringplatz) liegen die
+    /// reichlichsten auf einem zweiten Stand.
     /// </summary>
     private void AuslagenVerteilen(Stadtwirtschaft w)
     {
@@ -291,25 +297,9 @@ public partial class Stadtansicht
         // Ein Markt der Stadt: Jeder Platz verteilt dieselben Waren auf seine eigenen Stände (gleiche Reihenfolge, also auf jedem Platz dasselbe Angebot)
         foreach (var staende in _marktstaende.GroupBy(s => s.Platz?.Nummer ?? 0).Select(g => g.ToList()))
         {
-            foreach (var stand in staende.Where(s => s.Auslage is not null && !verkauft.ContainsKey(s.Auslage) && !versorgung.ContainsKey(s.Auslage)))
-                stand.Auslage = null;
-            // Verkaufte Ware zuerst: freier Stand, sonst der mit der kleinsten Grundversorgung (nicht der eines anderen Verkaufs)
-            foreach (var auslage in verkauft.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key))
-            {
-                if (staende.Any(s => s.Auslage == auslage)) continue;
-                var platz = staende.FirstOrDefault(s => s.Auslage is null)
-                            ?? staende.Where(s => !verkauft.ContainsKey(s.Auslage!))
-                                      .OrderBy(s => versorgung.GetValueOrDefault(s.Auslage!)).FirstOrDefault();
-                if (platz is null) break;
-                platz.Auslage = auslage;
-            }
-            // Die übrigen Stände füllt die Grundversorgung, die größte zuerst
-            foreach (var auslage in versorgung.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key))
-            {
-                if (staende.Any(s => s.Auslage == auslage)) continue;
-                if (staende.FirstOrDefault(s => s.Auslage is null) is not { } frei) break;
-                frei.Auslage = auslage;
-            }
+            // Der Ringplatz hat mehr Stände (zwölf) als es Warengruppen gibt: Nur dort liegen die reichlichsten Waren auf einem zweiten Stand
+            var auslagen = Marktauslage.Verteilen(staende.Select(s => s.Auslage).ToList(), verkauft, versorgung, zweitstaende: staende[0].Platz?.HatRing ?? false);
+            for (var i = 0; i < staende.Count; i++) staende[i].Auslage = auslagen[i];
         }
         var nachher = string.Join(", ", _marktstaende.Select(s => s.Auslage ?? "–"));
         if (nachher != vorher)
@@ -330,8 +320,8 @@ public partial class Stadtansicht
     };
 
     /// <summary>
-    /// Die Teile eines Weges außerhalb des Marktplatzes (Liang-Barsky-Schnitt mit dem Quadrat), damit kein Weg über das Pflaster gezogen
-    /// wird. Ein Wegstück ragt um ein Viertel seiner Breite über seine Enden hinaus, darum ist das Quadrat entsprechend größer.
+    /// Die Teile eines Weges außerhalb des Marktplatzes (Liang-Barsky-Schnitt mit dem Rechteck), damit kein Weg über das Pflaster gezogen
+    /// wird. Ein Wegstück ragt um ein Viertel seiner Breite über seine Enden hinaus, darum ist das Rechteck entsprechend größer.
     /// Null, wenn der Weg den Platz nicht berührt.
     /// </summary>
     private List<(Vector3 Von, Vector3 Bis)>? OhneMarktplatz(Vector3 von, Vector3 bis, float breite)
@@ -343,7 +333,7 @@ public partial class Stadtansicht
             var geschnitten = false;
             foreach (var (a, b) in stuecke ?? new List<(Vector3 Von, Vector3 Bis)> { (von, bis) })
             {
-                if (platz.Halb <= 0 || QuadratSchnitt(platz.Lokal(a), platz.Lokal(b), platz.Halb + breite * 0.25f) is not { } schnitt) { neu.Add((a, b)); continue; }
+                if (platz.Halb <= 0 || PlatzSchnitt(platz.Lokal(a), platz.Lokal(b), platz.Halbmass + Vector2.One * (breite * 0.25f)) is not { } schnitt) { neu.Add((a, b)); continue; }
                 geschnitten = true;
                 var (t0, t1) = schnitt;
                 var d = b - a;
@@ -374,7 +364,7 @@ public partial class Stadtansicht
         // Brunnen, Marktkreuz und Bänke aus derselben Quelle wie die Fahrprobe der Karren (Marktmoebel in Karrenabstand.cs, KW-8)
         foreach (var (ort, radius) in Marktmoebel.Hindernisse(new(platz.Mitte.X, platz.Mitte.Z), platz.Lage.Basis.X.Length(),
                      p => { var w = platz.Lage * new Vector3(p.X, 0, p.Y); return new(w.X, w.Z); },
-                     n => anker.TryGetValue($"Anker_Sitz{n}", out var a) ? new System.Numerics.Vector2(a.Origin.X, a.Origin.Z) : null))
+                     n => anker.TryGetValue($"Anker_Sitz{n}", out var a) ? new System.Numerics.Vector2(a.Origin.X, a.Origin.Z) : null, kreuz: !platz.HatRing))
         {
             _marktHindernisse.Add((new Vector3(ort.X, 0, ort.Y), radius));
             platz.Moebel.Add((ort, radius));
@@ -386,17 +376,17 @@ public partial class Stadtansicht
 
     /// <summary>Der Teil der Strecke von <paramref name="a"/> nach <paramref name="b"/> (Anteile 0 bis 1), der auf dem Pflaster dieses Platzes liegt. Null, wenn keiner.</summary>
     private static (float Von, float Bis)? ImPflaster(MarktplatzAnsicht platz, Vector3 a, Vector3 b) =>
-        platz.Halb > 0 ? QuadratSchnitt(platz.Lokal(a), platz.Lokal(b), platz.Halb) : null;
+        platz.Halb > 0 ? PlatzSchnitt(platz.Lokal(a), platz.Lokal(b), platz.Halbmass) : null;
 
     /// <summary>
-    /// Wo die Strecke a–b (Koordinaten des Platzes) das Quadrat mit der halben Seite <paramref name="halb"/> um den Ursprung betritt und verlässt
+    /// Wo die Strecke a–b (Koordinaten des Platzes) das Rechteck mit den halben Seiten <paramref name="halb"/> um den Ursprung betritt und verlässt
     /// (Anteile 0 bis 1, Liang-Barsky). Null, wenn sie es nicht berührt. Die Anteile gelten auch für dieselbe Strecke in Koordinaten der Stadt.
     /// </summary>
-    private static (float Von, float Bis)? QuadratSchnitt(Vector3 a, Vector3 b, float halb)
+    private static (float Von, float Bis)? PlatzSchnitt(Vector3 a, Vector3 b, Vector2 halb)
     {
         var d = b - a;
         float t0 = 0, t1 = 1;
-        foreach (var (p, q) in new[] { (-d.X, a.X + halb), (d.X, halb - a.X), (-d.Z, a.Z + halb), (d.Z, halb - a.Z) })
+        foreach (var (p, q) in new[] { (-d.X, a.X + halb.X), (d.X, halb.X - a.X), (-d.Z, a.Z + halb.Y), (d.Z, halb.Y - a.Z) })
         {
             if (Mathf.IsZeroApprox(p)) { if (q < 0) return null; continue; }
             var t = q / p;

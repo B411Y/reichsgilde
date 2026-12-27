@@ -49,6 +49,27 @@ public sealed class EntwurfGebaeude : EntwurfTeil
     public Lage? Lage { get; internal set; }
     public string? Konfession { get; internal set; }
 
+    /// <summary>Marktplatz mit Ringfahrbahn: Fassung der Vorlage (null bei allen anderen).</summary>
+    public int? Vorlage { get; internal set; }
+
+    /// <summary>Marktplatz mit Ringfahrbahn: seine Anschlüsse, in Weltkoordinaten (null bei allen anderen).</summary>
+    public IReadOnlyList<Marktanschluss>? Anschluesse => _anschluesse;
+    private List<Marktanschluss>? _anschluesse;
+
+    internal void AnschluesseSetzen(IEnumerable<Marktanschluss>? anschluesse) => _anschluesse = anschluesse?.ToList();
+
+    /// <summary>Setzt Mitte und Drehung; die Anschlüsse eines Marktplatzes mit Ringfahrbahn wandern und drehen mit (nur Vierteldrehungen).</summary>
+    internal void Bewegen(double x, double z, double drehung)
+    {
+        if (Katalog == Stadtkarte.MarktringKatalog) drehung = Kartenraster.Drehung(Math.Round(drehung / 90) * 90);
+        if (_anschluesse is { } a && (x != X || z != Z || drehung != Drehung))
+        {
+            var versatz = new Marktversatz(X, Z, Drehung, x, z, drehung);
+            _anschluesse = a.Select(b => versatz.Versetzt(b, Drehung)).ToList();
+        }
+        (X, Z, Drehung) = (x, z, drehung);
+    }
+
     /// <summary>Der Baustein aus dem Katalog (null, wenn die Kennung unbekannt ist).</summary>
     public Baustein? Baustein { get; internal set; }
 
@@ -95,12 +116,15 @@ public sealed class EntwurfGebaeude : EntwurfTeil
     internal override void UebernimmTeil(EntwurfTeil werte) => Uebernimm((EntwurfGebaeude)werte);
 
     internal override bool GleicheWerte(EntwurfTeil anderer) => anderer is EntwurfGebaeude b && Kennung == b.Kennung && X == b.X && Z == b.Z && Drehung == b.Drehung
-        && Name == b.Name && Massstab == b.Massstab && Betrieb == b.Betrieb && Lage == b.Lage && Konfession == b.Konfession && Katalog == b.Katalog;
+        && Name == b.Name && Massstab == b.Massstab && Betrieb == b.Betrieb && Lage == b.Lage && Konfession == b.Konfession && Katalog == b.Katalog
+        && Vorlage == b.Vorlage && AnschlussText(_anschluesse) == AnschlussText(b._anschluesse);
+
+    private static string AnschlussText(List<Marktanschluss>? a) => a is null ? "" : Marktversatz.ZuJson(a).ToJsonString();
 
     internal EntwurfGebaeude Kopie() => new()
     {
         Kennung = Kennung, Katalog = Katalog, Name = Name, X = X, Z = Z, Drehung = Drehung, Massstab = Massstab, Betrieb = Betrieb,
-        Lage = Lage, Konfession = Konfession, Baustein = Baustein, Weitere = Weitere.Select(e => new KeyValuePair<string, JsonNode?>(e.Key, e.Value?.DeepClone())).ToList(),
+        Lage = Lage, Konfession = Konfession, Baustein = Baustein, Vorlage = Vorlage, _anschluesse = _anschluesse, Weitere = Weitere.Select(e => new KeyValuePair<string, JsonNode?>(e.Key, e.Value?.DeepClone())).ToList(),
     };
 
     /// <summary>Übernimmt alle Werte (das Objekt bleibt dasselbe, damit die Darstellung es behalten kann).</summary>
@@ -108,6 +132,7 @@ public sealed class EntwurfGebaeude : EntwurfTeil
     {
         (Kennung, Katalog, Name, X, Z, Drehung, Massstab) = (o.Kennung, o.Katalog, o.Name, o.X, o.Z, o.Drehung, o.Massstab);
         (Betrieb, Lage, Konfession, Baustein) = (o.Betrieb, o.Lage, o.Konfession, o.Baustein);
+        (Vorlage, _anschluesse) = (o.Vorlage, o._anschluesse);
         Weitere = o.Weitere.Select(e => new KeyValuePair<string, JsonNode?>(e.Key, e.Value?.DeepClone())).ToList();
     }
 
@@ -123,6 +148,8 @@ public sealed class EntwurfGebaeude : EntwurfTeil
         if (Betrieb is not null) o["betrieb"] = Betrieb;
         if (Lage is { } l) o["lage"] = l.ToString().ToLowerInvariant();
         if (Konfession is not null) o["konfession"] = Konfession;
+        if (Vorlage is { } vorlage) o["vorlage"] = vorlage;
+        if (_anschluesse is { } anschluesse) o["anschluesse"] = Marktversatz.ZuJson(anschluesse);
         foreach (var (k, v) in Weitere) o[k] = v?.DeepClone();
         return o;
     }
@@ -145,10 +172,12 @@ public sealed class EntwurfGebaeude : EntwurfTeil
                     case "betrieb": g.Betrieb = v?.GetValue<string>(); break;
                     case "lage": g.Lage = v is null ? null : Enum.Parse<Lage>(v.GetValue<string>(), ignoreCase: true); break;
                     case "konfession": g.Konfession = v?.GetValue<string>(); break;
+                    case "vorlage": g.Vorlage = v?.GetValue<int>(); break;
+                    case "anschluesse": g._anschluesse = v is null ? null : Marktversatz.AusJson(v); break;
                     default: g.Weitere.Add(new(k, v?.DeepClone())); break;
                 }
             }
-            catch (Exception ex) when (ex is InvalidOperationException or FormatException or ArgumentException or NullReferenceException)
+            catch (Exception ex) when (ex is InvalidOperationException or FormatException or ArgumentException or NullReferenceException or System.Text.Json.JsonException)
             {
                 throw new KartenFehler(new[] { $"Gebäude Nr. {nummer} ({g.Kennung}): Das Feld „{k}“ ist nicht lesbar." });
             }
@@ -743,7 +772,7 @@ public sealed partial class Kartenentwurf
         // Ohne Netz (die Karte ließ sich nicht laden oder hat keinen Marktplatz) kann jede Änderung das beheben – dann neu versuchen (Befund der Prüfung)
         var netzWeg = _startnetzGerechnet && _startnetz is null
                       || a.Teil is Kartenteil.Weg or Kartenteil.Gewaesser or Kartenteil.Faehre
-                      || a.Objekt is EntwurfGebaeude { Katalog: Stadtkarte.MarktKatalog };
+                      || a.Objekt is EntwurfGebaeude { Katalog: Stadtkarte.MarktKatalog or Stadtkarte.MarktringKatalog };
         if (netzWeg) (_startnetz, _startnetzGerechnet, _startnetzLauf, _ladeprobe, _ladeprobeLauf) = (null, false, null, false, null); // das Netz hängt an Wegen, Wasser und Marktplätzen (Marktlinien, Halt); der neue Lauf lädt selbst
         // ob die Karte noch lädt, hängt an Startbelegung und Gebäuden (Plätze, Kennungen, Bausteine, Betriebe) – auch, wenn das Netz gerade halb gerechnet ist
         else if (a.Teil is Kartenteil.Start or Kartenteil.Gebaeude) (_ladeprobe, _ladeprobeLauf) = (true, null);
@@ -1014,22 +1043,23 @@ public sealed partial class Kartenentwurf
         var g = new EntwurfGebaeude
         {
             Kennung = NeueKennung(b), Katalog = katalog, Name = NamensVorschlag(b), Baustein = b,
-            X = Kartenraster.Punkt(x), Z = Kartenraster.Punkt(z), Drehung = Kartenraster.Drehung(drehung),
+            X = Kartenraster.Punkt(x), Z = Kartenraster.Punkt(z), Drehung = Kartenraster.Drehung(drehung), Vorlage = b.Vorlage,
         };
+        if (katalog == Stadtkarte.MarktringKatalog) g.Bewegen(g.X, g.Z, g.Drehung); // nur Vierteldrehungen
         Geschichte.Ausfuehren(new TeilSetzen(g, _gebaeude.Count));
         return g;
     }
 
     /// <summary>Verschiebt ein Gebäude (Mitte der Grundfläche nach x, z).</summary>
     public void Verschieben(string kennung, double x, double z) =>
-        Aendern(kennung, "verschoben", g => (g.X, g.Z) = (Kartenraster.Punkt(x), Kartenraster.Punkt(z)));
+        Aendern(kennung, "verschoben", g => g.Bewegen(Kartenraster.Punkt(x), Kartenraster.Punkt(z), g.Drehung));
 
     /// <summary>Dreht ein Gebäude auf <paramref name="drehung"/> Grad (nicht: um).</summary>
-    public void Drehen(string kennung, double drehung) => Aendern(kennung, "gedreht", g => g.Drehung = Kartenraster.Drehung(drehung));
+    public void Drehen(string kennung, double drehung) => Aendern(kennung, "gedreht", g => g.Bewegen(g.X, g.Z, Kartenraster.Drehung(drehung)));
 
     /// <summary>Verschiebt und dreht in einem Schritt (Ziehen mit Q/E: ein Rückgängig nimmt beides zurück).</summary>
     public void Versetzen(string kennung, double x, double z, double drehung) =>
-        Aendern(kennung, "versetzt", g => (g.X, g.Z, g.Drehung) = (Kartenraster.Punkt(x), Kartenraster.Punkt(z), Kartenraster.Drehung(drehung)));
+        Aendern(kennung, "versetzt", g => g.Bewegen(Kartenraster.Punkt(x), Kartenraster.Punkt(z), Kartenraster.Drehung(drehung)));
 
     public void Umbenennen(string kennung, string name) => Aendern(kennung, "umbenannt", g => g.Name = name);
 
@@ -1074,6 +1104,14 @@ public sealed partial class Kartenentwurf
 
     public void KonfessionSetzen(string kennung, string? konfession) =>
         Aendern(kennung, "Konfession geändert", g => g.Konfession = string.IsNullOrWhiteSpace(konfession) ? null : konfession);
+
+    /// <summary>Schließt die Straßen an einen Marktplatz mit Ringfahrbahn an (alle Anschlüsse auf einmal, in Weltkoordinaten).</summary>
+    public void MarktAnschliessen(string kennung, IReadOnlyList<Marktanschluss> anschluesse) =>
+        Aendern(kennung, "angeschlossen", g =>
+        {
+            if (g.Katalog != Stadtkarte.MarktringKatalog) throw new ArgumentException($"„{kennung}“ ist kein Marktplatz mit Ringfahrbahn.", nameof(kennung));
+            g.AnschluesseSetzen(anschluesse);
+        });
 
     /// <summary>Löscht ein Gebäude (Rückgängig setzt es an dieselbe Stelle der Reihenfolge zurück).</summary>
     public void Loeschen(string kennung)

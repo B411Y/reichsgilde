@@ -11,7 +11,303 @@
  "groesse": [700, 450],
  "mitte": [-50, 25],
  "gebaeude": [
-  {"kennung": "MarktSued", "katalog": "markt", "name": "Heumarkt", "punkt": [37, 110], "drehung": 0},
+  {
+   "kennung": "MarktSued",
+   "katalog": "markt_ring",
+   "name": "Heumarkt",
+   "punkt": [39, 103.5],
+   "drehung": 0,
+   "vorlage": 1,
+   "anschluesse": [
+    {
+     "seite": "nord",
+     "weg": "Rheingasse",
+     "achse": [40.5, 40.5],
+     "einfahrt": [15.75, -6.4],
+     "ausfahrt": [-15.75, -5.1],
+     "schwenk": {"hinein": [{"fertig": 71, "auf": 40.5, "radius": 9.25}], "hinaus": [{"ab": 77.5, "auf": 36.45, "radius": 9.25}, {"fertig": 46, "auf": 37, "radius": 32}]},
+     "enge_strasse_bis": 46,
+     "stellplatz": {
+      "punkt": [45, 81.5],
+      "blick": 120,
+      "rangierbereich": 10.5,
+      "bucht": [[43.7, 76.8], [44.2, 77.4], [45.3, 79.5], [48.1, 82.3], [48.1, 84.5], [43.7, 84.5]],
+      "hinein": {
+       "ab": [39.6, 73.5],
+       "blick": 180,
+       "stuecke": [
+        ["vor", 0.5165, 0, 0],
+        ["vor", 1, 0, -0.30303],
+        ["vor", 1.0735, -0.30303, -0.30303],
+        ["vor", 1, -0.30303, 0],
+        ["vor", 3.1604, 0, 0],
+        ["vor", 1, 0, -0.30303],
+        ["vor", 0.3823, -0.30303, -0.30303],
+        ["vor", 1, -0.30303, 0],
+        ["vor", 1, 0, 0]
+       ]
+      },
+      "hinaus": {
+       "bis": [37.35, 65.5],
+       "blick": 0,
+       "stuecke": [
+        ["zurueck", 0.2, 0, 0],
+        ["zurueck", 1, 0, 0.30303],
+        ["zurueck", 3.1861, 0.30303, 0.30303],
+        ["vor", 4.1302, -0.30303, -0.30303],
+        ["vor", 1, -0.30303, 0],
+        ["vor", 9.7, 0, 0],
+        ["vor", 1, 0, 0.30303],
+        ["vor", 0.4048, 0.30303, 0.30303],
+        ["vor", 1, 0.30303, 0],
+        ["vor", 0.0676, 0, 0]
+       ]
+      },
+      "einmuendung": {
+       "weg": "Bayenstraße",
+       "kante_x": 34.5,
+       "pferdewagen_fest": [24.3, 18.5],
+       "hinein": {
+        "ab": [30.865, 57.9],
+        "blick": 90,
+        "stuecke": [
+         ["vor", 2.385, 0, 0],
+         ["vor", 1, 0, 0.30303],
+         ["vor", 3.3773, 0.30303, 0.30303],
+         ["vor", 1, 0.30303, 0],
+         ["vor", 9.3936, 0, 0],
+         ["vor", 1, 0, 0.24435],
+         ["vor", 1, 0.24435, 0],
+         ["vor", 1.5122, 0, 0],
+         ["vor", 0.5165, 0, 0],
+         ["vor", 1, 0, -0.30303],
+         ["vor", 1.0735, -0.30303, -0.30303],
+         ["vor", 1, -0.30303, 0],
+         ["vor", 3.1604, 0, 0],
+         ["vor", 1, 0, -0.30303],
+         ["vor", 0.3823, -0.30303, -0.30303],
+         ["vor", 1, -0.30303, 0],
+         ["vor", 1, 0, 0]
+        ]
+       },
+       "hinaus": {
+        "bis": [29.842, 56.1],
+        "blick": 270,
+        "stuecke": [
+         ["zurueck", 0.2, 0, 0],
+         ["zurueck", 1, 0, 0.30303],
+         ["zurueck", 3.1861, 0.30303, 0.30303],
+         ["vor", 4.1302, -0.30303, -0.30303],
+         ["vor", 1, -0.30303, 0],
+         ["vor", 9.7, 0, 0],
+         ["vor", 1, 0, 0.30303],
+         ["vor", 0.4048, 0.30303, 0.30303],
+         ["vor", 1, 0.30303, 0],
+         ["vor", 0.0676, 0, 0],
+         ["vor", 3.8918, 0, 0],
+         ["vor", 1, 0, -0.2],
+         ["vor", 6.854, -0.2, -0.2],
+         ["vor", 1, -0.2, 0],
+         ["vor", 2, 0, 0]
+        ]
+       }
+      },
+      "hoefe": [
+       {
+        "hof": [35.5, 68],
+        "hinein": {"ab": [35.4, 65.365], "blick": 180, "stuecke": [["vor", 8.1803, 0, 0], ["vor", 1, 0, -0.30303], ["vor", 2.4558, -0.30303, -0.30303], ["vor", 1, -0.30303, 0], ["vor", 8.673, 0, 0]]},
+        "hinaus": {
+         "bis": [36.572, 70.407],
+         "blick": 335.99,
+         "stuecke": [["zurueck", 0.2, 0, 0], ["zurueck", 1, 0, 0.30303], ["zurueck", 4.4, 0.30303, 0.30303], ["vor", 2.8945, -0.30303, -0.30303], ["vor", 1, -0.30303, 0], ["vor", 8.7899, 0, 0]]
+        }
+       },
+       {
+        "hof": [35.5, 70],
+        "hinein": {"ab": [35.4, 67.365], "blick": 180, "stuecke": [["vor", 6.1803, 0, 0], ["vor", 1, 0, -0.30303], ["vor", 2.4558, -0.30303, -0.30303], ["vor", 1, -0.30303, 0], ["vor", 8.673, 0, 0]]},
+        "hinaus": {
+         "bis": [36.765, 72.312],
+         "blick": 331.32,
+         "stuecke": [["zurueck", 0.2, 0, 0], ["zurueck", 1, 0, 0.30303], ["zurueck", 4.4, 0.30303, 0.30303], ["vor", 3.1635, -0.30303, -0.30303], ["vor", 1, -0.30303, 0], ["vor", 6.7259, 0, 0]]
+        }
+       },
+       {
+        "hof": [35.5, 72],
+        "hinein": {"ab": [35.4, 69.365], "blick": 180, "stuecke": [["vor", 4.1803, 0, 0], ["vor", 1, 0, -0.30303], ["vor", 2.4558, -0.30303, -0.30303], ["vor", 1, -0.30303, 0], ["vor", 8.673, 0, 0]]},
+        "hinaus": {
+         "bis": [37.034, 74.142],
+         "blick": 324.4,
+         "stuecke": [["zurueck", 0.2, 0, 0], ["zurueck", 1, 0, 0.30303], ["zurueck", 4.4, 0.30303, 0.30303], ["vor", 3.5622, -0.30303, -0.30303], ["vor", 1, -0.30303, 0], ["vor", 4.6287, 0, 0]]
+        }
+       },
+       {
+        "hof": [35.5, 74],
+        "hinein": {"ab": [35.4, 71.365], "blick": 180, "stuecke": [["vor", 2.1803, 0, 0], ["vor", 1, 0, -0.30303], ["vor", 2.4558, -0.30303, -0.30303], ["vor", 1, -0.30303, 0], ["vor", 8.673, 0, 0]]},
+        "hinaus": {
+         "bis": [37.425, 75.799],
+         "blick": 313.06,
+         "stuecke": [["zurueck", 0.2, 0, 0], ["zurueck", 1, 0, 0.30303], ["zurueck", 4.4, 0.30303, 0.30303], ["vor", 4.2151, -0.30303, -0.30303], ["vor", 1, -0.30303, 0], ["vor", 2.4606, 0, 0]]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "seite": "sued",
+     "weg": "Rheingasse Süd",
+     "achse": [36.45, 37.55],
+     "einfahrt": [-15.75, 5.75],
+     "ausfahrt": [15.75, 5.5],
+     "schwenk": {"hinein": [{"ab": 143, "auf": 36.45, "radius": 32}], "hinaus": [{"fertig": 149, "auf": 37, "radius": 32}]},
+     "enge_strasse_bis": 149,
+     "stellplatz": {
+      "punkt": [41, 125.5],
+      "blick": 60,
+      "rangierbereich": 12.7,
+      "bucht": [[39.5, 122.5], [44.1, 122.5], [44.1, 124.8], [42.2, 126.9], [40.4, 129.5], [39.5, 129.5]],
+      "hinein": {
+       "ab": [37.9, 136.5],
+       "blick": 0,
+       "stuecke": [
+        ["vor", 4.4142, 0, 0],
+        ["vor", 1, 0, 0.30303],
+        ["vor", 0.3823, 0.30303, 0.30303],
+        ["vor", 1, 0.30303, 0],
+        ["vor", 2.5345, 0, 0],
+        ["vor", 1, 0, 0.30303],
+        ["vor", 1.5735, 0.30303, 0.30303]
+       ]
+      },
+      "hinaus": {
+       "bis": [36.1, 136.5],
+       "blick": 180,
+       "stuecke": [
+        ["zurueck", 1.6, 0, 0],
+        ["zurueck", 1, 0, -0.30303],
+        ["zurueck", 2.9558, -0.30303, -0.30303],
+        ["vor", 4.0726, 0.30303, 0.30303],
+        ["vor", 1, 0.30303, 0],
+        ["vor", 2.2, 0, 0],
+        ["vor", 1, 0, -0.30303],
+        ["vor", 0.1169, -0.30303, -0.30303],
+        ["vor", 1, -0.30303, 0],
+        ["vor", 1.3863, 0, 0]
+       ]
+      },
+      "einmuendung": {
+       "weg": "Kartäuserwall",
+       "kante_x": 34.5,
+       "pferdewagen_fest": [4.8, 5],
+       "hinein": {
+        "ab": [30.865, 138.9],
+        "blick": 90,
+        "stuecke": [
+         ["vor", 1.5268, 0, 0],
+         ["vor", 1, 0, -0.2],
+         ["vor", 6.854, -0.2, -0.2],
+         ["vor", 1, -0.2, 0],
+         ["vor", 1.306, 0, 0],
+         ["vor", 1, 0, 0.30303],
+         ["vor", 0.3823, 0.30303, 0.30303],
+         ["vor", 1, 0.30303, 0],
+         ["vor", 2.5345, 0, 0],
+         ["vor", 1, 0, 0.30303],
+         ["vor", 1.5735, 0.30303, 0.30303]
+        ]
+       },
+       "hinaus": {
+        "bis": [30.18, 137.1],
+        "blick": 270,
+        "stuecke": [
+         ["zurueck", 1.6, 0, 0],
+         ["zurueck", 1, 0, -0.30303],
+         ["zurueck", 2.9558, -0.30303, -0.30303],
+         ["vor", 4.0726, 0.30303, 0.30303],
+         ["vor", 1, 0.30303, 0],
+         ["vor", 3.6555, 0, 0],
+         ["vor", 1, 0, 0.30303],
+         ["vor", 3.0667, 0.30303, 0.30303],
+         ["vor", 1, 0.30303, 0],
+         ["vor", 2, 0, 0]
+        ]
+       }
+      }
+     }
+    },
+    {
+     "seite": "west",
+     "weg": "Malzbüchel",
+     "achse": [109.45, 110.55],
+     "einfahrt": [-6.4, -16],
+     "ausfahrt": [-3.25, 16],
+     "schwenk": {"hinein": [{"ab": -2, "auf": 109.45, "radius": 32}], "hinaus": [{"ab": 3, "auf": 110, "radius": 32}]},
+     "enge_strasse_bis": -6,
+     "stellplatz": {
+      "punkt": [17, 105.7],
+      "blick": 30,
+      "rangierbereich": 12.5,
+      "bucht": [[14.8, 107.5], [14.8, 104.9], [17.2, 102.6], [21, 102.6], [21, 107.5]],
+      "hinein": {
+       "ab": [7, 110.9],
+       "blick": 90,
+       "stuecke": [
+        ["vor", 1.562, 0, 0],
+        ["vor", 1, 0, -0.30303],
+        ["vor", 0.3823, -0.30303, -0.30303],
+        ["vor", 1, -0.30303, 0],
+        ["vor", 3.4556, 0, 0],
+        ["vor", 1, 0, -0.30303],
+        ["vor", 1.0735, -0.30303, -0.30303],
+        ["vor", 1, -0.30303, 0],
+        ["vor", 1.5, 0, 0]
+       ]
+      },
+      "hinaus": {
+       "bis": [7, 109.1],
+       "blick": 270,
+       "stuecke": [
+        ["zurueck", 4.6077, 0.30303, 0.30303],
+        ["vor", 1.8119, -0.30303, -0.30303],
+        ["vor", 1, -0.30303, 0],
+        ["vor", 2.2, 0, 0],
+        ["vor", 0.0899, 0, 0.02725],
+        ["vor", 0.0899, 0.02725, 0],
+        ["vor", 5.7279, 0, 0]
+       ]
+      },
+      "hoefe": [
+       {
+        "hof": [4.5, 111.5],
+        "hinein": {"ab": [1.865, 111.5], "blick": 90, "stuecke": [["vor", 9.3742, 0, 0], ["vor", 1, 0, -0.30303], ["vor", 2.4558, -0.30303, -0.30303], ["vor", 1, -0.30303, 0], ["vor", 4.2851, 0, 0]]},
+        "hinaus": {
+         "bis": [7.12, 111.22],
+         "blick": 263.89,
+         "stuecke": [["zurueck", 0.2, 0, 0], ["zurueck", 1, 0, 0.30303], ["zurueck", 4.6, 0.30303, 0.30303], ["vor", 1.6634, -0.30303, -0.30303], ["vor", 1, -0.30303, 0], ["vor", 8.1522, 0, 0]]
+        }
+       },
+       {
+        "hof": [6.5, 111.5],
+        "hinein": {"ab": [3.865, 111.5], "blick": 90, "stuecke": [["vor", 7.3742, 0, 0], ["vor", 1, 0, -0.30303], ["vor", 2.4558, -0.30303, -0.30303], ["vor", 1, -0.30303, 0], ["vor", 4.2851, 0, 0]]},
+        "hinaus": {
+         "bis": [9.113, 111.16],
+         "blick": 262.57,
+         "stuecke": [["zurueck", 0.2, 0, 0], ["zurueck", 1, 0, 0.30303], ["zurueck", 4.6, 0.30303, 0.30303], ["vor", 1.7393, -0.30303, -0.30303], ["vor", 1, -0.30303, 0], ["vor", 6.0898, 0, 0]]
+        }
+       },
+       {
+        "hof": [8.5, 111.5],
+        "hinein": {"ab": [5.865, 111.5], "blick": 90, "stuecke": [["vor", 5.3742, 0, 0], ["vor", 1, 0, -0.30303], ["vor", 2.4558, -0.30303, -0.30303], ["vor", 1, -0.30303, 0], ["vor", 4.2851, 0, 0]]},
+        "hinaus": {
+         "bis": [11.099, 111.066],
+         "blick": 260.51,
+         "stuecke": [["zurueck", 0.2, 0, 0], ["zurueck", 1, 0, 0.30303], ["zurueck", 4.6, 0.30303, 0.30303], ["vor", 1.858, -0.30303, -0.30303], ["vor", 1, -0.30303, 0], ["vor", 3.992, 0, 0]]
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
   {"kennung": "MarktNord", "katalog": "markt", "name": "Alter Markt", "punkt": [37, -110], "drehung": 0},
   {"kennung": "MarktDeutz", "katalog": "markt", "name": "Neumarkt", "punkt": [170, 6], "drehung": 0},
   {"kennung": "Ziehbrunnen1", "katalog": "ziehbrunnen", "name": "Brunnen Trankgasse", "punkt": [-1.5, -57.5], "drehung": 180},
@@ -81,7 +377,7 @@
   {
    "name": "Rheingasse",
    "klasse": "haupt",
-   "linie": [[37, -150], [37, -138], [37, -110], [37, -101], [37, -61], [37, -22], [37, 8], [37, 28], [37, 57], [37, 110], [37, 138], [37, 150]],
+   "linie": [[37, -150], [37, -138], [37, -110], [37, -101], [37, -61], [37, -22], [37, 8], [37, 28], [37, 57], [37, 84.5]],
    "gefahr": 1,
    "breite": 5
   },
@@ -101,7 +397,7 @@
   {"name": "Bayenstraße", "klasse": "haupt", "linie": [[-34, 57], [-7.7, 57], [11, 57], [37, 57]], "gefahr": 1, "breite": 5},
   {"name": "Severinstraße", "klasse": "haupt", "linie": [[-22.35, 142.65], [-18.65, 131.25], [-15.5, 110], [-14, 100], [-7.7, 57]], "gefahr": 1, "breite": 5},
   {"name": "Marzellenstraße", "klasse": "haupt", "linie": [[0, -22], [0, -8], [0, 8]], "gefahr": 1, "breite": 5},
-  {"name": "Malzbüchel", "klasse": "haupt", "linie": [[-15.5, 110], [37, 110]], "gefahr": 1, "breite": 5},
+  {"name": "Malzbüchel", "klasse": "haupt", "linie": [[-15.5, 110], [21, 110]], "gefahr": 1, "breite": 5},
   {"name": "Brückenstraße", "klasse": "haupt", "linie": [[0, 8], [2, 8], [37, 8], [56, 8]], "gefahr": 1, "breite": 5},
   {"name": "Rheinbrücke", "klasse": "haupt", "linie": [[56, 8], [124, 8]], "gefahr": 1, "breite": 6.4},
   {"name": "Trankgasse", "klasse": "gasse", "linie": [[-34, -61], [37, -61]], "gefahr": 1, "breite": 3},
@@ -167,7 +463,8 @@
   {"name": "Mülheimer Weg", "klasse": "land", "linie": [[172, -47], [160, -110], [150, -160], [146, -200], [160, -300], [175, -400], [190, -499]], "gefahr": 1, "breite": 4, "kurve": "glatt"},
   {"name": "Siegburger Straße", "klasse": "land", "linie": [[172, 41], [180, 120], [200, 200], [260, 300], [380, 420], [500, 540]], "gefahr": 1, "breite": 4, "kurve": "glatt"},
   {"name": "Urbanusgasse", "klasse": "gasse", "linie": [[134, 7], [134, 7.65], [134, 28], [149, 28]], "gefahr": 1, "breite": 3},
-  {"name": "Abteigasse", "klasse": "gasse", "linie": [[206, -2.2], [206, -1.55], [206, 36]], "gefahr": 1, "breite": 3}
+  {"name": "Abteigasse", "klasse": "gasse", "linie": [[206, -2.2], [206, -1.55], [206, 36]], "gefahr": 1, "breite": 3},
+  {"name": "Rheingasse Süd", "klasse": "haupt", "linie": [[37, 122.5], [37, 138], [37, 150]], "gefahr": 1, "breite": 5}
  ],
  "bauzonen": [
   {
@@ -359,13 +656,16 @@
   {
    "kennung": "M14",
    "art": "mauerring",
-   "flaeche": [[-14, 122], [-12, 122], [-12, 114], [22, 114], [22, 124], [34, 124], [34, 134], [6, 134], [6, 132], [-6, 132], [-6, 130], [-12, 130], [-12, 128], [-14, 128]],
+   "flaeche": [[-14, 122], [-12, 122], [-12, 114], [18, 114], [18, 126], [34, 126], [34, 134], [6, 134], [6, 132], [-6, 132], [-6, 130], [-12, 130], [-12, 128], [-14, 128]],
    "berechnet": true
   },
   {
    "kennung": "M15",
    "art": "mauerring",
-   "flaeche": [[-10, 94], [-8, 94], [-8, 80], [-6, 80], [-6, 68], [-4, 68], [-4, 66], [0, 66], [0, 64], [12, 64], [12, 62], [20, 62], [20, 60], [34, 60], [34, 96], [22, 96], [22, 106], [-10, 106]],
+   "flaeche": [
+    [-10, 94], [-8, 94], [-8, 80], [-6, 80], [-6, 68], [-4, 68], [-4, 66], [0, 66], [0, 64], [12, 64], [12, 62], [20, 62], [20, 60], [34, 60], [34, 82], [18, 82], [18, 98], [14, 98],
+    [14, 106], [-10, 106]
+   ],
    "berechnet": true
   },
   {"kennung": "M16", "art": "mauerring", "flaeche": [[40, -146], [50, -146], [50, -124], [40, -124]], "berechnet": true},
@@ -378,10 +678,10 @@
   {
    "kennung": "M18",
    "art": "mauerring",
-   "flaeche": [[40, 50], [42, 50], [42, 48], [44, 48], [44, 46], [50, 46], [50, 50], [48, 50], [48, 62], [50, 62], [50, 96], [40, 96]],
+   "flaeche": [[40, 50], [42, 50], [42, 48], [44, 48], [44, 46], [50, 46], [50, 50], [48, 50], [48, 62], [50, 62], [50, 64], [40, 64]],
    "berechnet": true
   },
-  {"kennung": "M19", "art": "mauerring", "flaeche": [[40, 124], [50, 124], [50, 146], [40, 146]], "berechnet": true},
+  {"kennung": "M19", "art": "mauerring", "flaeche": [[40, 130], [50, 130], [50, 146], [40, 146]], "berechnet": true},
   {
    "kennung": "V1",
    "art": "vorstadt",
@@ -1058,7 +1358,7 @@
   ],
   "hausnamen": ["Overstolz", "Hardevust", "Lyskirchen", "Gryn", "Scherfgin", "Mommersloch", "Kleingedank"]
  },
- "kamera": {"punkt": [37, 110], "zoom": 130, "drehung": 0},
+ "kamera": {"punkt": [39, 104], "zoom": 130, "drehung": 0},
  "vorkommen": [
   {"kennung": "Hz1", "betrieb": "Holzschlag", "punkt": [147.05, -103.3]},
   {"kennung": "Hz2", "betrieb": "Holzschlag", "punkt": [207.4, 179.65]},
@@ -1573,15 +1873,16 @@
    {
     "i": 0,
     "j": 1,
-    "sand": "40+n/tT6cPn0+T37X146QwIeOlYBLjplAh46NAEuekMCHjpWAS46ZQIeOjQBLnpDAh46VgEuOmUCHjo0AS56QwIeOlYBLjplAh46NAEuekMCHjpWAS46ZQIeOjQBLnpDAh46VgEuOmUCHjo0AS56QwIeOlYBLjplAh46NAEuekMCHjpWAS46ZQIeOjQBLnpDAh46VgEuOmUCHjo0AS56QwIeOlYBLjplAh46NAEuekMCHjpWAS46ZQIeOjQBLnpDAh46VgEuOmUCHjo0AS56QwIeOlYBLjplAhAA",
-    "schlamm": "44/rX+MP0/2146VgVuOocIfjp4B446ZQZeelYFbjqHCH46eAeOOmUGXnpWBW46hwh+OngHjjplBl56VgVuOocIfjp4B446ZQZeelYFbjqHCH46eAeOOmUGXnpWBW46hwh+OngHjjplBl56VgVuOocIfjp4B446ZQZeelYFbjqHCH46eAeOOmUGXnpWBW46hwh+OngHjjplBl56VgVuOocIfjp4B446ZQZeelYFbjqHCH46eAeOOmUGXnpWBW46hwh+OngHjjplBl56VgVuOocIfjp4B4AA==",
-    "pflaster": "7/7/7/7/7/7/7/7/6Y+Ofhf/1+/+/+/+/+/+/+Jf/X4X+Ofv/gw="
+    "sand": "40+n/tT6cPn0+T37X146QwIeOlYBLjplAh46NAEuekMCHjpWAS46ZQIeOjQBLnpDAh46VgEuOmUCHjo0AS56QwIeOlYBLjplAh46NAEuNvl/3U+XD69P7h5AIePRLj0h49EufSHj0S49IePRLn0h49EuPSHj0S59IePRLj0h49EufSHj0S49IePRLn0h49EuPSHj0S59IePRLj0h49EufSHj0S49IePRLjb6f+1Ppw+fT94ePUMCHjpWAS46ZQIQAA==",
+    "schlamm": "44/rX+MP0/2146VgVuOocIfjp4B446ZQZeelYFbjqHCH46eAeOOmUGXnpWBW46hwh+OngHjjplBl56VgVuOocIfjp4B446ZQZeOv21/rXkBW49h+PXjj1l59VuPYfj1449ZefVbj2H49eOPWXn1W49h+PXjj1l59VuPYfj1449ZefVbj2H49eOPWXn1W49h+PXjj1l59VuPYfj1449ZeOv61/bXj1WBW46hwh+OngHgA",
+    "pflaster": "7/7/7/4r+Nb/xuPPjn/8b8L7sePf7l/eXjsS8vjH/9fjohAMvjn9T+QA/Mf5sfv144/k/UAA/sH9wePvqU+ZTiH45+FP/X4E+LP6lOBv/X7/7/7/7/5V+OcAD/1+Ofjn/9fjz45//X58+Nf/x+Pf+3+Mfj1//H4E+Ofv/v/v/v7/1+EPjn4E/9fgv45+sP/X+OfhEA=="
    },
    {
     "i": 0,
     "j": 2,
     "sand": "40+n/tT6cPn0+T37X156QwIeOlYBLjplAh46NAEuekMCHjpWAS46ZQIeOjQBLnpDAh46VgEuOmUCHjo0AS56QwIeOlYBLjplAh46NAEuekMCHjpWAS46ZQIeOjQBLnpDAh46VgEuOmUCHjo0AS56QwIeOlYBLjplAh46NAEuekMCHjpWAS46ZQIeOjQBLnpDAh46VgEuOmUCHjo0AS56QwIeOlYBLjplAh46NAEuekMCHjpWAS46ZQIeOjQBLnpDAh46VgEuOmUCHjo0AS56QwIeOlYBIAA=",
-    "schlamm": "44/rX+MP0/2156VgVuOocIfjp4B446ZQZeelYFbjqHCH46eAeOOmUGXnpWBW46hwh+OngHjjplBl56VgVuOocIfjp4B446ZQZeelYFbjqHCH46eAeOOmUGXnpWBW46hwh+OngHjjplBl56VgVuOocIfjp4B446ZQZeelYFbjqHCH46eAeOOmUGXnpWBW46hwh+OngHjjplBl56VgVuOocIfjp4B446ZQZeelYFbjqHCH46eAeOOmUGXnpWBW46hwh+OngHjjplBl56VgVuOocIcA"
+    "schlamm": "44/rX+MP0/2156VgVuOocIfjp4B446ZQZeelYFbjqHCH46eAeOOmUGXnpWBW46hwh+OngHjjplBl56VgVuOocIfjp4B446ZQZeelYFbjqHCH46eAeOOmUGXnpWBW46hwh+OngHjjplBl56VgVuOocIfjp4B446ZQZeelYFbjqHCH46eAeOOmUGXnpWBW46hwh+OngHjjplBl56VgVuOocIfjp4B446ZQZeelYFbjqHCH46eAeOOmUGXnpWBW46hwh+OngHjjplBl56VgVuOocIcA",
+    "pflaster": "4m+OcAD/1+Pf/X+Ofjr9pP6k+5L8kuO/uT/aT8kv6l7/7/7/7/7/7/7/7/7/7/7/7/7/7/7/4UA="
    },
    {
     "i": 0,

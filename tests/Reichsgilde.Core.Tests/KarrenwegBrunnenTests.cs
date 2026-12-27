@@ -92,7 +92,18 @@ static class KarrenwegBrunnenTests
             foreach (var (name, punkte, stuecke) in fahrten)
             {
                 Pruefe.Gleich(punkte.Count - 1, stuecke!.Count, name);
-                for (var i = 0; i < stuecke.Count; i++) Pruefe.Ungefaehr(punkte[i].Abstand(punkte[i + 1]), stuecke[i].Laenge, 1e-6);
+                // Auf dem Platz mit Ringfahrbahn und in seinen engen Straßen (bis 58 m von der Mitte) zählen die Meter der gerechneten Bahn (KarrenwegTests), sonst
+                // ist jedes Stück genau so lang wie der Abstand seiner Punkte
+                var ring = karte.Marktplaetze.Single(m => m.Katalog == Stadtkarte.MarktringKatalog);
+                var mitte = new Kartenort(ring.Punkt[0], ring.Punkt[1]);
+                var (sehnen, meter) = (0.0, 0.0);
+                for (var i = 0; i < stuecke.Count; i++)
+                {
+                    var sehne = punkte[i].Abstand(punkte[i + 1]);
+                    if (Math.Min(punkte[i].Abstand(mitte), punkte[i + 1].Abstand(mitte)) >= 58) Pruefe.Ungefaehr(sehne, stuecke[i].Laenge, 1e-6);
+                    else (sehnen, meter) = (sehnen + sehne, meter + stuecke[i].Laenge);
+                }
+                Pruefe.Wahr(Math.Abs(meter - sehnen) < 6, $"{name}: am Ring {meter:0.0} m, im Bild {sehnen:0.0} m");
                 foreach (var m in karte.Marktplaetze)
                 {
                     var d = Kartengeometrie.AbstandLinie(new(m.Punkt[0], m.Punkt[1]), punkte) - Marktmoebel.Brunnenradius;
@@ -118,7 +129,7 @@ static class KarrenwegBrunnenTests
         {
             var karte = Stadtkarte.AusDatei(Datenpfad.Karte("koeln"));
             var netz = Karrennetz.Von(karte, alleWege: true);
-            foreach (var m in karte.Marktplaetze)
+            foreach (var m in Testdaten.AltePlaetze(karte))
             {
                 var (staende, markisen) = KarrenFahrtTests.Staende(m);
                 var moebel = KarrenFahrtTests.Moebel(m);
@@ -148,6 +159,7 @@ static class KarrenwegBrunnenTests
                         }
                     }
             }
+            Console.WriteLine($"BRUNNEN Heumarkt, gebuchte Fahrten: alles {BuchungsfahrtTests.FreiAmRing():0.00} m");
         }),
 
         ("Karrenweg am Brunnen: Wer am Platz hält oder ihm nicht nahe kommt, fährt wie bisher; hin und zurück derselbe Weg", () =>

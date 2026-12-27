@@ -129,7 +129,7 @@ static class KarrenZugpunktTests
         ("Karren-Zugpunkt: Auf keinem Weg über einen Marktplatz in Köln läuft er rückwärts oder springt, und das Tier dreht bei Tempo 4 höchstens 10 Grad je Bild", () =>
         {
             var karte = Stadtkarte.AusDatei(Datenpfad.Karte("koeln"));
-            var maerkte = karte.Marktplaetze.Select(m =>
+            var maerkte = Testdaten.AltePlaetze(karte).Select(m =>
             {
                 var (staende, markisen) = KarrenFahrtTests.Staende(m);
                 return (Mitte: new Vector2((float)m.Punkt[0], (float)m.Punkt[1]), Sperren: (IReadOnlyList<Rechteck>)staende.Concat(markisen).Concat(KarrenFahrtTests.Moebel(m)).ToList());
@@ -183,6 +183,7 @@ static class KarrenZugpunktTests
             Pruefe.Wahr(bild <= DrehungMax, bildWo);
             // Außen am Knick holt der Zugpunkt weiter aus als der Weg (vor der Änderung ebenso 10,6 cm)
             Pruefe.Wahr(sprung < 0.11f, $"Sprung {sprung:0.00} m");
+            BuchungsfahrtTests.RuhigAmRing(DrehungMax); // am Heumarkt die gebuchten Fahrten
         }),
         ("Karren-Zugpunkt: Bei der Ausfahrt vom Hof der Gießerei an der Neusser Straße gerät kein Wagen neu in die eigene Werkstatt, und der Hof behält seinen Bogen", () =>
         {

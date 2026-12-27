@@ -199,6 +199,10 @@ public sealed record WirtschaftStand
     /// <summary>Schiffe und Märkte der fernen Städte (null: ohne Schiffshandel oder alter Spielstand – dann ohne Schiffe, Märkte ausgeglichen).</summary>
     public SchiffahrtStand? Schiffahrt { get; init; }
 
+    /// <summary>Buchungen am Marktplatz mit Ringfahrbahn samt Fenstern (Datenversion 117; ohne Ringfahrbahn oder ohne Buchung nicht geschrieben).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<MarktbuchungStand>? Marktbuchungen { get; init; }
+
     /// <summary>Die Stadtkasse (null: ohne Kasse oder alter Spielstand – dann der Startbestand der Karte und der Steuersatz der Daten).</summary>
     public StadtkasseStand? Stadtkasse { get; init; }
 
@@ -595,6 +599,12 @@ public sealed record WegebauStand
     /// <summary>Davon zum Hafen und zurück, im laufenden Jahr und im Vorjahr (Datenversion 73; alte Spielstände: null – alle zum Marktplatz).</summary>
     public Dictionary<string, int>? FahrtenHafen { get; init; }
     public Dictionary<string, int>? FahrtenHafenVorjahr { get; init; }
+
+    /// <summary>Fahrten je Betrieb, Karrenart, Ziel, Halt und Richtung (nur Karten mit Ringfahrbahn, Datenversion 117; sonst null).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<FahrtartStand>? FahrtenArt { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<FahrtartStand>? FahrtenArtVorjahr { get; init; }
     public List<WegbaustelleStand> Baustellen { get; init; } = new();
     public double Wegekasse { get; init; }
     public int? AntragKonto { get; init; }
@@ -621,6 +631,21 @@ public sealed record WegLaufStand
     public double Austritt { get; init; }
     public double Zustand { get; init; }
     public double Karren { get; init; }
+}
+
+/// <summary>Wie oft Karren eines Betriebs einen Weg fuhren (<see cref="WegebauStand.FahrtenArt"/>).</summary>
+public sealed class FahrtartStand
+{
+    public string Betrieb { get; init; } = "";
+    public Bauen.Karrenklasse Art { get; init; }
+
+    /// <summary>Kennung des Marktes (leer: der Hafen).</summary>
+    public string? Markt { get; init; }
+
+    /// <summary>Halt am neuen Platz (−1: keiner).</summary>
+    public int Halt { get; init; } = -1;
+    public bool Zurueck { get; init; }
+    public int Anzahl { get; init; }
 }
 
 /// <summary>Ein laufender Bauauftrag an einem Weg (Bauherr: Kontonummer, null = die Stadt).</summary>
@@ -1615,6 +1640,18 @@ public sealed record KarrenStand
     /// <summary>Karren der Startausstattung (true): bringt beim Verkauf nichts; sonst nicht geschrieben, fehlt in älteren Spielständen (dann wie gekauft).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public bool? Startkarren { get; init; }
+
+    /// <summary>Feste Nummer des Karrens (nur Karten mit Ringfahrbahn, Datenversion 117; sonst nicht geschrieben).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? Karrennummer { get; set; }
+
+    /// <summary>Kennung des Markts, zu dem er fährt oder an dem er steht (wie <see cref="Karrennummer"/>).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? MarktKennung { get; set; }
+
+    /// <summary>Bis dahin lädt er am Handelsort ab und auf (wie <see cref="Karrennummer"/>).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? LaedtBis { get; set; }
 }
 
 public sealed record MarktstandStand

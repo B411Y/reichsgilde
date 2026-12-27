@@ -194,6 +194,7 @@ public partial class Stadtansicht
                 Mitte = Punkt3(markt.Punkt),
                 Hoehe = Ladezeit.Zaehlen("LagenLesen: FundamentVon", () => FundamentVon(markt).Hoehe),
                 Halb = Ladezeit.Zaehlen("LagenLesen: GroesseVon", () => Mathf.Min(GroesseVon(markt).X, GroesseVon(markt).Y) / 2),
+                Halbmass = GroesseVon(markt) / 2,
             };
             _maerkte.Add(platz);
             if (_maerkte.Count > 1) continue;
@@ -300,7 +301,7 @@ public partial class Stadtansicht
     {
         foreach (var g in karte.GebaeudeDerArt(Bausteinart.Sonderbau))
         {
-            if (g.Katalog == "markt") continue;
+            if (Stadtkarte.IstMarkt(g.Katalog)) continue; // Marktstaende; der Platz mit Ringfahrbahn ist bis zu seinem Modell nur Pflaster
             if (g.Katalog is "rathaus" or "koelner_rathaus" && !_sonderbauten.ContainsKey("Rathaus")) Ladezeit.Teil("Sonderbau: Rathaus", () => RathausBauen(g));
             else if (g.Katalog is "dom" or "dom_katholisch" or "dom_evangelisch" or "koelner_dom" && !_sonderbauten.ContainsKey("Dom")) Ladezeit.Teil("Sonderbau: Dom", () => DomBauen(g));
             else if (g.Katalog.StartsWith("kirche_") && g.Baustein?.Modell is not null) Ladezeit.Teil("Sonderbau: Kirche", () => KircheBauen(g)); // die romanischen Kirchen Kölns (Stadtansicht.Sonderbauten.cs)

@@ -143,11 +143,12 @@ public sealed class Karrennetz
 
     /// <summary>
     /// Die Marktplätze, deren Brunnen eine Fahrt mit Verlauf umfährt (<see cref="Marktumfahrt"/>, KW-22), und das Gelände dazu – nur im Netz aller Wege;
-    /// die Wahl des Weges ändert sich dadurch nicht.
+    /// die Wahl des Weges ändert sich dadurch nicht. Der Platz mit Ringfahrbahn hat eigene Bahnen (<see cref="Marktring"/>) und gehört nicht dazu.
     /// </summary>
     private (IReadOnlyList<Kartengebaeude> Maerkte, Gelaendeform Gelaende)? _umfahren;
 
-    private void MaerkteUmfahren(Stadtkarte karte, bool alleWege) => _umfahren = alleWege ? (karte.Marktplaetze, karte.Gelaendeform) : null;
+    private void MaerkteUmfahren(Stadtkarte karte, bool alleWege) => _umfahren = alleWege
+        ? (karte.Marktplaetze.Where(m => m.Katalog == Stadtkarte.MarktKatalog).ToList(), karte.Gelaendeform) : null;
 
     /// <summary>
     /// Dasselbe Netz wie <see cref="Von"/>, in Häppchen gebaut (für einen Hintergrund-Lauf: die Startwege der Kartenprüfung, Kartenentwurf.StartwegSchritte):
@@ -178,7 +179,7 @@ public sealed class Karrennetz
             linien.Add(new Netzlinie(w.Verlauf.Select(Kartenort.Aus).ToList(), stellen.Count == 0 ? null : stellen, Weg: i) { Kostenfaktor = Wegkosten(w.Klasse) });
         }
         linien.AddRange(plan.Faehren.Select(f => new Netzlinie(new[] { f.Von, f.Bis }, IstFaehre: true)));
-        if (marktlinien) linien.AddRange(Marktlinien(karte, alleWege));
+        if (marktlinien) linien.AddRange(Marktlinien(karte, alleWege, fuerKarren: true));
         return linien;
     }
 
@@ -188,13 +189,15 @@ public sealed class Karrennetz
     /// Mitte – so sind die Straßen, die am Platzrand enden, über den Platz verbunden, und der Markt hängt in seiner Mitte. Führt eine Straße durch die
     /// Mitte (Greybox), braucht sie keine. Ohne Größe des Bausteins (unbekannter Katalog) keine. Die Linien gehören zu keinem Weg der Karte (Belag
     /// wie der Bezug, kein Ausbau), an ihnen hängt kein Hof (<see cref="Netzlinie.Anschluss"/>). Mit <paramref name="alleWege"/> auch für Gassen,
-    /// Fußwege und Leinpfade, die den Platz berühren (das Netz aller Wege).
+    /// Fußwege und Leinpfade, die den Platz berühren (das Netz aller Wege). <paramref name="fuerKarren"/> lässt den Platz mit Ringfahrbahn aus: Karren
+    /// fahren dort auf eigenen Bahnen (<see cref="Marktwege"/>), nur Fußgänger gehen gerade darüber.
     /// </summary>
-    public static IReadOnlyList<Netzlinie> Marktlinien(Stadtkarte karte, bool alleWege = false)
+    public static IReadOnlyList<Netzlinie> Marktlinien(Stadtkarte karte, bool alleWege = false, bool fuerKarren = false)
     {
         var liste = new List<Netzlinie>();
         foreach (var m in karte.Marktplaetze)
         {
+            if (fuerKarren && m.Katalog == Stadtkarte.MarktringKatalog) continue;
             var ecken = Kartengrenzen.GebaeudeEcken(m.Baustein, m.Punkt[0], m.Punkt[1], m.Drehung, m.Massstab);
             if (ecken.Count == 0) continue;
             var mitte = new Kartenort(m.Punkt[0], m.Punkt[1]);

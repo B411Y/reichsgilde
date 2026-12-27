@@ -44,7 +44,8 @@ static class FahrwegeAmBauortTests
             meisteMaerkte = Math.Max(meisteMaerkte, wege.Count);
             foreach (var art in Arten)
             {
-                var zeiten = w.FahrzeitenAuf(wege[0], Betriebsart.Giesserei, art);
+                // am Marktplatz mit Ringfahrbahn fährt jede Karrenart zu einem anderen Halt
+                var zeiten = w.FahrzeitenAuf(w.FahrwegeAmBauort(ort, art)[0], Betriebsart.Giesserei, art);
                 Pruefe.Gleich((w.FahrzeitAmBauort(ort, art, true), w.FahrzeitAmBauort(ort, art, false)), ((int?)zeiten.Hin, (int?)zeiten.Zurueck), $"{wo}, {art}");
             }
             foreach (var weg in wege)
@@ -56,7 +57,7 @@ static class FahrwegeAmBauortTests
                 var tempo = w.Daten.Logistik.Karren["Handkarren"].MeterJeMinute;
                 Pruefe.Ungefaehr(w.Fahrminuten(weg.Hin, tempo), zwischen[^1], 1e-6);
                 // ein anderer Platz ist nach den Kosten der Wegwahl nicht näher als der beste
-                if (!weg.Bester) Pruefe.Wahr(Karrennetz.Kosten(weg.Hin) >= Karrennetz.Kosten(wege[0].Hin) - 1e-6, $"{wo}: {weg.Markt.Name} näher als der beste");
+                if (!weg.Bester) Pruefe.Wahr(Karrennetz.Kosten(weg.Hin) + Karrennetz.Kosten(weg.Zurueck) >= Karrennetz.Kosten(wege[0].Hin) + Karrennetz.Kosten(wege[0].Zurueck) - 1e-6, $"{wo}: {weg.Markt.Name} näher als der beste");
             }
         }
         Pruefe.Wahr(meisteMaerkte >= mindestensMaerkte, $"{kennung}: höchstens {meisteMaerkte} Plätze erreicht");

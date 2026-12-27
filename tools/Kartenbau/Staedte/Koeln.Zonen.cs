@@ -21,6 +21,9 @@ public sealed partial class Koeln
     {
         // Domplatz: der Block zwischen den vier Hauptstraßen (bis zu den Kulissenhäusern an der Bayenstraße), kein Bauland
         if (p.X > -34 && p.X < 37 && p.Z > 8 && p.Z < 44) return null;
+        // An den engen Straßen zum Heumarkt (Ringfahrbahn, 25.12.2026): Schwenks der Wagen und Haltebuchten der Handkarren, kein Bauland
+        if (p.X is > 40 and < 50 && p.Z is > 64 and < 92 || p.X is > 39 and < 50 && p.Z is > 122 and < 130
+            || p.X is > 26 and < 34 && p.Z is > 84 and < 90 || p.X is > 14 and < 22 && p.Z is > 98 and < 108) return null;
         // Deutz: innerhalb der kleinen Mauer
         if (p.X is > 124 and < 213 && p.Z is > -47 and < 41) return Lage.Vorstadt;
         // Altstadt: innerhalb der Mauer bis zum Rheinufer

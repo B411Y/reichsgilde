@@ -72,6 +72,7 @@ public static class Startwegpruefung
     private static IEnumerable<int> Schritte(Stadtkarte karte, Karrennetz netz, Startbelegung start, Func<string, Kartengebaeude?> platzMit, List<Startweg> liste)
     {
         if (karte.Marktplaetze.Count == 0) yield break;
+        var wege = Marktwege.Fuer(karte, netz); // Karte mit Ringfahrbahn: der Weg eines Handkarrens
         void Messen(string wer, string kennung, Betriebsart? art)
         {
             if (platzMit(kennung) is not { Baustein: not null } g) return; // fehlt der Platz, meldet das die Startbelegung
@@ -79,8 +80,11 @@ public static class Startwegpruefung
             var ort = umland ? Arbeitsort.Umland : Arbeitsort.Werkstatt;
             var daten = new BetriebsartDaten { Beruf = umland ? "" : Bezugsberuf, Ort = ort };
             var platz = new Betriebsplatz(kennung, g, null);
-            var (hin, _, markt, _) = Stadtwirtschaft.StreckeWieImBild(
-                Karrenweg.Start(platz, umland ? art ?? Betriebsart.Mine : Betriebsart.Giesserei, daten, karte.Katalog), karte, netz);
+            var ab = Karrenweg.Start(platz, umland ? art ?? Betriebsart.Mine : Betriebsart.Giesserei, daten, karte.Katalog);
+            IReadOnlyList<Fahrtstueck> hin;
+            Kartengebaeude? markt;
+            if (wege is not null) (hin, markt) = wege.Markt(ab, Karrenklasse.Handkarren) is { } w ? (w.Hin.Stuecke, w.Ziel) : (Array.Empty<Fahrtstueck>(), null);
+            else (hin, _, markt, _) = Stadtwirtschaft.StreckeWieImBild(ab, karte, netz);
             liste.Add(new Startweg(wer, kennung, ort, hin.Count > 0 ? hin.Sum(s => s.Laenge) : null, markt?.Name, new Kartenort(g.Punkt[0], g.Punkt[1])));
         }
         foreach (var h in start.Haeuser)

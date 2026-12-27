@@ -54,6 +54,12 @@ internal static class Karrenblende
 
     const float Rand = 0.01f;
 
+    /// <summary>Schneller als so viele Meter je Sekunde bewegt sich bei Tempo 1 kein Wagen; mehr ist ein Sprung.</summary>
+    internal const float MaxTempo = 12f;
+
+    /// <summary>Ist diese Ortsänderung eines Rades (Meter in einem Bild) ein Sprung (Abgleich mit dem Kern) und kein Rollen? Bei schnellem Spieltempo rollt es entsprechend weiter.</summary>
+    internal static bool RadSprung(float meter, float delta, float tempo) => Math.Abs(meter) > MaxTempo * Math.Max(tempo, 1f) * Math.Max(delta, 1f / 60f);
+
     /// <summary>Die Karrenarten.</summary>
     internal static readonly string[] Typen = ["Handkarren", "Pferdekarren", "Großer Pferdekarren"];
 

@@ -49,12 +49,12 @@ public partial class Stadtansicht
         var m = lage.Basis.X.Length();
         var achse = lage.Basis.X / m;
         var mitte = lage.Origin;
-        var flaeche = new Marktflaeche(mitte.X, mitte.Z, achse.X, achse.Z, platz.Halb);
+        var flaeche = new Marktflaeche(mitte.X, mitte.Z, achse.X, achse.Z, platz.Halbmass.X, halbV: platz.Halbmass.Y);
         Vector3 Im(float x, float y, float z) => lage * new Vector3(x, y, z);
         flaeche.Kreis(mitte.X, mitte.Z, platz.BrunnenRadius);
-        // Marktkreuz: Sockel 1,4 × 1,4 m
-        var kreuz = Im(-10.4f, 0, 10.4f);
-        flaeche.Rechteckig(new Marktflaeche.Rechteck(kreuz.X, kreuz.Z, achse.X, achse.Z, 0.72f * m, 0.72f * m));
+        // Marktkreuz: Sockel 1,4 × 1,4 m; der Platz mit Ringfahrbahn hat keines
+        var kreuz = Im(Marktmoebel.KreuzLokal.X, 0, Marktmoebel.KreuzLokal.Y);
+        if (!platz.HatRing) flaeche.Rechteckig(new Marktflaeche.Rechteck(kreuz.X, kreuz.Z, achse.X, achse.Z, 0.72f * m, 0.72f * m));
         // Bänke: 2,4 × 0,42 m, je zwischen zwei Sitzankern
         for (var n = 1; anker.TryGetValue($"Anker_Sitz{2 * n - 1}", out var a) && anker.TryGetValue($"Anker_Sitz{2 * n}", out var b); n++)
         {
@@ -107,8 +107,10 @@ public partial class Stadtansicht
         // Stellen zum Schauen: frei auf dem Platz, mit Abstand zu allem anderen (fest: am weitesten von den schon gewählten, höchstens zehn)
         var belegt = _marktstellen.Where(s => s.Platz == platz).Select(s => new Vector2(s.Ort.X, s.Ort.Z)).ToList();
         var kandidaten = new List<Vector2>();
-        for (var u = -platz.Halb + 2.5f; u <= platz.Halb - 2.5f; u += 1.5f)
-            for (var v = -platz.Halb + 2.5f; v <= platz.Halb - 2.5f; v += 1.5f)
+        // Auf dem Ringplatz nur auf der Insel zwischen den Halten, nie auf Fahrbahn oder Halt (wie FreierPunktAufDemMarkt)
+        var (weitU, weitV) = platz.HatRing ? (MarktplatzAnsicht.InselX, MarktplatzAnsicht.InselZ) : (platz.Halb - 2.5f, platz.Halb - 2.5f);
+        for (var u = -weitU; u <= weitU; u += 1.5f)
+            for (var v = -weitV; v <= weitV; v += 1.5f)
             {
                 var (x, z) = flaeche.Welt(u, v);
                 if (flaeche.Abstand(x, z) < 1.4f || belegt.Any(q => q.DistanceTo(new Vector2(x, z)) < 2.2f)) continue;
@@ -130,7 +132,7 @@ public partial class Stadtansicht
             var blick = Mathf.Atan2(zum.X, zum.Z) + (i % 3 - 1) * 0.7f; // zum Brunnen, mal etwas daneben (auf die Stände)
             _marktstellen.Add(new Marktstelle(ort, blick, "Stehen") { Platz = platz, Art = Marktbummel.Art.Schauen });
         }
-        GD.Print($"Markt {platz.Name}: freie Fläche {2 * platz.Halb:0} m mit {flaeche.Hindernisse} Hindernissen, {gruppen.Select(g => g.Gruppe).Distinct().Count()} Gesprächsgruppen, " +
+        GD.Print($"Markt {platz.Name}: freie Fläche {2 * platz.Halbmass.X:0} × {2 * platz.Halbmass.Y:0} m mit {flaeche.Hindernisse} Hindernissen, {gruppen.Select(g => g.Gruppe).Distinct().Count()} Gesprächsgruppen, " +
                  $"{_marktstellen.Count(s => s.Platz == platz && s.Art == Marktbummel.Art.Rand)} Plätze zum Anlehnen am Brunnenrand, {schau.Count} Stellen zum Schauen");
     }
 
@@ -657,7 +659,7 @@ public partial class Stadtansicht
         if (_messFlaechen.TryGetValue(platz, out var f)) return f;
         var lage = platz.Lage;
         var achse = lage.Basis.X.Normalized();
-        f = new Marktflaeche(lage.Origin.X, lage.Origin.Z, achse.X, achse.Z, platz.Halb);
+        f = new Marktflaeche(lage.Origin.X, lage.Origin.Z, achse.X, achse.Z, platz.Halbmass.X, halbV: platz.Halbmass.Y);
         foreach (var (standPlatz, standLage, form) in _standUmrisse)
         {
             if (standPlatz != platz) continue;

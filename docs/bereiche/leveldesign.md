@@ -6,7 +6,7 @@ Jeder Baustein `markt` enthält genau einen festen Ziehbrunnen in der Mitte. Dre
 
 Köln hat drei Marktbrunnen (Heumarkt, Alter Markt, Neumarkt in Deutz) und vier Gassenbrunnen an Trankgasse, Bayenstraße, Wollgasse und Hoher Straße Nord. 50 m Mindestabstand der Mittelpunkte als Kölner Entwurfswert entsprechen zwei Kettenreichweiten von rund 25 m. Tatsächlich mindestens 63,19 m. Keine zusätzlichen Brunnen am Domplatz. Die Gassenbrunnen vor der Zonenbildung setzen. Die laufende Partie bietet dafür keinen Baubefehl.
 
-Köln nach der Neuerzeugung mit 10.681 Stadtfeldern, 8.657 nach der Pflicht und 8.193 nach der Reserve. Acht von acht Starthäusern passen. Die Brunnen sind weder Blitzziele noch eigene Verkehrsquellen. Prüfungen in `FesteBrunnenTests`, `BrunnenBlitzTests` und `ZeilenFolgenTests`.
+Köln nach der Neuerzeugung mit 10.681 Stadtfeldern, 8.657 nach der Pflicht und 8.193 nach der Reserve (seit dem neuen Heumarkt vom 26.12.2026: 10.494, 8.470 und 8.006). Acht von acht Starthäusern passen. Die Brunnen sind weder Blitzziele noch eigene Verkehrsquellen. Prüfungen in `FesteBrunnenTests`, `BrunnenBlitzTests` und `ZeilenFolgenTests`.
 
 > **Archiv:** Ältere und abgelöste Entscheidungen (bis 24.10.2026) stehen in [archiv/leveldesign.md](archiv/leveldesign.md). Weitere gemergte Abschnitte (bis 16.11.2026) stehen **wörtlich** am Ende des Archivs unter „Entscheidungen (gemergt, verschoben 16.11.2026)“; Verweise in Code und Doku auf Abschnitte dieser Datei gelten auch dort. Zum Arbeiten genügt diese Datei; das Archiv nur bei Bedarf lesen.
 

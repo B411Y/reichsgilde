@@ -121,9 +121,14 @@ static class HauslageTests
         foreach (var g in karte.Gebaeude.Where(g => g.Art != Bausteinart.Berg))
         {
             var typ = g.Baustein!;
-            var m = Lies(typ.Modell!);
             var (x, z) = (g.Punkt[0], g.Punkt[1]);
             var r = Rahmen(new(x, z, typ.Groesse![0] * g.Massstab, typ.Groesse[1] * g.Massstab, g.Drehung));
+            if (g.Katalog == Stadtkarte.MarktringKatalog)
+            {
+                fest.Add(new(g.Kennung, r)); // der Platz mit Ringfahrbahn hat (noch) kein Modell: Hier zählt sein ganzes Pflaster
+                continue;
+            }
+            var m = Lies(typ.Modell!);
             var lage = new Hauslage(g.Massstab, 0, 0, g.Massstab, (typ.Versatz?[0] ?? 0) * g.Massstab, (typ.Versatz?[1] ?? 0) * g.Massstab);
             var teile = m.Huelle(n => typ.Modell != "umland/umland_stellen" || n == typ.Knoten);
             fest.Add(new(g.Kennung, Huelle(r, lage, teile)));

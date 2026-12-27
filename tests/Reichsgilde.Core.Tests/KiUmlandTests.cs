@@ -46,7 +46,7 @@ static class KiUmlandTests
             var haeuser = Kartenhaeuser.Anzahl(File.ReadAllText(pfad));
             var (sim, _) = Partieaufbau.Erstellen(
                 Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Schwierigkeit = Schwierigkeit.Schwer },
-                Daten.Value, FesteStartorte.Partie("koeln", new NeuePartie(Rivalen: haeuser, Aufstellung: Aufstellungsart.Vorgabe)), karte: Stadtkarte.AusDatei(pfad));
+                Wirtschaftsdaten.AusJson(Datenpfad.OhneKarrentempo()), FesteStartorte.Partie("koeln", new NeuePartie(Rivalen: haeuser, Aufstellung: Aufstellungsart.Vorgabe)), karte: Stadtkarte.AusDatei(pfad)); // das Tempo bis Datenversion 116: Die schnelleren Karren kommen hinterher, der Holzschlag wäre nicht mehr gebremst
             var w = sim.Wirtschaft!;
             var holz = w.Betriebe.Single(b => b.Name == "Holzschlag Hardevust");
             var ki = w.Rivalen.Single(r => r.Konto == holz.Konto);

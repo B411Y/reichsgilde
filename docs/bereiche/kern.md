@@ -125,7 +125,11 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Karrenfenster, 26.12.2026) Frage an den Nutzer: Was tut ein automatisch fahrender Karren mit dem Rest, der nicht ins Lager passt? Gebaut ist das Kleinste: Er lädt ab, sobald Platz ist, sonst nimmt er den Rest zur nächsten Fahrt mit und verkauft ihn; zurückgehaltene Ware bleibt auf dem Karren, auch wenn er dadurch wartet. Empfehlung: so lassen.
 - (Karrenfenster, 27.12.2026) Einkaufsbegrenzung, zurückgestellt: Der Verwalter könnte Zutaten nur kaufen, soweit sie mit der Fracht der anderen Karren noch ins Lager passen; heute kaufen mehrere Karren zusammen manchmal zu viel, der Rest wird wieder verkauft. Fertig samt Test im lokalen Branch `kern/einkauf-begrenzen` (2b004aa5e). Gemessen auf main 458e51cec + PR, 10 gleiche Partien zu 20 Jahren: KI-Vermögen gegen main −5,5 % mit und −2,2 % ohne die Begrenzung, in 7 von 10 Partien mit ihr niedriger als ohne; Rest auf Karren am Betrieb 0 statt 3,6 % der Karrenzeit. Einzelne Partien schwanken von −34 bis +8 %, der Unterschied ist nicht gesichert. Erst nach einer größeren Messung wieder aufnehmen.
 - (Karrenfenster, Prüfung 26.12.2026) `HandelsauftragVerboten` und `HandelsauftragStarten`: Sind mehrere Posten falsch, hängt der gemeldete erste Fehler von der Reihenfolge im Dictionary ab; Geldsummen werden unsortiert gebildet, Stückzahlen teils ohne `Zahlenformat` geschrieben. Altbestand, später ordinal ordnen.
-- (Karrenfenster, 26.12.2026) Beim Einmergen in `kern/heumarkt-halte`: Dort gibt es `Karren.Karrennummer` (für die Halteplätze, wiederverwendbar). Prüfen, ob `Karren.Kennung` sie ersetzen kann.
+- (Karrenfenster und Heumarkt, 27.12.2026) Seit dem Zusammenführen hat ein Karren zwei Nummern: `Karren.Kennung` (Befehle, überall, nie wiederverwendet) und `Karren.Karrennummer` (Marktbuchungen, nur mit Ringfahrbahn, wiederverwendbar). Beide sind unverändert geblieben. Prüfen, ob `Kennung` die andere ersetzen kann.
+- (Heumarkt, 26.12.2026, Kartenprüfung) `Marktring.Pruefung`: Für eine Handkarren-Bucht an Straße A prüft sie nur die Hofbögen von A, nicht die Sonderbögen anderer Straßen, und die Wände nur als Stichprobe alle 0,5 m. In Köln ist kein Konflikt bekannt. Vor eigenen Karten mit Ringfahrbahn ergänzen.
+- (Heumarkt, 26.12.2026, Ersparnis im Wegebau) Ist der letzte Karren einer Art verkauft, rechnet `GesparteMinuten` dessen Fahrten vom Vorjahr mit dem Tempo der übrigen Karren (ohne Karren mit der festen Fahrzeit). Strecke und Anzahl stimmen, die Minuten sind geschätzt.
+- (Heumarkt, 26.12.2026, Standzeit null) Nur wer seine Abfahrt schon gebucht hat, fährt ohne Standzeit in derselben Minute weiter; sonst fragt er erst in der nächsten Minute an. Im Spiel sind es 20 Minuten Standzeit.
+- (Heumarkt, 26.12.2026, Testgrenzen) `KarrenwegBrunnenTests` vergleicht am Ring nur Summen (6 m); `MarktbuchungFaelleTests` prüft nicht, dass jede endliche Fahrt daheim ankommt; `MarktbuchungLadenTests` verlangt Tor, Brücke und Durchfahrt nicht als Pflichtabschnitte; kein Vergleich der Bahnen zwischen Linux und Windows.
 
 ## Entscheidungen
 
@@ -455,3 +459,16 @@ Messung: WIRTSCHAFTSMODELL „Balancing 5“, Kurzfassung für den Nutzer [balan
 | Karrenverkauf | Abgelehnt, solange die Ladung nicht ins Lager passt (sonst ginge sie verloren oder über die Grenze). Beim Verkauf des Betriebs gilt keine Grenze, denn das Lager wird ausgezahlt. | 26.12.2026 |
 | Feste Kennung | `Karren.Kennung` zählt je Partie hoch und kehrt nie wieder; Nummer und Name können das nicht leisten. In den Befehlen wahlweise, ohne sie gilt die Nummer wie bisher (KI, alte Protokolle). Ältere Spielstände bekommen sie beim Laden. | 26.12.2026 |
 | Bestätigter Preis | Der Befehl nennt den angezeigten Betrag; ist es inzwischen schlechter, geschieht nichts. Für den Einkauf ebenso (`Hoechstkosten`). | 26.12.2026 |
+
+### Heumarkt mit Ringfahrbahn und Buchungen (Datenversion 117, PR „Heumarkt: Halte, Wege, Buchungen“)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bau (HM-1) | Der Kölner Heumarkt bekommt Ringfahrbahn, vier Halte für Pferdewagen und drei Buchten für Handkarren; etwas längere Fahrten sind in Ordnung (Nutzer: „Ja“). | 25.12.2026 |
+| Selbst gefahren (HM-2) | Ein selbst geschickter Karren fährt nicht von selbst heim; er steht und belegt seinen Halt, bis der Spieler ihn wegschickt (Nutzer: „Nein“ zur Heimfahrt von selbst). | 25.12.2026 |
+| Längere Fahrten (HM-3) | Der Heumarkt bleibt, wie er ist, obwohl die Rivalen dort nach 20 Jahren 5 bis 10 % weniger Vermögen haben und die Fahrten in den Jahren 16–20 am Soll von 10 % liegen; die Straßen am Platz werden nicht breiter (Nutzer: „HM-3: A“). | 26.12.2026 |
+| Karrentempo | Alle Karren ×1,1 (1,1 / 0,88 / 1,43 m/s) nach dem Plan, damit die Fahrten im Schnitt höchstens 10 % länger werden. Die Wechselgebühr (BA-8) bleibt. | 26.12.2026 |
+| Warten vor der Fahrt | Gebucht wird beim Losschicken; wer warten muss, wartet daheim oder am Halt, nie auf der Straße. | 26.12.2026 |
+| Spiel-KI | Verkauft keinen Karren mit gebuchter Fahrt. Für Wegebau und Wegeantrag zählen die im Vorjahr gefahrenen Wege, jede Karrenart, jeder Halt und jede Richtung für sich (nur in Städten mit Ringfahrbahn), auch die Fahrten zum Alten Markt, wenn der Heumarkt voll ist. | 26.12.2026 |
+| Bahn und Buchung | Eine Buchung hält ihre Minuten je Punkt fest. Belag und Jahreszeit, die sich unterwegs ändern, gelten erst für die nächste Fahrt; geladen und ungeladen fährt der Karren dieselbe Bahn. Sie merkt sich auch den Hof, von dem er kam: Ein Betrieb darf weiter verkauft werden, während ein Karren von dort am Halt steht. | 26.12.2026 |
+| Tests | `MarktringTests`, `MarktringPruefungTests`, `MarktfensterTests`, `MarktbuchungTests`, `MarktbuchungFaelleTests` nach den Sollwerten des Plans; `MarktringRandfaelleTests`, `MarktbuchungLadenTests`, `WegebauRingTests` nach der unabhängigen Prüfung. | 26.12.2026 |

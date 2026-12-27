@@ -28,34 +28,34 @@ public sealed partial class KiRivale
     /// </summary>
     internal const double FahrminutenJeKarrenUndJahr = 600;
 
-    /// <summary>Die Strecke jeder freien Liegenschaft (die Karte einer Partie ändert sich nicht; den Belag rechnet <see cref="Stadtwirtschaft.FahrzeitenAuf"/> jedes Mal neu).</summary>
-    private readonly Dictionary<string, Fahrweg?> _liegenschaftsWege = new(StringComparer.Ordinal);
+    /// <summary>Die Strecke jeder freien Liegenschaft je Karrenart (die Karte einer Partie ändert sich nicht; den Belag rechnet <see cref="Stadtwirtschaft.FahrzeitenAuf"/> jedes Mal neu).</summary>
+    private readonly Dictionary<(string, Karrenklasse), Fahrweg?> _liegenschaftsWege = new();
 
     /// <summary>
     /// Wie lange ein Karren der Art <paramref name="karrenTyp"/> von der freien Liegenschaft <paramref name="name"/> zum Markt und zurück führe
-    /// (Spielminuten): die Strecke, die der Kern nach der Pacht rechnet (<see cref="Stadtwirtschaft.StreckeWieImBild"/> ab dem Platz der Karte,
+    /// (Spielminuten): die Strecke, die der Kern nach der Pacht rechnet (<see cref="Stadtwirtschaft.StreckeAb"/> ab dem Platz der Karte,
     /// <see cref="Stadtwirtschaft.FahrzeitenAuf"/> mit Tempo, Steigung, Belag, Furten, Mindest- und Höchstdauer). Null ohne Fahrzeit nach Weglänge,
     /// ohne Karte, ohne Platz der Liegenschaft oder ohne Weg zu einem Markt. Den Weg zum Hafen rechnet <see cref="FahrzeitZumHafenDerLiegenschaft"/>.
     /// </summary>
     internal (int Hin, int Zurueck)? FahrzeitDerLiegenschaft(string name, Betriebsart art, string karrenTyp)
     {
-        if (_w.Daten.Logistik.Weglaenge is null || _w.Karte is not { } karte || _w.Karrennetz is not { } netz) return null;
-        if (!_liegenschaftsWege.TryGetValue(name, out var weg))
+        if (_w.Daten.Logistik.Weglaenge is null || _w.Karte is not { } karte || _w.Karrennetz is null) return null;
+        if (!_liegenschaftsWege.TryGetValue((name, Karrenmasse.Klasse(karrenTyp)), out var weg))
         {
             weg = null;
             if (_w.Bauen.PlatzVon(name) is { } platz)
             {
-                var (hin, zurueck, markt, punkte) = Stadtwirtschaft.StreckeWieImBild(Karrenweg.Start(platz, art, _w.Daten.Art(art), karte.Katalog), karte, netz);
+                var (hin, zurueck, markt, punkte) = _w.StreckeAb(Karrenweg.Start(platz, art, _w.Daten.Art(art), karte.Katalog), karrenTyp);
                 if (markt is not null && hin.Count > 0 && zurueck.Count > 0)
                     weg = new Fahrweg(markt, hin, zurueck, punkte ?? Array.Empty<Kartenwerkstatt.Kartenort>(), true);
             }
-            _liegenschaftsWege[name] = weg;
+            _liegenschaftsWege[(name, Karrenmasse.Klasse(karrenTyp))] = weg;
         }
         return weg is null ? null : _w.FahrzeitenAuf(weg, art, karrenTyp);
     }
 
     /// <summary>Wie <see cref="_liegenschaftsWege"/>, zum nächsten Hafen (null: kein Weg dorthin).</summary>
-    private readonly Dictionary<string, Fahrweg?> _liegenschaftsWegeHafen = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string, Karrenklasse), Fahrweg?> _liegenschaftsWegeHafen = new();
 
     /// <summary>
     /// Wie <see cref="FahrzeitDerLiegenschaft"/>, aber zum nächsten Hafen (dieselbe Rechnung wie <see cref="Stadtwirtschaft.FahrzeitZumHafen"/> nach
@@ -63,18 +63,17 @@ public sealed partial class KiRivale
     /// </summary>
     internal (int Hin, int Zurueck)? FahrzeitZumHafenDerLiegenschaft(string name, Betriebsart art, string karrenTyp)
     {
-        if (_w.Daten.Logistik.Weglaenge is null || !_w.Schiffahrt.KarrenZumHafen || _w.Karte is not { } karte || _w.Karrennetz is not { } netz) return null;
-        if (!_liegenschaftsWegeHafen.TryGetValue(name, out var weg))
+        if (_w.Daten.Logistik.Weglaenge is null || !_w.Schiffahrt.KarrenZumHafen || _w.Karte is not { } karte || _w.Karrennetz is null) return null;
+        if (!_liegenschaftsWegeHafen.TryGetValue((name, Karrenmasse.Klasse(karrenTyp)), out var weg))
         {
             weg = null;
             if (_w.Bauen.PlatzVon(name) is { } platz)
             {
-                var (hin, zurueck, hafen, punkte) = Stadtwirtschaft.StreckeWieImBild(Karrenweg.Start(platz, art, _w.Daten.Art(art), karte.Katalog), karte, netz,
-                    _w.Schiffahrt.Hafengebaeude);
+                var (hin, zurueck, hafen, punkte) = _w.StreckeAb(Karrenweg.Start(platz, art, _w.Daten.Art(art), karte.Katalog), karrenTyp, zumHafen: true);
                 if (hafen is not null && hin.Count > 0 && zurueck.Count > 0)
                     weg = new Fahrweg(hafen, hin, zurueck, punkte ?? Array.Empty<Kartenwerkstatt.Kartenort>(), true);
             }
-            _liegenschaftsWegeHafen[name] = weg;
+            _liegenschaftsWegeHafen[(name, Karrenmasse.Klasse(karrenTyp))] = weg;
         }
         return weg is null ? null : _w.FahrzeitenAuf(weg, art, karrenTyp);
     }

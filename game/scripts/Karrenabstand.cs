@@ -51,7 +51,11 @@ internal static class Standmarkise
     /// <summary>Standform je Stellplatz (Anker_Stand1 = 0): meist Tisch mit Plane, dazwischen offener Bock und Handkarren.</summary>
     internal static readonly string[] Formen = { "Stand_Plane", "Stand_Bock", "Stand_Plane", "Stand_Karren", "Stand_Plane", "Stand_Plane", "Stand_Bock" };
 
-    internal static string Form(int nummer) => Formen[nummer % Formen.Length];
+    /// <summary>
+    /// Die Form am Stellplatz. Auf dem Platz mit Ringfahrbahn (<paramref name="ring"/>, zwölf Stände) steht überall der Tisch mit Plane, wie auf dem freigegebenen
+    /// Bild; der Handkarren passt dort nicht: Mit Deichsel ist er 3,6 m lang, je Stand sind 3,3 m frei.
+    /// </summary>
+    internal static string Form(int nummer, bool ring = false) => ring ? "Stand_Plane" : Formen[nummer % Formen.Length];
 
     /// <summary>
     /// Die ganze Hülle des Stands mit Plane, im Grundriss (Modell <c>marktstaende.glb</c>, Knoten <c>Stand_Plane</c>: 3,3 m breit, hinten 1,0 m, vorn 0,7 m,
@@ -76,11 +80,12 @@ internal static class Marktmoebel
     /// <summary>
     /// Brunnen, Kreuz und Bänke in Metern der Stadt. <paramref name="welt"/> bildet einen Ort im Platzmodell (x, z) auf die Stadt ab,
     /// <paramref name="sitz"/>(n) ist der Anker <c>Anker_Sitz</c>n in der Stadt oder null.
+    /// <paramref name="kreuz"/> = false beim Platz mit Ringfahrbahn: Dort läge das Marktkreuz in der Fahrbahn, er hat keines.
     /// </summary>
-    internal static IEnumerable<(V Mitte, float Radius)> Hindernisse(V mitte, float massstab, Func<V, V> welt, Func<int, V?> sitz)
+    internal static IEnumerable<(V Mitte, float Radius)> Hindernisse(V mitte, float massstab, Func<V, V> welt, Func<int, V?> sitz, bool kreuz = true)
     {
         yield return (mitte, Brunnenradius * massstab);
-        yield return (welt(KreuzLokal), Kreuzradius);
+        if (kreuz) yield return (welt(KreuzLokal), Kreuzradius);
         for (var n = 1; sitz(2 * n - 1) is { } a && sitz(2 * n) is { } b; n++)
         {
             var m = (a + b) / 2;

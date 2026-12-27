@@ -152,6 +152,8 @@ public sealed partial class Koeln
         // Sand und Schlamm am Rheinufer (links durchgehend, rechts mit der Breite des Flusses)
         Textur(Bodentextur.Sand, new[] { P(56.5, -499), P(56.5, 549) }, radius: 4, staerke: 0.9, kante: 0.5, deko: false);
         Textur(Bodentextur.Schlamm, new[] { P(58.5, -499), P(58.5, 549) }, radius: 2.5, staerke: 0.8, kante: 0.5, deko: false);
+        // Der Heumarkt reicht bis x = 57 in den Uferstreifen: sein Pflaster noch einmal über den Sand, damit der ganze Platz gepflastert ist
+        Umbauten.Marktpflaster.Malen(E, katalog: Stadtkarte.MarktringKatalog);
         // Kies am Hafen
         TexturFlaeche(Bodentextur.Kies, 42, -64, 56, -18, radius: 4);
         // Gärten und Höfe in der Deutzer Südhälfte (Koeln.Deutz.cs)

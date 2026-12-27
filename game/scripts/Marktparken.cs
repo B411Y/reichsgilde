@@ -172,6 +172,25 @@ internal sealed class Parkfahrt
         return false;
     }
 
+    /// <summary>So viele Sekunden (bei Spieltempo 1) braucht er für die Ausfahrt aus diesem Platz.</summary>
+    internal static double Ausfahrtdauer(Marktzufahrt z, Marktparkplatz p) => Dauer(0, Marktparkplaetze.Ausfahrt(z, p).Laenge);
+
+    /// <summary>So viele Sekunden (bei Spieltempo 1) braucht er noch, bis er zurück auf der Straße ist; nur beim Ausfahren.</summary>
+    internal double Rest => Dauer(Meter, _bahn.Laenge);
+
+    // dieselben Schritte wie in Weiter
+    private static double Dauer(double meter, double laenge)
+    {
+        var sekunden = 0.0;
+        while (meter < laenge - 1e-9)
+        {
+            var bis = Math.Min(laenge, (Math.Floor(meter / Marktparkraum.Schritt + 1e-6) + 1) * Marktparkraum.Schritt);
+            sekunden += (bis - meter) / TempoBei(Parkphase.Ausfahrt, meter, laenge);
+            meter = bis;
+        }
+        return sekunden;
+    }
+
     /// <summary>Wie schnell (Meter je Sekunde bei Spieltempo 1) er auf einer <paramref name="laenge"/> Meter langen Ein- oder Ausfahrt bei <paramref name="meter"/> rollt.</summary>
     internal static double TempoBei(Parkphase phase, double meter, double laenge)
     {

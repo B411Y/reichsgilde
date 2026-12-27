@@ -16,7 +16,7 @@ static class Balancing5Tests
             var neu = Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft());
             var alt = Wirtschaftsdaten.AusJson(Datenpfad.WieVorBalancing5());
             var davor = Wirtschaftsdaten.AusJson(Datenpfad.WieVorBalancing4());
-            Pruefe.Gleich(116, neu.Version);
+            Pruefe.Gleich(117, neu.Version);
             var prediger = neu.Art(Betriebsart.Kathedrale).Produkte;
             Pruefe.Gleich(7, prediger.Count);
             foreach (var ware in prediger)
@@ -28,7 +28,7 @@ static class Balancing5Tests
             Pruefe.Gleich((80.0, 0.15), (neu.Kirche!.Ablass.Grundpreis, neu.Kirche.Ablass.AnteilTat));
             Pruefe.Gleich((1.16, 1.12), (alt.Dieb!.Taschendiebstahl.BeuteJeMinute, neu.Dieb!.Taschendiebstahl.BeuteJeMinute));
 
-            // Nicht freigegeben (BA-8, später zusammen): Wechselgebühr und Karrentempo
+            // Nicht freigegeben (BA-8): Wechselgebühr und Karrentempo (das stieg erst mit Datenversion 117, Heumarkt mit Ringfahrbahn; WieVorBalancing5 behält es)
             Pruefe.Gleich(0.0082, neu.Geldleiher!.Wechsel.Gebuehr);
             foreach (var (typ, karren) in alt.Logistik.Karren) Pruefe.Gleich(karren.Tempo, neu.Logistik.Karren[typ].Tempo, typ);
         }),

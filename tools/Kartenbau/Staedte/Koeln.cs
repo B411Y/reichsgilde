@@ -62,7 +62,7 @@ public sealed partial class Koeln : Stadtskript
     // Die Namen stehen nur hier – sollen sie die Plätze tauschen, genügt es im Skript, Name und Dativ zu tauschen (die Kennung bleibt bei der
     // Lage; dazu die eine Zeile mit den Namen in MarktplaetzeTests und die Doku, die die Plätze beschreibt).
     // Reihenfolge = Reihenfolge in der Karte: Der erste ist der Platz des Spielers (im Bild „der Markt“, bei Gleichstand der Wege der erste).
-    private static readonly Marktort MarktSued = new("Heumarkt", "am Heumarkt", "MarktSued", P(RheinX, R - MarktVonMauer));
+    private static readonly Marktort MarktSued = new("Heumarkt", "am Heumarkt", "MarktSued", P(39, 103.5));
     private static readonly Marktort MarktNord = new("Alter Markt", "am Alten Markt", "MarktNord", P(RheinX, -(R - MarktVonMauer)));
     private static readonly Marktort MarktDeutz = new("Neumarkt", "am Neumarkt", "MarktDeutz", P(170, 6));
     private static readonly Marktort[] Maerkte = { MarktSued, MarktNord, MarktDeutz };
@@ -99,6 +99,7 @@ public sealed partial class Koeln : Stadtskript
         Wahrzeichen();
         Umland();
         Arbeitsstellen();
+        Weg(Wegklasse.Haupt, "Rheingasse Süd", P(RheinX, HeumarktSuedkante), P(RheinX, R)); // als letzter Weg: Die Nummern der anderen bleiben
         KreuzungenVerbinden();
         LagenVorbereiten();
         Bauzonen();
@@ -282,7 +283,7 @@ public sealed partial class Koeln : Stadtskript
         double ZWall(double x, bool nord) => (nord ? -1 : 1) * Math.Sqrt(WallR * WallR - (x - Cx) * (x - Cx));
 
         // Hauptstraßen in der Altstadt
-        Weg(Wegklasse.Haupt, "Rheingasse", P(RheinX, -R), P(RheinX, R));
+        Weg(Wegklasse.Haupt, "Rheingasse", P(RheinX, -R), P(RheinX, HeumarktNordkante));   // endet am Heumarkt, südlich davon die Rheingasse Süd
         Weg(Wegklasse.Haupt, "Hohe Straße", P(HoheX, ZWall(HoheX, true)), P(HoheX, ZWall(HoheX, false)));
         Weg(Wegklasse.Haupt, "Eigelstein", Bogen(18, R), Bogen(18, WallR), P(-27, -118), P(HoheX, -110));
         Weg(Wegklasse.Haupt, "Ehrenstraße", Bogen(60, R), Bogen(60, WallR), P(-80, -45), P(-72, -20));
@@ -296,7 +297,7 @@ public sealed partial class Koeln : Stadtskript
         Weg(Wegklasse.Haupt, "Marzellenstraße", P(0, -22), P(0, -8), P(0, 8));
         // Malzbüchel: von der Severinstraße zum Heumarkt, bis zur Rheingasse in seiner Mitte (seit 1.11.2026; vorher berührte der Kartäuserwall
         // den Platz – dort fuhr das dritte Startgrundstück des Heumarkts zum Platz)
-        Weg(Wegklasse.Haupt, "Malzbüchel", P(-15.5, R - MarktVonMauer), MarktSued.Ort);
+        Weg(Wegklasse.Haupt, "Malzbüchel", P(-15.5, R - MarktVonMauer), P(HeumarktWestkante, R - MarktVonMauer));
         // Die Brückenstraße reicht bis x = 56 (2 m vor dem Ufer), die Rheinbrücke ab dort 6,4 m breit statt 5 (Klappbrücke, 15.11.2026: lichte Fahrbahn
         // des Modells; zwei Pferdekarren brauchen 6,0 m). Früher beginnt sie nicht: Die Werkstatt der Hofstelle R2 lässt nur 5 m Straße zu; sie endet bei x = 124 (2 m hinter dem Ufer), damit die Start-Hofstelle S8 an der Deutzer Freiheit nicht rückt.
         Weg(Wegklasse.Haupt, "Brückenstraße", P(0, 8), P(56, 8));
@@ -352,7 +353,8 @@ public sealed partial class Koeln : Stadtskript
     {
         // Drei Marktplätze, ein Stadtmarkt (Entscheidung des Nutzers vom 31.10.2026): an den Enden der Mauer am Rhein (seit 1.11.2026 mit einer
         // Hausreihe vor dem Tor) und in Deutz
-        foreach (var m in Maerkte) Haus("markt", m.Name, m.Ort.X, m.Ort.Z, kennung: m.Kennung);
+        foreach (var m in Maerkte) Haus(m == MarktSued ? Stadtkarte.MarktringKatalog : Stadtkarte.MarktKatalog, m.Name, m.Ort.X, m.Ort.Z, kennung: m.Kennung);
+        HeumarktAnschliessen(); // Marktplatz mit Ringfahrbahn (Koeln.Heumarkt.cs)
         MarktPflastern();
         ZiehbrunnenSetzen();   // vier feste Brunnen in den Gassen (Koeln.Brunnen.cs)
 
