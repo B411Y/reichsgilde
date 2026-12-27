@@ -12,6 +12,9 @@ namespace Reichsgilde;
 public sealed partial class HaarBartKopf
 {
     private const string BasisPfad = "res://assets/modelle/figuren/";
+    /// <summary>Nur Prüfläufe: Vollbart ohne Büschel, für den Kostenvergleich.</summary>
+    internal static bool ProbeOhneBueschel;
+    private static readonly Vector4 ZopfTon = new(1, .86f, .72f, 1); // das Zopfnetz ist sonst heller und grauer als die Strähnen daneben (gemessen)
     private readonly List<MeshInstance3D> _ruheZoepfe = new();
     private readonly List<ShaderMaterial> _ruheMaterialien = new(); // je Teil eins
     private readonly List<(Node3D Teil, Vector3 Ort)> _ruheAmKinn = new(); // Kern, Leder, Ringe
@@ -240,7 +243,10 @@ public sealed partial class HaarBartKopf
             {
                 BartDichte.LippeFrei(v, schritt);
                 v = BartDichte.Verdichten(v, schritt, 6);
+                BartDichte.WangeAuslaufen(v, schritt);
             }
+            bool kraus = id == "mensch_vollbart" && !ProbeOhneBueschel;
+            if (kraus) BartDichte.Bueschel(v, schritt);
             int n = v.Length / schritt;
             var punkte = new P[n * 32];
             for (int i = 0; i < n; i++)
@@ -258,12 +264,13 @@ public sealed partial class HaarBartKopf
                 static V Ort(P p) => new(p.X, p.Y, p.Z);
                 if (!zopfteil) straehnen.Add((Ort(punkte[32 * i]), Ort(punkte[32 * i + 31])));
             }
-            var netz = HaarStreifen.Bauen(punkte, new HaarStreifen.Plan(1, 12, 1), n, false);
+            var netz = HaarStreifen.Bauen(punkte, new HaarStreifen.Plan(1, kraus ? 18 : 12, 1), n, false);
             var stoff = new ShaderMaterial { Shader = schattierer };
-            stoff.SetShaderParameter("fiber_radius", .00072f);
+            stoff.SetShaderParameter("fiber_radius", kraus ? .00125f : .00072f);
             stoff.SetShaderParameter("bart", true);
             if (zopfteil) stoff.SetShaderParameter("mimik_fest", true);
             else stoff.SetShaderParameter("mimik_ab", straehnen.Count - n);
+            if (BartDichte.Betrifft(id) && teilNr is (4 or 5)) stoff.SetShaderParameter("wange", true);
             _ruheMaterialien.Add(stoff);
             halter.AddChild(new MeshInstance3D { Mesh = HaarBartPhysik.Zeichnen(netz, new HaarLicht(punkte, [])), MaterialOverride = stoff });
         }
@@ -277,11 +284,19 @@ public sealed partial class HaarBartKopf
             foreach (var teil in zopf.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
             for (int i = 0; i < teil.Mesh.GetSurfaceCount(); i++)
             {
-                if (teil.Mesh.SurfaceGetMaterial(i) is not StandardMaterial3D alt || !alt.ResourceName.Contains("Zopf")) continue;
+                if (teil.Mesh.SurfaceGetMaterial(i) is not StandardMaterial3D alt) continue;
+                if (!alt.ResourceName.Contains("Zopf"))
+                {
+                    var gold = (StandardMaterial3D)alt.Duplicate(); // reines Metall spiegelt nur den dunklen Raum
+                    (gold.Metallic, gold.EmissionEnabled, gold.Emission, gold.EmissionEnergyMultiplier) = (.65f, true, new Color(.55f, .38f, .12f), .1f);
+                    teil.SetSurfaceOverrideMaterial(i, gold);
+                    continue;
+                }
                 var stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_zopf.gdshader") };
                 stoff.SetShaderParameter("haar_atlas", alt.AlbedoTexture);
                 stoff.SetShaderParameter("schere", alt.AlphaScissorThreshold);
                 stoff.SetShaderParameter("k_diffuse", .74f);
+                stoff.SetShaderParameter("falten", .8f);
                 teil.SetSurfaceOverrideMaterial(i, stoff);
                 _ruheZoepfe.Add(teil);
             }

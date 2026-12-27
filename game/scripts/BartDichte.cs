@@ -40,6 +40,61 @@ internal static class BartDichte
         return aus.ToArray();
     }
 
+    /// <summary>Strähnen vor dem Ohr endeten alle auf gleicher Höhe und standen als Büschel ab. Sie werden verschieden lang und liegen an der Wange an.</summary>
+    internal static void WangeAuslaufen(V[] v, int schritt)
+    {
+        var zufall = new Random(28);
+        var linie = new V[schritt];
+        for (int i = 0; i < v.Length; i += schritt)
+        {
+            var w = v[i];
+            if (Math.Abs(w.X) <= Wange || w.Y <= WangeUnten) continue;
+            // Zum Kiefer hin gehen die Haare in den Bart über und behalten ihre Länge
+            float oben = Math.Clamp((w.Y - WangeUnten) / .02f, 0, 1);
+            float lang = 1 - oben * (.60f * zufall.NextSingle()), aussen = Math.Abs(w.X) + .0015f;
+            for (int j = 0; j < schritt; j++)
+            {
+                float t = lang * j;
+                int a = Math.Min((int)t, schritt - 2);
+                var p = V.Lerp(v[i + a], v[i + a + 1], t - a);
+                float zuviel = Math.Abs(p.X) - aussen;
+                if (zuviel > 0) p.X -= Math.Sign(p.X) * zuviel * .8f * oben;
+                linie[j] = p;
+            }
+            linie.CopyTo(v, i);
+        }
+    }
+
+    /// <summary>Krause Bärte: Nachbarn schließen sich zum Büschel zusammen, enge Knicke werden rund. Sonst zeichnen die schmalen Bänder eckige Drähte.</summary>
+    internal static void Bueschel(V[] v, int schritt)
+    {
+        const int Je = 9;
+        int n = v.Length / schritt;
+        var zufall = new Random(29);
+        var alt = (V[])v.Clone();
+        var fuehrer = Enumerable.Range(0, n).OrderBy(_ => zufall.Next()).Take(Math.Max(1, n / Je)).ToArray();
+        for (int i = 0; i < n; i++)
+        {
+            int f = fuehrer.MinBy(k => V.DistanceSquared(alt[k * schritt], alt[i * schritt]));
+            var ab = alt[i * schritt] - alt[f * schritt];
+            for (int j = 1; j < schritt; j++)
+            {
+                float u = j / (schritt - 1f);
+                v[i * schritt + j] = V.Lerp(alt[i * schritt + j], alt[f * schritt + j] + ab * (1 - .5f * u), .75f * Math.Min(1, 3 * u));
+            }
+            for (int runde = 0; runde < 4; runde++)
+            {
+                var vor = v[i * schritt];
+                for (int j = 1; j < schritt - 1; j++)
+                {
+                    var hier = v[i * schritt + j];
+                    v[i * schritt + j] = (vor + 2 * hier + v[i * schritt + j + 1]) / 4;
+                    vor = hier;
+                }
+            }
+        }
+    }
+
     /// <summary>Kürzt die Haare über dem Mund, bis keine Spitze tiefer hängt als die untersten Wurzeln daneben. Zu den Mundwinkeln hin fällt der Bart frei.</summary>
     internal static void LippeFrei(V[] v, int schritt)
     {

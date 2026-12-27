@@ -31,6 +31,7 @@ uniform float tiefe_staerke = 1.0;
 // Bart: Die Haare gehen an der Haut hell und ohne dunkle Fuge in die gemalte Schicht über.
 uniform bool bart = false;
 // Bart in Ruheform folgt der Haut (BartMimik.cs): je Strähne der Weg von Wurzel und Spitze, ab dieser Strähne. -1 = steht still.
+uniform bool wange = false; // dünne Haare vor dem Ohr: Licht und Ton wie die Haut darunter
 uniform sampler2D mimik : filter_nearest;
 uniform int mimik_ab = -1;
 uniform bool mimik_fest = false; // Zöpfe: alle Strähnen gehen denselben Weg
@@ -200,8 +201,8 @@ void vertex() {
     tangente = mat3(VIEW_MATRIX) * t;
     faser = vec3(sign(UV.y) * 0.5 + 0.5, flaum || kinnanker ? -1.0 : u, h);
     // Hell und dunkel in Büscheln, dazu nur wenig Unterschied von Strähne zu Strähne.
-    float ton = flaum ? 0.82 + 0.36 * h : mix(0.68, 1.24, UV2.x) * (0.90 + 0.20 * h);
-    farbe = haarfarbe.rgb * ton * mix(0.74, bart ? 1.0 : 1.10, smoothstep(0.0, 0.65, u));
+    float ton = flaum ? 0.82 + 0.36 * h : mix(wange ? 0.86 : 0.68, wange ? 1.04 : 1.24, UV2.x) * (0.90 + 0.20 * h);
+    farbe = haarfarbe.rgb * ton * mix(bart ? 0.60 : 0.74, bart ? 1.0 : 1.10, smoothstep(0.0, 0.65, u));
     // Netze ohne diese Angabe haben Weiß und bekommen keinen Eigenschatten.
     float tiefe = COLOR.r + COLOR.g + COLOR.b > 2.997 ? 0.0 : tiefe_staerke;
     durchlass = mix(vec4(0.0, 0.0, 0.0, 0.8), vec4(mat3(VIEW_MATRIX) * normalize(MODEL_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz * (COLOR.r * 2.0 - 1.0)
@@ -215,8 +216,10 @@ void vertex() {
         vec3 seite = mat3(MODEL_MATRIX) * vec3(1.0, 0.0, 0.0), vorn = mat3(MODEL_MATRIX) * vec3(0.0, 0.0, 1.0), unten = mat3(MODEL_MATRIX) * vec3(0.0, -1.0, 0.0);
         vec3 ab = p - MODEL_MATRIX[3].xyz;
         vec3 frei = normalize(normalize(seite * dot(ab, seite) + vorn * dot(ab, vorn)) + normalize(vorn) * 0.5 + normalize(unten) * 0.35);
-        lichtweg = mix(lichtweg, mat3(VIEW_MATRIX) * frei * 0.040, 1.0 - 0.8 * smoothstep(0.45, 1.0, u));
-        durchlass.a = mix(durchlass.a, max(durchlass.a, 0.62), ansatz);
+        lichtweg = mix(lichtweg, mat3(VIEW_MATRIX) * frei * (wange ? 0.012 : 0.040), 1.0 - 0.8 * smoothstep(0.45, 1.0, u));
+        durchlass.a = mix(durchlass.a, max(durchlass.a, 0.54), ansatz);
+        // Haarlicht kennt keine Hautrichtung: auf der Schattenseite der Wange leuchteten die Haare vor dunkler Haut.
+        if (wange) { durchlass = vec4(mat3(VIEW_MATRIX) * normalize(seite * dot(ab, seite) + vorn * dot(ab, vorn)) * 0.55, 0.30); }
     }
 }
 

@@ -167,7 +167,7 @@ public sealed partial class HaarBartKopf : Node3D
             if (_ruheKern != null) _ruheKern.AlbedoColor = farbe.Darkened(.35f);
             foreach (var m in _ruheMaterialien) m.SetShaderParameter("haarfarbe", ton);
             _ruheHaut?.SetInstanceShaderParameter("haarfarbe", ton);
-            foreach (var zopf in _ruheZoepfe) zopf.SetInstanceShaderParameter("haarfarbe", ton);
+            foreach (var zopf in _ruheZoepfe) zopf.SetInstanceShaderParameter("haarfarbe", ton * ZopfTon);
         }
         else _baustein?.Call("farbe_setzen", farbe);
     }

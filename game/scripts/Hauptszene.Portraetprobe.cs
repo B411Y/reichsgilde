@@ -630,13 +630,34 @@ public partial class Hauptszene
             foreach (var (kopf, frisur, bart, farbe, cm, mitte) in new[]
             {
                 ("mensch_m1", "m01", "mensch_vollbart", new Color(.41f, .27f, .157f), 24f, -3f), ("mensch_m1", "m01", "mensch_kurzbart", new Color(.41f, .27f, .157f), 24f, -3f),
-                ("zwerg_m1", "zm09", "bartzopf", new Color(.434f, .214f, .09f), 40f, -16f), ("zwerg_m1", "zm09", "gabelbart", new Color(.434f, .214f, .09f), 40f, -16f)
+                ("zwerg_m1", "zm09", "bartzopf", new Color(.434f, .214f, .09f), 40f, -16f), ("zwerg_m1", "zm09", "gabelbart", new Color(.434f, .214f, .09f), 40f, -16f),
+                ("zwerg_m1", "zm09", "zwerg_vollbart_41d", new Color(.434f, .214f, .09f), 40f, -11f), ("zwerg_m1", "zm09", "kurzbart9", new Color(.434f, .214f, .09f), 26f, -5f),
+                ("mensch_m2", "m01", "zwerg_vollbart_41d", new Color(.434f, .214f, .09f), 40f, -11f),
+                ("mensch_m2", "m01", "kurzbart9", new Color(.41f, .27f, .157f), 26f, -5f), ("zwerg_w1", "zw01", "zwergin_flaum", new Color(.434f, .214f, .09f), 34f, -5f),
+                ("zwerg_w1", "zw01", "zwergin_paar", new Color(.434f, .214f, .09f), 34f, -5f), ("zwerg_w1", "zw01", "zwergin_lang", new Color(.434f, .214f, .09f), 50f, -14f)
             })
             {
                 PortraetAnzeige.ProbeHaar = farbe; // ergibt im Spiellicht denselben mittleren Ton wie das Werkstattbild
                 await BuesteZeigen(kopf, frisur, bart);
                 var modell = _ladePortraet.FindChildren("*", "", true, false).OfType<KopfVorschau>().Last(k => !k.IsQueuedForDeletion());
                 modell.ProbeGross(1200);
+                if (bart == "mensch_vollbart")
+                {
+                    modell.ProbeNah(0, 0, cm, mitte);
+                    foreach (bool ohne in new[] { true, false, true, false })
+                    {
+                        HaarBartKopf.ProbeOhneBueschel = ohne;
+                        await BuesteZeigen(kopf, frisur, bart);
+                        modell = _ladePortraet.FindChildren("*", "", true, false).OfType<KopfVorschau>().Last(k => !k.IsQueuedForDeletion());
+                        modell.ProbeGross(1200);
+                        modell.ProbeNah(0, 0, cm, mitte);
+                        RenderingServer.ViewportSetMeasureRenderTime(modell.Bildfenster, true);
+                        await Warten(1);
+                        double gpu = 0;
+                        for (int i = 0; i < 100; i++) { await Bild(); gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(modell.Bildfenster); }
+                        GD.Print($"[portraetprobe] Vollbart {(ohne ? "ohne" : "mit")} Büschel: GPU {gpu / 100:0.00} ms");
+                    }
+                }
                 foreach (var (zeit, stunde) in new[] { ("tag", 12), ("nacht", 23) })
                 {
                     _stadt.LichtUhrVorgeben(stunde);

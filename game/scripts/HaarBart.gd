@@ -868,7 +868,16 @@ func _zoepfe_bauen() -> void:
 						zm.set_shader_parameter(String(k), float(licht[k]))
 					zm.set_shader_parameter("haar_atlas", std.albedo_texture)
 					zm.set_shader_parameter("schere", std.alpha_scissor_threshold)
+					zm.set_shader_parameter("falten", 0.8)
 				m3.set_surface_override_material(s, zm)
+			elif mat is StandardMaterial3D:
+				# Goldring: reines Metall spiegelt nur den dunklen Raum
+				var gold := mat.duplicate() as StandardMaterial3D
+				gold.metallic = 0.65
+				gold.emission_enabled = true
+				gold.emission = Color(0.55, 0.38, 0.12)
+				gold.emission_energy_multiplier = 0.1
+				m3.set_surface_override_material(s, gold)
 	if _skel != null:
 		_kette_aufbauen()
 
