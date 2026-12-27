@@ -348,7 +348,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Dom katholisch) Brand am neuen Dom (`--blitzschlag=Dom`) nicht angesehen; die Stoffnamen sind die des Rathauses (Schiefer, Bruchstein, Sandstein, Bretter), der Brandschaden sollte greifen wie dort
 - (Dom-Folge) Im Dom innen zeichnen sich im Pixel-Look die Mauerlagen als waagerechte Streifen ab (Blatt `dom_innen_trim`, Zweig „Pixel-Look im Haus“ des Shaders); außen behoben, innen nicht Teil des Auftrags
 - (Dom der Ahtnen) Bisher nur Köln; die Neubau-Dome zeigen bei ahtnischem Stadtglauben weiter keine Einrichtung.
-- (Dom der Ahtnen) Der Geistliche steht fest und atmet nur; sein Haar ist jetzt gezeichnet, der Umriss des Kopfes bleibt von nah eckig (Form der Stadtfrisur). Ob das Ärmelfutter dunkler werden soll, damit sich die Hände vom Eingang aus abheben (DO-6), entscheidet der Nutzer; gebaut ist nichts. Von ganz nah und von der Seite sieht man dünne Spalte zwischen seinen Fingern.
+- (Dom der Ahtnen) Der Geistliche steht fest und atmet nur; sein Haar ist jetzt gezeichnet, der Umriss des Kopfes bleibt von nah eckig (Form der Stadtfrisur). Von ganz nah und von der Seite sieht man dünne Spalte zwischen seinen Fingern.
+- (Dom der Ahtnen, GE-1, Nutzer 27.12.2026) Der Geistliche soll je Partie eine andere Person aus dem Charakterbaukasten sein; noch nicht gebaut.
 - (Dom der Ahtnen) Die Säulenkerzen gibt es nur im ahtnischen Dom; ob die anderen Glaubensrichtungen sie auch bekommen, ist offen. Bildzeit noch nicht gemessen.
 - (Karren selbst fahren) Kamera zum Karren (Knopf in der Fahrtafel, springt zum gewählten Karren) ist nicht gebaut: Es braucht eine Rückmeldung von der Tafel an die Kamera und das Wiederfinden des Karrens beim Zoomen; Empfehlung: ein Knopf „Hinsehen“ in der Zeile des Karrens (`KarrenFahrtAnzeige`), dazu `Stadtansicht.KarrenZeigen(karren)` (ruft `Kamerafahrt` auf die Stelle von `_karren[karren].Wurzel`).
 - (Karren selbst fahren) Fahrt Betrieb → Betrieb zeigt der Karren auf dem Weg des Kerns (`Stadtwirtschaft.KarrenverlaufZwischen`, mit Fahrzeit nach der Kernzeit: gleichmäßig, ohne Folgeregel und ohne Warten an der Klappbrücke); am Halt des Heimatbetriebs am Markt springt die Reihe der Karren um den Rückstand (ein paar Meter). Die Hofreihe fremder Betriebe zeigt nur die Nummer des Karrens als Abstand; zwei fremde Karren am selben Betrieb stehen nebeneinander, mehr als drei überlappen.
@@ -780,8 +781,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Kerzen an den Säulen | Nutzer, DO-3 „Kerzenhalter an den Säulen wären passend, denke ich.“: schlichte Eisenhalter an drei Säulenpaaren, zwei gedämpfte Lichter ohne Schatten, der Altar bleibt der hellste Punkt. | 26.12.2026 |
 | Hände des Geistlichen | Nutzer, DO-4: „Ich denke mal, die sollen zusammengehalten werden, wie als würde jemand beten.“ Die Handflächen liegen jetzt aneinander, die Finger zeigen nach oben, nichts durchdringt sich in allen Atemphasen; Ärmel und Ärmelansatz dazu neu gebaut. | 26.12.2026 |
 | Haar des Geistlichen | Vorgabe: Jede Frisur hat eine sichtbare Haartextur auf der Kopfhaut und wirft Schatten auf die Haut. Form und Zopf der Stadtfrisur `em01`, dazu eigenes Strähnenbild (`haar_straehnen.png`) und eigene Shader (`haar_geistlicher*.gdshader`): Strähnen vom Wirbel zum Rand, dunkelbraun-schwarz, kurze Haare am Ansatz, weicher Schatten. Vorher war die Grundfarbe fast schwarz und die Karten endeten hart. Andere Figuren unverändert. | 27.12.2026 |
+| Ärmelfutter | Nutzer, DO-6: bleibt, wie es ist. | 27.12.2026 |
 
-### Stadtkörper und Kleidung der Zwerge, Elben und Halblinge (PR #…)
+### Stadtkörper und Kleidung der Zwerge, Elben und Halblinge (PR #729)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -793,7 +795,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Laterne in Stadtkleidung | Wer nachts eine Laterne trägt, trägt sie auch in Stadtkleidung, nah wie fern: Vorher hing sie am ausgeblendeten Arbeitsmodell und fehlte. Es gibt je Person ein Licht, das in jedem Bild an die rechte Hand der sichtbaren Fassung kommt (`Traglichtregel`, `Handbahn`). Handort nah gegen fern im selben Augenblick höchstens 1,3 cm, Abstand zum Rock im Gang mindestens 4,8 cm. Zahl und Stärke der echten Lichter unverändert. | 27.12.2026 |
 | Verkaufte Wagen | Fährt ein verkaufter Wagen noch zu Ende, zeichnet die gebackene Stufe Fuhrmann und Zugtier weiter (`KarrenVatEintragen`). Vorher fehlten beide bis zum Ausblenden. | 26.12.2026 |
 
-### Stadtkleidung auf der Platte (PR #…)
+### Stadtkleidung auf der Platte (PR #729)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -807,6 +809,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Platz | 2,7 bis 4,5 MB je Satz, berechnet: rund 90 MB für die 24 gesunden Gänge, dazu rund 20 MB für die sechs Hinksätze (es hinken nur Männer der Menschen). | 26.12.2026 |
 | Hinkende | Bis ihr Satz fertig ist, hinken sie auch in der Ferne sichtbar, am Skelett des Arbeitsmodells. | 26.12.2026 |
 | Schritttakt am Arbeitsmodell | Wer ohne Stadtkleidung geht, zeigt meist den gemeinsamen Clip „Gehen“, nicht seine eigene Gangart. Der Takt richtet sich jetzt nach diesem Clip (`Figur.GehenDauer`); vorher rechnete er mit der Schrittlänge der Gangart, und die Füße rutschten. Im Vergleichsvideo vorher gegen nachher gesehen. | 26.12.2026 |
+
 ### Wimpel zum Festmarkt (PR #726)
 
 | Thema | Entscheidung | Datum |
@@ -815,7 +818,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Durchfahrt | Überall unter jeder Schnur tiefste Wimpelspitze mindestens 3,6 m (höchster Wagen mit Kutscher 2,81 m, gemessen), nicht nur über den bekannten Karrenwegen. | 26.12.2026 |
 | Orte | Feste Angaben in `Festwimpel.cs` statt Suche zur Laufzeit; fällt die Wand an einem Haken weg, fällt die Schnur weg. | 26.12.2026 |
 
-### Fackel in Stadtkleidung (PR #…)
+### Fackel in Stadtkleidung (PR #729)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
