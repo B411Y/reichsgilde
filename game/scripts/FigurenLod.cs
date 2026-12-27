@@ -107,14 +107,27 @@ public static class FigurenLod
     {
         [0] = new(false, 0),
         [1] = new(true, 5),
-        [6] = new(false, 0), // e_m1, nur die Fälle aus FigurenBaukasten.StadtkoerperErlaubt
-        [9] = new(true, 5),  // h_w1, ebenso
+        // Die übrigen Völker nur in den Fällen aus FigurenBaukasten.StadtkoerperErlaubt
+        [4] = new(false, 0), // z_m1
+        [5] = new(true, 5),  // z_w1
+        [6] = new(false, 0), // e_m1
+        [7] = new(true, 5),  // e_w1
+        [8] = new(false, 0), // h_m1
+        [9] = new(true, 5),  // h_w1
     };
 
     public static Gewandsatz? Gewand(int art) => Schnitte.TryGetValue(art, out var satz) ? satz : null;
 
     public static bool Stadtgewand(int art, bool innen, bool ruecklast, string klip) =>
         !innen && FreiePose(klip, ruecklast) && Gewand(art) != null;
+
+    /// <summary>
+    /// Welche Zeile der gebackenen Stufe das Arbeitsmodell zeigt. Menschen gehen darin mit dem gemeinsamen „Gehen“, alle anderen mit ihrer
+    /// eigenen Gangart: Deren drei Clips stehen hinter den gemeinsamen, in der Folge 1, 2, 0. Was nicht gebacken ist, zeigt die erste Zeile.
+    /// </summary>
+    public static int GebackeneZeile(string[] gemeinsam, int art, bool gehtFrei, int gang, string klip) =>
+        !gehtFrei ? System.Math.Max(0, System.Array.IndexOf(gemeinsam, klip))
+        : art < 2 ? System.Array.IndexOf(gemeinsam, "Gehen") : gemeinsam.Length + (gang + 2) % 3;
 
     /// <summary>Welche Fassung eine Figur mit Stufe-20-Körper zeigt. Immer genau eine.</summary>
     public enum Fassung { Arbeitsmodell, Nahkoerper, Fernfassung }

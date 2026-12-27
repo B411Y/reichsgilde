@@ -91,4 +91,10 @@ public static class Passantendeckel
         if (weit) return true;
         return bisher ? imBild > SkelettZurueck : imBild > SkelettMax;
     }
+
+    /// <summary>
+    /// Wer zeichnet die Figur: die gebackene Stufe (true) oder das Skelett (false)? Gebacken erst, wenn die Art ganz fertig ist – vorher fehlen
+    /// Netze und Farben. Beide Seiten fragen hier, damit nie zwei Fassungen und nie keine zu sehen ist.
+    /// </summary>
+    public static bool ZeichnetGebacken(bool gebackeneStufe, bool artFertig) => gebackeneStufe && artFertig;
 }

@@ -216,7 +216,18 @@ internal static class KleiderNetz
 
     internal static ShaderMaterial Stoff(FigurenLod.Gewandsatz satz, Kleidmass mass, int zone, BaseMaterial3D? original = null, int schichten = 0)
     {
-        var mat = new ShaderMaterial { Shader = Programm(schichten) };
+        var stoff = new Ergebnis<ShaderMaterial>();
+        StoffSchritte(satz, mass, zone, stoff, original, schichten).Durchlaufen();
+        return stoff.Wert;
+    }
+
+    /// <summary>Dasselbe in Schritten: Beim ersten Stoff übersetzt Godot das Programm und lädt die fünf Muster.</summary>
+    internal static IEnumerable<string> StoffSchritte(FigurenLod.Gewandsatz satz, Kleidmass mass, int zone, Ergebnis<ShaderMaterial> aus, BaseMaterial3D? original = null, int schichten = 0)
+    {
+        var programm = Programm(schichten);
+        yield return "Stoffprogramm";
+        var mat = new ShaderMaterial { Shader = programm };
+        yield return "Stoffprogramm";
         mat.SetShaderParameter("lang", satz.Lang);
         foreach (var (name, wert) in new[] { ("rumpf_ab", mass.RumpfAb), ("kragen_naht", mass.KragenNaht - mass.HalsInnen),
                      ("kragen_leinen", mass.KragenLeinen - mass.HalsInnen), ("kragen_borte", mass.KragenLeinen - mass.HalsInnen + .003f),
@@ -228,19 +239,20 @@ internal static class KleiderNetz
         mat.SetShaderParameter("schuhmuster", new Vector3(mass.SchuhMuster[0], mass.SchuhMuster[1], mass.SchuhMuster[2]));
         mat.SetShaderParameter("nahzone", zone);
         mat.SetShaderParameter("gebacken", schichten > 0);
-        KleiderKatalog.Belegen(mat,satz);
+        yield return "Stoffwerte";
+        foreach (var schritt in KleiderKatalog.Belegen(mat,satz)) yield return schritt;
         if (original != null)
         {
             mat.SetShaderParameter("ton", original.AlbedoColor);
             if (original.AlbedoTexture != null) mat.SetShaderParameter("haut", original.AlbedoTexture);
         }
-        return mat;
+        aus.Wert = mat;
     }
 
     // Nur die tatsächlich benötigten Punkte der Waden und Knie übernehmen.
     // Der Beinling reicht 75 mm unter den Hemdsaum. Darüber beginnen die
     // ausladenden Flächen der ursprünglichen Hose und ihrer Einfassung.
-    internal static MeshInstance3D Beine(Skeleton3D sk, MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, Kleidmass mass)
+    internal static IEnumerable<string> Beine(Skeleton3D sk, MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, Kleidmass mass, Ergebnis<MeshInstance3D> aus)
     {
         var mesh=new ArrayMesh();
         for (int i=0;i<rumpf.Mesh.GetSurfaceCount();i++)
@@ -254,6 +266,7 @@ internal static class KleiderNetz
             var ids=index.Distinct().ToArray();
             var neu=new int[v.Length];
             for(int j=0;j<ids.Length;j++) neu[ids[j]]=j;
+            yield return "Beinlinge wählen";
             var n=a[(int)A.Normal].AsVector3Array();
             var b=a[(int)A.Bones].AsInt32Array();
             var w=a[(int)A.Weights].AsFloat32Array();
@@ -284,33 +297,49 @@ internal static class KleiderNetz
                 daten[(int)A.Weights]=slots.Select(j=>w[j]).ToArray();
                 daten[(int)A.Index]=index.Select(j=>neu[j]).ToArray();
             }
+            yield return "Beinlinge einpassen";
             mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,daten,flags:
                 anzahl==8?Mesh.ArrayFormat.FlagUse8BoneWeights:0);
-            mesh.SurfaceSetMaterial(mesh.GetSurfaceCount()-1,Stoff(satz,mass,7));
+            yield return "Beinlinge";
+            var stoff=new Ergebnis<ShaderMaterial>();
+            foreach (var schritt in StoffSchritte(satz,mass,7,stoff)) yield return schritt;
+            mesh.SurfaceSetMaterial(mesh.GetSurfaceCount()-1,stoff.Wert);
         }
         var teil=new MeshInstance3D { Name=KleiderKatalog.Name(satz,1),Mesh=mesh,Skin=rumpf.Skin,Skeleton=".." };
         sk.AddChild(teil);
-        return teil;
+        aus.Wert=teil;
     }
 
     /// <summary>CUSTOM0 als vier Kommazahlen: Weg zur Innenlinie des Kragens, Zone und zwei für das Stoffmuster in Metern.</summary>
     internal const Mesh.ArrayFormat WegFormat = (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift);
 
     // Glättung und Kragen rechnen je Körper dasselbe Ergebnis. Netz und Bindung gehören danach allen Figuren dieses Körpers.
-    private static readonly Dictionary<(ulong Rumpf, ulong Kopf, Kleidmass, FigurenLod.Gewandsatz, int), (ArrayMesh Netz, Skin Bindung, ArrayMesh Kopf)> Oberteile = new();
+    private static readonly Einmalvorrat<(ulong Rumpf, ulong Kopf, Kleidmass, FigurenLod.Gewandsatz, int), (ArrayMesh Netz, Skin Bindung, ArrayMesh Kopf)> Oberteile = new();
+
+    /// <summary>Nur für den Prüflauf: das Oberteil danach neu bauen. Angezogene Figuren behalten ihres.</summary>
+    internal static void OberteileVergessen() => Oberteile.Leeren();
 
     internal static ArrayMesh Oberteil(MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, Kleidmass mass, Vector3[] ruhe, int erster)
     {
+        var netz = new Ergebnis<ArrayMesh>();
+        OberteilSchritte(rumpf, satz, mass, ruhe, erster, netz).Durchlaufen();
+        return netz.Wert;
+    }
+
+    /// <summary>Dasselbe in Schritten. In den Vorrat kommt nur das fertige Oberteil; war jemand schneller, trägt auch diese Figur dessen Netze.</summary>
+    internal static IEnumerable<string> OberteilSchritte(MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, Kleidmass mass, Vector3[] ruhe, int erster, Ergebnis<ArrayMesh> aus)
+    {
         var kopf = KleiderKragen.Kopf(rumpf);
         var schluessel = (rumpf.Mesh.GetInstanceId(), kopf.Mesh.GetInstanceId(), mass, satz, erster);
-        if (!Oberteile.TryGetValue(schluessel, out var fertig))
+        if (!Oberteile.Da(schluessel, out var fertig))
         {
-            var netz = OberteilBauen(rumpf, satz, mass, ruhe, erster);
-            Oberteile[schluessel] = fertig = (netz, rumpf.Skin, (ArrayMesh)kopf.Mesh);
+            var netz = new Ergebnis<ArrayMesh>();
+            foreach (var schritt in OberteilBauen(rumpf, satz, mass, ruhe, erster, false, netz)) yield return schritt;
+            fertig = Oberteile.Ablegen(schluessel, (netz.Wert, rumpf.Skin, (ArrayMesh)kopf.Mesh));
         }
         kopf.Mesh = fertig.Kopf;
         rumpf.Skin = fertig.Bindung;
-        return fertig.Netz;
+        aus.Wert = fertig.Netz;
     }
 
     /// <summary>
@@ -319,6 +348,13 @@ internal static class KleiderNetz
     /// </summary>
     /// <param name="rechnen">Fertige Netze nicht verwenden.</param>
     internal static ArrayMesh OberteilBauen(MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, Kleidmass mass, Vector3[] ruhe, int erster, bool rechnen = false)
+    {
+        var netz = new Ergebnis<ArrayMesh>();
+        OberteilBauen(rumpf, satz, mass, ruhe, erster, rechnen, netz).Durchlaufen();
+        return netz.Wert;
+    }
+
+    private static IEnumerable<string> OberteilBauen(MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, Kleidmass mass, Vector3[] ruhe, int erster, bool rechnen, Ergebnis<ArrayMesh> aus)
     {
         // Alle acht Bundpunkte folgen derselben Verschiebung ohne Beckendrehung.
         // Ein einziger zusätzlicher Eintrag genügt. Die Beine behalten die alte Bindung.
@@ -334,12 +370,16 @@ internal static class KleiderNetz
         var skelett = rumpf.GetNode<Skeleton3D>(rumpf.Skeleton);
         var kopf = KleiderKragen.Kopf(rumpf);
         var kopfAlt = (ArrayMesh)kopf.Mesh;
-        if (!rechnen && (KleiderDatei.Laden(alt, kopf, skin, skelett, mass, ruhe) ?? KleiderVorrat.Laden(alt, kopfAlt, mass, ruhe)) is var (oberteil, kopfFertig))
+        var datei = new Ergebnis<(ArrayMesh, ArrayMesh)?>();
+        if (!rechnen)
+            foreach (var schritt in KleiderDatei.Laden(alt, kopf, skin, skelett, mass, ruhe, datei)) yield return schritt;
+        if (!rechnen && (datei.Wert ?? KleiderVorrat.Laden(alt, kopfAlt, mass, ruhe)) is var (oberteil, kopfFertig))
         {
             for (int i = 0; i < oberteil.GetSurfaceCount(); i++)
                 oberteil.SurfaceSetMaterial(i, Stoff(satz, mass, 1, alt.SurfaceGetMaterial(int.Parse(oberteil.SurfaceGetName(i))) as BaseMaterial3D));
             Kopfstoffe(kopfFertig);
-            return oberteil;
+            aus.Wert = oberteil;
+            yield break;
         }
         void Kopfstoffe(ArrayMesh netz)
         {
@@ -420,8 +460,9 @@ internal static class KleiderNetz
             neu.SurfaceSetMaterial(neu.GetSurfaceCount()-1, Stoff(satz,mass,1,alt.SurfaceGetMaterial(i) as BaseMaterial3D));
             // Der Vorrat findet damit die Hautfläche des Körpers wieder, verdeckte Flächen fehlen.
             neu.SurfaceSetName(neu.GetSurfaceCount()-1, i.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            yield return "Oberteil";
         }
-        return neu;
+        aus.Wert = neu;
     }
 
     internal static MeshInstance3D Saum(Skeleton3D sk, FigurenLod.Gewandsatz satz, Kleidmass mass, Vector3[] ruhe, int erster, bool hemd=false)
