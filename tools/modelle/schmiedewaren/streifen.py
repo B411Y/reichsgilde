@@ -4,11 +4,11 @@ Ein Streifen: name: (Art, Breite, Höhe im Farbbild, Punkte ..., Zusätze)
   'schienen'  obere Kante, untere Kante (je eine Punktliste im Vorlagebild), wird gerade gezogen
   'mitte'     Mittellinie und halbe Breite
 Zusätze: rand = Einzug von den Kanten, gleich = wie stark der gemalte Licht-Schatten-Verlauf quer ausgeglichen wird,
-         gold = gemaltes Gold bis zu diesem Anteil der Breite entfernen (Draht und Kreuz sind echte Formen), hell = Aufhellung, grau = Entfärbung (Silber), spiegel = nach unten gespiegelt verdoppelt, metall/rau = Stoffwerte.
+         gold = gemaltes Gold bis zu diesem Anteil der Breite entfernen (Draht und Kreuz sind echte Formen), glanz = wie stark gemalte Glanzlichter gestaucht werden, ton = Goldton auch in die Schatten ziehen, sym = einseitiges Licht quer zum Draht ausgleichen, hell = Aufhellung, grau = Entfärbung (Silber), spiegel = nach unten gespiegelt verdoppelt, metall/rau = Stoffwerte.
 """
 E = dict(metall=.35, rau=.55)
-G = dict(metall=.45, rau=.42)
-S = dict(metall=.25, rau=.42, grau=.6, hell=1.4)
+G = dict(metall=.45, rau=.42, glanz=.65)
+S = dict(metall=.25, rau=.42, grau=.6, hell=1.4, glanz=.7)
 H = dict(metall=0, rau=.75)
 
 
@@ -20,7 +20,7 @@ STREIFEN = {
     'klinge': ('schienen', 1016, 96, [(382, 450), (760, 458), (1190, 472), (1400, 485), (1490, 492)], [(382, 534), (760, 526), (1190, 514), (1400, 501), (1490, 494)], dict(E, rand=.02, gold=.085)),
     'klinge_gold': ('schienen', 216, 168, *V((380, 450), (489, 451), (489, 534), (380, 534)), dict(G)),
     'griff': ('schienen', 352, 96, [(171, 473), (343, 465)], [(171, 511), (343, 519)], dict(H, rand=.04, gleich=.5, gold=1)),
-    'gold_g': ('schienen', 336, 72, [(388, 494), (383, 474), (377, 455), (376, 430), (380, 408), (387, 386), (400, 372), (404, 356), (412, 336)], [(358, 494), (357, 470), (358, 440), (362, 418), (369, 400), (377, 386), (379, 366), (386, 354), (408, 333)], dict(G, rand=.05, gleich=.3)),
+    'gold_g': ('schienen', 336, 72, [(388, 494), (383, 474), (377, 455), (376, 430), (380, 408), (387, 386), (400, 372), (404, 356), (412, 336)], [(358, 494), (357, 470), (358, 440), (362, 418), (369, 400), (377, 386), (379, 366), (386, 354), (408, 333)], dict(G, sym=1, rand=.05, gleich=.3)),
     'gold': ('schienen', 160, 72, [(375, 440), (381, 402)], [(359, 436), (369, 402)], dict(G, rand=.03, gleich=.4)),
     'knauf': ('schienen', 224, 224, *V((60, 438), (161, 438), (161, 547), (60, 547)), dict(G, rund=1)),
 },
@@ -55,24 +55,24 @@ STREIFEN = {
     'pergament': ('schienen', 184, 72, *V((503, 692), (600, 692), (600, 736), (503, 736)), dict(H)),
     'spirale': ('schienen', 160, 96, *V((478, 738), (622, 738), (622, 800), (478, 800)), dict(H, rund=1)),
     'rolle_fern': ('schienen', 64, 184, *V((500, 372), (628, 372), (622, 735), (478, 735)), dict(H)),
-    'ring_glatt': ('schienen', 256, 40, [(916, 700), (937, 673), (965, 657), (990, 651), (1020, 656), (1048, 674), (1064, 700)], [(920, 722), (937, 695), (965, 676), (990, 670), (1020, 675), (1046, 696), (1064, 720)], dict(S, rand=.05)),
-    'ring_seil': ('schienen', 256, 48, [(696, 455), (706, 428), (724, 410), (745, 399), (768, 396), (792, 400), (815, 415), (832, 438), (840, 460)], [(699, 472), (712, 444), (730, 426), (748, 416), (768, 412), (790, 416), (810, 429), (827, 450), (838, 474)], dict(S)),
-    'ring_lilie': ('schienen', 320, 96, [(696, 500), (712, 480), (740, 466), (768, 462), (800, 467), (828, 481), (844, 505)], [(699, 565), (715, 534), (742, 516), (768, 511), (798, 516), (826, 534), (844, 562)], dict(S, rand=.02)),
-    'haende': ('schienen', 200, 96, *V((503, 634), (603, 634), (603, 679), (503, 679)), dict(S)),
-    'stein': ('schienen', 80, 80, *V((754, 635), (794, 635), (794, 675), (754, 675)), dict(S, rund=1, rau=.3, grau=0, hell=1.05)),
+    'ring_glatt': ('schienen', 256, 40, [(916, 700), (937, 673), (965, 657), (990, 651), (1020, 656), (1048, 674), (1064, 700)], [(920, 722), (937, 695), (965, 676), (990, 670), (1020, 675), (1046, 696), (1064, 720)], dict(S, sym=1, rand=.05, hell=1.7)),
+    'ring_seil': ('schienen', 256, 48, [(696, 455), (706, 428), (724, 410), (745, 399), (768, 396), (792, 400), (815, 415), (832, 438), (840, 460)], [(699, 472), (712, 444), (730, 426), (748, 416), (768, 412), (790, 416), (810, 429), (827, 450), (838, 474)], dict(S, sym=1, hell=1.7)),
+    'ring_lilie': ('schienen', 320, 96, [(696, 500), (712, 480), (740, 466), (768, 462), (800, 467), (828, 481), (844, 505)], [(699, 565), (715, 534), (742, 516), (768, 511), (798, 516), (826, 534), (844, 562)], dict(S, sym=1, rand=.02, hell=1.7)),
+    'haende': ('schienen', 200, 96, *V((503, 634), (603, 634), (603, 679), (503, 679)), dict(S, hell=1.7)),
+    'stein': ('schienen', 80, 80, *V((754, 635), (794, 635), (794, 675), (754, 675)), dict(S, rund=1, rau=.3, grau=0, glanz=0, hell=1.05)),
     'band': ('schienen', 96, 96, *V((519, 288), (563, 288), (563, 340), (519, 340)), dict(E)),
 },
 'silberkette': {
-    'silber': ('mitte', 480, 48, [(676, 84), (682, 77), (695, 74), (715, 81), (740, 98), (765, 107), (790, 104), (815, 95)], 4.6, dict(S, hell=1.35)),
+    'silber': ('mitte', 480, 48, [(676, 84), (682, 77), (695, 74), (715, 81), (740, 98), (765, 107), (790, 104), (815, 95)], 4.6, dict(S, sym=1, hell=1.05)),
     'scheibe': ('schienen', 224, 224, *V((701, 805), (831, 805), (831, 936), (701, 936)), dict(S, rund=1, hell=1.12)),
-    'kette_fern': ('mitte', 480, 40, [(390, 676), (465, 699), (545, 720), (625, 737), (700, 749)], 11, dict(S)),
+    'kette_fern': ('mitte', 480, 40, [(390, 676), (465, 699), (545, 720), (625, 737), (700, 749)], 11, dict(S, sym=1)),
 },
 'goldkette': {
-    'gold': ('mitte', 400, 56, [(738, 51), (760, 53), (795, 43), (820, 46), (832, 60)], 5.5, dict(G)),
-    'strang': ('mitte', 256, 64, [(700, 567), (680, 566), (660, 574), (645, 588), (634, 603), (620, 618), (600, 631), (580, 639)], 11.5, dict(G, hell=1.22)),
-    'anhaenger': ('schienen', 320, 320, *V((663, 779), (862, 779), (862, 966), (663, 966)), dict(G, rund=1)),
+    'gold': ('mitte', 400, 56, [(738, 51), (760, 53), (795, 43), (820, 46), (832, 60)], 5.5, dict(G, sym=1, ton=.6, hell=1.3)),
+    'strang': ('mitte', 256, 64, [(700, 567), (680, 566), (660, 574), (645, 588), (634, 603), (620, 618), (600, 631), (580, 639)], 11.5, dict(G, sym=1, glanz=.5, ton=.6, hell=1.5)),
+    'anhaenger': ('schienen', 320, 320, *V((663, 779), (862, 779), (862, 966), (663, 966)), dict(G, rund=1, ton=.5, hell=1.3)),
     'huelse': ('schienen', 64, 96, *V((675, 50), (701, 50), (701, 98), (675, 98)), dict(G)),
-    'kette_fern': ('schienen', 480, 96, [(425, 505), (505, 520), (590, 540), (690, 562)], [(425, 598), (505, 630), (590, 650), (690, 652)], dict(G)),
+    'kette_fern': ('schienen', 480, 96, [(425, 505), (505, 520), (590, 540), (690, 562)], [(425, 598), (505, 630), (590, 650), (690, 652)], dict(G, sym=1, ton=.5, hell=1.35)),
 },
 }
 VORLAGE = {'schmiedehammer': 'hammer', 'schmiedezange': 'zange'}

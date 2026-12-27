@@ -65,6 +65,13 @@ def streifen(b, d):
     if z.get('gleich'):
         q = a.mean((1, 2)); k = np.ones(9)/9; q = np.convolve(np.pad(q, 4, 'edge'), k, 'valid')
         a = a*((q.mean()/q)**z['gleich'])[:, None, None]
+    if z.get('sym'):       # einseitiges Licht quer zum Draht: Zeilenverlauf spiegelgleich, Fugen am Rand bleiben dunkel
+        q = a.mean((1, 2)); a = a*((q+q[::-1])/2/q)[:, None, None]
+        q = a.mean((0, 2)); k = max(3, w//12)*2+1; q = np.convolve(np.pad(q, k//2, 'edge'), np.ones(k)/k, 'valid'); a = a*((q.mean()/q)**.8)[None, :, None]
+    if z.get('glanz'):     # gemalte Glanzlichter: Helligkeit über dem Mittel stauchen, ausgebleichte Farbe zurückholen
+        L = a.mean(2); mi = np.median(L); f = L/mi; neu = np.where(f > 1, 1+(f-1)*(1-z['glanz']), f)
+        hl = a[(L > np.quantile(L, .6)) & (L < np.quantile(L, .92))]; ton = hl.mean(0)/hl.mean(); s = (np.clip((f-1)/.4, 0, 1)*z['glanz'])[..., None]
+        s = np.maximum(s, z.get('ton', 0)); a = (a/L[..., None]*(1-s)+ton*s)*(neu*mi)[..., None]
     a = a+(a.mean(2, keepdims=True)-a)*z.get('grau', 0)
     if z.get('spiegel'): a = np.vstack([a, a[::-1]])
     return np.clip(a*z.get('hell', 1), 0, 1)

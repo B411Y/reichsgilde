@@ -6,7 +6,7 @@ Sieben Waren des Schmieds unter `game/assets/modelle/requisiten/schmiedewaren/`,
 
 1. Vorlagebilder: Codex CLI, Skill imagegen (OpenAI, Modellfassung unbekannt), 1536 × 1024. Erste Anlage war jeweils unser eigenes Bild eines Marktstands, nur für Pinselstrich und Farbe.
 2. `tools/modelle/schmiedewaren/form.py`: Formen nach Maß aus Sculta 0.4.7. Wo Bild und Maß abweichen, gilt das Maß.
-3. `streifen.py` und `bau.py` (Blender 5.2): Farbe aus Ausschnitten der Vorlagebilder, dazu Rauheit und Metall; Verschattung gerechnet als Eckfarbe; Export mit Fernstufe.
+3. `streifen.py` und `bau.py` (Blender 5.2): Farbe aus Ausschnitten der Vorlagebilder, gemalte Glanzlichter abgeschwächt, dazu Rauheit und Metall; Verschattung gerechnet als Eckfarbe; Export mit Fernstufe.
 
 Keine Modell-KI, keine fremden Netze. Die Vorlagebilder selbst liegen nicht im Repository.
 

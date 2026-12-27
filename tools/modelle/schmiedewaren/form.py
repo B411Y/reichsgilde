@@ -301,7 +301,7 @@ def ring_offen(form, soll, luecke):
     return aus, P[0], P[200]
 
 
-SILBER = dict(l=.37, b=.20, r=.08, teil=.58)
+SILBER = dict(l=.37, b=.20, r=.076, teil=.54)      # teil < 2l-2r: Nachbarglieder berühren sich nicht
 
 
 def silberkette(form, fern=False):
@@ -327,7 +327,8 @@ def silberkette(form, fern=False):
     E = [(.0, .5*.5*cos(w), .25*sin(w)) for w in [2*pi*i/10 for i in range(10)]]
     E = [(ux, uy-.45+a*1.5, .28+c) for _, a, c in E]
     t.append((bahn(kreis(.09, 5), E, True), ('stange', 'silber', E, None)))
-    m = (ux, uy-1.72)
+    m = (ux, uy-1.66)
+    t.append((an('cyl(.17,.24,segs=10) | bevel(all,.04)', ux, uy-.87, .24), ('kasten', 'silber', 3)))      # angelöteter Steg: Öse steckt darin, Unterkante in der Scheibe
     t.append((an('cyl(.8,.18,segs=20) | bevel(all,.03)', m[0], m[1], .2), ('flach', 'scheibe', 'z', (m[0]-.8, m[0]+.8), (m[1]-.8, m[1]+.8), None)))
     for k in range(6):
         w = pi/2+k*pi/3
@@ -352,7 +353,7 @@ def silberkette(form, fern=False):
     return t, [glied]
 
 
-GOLD = dict(A=.95, B=.88, C=.38, k=.70, r=.205, teil=1.25)
+GOLD = dict(A=.90, B=.85, C=.44, k=.50, r=.219, teil=1.18)
 
 
 def goldglied(n):
@@ -382,7 +383,7 @@ def goldkette(form, fern=False):
             w = math.degrees(math.atan2(d[1], d[0]))
             lagen.append(((p[0], p[1], hz), w, kipp))
     G = goldglied(24)
-    glied = (bahn(oval(0, 0, r*1.1, r*.9, 5, 0), G, True, 360*3), ('stange', 'strang', G+[G[0]], None), lagen)
+    glied = (bahn(oval(0, 0, r*1.13, r*.84, 5, 0), G, True, 360*3), ('stange', 'strang', G+[G[0]], None), lagen)
     ux, uy = unten
     # Feinkette und durchbrochener Anhänger
     zz = hz-.1
@@ -397,8 +398,12 @@ def goldkette(form, fern=False):
     fl = ('flach', 'anhaenger', 'z', (m[0]-1.5, m[0]+1.5), (m[1]-1.5, m[1]+1.5), None)
     t.append((bahn(oval(0, 0, .13, .15, 6, 0), O, True), fl))
     def px(x, yy): return (m[0]+(x-762)*.015, m[1]-(yy-871)*.016)
-    for x, yy, a, b in ((762, 829, .30, .36), (738, 852, .36, .28), (787, 852, .36, .28), (762, 848, .2, .2)):      # Dreiblatt
-        c = px(x, yy); t.append((an(dreh([(0, -.08), (.8, -.06), (1, .02), (.7, .13), (0, .17)], 9)+f' | scale({z(a)},{z(b)},1)', c[0], c[1], zz), fl))
+    c = px(762.5, 853)      # Dreiblatt: drei Tropfenblätter mit erhabenem Rand und Mulde
+    for wi in (90, 194, -14):
+        cw, sw = cos(math.radians(wi)), sin(math.radians(wi))
+        U = [(-.03, -.05), (.16, -.12), (.34, -.23), (.52, -.255), (.66, -.15), (.70, 0), (.66, .15), (.52, .255), (.34, .23), (.16, .12), (-.03, .05)]
+        def q(f): return [(c[0]+x*cw-y*sw, c[1]+x*sw+y*cw) for x, y in [(.42+(x-.42)*f, y*f) for x, y in U]]
+        t.append((loft([(zz-.09, q(.94)), (zz-.03, q(1)), (zz+.09, q(1)), (zz+.15, q(.9)), (zz+.14, q(.78)), (zz+.07, q(.5))]), fl))
     def ranke(p, r=.075): return (bahn(kreis(r, 4), [(*px(*q), zz) for q in p], ende=.8), fl)
     def blatt(p0, p1, b):
         a, c = px(*p0), px(*p1); dx, dy = c[0]-a[0], c[1]-a[1]; l = math.hypot(dx, dy); nx, ny = -dy/l*b, dx/l*b; mm = (a[0]+dx*.45, a[1]+dy*.45)
