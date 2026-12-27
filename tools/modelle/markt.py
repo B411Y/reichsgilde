@@ -497,7 +497,7 @@ def vorschau_ring(ring, schnell):
     for o in bpy.context.scene.objects:
         if o.type == "MESH":
             o.hide_render = not (o.name.startswith("_") or o in sichtbar)
-    for name, ziel, az, neigung, breite in (("oben", (0, 0, 0), -90, 89.9, 50), ("schraeg", (0, 0, 0), -90, 55, 46), ("spiel", (0, 0, 0), -45, 40, 46),
+    for name, ziel, az, neigung, breite in (("oben", (0, 0, 0), -90, 89.9, 56), ("schraeg", (0, 0, 0), -90, 55, 46), ("spiel", (0, 0, 0), -45, 40, 46),
                                             ("brunnen", (0, 0, 0.9), -62, 32, 13), ("eckstand", (-15.95, 16.95, 1.0), -70, 30, 8)):
         w, n = math.radians(az), math.radians(neigung)
         kam.data.ortho_scale = breite
