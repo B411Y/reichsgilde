@@ -42,6 +42,31 @@ static class TraglichtTests
                     Pruefe.Gleich(!fehlt, Traglichtregel.Zeigt(false, hand, stufe), $"Fackel, {hand}, gebackene Stufe {stufe}");
                 }
         }),
+        ("Traglicht: Ein Hinkender wechselt vom Skelett zur Fernfassung über zwei Bilder, die Laterne hängt in jedem an genau einer", () =>
+        {
+            // Bild 1: Sein Satz wird eben fertig, gezeichnet ist noch das Skelett. Bild 2: Das Modell ist aus, die Fernfassung steht.
+            Pruefe.Gleich(Laternenhand.Arbeitsmodell, Traglichtregel.Hand(modell: true, stadtkleid: true, nah: false, fern: false), "Bild 1");
+            Pruefe.Gleich(Laternenhand.Fernfassung, Traglichtregel.Hand(modell: false, stadtkleid: true, nah: false, fern: true), "Bild 2");
+            // Dass Bild 1 so aussieht, liegt an der Reihenfolge: erst der Ausstieg, dann verschwindet das Arbeitsmodell
+            var zeichnen = UmzugKameraTests.Methode(UmzugKameraTests.Skript("Stadtansicht.Passantenprobe.cs"), "private void ProbeVatEintragen(");
+            var ausstieg = zeichnen.IndexOf("if (hinkte) return;", StringComparison.Ordinal);
+            Pruefe.Wahr(ausstieg > 0 && ausstieg < zeichnen.IndexOf("leib.Arbeit.Visible = false;", StringComparison.Ordinal), "Ausstieg vor dem Wechsel");
+        }),
+        ("Traglicht: In der gebackenen Arbeitsfassung zeigen Figur und Laterne denselben Clip", () =>
+        {
+            string[] klips = ["Stehen", "Gehen", "Tragen"];
+            int Zeile(int art, bool frei, int gang, string klip) => FigurenLod.GebackeneZeile(klips, art, frei, gang, klip);
+            Pruefe.Gleich(1, Zeile(0, true, 2, "Gehen"), "Menschen gehen gemeinsam");
+            for (var art = 2; art < 10; art++)
+                Pruefe.Wahr(Zeile(art, true, 1, "Gehen") == 3 && Zeile(art, true, 2, "Gehen") == 4 && Zeile(art, true, 0, "Gehen") == 5, $"Art {art}: eigene Gangart");
+            Pruefe.Gleich(1, Zeile(4, false, 2, "Gehen"), "mit Rückenlast der gemeinsame Gang");
+            Pruefe.Gleich(2, Zeile(4, false, 2, "Tragen"), "tragen");
+            Pruefe.Gleich(0, Zeile(4, false, 2, "Eilen"), "nicht gebacken: stehen");
+            var probe = UmzugKameraTests.Skript("Stadtansicht.Passantenprobe.cs");
+            Pruefe.Wahr(probe.Contains("\"Gang1/Schritt\", \"Gang2/Schritt\", \"Gang0/Schritt\"]", StringComparison.Ordinal), "Folge der Gangarten");
+            Pruefe.Wahr(UmzugKameraTests.Methode(probe, "private void ProbeVatEintragen(").Contains("var klip = GebackeneZeile(f);", StringComparison.Ordinal), "Figur");
+            Pruefe.Wahr(UmzugKameraTests.Methode(UmzugKameraTests.Skript("Stadtansicht.Nachtlichter.cs"), "private Transform3D TraglichtLage(").Contains("bahnen[GebackeneZeile(f)]", StringComparison.Ordinal), "Laterne");
+        }),
         ("Traglicht: nie doppelt, je Figur ein Knoten und eine Lichtquelle, gestellt nach der Wahl der Fassung (am Quelltext)", () =>
         {
             var code = UmzugKameraTests.Skript("Stadtansicht.Nachtlichter.cs");

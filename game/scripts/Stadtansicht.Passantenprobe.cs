@@ -200,6 +200,11 @@ public partial class Stadtansicht
         _ => frau ? 1 : 0,
     };
 
+    private static Volk ProbeVolkVon(int art) => art switch
+    {
+        2 => Volk.Ork, 3 => Volk.Oger, 4 or 5 => Volk.Zwerg, 6 or 7 => Volk.Elb, 8 or 9 => Volk.Halbling, _ => Volk.Mensch,
+    };
+
     /// <summary>Lederwams und Sackleinen der Orks und Oger (sRGB): Leder braun, Sackleinen ungefärbt.</summary>
     private static readonly Color[] ProbeLeder = { new(0.34f, 0.24f, 0.15f), new(0.28f, 0.20f, 0.13f), new(0.40f, 0.30f, 0.19f), new(0.22f, 0.17f, 0.12f) };
     private static readonly Color[] ProbeSackleinen = { new(0.62f, 0.50f, 0.30f), new(0.58f, 0.49f, 0.33f), new(0.66f, 0.55f, 0.36f) }; // hell bis ocker
@@ -211,7 +216,8 @@ public partial class Stadtansicht
     // Freies Gehen nutzt drei eigene Schleifen, auch für den fußfesten Bestand.
     private static readonly string[] FreieGehklips = [.. ProbeKlips, "Gang1/Schritt", "Gang2/Schritt", "Gang0/Schritt"];
 
-    private static int GangZeile(Figur f) => f.ProbeArt < 2 ? 1 : ProbeKlips.Length + (f.Gang + 2) % 3;
+    /// <summary>Die Zeile, die Figur und Laterne in der gebackenen Arbeitsfassung gemeinsam zeigen.</summary>
+    private static int GebackeneZeile(Figur f) => FigurenLod.GebackeneZeile(ProbeKlips, f.ProbeArt, f.GehtFrei, f.Gang, f.KiKlip);
 
     /// <summary>Fußformen (eigene Netze „Fuss_&lt;form&gt;“, nah und fern dieselben): Halbschuh aus Leder, Holzschuh, barfuß (nur Bettler).</summary>
     private static readonly string[] ProbeFussformen = { "halb", "holz", "barfuss" };
@@ -937,6 +943,8 @@ public partial class Stadtansicht
                 _probeKlipZeilen[art][c] = (zeilen, bilder);
                 zeilen += bilder;
             }
+            if (art < ProbeErsteTierart) // solange Skelett und Clips da sind: wo die Hand mit der Laterne ist
+                _arbeitsbahnen[art] = klips.Select(k => new Handbahn(skelett, spieler.GetAnimation(k), HandAbstand(ProbeVolkVon(art)))).ToArray();
             List<Transform3D[]>? haltungen = null;
             List<Transform3D[]> Haltungen()
             {
@@ -1459,8 +1467,7 @@ public partial class Stadtansicht
             f.Modell.Visible = true;
             return;
         }
-        var klip = f.GehtFrei ? GangZeile(f) : Array.IndexOf(ProbeKlips, f.KiKlip);
-        if (klip < 0) klip = 0;
+        var klip = GebackeneZeile(f);
         var netzName = $"{tracht.Art}:{(_probeFern ? "Fern" : "Nah")}_{ProbeArten[tracht.Art].Varianten[tracht.Variante]}";
         var (_, bilder) = _probeKlipZeilen[tracht.Art][klip];
         double phase = f.Phase / f.Dauer;

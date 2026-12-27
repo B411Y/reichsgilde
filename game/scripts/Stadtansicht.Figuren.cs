@@ -273,7 +273,7 @@ public partial class Stadtansicht
             // und Ortswechsel aus dem Takt der Bewegungsplanung fortsetzen.
             double meter = weg ?? sekunden * f.Takt * ProbeArten[f.ProbeArt].GehTempo * f.Modell.Scale.Y;
             var profil = PassantenGang.Profil(f.ProbeArt, f.Gang);
-            // Der Takt gehört zum gezeigten Clip: Am Arbeitsmodell ist das „Gehen“, solange die Figur keinen eigenen Gehclip hat (gebacken: GangZeile).
+            // Der Takt gehört zum gezeigten Clip: Am Arbeitsmodell ist das „Gehen“, solange die Figur keinen eigenen Gehclip hat (gebacken: GebackeneZeile).
             bool stadtkoerper = Stadtgewand(f) && (f.Koerper is not null || f.Fernleib is not null);
             // Hinkend sind Schrittpaar und Dauer kürzer; die gebackenen Arbeitsfiguren kennen nur den gesunden Gang.
             double umlauf = !stadtkoerper && (vat ? f.ProbeArt < 2 : f.Gehclip == "Gehen") ? meter / (ProbeArten[f.ProbeArt].GehTempo * f.GehenDauer * f.Modell.Scale.Y)

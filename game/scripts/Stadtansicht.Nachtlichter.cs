@@ -355,8 +355,8 @@ public partial class Stadtansicht
 
     private readonly List<Traglicht> _traglichter = new();
 
-    /// <summary>Handbahnen der gebackenen Arbeitsmodelle, je Art und Clip einmal.</summary>
-    private readonly Dictionary<(int Art, string Clip), Handbahn> _arbeitsbahnen = new();
+    /// <summary>Handbahnen der gebackenen Arbeitsmodelle je Art und Zeile; sie entstehen mit den gebackenen Netzen (ProbeVatBackenArt).</summary>
+    private readonly Dictionary<int, Handbahn[]> _arbeitsbahnen = new();
 
     /// <summary>Ungefähre Lage der rechten Hand im Raum des Modells (Meter, Mensch): Dort steht die Fackel neben einer gebackenen Figur.</summary>
     private static readonly Vector3 FernHand = new(-0.26f, 0.92f, 0.08f);
@@ -449,7 +449,7 @@ public partial class Stadtansicht
         {
             Laternenhand.Stadtkoerper => (f.Koerper!.Skelett.GlobalTransform, Handgriff.Jetzt(f.Koerper.Skelett, 0)),
             Laternenhand.Fernfassung => (modell * new Transform3D(Basis.FromScale(Vector3.One * Koerperfaktor(f.ProbeArt)), Vector3.Zero), Ferngriff(f)),
-            Laternenhand.ArbeitGebacken => (licht.Arbeit.GlobalTransform, Arbeitsbahn(licht).Bei(f.Phase / f.Dauer)),
+            Laternenhand.ArbeitGebacken when _arbeitsbahnen.TryGetValue(f.ProbeArt, out var bahnen) => (licht.Arbeit.GlobalTransform, bahnen[GebackeneZeile(f)].Bei(f.Phase / f.Dauer)),
             _ => (licht.Arbeit.GlobalTransform, Handgriff.Jetzt(licht.Arbeit, licht.HandAbstand)),
         };
         // Die Laterne hängt in Richtung des Unterarms und schwingt mit ihm, in jeder Fassung gleich groß
@@ -463,15 +463,6 @@ public partial class Stadtansicht
         return leib.Satz.Hand.Bei(leib.Phase / leib.Dauer, leib.Ganganteil < 0 ? (f.KiKlip == "Gehen" ? 1 : 0) : leib.Ganganteil);
     }
 
-    private Handbahn Arbeitsbahn(Traglicht licht)
-    {
-        var f = licht.Figur;
-        var clip = f.Spieler.HasAnimation(f.KiKlip) ? f.KiKlip : f.Spieler.AssignedAnimation.ToString();
-        if (!_arbeitsbahnen.TryGetValue((f.ProbeArt, clip), out var bahn))
-            _arbeitsbahnen[(f.ProbeArt, clip)] = bahn = new Handbahn(licht.Arbeit, f.Spieler.GetAnimation(clip), licht.HandAbstand);
-        return bahn;
-    }
-
     // ═════════════════════════════════════════════════════════════════════════
     //  Nachtwächter
     // ═════════════════════════════════════════════════════════════════════════
@@ -481,6 +472,7 @@ public partial class Stadtansicht
     {
         public required Node3D Knoten { get; init; }
         public required Figur? Figur { get; init; }
+        public required Volk Volk { get; init; }
         public Traglicht? Licht { get; set; }
         public int Stempel { get; set; }
         public bool Sichtbar { get; set; }
@@ -592,7 +584,7 @@ public partial class Stadtansicht
                     FigurImBildBewegen(figur, gang.Knoten.Position, sekunden);
                 }
                 if (an && gang.Licht is null && gang.Figur is { } f)
-                    gang.Licht = TraglichtBauen(f, Volk.Mensch, Lichtart.Handlaterne, 5000 + stand.Arbeiter.Nummer);
+                    gang.Licht = TraglichtBauen(f, gang.Volk, Lichtart.Handlaterne, 5000 + stand.Arbeiter.Nummer);
                 if (gang.Licht is { } licht) TraglichtSchalten(licht, an);
             }
 
@@ -622,10 +614,10 @@ public partial class Stadtansicht
         var knoten = new Node3D { Name = $"Wache_{haus.Name}_{stand.Arbeiter.Nummer}", Visible = false };
         _wachEbene.AddChild(knoten);
         if (DiebLog && Wasserarten.Startoption("diebmarken") != "0") DiebMarke(knoten, new Color(0.9f, 0.2f, 1f), 0.24f); // nur mit --diebtest: großer violetter Punkt über dem Wachmann auf Streife (Bilder)
+        var aussehen = WacheAussehen(nummer, Arbeiterbild.Von(stand.Arbeiter, _wirtschaft?.Personal), false);
         return new Wachgang
         {
-            Knoten = knoten,
-            Figur = FigurEinsetzen(knoten, WacheAussehen(nummer, Arbeiterbild.Von(stand.Arbeiter, _wirtschaft?.Personal), false), nummer, aussen: true),
+            Knoten = knoten, Volk = aussehen.Volk, Figur = FigurEinsetzen(knoten, aussehen, nummer, aussen: true),
         };
     }
 

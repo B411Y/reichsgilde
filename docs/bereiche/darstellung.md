@@ -474,6 +474,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Passanten, 26.12.2026) Reicht die Grenze von 2 s nicht (leerer `user://passanten_vat/`, langsamer Rechner), stockt das laufende Spiel wie früher: Der erste Schritt einer Art (Modell, Knochenhaltungen, Zwischenspeicher mit 34 bis 66 MB in einem Zug) dauert auf der belasteten NAS mit gefülltem Zwischenspeicher bis etwa 0,8 s; ohne ihn dauern einzelne Schritte dort 1 bis 7,4 s, auch hinter dem Ladebildschirm über die 2 s hinaus. Die Fassung mit Grenze ist nicht im Spiel gemessen.
 - (Stadtkleidung, 26.12.2026) Im Spiel ungemessen: Die Bildzeiten beim ersten und zweiten Start stehen aus. Alle 81 Sätze sind gleich wie vor dem Umbau (`--einkleiden=pruefen-alle`), ohne beschreibbaren Ordner läuft das Spiel weiter.
 - (Stadtkleidung, 27.12.2026) Die Fackel fehlt in Stadtkleidung bei nahem Zoom noch, aus demselben Grund wie zuvor die Laterne; ab Zoom 50 steht sie wie bisher neben der Figur. `Traglichtregel.Zeigt` müsste sie nah zulassen, vorher ansehen, ob die Flamme Arm und Haar frei lässt. Die Finger schließen sich noch nicht um den Bügel der Laterne (eigener Zweig für die Hände).
+- (Passanten, 27.12.2026) Zieht jemand weg, während im selben Augenblick jemand zuzieht, bleibt die alte Figur stehen, bis die Zahl der Einwohner wieder abweicht: `PassantenAktualisieren` vergleicht nur die Anzahl, nicht die Nummern. War schon vorher so.
+- (Nachtlichter, 27.12.2026) Lichtfleck und echtes Licht folgen einer getragenen Laterne ein Bild später, weil `NachtlichterAktualisieren` vor `StrasseZeigen` läuft. War schon vorher so.
 - (Stadtkleidung, 27.12.2026) Der Strumpf steht über den Schuhrand: beim Menschenmann vorn als heller Zipfel (2,7 mm in Ruhe, bis 7,5 mm im Gang), bei Zwergin und Halblingsfrau hinten an der Ferse (im Gang gerechnet bis 20 und 15 mm). Ursache sind die Schuh- und Strumpfmaße in `kleidmass_<id>.json`; zuerst die vorhandene Anpassung `StrumpfTief` (bisher nur Elbin) auch dort probieren. Elbin nicht gemessen.
 
 ## Entscheidungen
@@ -734,7 +736,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Fassung | Ändert sich der Rechencode, muss `KleiderAblage.Fassung` steigen, sonst zeigt das Spiel alte Dateien. Ein Test meldet jede Änderung am Rechencode. | 26.12.2026 |
 | Platz | 2,7 bis 4,5 MB je Satz, berechnet: rund 90 MB für die 24 gesunden Gänge, dazu rund 20 MB für die sechs Hinksätze (es hinken nur Männer der Menschen). | 26.12.2026 |
 | Hinkende | Bis ihr Satz fertig ist, hinken sie auch in der Ferne sichtbar, am Skelett des Arbeitsmodells. | 26.12.2026 |
-| Schritttakt am Arbeitsmodell | Wer ohne Stadtkleidung geht, zeigt meist den gemeinsamen Clip „Gehen“, nicht seine eigene Gangart. Der Takt richtet sich jetzt nach diesem Clip (`Figur.GehenDauer`); vorher rechnete er mit der Schrittlänge der Gangart, und die Füße rutschten. Nur gerechnet, im Spiel noch anzusehen. | 26.12.2026 |
+| Schritttakt am Arbeitsmodell | Wer ohne Stadtkleidung geht, zeigt meist den gemeinsamen Clip „Gehen“, nicht seine eigene Gangart. Der Takt richtet sich jetzt nach diesem Clip (`Figur.GehenDauer`); vorher rechnete er mit der Schrittlänge der Gangart, und die Füße rutschten. Im Vergleichsvideo vorher gegen nachher gesehen. | 26.12.2026 |
 ### Wimpel zum Festmarkt (PR #726)
 
 | Thema | Entscheidung | Datum |

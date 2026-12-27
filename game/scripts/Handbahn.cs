@@ -12,9 +12,11 @@ internal readonly record struct Handgriff(Vector3 Ort, Vector3 Arm)
         return finger < 0 ? AmArm(sk.GetBoneGlobalPose(arm), abstand) : InHand(sk.GetBoneGlobalPose(arm), sk.GetBoneGlobalPose(finger));
     }
 
+    private static readonly string[] Arbeitsarme = { "Unterarm_R", "RightLowerArm" }; // altes Rig, Passanten-Skelett (Baukasten)
+
     internal static (int Arm, int Finger) Knochen(Skeleton3D sk)
     {
-        foreach (var name in new[] { "Unterarm_R", "RightLowerArm" }) // altes Rig, Passanten-Skelett (Baukasten)
+        foreach (var name in Arbeitsarme)
             if (sk.FindBone(name) is >= 0 and var arm) return (arm, -1);
         return (sk.FindBone("lowerarm_r"), sk.FindBone("middle_02_r"));
     }

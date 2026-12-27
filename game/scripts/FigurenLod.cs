@@ -89,6 +89,14 @@ public static class FigurenLod
     public static bool Stadtgewand(int art, bool innen, bool ruecklast, string klip) =>
         !innen && FreiePose(klip, ruecklast) && Gewand(art) != null;
 
+    /// <summary>
+    /// Welche Zeile der gebackenen Stufe das Arbeitsmodell zeigt. Menschen gehen darin mit dem gemeinsamen „Gehen“, alle anderen mit ihrer
+    /// eigenen Gangart: Deren drei Clips stehen hinter den gemeinsamen, in der Folge 1, 2, 0. Was nicht gebacken ist, zeigt die erste Zeile.
+    /// </summary>
+    public static int GebackeneZeile(string[] gemeinsam, int art, bool gehtFrei, int gang, string klip) =>
+        !gehtFrei ? System.Math.Max(0, System.Array.IndexOf(gemeinsam, klip))
+        : art < 2 ? System.Array.IndexOf(gemeinsam, "Gehen") : gemeinsam.Length + (gang + 2) % 3;
+
     /// <summary>Welche Fassung eine Figur mit Stufe-20-Körper zeigt. Immer genau eine.</summary>
     public enum Fassung { Arbeitsmodell, Nahkoerper, Fernfassung }
 
