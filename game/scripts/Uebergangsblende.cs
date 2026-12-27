@@ -28,7 +28,9 @@ public partial class Uebergangsblende : CanvasLayer
 
     public InnenraumUebergang Ablauf { get; } = new();
     private ColorRect _flaeche = null!;
-    private readonly Queue<(string Name, Action Tat)> _schritte = new();
+
+    /// <summary>Was im Schwarzen zu tun ist: die Schritte aus <see cref="Starten"/> und die Nacharbeit.</summary>
+    public Schwarzarbeit Arbeit { get; } = new();
 
     /// <summary>Ein Übergang läuft (Eingaben in die Stadt sind gesperrt).</summary>
     public bool Laufend => Ablauf.Laufend;
@@ -59,11 +61,17 @@ public partial class Uebergangsblende : CanvasLayer
         if (!Ablauf.Starten(richtung, ziel, klinkeDa, klinkeDauer ?? InnenraumUebergang.KlinkeSekunden)) { if (klinkeDa) KlinkeLoslasser?.Invoke(); return false; }
         _klinkeGespielt = klinkeDa;
         KlangOberflaeche.Spielen(KlangTuerModell.Fuer(richtung) == TuerKlang.Auf ? KlangOberflaeche.Ereignis.TuerAuf : KlangOberflaeche.Ereignis.TuerZu); // Tür auf beim Drücken der Klinke / Start der Blende hinein, Tür zu beim Hinausgehen
-        _schritte.Clear();
-        foreach (var s in schritte) _schritte.Enqueue(s);
+        Arbeit.Beginnen(schritte.Select(s => (Action)(() => Schritt(s.Item1, s.Item2))));
         _flaeche.MouseFilter = Control.MouseFilterEnum.Stop;
         _flaeche.Visible = true;
         return true;
+    }
+
+    private static void Schritt(string name, Action tat)
+    {
+        var uhr = Stopwatch.StartNew();
+        tat();
+        if (Messen) GD.Print($"[innenmessung] Schritt {name}: {uhr.Elapsed.TotalMilliseconds:0.0} ms");
     }
 
     /// <summary>Gezeichnete Bilder; ohne Fenster (headless) zeichnet nichts, dann zählen die Bilder der Spielschleife.</summary>
@@ -74,14 +82,7 @@ public partial class Uebergangsblende : CanvasLayer
         var gezeichnet = Gezeichnet();
         if (Ablauf.Phase == UebergangPhase.Laden)
         {
-            if (_schritte.Count > 0)
-            {
-                var (name, tat) = _schritte.Dequeue();
-                var uhr = Stopwatch.StartNew();
-                tat();
-                if (Messen) GD.Print($"[innenmessung] Schritt {name}: {uhr.Elapsed.TotalMilliseconds:0.0} ms");
-            }
-            if (_schritte.Count == 0) Ablauf.LadenFertig(gezeichnet);
+            if (Arbeit.Bild()) Ablauf.LadenFertig(gezeichnet);
         }
         Ablauf.Schritt(delta, gezeichnet);
         Laeuft = Ablauf.Laufend;

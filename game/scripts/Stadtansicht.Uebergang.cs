@@ -34,7 +34,9 @@ public partial class Stadtansicht
             ("Vorbereiten", () => { if (AnsichtZu(kennung) is { } a) InnenVorbereitenJetzt(a); }),
             ("Betreten", () => { _kameraSprung = true; try { InnenansichtBetreten(kennung); } finally { _kameraSprung = false; } }),
         };
-        return Blende().Starten(UebergangRichtung.Betreten, kennung, schritte, klinke: true);
+        if (!Blende().Starten(UebergangRichtung.Betreten, kennung, schritte, klinke: true)) return false;
+        Blende().Arbeit.Nacharbeit = () => InnenmauerBereit(Schwarzarbeit.MillisekundenJeBild); // Wand und Boden der Schmiede
+        return true;
     }
 
     /// <summary>Spielerwunsch (Rechtsklick, Esc, Knopf „Zur Stadt“): Haus verlassen, mit Blende.</summary>

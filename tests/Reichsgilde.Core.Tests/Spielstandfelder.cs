@@ -76,6 +76,17 @@ static class Spielstandfelder
     /// <summary>Das Merkmal des geschenkten Karrens (22.12.2026): nur das neue Feld; was es bewirkt (kein Erlös beim Verkauf), bleibt im Vergleich sichtbar.</summary>
     public static readonly string[] Startkarren = { "Startkarren" };
 
+    /// <summary>Feste Karrenkennung (26.12.2026): nur die Kennung an den Karren und der Zähler dazu – „Kennung“ heißt auch anderes.</summary>
+    public static void OhneKarrenkennung(JsonNode? knoten)
+    {
+        if (knoten is JsonArray liste)
+            foreach (var e in liste) OhneKarrenkennung(e);
+        if (knoten is not JsonObject o) return;
+        o.Remove("LetzteKarrenkennung");
+        if (o.ContainsKey("Ladung") && o.ContainsKey("Typ") && o.ContainsKey("Ankunft")) o.Remove("Kennung");
+        foreach (var (_, wert) in o.ToList()) OhneKarrenkennung(wert);
+    }
+
     /// <summary>Entfernt diese Felder überall im Spielstand, auch wenn sie etwas tragen (für Felder aus <see cref="NurLaden"/>).</summary>
     public static void Ohne(JsonNode? knoten, IReadOnlyCollection<string> felder)
     {

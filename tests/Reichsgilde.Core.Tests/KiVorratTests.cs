@@ -121,6 +121,24 @@ static class KiVorratTests
             Pruefe.Wahr(ki.Vorhalten(t, t.Zutaten.Keys.First()) >= vorrat[t.Zutaten.Keys.First()], "der Verwalter hält die Zutat vor");
         }),
 
+        ("KI-Vorrat: Ist ein Karren voll mit zurückgehaltener Ware ohne Lagerplatz, holt ein anderer die Grundnahrung; danach fährt auch der erste wieder", () =>
+        {
+            var (sim, w, k, _) = KiHaus(Immer.Value, Minute(1, 4), tischlerei: "Tischlerei Vorrat");
+            var t = w.Betriebe.Single();
+            Pruefe.Wahr(w.Ausfuehren(k, new KarrenKaufen(t.Name, "Großer Pferdekarren")).Erfolg, "zweiter Karren");
+            Pruefe.Wahr(w.Ausfuehren(k, new WareZurueckhalten(t.Name, "Eisen", true)).Erfolg, "Eisen zurückgehalten");
+            t.Auslagern("Eisen", int.MaxValue);
+            t.Einlagern("Eisen", 75);
+            t.Karren[0].Laden(t, new Dictionary<string, int> { ["Eisen"] = 75 });
+            t.Einlagern("Eisen", t.LagerKapazitaetJeWare);
+            for (var i = 0; i < 10 * 60; i++) sim.Tick();
+            Pruefe.Gleich((75, 0), (t.Karren[0].Ladung.GetValueOrDefault("Eisen"), t.Karren[0].FahrtenImJahr));
+            Pruefe.Wahr(t.ImLager("Gerste") + t.Karren[1].Ladung.GetValueOrDefault("Gerste") > 0, "der zweite Karren hat Gerste geholt");
+            Pruefe.Wahr(w.Ausfuehren(k, new WareZurueckhalten(t.Name, "Eisen", false)).Erfolg, "Eisen frei");
+            for (var i = 0; i < 1140 && t.Karren[0].Ladung.GetValueOrDefault("Eisen") == 75; i++) sim.Tick();
+            Pruefe.Wahr(t.Karren[0].Ladung.GetValueOrDefault("Eisen") < 75, "der erste Karren fährt wieder");
+        }),
+
         ("KI-Vorrat: Nie mehr, als das Haus bezahlen kann – mit 60 Gulden nur ein paar Stück, ohne Geld nichts", () =>
         {
             foreach (var geld in new[] { 60.0, 0.0 })

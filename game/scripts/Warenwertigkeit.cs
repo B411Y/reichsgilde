@@ -19,5 +19,9 @@ public static class Warenwertigkeit
 
     /// <summary>Dateiname des Warenbilds unter <c>assets/oberflaeche/waren/</c>.</summary>
     public static string Dateiname(string ware) =>
-        "ware_" + ware.ToLowerInvariant().Replace("ä", "ae").Replace("ö", "oe").Replace("ü", "ue").Replace("ß", "ss").Replace(' ', '_') + ".webp";
+        "ware_" + Schluessel(ware) + ".webp";
+
+    /// <summary>Der Warenname in Dateinamen: klein, Umlaute umschrieben, Leerzeichen als Unterstrich.</summary>
+    public static string Schluessel(string ware) =>
+        ware.ToLowerInvariant().Replace("ä", "ae").Replace("ö", "oe").Replace("ü", "ue").Replace("ß", "ss").Replace(' ', '_');
 }

@@ -24,9 +24,6 @@ public partial class BetriebsVerwaltung : VBoxContainer
     private Simulation? _simulation;
     private Konto? _spieler;
 
-    /// <summary>Nur der Abschnitt „Karren“ (Kaufen, Zustand, Handel): so steht er als Tafel am Hoftor im Innenraum (<see cref="KarrenAnzeige"/>).</summary>
-    public bool NurKarren { get; init; }
-
     /// <summary>Nur der Abschnitt „Geldleihe“ (Kasse, Rahmen, Zins für Häuser, offene Kredite): so steht er als Tafel am Hauptbuchpult im Innenraum (<see cref="BankAnzeige"/>).</summary>
     public bool NurBank { get; init; }
 
@@ -96,7 +93,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
     /// <summary>Der Spieler will mit diesem Betrieb am Markt handeln (öffnet das Marktfenster).</summary>
     public event Action<Betrieb>? HandelGewuenscht;
 
-    /// <summary>Der Spieler fährt seine Karren selbst und will sie losschicken (öffnet das Transportmenü, <see cref="KarrenFahrtAnzeige"/>).</summary>
+    /// <summary>Der Spieler fährt seine Karren selbst und will sie losschicken (öffnet das Transportmenü, <see cref="KarrenTischAnzeige"/>).</summary>
     public event Action<Betrieb>? KarrenFahrtGewuenscht;
     private Button _handelKnopf = null!;
     private bool _selbstFahren;
@@ -291,9 +288,6 @@ public partial class BetriebsVerwaltung : VBoxContainer
         _verkaufText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _verkaufText.CustomMinimumSize = new Vector2(220, 0);
 
-        if (NurKarren)
-            foreach (var kind in GetChildren().OfType<Control>().Where(k => k != _karrenKopf && k != _karren && k != _karrenKauf))
-                kind.Visible = false;
         if (NurBank)
             foreach (var kind in GetChildren().OfType<Control>().Where(k => k != _bankstube))
                 kind.Visible = false;
@@ -304,6 +298,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
     {
         _simulation = simulation;
         _spieler = spieler;
+        _partie++;
         var w = simulation.Wirtschaft!;
         foreach (var (typ, daten) in w.Daten.Logistik.Karren.OrderBy(k => k.Value.Preis))
         {
@@ -335,10 +330,21 @@ public partial class BetriebsVerwaltung : VBoxContainer
         _bauplan = ""; // erzwingt Neubau der Zeilen
     }
 
+    private int _partie; // zählt in Verbinden hoch
+
+    /// <summary>Geleit und Nachtfahrt nur am stehenden Karren, beim Senden geprüft.</summary>
+    private void Umstellen(Karren karren, Befehl befehl)
+    {
+        if (Karrenrechnung.UmstellGrund(karren) is null) Befehlen(befehl);
+        else if (_simulation?.Wirtschaft is { } w) Rueckfragefenster.Frei(this).Abbruch(w, Grund.Abgebrochen($"{karren.Name} ist losgefahren."));
+    }
+
     private void Befehlen(Befehl befehl)
     {
+        var partie = _partie;
         UiHilfe.Befehlen(_simulation, _spieler, befehl, this, ergebnis =>
         {
+            if (partie != _partie) return; // Antwort aus einer früheren Partie
             Gemeldet?.Invoke(UiHilfe.MeldungText(ergebnis));
             Aktualisieren();
         });
@@ -360,11 +366,6 @@ public partial class BetriebsVerwaltung : VBoxContainer
             _bauplan = bauplan;
         }
 
-        if (NurKarren)
-        {
-            KarrenAktualisieren(b, w);
-            return;
-        }
         if (NurBank)
         {
             BankstubeAktualisieren(b, w);
@@ -435,16 +436,29 @@ public partial class BetriebsVerwaltung : VBoxContainer
                 var ladung = Geleitladung.Betriebsfahrt(w, karren);
                 eskorte.Anzeigen(w, Geleitvorschau.Lesen(w, b.Konto, ladung), karren.Eskorte);
                 nachts.SetPressedNoSignal(karren.NachtsFahren);
+                // Unterwegs nur ansehen (wie im Karrenhof)
+                var grund = Karrenrechnung.UmstellGrund(karren);
+                eskorte.Liste.Disabled = nachts.Disabled = grund is not null;
+                if (grund is not null)
+                {
+                    if (!nachts.HasMeta("tipp")) nachts.SetMeta("tipp", nachts.TooltipText);
+                    eskorte.Liste.TooltipText = nachts.TooltipText = grund;
+                }
+                else if (nachts.HasMeta("tipp"))
+                {
+                    nachts.TooltipText = nachts.GetMeta("tipp").AsString();
+                    nachts.RemoveMeta("tipp");
+                    eskorte.Liste.TooltipText = eskorte.Liste.GetItemTooltip(Math.Max(0, eskorte.Liste.Selected));
+                }
             }
             info.Text = karren.ZustandText(_simulation.Zeit);
             VerkaufenAngleichen(verkaufen, b, i, w);
         }
         // Höchstzahl je Ort aus dem Kern (Datenversion 66: Werkstatt 3, Umland 5) – gesperrt mit Grund im Tooltip
-        var grenze = w.KarrenKaufVerboten(b);
-        var fehlt = w.Daten.Logistik.Karren[_karrenTypen[Math.Max(0, _karrenTyp.Selected)]].Preis - b.Konto.Vermoegen;
-        _kaufenKnopf.Disabled = grenze is not null || fehlt > 0;
-        _kaufenKnopf.TooltipText = grenze ?? (fehlt > 0 ? $"Dafür fehlen {Zahlenformat.Ganz(Math.Ceiling(fehlt))} {w.Daten.Allgemein.Waehrung}."
-            : w.Daten.Logistik.HoechstKarren(b.Ort) is { } n ? $"Höchstens {n} Karren je Betrieb {(b.Ort == Arbeitsort.Umland ? "im Umland" : "in der Stadt")}." : "");
+        var kaufGrund = w.KarrenKaufVerboten(_spieler ?? b.Konto, b, _karrenTypen[Math.Max(0, _karrenTyp.Selected)]); // Höchstzahl, Geld, Ratssitzung …
+        _kaufenKnopf.Disabled = kaufGrund is not null;
+        _kaufenKnopf.TooltipText = kaufGrund
+            ?? (w.Daten.Logistik.HoechstKarren(b.Ort) is { } n ? $"Höchstens {n} Karren je Betrieb {(b.Ort == Arbeitsort.Umland ? "im Umland" : "in der Stadt")}." : "");
         _handelKnopf.Visible = w.Daten.Handel is not null && b.Karren.Count > 0;
         // Selbst gefahren: kein Handelsauftrag, sondern das Transportmenü (Handelsauftrag, Vormerkung und „zurückhalten“ gibt es dann nicht)
         _selbstFahren = _spieler is not null && w.VerwalterhandelVerboten(_spieler) is not null;
@@ -459,7 +473,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
         var erloes = Zahlenformat.Ganz(w.KarrenErloes(karren));
         var text = $"Verkaufen ({erloes} {waehrung})";
         if (knopf.Text != text) knopf.Text = text;
-        var grund = w.KarrenVerkaufVerboten(_spieler!, b, nummer);
+        var grund = Karrenrechnung.VerkaufGrund(w, _spieler!, b, karren);
         knopf.Disabled = grund is not null;
         var tipp = grund ?? (karren.Startkarren
                                 ? $"{karren.Name} abgeben: Startausstattung, bringt nichts. Geht nur, solange der Karren am Betrieb steht."
@@ -823,8 +837,9 @@ public partial class BetriebsVerwaltung : VBoxContainer
             var spalte = new VBoxContainer();
             _karren.AddChild(spalte);
             var zeile = Zeile(spalte);
+            var karren = b.Karren[i];
             var name = NeuesLabel(zeile, 14);
-            name.Text = b.Karren[i].Name;
+            name.Text = karren.Name;
             name.CustomMinimumSize = new Vector2(110, 0);
 
             // Knoten nur anlegen, wenn sie auch in den Baum kommen: Godot gibt Knoten außerhalb
@@ -835,9 +850,9 @@ public partial class BetriebsVerwaltung : VBoxContainer
             {
                 var wahl = Zeile(spalte);
                 FensterStil.Text(wahl, "Geleit:", "TafelText");
-                eskorte = new Geleitwahl(wahl, spalte, w, stufe => Befehlen(new EskorteWaehlen(b.Name, nummer, stufe)));
+                eskorte = new Geleitwahl(wahl, spalte, w, stufe => Umstellen(karren, new EskorteWaehlen(b.Name, nummer, stufe, karren.Kennung)));
                 nachts = new CheckBox { Text = "nachts", FocusMode = FocusModeEnum.None };
-                nachts.Toggled += an => Befehlen(new NachtfahrtErlauben(b.Name, nummer, an));
+                nachts.Toggled += an => Umstellen(karren, new NachtfahrtErlauben(b.Name, nummer, an, karren.Kennung));
                 nachts.TooltipText = "Auch in der Dunklen Nacht ins Umland fahren (doppeltes Überfallrisiko)" + (w.Daten.Logistik.Tore is { } tore
                     ? $". {Zahlenformat.Ganz(tore.Torgeld)} {w.Daten.Allgemein.Waehrung} Torgeld je Durchfahrt nach Torschluss ({tore.SchliessenUm} Uhr). Ohne Erlaubnis wartet der Karren bis zum Morgen vor dem Tor."
                     : "");
@@ -847,10 +862,14 @@ public partial class BetriebsVerwaltung : VBoxContainer
             {
                 FensterStil.Text(zeile, Geleitvorschau.Stadt, "TafelLeise");
             }
-            // Verkaufen (PR #205): ohne Rückfrage, gesperrt mit Grund aus dem Kern (unterwegs)
+            // Verkaufen: mit Rückfrage, gesperrt mit Grund (unterwegs, volles Lager) wie im Karrenhof
             var verkaufen = new Button { FocusMode = FocusModeEnum.None };
             verkaufen.AddThemeFontSizeOverride("font_size", 13);
-            verkaufen.Pressed += () => Befehlen(new KarrenVerkaufen(b.Name, nummer));
+            verkaufen.Pressed += () =>
+            {
+                if (_simulation is not null && _spieler is not null)
+                    Rueckfragefenster.Frei(this).Verkauf(_simulation, _spieler, b, karren, befehl => Befehlen(befehl));
+            };
             zeile.AddChild(verkaufen);
             var info = NeuesLabel(spalte, 12, Grau);
             info.TooltipText = "Zustand des Karrens: wartet, ist unterwegs oder auf dem Rückweg, mit Ladung und Geleit.";

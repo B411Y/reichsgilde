@@ -14,6 +14,12 @@ internal sealed class Geleitwahl
     private int _index = -1;
     private bool _fahrt;
 
+    /// <summary>Die Auswahlliste selbst (das Karrenfenster begrenzt ihre Breite).</summary>
+    public OptionButton Liste => _liste;
+
+    /// <summary>Die angezeigte Stufe.</summary>
+    public string Gewaehlt => _namen[Math.Max(0, _index)];
+
     public Geleitwahl(Container zeile, Container spalte, Stadtwirtschaft w, Action<string> waehlen)
     {
         // Nach Schutz geordnet (Keine, Normal, Stadtwache, Schwer), bei Gleichstand nach Preis und Name.

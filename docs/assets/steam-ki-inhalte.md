@@ -16,7 +16,7 @@ Wortlaut der Regel vor der Angabe an der Quelle prüfen; die Zusammenfassung sta
 
 ## Ausgeliefert und für Spieler sichtbar (Pre-Generated)
 
-Zusammen: 168 × Audio, 1906 × Bild, 139 × Modell, 25 × Textur.
+Zusammen: 168 × Audio, 1906 × Bild, 145 × Modell, 25 × Textur.
 
 | Inhalt | Anzahl | Art | Werkzeug | Modell | Bemerkung |
 |---|---|---|---|---|---|
@@ -119,6 +119,7 @@ Zusammen: 168 × Audio, 1906 × Bild, 139 × Modell, 25 × Textur.
 | `game/assets/modelle/gebaeude/neubau/wohnhaus_mensch_s1_g1_innen.glb` | 1 | Modell | Blender 5.2.2 (Python bpy) mit tools/modelle/neubau/wohnhaus_mensch_s1_g1.py (TRIPO_MOEBEL), tools/modelle/moebel/moebel_s1.py, moebel_bausteine.py, moebel_texturen.py, kamin_haken.py, kessel_haengend.py, netzbau.py, trimsheet.py; Tripo (Text zu 3D, Abo des Nutzers) für Truhe, Tisch, Bank, Kamin mit Rauchfang und Kessel, Wandbrett, Wiege, Holzkorb, Eimer, Fass, Mehlkiste, Butterfass, Kienspanhalter | Tripo HD v3.1-20260211 (tripo_text_to_model; Dreiecke, face_limit 20000, Textur standard 2K, pbr aus, delight an) | Wohnstube Mensch Stufe 1, Grundform 1: Tisch, Bank, Truhe und Kamin mit Rauchfang und Kessel von Tripo (Pre-Generated AI), Materialien „Moebel_Tripo_*“ mit eingebetteter Farbtextur (JPEG); der übrige Raum, Schemel aus eigenen Skripten, keine Bild-KI. 49.832 Dreiecke, 16 Materialien (13 Tripo, je eigene Farbtextur; Budget bis 100.000 Dreiecke und 20 Materialien, Nutzer 08.12.2026). Die anderen Grundformen und Völker behalten ihre Möbel. |
 | `game/assets/modelle/gebaeude/zeilen/strohdach_fix10.glb` | 1 | Modell | Blender 5.2.2 LTS (Python bpy), tools/modelle/neubau/strohdach_fix10.py mit tripo_dach_v3.huelle_v3i | unbekannt (Tripo: Version nicht belegt; Task 01a245a7-920b-7860-a0be-0e858b9ad244) | Nur Geometrie, UV und Bündelfarbe. CC0-Reet von Poly Haven aus den vorhandenen strohdach_cc0-Texturen im Spiel. Keine neue KI-Abfrage. |
 | `game/assets/modelle/gebaeude/zeilen/strohdach_mensch_s1_v3i.glb` | 1 | Modell | Blender 5.2.5 LTS (Python bpy, Grafik-PC) mit tools/modelle/neubau/tripo_dach_v3.py --fassung=v3i, lokale Tripo-Rohdatei (Nutzerkonto, Abo) | unbekannt (Tripo: Version nicht belegt; Task 01a245a7-920b-7860-a0be-0e858b9ad244) | Strohdach v3i, 16.546 Dreiecke nah und 8.138 fern, Material Strohdach mit bearbeiteter CC0-Albedo und unveränderter Normalmap von Poly Haven |
+| `game/assets/modelle/innen/eisenbuendel_*.glb` | 2 | Modell | Vorlagebilder: image_gen (OpenAI, über Codex); Netz und Texturen: tools/modelle/warenkisten/ (Python 3, NumPy, OpenCV, SciPy; Export Blender 5.2.5) | unbekannt | Stangenbündel für Eisen im Lager; Unterleghölzer aus dem Vorlagebild des Blasebalgs |
 | `game/assets/modelle/innen/props/abtropfgestell.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Wirt – abtropfgestell (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/arzneiflasche.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Alchimist – arzneiflasche (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/beschlag.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Schmied – beschlag (Innenraum, LOD0) |
@@ -180,6 +181,7 @@ Zusammen: 168 × Audio, 1906 × Bild, 139 × Modell, 25 × Textur.
 | `game/assets/modelle/innen/props/zeichenpult.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Steinmetz – zeichenpult (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/zieheisen.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Schmied – zieheisen (Innenraum, LOD0) |
 | `game/assets/modelle/innen/schmied_s2_ausstattung.glb` | 1 | Modell | Sculta 0.4.7 und Blender 5.2 (tools/modelle/schmied_s2_ausstattung/), darin Netze und Bilder aus Tripo Smart Mesh P2.0 | Nexus-v2.0-20260801 | Schmiede Ausbaustufe 2, nur Innenraum: Kohle, Trog, Zangen, Stabeisen, Klingen, Nägel, Werkzeuge, Laternen, Blasebalg mit Gestell und Zuggriff, Lederschürzen |
+| `game/assets/modelle/innen/{nagelkiste,reisekiste}_*.glb` | 4 | Modell | Vorlagebild: image_gen (OpenAI, über Codex); Netz und Texturen: tools/modelle/warenkisten/ (Python 3, NumPy, OpenCV; Export Blender 5.2.5) | unbekannt | Holzkisten der Warenstapel im Lager: Reisekiste (schlichte Waren), Nagelkiste (gute Waren), Zeichenfeld auf der zweiten UV-Lage |
 | `game/assets/modelle/props/fuellung_stadt_anbindebalken.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) + Python/NumPy | Nexus-v2.0-20260801 | Köln, Anbindebalken mit Sattel |
 | `game/assets/modelle/props/fuellung_stadt_beschlagstand.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) + Python/NumPy | Nexus-v2.0-20260801 | Köln, Beschlagstand |
 | `game/assets/modelle/props/fuellung_stadt_fischbank.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) + Python/NumPy | Nexus-v2.0-20260801 | Köln, Fischbank |

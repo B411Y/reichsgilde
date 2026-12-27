@@ -1259,7 +1259,7 @@ def bauen():
     alle_setzen(liste, "Lager")
     with wirtskeller():
         for x in (-0.4, 2.0):
-            p = Vector((x, (CY0 + CY1) / 2, Z_KELLER + 2.05))
+            p = Vector((x, (CY0 + CY1) / 2 - 0.25, Z_KELLER + 2.05))                # über der Gasse zwischen den Lagerreihen, sonst steckt sie in der obersten Kiste
             ti.laterne(lager, st, p, Z_KELLER + wi.gewoelbe_z(p.y) + 0.02)
             setzen(licht(p - Vector((0, 0, 0.15)), (0, 0, -1), "Lampe"), "Lager")
     nummer = 1

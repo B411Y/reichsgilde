@@ -44,7 +44,7 @@ Dieses Kapitel zeigt, wie du durch die Stadt kommst, Gebäude öffnest, baust un
 | Lexikon | – | Stichwort suchen, Hilfe zur Steuerung |
 | Markt | Preise der Waren eurer Betriebe | Markt öffnen |
 | Personal | die Arbeiter mit Arbeit und Laune | Lehrling einstellen, Personalbuch |
-| Karren | je Karren, wo er ist | Karrenhof, Handel am Markt |
+| Karren | je Karren, wo er ist | Karrenhof, Karren fahren, Handel am Markt |
 | Talentbaum | Stufe, eingerichtete Stücke | die nächsten Stücke kaufen, ganzen Talentbaum ansehen |
 
 „Hinterzimmer“ öffnet seine Tafel direkt, „Menü“ das Spielmenü. Spielmenü, Einstellungen und Hilfe stehen wie die Fenster über der Lade; die Lade bleibt dabei sichtbar.
