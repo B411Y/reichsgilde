@@ -1,10 +1,10 @@
 # Offene Punkte, Stand 27.12.2026
 
-Alle Einträge unter „Offen“ in `docs/bereiche/*.md`, neu verglichen mit `main` 50679f23 (PR #733). Ausgangsliste ist die Durchsicht vom 23.12.2026 (Branch `infra/offene-punkte-cloud`, nicht auf main). Zeilennummern gelten für `main` 50679f23, also vor den Streichungen dieses Branches.
+Alle Einträge unter „Offen“ in `docs/bereiche/*.md`, neu verglichen mit `main` 50679f23 (PR #733). Ausgangsliste ist die Durchsicht vom 23.12.2026 (Branch `infra/offene-punkte-cloud`, nicht auf main). Zeilennummern gelten für `main` 50679f23, also vor den Streichungen dieses Branches. Nachtrag vom 27.12.: Beim Gegenprüfen wurden die Streichungen D202 und D203 zurückgenommen.
 
-**Ergebnis:** 703 Einträge standen auf main. 99 sind erledigt oder gegenstandslos, 20 doppelt. 584 sind weiter offen, dazu bei 22 der erledigten ein kleiner Rest. 93 Einträge fehlten in der Liste vom 23.12. Weitere 29 offene Punkte stehen außerhalb der Abschnitte „Offen“ und sind hier mit aufgenommen.
+**Ergebnis:** 703 Einträge standen auf main. 97 sind erledigt oder gegenstandslos, 20 doppelt. 586 sind weiter offen, dazu bei 22 der erledigten ein kleiner Rest. 93 Einträge fehlten in der Liste vom 23.12. Weitere 29 offene Punkte stehen außerhalb der Abschnitte „Offen“ und sind hier mit aufgenommen.
 
-**Wie geprüft wurde:** Nur am Text, am Code und an der Historie. Das Spiel lief nicht, Bilder und Töne sind nicht beurteilt. Von den 584 offenen Einträgen sind 96 einzeln nachgesehen. Bei 147 ist nur festgestellt, dass eine im Eintrag genannte Stelle noch im Code steht. 341 sind gelesen, aber **nicht einzeln geprüft**: Dort ist kein Grund zum Streichen aufgefallen, mehr sagt die Liste nicht. 57 dieser 341 ließen sich ohnehin nur im Spiel prüfen, 38 warten auf eine Antwort. Bei den gestrichenen Einträgen der alten Liste ist jeder Beleg vom 23.12. auf dem heutigen main nachgeschlagen und wo nötig berichtigt, die Sache selbst aber nicht neu im Spiel untersucht.
+**Wie geprüft wurde:** Nur am Text, am Code und an der Historie. Das Spiel lief nicht, Bilder und Töne sind nicht beurteilt. Von den 586 offenen Einträgen sind 96 einzeln nachgesehen. Bei 147 ist nur festgestellt, dass eine im Eintrag genannte Stelle noch im Code steht. 341 sind gelesen, aber **nicht einzeln geprüft**: Dort ist kein Grund zum Streichen aufgefallen, mehr sagt die Liste nicht. 57 dieser 341 ließen sich ohnehin nur im Spiel prüfen, 38 warten auf eine Antwort. Bei den gestrichenen Einträgen der alten Liste ist jeder Beleg vom 23.12. auf dem heutigen main nachgeschlagen und wo nötig berichtigt, die Sache selbst aber nicht neu im Spiel untersucht.
 
 ## Die 25 wichtigsten offenen Punkte
 
@@ -222,13 +222,13 @@ Von 81 Punkten fallen 9 mit dem gemeinsamen Baukasten von selbst weg, 16 zum Tei
 | O2 | Charaktereditor, Ohren (Branch phase5/editor-ohren, 03.12.2026): Elben- und Orkohren … | nein | Farbe der Ohren, wirkt an allen Stellen |
 | O3 | Charaktereditor, Feinschliff (Branch phase5/editor-feinschliff, 03.12.2026): Offen: (1) … | nein | Feinheiten der Köpfe, wirken an allen Stellen |
 
-Die hier gestrichenen Einträge zu alten Figuren (etwa D36, D38, D201 bis D203, M8) stehen in der Tabelle der Bereiche.
+Die hier gestrichenen Einträge zu alten Figuren (etwa D36, D38, D201, M8) stehen in der Tabelle der Bereiche. D202 und D203 sind wieder offen: Die Streichung wurde beim Gegenprüfen zurückgenommen.
 
 ## Zahlen je Bereich
 
 | Bereich | auf main | davon neu | erledigt | gegenstandslos | doppelt | offen | offen, im Spiel prüfen | wartet auf den Nutzer | unklar | zusätzlich außerhalb „Offen“ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Darstellung | 437 | 63 | 37 | 23 | 12 | 273 | 72 | 18 | 2 | 25 |
+| Darstellung | 437 | 63 | 37 | 21 | 12 | 275 | 72 | 18 | 2 | 25 |
 | Kern | 111 | 16 | 11 | 4 | 6 | 72 | 1 | 16 | 1 | 0 |
 | Oberfläche | 60 | 6 | 8 | 0 | 0 | 35 | 11 | 6 | 0 | 0 |
 | Modelle | 35 | 1 | 7 | 3 | 0 | 13 | 8 | 3 | 1 | 0 |
@@ -236,7 +236,7 @@ Die hier gestrichenen Einträge zu alten Figuren (etwa D36, D38, D201 bis D203, 
 | Leveldesign | 20 | 1 | 1 | 2 | 0 | 13 | 3 | 1 | 0 | 1 |
 | Spiel-KI | 10 | 5 | 1 | 0 | 0 | 7 | 0 | 2 | 0 | 0 |
 | Infra | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 |
-| **Zusammen** | 703 | 93 | 65 | 34 | 20 | 428 | 97 | 55 | 4 | 29 |
+| **Zusammen** | 703 | 93 | 65 | 32 | 20 | 430 | 97 | 55 | 4 | 29 |
 
 ### Seit dem 23.12. schon auf main gestrichen
 
@@ -470,8 +470,8 @@ Diese 17 Einträge der alten Liste standen am 27.12. nicht mehr in den Bereichsd
 | D199 | 222 | erledigt (gegenstandslos) | einzeln | (Probe Passanten Weg A) Nicht gemessen und nicht im Spiel angesehen (Außenstelle ohne Fenster): Bildzeit, GPU-Zeit und … | Probe ist abgelöst, Figuren mit Skelett sind Standard: docs/STARTOPTIONEN.md:88 |
 | D200 | 223 | erledigt (gegenstandslos) | einzeln | (Probe Passanten Weg A) Leistung nach Runde 3 nicht neu gemessen (Außenstelle ohne Fenster): Die Reihe ist vorbereitet in … | Probe ist abgelöst: docs/STARTOPTIONEN.md:88; die Messung steht in D3 |
 | D201 | 224 | erledigt (gegenstandslos) | einzeln | (Probe Passanten Weg A, Klicktest und Messung 08.11.2026, Köln Alter Markt, Vulkan RTX 2000 Ada, Hoch, Last der NAS 3–20) … | Befund zum alten Probemodell. Alte Körper und Köpfe verschwinden ganz (Nutzer, „Ganz klar Weg 2“): docs/bereiche/darstellung.md:732 |
-| D202 | 225 | erledigt (gegenstandslos) | einzeln | (Probe Passanten Weg A) Offen am Modell: Völker nur gleichmäßig skaliert, keine eigenen Ork- und Ogerformen; Hände ohne … | Mängelliste des alten Probemodells. Alte Körper und Köpfe verschwinden ganz (Nutzer, „Ganz klar Weg 2“): docs/bereiche/darstellung.md:732 |
-| D203 | 226 | erledigt (gegenstandslos) | einzeln | (Vollausbau Passanten) Offen: Körperform, Arme und Hände von Ork und Oger (Nutzer: noch klobig, Hände dünn; Referenzbild des … | Körper von Ork und Oger des alten Modells. Alte Körper und Köpfe verschwinden ganz (Nutzer, „Ganz klar Weg 2“): docs/bereiche/darstellung.md:732; Messung steht in D3 |
+| D202 | 225 | offen | einzeln | (Probe Passanten Weg A) Offen am Modell: Völker nur gleichmäßig skaliert, keine eigenen Ork- und Ogerformen; Hände ohne … | Streichung zurückgenommen (integration, 27.12.): Das Arbeitsmodell `probe/` ist für Ork, Oger und weitere Figuren weiter im Spiel (docs/CHARAKTERBAUKASTEN.md, „Wer benutzt heute was“), der Beleg trägt nicht |
+| D203 | 226 | offen | einzeln | (Vollausbau Passanten) Offen: Körperform, Arme und Hände von Ork und Oger (Nutzer: noch klobig, Hände dünn; Referenzbild des … | Streichung zurückgenommen (integration, 27.12.): Das Arbeitsmodell `probe/` ist für Ork, Oger und weitere Figuren weiter im Spiel (docs/CHARAKTERBAUKASTEN.md, „Wer benutzt heute was“), der Beleg trägt nicht |
 | D204 | 227 | erledigt (gegenstandslos) | einzeln | (Probe Passanten Weg A) Kimodo (SOMA-RP) nicht gebraucht: Gehen, Stehen, Tragen, Reden, Sitzen und Arbeiten (Hacken, Bücken) … | Werkzeugnotiz ohne Auftrag; Gangarten sind gebaut: docs/bereiche/archiv/darstellung.md:4820 |
 | D205 | 228 | erledigt (gegenstandslos) | einzeln | (Kirchen Köln) Ungeprüft im Spiel (kein Fenster, nur headless geladen: keine Fehler): Bild je Kirche mit Vulkan (Texturen … | Köln hat nur noch den Dom: docs/bereiche/leveldesign.md:116 |
 | D206 | 229 | erledigt (gegenstandslos) | einzeln | (Kirchen Köln) bericht meldet je Kirche 100–150 „deckungsgleiche Flächen“, fast alle verdeckte Deckflächen unter Dächern und … | Köln hat nur noch den Dom: docs/bereiche/leveldesign.md:116 |
