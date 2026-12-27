@@ -93,18 +93,27 @@ public partial class Stadtansicht
         if (figur.FindChild("Kopf_Sitz", true, false) is Node3D sitz)
         {
             const int elb = 6;
+            // Form und Zopf der Stadtfrisur em01, aber eigene Stoffe: sichtbare Strähnen, weicher Ansatz und Schatten auf der Haut.
             var schwarz = new Color(0.075f, 0.062f, 0.055f);
+            var bild = Vorladen.Laden<Texture2D>($"res://assets/modelle/{DomAhtnischOrdner}haar_straehnen.png");
+            var karten = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_geistlicher.gdshader") };
+            karten.SetShaderParameter("straehnen", bild);
+            var kragen = Kartenfarbe(schwarz, HaarKleid("em01", HaarRuhe.Schnitt.Frei), elb);
+            foreach (var wert in new[] { "zahl", "anfang", "ende" }) karten.SetShaderParameter(wert, kragen.GetShaderParameter(wert));
+            var haut = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_geistlicher_haut.gdshader") };
+            haut.SetShaderParameter("straehnen", bild);
+            // Karten und Kopfhaut haben eigene Lagen; die Mitte der Haarkugel muss in beiden dieselbe sein.
+            haut.SetShaderParameter("mitte", AnsatzLage(elb).AffineInverse() * (HaarSitze[elb].Lage(true) * new Vector3(0f, 0.0357f, 0.0096f)));
             haar = new Node3D { Name = "Haar" };
             sitz.AddChild(haar);
             haar.AddChild(new MeshInstance3D
             {
                 Name = "Haarkarten_em01", Mesh = Karte("em01", HaarRuhe.Schnitt.Frei, HaarRuhe.Stufe.Nah, stadt: true),
-                Transform = HaarSitze[elb].Lage(true), MaterialOverride = Kartenfarbe(schwarz, HaarKleid("em01", HaarRuhe.Schnitt.Frei), elb),
+                Transform = HaarSitze[elb].Lage(true), MaterialOverride = karten,
             });
-            var (ansatzNetz, ansatzStoff) = Haaransatz(HaarSitze[elb], "em01", schwarz);
             haar.AddChild(new MeshInstance3D
             {
-                Name = "Haaransatz_em01", Mesh = ansatzNetz, MaterialOverride = ansatzStoff, Transform = AnsatzLage(elb),
+                Name = "Haaransatz_em01", Mesh = Haaransatz(HaarSitze[elb], "em01", schwarz).Netz, MaterialOverride = haut, Transform = AnsatzLage(elb),
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             });
         }

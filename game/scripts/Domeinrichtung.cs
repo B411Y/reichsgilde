@@ -19,7 +19,7 @@ internal static class Domeinrichtung
     }
 
     private static readonly string[] AhtnischBilder =
-        { "tuch_nah.png", "tuch_fern.png", "ahtnisch_albedo.png", "altar_albedo.png", "kleid.png", "aermel.png" };
+        { "tuch_nah.png", "tuch_fern.png", "ahtnisch_albedo.png", "altar_albedo.png", "kleid.png", "aermel.png", "haar_straehnen.png" };
 
     /// <summary>
     /// Prüft den Plan eines Doms aus <c>dom_ahtnisch.json</c>, bevor etwas gebaut wird: alle Teile sind Pflicht, jede Zahlenliste hat die
