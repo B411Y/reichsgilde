@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://14mw4xq7a"
-path="res://.godot/imported/silberkette.glb-b0a1fdc8c7c02236cbd15aaa854c75ba.scn"
+path="res://.godot/imported/silberkette.glb-f50ece429f4f4975b59c723dbbe2d9dc.scn"
 
 [deps]
 
-source_file="res://assets/modelle/props/schmiedewaren/silberkette.glb"
-dest_files=["res://.godot/imported/silberkette.glb-b0a1fdc8c7c02236cbd15aaa854c75ba.scn"]
+source_file="res://assets/modelle/requisiten/schmiedewaren/silberkette.glb"
+dest_files=["res://.godot/imported/silberkette.glb-f50ece429f4f4975b59c723dbbe2d9dc.scn"]
 
 [params]
 

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://n520gk81o"
-path="res://.godot/imported/schmiedezange.glb-7a0ecea4eb9cba293ac5cadc4d7637c4.scn"
+uid="uid://epaon28vpd"
+path="res://.godot/imported/goldkette.glb-3952d299326f6532a0094d2f443cfb89.scn"
 
 [deps]
 
-source_file="res://assets/modelle/props/schmiedewaren/schmiedezange.glb"
-dest_files=["res://.godot/imported/schmiedezange.glb-7a0ecea4eb9cba293ac5cadc4d7637c4.scn"]
+source_file="res://assets/modelle/requisiten/schmiedewaren/goldkette.glb"
+dest_files=["res://.godot/imported/goldkette.glb-3952d299326f6532a0094d2f443cfb89.scn"]
 
 [params]
 

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bji87asneq"
-path="res://.godot/imported/silberringe.glb-3d6e36e734661acc4330128754441d18.scn"
+uid="uid://n520gk81o"
+path="res://.godot/imported/schmiedezange.glb-50b5ae8512adf0ad37acd6ad029558dd.scn"
 
 [deps]
 
-source_file="res://assets/modelle/props/schmiedewaren/silberringe.glb"
-dest_files=["res://.godot/imported/silberringe.glb-3d6e36e734661acc4330128754441d18.scn"]
+source_file="res://assets/modelle/requisiten/schmiedewaren/schmiedezange.glb"
+dest_files=["res://.godot/imported/schmiedezange.glb-50b5ae8512adf0ad37acd6ad029558dd.scn"]
 
 [params]
 

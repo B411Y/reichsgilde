@@ -1,6 +1,6 @@
 # schmiedewaren
 
-Sieben Waren des Schmieds unter `game/assets/modelle/props/schmiedewaren/`, gebaut am 27.12.2026 von Claude. Vorlagebilder vom Nutzer freigegeben (MS-5, MS-6). Der Dolch gehört nicht dazu, sein neues Bild wartet auf Freigabe.
+Sieben Waren des Schmieds unter `game/assets/modelle/requisiten/schmiedewaren/`, gebaut am 27.12.2026 von Claude. Vorlagebilder vom Nutzer freigegeben (MS-5, MS-6). Der Dolch gehört nicht dazu, sein neues Bild wartet auf Freigabe.
 
 ## Ablauf
 

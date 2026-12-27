@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c71qdoxob"
-path="res://.godot/imported/schmiedehammer.glb-bcd3183c0dbe62efdc59b569cf8f83d2.scn"
+uid="uid://bji87asneq"
+path="res://.godot/imported/silberringe.glb-8873bba41677990334a1cb3cc2906c5f.scn"
 
 [deps]
 
-source_file="res://assets/modelle/props/schmiedewaren/schmiedehammer.glb"
-dest_files=["res://.godot/imported/schmiedehammer.glb-bcd3183c0dbe62efdc59b569cf8f83d2.scn"]
+source_file="res://assets/modelle/requisiten/schmiedewaren/silberringe.glb"
+dest_files=["res://.godot/imported/silberringe.glb-8873bba41677990334a1cb3cc2906c5f.scn"]
 
 [params]
 

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://erljjbgvut"
-path="res://.godot/imported/prunkschwert.glb-5d3f1c9a44ed63867d108de4358fae5c.scn"
+uid="uid://eio5xgupym"
+path="res://.godot/imported/loeffelbohrer.glb-4c2e59d1c2c80d9fa781f08706cf2498.scn"
 
 [deps]
 
-source_file="res://assets/modelle/props/schmiedewaren/prunkschwert.glb"
-dest_files=["res://.godot/imported/prunkschwert.glb-5d3f1c9a44ed63867d108de4358fae5c.scn"]
+source_file="res://assets/modelle/requisiten/schmiedewaren/loeffelbohrer.glb"
+dest_files=["res://.godot/imported/loeffelbohrer.glb-4c2e59d1c2c80d9fa781f08706cf2498.scn"]
 
 [params]
 

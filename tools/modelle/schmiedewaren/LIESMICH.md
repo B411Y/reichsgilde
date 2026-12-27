@@ -1,6 +1,6 @@
 # Schmiedewaren
 
-Baut sieben Waren nach `game/assets/modelle/props/schmiedewaren/`: Prunkschwert, Hammer, Zange, Löffelbohrer, Silberringe im Kästchen, Silberkette, Goldkette.
+Baut sieben Waren nach `game/assets/modelle/requisiten/schmiedewaren/`: Prunkschwert, Hammer, Zange, Löffelbohrer, Silberringe im Kästchen, Silberkette, Goldkette.
 
 | Datei | Aufgabe |
 |---|---|
