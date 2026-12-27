@@ -6,7 +6,7 @@ static class KopfhautTests
 {
     // Gemessen am 27.12.2026 auf 009c94863: Ähnlichkeit der Zeichnung und Kraft (Körper geteilt durch Kopf).
     //   e_m1 0,9997 1,000 | e_w1 0,9999 1,000 | z_m1 0,9996 1,000 | z_w1 0,9989 1,000 | h_m1 0,9997 1,000 | h_w1 0,9991 1,000
-    //   m_m1 0,9946 1,072 | m_w1 0,9956 1,001  (siehe Ausnahmen)
+    //   m_m1 0,9946 1,072 | m_w1 0,9956 1,001 (neue Haut, Stand f4ccfcb75; siehe Ausnahmen)
     // Ein falscher Kopf kommt höchstens auf 0,834 (h_w1 gegen h_m3, alle 8 Körper gegen alle 36 Köpfe).
     private const double Aehnlich = 0.997, Kraft = 1.02;
 
