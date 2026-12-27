@@ -498,6 +498,28 @@ def arznei():
     return dict(knoten=K, punkte=PUNKTE_ARZNEI, dach=d, auslage=AUSLAGE_ARZNEI, gehaengt=[])
 
 
+def kirche():
+    """Kirchenbedarf: Dunkelblau und Gelb, Giebeldach mit First längs, 3,2 x 2,0 m. Ausgang rechts neben dem Tisch."""
+    d = Dach('giebel', 320, 200, 7, 230, 48); T = (-130, 55, -85, -15); X = d.xp; xq = X-R-RQ-.1; K = {}
+    for fern in (False, True):
+        e = '_Fern' if fern else ''; g = []; rq, zq = (RQ+.5, -.7) if fern else (RQ, 0)
+        for x in (-X, X):
+            for s in (-1, 1): g += pfosten(x-1.3*fern*(x/X), s*(d.yp-1.1*fern), d.v+9, fern)      # fern rücken die eckigen Stangen an die Hölzer
+        for y, h in ((-d.yq, d.v+zq), (d.yq, d.v+zq), (0, d.v+d.h+zq)): g += querholz((-d.b/2+1, y, h), (d.b/2-1, y, h), rq, fern)
+        zb = d.v-2*RQ-.2          # Querbalken an den Giebelseiten, unter den Traufhölzern
+        for s in (-1, 1): g += querholz((s*xq, -d.yp-7, zb), (s*xq, d.yp+7, zb), RQ, fern)
+        g += d.seite(-1, fern)+d.seite(1, fern)
+        if not fern:
+            for x in (-X, X):
+                for s in (-1, 1): g += bindung(x, s*d.yp, s*d.yq, d.v)
+            for s in (-1, 1):
+                for y in (-d.yp, d.yp): g += eckbindung(s*X, y, zb-1.2, RQ, -s)
+            g += d.flicken(-104, .20, .31, 30, .7)+d.flicken(-14, .13, .20, 20, .6)+d.flicken(98, .20, .29, 34, .85)      # Lage nach der Vorderansicht
+        g += d.tuch(fern)
+        K['Gestell'+e] = g; K['Tisch'+e] = tisch(*T, fern=fern, rand=24); K['Tritt'+e] = tritt(-125, -15, 18, 50, fern=fern); K['Plane'+e] = plane(*T, fern=fern, ecke=3 if fern else 4, luft=(2.4, 2.0))
+    return dict(knoten=K, punkte=PUNKTE_KIRCHE, dach=d, auslage=AUSLAGE_KIRCHE, gehaengt=[])
+
+
 def speis():
     """Speis und Trank: Gelb und Rot, Bogendach, 4,8 x 2,4 m, sechs Stangen. Ausgang rechts neben dem Tisch."""
     d = Dach('bogen', 480, 223.4, 11, 220, 65, R, (-5/11, 0, 5/11)); T = (-210, 135, -98, -28); X = d.xp; K = {}      # Tisch hinter der vorderen Mittelstange
@@ -609,8 +631,26 @@ PUNKTE_SPEIS = {
     'Ausgang_Innen': (180, 0, 0, 0), 'Ausgang_Aussen': (180, -168, 0, 0),
     'Kunde_1': (-150, -168, 0, 180), 'Kunde_2': (-55, -170, 0, 180), 'Kunde_3': (65, -168, 0, 180),
 }
-STAENDE = {'schmied': schmied, 'holz': holz, 'stein': stein, 'arznei': arznei, 'speis': speis}
-FARBEN = {'schmied': ('krapp', 'weiss'), 'holz': ('wau_waid', 'weiss'), 'stein': ('waid_dunkel', 'weiss'), 'arznei': ('wau', 'weiss'), 'speis': ('wau', 'krapp')}
+# ---- Kirchenbedarf: 25 Teile; vier Kerzen stecken auf dem Dornbrett, zwei Rollen liegen auf drei anderen
+_k = 'kirchenwaren'
+AUSLAGE_KIRCHE = [
+    *reihe('Papier', 'papier', 'Papier', [(-112, -30, 3), (-79, -29.5, -4)], _k),
+    *reihe('Dornbrett', 'kerze', 'Dornbrett', [(-37, -24, 0)], _k), *reihe('Kerze', 'kerze', 'Kerze', [(-52+10*i, -24, 70*i) for i in range(4)], _k, 7.15),
+    *reihe('Kerzenbuendel', 'kerze', 'Kerzenbuendel', [(-113, -65, -6), (-96, -65.5, 4), (-79, -65, -3)], _k),
+    *reihe('Lehrschrift_Unten', 'lehrschrift', 'Lehrschrift_Unten', [(-56.1, -67, 0), (-50, -67.4, 0), (-43.9, -66.7, 0)], _k), *reihe('Lehrschrift', 'lehrschrift', 'Lehrschrift', [(-53.05, -67, 0), (-46.95, -67, 0)], _k, 4.95),
+    *[(f'Psalter_{i+1}', 'requisiten/kirchenwaren/psalter', ['Psalter'], (-22+x, -67, ), (0, 0, w), 5.55*i) for i, (x, w) in enumerate(((0, 0), (.3, 2), (-.2, -1.5)))], ('Psalter_4', 'requisiten/kirchenwaren/psalter', ['Psalter'], (-1.5, -67), (0, 0, -5)),
+    *reihe('Stundenbuch', 'stundenbuch', 'Stundenbuch', [(20, -66, -6), (36, -66, 5)], _k),
+    *reihe('Reliquiar', 'reliquiar', 'Reliquiar', [(3, -28, 0)], _k),
+    *[(f'Hetzschrift_{i+1}', 'requisiten/kirchenwaren/hetzschrift', ['Hetzschrift'], (x, y), (0, 0, w), .24*i) for i, (x, y, w) in enumerate(((34, -31.5, 16), (35, -30.5, 7), (37, -30, -4)))],
+]
+SICHT.update(papier=32, kerze=30, lehrschrift=26, hetzschrift=20, psalter=26, stundenbuch=22, reliquiar=34)
+PUNKTE_KIRCHE = {
+    'Verkaeufer': (18, 38, 0, 0), 'Verkaeufer_Tritt': (-45, 34, 22, 0),
+    'Ausgang_Innen': (100, 20, 0, 0), 'Ausgang_Aussen': (100, -146, 0, 0),
+    'Kunde_1': (-105, -146, 0, 180), 'Kunde_2': (-40, -149, 0, 180), 'Kunde_3': (25, -146, 0, 180),
+}
+STAENDE = {'schmied': schmied, 'holz': holz, 'stein': stein, 'arznei': arznei, 'speis': speis, 'kirche': kirche}
+FARBEN = {'schmied': ('krapp', 'weiss'), 'holz': ('wau_waid', 'weiss'), 'stein': ('waid_dunkel', 'weiss'), 'arznei': ('wau', 'weiss'), 'speis': ('wau', 'krapp'), 'kirche': ('waid_nacht', 'wau')}
 
 
 def szenen(nur=()):

@@ -22,7 +22,7 @@ FELD = {'leinen': (.4435, .787, 400, (218, 198, 168)), 'brett': (.176, .4335, 24
 CM = {'leinen': 190, 'brett': 170, 'stange': 170, 'seil': 26, 'hirn': 60}      # Zentimeter je Bildbreite
 # Streifenfarben, wie sie auf dem Leinen erscheinen (Farbplan LS-2, mit Pflanzen färbbar)
 FARBE = {'weiss': (218, 198, 168), 'krapp': (152, 62, 48), 'plane': (178, 160, 134), 'wau_waid': (104, 114, 70), 'waid': (74, 98, 126), 'wau': (188, 141, 68),
-         'waid_dunkel': (58, 80, 112), 'violett': (108, 74, 102), 'altrosa': (206, 148, 126), 'braun': (108, 80, 56), 'natur': (188, 164, 124), 'dunkel': (66, 62, 62)}
+         'waid_dunkel': (58, 80, 112), 'waid_nacht': (42, 52, 78), 'violett': (108, 74, 102), 'altrosa': (206, 148, 126), 'braun': (108, 80, 56), 'natur': (188, 164, 124), 'dunkel': (66, 62, 62)}
 ton_von = lambda n: np.clip(lin(FARBE[n])/lin(FARBE['weiss']), 0, 1)
 
 
