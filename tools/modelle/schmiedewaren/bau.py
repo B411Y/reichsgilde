@@ -83,6 +83,11 @@ def streifen(b, d):
         L = a.mean(2); mi = np.median(L); f = L/mi; neu = np.where(f > 1, 1+(f-1)*(1-z['glanz']), f)
         hl = a[(L > np.quantile(L, .6)) & (L < np.quantile(L, .92))]; ton = hl.mean(0)/hl.mean(); s = (np.clip((f-1)/.4, 0, 1)*z['glanz'])[..., None]
         s = np.maximum(s, z.get('ton', 0)); a = (a/L[..., None]*(1-s)+ton*s)*(neu*mi)[..., None]
+    if z.get('maserung'):  # Zeichnung kräftiger: Abstand zur Helligkeit der Umgebung strecken, gemalte Lichtflecke bleiben gleich
+        L = q = np.maximum(a.mean(2), 1e-4)
+        for o in (0, 1):
+            k = max(3, L.shape[o]//10)//2*2+1; q = np.apply_along_axis(lambda r: np.convolve(np.pad(r, k//2, 'reflect' if k//2 < len(r) else 'edge'), np.ones(k)/k, 'valid'), o, q)
+        a = a*((L/q)**z['maserung'])[..., None]
     a = a+(a.mean(2, keepdims=True)-a)*z.get('grau', 0)
     if z.get('spiegel'): a = np.vstack([a, a[::-1]])
     return np.clip(a*z.get('hell', 1), 0, 1)

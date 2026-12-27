@@ -438,7 +438,7 @@ AUSLAGE_HOLZ = [
     *[(f'Holzzapfen_{i+1}', 'innen/props/holzzapfen', ['holzzapfen'], (x, y), (0, 0, r)) for i, (x, y, r) in enumerate([(-24, -79, 93), (-10.5, -81, 88), (3, -78.5, 91)])],
     *[(f'Gehstock_{i+1}', _h+'gehstock', ['Gehstock'], (x, y), (90, 0, r)) for i, (x, y, r) in enumerate([(22, -98.3, -90.5), (17.5, -89.8, -89.5), (22, -81.3, -90), (17.5, -72.8, -90.8)])],
 ]
-HAENGT_HOLZ = [(f'Haken_Armbrust_{i+1}', _h+'armbrust', ['Armbrust'], x, 188, 44.44) for i, x in enumerate((-45, 93))]
+HAENGT_HOLZ = [(f'Haken_Armbrust_{i+1}', _h+'armbrust', ['Armbrust'], x, 188, 44.44) for i, x in enumerate((-82, 93))]
 SICHT.update(schrank=80, truhe=60, prunktruhe=45, schemel=40, gehstock=28, armbrust=40, holzzapfen=25)
 PUNKTE_HOLZ = {
     'Verkaeufer': (44, 20, 0, 0), 'Verkaeufer_Tritt': (-5, 14, 22, 0),
