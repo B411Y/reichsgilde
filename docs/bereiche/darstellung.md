@@ -838,7 +838,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Durchfahrt | Überall unter jeder Schnur tiefste Wimpelspitze mindestens 3,6 m (höchster Wagen mit Kutscher 2,81 m, gemessen), nicht nur über den bekannten Karrenwegen. | 26.12.2026 |
 | Orte | Feste Angaben in `Festwimpel.cs` statt Suche zur Laufzeit; fällt die Wand an einem Haken weg, fällt die Schnur weg. | 26.12.2026 |
 
-### Raumlaterne (PR #…)
+### Raumlaterne (PR #732)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
