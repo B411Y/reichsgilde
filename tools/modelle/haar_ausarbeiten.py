@@ -24,8 +24,10 @@ SAUM = {"m01": .62, "m02": .35, "zm09": .3}                 # wie weit sich der 
 GLATT = "m04 f03 em02 em03 em06 em07 em09 ew01 ew02 ew05 ew06 ew08 zm05".split()   # glattes langes Haar bekommt eine weiche Welle
 
 FLACH = {"m01": .7, "m02": .8, "zm09": .8}                  # Der Topfschnitt stand 12 mm ab wie eine Haube
+VERLEGT = .20                                              # Anteil der Strähnen, der vom dichten Wirbel nach vorn zieht
 SCHEITEL = [f for f in GLATT if f != "ew06"] + "m07 f10 zw07 em05 ew04 ew10".split()     # ohne echte Ponys (m02, m09, ew06). Haar am Scheitel lag in kleinen Schlaufen und ließ Löcher
 
+GEBUNDEN = {"em07", "ew08"}                                # straff nach hinten gebunden, dort liegt das Haar schon dicht
 GESCHOREN = {"m05", "m08", "zm07"}                          # Tonsur und Schur: Strähnen unverändert, nur die Textur neu
 
 
@@ -130,7 +132,85 @@ def bueschel(p, zufall, zahl):
     return nr
 
 
-def straehnen(form, p, fest, kopf):
+def oberkopf(p, alt, frei, wurzeln, maske, kopf, zufall, wellig, offen):
+    """Deckt den vorderen Oberkopf dicht: Alle Strähnen dort laufen in einem Feld vom Scheitel zur Seite und nach hinten, so kreuzt sich nichts.
+    Ein Teil der sehr dicht stehenden Strähnen am Wirbel bekommt dafür neue Wurzeln am Scheitel und vorn. Die Zahl der Strähnen bleibt gleich."""
+    weg = np.linalg.norm(np.diff(p, axis=1), axis=2).sum(1)
+    w = p[:, 0]
+    grenze = min(.12, .62 * np.percentile(weg[frei], 70))
+    lange = np.where(frei & (weg > grenze))[0]
+    vorn = frei & (w[:, 1] > .062) & (w[:, 2] > -.004)
+    # Verlegt wird, was am Wirbel mehrfach übereinander liegt
+    voll = np.where(vorn & (weg > grenze) & (w[:, 2] < .045))[0]
+    um = zufall.choice(voll, min(int(len(p) * VERLEGT), len(voll) // 2), replace=False)
+    # Neue Wurzeln: die eine Hälfte am Scheitel entlang, die andere gleichmäßig über den vorderen Oberkopf
+    ort = np.nan_to_num(kopf.ort, nan=-9.)
+    flaeche = 1 / np.maximum(np.linalg.norm(np.cross(kopf.jac[..., 0, :], kopf.jac[..., 1, :]), axis=-1), 1e-3)
+    platz = kopf.auf & ndimage.binary_erosion(maske > .5, iterations=1) & (ort[..., 1] > .07) & (ort[..., 2] > .0)
+    scheitel = platz & (np.abs(ort[..., 0]) < .007)
+    for ziel, bereich in ((um[::2], scheitel), (um[1::2], platz & (ort[..., 2] > .025))):
+        yy, xx = np.where(bereich); g = flaeche[yy, xx]
+        nr = zufall.choice(len(yy), len(ziel), p=g / g.sum())
+        d = zufall.uniform(-.45, .45, (len(ziel), 2))
+        ruck = np.einsum("nij,nj->ni", np.linalg.pinv(kopf.jac[yy[nr], xx[nr]]), d)
+        h0, _, _ = kopf.hoehe(p[ziel, 0])
+        p[ziel, 0] = ort[yy[nr], xx[nr]] + ruck + kopf.norm[yy[nr], xx[nr]] * h0[:, None]
+        wurzeln[ziel] = (np.stack([xx[nr], yy[nr]], 1) + .5 + d) / N
+    # Wo lange Strähnen seitlich herabhängen, geht jede Bahn in einen alten Verlauf über
+    alle = p[lange]; kk = np.tile(np.arange(32), (len(lange), 1))
+    rand = np.where((alle[..., 1] < .070) & (kk > 5) & (kk < 26)); rand = (rand[0], rand[1])
+    baum = cKDTree(alle[rand])
+    wahl = np.where(vorn)[0]
+    seite = np.sign(p[wahl, 0, 0]); seite[np.abs(p[wahl, 0, 0]) < .0015] = zufall.choice([-1., 1.], (np.abs(p[wahl, 0, 0]) < .0015).sum())
+    ende = zufall.uniform(.034, .058, len(wahl))
+    q = p[wahl, 0].copy(); bahn = [q.copy()]; fertig = np.zeros(len(wahl), int); schritt = .004
+    for k in range(1, 48):
+        _, i = kopf.baum.query(q); n = kopf.punktnorm[i]
+        ab = weich(.055, -.005, q[:, 2]); zur = (.30 + .75 * weich(.0, .085, q[:, 2])) * (.5 if offen else 1)     # offenes Haar fällt auch vor das Ohr
+        v = np.stack([seite, .16 - .85 * ab, -zur], 1)
+        v -= n * (v * n).sum(1, keepdims=True); v /= np.linalg.norm(v, axis=1, keepdims=True) + 1e-9
+        q = q + v * schritt
+        _, i = kopf.baum.query(q); q = q - kopf.punktnorm[i] * ((q - kopf.punkte[i]) * kopf.punktnorm[i]).sum(1, keepdims=True)
+        laeuft = fertig == 0
+        fertig[laeuft & (q[:, 1] < ende)] = k
+        bahn.append(q.copy())
+    fertig[fertig == 0] = 47
+    bahn = np.stack(bahn, 1)
+    hoch = zufall.uniform(.0018, .0062, len(wahl)); kurzes = weg[wahl] <= grenze
+    if wellig: hoch = zufall.uniform(.0030, .0125, len(wahl))        # Locken behalten ihr Volumen
+    hoch[kurzes] = zufall.uniform(.0014, .0032, kurzes.sum())
+    for m, i in enumerate(wahl):
+        b = bahn[m, :fertig[m] + 1]
+        s = np.arange(len(b)) * schritt
+        _, j = kopf.baum.query(b); n = kopf.punktnorm[j]
+        for _ in range(4): n[1:-1] = (n[:-2] + n[1:-1] + n[2:]) / 3
+        b = b + n * (.0008 + (hoch[m] - .0008) * weich(0, .022, s))[:, None]
+        b[0] = p[i, 0]
+        if kurzes[m]:
+            b = b[:max(8, int(len(b) * zufall.uniform(.75, 1)))]
+        else:
+            _, nah = baum.query(b[-1], k=8, distance_upper_bound=.03)
+            nah = nah[nah < len(rand[0])]
+            if len(nah):
+                c = zufall.choice(nah); schweif = alle[rand[0][c], rand[1][c]:]
+                t = np.arange(len(schweif)) / max(len(schweif) - 1, 1)
+                b = np.concatenate([b[:-1], schweif + (b[-1] - schweif[0]) * (.12 + .88 * (1 - weich(0, .45, t)))[:, None]])
+        for _ in range(5): b[1:-1] = (b[:-2] + 2 * b[1:-1] + b[2:]) / 4
+        lauf = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(b, axis=0), axis=1))])
+        neu = np.stack([np.interp(np.linspace(0, lauf[-1], 32), lauf, b[:, a]) for a in range(3)], 1)
+        if wellig:
+            n = kopf.hoehe(neu[None])[1][0]
+            quer = np.cross(np.gradient(neu, axis=0), n); quer /= np.linalg.norm(quer, axis=1, keepdims=True) + 1e-9
+            s = np.linspace(0, lauf[-1], 32); ph = 110 * neu[0, 2] + 60 * neu[0, 0] + zufall.normal(0, .5)
+            kraft = weich(.012, .04, s) * (1 - weich(.11, .15, s)) * min(1, hoch[m] / .006)
+            neu += (quer * .0034 * np.sin(s * 190 + ph)[:, None] + n * .0016 * np.sin(s * 190 + ph + 1.4)[:, None]) * kraft[:, None]
+        p[i] = neu
+        # Der zweite Punkt gehört noch zur Wurzel und bleibt später unbewegt
+        alt[i, :2] = p[i, :2]
+    return wahl
+
+
+def straehnen(form, p, fest, kopf, wurzeln, maske):
     zufall = np.random.default_rng(zlib.crc32(form.encode()))
     alt = p.copy()
     u = np.linspace(0, 1, 32)
@@ -178,30 +258,12 @@ def straehnen(form, p, fest, kopf):
         t = np.linspace(0, 1, 10)[None, :, None]
         h, _, _ = kopf.hoehe(p[lange][:, [1, 10]])
         soll = np.maximum(h[:, :1], .001) * (1 - t[..., 0]) + np.clip(h[:, 1:], .0025, .009) * t[..., 0] ** .7
-        # An der Stirn geht es erst nach hinten und dann zur Seite, sonst zeichnet das Haar den Ansatz als Linie nach
-        def zurueck(q):
-            _, n, _ = kopf.hoehe(q[:, None]); n = n[:, 0]
-            r = np.array([0, .45, -1.]) - n * (n @ np.array([0, .45, -1.]))[:, None]
-            return r / (np.linalg.norm(r, axis=1, keepdims=True) + 1e-9)
-        stirn = weich(.030, .050, p[lange, 0, 2]) * weich(.060, .080, p[lange, 0, 1])
         a, b = p[lange, 1:2], p[lange, 10:11]
-        weit = np.linalg.norm(b - a, axis=2)[:, 0]
-        lenk = (a + b) / 2 + (zurueck(p[lange, 0]) * (weit * .32 * stirn)[:, None])[:, None]
-        zug = anlegen(a * (1 - t) ** 2 + 2 * lenk * t * (1 - t) + b * t * t, soll)
+        zug = anlegen(a * (1 - t) + b * t, soll)
         ein = weich(1, .6, t)                               # am Ende in den alten Verlauf über
         p[lange, 1:11] = zug * ein + p[lange, 1:11] * (1 - ein)
-        # Kurzes Haar an der Stirn klebte wie ein Pony nach vorn; es läuft jetzt fein nach hinten, ein Stück weit mit dem langen Haar daneben
-        kurz = np.where(frei & (weg < .06) & (p[:, 0, 2] > .035) & (p[:, 0, 1] > .072))[0]
-        if len(kurz) and len(lange):
-            _, nah = cKDTree(p[lange, 0]).query(p[kurz, 0], k=6)
-            hinter = dict(zip(kurz, zurueck(p[kurz, 0])))
-            for i, w in zip(kurz, lange[nah[np.arange(len(kurz)), zufall.integers(0, 6, len(kurz))]]):
-                mit = p[w, 6] - p[w, 0]; mit /= np.linalg.norm(mit) + 1e-9
-                quer = np.cross(hinter[i], kopf.hoehe(p[i, :1][None])[1][0, 0])
-                r = hinter[i] + mit * zufall.uniform(.7, 1.3) + quer * zufall.normal(0, .10)
-                p[i] = p[i, 0] + r / np.linalg.norm(r) * (u * zufall.uniform(.012, .045))[:, None]
-            soll = .0012 + zufall.uniform(.0008, .004, (len(kurz), 1)) * weich(0, .5, u)[None]
-            p[kurz] = anlegen(p[kurz], soll)
+        p[:, :2] = alt[:, :2]
+        if form not in GEBUNDEN: oberkopf(p, alt, frei, wurzeln, maske, kopf, zufall, form not in GLATT, form not in SCHLAEFE)
         p[:, :2] = alt[:, :2]
 
     if form in FLACH:
@@ -399,13 +461,15 @@ def main():
             n = struct.unpack_from("<i", tfx, 4)[0]
             roh = np.frombuffer(tfx, "<f4", n * 128, 160).reshape(n, 32, 4).copy()
             wurzeln = np.frombuffer(tfx, "<f4", n * 2, 160 + n * 512).reshape(n, 2).astype(float)
+            vorlage = png_lesen(git(ordner + form + ".png"))
             if form in GESCHOREN: p, nr = roh[..., :3].astype(float), np.array([-1])
-            else: p, nr = straehnen(form, roh[..., :3].astype(float), physik["formen"][form].get("ab_leitstraehne", n), kopf)
+            else: p, nr = straehnen(form, roh[..., :3].astype(float), physik["formen"][form].get("ab_leitstraehne", n), kopf, wurzeln, vorlage[..., 0])
             unten = min(e["unterkante"][form] for e in katalog["koepfe"].values() if form in e["unterkante"])
             p[..., 1] = np.maximum(p[..., 1], roh[..., 1].min() + np.linspace(0, .0004, 32))
             roh[..., :3] = p
             tfx[160:160 + n * 512] = runden(roh.astype("<f4")).tobytes()
-            rot, gruen = ansatz(png_lesen(git(ordner + form + ".png")), kopf, wurzeln, p, form)
+            tfx[160 + n * 512:160 + n * 520] = wurzeln.astype("<f4").tobytes()
+            rot, gruen = ansatz(vorlage, kopf, wurzeln, p, form)
             blau = schatten(kopf, p)
             if form in SCHEITEL:
                 # Zurückgekämmtes Haar liegt an der Stirn an und wirft dort kaum Schatten; ein dunkler Saum zeichnete den Rand nach
