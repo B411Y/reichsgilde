@@ -14,7 +14,7 @@ public sealed partial class HaarBartKopf
     private const string BasisPfad = "res://assets/modelle/figuren/";
     /// <summary>Nur Prüfläufe: Vollbart ohne Büschel, für den Kostenvergleich.</summary>
     internal static bool ProbeOhneBueschel;
-    /// <summary>Im kleinen Fenster der Leiste genügt je Strähne die halbe Zahl an Gliedern; das spart die Hälfte der Dreiecke des Barts.</summary>
+    /// <summary>Im kleinen Fenster der Leiste genügt je Strähne die halbe Punktzahl (6 statt 12, kraus 9 statt 18); das spart gut die Hälfte der Dreiecke der Bartsträhnen.</summary>
     internal bool Kleinbild { get; init; }
     internal static bool ProbeVolleGlieder; // nur Prüfläufe
     private static readonly Vector4 ZopfTon = new(1, .86f, .72f, 1); // das Zopfnetz ist sonst heller und grauer als die Strähnen daneben (gemessen)

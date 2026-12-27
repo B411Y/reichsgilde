@@ -415,11 +415,19 @@ public partial class KopfVorschau : SubViewportContainer
     /// </summary>
     private bool BuesteDran(ref double delta)
     {
-        if (_verdeckt || _probeGross || !IsVisibleInTree()) return true;
+        if (_verdeckt || _probeGross || !IsVisibleInTree())
+        {
+            _imTakt = false;
+            return true;
+        }
         _seit += delta;
-        _takt += delta;
-        if (_takt < BuestenTakt - .001 && !ProbeJedesBild) return false;
-        _takt = ProbeJedesBild ? 0 : Math.Min(_takt - BuestenTakt, BuestenTakt / 2);
+        if (!_imTakt || ProbeJedesBild) (_imTakt, _takt) = (true, 0); // das erste sichtbare Bild sofort, erst danach sammeln
+        else
+        {
+            _takt += delta;
+            if (_takt < BuestenTakt - .001) return false;
+            _takt = Math.Min(_takt - BuestenTakt, BuestenTakt / 2);
+        }
         (delta, _seit) = (_seit, 0);
         _fenster.RenderTargetUpdateMode = SubViewport.UpdateMode.Once; // jedes Mal neu, denn der Behälter stellt beim Einblenden auf „immer“
         Gezeichnet++;
@@ -427,8 +435,8 @@ public partial class KopfVorschau : SubViewportContainer
     }
 
     private const double BuestenTakt = 1 / 30.0;
-    private double _seit, _takt = BuestenTakt;
-    private bool _probeGross;
+    private double _seit, _takt;
+    private bool _imTakt, _probeGross;
     internal static bool ProbeJedesBild; // nur Prüfläufe
     internal int Gezeichnet { get; private set; }
 

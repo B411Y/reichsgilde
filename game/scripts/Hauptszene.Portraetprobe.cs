@@ -203,6 +203,7 @@ public partial class Hauptszene
             DisplayServer.WindowSetVsyncMode(vsync);
             (PortraetAnzeige.Probe, PortraetAnzeige.ProbeWappen, KopfVorschau.ProbeFlamme, KopfVorschau.ProbeLichter) = (null, null, null, (true, true));
             (HaarBartKopf.ProbeOhneTressfx, HaarBartKopf.ProbeOhneStraehnen, HaarBartKopf.ProbeOhneHaut, KopfVorschau.ProbeOhneSchatten) = (false, false, false, false);
+            (KopfVorschau.ProbeJedesBild, HaarBartKopf.ProbeVolleGlieder) = (false, false);
             HaarSchalter(true, true, true);
             PortraetAnzeige.ProbeHaar = null;
         }
