@@ -27,7 +27,7 @@ In Klammern steht die Größe der Arbeit, am Ende die Nummer in der Tabelle.
 15. **Feine Einrichtung der Goldschmiede (mittel).** Die Schmiede der Stufe 2 ist eingerichtet, der Raum der Stufe 3 wirkt noch leer. (D392)
 16. **Karren parken nur an einem Markt (mittel).** Nur am Alten Markt in Köln fahren Handkarren sichtbar auf Stellplätze. Überall sonst gibt es keine. (D446)
 17. **Großer Pferdekarren streift das Stadttor (klein).** Das Spiel rechnet mit einem 5 m breiten Tor, gebaut sind 3,6 m. Das äußere Pferd läuft darum durch die Mauerkante. (D406)
-18. **Knopf „Zum Wohnhaus von …“ tut nichts (klein).** In Briefen über das Haus eines Rivalen bewegt der Knopf die Kamera nicht. (D401)
+18. Erledigt (27.12.): **Knopf „Zum Wohnhaus von …“ tut nichts (klein).** In Briefen über das Haus eines Rivalen bewegt der Knopf die Kamera nicht. (D401)
 19. **Ahtnischer Dom nur in Köln fertig (mittel).** Wird eine andere Stadt ahtnisch, bleibt ihr Dom innen leer. (D384)
 20. **Hände greifen nicht zu (mittel).** Laterne und Fackel sitzen in der Hand, aber die Finger schließen sich nicht darum. Auch am Blasebalg bleibt die Hand offen. (D441, D413)
 21. **Ruß nach einem Brand unvollständig (mittel).** Auf dicken Strohdächern fehlt der Ruß, und manche abgebrannten Häuser sehen von weitem wieder sauber aus. (D402, D403)
@@ -42,18 +42,18 @@ Klein und ohne Entscheidung. Alle Stellen sind im Code nachgesehen, außer sie s
 
 | Nr. | Was zu tun ist | Bereich |
 |---|---|---|
-| D401 | Knopf „Zum Wohnhaus von …“: den Ort des fremden Hauses beim Kern erfragen | darstellung |
+| D401 | erledigt (27.12.): Knopf „Zum Wohnhaus von …“: den Ort des fremden Hauses beim Kern erfragen | darstellung |
 | D404 | Grenze für den Mauerweg der Streife von 12 auf 13 m setzen | darstellung |
 | D443 | Bei den Passanten die Nummern vergleichen statt nur die Anzahl | darstellung |
 | D279 | Eigene Farbe für „Wohnhaus“ in der Kapazitätsprüfung | darstellung |
 | D317 | Blätter des Doms ins Vorladen eintragen, Ladezeit messen | darstellung |
 | D394 | Schnee auf 14 Gegenständen der Restflächen: dasselbe Merkmal setzen wie bei den Schmieden (nicht einzeln geprüft) | darstellung |
-| K108 | Hinweis am gesperrten „Verkaufen“ nennt „steht am Markt“ statt „ist unterwegs“ | kern |
+| K108 | erledigt (27.12.): Verkaufen und Handelsauftrag nennen „steht am …“ bzw. „lädt am …“ (Markt, Hafen) statt „ist unterwegs“; ebenso die untere Leiste bei einem einzelnen auswärtigen Karren | kern |
 | K107 | Hinweis in der Kartenprüfung, wenn ein Tor zu nah an einer Mauerecke steht | kern |
 | K111 | Posten eines Handelsauftrags in fester Reihenfolge prüfen und summieren | kern |
 | O40 | Hinweis zu „Härte der Zeit“ um die strengen Winter ergänzen | oberflaeche |
 | O53 | Kundschaft des Geldleihers in seiner Verwaltung zeigen | oberflaeche |
-| O55 | „Euer Geld reicht.“ nicht zeigen, wenn die Fixkosten fehlen | oberflaeche |
+| O55 | erledigt (27.12.): „Euer Geld reicht.“ nicht zeigen, wenn die Fixkosten fehlen | oberflaeche |
 | O56 | Urteile in der Hauschronik als „Urteil“ benennen statt „Ereignis“ | oberflaeche |
 | O11 | Knopf „Erbgut neu würfeln“ im Entwicklerfenster | oberflaeche |
 | O52 | Ungenutzte Hervorhebung des Sitzes in der Ratssitzung entfernen | oberflaeche |
@@ -662,7 +662,7 @@ Diese 17 Einträge der alten Liste standen am 27.12. nicht mehr in den Bereichsd
 | D398 | 446 | offen, im Spiel prüfen, neu | Fundstelle | (Fehlersuche Anzeige, 23.12.2026) 22 Befunde in docs/entwuerfe/fehlersuche-anzeige-2312.md. Offen sind dort noch: Pausen der … | `entwuerfe` steht in tools/kartenbau-mcp/Werkzeuge.cs:69 |
 | D399 | 447 | offen, im Spiel prüfen (gekürzt), neu | einzeln | (Hänger, 23.12.2026) Die Behebungen aus docs/entwuerfe/fehlersuche-anzeige-2312.md (Vögel, Tiere, Strömungsfeld, Gärten, … | Alle Skripte in `game/scripts/` haben ihre `.uid`-Datei (auch `Suchraster.cs.uid`) |
 | D400 | 448 | offen, neu | Fundstelle | (von Oberfläche) Lange Bilder beim Setzen der Startplätze, die jedes neue Gebäude betreffen (--ladezeit=dauer, Probestadt, … | `BaulandNachfuehren` steht in game/scripts/Stadtansicht.Bauland.cs:132 |
-| D401 | 449 | offen, neu | einzeln | (Meldungen, 25.12.2026) Der Knopf „Zum Wohnhaus von …“ in einem Brief über ein Haus eines Rivalen bewegt die Kamera nicht … | `Hinfahren` kennt nur Ansichten und den Hafen: game/scripts/Stadtansicht.cs:1223 |
+| D401 | 449 | offen, neu | erledigt (27.12.) | (Meldungen, 25.12.2026) Der Knopf „Zum Wohnhaus von …“ in einem Brief über ein Haus eines Rivalen bewegt die Kamera nicht … | `Hinfahren` kennt nur Ansichten und den Hafen: game/scripts/Stadtansicht.cs:1223 |
 | D402 | 450 | offen, neu | einzeln | (Zeilenbrand) Auf den dicken Strohdächern der Zeilen fehlt nach dem Brand der Ruß, die Wände darunter sind schwarz: Die … | Rußhülle weiter auf der gerechneten Dachebene: game/scripts/Stadtansicht.Brandhuelle.cs:153 |
 | D403 | 451 | offen, neu | Fundstelle | (Zeilenbrand) Weitere Lücken beim Ruß, alle schon vorher so: An der Straßenseite der übrigen Häuser wird nur das Erdgeschoss … | `BrandschadenSetzen` steht in game/scripts/Stadtansicht.Brandschaden.cs:229 |
 | D404 | 452 | offen, neu | einzeln | (von Leveldesign, 25.12.2026) Streife: Zum Mauerweg zählen Gassenpunkte bis 12 m von der Mauer (MauerAbstand in … | Grenze steht auf 12 m: game/scripts/Stadtansicht.Streife.cs:30 |
@@ -818,7 +818,7 @@ Diese 17 Einträge der alten Liste standen am 27.12. nicht mehr in den Bereichsd
 | K105 | 121 | offen, neu | einzeln | (Balancing, 24.12.2026) Nach „Balancing 5“ (Datenversion 113, unten) noch außerhalb der Ziele: Geldleiher +15 % (wagemutig … | Neueste Balancing-Messung (Datenversion 113): docs/bereiche/kern.md:445 |
 | K106 | 122 | wartet auf den Nutzer, neu | nein | (Balancing, 23.12.2026) Die Messung kennt keinen nachlässigen Spieler, nur drei KI-Charaktere. Empfehlung: eigener … | – |
 | K107 | 123 | offen, neu | einzeln | (von Leveldesign, 25.12.2026) Mauerplan: Steht ein Tor auf einer Ecke der Mauer, kürzt er nur die Strecke, auf der das Tor … | Kein `TorAbstand` in der Kartenprüfung: src/Reichsgilde.Core/Kartenwerkstatt/Kartenpruefung.cs:755 |
-| K108 | 124 | offen, neu | einzeln | (von Oberfläche) Tooltip am gesperrten „Verkaufen“ im Karrenhof: Steht der Karren am Markt, heißt es trotzdem „ist unterwegs … | Nur `AmBetrieb` wird unterschieden: src/Reichsgilde.Core/Wirtschaft/Stadtwirtschaft.cs:349 |
+| K108 | 124 | offen, neu | erledigt (27.12.) | (von Oberfläche) Tooltip am gesperrten „Verkaufen“ im Karrenhof: Steht der Karren am Markt, heißt es trotzdem „ist unterwegs … | Nur `AmBetrieb` wird unterschieden: src/Reichsgilde.Core/Wirtschaft/Stadtwirtschaft.cs:349 |
 | K109 | 125 | wartet auf den Nutzer, neu | einzeln | (Karrenfenster, 26.12.2026) Frage an den Nutzer: Was tut ein automatisch fahrender Karren mit dem Rest, der nicht ins Lager … | Gebaut und als Nutzerfrage vermerkt: docs/bereiche/kern.md:453 |
 | K110 | 126 | offen, neu | nein | (Karrenfenster, 27.12.2026) Einkaufsbegrenzung, zurückgestellt: Der Verwalter könnte Zutaten nur kaufen, soweit sie mit der … | – |
 | K111 | 127 | offen, neu | einzeln | (Karrenfenster, Prüfung 26.12.2026) HandelsauftragVerboten und HandelsauftragStarten: Sind mehrere Posten falsch, hängt der … | src/Reichsgilde.Core/Wirtschaft/Stadtwirtschaft.cs:360 |
@@ -878,7 +878,7 @@ Diese 17 Einträge der alten Liste standen am 27.12. nicht mehr in den Bereichsd
 | O52 | 67 | offen | einzeln | (von Kern) Seit der Halt der Ratssitzung entfernt ist (30.11.2026), wird RatssitzungAnzeige.AmZug nur noch mit null … | Aufruf nur mit `null`: game/scripts/RatssitzungAnzeige.cs:218 |
 | O53 | 68 | offen | einzeln | (von Kern) Kundschaft des Geldleihers anzeigen (Verwaltung der Wechselstube): Bankwesen.Kundschaft(betrieb) (0–1, Anteil des … | `Kundschaft` wird in game/scripts nicht abgefragt |
 | O54 | 69 | offen, im Spiel prüfen | nein | (Häuserzeilen PR 6) Bilder fehlen noch (Fensterläufe waren nicht erlaubt, nur Build geprüft): Bauvorschau über Kulisse und … | – |
-| O55 | 70 | offen | einzeln | (von Kern) BauAnzeige.AbrissZeigen: Bei Werkstätten kann „euer Geld reicht“ neben der roten Ablehnung stehen. Der Kern … | Tafel rechnet ohne Fixkosten: game/scripts/BauAnzeige.cs:384; der Kern mit: src/Reichsgilde.Core/Bauen/Bauwesen.cs:389 |
+| O55 | 70 | offen | erledigt (27.12.) | (von Kern) BauAnzeige.AbrissZeigen: Bei Werkstätten kann „euer Geld reicht“ neben der roten Ablehnung stehen. Der Kern … | Tafel rechnet ohne Fixkosten: game/scripts/BauAnzeige.cs:384; der Kern mit: src/Reichsgilde.Core/Bauen/Bauwesen.cs:389 |
 | O56 | 71 | offen | einzeln | (von Kern) Hauschronik, Urteile (14.12.2026, Branch phase5/hauschronik): neue Chronikart.Urteil (Schuldspruch des … | `Urteil` fällt auf „Ereignis“ zurück: game/scripts/FamilienAnzeige.cs:191 |
 | O57 | 72 | offen | einzeln | (Texte, 22.12.2026) Bei Ratsfrauen steht in den Meinungsgründen noch „ihn“ („Hat ihn verklagt“, „Stimmte im Rat gegen ihn“). … | „Hat ihn verklagt“: src/Reichsgilde.Core/Dynastie/Meinungswesen.cs:343, „gegen ihn“: :336 |
 | O58 | 73 | offen | nein | (Texte, 22.12.2026) Die Ansage „Das Diebesgut ist fort.“ ist vertont und blieb deshalb unverändert. | – |
