@@ -13,7 +13,7 @@ Der Nutzer am 27.12.2026:
 | Nr. | Der Nutzer hat entschieden (27.12.2026) |
 |---|---|
 | CB-1 | Bis der Baukasten steht, gibt es keine neuen Figuren-Extras. Nur Laufendes wird fertig. |
-| CB-2 | In der Stadt sind alle 4 Gesichter je Volk und Geschlecht zu sehen, mit kleinen Unterschieden, wenn die Messung passt. |
+| CB-2 | In der Stadt sind alle 4 Gesichter je Volk und Geschlecht zu sehen, mit kleinen Unterschieden, wenn die Messung passt. Ork und Oger haben heute nur je zwei Köpfe, für sie geht das noch nicht. |
 | CB-3 | Jeder Bürger behält sein Gesicht fest. Familie und Mitarbeiter sind draußen wiederzuerkennen. |
 | CB-4 | Weit entfernte Figuren dürfen einfacher sein. Das Spiel berechnet sie aus denselben Dateien. |
 | CB-5 | Im Entwicklerfenster gibt es eine Figurenschau: eine Person nebeneinander in Editor, Porträt, Raum, Stadt nah und Stadt fern. |
@@ -24,15 +24,19 @@ Stand 27.12.2026 (`main` 009c94863). Alle Ordner liegen unter `game/assets/model
 
 | Wo | Kopf | Körper | Stelle im Code |
 |---|---|---|---|
-| Charaktereditor | `koepfe/` (36 Köpfe) | `koerper/`, nur Mensch; die übrigen Völker zeigen nur den Kopf | `KopfVorschau.cs:269`, `Figurbueste.cs:16` |
-| 3D-Porträt | `koepfe/`; Kinder haben ein gemaltes Bild | keiner | `PortraetAnzeige.cs:213` |
+| Charaktereditor (auch im Startmenü) | `koepfe/` (36 Köpfe) | `koerper/`, nur Mensch; die übrigen Völker zeigen nur den Kopf | `KopfVorschau.cs:269`, `Figurbueste.cs:16` |
+| 3D-Porträt: Startmenü, Ladebild, Brautschau, Familie, Briefe und alle anderen Fenster | `koepfe/`; Kinder haben ein gemaltes Bild | keiner | `PortraetAnzeige.cs:213`; Ladebild `Hauptszene.Lade.cs:126`, Brautschau `FamilienAnzeige.cs:414` |
 | Straße, einfache Leute (Mensch, Zwerg, Elb, Halbling) | **eigene Kopie** im Stadtkörper, daher ein Gesicht je Volk und Geschlecht | `koerper/` und `kleidung/`, darunter verborgen das Arbeitsmodell | `Stadtansicht.Koerper.cs:102`, `Stadtansicht.Einkleiden.cs:181`, `KleiderDatei.cs:13` |
+| Dieselben Leute von fern | Kopie im Stadtkörper | vom Spiel aus `koerper/` und `kleidung/` berechnet (passt zu CB-4) | `Stadtansicht.Einkleiden.cs:121` und `:181` |
 | Straße, alle anderen (Schürze, Last, manche Rollen und Kopfbedeckungen, Ork, Oger) | im Arbeitsmodell | Arbeitsmodell `probe/` | `Stadtansicht.Passantenprobe.cs:49`, Auswahl in `FigurenBaukasten.cs:106` |
+| Alle anderen von fern, und jeder, dessen Stadtkleidung noch berechnet wird | im Arbeitsmodell | vom Spiel aus `probe/` berechnet | `Stadtansicht.Passantenprobe.cs:918` |
 | Wohnstube, erwachsene Menschen im Sitzen und Stehen | Kopie im Stadtkörper | `koerper/` | `RaumfigurWahl.cs:16`, `Stadtansicht.Raumfiguren.cs` |
 | Übrige Räume und Arbeiten | im Arbeitsmodell | `probe/` | `Stadtansicht.Baukasten.cs:59`, `Stadtansicht.Figuren.cs:183`, `Stadtansicht.Innenraeume.cs:1148` |
 | Kinder | im Arbeitsmodell | `probe/`, verkleinert | `Stadtansicht.Baukasten.cs:47` |
 | Geistlicher im Ahtnendom | `koepfe/` | eigenes festes Netz `geistlicher.glb`, Hände und Hals aus `koerper/e_m1` kopiert | `Stadtansicht.Domgeistlicher.cs:71`, `Stadtansicht.Domahtnisch.cs:55` und `:63` |
-| Begleitschutz | wie Straße | dazu Rüstteile aus `geleit/` | `Stadtansicht.Begleitschutz.cs:30` |
+| Torwache | im Arbeitsmodell | `probe/`, nie der Stadtkörper (`innen: true`) | `Stadtansicht.Torwache.cs:271`, `Stadtansicht.Figuren.cs:183`, `Stadtansicht.Passantenprobe.cs:431` |
+| Begleitschutz | im Arbeitsmodell | wie Torwache, dazu Rüstteile aus `geleit/` | `Stadtansicht.Begleitschutz.cs:64` und `:30` |
+| Schatten im Fenster | keiner | keiner: der Shader zeichnet den Umriss nach den Figurenmaßen | `Stadtansicht.Fenstersilhouetten.cs:43` |
 
 Die ganz alten Figuren `figur_<volk>.glb` sieht man nur noch, wenn das Arbeitsmodell fehlt oder mit `--passantenprobe=0` abgeschaltet ist (`Stadtansicht.Figuren.cs:183` und `:192`). Ihre Maße werden noch gebraucht.
 
@@ -46,7 +50,7 @@ Die ganz alten Figuren `figur_<volk>.glb` sieht man nur noch, wenn das Arbeitsmo
 ## Die Schritte
 
 1. **Sperre.** Diese Regel und drei Tests, damit nichts Doppeltes dazukommt. Am Bild ändert sich nichts.
-2. **Nur noch ein Kopf.** Der Stadtkörper nimmt den Kopf aus `koepfe/`. Probe mit der Menschenfrau, erst wenn Hals, Finger und Gesichtshaut fertig sind.
+2. **Nur noch ein Kopf.** Der Stadtkörper nimmt den Kopf aus `koepfe/`. Probe mit der Menschenfrau, erst wenn Hals, Finger und Gesichtshaut fertig sind. Vorschlag, noch offen: dabei auch die gleichen kleinen Bilder in den Köpfen (Zunge, Schatten, leeres Relief) zu je einer Datei zusammenlegen.
 3. **Eine Person überall gleich.** Jeder Bürger hat ein festes Gesicht (CB-2, CB-3).
 4. **Körper im Porträt** für Zwerg, Elb und Halbling.
 5. **Räume, Berufe, Kinder, Ork,** zuletzt Oger.
@@ -56,7 +60,7 @@ Dazu kommt die Figurenschau (CB-5). Schritte 2 bis 6 und die Figurenschau sind n
 
 ## Die Sperre: Was tun, wenn ein Test rot ist?
 
-Die Tests stehen in `tests/Reichsgilde.Core.Tests/`. Ihre Listen nennen, was es heute schon doppelt gibt. **Die Listen dürfen nur kürzer werden.**
+Die Tests stehen in `tests/Reichsgilde.Core.Tests/`. Ihre Listen nennen, was es heute schon doppelt gibt. **Die Listen dürfen nur kürzer werden.** Verlängern nur mit Ja des Nutzers (folgt aus CB-1).
 
 | Test | Rot heißt | Was tun |
 |---|---|---|
@@ -64,6 +68,6 @@ Die Tests stehen in `tests/Reichsgilde.Core.Tests/`. Ihre Listen nennen, was es 
 | `KopfhautTests` | Der Kopf am Stadtkörper hat eine andere Haut als in `koepfe/`. | Die Haut auch in den Stadtkörper übertragen. Alte Haut haben noch `m_w1` und `m_m1`; besser werden dürfen sie immer. |
 | `FigurenDoppelteTests` | Eine Datei, ein Netz oder ein Bild liegt zweimal unter `figuren/`. | Die vorhandene Datei benutzen. |
 
-Meldet ein Test „nicht mehr benutzt“, ist das gut: die genannte Zeile löschen oder ihre Zahl senken. Ist eine Stelle nur umgezogen, die alte Zeile durch die neue ersetzen.
+Der Ladestellen-Test nennt zu jeder neuen Stelle die Zeile im Code und den gefundenen Text. Meldet ein Test „nicht mehr benutzt“, ist das gut: die genannte Zeile löschen oder ihre Zahl senken. Ist eine Stelle nur umgezogen, die alte Zeile durch die neue ersetzen.
 
-Grenze: Wer einen Dateinamen mitten im Wort zerlegt und über mehrere Variablen zusammensetzt, wird nicht gefunden. Der Test schützt vor Versehen, nicht vor Absicht.
+Grenze: Wer einen Dateinamen mitten im Wort zerlegt und über mehrere Variablen zusammensetzt, wird nicht gefunden. Lädt eine Datei dieselbe Figur ein zweites Mal über denselben Wert, zählt das nicht, denn es ist keine neue Figurenquelle. Der Test schützt vor Versehen, nicht vor Absicht.

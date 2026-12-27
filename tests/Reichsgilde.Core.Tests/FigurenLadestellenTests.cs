@@ -5,7 +5,8 @@ using System.Text.RegularExpressions;
 /// Sperre zum Charakterbaukasten (docs/CHARAKTERBAUKASTEN.md, Schritt 1): Figurendateien laden nur die heute bekannten Stellen. Gesucht wird in Code, Szenen und
 /// Daten nach Texten, die eine Figurendatei nennen: Ordner, Dateiname (auch halb zusammengesetzt), Godot-Kennung (uid) und die Funktionen, die einen
 /// Figurenpfad herausgeben. Zeilennummern spielen keine Rolle, es zählt, was in welcher Datei wie oft steht.
-/// Nicht zu finden ist ein Name, der mitten im Wort zerlegt und erst über Variablen zusammengesetzt wird.
+/// Bloße Namen zählen je Datei nur einmal: Ein weiterer Vergleich mit "m_w1" lädt nichts. Nicht zu finden ist ein Name, der mitten im Wort zerlegt und erst über
+/// Variablen zusammengesetzt wird, und ein zweites Laden über denselben Wert (keine neue Quelle).
 /// </summary>
 static class FigurenLadestellenTests
 {
@@ -23,7 +24,7 @@ static class FigurenLadestellenTests
         scripts/Figurbueste.Aufbau.cs | → EditorKoepfe.Zeile | 1
         # Stadtkörper mit eigener Kopfkopie (figuren/koerper): Editor, Straße, Wohnstube, Figur im Ahtnendom
         scripts/Figurbueste.cs | Ordner koerper | 1
-        scripts/Stadtansicht.Koerper.cs | Name koerper | 8
+        scripts/Stadtansicht.Koerper.cs | Name koerper | 1
         scripts/Stadtansicht.Koerper.cs | Ordner koerper | 2
         scripts/Stadtansicht.Koerper.cs | → KoerperLaden | 2
         scripts/Stadtansicht.Einkleiden.cs | Ordner koerper | 1
@@ -51,7 +52,7 @@ static class FigurenLadestellenTests
         scripts/Stadtansicht.Koerper.cs | Ordner baerte | 1
         # Arbeitsmodelle (figuren/probe): fallen mit Schritt 5 und 6 weg
         scripts/Stadtansicht.Passantenprobe.cs | Ordner probe | 10
-        scripts/Stadtansicht.Passantenprobe.cs | → ProbeArten.Datei | 4
+        scripts/Stadtansicht.Passantenprobe.cs | → ProbeArten.Datei | 5
         scripts/Stadtansicht.Passantenprobe.cs | → Modell(x.Datei) | 1
         scripts/Stadtansicht.Passantenprobe.cs | → FigurMasse | 1
         scripts/Stadtansicht.Passantencache.cs | → ProbeArten.Datei | 2
@@ -72,16 +73,16 @@ static class FigurenLadestellenTests
 
     /// <summary>
     /// Alle Texte eines C#- oder GDScript-Quelltexts, Kommentare zählen nicht. „a“ + „b“ wird ein Text, eingesetzte Werte und Variablen dazwischen werden {}.
-    /// <paramref name="rest"/> ist der Code ohne Texte und Kommentare.
+    /// Dazu die Stelle, an der jeder Text beginnt. <paramref name="rest"/> ist der Code ohne Texte und Kommentare, alles Übrige steht an seiner alten Stelle.
     /// </summary>
-    internal static List<string> Texte(string code, bool gd, out string rest)
+    internal static List<(int Ab, string Text)> Texte(string code, bool gd, out string rest)
     {
-        var alle = new List<StringBuilder>();
-        var ohne = new StringBuilder();
+        var alle = new List<(int Ab, StringBuilder Text)>();
+        var ohne = new string(' ', code.Length).ToCharArray();
         var i = 0;
         Lesen(false);
-        rest = ohne.ToString();
-        return alle.Select(t => t.ToString()).ToList();
+        rest = new string(ohne);
+        return alle.Select(t => (t.Ab, t.Text.ToString())).ToList();
 
         void Lesen(bool imWert)
         {
@@ -118,11 +119,11 @@ static class FigurenLadestellenTests
                     if (!angehaengt)
                     {
                         Abschluss();
-                        alle.Add(letzter = new StringBuilder(zwischen.EndsWith('+') ? "{}" : ""));
+                        alle.Add((i, letzter = new StringBuilder(zwischen.EndsWith('+') ? "{}" : "")));
                     }
                     else if (zwischen.Length > 1) letzter!.Append("{}");
                     seit.Clear();
-                    ohne.Append('"');
+                    ohne[i] = '"';
                     i += vor;
                     Text(letzter!, dollar, roh);
                     continue;
@@ -130,7 +131,7 @@ static class FigurenLadestellenTests
                 if (imWert && c == '}' && tiefe == 0) break;
                 tiefe += c == '{' ? 1 : c == '}' ? -1 : 0;
                 if (!char.IsWhiteSpace(c)) seit.Append(c);
-                ohne.Append(c);
+                ohne[i] = c;
                 i++;
             }
             Abschluss();
@@ -241,35 +242,40 @@ static class FigurenLadestellenTests
 
     private static readonly Regex Lader = new(@"\b(Load|LoadThreadedRequest|Laden|Modell|Importiert|AppendFromFile|Open|GetFileAsBytes)\s*(<[^<>]*>)?\s*\(", RegexOptions.CultureInvariant);
 
-    /// <summary>Alle Fundstellen in einer Datei: Text und Anzahl.</summary>
-    internal static Dictionary<string, int> Funde(string datei, string inhalt, Kennzeichen k)
+    /// <summary>Alle Fundstellen in einer Datei: wonach die Liste zählt, dazu Zeile und gefundener Text für die Meldung.</summary>
+    internal static List<(string Ziel, string Ort)> Funde(string datei, string inhalt, Kennzeichen k)
     {
-        var liste = new List<string>();
+        var liste = new List<(string Ziel, string Ort)>();
+        void Merken(string? ziel, int ab, string fund) { if (ziel is not null) liste.Add((ziel, $"Zeile {inhalt.AsSpan(0, ab).Count('\n') + 1}: {fund}")); }
         if (datei.EndsWith(".cs") || datei.EndsWith(".gd"))
         {
-            liste.AddRange(Texte(inhalt, datei.EndsWith(".gd"), out var rest).Select(k.Ziel).OfType<string>());
+            var texte = Texte(inhalt, datei.EndsWith(".gd"), out var rest);
+            foreach (var (ab, text) in texte) Merken(k.Ziel(text), ab, $"\"{text}\"");
             // Ein bloßer Dateiname lädt nichts, wenn die Datei gar nicht lädt (Maßtabellen je Körper). Der Ordner dazu fiele woanders auf.
-            if (!Lader.IsMatch(rest)) liste.RemoveAll(t => t.StartsWith("Name "));
-            liste.AddRange(Ausgabe.Matches(rest).Select(m => Regex.Replace(m.Value, @"\s+", "").TrimEnd('(', ')'))
-                .Select(t => "→ " + (t.StartsWith("KoerperLaden") ? "KoerperLaden" : t.Contains("ProbeArten") ? "ProbeArten.Datei" : t.Contains("Koerperarten") ? "Koerperarten.Datei" : t.StartsWith("Modell") ? "Modell(x.Datei)" : t)));
-            return liste.GroupBy(t => t).ToDictionary(g => g.Key, g => g.Count());
+            if (!Lader.IsMatch(rest)) liste.RemoveAll(t => t.Ziel.StartsWith("Name "));
+            foreach (Match m in Ausgabe.Matches(rest))
+            {
+                var t = Regex.Replace(m.Value, @"\s+", "").TrimEnd('(', ')');
+                Merken("→ " + (t.StartsWith("KoerperLaden") ? "KoerperLaden" : t.Contains("ProbeArten") ? "ProbeArten.Datei" : t.Contains("Koerperarten") ? "Koerperarten.Datei" : t.StartsWith("Modell") ? "Modell(x.Datei)" : t), m.Index, t);
+            }
+            return liste;
         }
         // Szenen und Daten: Es zählt nur, aus welchem Figurenordner sie lesen. Eine weitere Zeile für einen Kopf ist erlaubt, ein neuer Ordner nicht.
         if (!inhalt.Contains("figuren", StringComparison.OrdinalIgnoreCase) && !inhalt.Contains("uid://", StringComparison.Ordinal)) return [];
         foreach (Match m in Regex.Matches(inhalt, """
             "((?:[^"\\]|\\.)*)"
             """.Trim()))
-            if (m.Groups[1].Value.Replace(@"\/", "/").Replace(@"\\", "/") is var t && t.Contains('/') && k.Ziel(t) is { } ziel) liste.Add(ziel);
-        return liste.Distinct().ToDictionary(t => t, _ => 1);
+            if (m.Groups[1].Value.Replace(@"\/", "/").Replace(@"\\", "/") is var t && t.Contains('/')) Merken(k.Ziel(t), m.Index, m.Value);
+        return liste.DistinctBy(t => t.Ziel).ToList();
     }
 
-    private static Dictionary<(string Datei, string Text), int> ImSpiel()
+    private static List<(string Datei, string Ziel, string Ort)> ImSpiel()
     {
         var spiel = Figurendateien.Spielordner();
         var wurzel = Path.GetDirectoryName(spiel)!;
         var k = Kennzeichen.VomSpiel();
         string[] arten = [".cs", ".gd", ".tscn", ".tres", ".json", ".gdshader", ".gdshaderinc", ".godot"];
-        var ergebnis = new Dictionary<(string, string), int>();
+        var ergebnis = new List<(string, string, string)>();
         // game/assets zuletzt nur für Szenen, Ressourcen und Skripte: Dort liegen sonst Bilder und Modelle.
         var dateien = Directory.EnumerateFileSystemEntries(spiel).Where(d => Path.GetFileName(d) is not (".godot" or "assets"))
             .SelectMany(d => Directory.Exists(d) ? Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories) : [d])
@@ -280,7 +286,7 @@ static class FigurenLadestellenTests
         {
             var kurz = Figurendateien.Kurz(wurzel, d);
             if (kurz.Contains("/obj/") || kurz.Contains("/bin/")) continue;
-            foreach (var (text, zahl) in Funde(kurz, File.ReadAllText(d), k)) ergebnis[(kurz.StartsWith("game/") ? kurz[5..] : kurz, text)] = zahl;
+            ergebnis.AddRange(Funde(kurz, File.ReadAllText(d), k).Select(f => (kurz.StartsWith("game/") ? kurz[5..] : kurz, f.Ziel, f.Ort)));
         }
         return ergebnis;
     }
@@ -289,15 +295,18 @@ static class FigurenLadestellenTests
         .Where(z => !z.StartsWith('#')).Select(z => z.Split(" | ")).ToDictionary(t => (t[0], t[1]), t => int.Parse(t[2]));
 
     /// <summary>Vergleicht Fund und Liste, null, wenn beide gleich sind.</summary>
-    internal static string? Abweichung(Dictionary<(string Datei, string Text), int> funde, Dictionary<(string Datei, string Text), int> bekannt)
+    internal static string? Abweichung(List<(string Datei, string Ziel, string Ort)> alle, Dictionary<(string Datei, string Text), int> bekannt)
     {
-        var neu = funde.Where(f => f.Value > bekannt.GetValueOrDefault(f.Key)).Select(f => $"  {f.Key.Datei} | {f.Key.Text} | {f.Value} (erlaubt {bekannt.GetValueOrDefault(f.Key)})").Order(StringComparer.Ordinal).ToList();
-        var weg = bekannt.Where(b => b.Value > funde.GetValueOrDefault(b.Key)).Select(b => $"  {b.Key.Datei} | {b.Key.Text} | {b.Value} (gefunden {funde.GetValueOrDefault(b.Key)})").Order(StringComparer.Ordinal).ToList();
+        var funde = alle.GroupBy(f => (f.Datei, Text: f.Ziel)).ToDictionary(g => g.Key, g => (Zahl: g.Key.Text.StartsWith("Name ") ? 1 : g.Count(), Orte: g.Select(f => f.Ort)));
+        var neu = funde.Where(f => f.Value.Zahl > bekannt.GetValueOrDefault(f.Key)).OrderBy(f => f.Key.ToString(), StringComparer.Ordinal)
+            .Select(f => $"  {f.Key.Datei} | {f.Key.Text} | {f.Value.Zahl} (erlaubt {bekannt.GetValueOrDefault(f.Key)})\n      " + string.Join("\n      ", f.Value.Orte)).ToList();
+        var weg = bekannt.Select(b => (b.Key, b.Value, Da: funde.GetValueOrDefault(b.Key).Zahl)).Where(b => b.Value > b.Da)
+            .Select(b => $"  {b.Key.Datei} | {b.Key.Text} | {b.Value} (gefunden {b.Da})").Order(StringComparer.Ordinal).ToList();
         if (neu.Count + weg.Count == 0) return null;
         var s = new StringBuilder();
         if (neu.Count > 0)
             s.Append("Neue Ladestelle für Figurendateien:\n").AppendJoin('\n', neu)
-                .Append("\nWas tun: keine eigene Figurendatei laden, sondern die Figur über den vorhandenen Bauweg holen (docs/CHARAKTERBAUKASTEN.md, „Wer benutzt heute was“). Die Liste nicht verlängern. "
+                .Append("\nWas tun: keine eigene Figurendatei laden, sondern die Figur über den vorhandenen Bauweg holen (docs/CHARAKTERBAUKASTEN.md, „Wer benutzt heute was“). Die Liste nur mit Ja des Nutzers verlängern. "
                     + "Ist eine Stelle nur umgezogen oder umbenannt, die alte Zeile in FigurenLadestellenTests.Bekannt ersetzen.\n");
         if (weg.Count > 0)
             s.Append("Nicht mehr benutzte Einträge:\n").AppendJoin('\n', weg)
@@ -371,9 +380,9 @@ static class FigurenLadestellenTests
             })
                 Pruefe.Wahr(Funde("a.cs", code, k).Count > 0, "nicht erkannt: " + code);
             Pruefe.Wahr(Funde("a.gd", "load('res://assets/modelle/figuren/x.glb') # Text", k).Count > 0, "GDScript nicht erkannt");
-            Pruefe.Wahr(Funde("a.tscn", "[ext_resource path=\"res://assets/modelle/figuren/probe/x.glb\"]", k).ContainsKey("Ordner probe"), "Szene nicht erkannt");
+            Pruefe.Wahr(Funde("a.tscn", "[ext_resource path=\"res://assets/modelle/figuren/probe/x.glb\"]", k).Any(f => f.Ziel == "Ordner probe"), "Szene nicht erkannt");
             Pruefe.Wahr(Funde("a.tres", "[ext_resource uid=\"uid://abc1\"]", k).Count > 0, "Kennung in der Szene nicht erkannt");
-            Pruefe.Wahr(Funde("a.json", "{\"modell\": \"res:\\/\\/assets\\/modelle\\/figuren\\/probe\\/x.glb\"}", k).ContainsKey("Ordner probe"), "Daten nicht erkannt");
+            Pruefe.Wahr(Funde("a.json", "{\"modell\": \"res:\\/\\/assets\\/modelle\\/figuren\\/probe\\/x.glb\"}", k).Any(f => f.Ziel == "Ordner probe"), "Daten nicht erkannt");
             // Kein Fehlalarm bei Kommentaren, Sätzen und anderen Modellen.
             foreach (var code in new[]
             {
@@ -382,12 +391,15 @@ static class FigurenLadestellenTests
             })
                 Pruefe.Wahr(Funde("a.cs", code, k).Count == 0, "Fehlalarm: " + code);
             // Der Vergleich mit der Liste.
-            var bekannt = Liste("# Kommentar\n a.cs | figuren/x | 1\n b.cs | figuren/y | 2");
-            Pruefe.Wahr(Abweichung(new(bekannt), bekannt) is null, "gleiche Liste");
-            Pruefe.Wahr(Abweichung(new(bekannt) { [("c.cs", "figuren/x")] = 1 }, bekannt)!.Contains("Neue Ladestelle"), "neue Datei");
-            Pruefe.Wahr(Abweichung(new(bekannt) { [("a.cs", "figuren/x")] = 2 }, bekannt)!.Contains("Neue Ladestelle"), "zweites Laden in derselben Datei");
-            Pruefe.Wahr(Abweichung(new(bekannt) { [("b.cs", "figuren/y")] = 1 }, bekannt)!.Contains("Zahl auf den gefundenen Wert senken"), "eine Stelle weniger");
-            Pruefe.Wahr(Abweichung(Liste("a.cs | figuren/x | 1"), bekannt)!.Contains("Nicht mehr benutzte"), "verschwundene Stelle");
+            var bekannt = Liste("# Kommentar\n a.cs | Ordner probe | 1\n b.cs | Name koerper | 1");
+            string? Urteil(string a, string b, string c = "") => Abweichung(new[] { ("a.cs", a), ("b.cs", b), ("c.cs", c) }.SelectMany(d => Funde(d.Item1, d.Item2, k).Select(f => (d.Item1, f.Ziel, f.Ort))).ToList(), bekannt);
+            const string A = "/* 1\n2 */ GD.Load(\"figuren/probe/x\");\n", B = "Modell(\"m_w1\");\n";
+            Pruefe.Gleich(null, Urteil(A, B), "gleiche Liste");
+            Pruefe.Gleich(null, Urteil(A, B + "if (k == \"m_w1\") return;"), "ein weiterer Vergleich mit einem bekannten Namen");
+            Pruefe.Wahr(Urteil(A, B, B)!.Contains("Neue Ladestelle"), "neue Datei");
+            Pruefe.Wahr(Urteil(A + "GD.Load(\"figuren/probe/y\");", B) is { } z && z.Contains("Zeile 2: \"figuren/probe/x\"") && z.Contains("Zeile 3: \"figuren/probe/y\""), "zweites Laden in derselben Datei, mit Zeile und Fund");
+            Pruefe.Wahr(Urteil(A, B, "\n\nGD.Load(KleiderDatei.Pfad(k));")!.Contains("Zeile 3: KleiderDatei.Pfad"), "Ausgabefunktion mit Zeile und Fund");
+            Pruefe.Wahr(Urteil(A, "")!.Contains("Nicht mehr benutzte"), "verschwundene Stelle");
         }),
     };
 }
