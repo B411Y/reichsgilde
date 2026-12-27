@@ -381,11 +381,12 @@ public partial class BauAnzeige : PanelContainer
     {
         var waehrung = w.Daten.Allgemein.Waehrung;
         var gesamt = hier.Kosten; // Bau und Abriss-Geld an dieser Stelle
-        var reicht = _spieler!.Vermoegen + 0.5 >= gesamt;
+        var reicht = _spieler!.Vermoegen >= hier.BarNoetig; // wie der Kern: bei Werkstätten zählen die Fixkosten mit
+        var unterhalt = hier.BarNoetig > gesamt ? " (samt einem Jahr Unterhalt)" : "";
         Hauptmenue.Text(_inhalt, $"Hier weichen: {Stadtansicht.AbrissText(hier.Weichen)}", 14, Gold, umbruchBreite: Breite);
         Hauptmenue.Text(_inhalt,
             $"Abriss {Zahlenformat.Ganz(hier.Abriss)} + Bau = {Zahlenformat.Ganz(gesamt)} {waehrung}. " +
-            (reicht ? "Euer Geld reicht." : $"Es fehlen {Zahlenformat.Ganz(gesamt - _spieler.Vermoegen)} {waehrung}."),
+            (reicht ? "Euer Geld reicht." : $"Es fehlen {Zahlenformat.Ganz(hier.BarNoetig - _spieler.Vermoegen)} {waehrung}{unterhalt}."),
             14, reicht ? Gruen : Rot, umbruchBreite: Breite);
     }
 

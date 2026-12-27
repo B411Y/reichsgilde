@@ -347,7 +347,7 @@ public sealed partial class Stadtwirtschaft
         if (karrenNr < 0 || karrenNr >= betrieb.Karren.Count) return $"{betrieb.Name} hat keinen Karren Nr. {karrenNr + 1}.";
         var karren = betrieb.Karren[karrenNr];
         if (karren.Zustand != KarrenZustand.AmBetrieb)
-            return $"{karren.Name} ist unterwegs – verkaufen geht erst, wenn er wieder am Betrieb steht.";
+            return $"{karren.Name} {(karren.Zustand == KarrenZustand.AmMarkt ? $"steht am {karren.Handelsort}" : "ist unterwegs")} – verkaufen geht erst, wenn er wieder am Betrieb steht.";
         // Die Ladung kommt ins Lager, und dort muss sie hineinpassen (KF-10): Ein verkaufter Karren kann keinen Rest behalten.
         var lager = karren.StandortVon(this) ?? betrieb;
         if (karren.OhneLagerplatz(lager) is { Count: > 0 } rest)
