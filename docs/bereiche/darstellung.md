@@ -447,6 +447,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Charakterbaukasten, 27.12.2026) Schritt 5: Räume, Berufe, Kinder und Ork auf den Baukasten umstellen, zuletzt Oger.
 - (Charakterbaukasten, 27.12.2026) Schritt 6: Alte Figuren löschen, erst nach dem Ja des Nutzers.
 - (Charakterbaukasten, 27.12.2026) Figurenschau im Entwicklerfenster (CB-5).
+- (Charakterbaukasten, 27.12.2026) Kern und Leder der Zöpfe von Bartzopf und Gabelbart (`*_zopf.glb`) aus einer gemeinsamen Quelle bauen; dann fällt die Ausnahme aus BK-2 in `FigurenDoppelteTests` weg.
 
 ## Entscheidungen
 
@@ -890,3 +891,4 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | CB-4 | Weit entfernte Figuren dürfen einfacher sein, vom Spiel aus denselben Dateien berechnet. | 27.12.2026 |
 | CB-5 | Figurenschau im Entwicklerfenster: eine Person nebeneinander in Editor, Porträt, Raum, Stadt nah und fern. | 27.12.2026 |
 | Sperre | Drei Tests verhindern neue Ladestellen, abweichende Kopfhaut am Stadtkörper und doppelte Figurendateien. Ihre Listen dürfen nur kürzer werden. | 27.12.2026 |
+| Ausnahmen für die Bärte (BK-2) | Nutzer: Ja zu zwei Ausnahmen in den Sperren: Ladestellen in `HaarBartKopf.Ruhe.cs` 7 statt 3 (vorhandener Bauweg der Bärte), Kern und Leder der Zopfteile (gleiche Dreiecke, andere Form). | 27.12.2026 |
