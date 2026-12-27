@@ -152,3 +152,62 @@ $imagegen Edit the attached painting (attachment 1) and return exactly one image
 3. The whole table is covered by one plain old undyed grey-beige linen tarpaulin, lying flat on the boards with a few soft folds and one sewn-on patch, hanging down about 35 cm at the front, the back and both ends, and tied round with one thin hemp rope. Nothing lies under it, no bumps of goods. The trestle legs are visible below. The cloth does not pass through any pole.
 No people, no writing, no dark contour lines, same painterly style.
 ```
+
+## Prompts zum Steinwarenstand
+
+### Von vorn, Runde 1
+
+```
+$imagegen Create exactly one image, landscape 1536x1024: a LIGHT, quickly put up medieval market stall of a stonemason, with the seller. Attachment 1 is a measured grey-box render: keep its construction, proportions, camera angle and framing exactly, and the place and size of every object. Attachment 2 is the already approved sister stall of the blacksmith: same world, same brushwork, same kind of poles, rope lashings and linen, same background, but do NOT copy its colours, table, goods or man. Attachment 3 is a sheet with the seven goods for sale: paint exactly these objects, in true scale as in attachment 1.
+CONSTRUCTION: exactly four thin round wooden corner poles, peeled young trunks only 7 cm thick, slightly crooked, with knots, standing directly on the ground, the front ones higher than the rear ones. Thin round cross poles along front, back and both short sides, all LASHED with hemp rope, clear rope windings at every crossing. SINGLE sloping linen cloth from the higher front down to the lower back, sagging softly, tied with short cords, a short plain straight flap hanging down at the front edge. The cloth has exactly NINE broad stripes running from front to back: muted woad blue (faded plant dye, slightly greyish) and undyed off-white linen, blue at both ends; sun-bleached, a few sewn-on patches with visible hand stitches, a little dust. No wall, no hanging pole, no goods hanging.
+There is NO table. Heavy goods stand on low squared oak beams, 10 cm thick, lying on the ground.
+GOODS, only these and exactly this many: at the left rear, lengthwise on two beams, ONE tomb chest with blind arches and thin gilded line. In the front row on two long beams from left to right: ONE slender stone column 1.5 m high, standing upright just behind the left front pole; ONE octagonal font, empty; ONE dark grey millstone standing on its rim, leaning back against two short wooden props. Right of it ONE very low small trestle bench, 45 cm high, with FIVE ochre whetstone bricks, three below and two on top. At the right front TWO equal round-topped gravestones with a slender cross, standing one closely behind the other, leaning back against a plank rest. Behind them ONE sitting stone lion on a low sturdy trestle, its head visible above the gravestones.
+SELLER: one calm sturdy man about thirty-five, clean-shaven, short dark brown hair, 1.80 m tall, a completely different man than in attachment 2. undyed grey-beige linen shirt with sleeves rolled up under a sleeveless moss-green wool tunic down to the knees, simple flat dark brown wool cap, short plain leather apron tied at the hips, dark hose, simple brown ankle shoes, a little pale stone dust on the clothes; no weapon, no tool. He stands on the ground exactly where the grey figure stands, behind the low bench, between millstone and lion, whole head clearly below the cloth. Relaxed pose, looking kindly at the viewer's left: his right hand rests lightly on the top of the millstone's rim if it is within easy reach, otherwise hangs loosely; his left arm hangs loosely at his side with the hand visible. HANDS exactly right: each hand has four fingers and one thumb, natural size, natural joints, correct left and right hand, not merging with stone. Exactly one person.
+Everything must really carry load, nothing floats, nothing passes through anything else.
+Style: painterly realism like hand-painted concept art for a 3D game (mood of Arcane and Dishonored): visible soft broad opaque brush planes, realistic but slightly exaggerated shapes, warm muted earthy colours, softly painted light: folds, crevices and undersides a little darker, edges a little lighter, no hard specular highlights, no dramatic light. No dark contour lines, no woodcut, no pixel art, no photo, no flat vector look. Plain warm-grey neutral background with only a soft contact shadow on the ground.
+Period: Rhineland, Holy Roman Empire, around 1400. Not a fairground tent, not a modern market stall, no metal frame, no sewn scalloped edge, no fringe, no printed fabric.
+STRICTLY no thick roof beams, no squared posts, no foundation stones under the posts, no shingles, no iron bands, no hook boards, no board walls, no anvil, no lantern, no writing, no letters, no numbers, no logos.
+```
+
+### Von vorn, Runde 2
+
+```
+$imagegen Edit the attached painting and return exactly one image, landscape 1536x1024: exactly the SAME picture, same camera, framing, stall, man, face, hands, stones and background. Change only the ochre whetstones on the small low bench: there are FIVE equal slim bars, each 24 cm long, 8 cm wide and 6 cm high (three times as long as wide), lying parallel to each other and pointing from front to back, three side by side on the bench and two on top of them in the gaps. The bench stays as it is. No writing, no dark contour lines, same painterly style.
+```
+
+### Von vorn, Runde 3
+
+```
+$imagegen Edit the attached painting (attachment 1) and return exactly one image, landscape 1536x1024: exactly the SAME picture, same camera, framing, stall, man, hands, stones and background. Change only the five whetstone bars on the small low bench: they must be clearly recognised as rough SANDSTONE and never as gold bars. Dull matt grey-brown sandstone, only a little warmer than the gravestones, grainy surface, one or two darker reddish-brown bedding layers running along the sides, slightly chipped irregular edges, no yellow, no shine, all sides straight and not tapering. Attachment 2 shows the single stone; make it greyer and duller than there. Number, size and place stay. No writing, same painterly style.
+```
+
+### Von hinten, Runde 1
+
+```
+$imagegen Create exactly one image, landscape 1536x1024: the SAME market stall and the SAME seller as in the painting attachment 1, now seen from BEHIND. Attachment 2 is a measured grey-box render from this camera: keep its camera, framing, construction, proportions and the place of every object exactly. Attachment 3 is the sheet with the goods.
+CONSTRUCTION: exactly four thin round wooden corner poles, peeled young trunks only 7 cm thick, slightly crooked, with knots, standing directly on the ground, the front ones higher than the rear ones. Thin round cross poles along front, back and both short sides, all LASHED with hemp rope, clear rope windings at every crossing. SINGLE sloping linen cloth from the higher front down to the lower back, sagging softly, tied with short cords, a short plain straight flap hanging down at the front edge. The cloth has exactly NINE broad stripes running from front to back: muted woad blue (faded plant dye, slightly greyish) and undyed off-white linen, blue at both ends; sun-bleached, a few sewn-on patches with visible hand stitches, a little dust. No wall, no hanging pole, no goods hanging.
+From here the LOWER rear edge of the roof is towards the viewer, so no front flap is visible except a little at the far left end; the back of the stall is completely open. Exactly four poles are visible. We look at the seller's back.
+GOODS, the same and only these, from left to right: the plain rough backs of TWO round-topped gravestones leaning against a plank rest; ONE stone lion on a low trestle, seen from behind, facing away; behind it the low bench with the ochre whetstones; ONE dark grey millstone on its rim with two short props, its rough back towards us; ONE octagonal font; ONE slender column with leaf capital; in front of these at the right, nearest to us, ONE long tomb chest on two low oak beams, its long side with the same blind arches and thin gilded line.
+SELLER: one calm sturdy man about thirty-five, clean-shaven, short dark brown hair, 1.80 m tall, seen from behind: undyed grey-beige linen shirt with sleeves rolled up under a sleeveless moss-green wool tunic down to the knees, simple flat dark brown wool cap, short plain leather apron tied at the hips, dark hose, simple brown ankle shoes, a little pale stone dust on the clothes; no weapon, no tool. He stands on the ground where the grey figure stands, between lion and millstone, facing away towards the customers, both arms hanging relaxed at his sides. HANDS exactly right: four fingers and one thumb each, natural size. Exactly one person.
+Everything must really carry load, nothing floats, nothing passes through anything else.
+Style: painterly realism like hand-painted concept art for a 3D game (mood of Arcane and Dishonored): visible soft broad opaque brush planes, realistic but slightly exaggerated shapes, warm muted earthy colours, softly painted light: folds, crevices and undersides a little darker, edges a little lighter, no hard specular highlights, no dramatic light. No dark contour lines, no woodcut, no pixel art, no photo, no flat vector look. Plain warm-grey neutral background with only a soft contact shadow on the ground.
+Period: Rhineland, Holy Roman Empire, around 1400. Not a fairground tent, not a modern market stall, no metal frame, no sewn scalloped edge, no fringe, no printed fabric.
+STRICTLY no thick roof beams, no squared posts, no foundation stones under the posts, no shingles, no iron bands, no hook boards, no board walls, no anvil, no lantern, no writing, no letters, no numbers, no logos.
+```
+
+### Von hinten, Runde 2
+
+```
+$imagegen Edit the attached painting  and return exactly one image, landscape 1536x1024: exactly the SAME picture, same camera, framing, stall, man, hands, stones and background. Change only the whetstone bars on the low bench at the left between the lion and the man: they must be clearly recognised as rough SANDSTONE and never as gold bars. Dull matt grey-brown sandstone, only a little warmer than the gravestones, grainy surface, one or two darker reddish-brown bedding layers running along the sides, slightly chipped irregular edges, no yellow, no shine, all sides straight and not tapering. Attachment 2 shows the single stone; make it greyer and duller than there. Number, size and place stay. No writing, same painterly style.
+```
+
+### Ausverkauft
+
+```
+$imagegen Edit the attached painting (attachment 1) and return exactly one image, landscape 1536x1024: the SAME light market stall, same camera, framing, four poles, ropes, blue and off-white striped sloping cloth with the same patches, and background, but SOLD OUT and left alone. Attachment 2 is a grey-box render showing what remains. Change only:
+1. The man is gone.
+2. ALL stone goods are gone: no tomb, no column, no font, no millstone, no props, no whetstones, no gravestones, no plank rest, no lion.
+3. On the ground remain only the four low oak beams, two at the left rear and two at the front left, in the same places, and the two small low trestles at the right.
+4. Each of the two small trestles is covered by its own plain old undyed grey-beige linen cloth, lying flat on top with a few soft folds, one patch, hanging down about 25 cm on all sides, tied round with one thin hemp rope; nothing under it; the feet of the trestles are visible below.
+No people, no writing, no dark contour lines, same painterly style.
+```

@@ -109,6 +109,23 @@ def tisch(x0, x1, y0, y1, hoch=85, fern=False, rand=38):
     return t
 
 
+def hocker(x0, x1, y0, y1, hoch, fern=False):
+    """Niedriger Bock: zwei Bretter auf Querleisten, vier gespreizte Rundholzbeine, die innerhalb der Bretter stehen."""
+    m = (y0+y1)/2
+    t = brett(x0, x1, y0, y1, hoch-3.6, hoch, 0, True) if fern else brett(x0, x1, y0, m-.25, hoch-3.6, hoch)+brett(x0+.7, x1-.5, m+.25, y1, hoch-3.6, hoch)
+    for x, s in ((x0+11, -1), (x1-11, 1)):
+        t += brett(x-3.2, x+3.2, y0+2.5, y1-2.5, hoch-8, hoch-3.5, 1, fern)
+        for y, u in ((y0+7, -1), (y1-7, 1)):
+            a, b = (x, y, hoch-7), (x+s*8, y+u*5, 0); q = random.Random(f'h{a}'); n = 4 if fern else 7
+            t.append((loft([(0, oval(b[0], b[1], 1.9, 1.9, n)), (a[2], oval(a[0], a[1], 2.1, 2.1, n))]), ('rund', 'stange', (a, b), q.random(), q.uniform(.9, 1.02))))
+    return t
+
+
+def balken(x0, x1, y, dick=10, fern=False):
+    """Kantholz am Boden, längs X."""
+    return brett(x0, x1, y-dick/2, y+dick/2, 0, dick, 0, fern, schief=.3)
+
+
 def unterlage(x, y, b, t, hoch):
     """Dunkles Wolltuch unter dem Goldschmuck, Rand leicht unruhig."""
     q = random.Random(7); R4 = [(-1, -1), (1, -1), (1, 1), (-1, 1)]; P = []
@@ -257,8 +274,8 @@ class Dach:
         return t
 
 
-def plane(x0, x1, y0, y1, hoch=85, fern=False):
-    """Plane über dem leeren Tisch, 35 cm Überhang, mit Schnur gebunden."""
+def plane(x0, x1, y0, y1, hoch=85, fern=False, haengt=35, flicken=True):
+    """Plane über dem leeren Tisch, 35 cm Überhang, mit Schnur gebunden. Über Böcken kürzer und ohne Flicken."""
     b, h = (x1-x0)/2+1.6, (y1-y0)/2+1.2; mx, my = (x0+x1)/2, (y0+y1)/2; n = 12 if fern else 72; c = 5
     def rand(w, aus, wel):
         U = []
@@ -275,7 +292,7 @@ def plane(x0, x1, y0, y1, hoch=85, fern=False):
             f = sin(i*1.15)+.7*sin(i*.53+1); r = c+aus+wel*f
             U.append((mx+ex+nx*r, my+ey+ny*r))
         return U
-    H = [(hoch-35, 1.6, 1.0), (hoch+.7, 0, 0)] if fern else [(hoch-35, 2.2, 1.7), (hoch-24, 1.6, 1.25), (hoch-14, .6, .6), (hoch-9, .05, .12), (hoch-4, .3, .2), (hoch-.4, 0, 0), (hoch+.55, -.9, 0), (hoch+.75, -3.4, 0)]
+    H = [(hoch-haengt, 1.6, 1.0), (hoch+.7, 0, 0)] if fern else [(hoch-haengt, 2.2, 1.7), *([(hoch-24, 1.6, 1.25)] if haengt > 24 else []), (hoch-14, .6, .6), (hoch-9, .05, .12), (hoch-4, .3, .2), (hoch-.4, 0, 0), (hoch+.55, -.9, 0), (hoch+.75, -3.4, 0)]
     t = [(loft([(z, rand(z, a, w)) for z, a, w in H]), ('tuch', 0, x0-20, x1+20, 'plane'))]
     if fern: return t
     # Flicken vorn, liegt auf den gebauten Falten auf
@@ -286,14 +303,15 @@ def plane(x0, x1, y0, y1, hoch=85, fern=False):
                 if ay < my and by < my and min(ax, bx) <= x <= max(ax, bx) and ax != bx: return ay+(by-ay)*(x-ax)/(bx-ax)
         for (za, A), (zb, B) in zip(ringe, ringe[1:]):
             if za <= z <= zb: return y_an(A)+(y_an(B)-y_an(A))*(z-za)/(zb-za)
-    fx, fb, fz0, fz1 = x1-88, 13, hoch-32, hoch-14; Z = [fz0, hoch-28, hoch-24, hoch-19, fz1]
-    X = sorted({fx-fb, fx+fb, *[u for u, w in ringe[0][1] if w < my and abs(u-fx) < fb-1], *[u for u, w in ringe[1][1] if w < my and abs(u-fx) < fb-1]})
-    t.append((um_x(loft([(x, [(-z, vorn(x, z)-.5) for z in Z]+[(-z, vorn(x, z)-.05) for z in Z[::-1]]) for x in X])), ('tuch', 0, x0, x1, .8), 'auf'))
-    for x, z, ex, ez in [(fx-fb+2*fb*(i+.5)/7, z, 0, k) for i in range(7) for z, k in ((fz0, -1), (fz1, 1))]+[(x, fz0+(fz1-fz0)*(i+.5)/5, k, 0) for i in range(5) for x, k in ((fx-fb, -1), (fx+fb, 1))]:
-        t.append(seil(.2, 3, [(x-ex*1.2, vorn(x-ex*1.2, z-ez*1.2)-.7, z-ez*1.2), (x, vorn(x, z)-.95, z), (x+ex*1.1, vorn(x+ex*1.1, z+ez*1.1)-.25, z+ez*1.1)], False, .3, .8)+('auf',))
+    if flicken:
+      fx, fb, fz0, fz1 = x1-88, 13, hoch-32, hoch-14; Z = [fz0, hoch-28, hoch-24, hoch-19, fz1]
+      X = sorted({fx-fb, fx+fb, *[u for u, w in ringe[0][1] if w < my and abs(u-fx) < fb-1], *[u for u, w in ringe[1][1] if w < my and abs(u-fx) < fb-1]})
+      t.append((um_x(loft([(x, [(-z, vorn(x, z)-.5) for z in Z]+[(-z, vorn(x, z)-.05) for z in Z[::-1]]) for x in X])), ('tuch', 0, x0, x1, .8), 'auf'))
+      for x, z, ex, ez in [(fx-fb+2*fb*(i+.5)/7, z, 0, k) for i in range(7) for z, k in ((fz0, -1), (fz1, 1))]+[(x, fz0+(fz1-fz0)*(i+.5)/5, k, 0) for i in range(5) for x, k in ((fx-fb, -1), (fx+fb, 1))]:
+          t.append(seil(.2, 3, [(x-ex*1.2, vorn(x-ex*1.2, z-ez*1.2)-.7, z-ez*1.2), (x, vorn(x, z)-.95, z), (x+ex*1.1, vorn(x+ex*1.1, z+ez*1.1)-.25, z+ez*1.1)], False, .3, .8)+('auf',))
     S = rand(0, .75, .1); z = hoch-9
     t.append(seil(SEIL, 5, [(x, y, z+.4*sin(i*.7)) for i, (x, y) in enumerate(S)], True, .2, 1))
-    kx = x1-32; ky = y0-2.4
+    kx = x1-(32 if flicken else 14); ky = y0-2.4
     for s in (-1, 1):          # Knoten mit zwei Enden
         t.append(seil(SEIL, 5, [(kx, ky-.5, z+.2), (kx+s*1.6, ky-1, z+2), (kx+s*3.4, ky-.7, z+1), (kx+s*2.8, ky-1, z-1.3), (kx+s*1.1, ky-.8, z-1.1)], False, .5, 1))
         t.append(seil(SEIL, 5, [(kx, ky-.4, z), (kx+s*1.1, ky-1, z-3), (kx+s*1.8, ky-.9, z-8-s)], False, .7, 1))
@@ -400,6 +418,26 @@ def holz():
     return dict(knoten=K, punkte=PUNKTE_HOLZ, dach=d, auslage=AUSLAGE_HOLZ, gehaengt=HAENGT_HOLZ)
 
 
+def stein():
+    """Steinwaren: Blau und Weiß, schräges Dach, 3,8 x 2,6 m. Kein Tisch: vier Balken, zwei niedrige Böcke und eine Bohle zum Anlehnen."""
+    d = Dach('schraeg', 380, 243.4, 9, 242, 210); X = d.xp; K = {}; B1, B2 = (48, 113, -102, -70, 45), (114, 172, -10, 35, 50)
+    for fern in (False, True):
+        e = '_Fern' if fern else ''; g = []; rq, zq = (RQ+.5, -.7) if fern else (RQ, 0)
+        for x in (-X, X): g += pfosten(x, -d.yp, d.v+9, fern)+pfosten(x, d.yp, d.h+9, fern)
+        for y, h in ((-d.yq, d.v+zq), (d.yq, d.h+zq)): g += querholz((-d.b/2+1, y, h), (d.b/2-1, y, h), rq, fern)
+        g += d.seite(-1, fern)+d.seite(1, fern)
+        if not fern:
+            for x in (-X, X): g += bindung(x, -d.yp, -d.yq, d.v)+bindung(x, d.yp, d.yq, d.h)
+            g += d.flicken(-113, .30, .46, 27, .7)+d.flicken(38, .66, .75, 21, .7)      # Lage nach der Vorderansicht
+        g += d.tuch(fern); K['Gestell'+e] = g; t = []
+        for x0, x1, y in ((-162, 22, 50), (-162, 22, 92), (-175, 40, -98), (-175, 40, -62)): t += balken(x0, x1, y, 10, fern)
+        for b in (B1, B2): t += hocker(*b, fern=fern)
+        t += brett(118, 172, -55, -50.5, 0, 45, 0, fern)      # Bohle hochkant, dahinter zwei Pflöcke
+        for x in (127, 163): t.append((loft([(0, oval(x, -47.8, 2.6, 2.6, 4 if fern else 8)), (52, oval(x, -47.9, 2.4, 2.4, 4 if fern else 8))]), ('rund', 'stange', ((x, -47.8, 0), (x, -47.8, 52)), x/50, .95)))
+        K['Tisch'+e] = t; K['Plane'+e] = plane(*B1, fern=fern, haengt=20, flicken=False)+plane(*B2, fern=fern, haengt=20, flicken=False)
+    return dict(knoten=K, punkte=PUNKTE_STEIN, dach=d, auslage=AUSLAGE_STEIN, gehaengt=[])
+
+
 # Ware auf dem Tisch: Platz, Datei, Knoten, (x, y), Drehung in Grad; die Höhe rechnet bau.py aus der Ware.
 # Gleiche Stücke nutzen dasselbe Netz (gleiche Datei, gleicher Knoten): beim Einbau zusammen zeichnen.
 _w = 'requisiten/schmiedewaren/'
@@ -445,8 +483,23 @@ PUNKTE_HOLZ = {
     'Ausgang_Innen': (179, 0, 0, 0), 'Ausgang_Aussen': (179, -165, 0, 0),
     'Kunde_1': (-160, -165, 0, 180), 'Kunde_2': (-55, -168, 0, 180), 'Kunde_3': (55, -165, 0, 180),
 }
-STAENDE = {'schmied': schmied, 'holz': holz}
-FARBEN = {'schmied': ('krapp', 'weiss'), 'holz': ('wau_waid', 'weiss')}
+# ---- Steinwaren: alles steht auf Balken (10 cm), Böcken (45 und 50 cm) oder dem Boden
+_s = 'requisiten/steinwaren/'; AUF = lambda h: h-85          # 0,05 cm Luft steckt in der Höhe, die bau.py rechnet
+AUSLAGE_STEIN = [
+    ('Saeule', _s+'saeule', ['Saeule'], (-155, -80), (0, 0, 0), AUF(10)), ('Taufbecken', _s+'taufbecken', ['Taufbecken'], (-95, -80), (0, 0, 0), AUF(10)),
+    ('Muehlstein', _s+'muehlstein', ['Muehlstein'], (-6, -95), (0, 0, 0), AUF(10)), ('Grabmal', _s+'grabmal', ['Grabmal'], (-70, 71), (0, 0, 0), AUF(10)),
+    ('Steinfigur', _s+'steinfigur', ['Steinfigur'], (143, 12.5), (0, 0, -75), AUF(50)),
+    ('Grabstein_1', _s+'grabstein', ['Grabstein'], (150, -83.6), (-7, 0, 0), AUF(0)), ('Grabstein_2', _s+'grabstein', ['Grabstein'], (139, -67.6), (-7, 0, 0), AUF(0)),
+    *[(f'Schleifziegel_{i+1}', _s+'schleifziegel', ['Schleifziegel'], (x, y), (0, 0, r), AUF(45+h)) for i, (x, y, h, r) in enumerate([(67, -86, 0, 88), (77.5, -86.4, 0, 91), (88, -85.8, 0, 89), (72.5, -86.6, 6.05, 93), (83.2, -85.7, 6.05, 86)])],
+]
+SICHT.update(saeule=80, taufbecken=70, muehlstein=70, grabmal=80, steinfigur=55, grabstein=60, schleifziegel=25)
+PUNKTE_STEIN = {
+    'Verkaeufer': (68, -10, 0, 0), 'Verkaeufer_Tritt': (68, -10, 0, 0),      # kein Tritt nötig: vor dem Verkäufer steht nur der niedrige Bock
+    'Ausgang_Innen': (68, 85, 0, 0), 'Ausgang_Aussen': (68, 190, 0, 0),
+    'Kunde_1': (-95, -178, 0, 180), 'Kunde_2': (0, -178, 0, 180), 'Kunde_3': (95, -178, 0, 180),
+}
+STAENDE = {'schmied': schmied, 'holz': holz, 'stein': stein}
+FARBEN = {'schmied': ('krapp', 'weiss'), 'holz': ('wau_waid', 'weiss'), 'stein': ('waid_dunkel', 'weiss')}
 
 
 def szenen(nur=()):

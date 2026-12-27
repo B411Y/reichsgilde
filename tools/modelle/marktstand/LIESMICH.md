@@ -1,10 +1,10 @@
 # Marktstand
 
-Baut leichte Marktstände nach `game/assets/modelle/requisiten/marktstand/`. Bisher: `schmied.glb` (Rot und Weiß, schräges Dach, 4,6 × 2,4 m) und `holz.glb` (Grün und Weiß, Giebel, 4,8 × 2,4 m).
+Baut leichte Marktstände nach `game/assets/modelle/requisiten/marktstand/`. Bisher: `schmied.glb` (Rot und Weiß, schräges Dach, 4,6 × 2,4 m), `holz.glb` (Grün und Weiß, Giebel, 4,8 × 2,4 m) und `stein.glb` (Blau und Weiß, schräges Dach, 3,8 × 2,6 m, ohne Tisch und Tritt).
 
 | Datei | Aufgabe |
 |---|---|
-| `bauteile.py` | Formen in cm (Sculta): `pfosten`, `querholz`, `bindung`, `tisch`, `bock`, `tritt`, `plane`, `schlaufe`, `Dach`; je Stand eine Funktion, dazu Standplätze und Ablageplätze |
+| `bauteile.py` | Formen in cm (Sculta): `pfosten`, `querholz`, `bindung`, `tisch`, `bock`, `tritt`, `hocker` (niedriger Bock), `balken`, `plane`, `schlaufe`, `Dach`; je Stand eine Funktion, dazu Standplätze und Ablageplätze |
 | `bau.py` | Farbbild aus dem Materialblatt, UV, Streifenfarben und Verschattung als Eckfarbe, benannte Punkte, Export |
 
 ```bash
