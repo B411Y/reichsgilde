@@ -23,11 +23,15 @@
     <!-- Was man Arbeitern im Innenraum ansieht (Stufe, Volk, Geschlecht, Haar; Personal PR #224) – ArbeitertrachtTests.cs -->
     <!-- Wertigkeit der Waren für das Marktfenster (ohne Godot) – WarenwertigkeitTests.cs -->
     <Compile Include="..\..\game\scripts\Warenwertigkeit.cs" Link="Ansagen\Warenwertigkeit.cs" />
+    <!-- Kisten der Warenstapel im Lager (ohne Godot) – WarenbehaelterTests.cs -->
+    <Compile Include="..\..\game\scripts\Warenbehaelter.cs" Link="Darstellung\Warenbehaelter.cs" />
     <Compile Include="..\..\game\scripts\Marktrechnung.cs" Link="Ansagen\Marktrechnung.cs" />
     <!-- Wimpel zum Festmarkt: Durchhang und freie Höhe (ohne Godot) – FestwimpelTests.cs -->
     <Compile Include="..\..\game\scripts\Festwimpel.cs" Link="Ansagen\Festwimpel.cs" />
     <Compile Include="..\..\game\scripts\Werkstattrechnung.cs" Link="Ansagen\Werkstattrechnung.cs" />
     <Compile Include="..\..\game\scripts\Frachtmerker.cs" Link="Ansagen\Frachtmerker.cs" />
+    <Compile Include="..\..\game\scripts\Karrenrechnung.cs" Link="Ansagen\Karrenrechnung.cs" />
+    <Compile Include="..\..\game\scripts\EscOrdnung.cs" Link="Ansagen\EscOrdnung.cs" />
     <Compile Include="..\..\game\scripts\Schmiedekante.cs" Link="Ansagen\Schmiedekante.cs" />
     <Compile Include="..\..\game\scripts\Wetterbild.cs" Link="Ansagen\Wetterbild.cs" />
     <Compile Include="..\..\game\scripts\TooltipSchliessRegel.cs" Link="Ansagen\TooltipSchliessRegel.cs" />
@@ -82,6 +86,7 @@
     <Compile Include="..\..\game\scripts\Eichentuer.cs" Link="Neubau\Eichentuer.cs" />
     <!-- Grundfläche von Stadtpalais und Stadthof (ohne Godot) – NeubauFlaecheTests.cs -->
     <Compile Include="..\..\game\scripts\NeubauFlaeche.cs" Link="Gehtempo\NeubauFlaeche.cs" />
+    <Compile Include="..\..\game\scripts\BueschelSperre.cs" Link="Neubau\BueschelSperre.cs" />
     <!-- Zäune der Umlandstellen als Kisten der Ego-Perspektive (Zaun blockiert, Tor und Lücke offen) – EgoZaunTests.cs -->
     <Compile Include="..\..\game\scripts\Passantendeckel.cs" Link="Gehtempo\Passantendeckel.cs" />
     <Compile Include="..\..\game\scripts\EgoZaun.cs" Link="Gehtempo\EgoZaun.cs" />
@@ -131,6 +136,7 @@
     <Compile Include="..\..\game\scripts\Dateiersetzen.cs" Link="Darstellung\Dateiersetzen.cs" />
     <Compile Include="..\..\game\scripts\Fehlergruppen.cs" Link="Darstellung\Fehlergruppen.cs" />
     <Compile Include="..\..\game\scripts\Beendenregel.cs" Link="Darstellung\Beendenregel.cs" />
+    <Compile Include="..\..\game\scripts\Schlangenende.cs" Link="Darstellung\Schlangenende.cs" />
     <!-- Was im Hintergrund laden darf – VorladeregelTests.cs -->
     <Compile Include="..\..\game\scripts\Vorladeregel.cs" Link="Darstellung\Vorladeregel.cs" />
     <!-- Wann das Vorwärmen hinter dem Ladebild aufhört – VorwaermregelTests.cs -->
@@ -176,8 +182,10 @@
     <Compile Include="..\..\game\scripts\RathausGegenstaende.cs" Link="Rathaus\RathausGegenstaende.cs" />
     <Compile Include="..\..\game\scripts\Staendeleiter.cs" Link="Rathaus\Staendeleiter.cs" />
     <Compile Include="..\..\game\scripts\Domlicht.cs" Link="Dom\Domlicht.cs" />
+    <Compile Include="..\..\game\scripts\Domeinrichtung.cs" Link="Dom\Domeinrichtung.cs" />
     <Compile Include="..\..\game\scripts\SteinMip.cs" Link="Rathaus\SteinMip.cs" />
     <Compile Include="..\..\game\scripts\Innenrelief.cs" Link="Darstellung\Innenrelief.cs" />
+    <Compile Include="..\..\game\scripts\Reliefnetz.cs" Link="Darstellung\Reliefnetz.cs" />
     <Compile Include="..\..\game\scripts\Torwege.cs" Link="Darstellung\Torwege.cs" />
     <!-- Höfe hinter den Werkstätten (game/daten/hoefe.json) – HofplanTests.cs -->
     <Compile Include="..\..\game\scripts\Hofplan.cs" Link="Darstellung\Hofplan.cs" />

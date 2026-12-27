@@ -180,7 +180,7 @@ public partial class Stadtansicht
     {
         public required Node3D Wurzel { get; init; }
         public required MeshInstance3D[] Kisten { get; init; }
-        public required StandardMaterial3D Stoff { get; init; }
+        public required Warenbehaelter Behaelter { get; init; }
         public required Label3D Schild { get; init; }
         public required CollisionShape3D Klick { get; init; }
         public required StaticBody3D Koerper { get; init; }
@@ -203,6 +203,10 @@ public partial class Stadtansicht
         public List<StandardMaterial3D> Laternenglas { get; } = new();
         public float GlutAn { get; set; } = 2.5f;
         public List<StandardMaterial3D> Hausfarben { get; } = new();
+        /// <summary>Flächen, die im Raum die Reliefbibliothek bekommen (<see cref="Innenflaeche.Stoff"/>, Schmiede Stufe 1).</summary>
+        public List<(MeshInstance3D Teil, int Flaeche, Reliefstoff Regel)> Reliefflaechen { get; } = new();
+        /// <summary>Ihr gemeinsames Netz, einmal je Raum gebaut (Stadtansicht.Oberflaechendetails.cs).</summary>
+        public Innenmauer? Innenmauer { get; set; }
         public Node3D?[] Stufen { get; } = new Node3D?[4];
         public Dictionary<string, Node3D> Einrichtung { get; } = new();
         /// <summary>Feste Teile, die eine gekaufte Einrichtung ersetzt (Holztür, kleiner Blasebalg; <see cref="Schmiedmodell.ErsetztDurch"/>): Knoten und Kennung der Einrichtung.</summary>
@@ -317,7 +321,7 @@ public partial class Stadtansicht
 
         var dauerfeuer = wurzel.FindChild("AnimationPlayer", true, false) is AnimationPlayer { } feuerspieler && feuerspieler.HasAnimation("Feuer"); // ein Kamin, der immer brennt (Empfang der Geldleihe)
         var altFlammen = KegelflammenErsetzen(wurzel); // die alten Kegel der Kamine und Kerzen fallen weg, echtes Feuer kommt in InnenFlammenAnlegen (Stadtansicht.Feuer.cs)
-        InnenModellStoffe(md, wurzel, dauerfeuer);
+        InnenModellStoffe(md, wurzel, dauerfeuer, datei);
         if (schmiedNeu) SchmiedHolzHell(wurzel); // wie außen (Stadtansicht.Modelle.cs)
         foreach (var knoten in wurzel.FindChildren("*", nameof(Node3D), true, false).OfType<Node3D>())
             InnenModellKnoten(a, md, knoten);
@@ -379,6 +383,7 @@ public partial class Stadtansicht
         DampfAnlegen(wurzel, md);
         InnenFlammenAnlegen(md, wurzel, datei, dauerfeuer, altFlammen); // Kamin, Kerzen, Esse und Feuerlöcher mit echter Flamme (Stadtansicht.Feuer.cs)
         GiFensterGewichten(md.Lichter.Where(l => l.Art == LichtArt.Fenster).Select(l => l.Licht)); // viele Fenster in einem Raum: jedes trägt weniger zu SDFGI bei (Stadtansicht.GlobaleBeleuchtung.cs)
+        if (md.Lagerplaetze.Count > 0) WarenkistenVorbereiten(); // jetzt laden, nicht erst, wenn die Ware ins Lager kommt (Stadtansicht.Warenkisten.cs)
         md.Auslageplaetze.Sort((x, y) => NummerImNamen(x).CompareTo(NummerImNamen(y)));
         if (!schmiedNeu) FestePropsAnlegen(md, a.Betrieb.Artdaten.Beruf);
         RaumEbeneUebernehmen(wurzel); // alles, was bis hier im Modell steht, auch Lichter, Werkstücke, Dampf und Flammen
@@ -400,7 +405,7 @@ public partial class Stadtansicht
     }
 
     /// <summary>Materialien der Modellfläche: „Glut" (außer den Flammen eines immer brennenden Kamins, <paramref name="dauerfeuer"/>) und „Hausfarbe" als eigene Kopien, „Fenster" wie in den alten Räumen vom Himmel beleuchtet.</summary>
-    private void InnenModellStoffe(ModellRaumDaten md, Node3D wurzel, bool dauerfeuer)
+    private void InnenModellStoffe(ModellRaumDaten md, Node3D wurzel, bool dauerfeuer, string datei)
     {
         foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
         {
@@ -408,6 +413,7 @@ public partial class Stadtansicht
             for (var i = 0; i < netz.GetSurfaceCount(); i++)
             {
                 if (netz.SurfaceGetMaterial(i) is not BaseMaterial3D stoff) continue;
+                if (Innenflaeche.Stoff(datei, teil.Name.ToString(), stoff.ResourceName) is { } relief) md.Reliefflaechen.Add((teil, i, relief));
                 switch (stoff.ResourceName)
                 {
                     case "Farben":
@@ -1092,12 +1098,13 @@ public partial class Stadtansicht
     // ═════════════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// Je Ware im Betrieb ein Stapel Kisten an einem <c>Lager_&lt;n&gt;</c>: in der Farbe der Ware, die Höhe nach dem Anteil am vollen Lager.
+    /// Je Ware im Betrieb ein Stapel Kisten an einem <c>Lager_&lt;n&gt;</c>: Holzkisten mit Brandzeichen, Eisenbündel
+    /// (<see cref="Warenbehaelter"/>) oder Quader in der Farbe der Ware, die Höhe nach dem Anteil am vollen Lager.
     /// Erst Zutaten, dann das Produkt, dann was sonst im Lager liegt (wie bei den alten Räumen).
     /// </summary>
     private void InnenLagerAktualisieren(BetriebsAnsicht a, ModellRaumDaten md, Betrieb b)
     {
-        var waren = b.Zutaten.Keys.Append(b.Produkt).Concat(b.Lager.Keys).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
+        var waren = Warenbehaelter.Stapelwaren(b.Zutaten.Keys, b.Produkt, b.Lager.Keys, md.Stapel.Select(s => s.Ware));
         foreach (var ware in waren)
         {
             var stapel = md.Stapel.FirstOrDefault(s => s.Ware == ware);
@@ -1106,6 +1113,7 @@ public partial class Stadtansicht
                 if (md.Stapel.Count >= md.Lagerplaetze.Count) continue;
                 stapel = StapelBauen(a, md, md.Lagerplaetze[md.Stapel.Count], ware);
                 md.Stapel.Add(stapel);
+                EngeStapelGerade(md, stapel);
             }
             var menge = b.ImLager(ware);
             if (stapel.Klick.Disabled == (menge > 0)) stapel.Klick.Disabled = menge <= 0; // leere Stapel sind nicht anklickbar
@@ -1118,26 +1126,24 @@ public partial class Stadtansicht
             var kisten = menge <= 0 ? 0 : Math.Clamp((int)Math.Ceiling(StapelHoehe * menge / (double)b.LagerKapazitaetJeWare), 1, StapelHoehe);
             for (var i = 0; i < stapel.Kisten.Length; i++) stapel.Kisten[i].Visible = i < kisten;
             stapel.Schild.Text = $"{ware} {menge}";
-            stapel.Schild.Position = new Vector3(0, 0.55f + kisten * 0.46f, 0);
+            stapel.Schild.Position = new Vector3(0, stapel.Behaelter.Schild(kisten), 0);
         }
     }
 
     private LagerStapel StapelBauen(BetriebsAnsicht a, ModellRaumDaten md, Node3D platz, string ware)
     {
-        var stoff = Material(Warenfarbe(ware));
+        var behaelter = BehaelterVon(ware);
+        var stoff = behaelter.HatModell ? null : Material(Warenfarbe(ware));
         var kisten = new MeshInstance3D[StapelHoehe];
         for (var i = 0; i < kisten.Length; i++)
         {
-            kisten[i] = new MeshInstance3D
-            {
-                Mesh = new BoxMesh { Size = new Vector3(0.78f, 0.42f, 0.62f) },
-                MaterialOverride = stoff,
-                Position = new Vector3(0.02f * (i % 2 == 0 ? 1 : -1), 0.23f + i * 0.46f, 0),
-                RotationDegrees = new Vector3(0, i % 2 == 0 ? 2 : -3, 0),
-                Visible = false,
-            };
+            kisten[i] = behaelter.HatModell
+                ? WarenkisteBauen(behaelter, ware, Warenbehaelter.Fassung(NummerImNamen(platz), i))
+                : new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.78f, 0.42f, 0.62f) }, MaterialOverride = stoff };
+            kisten[i].Visible = false;
             platz.AddChild(kisten[i]);
         }
+        StapelStellen(kisten, behaelter, gerade: false);
         var schild = Beschriftung(ware, Vector3.Zero, 18, platz);
         schild.Position = new Vector3(0, 0.7f, 0);
         var koerper = new StaticBody3D();
@@ -1147,7 +1153,7 @@ public partial class Stadtansicht
         platz.AddChild(koerper);
         a.Raumklicks.Add(form);
         RaumEbeneUebernehmen(platz);
-        return new LagerStapel { Wurzel = platz, Kisten = kisten, Stoff = stoff, Schild = schild, Klick = form, Koerper = koerper, Ware = ware };
+        return new LagerStapel { Wurzel = platz, Kisten = kisten, Behaelter = behaelter, Schild = schild, Klick = form, Koerper = koerper, Ware = ware };
     }
 
     // ═════════════════════════════════════════════════════════════════════════

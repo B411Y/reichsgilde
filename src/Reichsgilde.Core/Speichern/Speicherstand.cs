@@ -138,6 +138,9 @@ public sealed record WirtschaftStand
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public bool? KarrenAutomatisch { get; init; }
 
+    /// <summary>Zuletzt vergebene <see cref="KarrenStand.Kennung"/> (0 in älteren Spielständen: dann zählt sie beim Laden neu).</summary>
+    public int LetzteKarrenkennung { get; init; }
+
     /// <summary>Der Stadtrat (null in Spielständen von vor dem Rat – dann beginnt er wie bei Spielstart).</summary>
     public RatStand? Rat { get; init; }
 
@@ -1529,6 +1532,8 @@ public sealed record BetriebsrechnungStand
 
 public sealed record KarrenStand
 {
+    /// <summary>Feste Kennung (<see cref="Wirtschaft.Karren.Kennung"/>; 0 in älteren Spielständen: dann beim Laden vergeben).</summary>
+    public int Kennung { get; init; }
     public string Name { get; init; } = "";
     public string Typ { get; init; } = "";
     public KarrenZustand Zustand { get; init; }
@@ -1574,6 +1579,10 @@ public sealed record KarrenStand
 
     /// <summary>Einkäufe eines Handelsauftrags, solange der Karren zum Markt unterwegs ist (null: kein Auftrag).</summary>
     public Dictionary<string, int>? Auftrag { get; init; }
+
+    /// <summary>Was dieser Auftrag verkauft (null in älteren Spielständen: die ganze Ladung).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, int>? AuftragVerkauf { get; init; }
 
     /// <summary>Vorgemerkter Handelsauftrag (null: keiner).</summary>
     public Dictionary<string, int>? VormerkungVerkauf { get; init; }

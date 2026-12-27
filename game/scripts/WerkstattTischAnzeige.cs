@@ -267,7 +267,7 @@ public partial class WerkstattTischAnzeige : TischFenster
             || Marktrechnung.KarrenMit(w, s, b, warnung.Zutat, noetig) is not { } k) return;
         var waren = w.Werkstaetten.Arbeiterliste(b).Select(a => a.Ware).ToList();
         var zutaten = Marktrechnung.Abladezutaten(waren, ware => w.Daten.Waren[ware].Zutaten, warnung.Zutat);
-        Befehlen(new KarrenAbladen(k.Heimat.Name, k.Nr, Marktrechnung.Abladeliste(b, k.Heimat.Karren[k.Nr], zutaten)));
+        Befehlen(new KarrenAbladen(k.Heimat.Name, k.Nr, Marktrechnung.Abladeliste(b, k.Heimat.Karren[k.Nr], zutaten), k.Heimat.Karren[k.Nr].Kennung));
     }
 
     private void Befehlen(Befehl befehl) => UiHilfe.Befehlen(_simulation, _spieler, befehl, this, e =>

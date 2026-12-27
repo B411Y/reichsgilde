@@ -12,6 +12,10 @@ public sealed partial class Karren
     public int Flaechen(IEnumerable<KeyValuePair<string, int>> mengen) =>
         (int)Math.Min(int.MaxValue, mengen.Where(x => x.Value > 0).Sum(x => (x.Value - 1L) / Daten.KapazitaetJeSorte + 1)); // long: kein Überlauf bei riesigen Mengen
 
+    /// <summary>Was von der Ladung nicht mehr in dieses Lager passt (leer: alles passt).</summary>
+    public IReadOnlyDictionary<string, int> OhneLagerplatz(Betrieb lager) =>
+        _ladung.Where(x => x.Value > lager.FreierLagerplatz(x.Key)).ToDictionary(x => x.Key, x => x.Value - lager.FreierLagerplatz(x.Key), StringComparer.Ordinal);
+
     /// <summary>Wie viele Ladeflächen die jetzige Ladung belegt.</summary>
     public int BelegteFlaechen => Flaechen(_ladung);
 
@@ -34,13 +38,17 @@ public sealed partial class Karren
         LadungAufraeumen();
     }
 
-    /// <summary>Ladung ins Lager von <paramref name="lager"/> abladen: <paramref name="waren"/> null = alles. Zurück: was abgeladen wurde.</summary>
+    /// <summary>
+    /// Ladung ins Lager von <paramref name="lager"/> abladen: <paramref name="waren"/> null = alles – je Ware nur, was hineinpasst, der Rest bleibt auf dem Karren
+    /// (KF-10). Zurück: was abgeladen wurde.
+    /// </summary>
     internal Dictionary<string, int> AbladenIn(Betrieb lager, IReadOnlyDictionary<string, int>? waren)
     {
         var abgeladen = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var ware in _ladung.Keys.OrderBy(x => x, StringComparer.Ordinal).ToList())
         {
             var stueck = Math.Min(_ladung[ware], waren is null ? int.MaxValue : waren.GetValueOrDefault(ware));
+            stueck = Math.Min(stueck, lager.FreierLagerplatz(ware));
             if (stueck <= 0) continue;
             lager.Einlagern(ware, stueck);
             _ladung[ware] -= stueck;
@@ -80,7 +88,8 @@ public sealed partial class Karren
         var gekauft = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var (ware, wunsch) in kauf.Where(x => x.Value > 0).OrderBy(x => x.Key, StringComparer.Ordinal))
         {
-            var stueck = Math.Min(wunsch, (int)Math.Floor(Math.Max(0, Heimat.Konto.Vermoegen) / Math.Max(w.KarrenKaufpreis(ware, 1), 1e-9)));
+            // Eins mehr als geteilt: Die Division kann knapp unter der ganzen Zahl landen, obwohl das Geld genau reicht. Es entscheidet der Preis der ganzen Menge.
+            var stueck = (int)Math.Min(wunsch, Math.Floor(Math.Max(0, Heimat.Konto.Vermoegen) / Math.Max(w.KarrenKaufpreis(ware, 1), 1e-9)) + 1);
             while (stueck > 0 && w.KarrenKaufpreis(ware, stueck) > Heimat.Konto.Vermoegen) stueck--;
             if (stueck <= 0) continue;
             var kosten = w.KarrenKaufpreis(ware, stueck);

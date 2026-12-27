@@ -629,6 +629,7 @@ public partial class Hauptszene
         _hilfeKopf.Text = $"1 Spieljahr = {_simulation.Takt.RundenDauerSekunden / 60:0} Min. · {_simulation.Einstellungen.SiegbedingungText} · Schwierigkeit {_simulation.Einstellungen.Schwierigkeit}";
         if (_einstellungen.Tafel.Visible) EinstellungenSchliessen();
         if (_spielmenue.Visible) SpielmenueSchliessen(); // die Pause wie vor dem Menü
+        NachVorn(_hilfe);
         _hilfe.Show();
     }
 

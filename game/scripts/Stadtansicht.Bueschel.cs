@@ -31,6 +31,12 @@ public partial class Stadtansicht
     private readonly Dictionary<(int I, int J), Vector4[]> _bueschelWeg = new(), _bueschelBoden = new();
 
     private readonly Dictionary<(int I, int J), Node3D> _bueschelKnoten = new();
+    private sealed record Halmform(MultiMesh Netz, Transform3D[] Lagen, bool[] Verdeckt);
+    private readonly Dictionary<(int I, int J), List<Halmform>> _halmformen = new();
+    private readonly HashSet<(int I, int J)> _bueschelPruefen = new();
+    private HashSet<BueschelSperre> _bueschelSperren = new();
+    private bool _bueschelSperrenNeu = true;
+    private Naturfreiraum? _bueschelFrei;
     private readonly HashSet<(int I, int J)> _bueschelBauen = new(), _bueschelBodenNeu = new();
     private bool _bueschelBodenAlles = true, _bueschelAlleBauen = true;
     private Node3D? _bueschelWurzel;
@@ -46,6 +52,11 @@ public partial class Stadtansicht
     {
         _bueschelWurzel = null;
         _bueschelKnoten.Clear();
+        _halmformen.Clear();
+        _bueschelPruefen.Clear();
+        _bueschelSperren.Clear();
+        _bueschelSperrenNeu = true;
+        _bueschelFrei = null;
         _bueschelBodenAlles = true;
         _bueschelAlleBauen = true;
         GrasVergessen(); // der Grasteppich hängt ebenso am Boden (Stadtansicht.Gras.cs)
@@ -112,25 +123,39 @@ public partial class Stadtansicht
             _bueschelBauen.UnionWith(_bueschelBoden.Keys);
             _bueschelBauen.UnionWith(_bueschelKnoten.Keys);
         }
-        if (_bueschelBauen.Count == 0 || !SchwerDran()) return;
+        if (_bueschelSperrenNeu) BueschelSperrenLesen();
+        if (_bueschelBauen.Count == 0)
+        {
+            if (_bueschelPruefen.Count == 0 || !SchwerDran()) return;
+            var kachel = _bueschelPruefen.First();
+            _bueschelPruefen.Remove(kachel);
+            var sperren = BueschelSperrenFuer(kachel);
+            foreach (var form in _halmformen[kachel]) BueschelSetzen(form, sperren, false);
+            return;
+        }
+        if (!SchwerDran()) return;
         if (_bueschelWurzel is null || !IsInstanceValid(_bueschelWurzel))
         {
             _bueschelWurzel = new Node3D { Name = "Grasbueschel" };
             _randKnoten.AddChild(_bueschelWurzel);
         }
-        Naturfreiraum? frei = _entwurf is not null ? _entwurf.Freiraum(Modellmass) : _karte is { } k ? Naturfreiraum.Aus(k, Modellmass) : null;
+        // Im Spiel einmal für alle wartenden Kacheln, danach verworfen: Wege können sich ändern
+        var frei = _entwurf is not null ? _entwurf.Freiraum(Modellmass) : _bueschelFrei ??= _karte is { } k ? Naturfreiraum.Aus(k, Modellmass) : null;
         var uhr = System.Diagnostics.Stopwatch.StartNew();
         var anfang = Time.GetTicksUsec();
         var frist = anfang + (ulong)(SchwerBudget * 1000);
-        foreach (var kachel in _bueschelBauen.ToList())
+        do
         {
-            BueschelKachelBauen(kachel, frei);
-            _bueschelBauen.Remove(kachel);
-            if (_entwurf is not null && Time.GetTicksUsec() >= frist) break; // Werkstatt: der Rest im nächsten Bild
+            var naechste = _bueschelBauen.First();
+            _bueschelBauen.Remove(naechste);
+            _bueschelPruefen.Remove(naechste);
+            BueschelKachelBauen(naechste, frei);
         }
+        while (_entwurf is not null && _bueschelBauen.Count > 0 && Time.GetTicksUsec() < frist); // Werkstatt: so viele, wie ins Budget passen; im Spiel eine je Bild
+        if (_bueschelBauen.Count == 0) _bueschelFrei = null;
         SchwerGezaehlt(anfang);
         if (alle) GD.Print($"Grasbüschel: {_bueschelWeg.Values.Sum(v => v.Length)} am Weg, {_bueschelBoden.Values.Sum(v => v.Length)} an Grenzen (vor dem Freiraum), " +
-                           $"{_bueschelKnoten.Count} Kacheln, {uhr.ElapsedMilliseconds} ms");
+                           $"erste Kachel {uhr.ElapsedMilliseconds} ms, noch {_bueschelBauen.Count} Kacheln");
         _naturDetails.RemoveAll(d => !IsInstanceValid(d.Teil));
     }
 
@@ -181,6 +206,7 @@ public partial class Stadtansicht
     /// <summary>Baut den Knoten einer Kachel neu: Kandidaten von Wegen und Boden, ohne Gebäude, Wasser und steile Hänge.</summary>
     private void BueschelKachelBauen((int I, int J) kachel, Naturfreiraum? frei)
     {
+        _halmformen.Remove(kachel);
         if (_bueschelKnoten.Remove(kachel, out var alt) && IsInstanceValid(alt)) alt.QueueFree();
         var wege = _bueschelWeg.GetValueOrDefault(kachel);
         var boden = _bueschelBoden.GetValueOrDefault(kachel);
@@ -191,9 +217,6 @@ public partial class Stadtansicht
         {
             if (frei is not null && (frei.AufGebaeude(k.X, k.Y, 0.3) || (!amWeg && frei.AufWeg(k.X, k.Y, 0.2)))) return;
             if (wasser is not null && wasser.IstWasser(k.X, k.Y)) return;
-            foreach (var bau in _rohbauFlaechen)
-                if (NeubauFlaeche.Enthaelt((2 * bau.Halb.X, 2 * bau.Halb.Y), bau.Mitte.X, bau.Mitte.Y, bau.Drehung, k.X, k.Y)) return;
-            if (NeubauFlaecheBelegt(k.X, k.Y)) return; // unter Stadtpalais und Stadthof (Stadtansicht.Neubau.cs)
             if (BodenNormale(k.X, k.Y).Y < 0.87f) return; // ab 30° Gefälle ist Fels (boden.gdshaderinc)
             var form = Teil(k.W, 0) < BueschelAnteilGras2 ? 1 : 0;
             var drehung = Teil(k.W, 1) * Mathf.Tau;
@@ -207,13 +230,17 @@ public partial class Stadtansicht
         var knoten = new Node3D { Name = $"Bueschel_{kachel.I}_{kachel.J}" };
         _bueschelWurzel.AddChild(knoten);
         _bueschelKnoten[kachel] = knoten;
+        var sperren = BueschelSperrenFuer(kachel);
+        var halme = _halmformen[kachel] = new();
         for (var f = 0; f < formen.Length; f++)
         {
             if (formen[f].Count == 0 || NaturNetz(BueschelModell, f == 0 ? "Gras1" : "Gras2") is not { } netz) continue;
             // gemischt nach dem Wurf: Die Natur-Dichte zeigt nur die ersten Kopien, und die sollen über die Kachel verteilt sein
-            var lagen = formen[f].OrderBy(l => l.Wurf).ToList();
-            var vielfach = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = netz, InstanceCount = lagen.Count };
-            for (var i = 0; i < lagen.Count; i++) vielfach.SetInstanceTransform(i, lagen[i].Lage);
+            var lagen = formen[f].OrderBy(l => l.Wurf).Select(l => l.Lage).ToArray();
+            var vielfach = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = netz, InstanceCount = lagen.Length };
+            var form = new Halmform(vielfach, lagen, new bool[lagen.Length]);
+            halme.Add(form);
+            BueschelSetzen(form, sperren, true);
             var teil = new MultiMeshInstance3D
             {
                 Name = f == 0 ? "Gras1" : "Gras2", Multimesh = vielfach, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
@@ -221,6 +248,35 @@ public partial class Stadtansicht
             };
             knoten.AddChild(teil);
             NaturDetailMelden(teil, BueschelModell); // Natur-Dichte und Sichtweite der Feinheiten
+        }
+    }
+
+    // Alte und neue Lage berücksichtigen, auch wenn die gedrehte Fläche über den gemeldeten Grundriss hinausragt.
+    private void BueschelSperrenLesen()
+    {
+        _bueschelSperrenNeu = false;
+        var neu = GrasSperrflaechen(bueschel: true).Select(f =>
+            new BueschelSperre(f.Mitte.X, f.Mitte.Y, f.Halb.X, f.Halb.Y, f.Drehung)).ToHashSet();
+        _bueschelSperren.SymmetricExceptWith(neu);
+        foreach (var aenderung in _bueschelSperren)
+            foreach (var k in _halmformen.Keys)
+                if (aenderung.Beruehrt(k.I, k.J, KachelZellen * 2)) _bueschelPruefen.Add(k);
+        _bueschelSperren = neu;
+    }
+
+    private BueschelSperre[] BueschelSperrenFuer((int I, int J) k) =>
+        _bueschelSperren.Where(s => s.Beruehrt(k.I, k.J, KachelZellen * 2)).ToArray();
+
+    // Die Natur-Dichte zeigt die ersten Instanzen. Auch verdeckte Halme behalten daher ihren Index.
+    private static void BueschelSetzen(Halmform form, BueschelSperre[] sperren, bool erstmals)
+    {
+        for (var i = 0; i < form.Lagen.Length; i++)
+        {
+            var lage = form.Lagen[i];
+            var zu = BueschelSperre.Gesperrt(sperren, lage.Origin.X, lage.Origin.Z);
+            if (!erstmals && zu == form.Verdeckt[i]) continue;
+            form.Verdeckt[i] = zu;
+            form.Netz.SetInstanceTransform(i, zu ? new Transform3D(Basis.FromScale(Vector3.One * 0.0001f), lage.Origin) : lage);
         }
     }
 

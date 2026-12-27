@@ -359,20 +359,6 @@ public partial class Stadtansicht
 
     private const string NeubauDateiMeta = "neubau_datei";
 
-    /// <summary>Liegt der Punkt unter der Grundfläche eines Stadtpalais oder Stadthofs (aus <see cref="NeubauFlaeche"/>, mit der Drehung des Hauses)?</summary>
-    private int _neubauBueschelUebersprungen;
-
-    private bool NeubauFlaecheBelegt(float x, float z)
-    {
-        foreach (var haus in _neubauHaeuser.Values)
-        {
-            if (!IsInstanceValid(haus) || !haus.IsInsideTree() || !haus.HasMeta(NeubauDateiMeta)) continue;
-            if (NeubauFlaeche.Groesse(haus.GetMeta(NeubauDateiMeta).AsString()) is { } g
-                && NeubauFlaeche.Enthaelt(g, haus.GlobalPosition.X, haus.GlobalPosition.Z, haus.GlobalRotation.Y, x, z)) { _neubauBueschelUebersprungen++; return true; }
-        }
-        return false;
-    }
-
     /// <summary>
     /// Stadtpalais und Stadthof stehen auf dem Platz, nachdem Natur und Büschel gestreut sind: Was unter ihrer Grundfläche steht (Gras, Wildblumen, Farn, Maulwurfshügel, Ginster ...),
     /// ragte am Standort der Raumkamera durch den Stubenboden (PC-Messung 04.12.2026, <c>--innenlog=1</c>). Die Instanzen dort werden auf Größe 0 gesetzt (die Anzahl bleibt, die Natur-Dichte rechnet mit ihr).
@@ -388,7 +374,7 @@ public partial class Stadtansicht
         var zu = haus.GlobalTransform.AffineInverse();
         var wurzeln = new List<Node>();
         if (GetNodeOrNull("Natur") is { } natur) wurzeln.Add(natur);
-        if (_bueschelWurzel is not null && IsInstanceValid(_bueschelWurzel)) wurzeln.Add(_bueschelWurzel);
+        _bueschelSperrenNeu = true; // Büschel folgen der Modellfläche über GrasSperrflaechen, auch beim Abriss
         var weg = 0;
         foreach (var wurzel in wurzeln)
             foreach (var teil in wurzel.FindChildren("*", nameof(MultiMeshInstance3D), true, false).OfType<MultiMeshInstance3D>())
@@ -403,7 +389,7 @@ public partial class Stadtansicht
                     weg++;
                 }
             }
-        GD.Print($"[neubau] {weg} Bodenpflanzen unter {haus.GetMeta(NeubauDateiMeta).AsString()} entfernt (Natur und Büschel, {wurzeln.Count} Wurzeln; {_neubauBueschelUebersprungen} Büschel schon beim Bauen übersprungen)");
+        GD.Print($"[neubau] {weg} Bodenpflanzen der Natur unter {haus.GetMeta(NeubauDateiMeta).AsString()} entfernt");
     }
 
     /// <summary>Merkt das Haus zu seiner Kennung (aus <see cref="SpielhausModell"/>), damit die Innenansicht es findet.</summary>
@@ -414,7 +400,11 @@ public partial class Stadtansicht
         {
             _neubauHaeuser[kennung] = instanz.Wurzel;
             instanz.Wurzel.SetMeta(NeubauDateiMeta, datei); // welche Grundform hier steht: ihr Innenraum ist „<datei>_innen“
-            if (NeubauFlaeche.Groesse(datei) is not null) Callable.From(() => NeubauFlaecheRaeumen(instanz.Wurzel)).CallDeferred(); // erst wenn das Modell im Baum steht
+            if (NeubauFlaeche.Groesse(datei) is not null)
+            {
+                instanz.Wurzel.TreeExited += () => _bueschelSperrenNeu = true;
+                Callable.From(() => NeubauFlaecheRaeumen(instanz.Wurzel)).CallDeferred(); // erst wenn das Modell im Baum steht
+            }
         }
         else _neubauHaeuser.Remove(kennung);
     }

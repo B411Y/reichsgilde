@@ -16,7 +16,9 @@ public static class Tisch
     {
         knopf.GuiInput += e =>
         {
-            if (e is InputEventMouseButton { Pressed: false }) knopf.CallDeferred(Control.MethodName.ReleaseFocus);
+            // Bis zum verzögerten Aufruf kann das Blatt samt Knopf schon entfernt sein: erst dort prüfen
+            if (e is InputEventMouseButton { Pressed: false })
+                Callable.From(() => { if (GodotObject.IsInstanceValid(knopf) && knopf.IsInsideTree()) knopf.ReleaseFocus(); }).CallDeferred();
         };
         return knopf;
     }

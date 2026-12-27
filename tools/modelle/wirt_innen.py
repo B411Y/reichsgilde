@@ -146,7 +146,7 @@ BLICKE = {
     "Blick_Kueche_L1": ((9.9, -1.6, 2.6), (5.2, 3.4, 0.9)),        # Braukessel, Werkzeugwand
     "Blick_Kueche_R1": ((5.3, -1.6, 2.6), (10.1, 2.0, 0.9)),       # Herd, Hoftor, Brennblase
     "Blick_Lager_0": ((3.1, 2.9, Z_KELLER + 2.0), (-2.8, 3.1, Z_KELLER + 0.8)),      # das Gewölbe entlang zur Treppe
-    "Blick_Lager_L1": ((-2.2, 2.0, Z_KELLER + 1.85), (3.4, 4.8, Z_KELLER + 0.4)),    # Fässer an der Rückwand
+    "Blick_Lager_L1": ((-1.9, 1.4, Z_KELLER + 1.85), (3.7, 4.2, Z_KELLER + 0.4)),    # Fässer an der Rückwand; Abstand zu Lager_5, sonst steckt die Kamera in der Kiste
     "Blick_Lager_R1": ((-2.2, 3.8, Z_KELLER + 1.85), (3.4, 0.8, Z_KELLER + 0.4)),    # Fassregale, Säcke, Lichtschacht
     "Blick_Saal_0": ((0.6, -3.2, Z_SAAL + 2.3), (-0.4, 3.6, Z_SAAL + 0.9)),          # Stammtisch, Bühne, Radleuchter
     "Blick_Saal_L1": ((3.6, -2.6, Z_SAAL + 2.3), (-4.4, 2.0, Z_SAAL + 1.0)),         # Bühne mit Wandbehang
@@ -1205,9 +1205,8 @@ def bauen():
     kellerfaesser(teil("Bedienung_Lager_Faesser", "Lager"), st)
     fassregale(teil("Einrichtung_Regale", "Lager"), st)
     keller_kram(lager, st)
-    for x in (0.0, 1.6):
-        p = Vector((x, 2.3, Z_KELLER + 2.12))
-        ti.laterne(lager, st, p, Z_KELLER + gewoelbe_z(2.3) + 0.02)
+    for p in (Vector((0.0, 2.9, Z_KELLER + 2.186)), Vector((1.95, 2.3, Z_KELLER + 2.12))):     # über der Gasse und neben Lager_8, sonst stecken sie in den obersten Kisten
+        ti.laterne(lager, st, p, Z_KELLER + gewoelbe_z(p.y) + 0.02)
         setzen(licht(p - Vector((0, 0, 0.15)), (0, 0, -1), "Lampe"), "Lager")
     setzen(licht(Vector((CX1 - 0.15, 2.9, Z_KELLER + 1.85)), (-1, 0, 0), "Fenster"), "Lager")
     nummer = 1
