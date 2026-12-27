@@ -145,10 +145,8 @@ public partial class Hauptszene : Node
     private MarktTischAnzeige _markt = null!;
     private LagerTischAnzeige _lager = null!; // Tresor, Waffenkammer, Lager der Diebe
     private WerkstattTischAnzeige _werkstatt = null!; // Produktion und Lager einer Werkstatt
+    private KarrenTischAnzeige _karren = null!; // Fahren, Laden und Karrenhof
     private PersonalAnzeige _personalTafel = null!;
-    private KarrenAnzeige _karrenTafel = null!;
-    private KarrenFahrtAnzeige _fahrtTafel = null!;
-    private KarrenLadeAnzeige _ladeTafel = null!;
     private EinrichtenAnzeige _einrichtenTafel = null!;
     private WohnhausBaumAnzeige _wohnhausBaum = null!;
     private WachplanAnzeige _wachplanTafel = null!;
@@ -238,6 +236,8 @@ public partial class Hauptszene : Node
         ratMitte.AddChild(_lager);
         _werkstatt = new WerkstattTischAnzeige();
         ratMitte.AddChild(_werkstatt);
+        _karren = new KarrenTischAnzeige();
+        ratMitte.AddChild(_karren);
         _verkauf = new VerkaufAnzeige();
         ratMitte.AddChild(_verkauf);
         InnenTafelnBauen();
@@ -570,6 +570,8 @@ public partial class Hauptszene : Node
             foreach (var tafel in _innenTafeln) tafel.Hide(); // ein anderer Raum, eine andere Bedienung
             _lager.Hide();
             _werkstatt.Hide();
+            _karren.Erzwungen("Der Raum wurde gewechselt."); // gerade gezogen oder gefragt: der Grund als Fenster
+            _karren.Hide();
         };
         _stadt.InnenRaeumeGeaendert += RaumleisteAufbauen; // z. B. die Sägehalle nach dem Ausbau zum Sägewerk
         _innenKnopf.Pressed += InnenKnopfGedrueckt;
@@ -578,31 +580,23 @@ public partial class Hauptszene : Node
             tafel.Gemeldet += Protokollieren;
             tafel.Auswahl = () => _stadt.GewaehlteArbeiter;
         }
-        _karrenTafel.HandelGewuenscht += b => { TafelnSchliessen(); _markt.Oeffnen(b); };
-        _karrenTafel.KarrenFahrtGewuenscht += b => { TafelnSchliessen(); _fahrtTafel.Oeffnen(b); };
-        _uebersicht.KarrenFahrtGewuenscht += b => { TafelnSchliessen(); _fahrtTafel.Oeffnen(b); };
-        foreach (var karrenTafel in new KarrenTafel[] { _fahrtTafel, _ladeTafel })
-            karrenTafel.Wechseln += (name, betrieb, schluessel) =>
-            {
-                TafelnSchliessen();
-                if (name == "handel") { _markt.Oeffnen(betrieb, schluessel); return; } // gehandelt wird nur im Marktmenü, mit diesem Karren vorgewählt
-                KarrenTafel ziel = name == "laden" ? _ladeTafel : _fahrtTafel;
-                ziel.Vorwahl = schluessel;
-                ziel.Oeffnen(betrieb);
-            };
+        _karren.Gemeldet += Protokollieren;
+        // „Handeln …“ bzw. „Handel am Markt …“: gehandelt wird auch im Marktmenü, mit diesem Karren vorgewählt
+        _karren.HandelGewuenscht += (b, schluessel) => { TafelnSchliessen(); _markt.Oeffnen(b, schluessel); };
+        _uebersicht.KarrenFahrtGewuenscht += b => { TafelnSchliessen(); _karren.Oeffnen(b); };
         // Karren selbst fahren: das Ziel im Bild wählen (Stadtansicht.Karrenziel.cs). Das Transportmenü steht in der Werkstatt; die Stadt sieht man nur draußen,
         // darum geht der Spieler für die Wahl kurz hinaus und kommt danach mit dem gewählten Ziel (oder ohne, bei Esc) in die Werkstatt zurück.
-        _fahrtTafel.ZielWahlImBild += an =>
+        _karren.ZielWahlImBild += an =>
         {
             if (!an) { if (_stadt.KarrenZielWahlLaeuft) _stadt.GebaeudeWahlAbbrechen(); return; }
             var drinnen = _stadt.InnenBetrieb;
             if (drinnen is not null) _stadt.InnenansichtVerlassen();
             void Zurueck(string? ziel, bool gewaehlt, bool hafen = false)
             {
-                if (drinnen is null) { if (gewaehlt) _fahrtTafel.ZielSetzen(ziel, hafen); else _fahrtTafel.ImBildAbgebrochen(); return; }
-                if (gewaehlt) _fahrtTafel.ZielVorgeben(ziel, hafen);
-                _fahrtTafel.ImBildAbgebrochen();
-                _fahrtTafel.NachBildwahlOeffnen(); // die vorgeschlagene Ladung bleibt
+                if (drinnen is null) { if (gewaehlt) _karren.ZielSetzen(ziel, hafen); else _karren.ImBildAbgebrochen(); return; }
+                if (gewaehlt) _karren.ZielVorgeben(ziel, hafen);
+                _karren.ImBildAbgebrochen();
+                _karren.NachBildwahlOeffnen(); // die vorgeschlagene Ladung bleibt
                 BetriebBetreten(drinnen, "fahrt");
             }
             if (_spieler is null || !_stadt.KarrenZielWaehlen(_spieler, (z, hafen) => Zurueck(z, true, hafen), Protokollieren, () => Zurueck(null, false)))
@@ -623,9 +617,9 @@ public partial class Hauptszene : Node
         _markt.Gemeldet += Protokollieren;
         _lager.Gemeldet += Protokollieren;
         _werkstatt.Gemeldet += Protokollieren;
-        _werkstatt.KarrenSchickenGewuenscht += (b, nr, ware, menge) => { TafelnSchliessen(); _fahrtTafel.Vorbereiten(b, nr, ware, menge); _fahrtTafel.Oeffnen(b); };
+        _werkstatt.KarrenSchickenGewuenscht += (b, nr, ware, menge) => { TafelnSchliessen(); _karren.Vorbereiten(b, nr, ware, menge); _karren.Oeffnen(b); };
         _werkstatt.PersonalGewuenscht += () => InnenTafelOeffnen("personal");
-        _markt.KarrenSchickenGewuenscht += b => { TafelnSchliessen(); _fahrtTafel.ZielVorgeben(null); _fahrtTafel.Oeffnen(b); };
+        _markt.KarrenSchickenGewuenscht += b => { TafelnSchliessen(); _karren.ZielVorgeben(null); _karren.Oeffnen(b); };
         _uebersicht.VerkaufGewuenscht += b => { TafelnSchliessen(); _verkauf.Oeffnen(b); };
         _verkauf.Gemeldet += Protokollieren;
         _wohnhaus.Gemeldet += Protokollieren;
@@ -869,7 +863,7 @@ public partial class Hauptszene : Node
     {
         if (!bauBleibt) BauWeichen(); // vor der Rückfrage „Neubau“ unten: ist sie offen, bleibt das Baumenü
         // Festgehaltene Fenster (Fensterrahmen) bleiben offen – so lassen sich mehrere Tafeln nebeneinander benutzen
-        foreach (var tafel in new Control[] { _ratskammer, _familientafel, _charakter, _gerichtssaal, _hinterzimmer, _markt, _lager, _werkstatt, _verkauf })
+        foreach (var tafel in new Control[] { _ratskammer, _familientafel, _charakter, _gerichtssaal, _hinterzimmer, _markt, _lager, _werkstatt, _karren, _verkauf })
             Fensterrahmen.SchliessenFallsLose(tafel, auchFeste);
         if (_ladeFenster.Visible) _ladeFenster.Schliessen();
         _wegTafel.Schliessen();
@@ -965,14 +959,11 @@ public partial class Hauptszene : Node
     private void InnenTafelnBauen()
     {
         _personalTafel = new PersonalAnzeige();
-        _karrenTafel = new KarrenAnzeige();
         _einrichtenTafel = new EinrichtenAnzeige();
         _wohnhausBaum = new WohnhausBaumAnzeige();
         _wachplanTafel = new WachplanAnzeige();
         _bankTafel = new BankAnzeige();
-        _fahrtTafel = new KarrenFahrtAnzeige();
-        _ladeTafel = new KarrenLadeAnzeige();
-        _innenTafeln = new InnenTafel[] { _personalTafel, _karrenTafel, _einrichtenTafel, _wachplanTafel, _bankTafel, _fahrtTafel, _ladeTafel };
+        _innenTafeln = new InnenTafel[] { _personalTafel, _einrichtenTafel, _wachplanTafel, _bankTafel };
         var rand = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         rand.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         rand.AddThemeConstantOverride("margin_left", 16);
@@ -1029,12 +1020,15 @@ public partial class Hauptszene : Node
             _lager.Oeffnen(betrieb);
             return;
         }
+        if (fach is "karren" or "fahrt" or "laden") // ein Fenster mit zwei Reitern: Karrenhof bzw. Fahren und Laden
+        {
+            TafelnSchliessen();
+            _karren.Oeffnen(betrieb, fach == "karren" ? "hof" : "fahren");
+            return;
+        }
         InnenTafel? ziel = fach switch
         {
             "personal" => _personalTafel,
-            "karren" => _karrenTafel,
-            "fahrt" => _fahrtTafel, // Karren selbst fahren: Transportmenü, Ladefenster
-            "laden" => _ladeTafel,
             "einrichten" or "talentbaum" => _einrichtenTafel,
             "wache" => _wachplanTafel,
             "bank" => _bankTafel,
@@ -1315,7 +1309,16 @@ public partial class Hauptszene : Node
         _warPausiertVorMenue = _simulation.Takt.Spielerpause; // ohne Haltegründe: die gehen von selbst
         _simulation.Takt.IstPausiert = true;
         _menueListe.Visible = false;
+        NachVorn(_spielmenue); // die Einstellungen hängen im selben Behälter
         _spielmenue.Show();
+    }
+
+    /// <summary>Menü und Hilfe liegen beim Öffnen über den Fenstern (auch über dem Entwicklerfenster): ihr Behälter wandert ans Ende der Oberfläche.</summary>
+    private static void NachVorn(Control tafel)
+    {
+        Node knoten = tafel;
+        while (knoten.GetParent() is { } eltern and not CanvasLayer) knoten = eltern;
+        if (knoten.Name != "Fensterebene") knoten.GetParent()?.MoveChild(knoten, -1); // verschobene Fenster heben sich nicht gemeinsam
     }
 
     private void SpielmenueSchliessen()
@@ -1382,6 +1385,7 @@ public partial class Hauptszene : Node
         _markt.Verbinden(simulation, spieler);
         _lager.Verbinden(simulation, spieler);
         _werkstatt.Verbinden(simulation, spieler);
+        _karren.Verbinden(simulation, spieler);
         _verkauf.Verbinden(simulation, spieler);
         foreach (var tafel in _innenTafeln) tafel.Verbinden(simulation, spieler);
         _wohnhausBaum.Verbinden(simulation, spieler);
@@ -1533,13 +1537,19 @@ public partial class Hauptszene : Node
         if (RatssitzungEingabe(eingabe)) return; // während der Ratssitzung: nur Spielmenü, Weiter, Hilfe
         if (eingabe is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
         {
-            // Esc geht einen Schritt zurück: feste Tooltips → Fenster (das oberste) → Innenansicht verlassen → Auswahl schließen → Spielmenü auf/zu.
+            // Esc geht einen Schritt zurück: feste Tooltips → Einstellungen, Spielmenü, Hilfe, Lexikon (<see cref="EscOrdnung"/>) → Fenster (das oberste)
+            // → Innenansicht verlassen → Auswahl schließen → Spielmenü auf. Eine unverdeckte Rückfrage nimmt Esc schon vorher selbst.
+            var oben = EscOrdnung.Oben(_einstellungen.Tafel.Visible, _spielmenue.Visible, _hilfe.Visible, _lexikon.Offen);
             if (_stadt.BuchGesperrt || _stadt.GegenstandGesperrt) { /* während des Kamera-Schwenks zum Buch und zurück geschieht nichts (Hauptszene.Buecher.cs) */ }
             else if (Tooltips.ObersteFesteSchliessen()) { /* ein festgeheftetes Tooltip-Fenster ist zu */ }
             else if (_jahresbericht.Visible) { /* der Bericht wird mit „Weiter" geschlossen */ }
-            else if (_hilfe.Visible)
+            else if (oben == EscOrdnung.Ziel.Einstellungen)
+                EinstellungenSchliessen();
+            else if (oben == EscOrdnung.Ziel.Spielmenue)
+                SpielmenueSchliessen();
+            else if (oben == EscOrdnung.Ziel.Hilfe)
                 HilfeSchliessen();
-            else if (_lexikon.Offen)
+            else if (oben == EscOrdnung.Ziel.Lexikon)
                 _lexikon.Schliessen();
             else if (_bauFrage.Visible)
                 _bauFrage.Zurueck();
@@ -1549,10 +1559,6 @@ public partial class Hauptszene : Node
                 _bau.Zurueck();
             else if (Fensterrahmen.ObersteSchliessen())
             { /* das zuletzt geöffnete oder angeklickte Fenster ist zu (Mitte, Innentafeln, Wohnhaus, Bericht, Hafen) */ }
-            else if (_einstellungen.Tafel.Visible)
-                EinstellungenSchliessen();
-            else if (_spielmenue.Visible)
-                SpielmenueSchliessen();
             else if (_stadt.GegenstandSchauAktiv)
                 GegenstandSchliessen(); // offener Kartentisch, offene Truhe: schließen, Kamera zurück (Hauptszene.Gegenstaende.cs)
             else if (_stadt.BuchSchauAktiv)

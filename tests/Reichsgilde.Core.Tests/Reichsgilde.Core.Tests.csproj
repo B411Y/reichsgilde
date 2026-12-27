@@ -30,6 +30,8 @@
     <Compile Include="..\..\game\scripts\Festwimpel.cs" Link="Ansagen\Festwimpel.cs" />
     <Compile Include="..\..\game\scripts\Werkstattrechnung.cs" Link="Ansagen\Werkstattrechnung.cs" />
     <Compile Include="..\..\game\scripts\Frachtmerker.cs" Link="Ansagen\Frachtmerker.cs" />
+    <Compile Include="..\..\game\scripts\Karrenrechnung.cs" Link="Ansagen\Karrenrechnung.cs" />
+    <Compile Include="..\..\game\scripts\EscOrdnung.cs" Link="Ansagen\EscOrdnung.cs" />
     <Compile Include="..\..\game\scripts\Schmiedekante.cs" Link="Ansagen\Schmiedekante.cs" />
     <Compile Include="..\..\game\scripts\Wetterbild.cs" Link="Ansagen\Wetterbild.cs" />
     <Compile Include="..\..\game\scripts\TooltipSchliessRegel.cs" Link="Ansagen\TooltipSchliessRegel.cs" />
