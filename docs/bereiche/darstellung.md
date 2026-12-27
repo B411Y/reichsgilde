@@ -474,6 +474,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Wimpel zum Festmarkt, bekannte Schwäche) Die sieben Stangen am Alten Markt sind kein Hindernis für die Wege: Selten geht jemand durch eine dünne Stange (im Prüflauf 1 von 20 Leuten auf dem Platz).
 - (Passanten, 26.12.2026) Reicht die Grenze von 2 s nicht (leerer `user://passanten_vat/`, langsamer Rechner), stockt das laufende Spiel wie früher: Der erste Schritt einer Art (Modell, Knochenhaltungen, Zwischenspeicher mit 34 bis 66 MB in einem Zug) dauert auf der belasteten NAS mit gefülltem Zwischenspeicher bis etwa 0,8 s; ohne ihn dauern einzelne Schritte dort 1 bis 7,4 s, auch hinter dem Ladebildschirm über die 2 s hinaus. Die Fassung mit Grenze ist nicht im Spiel gemessen.
 - (Warenkisten) Ladezeit des ersten Raums mit Kisten messen.
+- (Warenkisten) Im Pixel-Look sind die Brandzeichen aus einigen Blicken (Schmied, Blick 0 und R1) nur als dunkler Fleck zu sehen, von links (L1) erkennt man sie.
 - (Warenkisten) Bei vollem Lager steckt der rechte Blick des Predigers in einem Stapel (schon früher mit den Quadern). Die Stapel stehen dort nur 80 cm auseinander; der Blickpunkt müsste wie beim Wirt versetzt werden.
 - (Raumlaternen, 27.12.2026) Bei Dieb, Wirt und Prediger zeigt eine ausgeschaltete Laterne eine dunkelrote Scheibe, und brennend sitzt die Flamme 3 cm neben der Mitte: `LaternenGruppen` (`Stadtansicht.Feuer.cs`) sammelt Scheiben im Umkreis von 0,16 m, die gegenüberliegende ist 0,17 m entfernt. Vorschlag: 0,2 m; gerechnet, nicht gebaut.
 
