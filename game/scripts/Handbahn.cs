@@ -5,24 +5,27 @@ namespace Reichsgilde;
 /// <summary>Der Griff der rechten Hand im Raum des Skeletts: wo der Bügel sitzt und wohin der Unterarm zeigt.</summary>
 internal readonly record struct Handgriff(Vector3 Ort, Vector3 Arm)
 {
-    /// <summary>Der Griff des Skeletts in seiner jetzigen Haltung. Am Arbeitsmodell gibt <paramref name="abstand"/> die Handmitte ab dem Ellbogen an, am Stadtkörper sitzt der Bügel in den Fingern.</summary>
+    /// <summary>Der Griff des Skeletts in seiner jetzigen Haltung. Am Arbeitsmodell gibt <paramref name="abstand"/> die Handmitte ab dem Ellbogen an, am Stadtkörper sitzt der Bügel in den Fingern
+    /// und der Abstand gilt nur, wenn ihm Hand oder Finger fehlen.</summary>
     internal static Handgriff Jetzt(Skeleton3D sk, float abstand)
     {
-        var (arm, finger) = Knochen(sk);
-        return finger < 0 ? AmArm(sk.GetBoneGlobalPose(arm), abstand) : InHand(sk.GetBoneGlobalPose(arm), sk.GetBoneGlobalPose(finger));
+        var (arm, hand, finger) = Knochen(sk);
+        return finger < 0 ? AmArm(sk.GetBoneGlobalPose(arm), abstand) : InHand(sk.GetBoneGlobalPose(arm), sk.GetBoneGlobalPose(hand), sk.GetBoneGlobalPose(finger));
     }
 
-    private static readonly string[] Arbeitsarme = { "Unterarm_R", "RightLowerArm" }; // altes Rig, Passanten-Skelett (Baukasten)
+    // Im Raum des Handknochens, 1 = Länge bis zum Mittelfinger. Zwerge und Halblinge halten den Bügel etwas weiter vorn, sonst streift der Stiel den Rock mehr
+    private static readonly Vector3 Gross = new(-0.09f, 1, 0.045f), Klein = new(-0.03f, 1, 0.15f);
 
-    internal static (int Arm, int Finger) Knochen(Skeleton3D sk)
-    {
-        foreach (var name in Arbeitsarme)
-            if (sk.FindBone(name) is >= 0 and var arm) return (arm, -1);
-        return (sk.FindBone("lowerarm_r"), sk.FindBone("middle_02_r"));
-    }
+    internal static (int Arm, int Hand, int Finger) Knochen(Skeleton3D sk) => Traglichtregel.Griffknochen(name => sk.FindBone(name));
 
     internal static Handgriff AmArm(Transform3D arm, float abstand) => new(arm * new Vector3(0, abstand, 0), arm.Basis.Y.Normalized());
-    internal static Handgriff InHand(Transform3D arm, Transform3D finger) => new(finger.Origin, (finger.Origin - arm.Origin).Normalized());
+    /// <summary>Der Bügel hängt außen an der Hand, so weit vorn wie der Mittelfinger. Direkt am Fingerknochen stäche der Fackelstiel durch die Finger bis in den Rock.</summary>
+    internal static Handgriff InHand(Transform3D arm, Transform3D hand, Transform3D finger)
+    {
+        float laenge = (hand.AffineInverse() * finger.Origin).Y, unterarm = (hand.AffineInverse() * arm.Origin).Length();
+        var ort = hand * ((laenge > 0.75f * unterarm ? Klein : Gross) * laenge); // Hand zu Unterarm: Menschen und Elben 0,62, Zwerge und Halblinge ab 0,86
+        return new(ort, (ort - arm.Origin).Normalized());
+    }
 
     internal Handgriff Mischen(Handgriff b, float t) => new(Ort.Lerp(b.Ort, t), Arm.Lerp(b.Arm, t).Normalized());
 }
@@ -41,7 +44,7 @@ internal sealed class Handbahn
     /// <param name="armwinkel">So viel Grad hält die Stadtkleidung den Arm zusätzlich vom Körper ab (KleiderTraeger.Armfreiheit).</param>
     internal Handbahn(Skeleton3D sk, Animation clip, float abstand, Transform3D[]? stand = null, float armwinkel = 0)
     {
-        var (arm, finger) = Handgriff.Knochen(sk);
+        var (arm, hand, finger) = Handgriff.Knochen(sk);
         int oberarm = sk.GetBoneParent(arm);
         var abspreizen = new Basis(Vector3.Back, -Mathf.DegToRad(armwinkel));
         var spuren = new Dictionary<(int, Animation.TrackType), int>();
@@ -61,7 +64,7 @@ internal sealed class Handbahn
                 var lage = sk.GetBoneParent(k) is >= 0 and var eltern ? Gesamt(eltern) * pose(k) : pose(k);
                 return k == oberarm ? new Transform3D(abspreizen * lage.Basis, lage.Origin) : lage;
             }
-            return finger < 0 ? Handgriff.AmArm(Gesamt(arm), abstand) : Handgriff.InHand(Gesamt(arm), Gesamt(finger));
+            return finger < 0 ? Handgriff.AmArm(Gesamt(arm), abstand) : Handgriff.InHand(Gesamt(arm), Gesamt(hand), Gesamt(finger));
         }
 
         Transform3D Pose(int k, double zeit)
