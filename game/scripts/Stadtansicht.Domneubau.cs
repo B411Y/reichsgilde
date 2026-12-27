@@ -215,13 +215,14 @@ public partial class Stadtansicht
             if (zeigtAhtnisch && ahtnisch is null && !ahtnischVersucht)
             {
                 ahtnischVersucht = true;
-                ahtnisch = DomAhtnischBauen(raum, domKennung, domlicht);
+                ahtnisch = DomAhtnischBauen(raum, domKennung, domlicht, w);
             }
             if (ahtnisch is not null)
             {
                 ahtnisch.Wurzel.Visible = zeigtAhtnisch;
                 foreach (var stueck in ahtnisch.Aus) stueck.Visible = !zeigtAhtnisch;
                 if (ahtnisch.Geistlicher is { } geistlicher) geistlicher.Visible = arbeitszeit; // wie der Bischof; er bleibt auch zur Messe stehen
+                if (zeigtAhtnisch) DomGeistlicherNachfuehren(ahtnisch, w);
                 DomAhtnischAtmen(ahtnisch);
             }
             domlicht?.Nachfuehren(Domlicht.Bei(_gezeigteStimmung?.Hell ?? 1f, _daemmerung, messe[0]),
