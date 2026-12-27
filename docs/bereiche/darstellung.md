@@ -732,7 +732,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Platz | 2,7 bis 4,5 MB je Satz, berechnet: rund 90 MB für die 24 gesunden Gänge, dazu rund 20 MB für die sechs Hinksätze (es hinken nur Männer der Menschen). | 26.12.2026 |
 | Hinkende | Bis ihr Satz fertig ist, hinken sie auch in der Ferne sichtbar, am Skelett des Arbeitsmodells. | 26.12.2026 |
 | Schritttakt am Arbeitsmodell | Wer ohne Stadtkleidung geht, zeigt meist den gemeinsamen Clip „Gehen“, nicht seine eigene Gangart. Der Takt richtet sich jetzt nach diesem Clip (`Figur.GehenDauer`); vorher rechnete er mit der Schrittlänge der Gangart, und die Füße rutschten. Nur gerechnet, im Spiel noch anzusehen. | 26.12.2026 |
-### Wimpel zum Festmarkt (PR #…)
+### Wimpel zum Festmarkt (PR #726)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
