@@ -33,7 +33,7 @@ Teile: [1 Kurz](#1-kurz-für-den-nutzer) · [2 Fragen](#2-fragen-an-den-nutzer) 
 3. **Warten verdirbt den Spaß.** Würfeln, Setzen, Jahresende und Pausen kosten bei acht Spielern leicht viele Minuten.
 4. **Partien sind lang.** Ein Spieljahr dauert 15 Minuten, bis 1600 wären es 50 Stunden.
 
-**Was du tun kannst:** Zuerst zählen MP-1, MP-2 und MP-3 (Teil 2). Ohne Antwort geht es trotzdem weiter, dann gilt vorläufig die Empfehlung. Eine Frage ist weggefallen, elf sind übrig.
+**Was du tun kannst:** MP-1, MP-2 und MP-3 sind seit dem 27.12.2026 entschieden (Teil 2). Von den übrigen Fragen geht es ohne Antwort trotzdem weiter, dann gilt vorläufig die Empfehlung. Eine Frage ist weggefallen, acht sind offen.
 
 ---
 
@@ -45,7 +45,7 @@ Teile: [1 Kurz](#1-kurz-für-den-nutzer) · [2 Fragen](#2-fragen-an-den-nutzer) 
 |---|---|---|
 | Grundform | gegeneinander in einer Stadt, Rivalen füllen auf, bis 8 Spieler, Steam und Heimnetz | Nutzer, im Auftrag vom 27.12.2026 bestätigt; im Repository steht davon nur „Lockstep, bis 8 Menschen“ (`docs/bereiche/archiv/kern.md:539`) |
 | Tempo | gemeinsam; schneller nur, wenn alle zustimmen | wie oben |
-| Pause | jeder darf, aber begrenzt | wie oben. Damit ist F9 in `docs/entwuerfe/top25-2512.md:53` beantwortet; die dortige Empfehlung „das Tempo wählt der Gastgeber“ gilt nicht |
+| Pause | jeder darf, unbegrenzt | Nutzer 27.12.2026 (MP-1), ersetzt „begrenzt“. Damit ist F9 in `docs/entwuerfe/top25-2512.md:53` beantwortet; die dortige Empfehlung „das Tempo wählt der Gastgeber“ gilt nicht |
 | Alte Spielstände | egal | Auftrag vom 27.12.2026 |
 | **MP-10, Startplatz (gestrichen)** | Alle würfeln zugleich, danach setzt einer nach dem anderen. Wer zu lange wartet, kommt ans Ende, sein Platz wird gelost (2 Minuten, dann 15 Sekunden) | Nutzer 23.12.2026, `docs/bereiche/kern.md:390–392` |
 | **MP-10, Beruf (gestrichen)** | Jeder Beruf höchstens einmal je Partie; im Mehrspieler gilt „wer zuerst wählt“ | Nutzer 11.11.2026, `docs/bereiche/archiv/kern.md:1332`. `docs/bereiche/kern.md:83` sagt ohne Quelle das Gegenteil, siehe Teil 15 |
@@ -55,30 +55,33 @@ Die Nummern sind dieselben wie im Plan vom 23.12.
 ### Zuerst wichtig (für zwei Spieler im Heimnetz)
 
 **MP-1 Wie viel Pause darf jeder machen?**
-*Beispiel:* Anna drückt mitten im Jahr Pause, weil es an der Tür klingelt. Ben will weiterspielen. Dass die Pause begrenzt ist, steht fest, es fehlen die Zahlen.
+**Entschieden (Nutzer 27.12.2026): Pause ist für jeden unbegrenzt.** Das ersetzt das frühere „begrenzt“; keine der drei Möglichkeiten unten gilt.
+
+*Beispiel:* Anna drückt mitten im Jahr Pause, weil es an der Tür klingelt. Ben will weiterspielen.
 - **A** 3 Pausen je Spieler und Spieljahr, jede höchstens 2 Minuten. Sind alle einverstanden, auch länger.
 - **B** Ein Zeitkonto: 5 Minuten je Spieler und Spieljahr, frei aufgeteilt.
 - **C** Eine Pause je Spieljahr, höchstens 5 Minuten.
 
-*Empfehlung:* **A.** Leicht zu merken, reicht für die Tür, und niemand kann alle lange aufhalten.
-*Ohne Antwort:* Die erste Fassung für zwei Spieler hat nur einen einfachen Pausenknopf ohne Zählung. Danach wird A gebaut, die Zahlen bleiben einstellbar.
+*Frühere Empfehlung A (überholt):* Leicht zu merken, reicht für die Tür, und niemand kann alle lange aufhalten.
 
 **MP-2 Hält das Jahresende für alle kurz an?**
+**Entschieden (Nutzer 27.12.2026): Das Jahresende hält für alle an. Sobald der erste Spieler alles durchgeklickt hat, haben die übrigen noch 60 Sekunden, dann beginnt das nächste Jahr.** Vorher läuft keine Frist.
+
 *Beispiel:* Um 23 Uhr endet das Jahr, Ratssitzung und Jahresbericht kommen. Anna liest noch, bei Ben arbeitet schon die Gießerei.
 - **A** Die Zeit steht, bis alle „Weiter“ gedrückt haben, höchstens 60 Sekunden.
 - **B** Die Zeit läuft durch, jeder liest nebenher.
 
-*Empfehlung:* **A.** Sonst verliert, wer liest. Die Grenze verhindert ewiges Warten. Es zählt nicht als Pause aus MP-1.
-*Ohne Antwort:* A gilt vorläufig, die 60 Sekunden bleiben einstellbar.
+*Frühere Empfehlung A, mit der geänderten Frist angenommen:* Sonst verliert, wer liest. Die Grenze verhindert ewiges Warten. Es zählt nicht als Pause aus MP-1.
 
 **MP-3 Was passiert mit eiligen Briefen bei hohem Tempo?**
+**Entschieden (Nutzer 27.12.2026): A.** Solange jemand eine eilige Frage offen hat, läuft das Spiel für alle einfach schnell.
+
 *Beispiel:* Annas Tochter wird krank, der Brief gibt 2 Spielstunden Zeit. Bei einfachem Tempo sind das etwa 95 Sekunden, bei achtfachem nur 12.
 - **A** Solange jemand eine eilige Frage offen hat, läuft die Zeit für alle einfach schnell.
 - **B** Das Tempo bleibt. Wer zu langsam ist, bekommt die Vorgabe, die im Brief steht.
 - **C** Die Zeit steht, bis geantwortet ist.
 
 *Empfehlung:* **A.** Niemand verpasst etwas, und niemand hält das Spiel ganz an. Die anderen sehen nur „eine Entscheidung steht an“, nicht bei wem.
-*Ohne Antwort:* In der ersten Fassung gilt B, weil es nichts zusätzlich braucht. A kommt mit den Pausenregeln.
 
 ### Wichtig für die Stufe danach
 
@@ -192,8 +195,8 @@ Größe: klein / mittel / groß, ohne Zeitangabe **[geschätzt]**. `Netz*.cs` si
 
 | Nr. | Schritt | Bereich | Hängt ab von | Größe | Prüfung |
 |---|---|---|---|---|---|
-| 2.1 | Begrenzte Pausen, einfaches Tempo bei eiligen Fragen (Teil 10) | kern, oberflaeche | Stufe 1, MP-1, MP-3 | mittel | Test der Regeln ohne Oberfläche; Klicktest |
-| 2.2 | Gemeinsames Jahresende | kern, oberflaeche | 2.1, MP-2 | klein | Einer schließt nicht: nach 60 Sekunden geht es weiter |
+| 2.1 | Unbegrenzte Pause für jeden, einfaches Tempo bei eiligen Fragen (Teil 10) | kern, oberflaeche | Stufe 1, MP-1, MP-3 | mittel | Test der Regeln ohne Oberfläche; Klicktest |
+| 2.2 | Gemeinsames Jahresende | kern, oberflaeche | 2.1, MP-2 | klein | Einer schließt nicht: 60 Sekunden, nachdem der erste alles durchgeklickt hat, geht es weiter; vorher steht die Zeit |
 | 2.3 | „Wartet auf …“: langsame und stumme Rechner | kern, oberflaeche | Stufe 1 | klein | Ein künstlich gebremstes Programm hält alle an und holt auf |
 | 2.4 | KI übernimmt ein Haus und gibt es zurück | kern, spiel-ki | MP-9 | mittel | Übergabe mitten im Würfeln, im Setzen, bei offener Frage und Karrenfahrt; danach gleiche Prüfsummen |
 | 2.5 | Neu abgleichen und Wiedereinstieg über Spielstand | kern, oberflaeche | 0.2, 0.3, 2.4 | groß | Verbindung im Prüfstand 20-mal trennen und wiederherstellen; danach 5 Jahre gleich |
@@ -498,7 +501,7 @@ Eigene Sockets sind die Rückfalllösung, falls ENet im Test Ärger macht. Steam
 | Thema | Heute [belegt] | Vorschlag zu mehreren |
 |---|---|---|
 | Pause bei Fenstern | Spielmenü, Entscheidungsbrief (nur Einzelspiel), Jahresbericht halten an (`Hauptszene.cs:1310`, `:434`; `Hauptszene.Entscheidungsbrief.cs:112`) | Kein Fenster hält an. Das Spielmenü zeigt „die Zeit läuft weiter“ und den Pausenknopf |
-| Pause | Leertaste, unbegrenzt | Kontingent, MP-1. Gezählt beim Gastgeber in Echtzeit, nicht im Kern, je Verbindung. Beim Neuladen beginnt es neu |
+| Pause | Leertaste, unbegrenzt | Jeder darf, unbegrenzt (MP-1) |
 | Tempo | jeder stellt frei | Jeder stellt sein **Wunschtempo**; es gilt das langsamste aller Wünsche. Das ist genau „schneller nur, wenn alle zustimmen“, ohne Abstimmungsfenster. KI-geführte Häuser zählen nicht mit. Teststufen 16× und 32× sind gesperrt |
 | Ratssitzung | Stimmen in den letzten 2 Spielstunden, Ergebnis fertig vor der Szene (`Stadtrat.cs:728–746`) | Regel bleibt. Die Szene ist Wiedergabe, jeder darf sie überspringen. Zeit: MP-2, MP-3 |
 | Vorschau im Rat | Prognose zählt gesetzte Stimmen aller Häuser mit (`scripts/RatAnzeige.cs:155`, `Ratssitzung.cs:425–441`) | Stimmen anderer Menschen als „offen“ führen, MP-6 |
@@ -541,8 +544,8 @@ Kein Aussehen; Entwürfe im Stil „Zunftlade“ folgen gesondert.
 
 **Im Spiel**
 
-- **Spielerliste:** Name, Haus, Verbindung, Wunschtempo, übrige Pausen, „KI führt das Haus“, „schaut zu“.
-- **Zeitleiste:** gemeinsames Tempo und eigener Wunsch getrennt; bei Pause: wer, Restzeit.
+- **Spielerliste:** Name, Haus, Verbindung, Wunschtempo, „KI führt das Haus“, „schaut zu“.
+- **Zeitleiste:** gemeinsames Tempo und eigener Wunsch getrennt; bei Pause: wer.
 - **„Wartet auf …“:** Name und Grund (lädt, langsam, Verbindung weg, Jahresende noch offen), Restzeit bis zur KI-Übernahme, dazu die Wahl aus MP-9.
 - **Chat** (Idee, siehe 3.5): kurzer Text an alle; flüchtig, nicht im Spielstand, läuft nicht durch den Kern. Eingabe darf keine Spieltasten auslösen.
 - **Meldungen:** Spieler verlässt die Partie, kommt zurück, Haus bankrott, neu abgeglichen.

@@ -16,7 +16,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 - (5) Bauen im Umland (Höfe und Gärten an Vorkommen) und in Köln (die Kölner Karte hat noch keine Wohnhausplätze); Verfall von Leerstand und Sanierungskosten nach Zustand (LEVELDESIGN §3) – Rest aus „Bauzonen, Bauplätze und Sanierung von Leerstand“ nach PR #103
 - (6) Multiplayer, Zuschauer-Modus
-- (Nutzer) Pausenregeln im Multiplayer
+- (Nutzer) Pausenregeln im Multiplayer: am 27.12.2026 entschieden (unter „Entscheidungen“, Mehrspieler), noch zu bauen (`docs/entwuerfe/mehrspieler-plan-2712.md`, Schritte 2.1 und 2.2).
 - (–) Sporadisches Leck beim Beenden im Rauchtest finden: „10 ObjectDB instances leaked“ und „10 RID allocations of type DummyTexture leaked“, im zweiten Start (mit Tafeln), nur auf GitHub, lokal nicht nachzustellen. Der Rauchtest wiederholt solche Funde seit PR #83; die Warnung „1. Versuch“ im Lauf zeigt, wie oft es vorkommt. Befund vom 16.10.: Vor dem Merge von PR #77 kein Fall in 40 Läufen, danach etwa jeder dritte Lauf, auch zweimal hintereinander im selben Lauf. In Schleifen im selben Job (Branch `experiment/leck`, mit und ohne Hinterzimmer, mit Menü-Start davor, mit und ohne `tee`) dagegen 0 von 152 Starts, und mit `--verbose` nie – es hängt am Zeitablauf
 - (–) Unfälle und Laune im Umland (Grube, Steinbruch …) und in Betrieben ohne Ware – bisher nur in Werkstätten mit Ware (PR #152)
 - (Nutzer) Ohne Karte (`messen 30 20`, Köln) baut die KI nicht, und seit Datenversion 40 gibt es dort keine Werkstatt mehr zu kaufen außer verkauften oder denen untergegangener Häuser: Vermögen der KI-Häuser −9 bis −20 % (PR #162). Das Spiel startet immer mit der Greybox, deshalb keine Änderung; sollte eine Stadt ohne Bauzonen je gespielt werden, braucht es eine Entscheidung (z. B. Werkstätten dort wieder unter `liegenschaften` oder Bauen auch ohne Karte)
@@ -438,3 +438,12 @@ Messung: WIRTSCHAFTSMODELL „Balancing 5“, Kurzfassung für den Nutzer [balan
 | Karrenverkauf | Abgelehnt, solange die Ladung nicht ins Lager passt (sonst ginge sie verloren oder über die Grenze). Beim Verkauf des Betriebs gilt keine Grenze, denn das Lager wird ausgezahlt. | 26.12.2026 |
 | Feste Kennung | `Karren.Kennung` zählt je Partie hoch und kehrt nie wieder; Nummer und Name können das nicht leisten. In den Befehlen wahlweise, ohne sie gilt die Nummer wie bisher (KI, alte Protokolle). Ältere Spielstände bekommen sie beim Laden. | 26.12.2026 |
 | Bestätigter Preis | Der Befehl nennt den angezeigten Betrag; ist es inzwischen schlechter, geschieht nichts. Für den Einkauf ebenso (`Hoechstkosten`). | 26.12.2026 |
+
+### Mehrspieler: Pause, Jahresende, eilige Fragen (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Pause (MP-1) | Für jeden unbegrenzt. Ersetzt das frühere „begrenzt“. | 27.12.2026 |
+| Jahresende (MP-2) | Hält für alle an. Nutzer: „sobald ein Spieler komplett durchgeklickt hat, haben die restlichen dann noch 60 Sekunden Zeit“, dann beginnt das nächste Jahr. | 27.12.2026 |
+| Eilige Fragen (MP-3) | Solange jemand eine eilige Frage offen hat, läuft das Spiel für alle einfach schnell. | 27.12.2026 |
+| Tempo | Schneller nur, wenn alle zustimmen (ältere Entscheidung). Die Empfehlung „das Tempo wählt der Gastgeber“ gilt nicht. | 27.12.2026 |

@@ -22,7 +22,7 @@ Reiter in „Familie“: **Person · Lebensweg · Haus · Brautschau · Stammbau
 | Taste F, Brief, Wohnstube, Familienbuch und Lesepult im Raum | HS:1604-1607, HM:450, HS:1760, HS:1721, HS:1730 | „Familie“, Reiter „Haus“ |
 | Knopf im Wohnhaus | WH:118 | ebenso |
 | Fach „Familie“: Familienbuch, Stammbaum, Chronik, Erben | HF:116-121 | je der passende Reiter |
-| Fach „Familie“: offene Entscheidungsbriefe mit Frist | HF:110-115 | Siegel mit Knopf in der Kopfzeile, wenn das kleine Fenster entfällt (P-1) |
+| Fach „Familie“: offene Entscheidungsbriefe mit Frist | HF:110-115 | Siegel mit Knopf in der Kopfzeile, weil das kleine Fenster entfällt (P-1, entschieden) |
 | 3D-Familienbuch: aufschlagen, umblättern beim Reiterwechsel | HB:53, HB:60, HB:97, HB:113 | bleibt; das neue Fenster liefert die Nummer des Reiters |
 | Klick auf irgendein Porträt | PA:133-134, CA:58-68, HS:227-228 | eigenes Haus „Familie“, sonst „Person“ |
 | „Hinsehen“ in einer Meldung | HM:335 | wie Klick auf ein Porträt |
@@ -249,4 +249,4 @@ Eine Klasse `FamilieTischAnzeige : TischFenster` für beide Fenster, dazu `Famil
 
 **F-4. Soll ein Klick auf dein Amt den Rat öffnen?** Heute steht dort nur Text. *Beispiel: Klick auf „Amt: Zöllner“ öffnet den Ämterbaum beim Zöllner.* **Empfehlung: ja.** Das ist neu und noch nicht eingeplant.
 
-Die Frage, ob ein Klick auf das Fach „Familie“ gleich dieses Fenster öffnet, steht als **P-1** im [Plan Personal](1-personal.md).
+Die Frage, ob ein Klick auf das Fach „Familie“ gleich dieses Fenster öffnet, steht als **P-1** im [Plan Personal](1-personal.md). **Entschieden (Nutzer 27.12.2026): ja.**

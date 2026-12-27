@@ -70,6 +70,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 - (Würfeln um die Startplätze) Mehrspieler: `StartplatzVerfallen` mit den Fristen zählt die Oberfläche noch nicht. Würfelcontroller nur nach Code geprüft.
 - (Bautafel) Bei 200 % auf 1280 × 800 rollt die Tafel „Euer Platz in der Stadt“ stark (alter Stil, nicht Teil des Würfelns).
+- (Fenster Personal, Familie, Rat) P-1 bis P-3 sind am 27.12.2026 entschieden (unter „Entscheidungen“), noch zu bauen nach `docs/entwuerfe/fenster-2712/`.
 
 ## Entscheidungen
 
@@ -356,3 +357,11 @@ Umgesetzt mit selbst gezeichneten Umrissen (`tools/assets/zeichenschrift_bauen.p
 | Bestätigter Preis | Kauf, Verkauf und Karrenverkauf schicken den angezeigten Betrag ungerundet mit, gemerkt beim Anzeigen (`Angebot.Betrag`). | 27.12.2026 |
 | Sperren | Lagerplatz und Geld für einen neuen Karren sagt der Kern (`FreierLagerplatz`, `OhneLagerplatz`, `KarrenKaufVerboten`, `KarrenVerkaufVerboten`); beim Warenkauf bleibt die Überschrift „Nicht genug Geld“ im Fenster, der Kern lehnt dasselbe ab. | 27.12.2026 |
 | Abladen mit Rest | Mengenfrage und Ziehvorschau nennen, wie viel nicht ins Lager passt; „Alles abladen“ nennt den Rest im Hinweis, der Kern in der Meldung. | 27.12.2026 |
+
+### Fenster Personal, Familie und Rat (PR #…)
+
+| Frage | Entscheidung | Datum |
+|---|---|---|
+| P-1 | Klick auf „Personal“, „Familie“ oder „Rat“ öffnet gleich das große Fenster. | 27.12.2026 |
+| P-2 | Rückfrage vor „Entlassen“ und „Anklage erheben“. | 27.12.2026 |
+| P-3 | Personal: links die Liste, rechts ein großes Blatt zur gewählten Person. | 27.12.2026 |

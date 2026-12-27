@@ -16,7 +16,7 @@ Stand, Kürzel (PE, HS, …), Bausteine (B1–B14) und Lücken (V1–V7) stehen 
 | Funktion heute | Fundstelle | Platz im neuen Fenster |
 |---|---|---|
 | 3D-Personalbuch: Kamera schwenkt, Buch schlägt auf, Tafel blendet ein | HB:52, HB:96, HB:117-119 | bleibt, das neue Fenster tritt an diese Stelle |
-| Fach „Personal“, dann „Personalbuch“ | HF:258, HF:271 | gleich das Fenster, wenn Frage 1 ja |
+| Fach „Personal“, dann „Personalbuch“ | HF:258, HF:271 | gleich das Fenster (P-1, entschieden) |
 | „Personalbuch“ in der Warnung des Werkstattfensters | WT:223, WT:253, HS:621 | unverändert; die Zeile „einstellen“ ist gewählt |
 | „Beheben“ in der Kurzübersicht bei fehlendem Personal | BU:176 | ebenso |
 | Brief „Zum Personalbuch“, auch beim Starthinweis | HM:452-455, LM:29 | unverändert |
@@ -40,7 +40,7 @@ Stand, Kürzel (PE, HS, …), Bausteine (B1–B14) und Lücken (V1–V7) stehen 
 | Lohn im Jahr; Grundlohn und Lohnstufe im Tooltip | PE:77, PE:90 | Blatt; Rechnung im Tooltip |
 | Befördern mit Kosten, 1 AP, Sperrgrund | PE:78-86 | Hauptknopf im Blatt mit Kosten und AP |
 | Prämie für einen, Sperrgrund | PE:87 | Knopf im Blatt |
-| Entlassen, sofort | PE:88 | Knopf im Blatt, abgesetzt; Rückfrage siehe Frage 2 |
+| Entlassen, sofort | PE:88 | Knopf im Blatt, abgesetzt; mit Rückfrage (P-2, entschieden) |
 | Neuer Vorarbeiter: eine von drei Eigenschaften, für immer | PE:93-107 | drei Karten im Blatt; Siegel in der Kopfzeile, bis gewählt ist |
 
 ### 1.3 Für den ganzen Betrieb
@@ -56,7 +56,7 @@ Stand, Kürzel (PE, HS, …), Bausteine (B1–B14) und Lücken (V1–V7) stehen 
 
 | Funktion | Fundstelle | Warum |
 |---|---|---|
-| Kleines Fenster mit Leuten und „einstellen“ | HF:258-273 | entfällt nur mit Frage 1; Liste, Einstellen und Sperrgrund stehen dann im großen |
+| Kleines Fenster mit Leuten und „einstellen“ | HF:258-273 | entfällt (P-1, entschieden); Liste, Einstellen und Sperrgrund stehen dann im großen |
 | Umland: Leute mit „−“ und „+“ | BV:404-413, BV:828-829 | dort gibt es keinen Innenraum |
 | Einer Ware zuteilen | WK:361-369 | gehört zum Werkstattfenster |
 | Wer der Wache wo Dienst tut | WP:25-49 | eigener Wachplan |
@@ -78,7 +78,7 @@ Stand, Kürzel (PE, HS, …), Bausteine (B1–B14) und Lücken (V1–V7) stehen 
 | Meldung im Fenster | TF:63 | abgelehnter Befehl |
 | `UiHilfe.ApKosten` | UH:91 | Befördern |
 
-**Es fehlt:** gemeinsame Kopfzeile mit Warnung (V1), Zeile mit Gesicht (V4), allgemeine Rückfrage (V2, nur mit Frage 2), Zeichen für Laune und Tempo (V6), Medaillons der Eigenschaften (bis dahin zeichnet `ZugIcon` einen Ring mit Anfangsbuchstaben, CA:342, CA:381-387; die Klasse nimmt heute nur Charakterzüge an).
+**Es fehlt:** gemeinsame Kopfzeile mit Warnung (V1), Zeile mit Gesicht (V4), allgemeine Rückfrage (V2, für P-2), Zeichen für Laune und Tempo (V6), Medaillons der Eigenschaften (bis dahin zeichnet `ZugIcon` einen Ring mit Anfangsbuchstaben, CA:342, CA:381-387; die Klasse nimmt heute nur Charakterzüge an).
 
 ---
 
@@ -158,7 +158,7 @@ Neue Klasse `PersonalTischAnzeige : TischFenster`, daneben `Personalliste.cs` oh
 | K2 | `--einstellen=Lehrling`; `--beruf=Dieb`; „+ Lehrling“ bis voll | Plakette zählt mit, Zeile dann blass mit Grund |
 | K3 | mit `--spulen=<Ticks>` Erfahrung sammeln, „Befördern“ bei Tempo 4 eine Sekunde halten | genau eine Beförderung, 1 AP weniger |
 | K4 | ohne `--vermoegen` | Knöpfe grau mit Grund, kein Befehl |
-| K5 | „Entlassen“ | Person weg, nächste gewählt, Kosten gebucht; mit Frage 2: erst die Rückfrage |
+| K5 | „Entlassen“ | Person weg, nächste gewählt, Kosten gebucht; erst die Rückfrage (P-2) |
 | K6 | Vorarbeiter erreichen (mehrere Jahre vorspulen [vermutet]) | Karte gewählt, Medaillon da |
 | K7 | `--innen=1 --buch=personal`; Esc; dasselbe mit gesetzter Nadel | Buch klappt zu, Kamera zurück, kein Fenster bleibt |
 | K8 | `--uigroesse=150`, `200`; Tab, Pfeile, Leertaste nach Klick | nichts abgeschnitten, Kamera steht, Pause statt zweitem Klick |
@@ -170,6 +170,8 @@ Neue Klasse `PersonalTischAnzeige : TischFenster`, daneben `Personalliste.cs` oh
 ---
 
 ## 7. Fragen an dich
+
+**Entschieden (Nutzer 27.12.2026): P-1, P-2 und P-3 jeweils wie empfohlen.** Klick auf „Personal“, „Familie“ oder „Rat“ öffnet gleich das große Fenster; Rückfrage vor „Entlassen“ und „Anklage erheben“; links die Liste, rechts ein großes Blatt zur gewählten Person.
 
 **P-1. Soll ein Klick auf das Fach gleich das große Fenster öffnen?** Bei „Lager“ und „Produktion“ hast du ja gesagt. Heute kommt bei „Personal“, „Familie“ und „Rat“ erst ein kleines Fenster dazwischen. *Beispiel: Klick auf „Personal“, und die Liste deiner Leute ist da; heute musst du noch auf „Personalbuch“ klicken.* **Empfehlung: ja, bei allen dreien.** Was das kleine Fenster zeigt, steht auch im großen.
 

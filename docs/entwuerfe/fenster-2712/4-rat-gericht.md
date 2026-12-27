@@ -17,7 +17,7 @@ Stand, Kürzel, Bausteine (B1–B14) und Lücken (V1–V7) stehen in der [Übers
 | Funktion heute | Fundstelle | Platz im neuen Fenster |
 |---|---|---|
 | Taste R, Knopf am Rathaus, Brief | HS:1612-1615, HS:446, HM:451 | letzter Reiter der Sitzung, sonst „Ämter“ |
-| Fach „Rat“: Kurzwerte und vier Wege | HF:180-201 | je der passende Reiter; Kurzwerte in der Kopfzeile, falls P-1 ja |
+| Fach „Rat“: Kurzwerte und vier Wege | HF:180-201 | je der passende Reiter; Kurzwerte in der Kopfzeile (P-1, entschieden) |
 | Kurzübersicht am Rathaus: Kasse, Sitzung, Amt | RT:68-75, RT:106-121 | bleibt, gleiche Wege |
 | Räume und Gegenstände im Rathaus | HS:1733-1746, HS:1752-1757, RG:21-28 | gleiche Ziele, Gericht auf Reiter „Gericht“ |
 | Gericht: Knopf am Rathaus, eigenes Amt | HS:459, HS:448 | Reiter „Gericht“ |
@@ -103,7 +103,7 @@ Stand, Kürzel, Bausteine (B1–B14) und Lücken (V1–V7) stehen in der [Übers
 | Prognose vor der Anklage, sicher ab wie vielen Beweisen | GE:177-186 | Blatt |
 | Razzia der eigenen Wache mit Chance und Sperrgrund | GE:154-162 | Knopf, nur mit Wache |
 | Spitzel ansetzen, „ist angesetzt“ | GE:163-167 | Knopf; danach Zeichen in der Zeile |
-| Anklage erheben mit Gebühr, gesperrt ohne Beweise | GE:168-171 | Hauptknopf im Blatt; Rückfrage: P-2 |
+| Anklage erheben mit Gebühr, gesperrt ohne Beweise | GE:168-171 | Hauptknopf im Blatt; mit Rückfrage (P-2, entschieden) |
 | Laufende Verfahren: Anklagepunkte, auch ein angezeigtes Geheimnis; Stand heute | GE:205-212 | links Gruppe „Verfahren“ |
 | Richter: Name, Rolle, Überzeugung, beschenken mit Betrag | GE:197-203, GE:217-226 | rechts drei Richter, Mengenreihe |
 | Buße bei Schuldspruch; ob der Stadtrichter sie geändert hat | GE:277-293 | Zeile im Blatt |
@@ -132,7 +132,7 @@ Stand, Kürzel, Bausteine (B1–B14) und Lücken (V1–V7) stehen in der [Übers
 | `TischListe` mit Gruppen | TL:12, TL:33 | Anträge, Häuser, Verfahren |
 | `Tisch.Mulde` | TI:71 | Blatt, Karte „Antrag“ |
 | Mengenreihe | MH:86-114 | Geschenke (V3 aus Plan 2) |
-| `Rueckfragefenster` | RF:18 | Anklage, falls P-2 ja (V2) |
+| `Rueckfragefenster` | RF:18 | Anklage (V2, P-2 entschieden) |
 | `Tisch.Plakette` | TI:55 | Statut, Kasse, Steuersatz |
 | `TischBalken` | FT:1694 | Prognose, Beweiskraft, Bauzeit |
 | Porträt | PA:163, PA:155, PA:173 | Amtsinhaber, Bewerber, Richter |
@@ -247,4 +247,4 @@ Schritte 8 und 9 erst beginnen, wenn die Testhilfe da ist.
 
 **R-5. Soll „Letzte Sitzung ansehen“ auch hier stehen?** Heute gibt es den Knopf nur in der kleinen Tafel am Rathaus. **Empfehlung: ja**, in der Gruppe „Letzte Sitzung“. Das ist neu und noch nicht eingeplant.
 
-Die Rückfrage vor „Anklage erheben“ steht als **P-2**, der Klick auf das Fach „Rat“ als **P-1** im [Plan Personal](1-personal.md).
+Die Rückfrage vor „Anklage erheben“ steht als **P-2**, der Klick auf das Fach „Rat“ als **P-1** im [Plan Personal](1-personal.md). **Entschieden (Nutzer 27.12.2026): beide ja.**

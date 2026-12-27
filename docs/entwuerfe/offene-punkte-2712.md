@@ -22,7 +22,7 @@ In Klammern steht die Größe der Arbeit, am Ende die Nummer in der Tabelle.
 10. **Geräusche an Ort und Stelle (mittel).** Aus Schmiede, Steinmetzhütte und Schänke hört man etwas. Hafen und die übrigen Werkstätten sind stumm. (S2)
 11. **Klappbrücke und Würfeltisch ohne Ton (klein).** Die Brücke öffnet sich lautlos, und auch Becher und Würfel sind nicht zu hören. Es fehlen nur die Aufnahmen. (D272, S29)
 12. **Gespräche der Passanten (groß).** Die Leute auf der Straße sagen noch keine Sätze. Der Leitfaden ist fertig und wartet auf deine Antworten. (S20)
-13. **Partie für mehrere Menschen (groß).** Das Spiel kennt bisher genau einen menschlichen Spieler. Pause, Tempo und Spielerplätze sind noch nicht geregelt. (K22, K25, K97, K102, K3)
+13. **Partie für mehrere Menschen (groß).** Das Spiel kennt bisher genau einen menschlichen Spieler. Pause und Tempo sind seit dem 27.12. entschieden (unten K3, K25), aber nicht gebaut; die Spielerplätze sind noch nicht geregelt. (K22, K25, K97, K102, K3)
 14. **Möbel für die übrigen Stuben (groß).** Nur eine Menschenstube hat die neuen Möbel, alle anderen haben einfache Kisten. (M1)
 15. **Feine Einrichtung der Goldschmiede (mittel).** Die Schmiede der Stufe 2 ist eingerichtet, der Raum der Stufe 3 wirkt noch leer. (D392)
 16. **Karren parken nur an einem Markt (mittel).** Nur am Alten Markt in Köln fahren Handkarren sichtbar auf Stellplätze. Überall sonst gibt es keine. (D446)
@@ -68,7 +68,7 @@ Herkunft: „Eintrag“ heißt, die Empfehlung steht dem Sinn nach im Eintrag, i
 
 | Nr. | Frage | Empfehlung | Herkunft |
 |---|---|---|---|
-| K3, K25 | Wer darf im Mehrspieler die Zeit anhalten? | Jeder, und es gilt für alle; das Tempo wählt der Gastgeber | Eintrag |
+| K3, K25 | Wer darf im Mehrspieler die Zeit anhalten? | **Entschieden (Nutzer 27.12.2026):** Jeder, unbegrenzt, und es gilt für alle. Schneller nur, wenn alle zustimmen (ältere Entscheidung); „das Tempo wählt der Gastgeber“ gilt nicht | Eintrag |
 | D175 | Darf der Rhein im strengen Winter für einige Stunden ganz zufrieren? Bisher gilt deine Regel, dass ein breiter Fluss nie eine Decke bekommt. | Ja, nur für diese Stunden. Vorher den Schlamm bauen, das Eis danach | Eintrag |
 | S20 | Gespräche der Passanten: Umfang, Derbheit und Verständlichkeit | Die sechs Empfehlungen in docs/ton/gespraeche-stil.md, Abschnitt 10, annehmen | Eintrag |
 | K105 | Geldleiher schwächen: niedrigere Wechselgebühr, zusammen mit dem Karrentempo entscheiden? | Ja, beides in einer Messung, erst danach entscheiden | Eintrag |
@@ -229,14 +229,14 @@ Die hier gestrichenen Einträge zu alten Figuren (etwa D36, D38, D201, M8) stehe
 | Bereich | auf main | davon neu | erledigt | gegenstandslos | doppelt | offen | offen, im Spiel prüfen | wartet auf den Nutzer | unklar | zusätzlich außerhalb „Offen“ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Darstellung | 437 | 63 | 37 | 21 | 12 | 275 | 72 | 18 | 2 | 25 |
-| Kern | 111 | 16 | 11 | 4 | 6 | 72 | 1 | 16 | 1 | 0 |
+| Kern | 111 | 16 | 11 | 4 | 6 | 73 | 1 | 15 | 1 | 0 |
 | Oberfläche | 60 | 6 | 8 | 0 | 0 | 35 | 11 | 6 | 0 | 0 |
 | Modelle | 35 | 1 | 7 | 3 | 0 | 13 | 8 | 3 | 1 | 0 |
 | Sound | 28 | 1 | 0 | 2 | 2 | 15 | 1 | 8 | 0 | 3 |
 | Leveldesign | 20 | 1 | 1 | 2 | 0 | 13 | 3 | 1 | 0 | 1 |
 | Spiel-KI | 10 | 5 | 1 | 0 | 0 | 7 | 0 | 2 | 0 | 0 |
 | Infra | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 |
-| **Zusammen** | 703 | 93 | 65 | 32 | 20 | 430 | 97 | 55 | 4 | 29 |
+| **Zusammen** | 703 | 93 | 65 | 32 | 20 | 431 | 97 | 54 | 4 | 29 |
 
 ### Seit dem 23.12. schon auf main gestrichen
 
@@ -714,7 +714,7 @@ Diese 17 Einträge der alten Liste standen am 27.12. nicht mehr in den Bereichsd
 |---|---:|---|---|---|---|
 | K1 | 17 | offen | nein | (5) Bauen im Umland (Höfe und Gärten an Vorkommen) und in Köln (die Kölner Karte hat noch keine Wohnhausplätze); Verfall von … | – |
 | K2 | 18 | offen | nein | (6) Multiplayer, Zuschauer-Modus | – |
-| K3 | 19 | wartet auf den Nutzer | einzeln | (Nutzer) Pausenregeln im Multiplayer | Keine Entscheidung zur Pause im Mehrspieler in docs/bereiche; Befehle wirken in der Pause sofort: src/Reichsgilde.Core/Mehrspieler/Befehlsbote.cs:68 |
+| K3 | 19 | offen | einzeln | (Nutzer) Pausenregeln im Multiplayer | Entschieden (Nutzer 27.12.2026): Pause für jeden unbegrenzt, Jahresende und eilige Fragen nach MP-2 und MP-3, schneller nur, wenn alle zustimmen; noch zu bauen: docs/entwuerfe/mehrspieler-plan-2712.md |
 | K4 | 20 | offen | einzeln | (–) Sporadisches Leck beim Beenden im Rauchtest finden: „10 ObjectDB instances leaked“ und „10 RID allocations of type … | Rauchtest wiederholt weiter bei „leaked“: .github/workflows/build.yml:295 |
 | K5 | 21 | erledigt (gegenstandslos) | einzeln | (Fels P6) Optional aus dem Plan nicht gebaut: Knopf „steil wird Fels“ (einmaliger Malbefehl) und felsen … | Felspinsel-Fragen entschieden: docs/bereiche/archiv/darstellung.md:4334 |
 | K6 | 22 | erledigt | einzeln | (von Infra) Zum Leck beim Beenden, Befund vom 16.10.2026: Einmal kam statt des Lecks ein Absturz (Rückgabewert 139, „36 … | Absturz beim Beenden: nebenläufige Speicherbereinigung ist aus (PR #683), danach 0 von 40 Starts: docs/bereiche/infra.md, „GC nicht nebenläufig“. Das Leck selbst bleibt in K4 |
@@ -736,7 +736,7 @@ Diese 17 Einträge der alten Liste standen am 27.12. nicht mehr in den Bereichsd
 | K22 | 38 | offen | einzeln | (Mehrspieler) Partieaufbau für mehrere Menschen: NeuePartie kennt genau einen Menschen, der Spielstand merkt sich ein … | Spielstand kennt ein `Spielerkonto`: src/Reichsgilde.Core/Speichern/Speicherstand.cs:45 |
 | K23 | 39 | offen | nein | (Mehrspieler) Reihenfolge aus Dictionary/HashSet nach Remove und Laden durchsehen (Bewerbungen im Rat, Karrenladung und … | – |
 | K24 | 40 | erledigt | einzeln | (Nutzer, Mehrspieler) Ob der neue CI-Job „Gleichheit Linux/Windows“ Pflichtprüfung für main wird (Schutzregel). | Gleichheit ist eine der 4 Pflichtprüfungen: CLAUDE.md:42 |
-| K25 | 41 | offen | einzeln | (Mehrspieler M3) Was heute außer Befehlen den Zustand ändert, muss zu Befehlen im Zugtakt werden, sonst bleibt das … | `SofortWennZeitSteht` ist an: src/Reichsgilde.Core/Mehrspieler/Befehlsbote.cs:68 |
+| K25 | 41 | offen | einzeln | (Mehrspieler M3) Was heute außer Befehlen den Zustand ändert, muss zu Befehlen im Zugtakt werden, sonst bleibt das … | `SofortWennZeitSteht` ist an: src/Reichsgilde.Core/Mehrspieler/Befehlsbote.cs:68. Die Frage zu Pause und Tempo ist entschieden (27.12., siehe K3), der Bau steht aus |
 | K26 | 42 | offen | nein | (Erbgut) Angeborene Züge und Erbgut hängen nicht zusammen (Stark ohne Muskelkraft, Schön ohne Gesicht). Empfehlung: erst mit … | – |
 | K27 | 43 | offen | nein | Ein Betrieb, dessen Platz am selben Knoten des Karrennetzes hängt wie der Markt, bekommt die feste Fahrzeit statt der … | – |
 | K28 | 44 | offen | nein | (Gelände) Höhenkarten: Am Rand des Bildes entsteht eine Kante, wenn das Gelände daneben anders hoch liegt (Punkte außerhalb … | – |

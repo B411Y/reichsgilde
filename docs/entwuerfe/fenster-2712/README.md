@@ -12,7 +12,7 @@ Vier Pläne für die Fenster, die noch nicht im neuen Stil „Zunftlade“ gebau
 - **Porträts:** Die Pläne bauen kein eigenes Bild. Sie lassen Platz für das gemeinsame 3D-Porträt aus dem Charakterbaukasten (Abschnitt 4).
 - **Neu in jedem Plan:** Schritt 1 ist immer ein gezeigter Entwurf. Gebaut wird erst nach deiner Wahl.
 - **Größte Risiken:** eine Funktion geht beim Umbau verloren (dagegen: die Tabellen in Abschnitt 1 jedes Plans); das 3D-Buch im Raum und das neue Fenster kommen aus dem Takt; Gerichtsverfahren lassen sich heute nicht vorführen.
-- **Fragen an dich:** 17, höchstens fünf je Fenster (Übersicht in Abschnitt 8).
+- **Fragen an dich:** 17, höchstens fünf je Fenster (Übersicht in Abschnitt 8). P-1 bis P-3 sind seit dem 27.12.2026 entschieden.
 
 **Kennzeichnung:** Was eine Fundstelle hat, wurde im Code gelesen. **[geschätzt]**, **[gerechnet]** und **[vermutet]** stehen an allem anderen. Es wurde nichts gebaut, gestartet oder gemessen.
 
@@ -63,7 +63,7 @@ Stunden stehen nicht mehr da: Für die gebauten Fenster ist im Repository keine 
 | Nr. | Fehlt | Heute | Vorschlag | Wann |
 |---|---|---|---|---|
 | V1 | **Kopfzeile aus einer Hand:** Warnung mit Siegel, Text und Knopf; Kasse; Reiter | Warnung doppelt gebaut (MT:134-144, WT:107-116), Kasse doppelt (MT:149-157, KT:89-97), Reiter nur im Karrenfenster und nicht öffentlich (KT:107-120) | nach `Tisch` bzw. `TischFenster` verschieben, Aussehen unverändert | Personal, Schritt 2; Reiter: Wohnhaus, Schritt 3 |
-| V2 | **Rückfrage für beliebige Befehle** mit Schutz gegen Doppelklick | nur für Handel (RF:281) und Karrenverkauf (RF:363); der Schutz ist nicht öffentlich (RF:339) | eine dritte, allgemeine Fassung im selben Baustein | Personal, falls Frage 2 mit ja beantwortet wird; sonst Wohnhaus (Räume anbauen) |
+| V2 | **Rückfrage für beliebige Befehle** mit Schutz gegen Doppelklick | nur für Handel (RF:281) und Karrenverkauf (RF:363); der Schutz ist nicht öffentlich (RF:339) | eine dritte, allgemeine Fassung im selben Baustein | Personal, für P-2 (entschieden); sonst Wohnhaus (Räume anbauen) |
 | V3 | **Mengenreihe** „−“, Feld, „+“ | nur im Marktfenster (MH:86-114), ähnlich noch einmal im Karrenfenster | gemeinsamer Baustein | Wohnhaus, Kredit |
 | V4 | **Zeile mit Gesicht** | `Figur` im Werkstattfenster (WK:317-358), nicht öffentlich | `TischZeile` mit `PortraetAnzeige` darin | Personal, Schritt 3 |
 | V5 | **Balken nach beiden Seiten** (Meinung von −100 bis +100) | alte Farben fest im Code (MB:44) | Farben ins Thema | Familie |
@@ -159,9 +159,9 @@ Die ausführliche Fassung mit Beispiel steht am Ende jedes Plans.
 
 | Nr. | Frage | Empfehlung |
 |---|---|---|
-| P-1 | Klick auf „Personal“, „Familie“, „Rat“ gleich ins große Fenster? | ja |
-| P-2 | Rückfrage vor Entlassen und vor Anklage? | ja |
-| P-3 | Personal: Liste mit einem Blatt statt einer Karte je Person? | ja |
+| P-1 | Klick auf „Personal“, „Familie“, „Rat“ gleich ins große Fenster? | **entschieden: ja** (Nutzer 27.12.2026) |
+| P-2 | Rückfrage vor Entlassen und vor Anklage? | **entschieden: ja** (Nutzer 27.12.2026) |
+| P-3 | Personal: Liste mit einem Blatt statt einer Karte je Person? | **entschieden: ja**, links Liste, rechts großes Blatt (Nutzer 27.12.2026) |
 | W-1 | Klick auf das eigene Haus zeigt erst eine kleine Übersicht? | ja |
 | W-2 | Drei Reiter statt fünf? | ja |
 | W-3 | Zeilen „AP“ und „Feierabend“ im Wohnhaus weglassen? | ja |
