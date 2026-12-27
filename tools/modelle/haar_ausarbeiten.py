@@ -27,8 +27,12 @@ FLACH = {"m01": .7, "m02": .8, "zm09": .8}                  # Der Topfschnitt st
 VERLEGT = .20                                              # Anteil der Strähnen, der vom dichten Wirbel nach vorn zieht
 SCHEITEL = [f for f in GLATT if f != "ew06"] + "m07 f10 zw07 em05 ew04 ew10".split()     # ohne echte Ponys (m02, m09, ew06). Haar am Scheitel lag in kleinen Schlaufen und ließ Löcher
 
+FUELLEN = {f: .16 for f in "em04 em07 em08 em10 ew03 ew08 ew09 zw06 zw08".split()} | {f: .22 for f in "hm01 hm03 hm05 hm08 hw10".split()}
+                                                           # Anteil der Strähnen, der in den breiten Scheitel bzw. auf den vorderen Oberkopf zieht (Nutzer 27.12.2026)
+LOCKEN = set("hm01 hm03 hm05 hm08 hw10".split())            # einzelne Strähnen standen oben ab
+
 GEBUNDEN = {"em07", "ew08"}                                # straff nach hinten gebunden, dort liegt das Haar schon dicht
-GESCHOREN = {"m05", "m08", "zm07"}                          # Tonsur und Schur: Strähnen unverändert, nur die Textur neu
+GESCHOREN = {"m05", "zm07"}                                # Schur: Strähnen unverändert, nur die Textur neu; die Tonsur m08 baut tonsur.py
 
 
 def git(pfad):
@@ -229,6 +233,53 @@ def oberkopf(p, alt, frei, wurzeln, maske, kopf, zufall, wellig, offen, gruppe):
     return wahl
 
 
+def fuellen(form, p, alt, frei, wurzeln, maske, kopf, zufall, gruppe):
+    """Schließt kahle Stellen am Oberkopf: Strähnen, die sehr dicht stehen, wachsen neu, wo kaum Haar liegt, und folgen dort dem Verlauf ihrer Nachbarn.
+    So bleibt die Frisur, wie sie ist. Die Zahl der Strähnen bleibt gleich."""
+    lang = np.linalg.norm(np.diff(p, axis=1), axis=2).sum(1)
+    ort = np.nan_to_num(kopf.ort, nan=-9.)
+    platz = kopf.auf & ndimage.binary_erosion(maske > .5, iterations=2) & (ort[..., 1] > .062) & (ort[..., 2] > -.045)
+    yy, xx = np.where(platz); stelle = ort[yy, xx]
+    flaeche = 1 / np.maximum(np.linalg.norm(np.cross(kopf.jac[yy, xx, 0], kopf.jac[yy, xx, 1]), axis=-1), 1e-3)
+    lange = frei & (lang > .6 * np.median(lang[frei]))
+    dicht = cKDTree(p[:, 0]).query_ball_point(p[:, 0], .006, return_length=True).astype(float)
+    weg = np.where(lange & (p[:, 0, 1] > .02))[0]
+    um = zufall.choice(weg, int(len(p) * FUELLEN[form]), replace=False, p=dicht[weg] ** 2 / (dicht[weg] ** 2).sum())
+    bleibt = lange.copy(); bleibt[um] = False
+    for runde in np.array_split(um, 4):
+        da = np.where(bleibt)[0]
+        punkte = p[da][:, 1:24].reshape(-1, 3)
+        h, _, _ = kopf.hoehe(punkte)
+        deckung = cKDTree(punkte[h < .014]).query_ball_point(stelle, .004, return_length=True)
+        g = flaeche * np.exp(-deckung / max(np.percentile(deckung, 25), 4)); g /= g.sum()
+        nr = zufall.choice(len(yy), len(runde), p=g); d = zufall.uniform(-.45, .45, (len(runde), 2))
+        for _ in range(50):
+            schlecht = np.where(~sitzt((np.stack([xx[nr], yy[nr]], 1) + .5 + d) / N, gruppe))[0]
+            if not len(schlecht): break
+            nr[schlecht] = zufall.choice(len(yy), len(schlecht), p=g); d[schlecht] = zufall.uniform(-.45, .45, (len(schlecht), 2))
+        else: raise SystemExit("Wurzeln finden keinen Platz auf der Kopfhaut")
+        h0, _, _ = kopf.hoehe(p[runde, 0])
+        neu = stelle[nr] + np.einsum("nij,nj->ni", np.linalg.pinv(kopf.jac[yy[nr], xx[nr]]), d) + kopf.norm[yy[nr], xx[nr]] * h0[:, None]
+        # Nachbar derselben Seite; mitten auf dem Scheitel entscheidet der Zufall
+        for seite in (-1, 1):
+            hier = np.where(np.where(np.abs(neu[:, 0]) < .001, zufall.choice([-1, 1], len(neu)), np.sign(neu[:, 0])) == seite)[0]
+            vorbild = da[p[da, 0, 0] * seite > .001]
+            if not len(hier): continue
+            _, nah = cKDTree(p[vorbild, 0]).query(neu[hier], k=6)
+            q = p[vorbild[nah[np.arange(len(hier)), zufall.integers(0, 6, len(hier))]]]
+            u = np.linspace(0, 1, 32)[None, :, None]
+            bahn = q + (neu[hier] - q[:, 0])[:, None] * (1 - weich(.05, .7, u))
+            h, n, ab = kopf.hoehe(bahn)
+            boden = .0008 + .0022 * weich(0, .15, u[..., 0]) * zufall.uniform(.6, 1.5, (len(hier), 1))
+            bahn += n * np.where(ab < .03, np.maximum(boden - h, 0), 0)[..., None]
+            for _ in range(3): bahn[:, 1:-1] = (bahn[:, :-2] + 2 * bahn[:, 1:-1] + bahn[:, 2:]) / 4
+            bahn[:, 0] = neu[hier]
+            p[runde[hier]] = bahn
+        wurzeln[runde] = (np.stack([xx[nr], yy[nr]], 1) + .5 + d) / N
+        alt[runde, :2] = p[runde, :2]
+        bleibt[runde] = True
+
+
 def straehnen(form, p, fest, kopf, wurzeln, maske, gruppe):
     zufall = np.random.default_rng(zlib.crc32(form.encode()))
     alt = p.copy()
@@ -284,6 +335,15 @@ def straehnen(form, p, fest, kopf, wurzeln, maske, gruppe):
         p[:, :2] = alt[:, :2]
         if form not in GEBUNDEN: oberkopf(p, alt, frei, wurzeln, maske, kopf, zufall, form not in GLATT, form not in SCHLAEFE, gruppe)
         p[:, :2] = alt[:, :2]
+
+    if form in FUELLEN: fuellen(form, p, alt, frei, wurzeln, maske, kopf, zufall, gruppe)
+    if form in LOCKEN:
+        # Was höher steht als das Haar ringsum, legt sich dazu
+        for runde in range(2):          # die zweite Runde nur vorn: dort stand bei hm03 noch ein ganzer Schopf
+            h, n, d = kopf.hoehe(p)
+            oben = weich(.06, .08, p[..., 1]) * (weich(.075, .095, p[..., 2]) if runde else 1)
+            zu = np.maximum(h - .013, 0) * .75 * oben * (d < .05)
+            p[frei] -= (n * zu[..., None])[frei]
 
     if form in FLACH:
         h, n, d = kopf.hoehe(p)
@@ -472,6 +532,7 @@ def main():
     for gruppe, formen in katalog["formen"].items():
         for form in formen:
             if w.formen and form not in w.formen: continue
+            if form == "m08" and not w.formen: continue      # Tonsur: malt und kämmt tonsur.py
             name, eintrag = next((k, e) for k, e in katalog["koepfe"].items() if form in e["unterkante"])
             ordner = eintrag["ordner"].replace("res://", "game/")
             for k, x in katalog["koepfe"].items():
