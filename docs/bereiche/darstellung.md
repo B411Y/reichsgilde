@@ -479,6 +479,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Warenkisten) Im Pixel-Look sind die Brandzeichen aus einigen Blicken (Schmied, Blick 0 und R1) nur als dunkler Fleck zu sehen, von links (L1) erkennt man sie.
 - (Warenkisten) Bei vollem Lager steckt der rechte Blick des Predigers in einem Stapel (schon früher mit den Quadern). Die Stapel stehen dort nur 80 cm auseinander; der Blickpunkt müsste wie beim Wirt versetzt werden.
 - (Raumlaternen, 27.12.2026) Bei Dieb, Wirt und Prediger zeigt eine ausgeschaltete Laterne eine dunkelrote Scheibe, und brennend sitzt die Flamme 3 cm neben der Mitte: `LaternenGruppen` (`Stadtansicht.Feuer.cs`) sammelt Scheiben im Umkreis von 0,16 m, die gegenüberliegende ist 0,17 m entfernt. Vorschlag: 0,2 m; gerechnet, nicht gebaut.
+- (Innenrelief, 26.12.2026) Beim ersten Umschalten von Niedrig oder Pixel-Look im Raum läuft der Aufbau in einem Bild, ein einmaliger Ruckler ist möglich (gelesen, nicht gemessen). An Steinrändern bleiben bei ganz flachem Blick aus wenigen Dezimetern feine Höhenlinien (8-Bit-Höhe).
 
 ## Entscheidungen
 
@@ -750,6 +751,21 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Laternen in den Lagerkellern (Teamleiter) | Die Laternen hängen samt Licht neben den Stapeln, vorher steckten sie bei vollem Lager in der obersten Kiste. Dieb: beide 25 cm weiter hinten über der Gasse. Wirt: eine 60 cm weiter über der Gasse (dort 7 cm höher, weil das Gewölbe höher ist), eine 35 cm zur Seite neben den letzten Stapel, damit sie nicht vor dem Blick die Gasse entlang hängt. Prediger: eine 50 cm vor ihre Stapel. Höher hängen allein ging nicht: Das Gewölbe lässt über den Kisten keinen Platz. | 27.12.2026 |
 | Linker Blick im Fasskeller | Der Blickpunkt des Wirts steht 67 cm weiter vorn rechts vor den Kisten (30 cm nach rechts, 60 cm nach vorn), Richtung und Höhe gleich; vorher lag die nächste Kiste vor der Nahgrenze der Kamera. Bei vollem Lager füllt sie gerechnet noch ein Drittel der Bildbreite; die Fässer an der Rückwand bleiben dann verdeckt. | 27.12.2026 |
 ### Wimpel zum Festmarkt (PR #726)
+### Wand und Boden der Schmiede Stufe 1 mit Tiefe (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Auftrag | Nutzer: „IR-1-2: Empfehlung.“ und „das ist für die Innenansicht sehr, sehr wichtig, weil man da halt sehr nah an den Sachen gucken kann … performant, aber auch Qualität hoch.“ | 26.12.2026 |
+| Umfang | Nur `Schmied_Stein` (Raumhülle, Esse) und `Pflaster` im Werkraum. Der Knoten `Stufe1` steht zwar im Raummodell, trägt aber nur die Sockel des Schuppens draußen und bleibt. Stadt, Fernstufe und Baustelle unverändert. | 26.12.2026 |
+| Gleiche Steine | Die Bilder im Modell (256 Punkte) sind verkleinerte Fassungen der Schichten „bruchstein“ und „pflaster“ (Übereinstimmung 0,998 und 0,999, kein Versatz). Darum gilt die UV des Modells mit seiner Kachel (1,75 und 1,74 m): Jeder Stein bleibt an seiner Stelle, keine neue Textur. | 26.12.2026 |
+| Ton | Faktoren je Stoff gleichen das Mittel an die Bilder im Modell an. Die Streuung der Helligkeit steigt durch die dunkleren Fugen leicht (Wand 0,36 auf 0,40, Boden 0,51 auf 0,57). Die Farbe wird höchstens halb so fein gelesen wie die Schicht (weiche Flächen statt Fotokorn), dazu weiche Tonunterschiede in Weltkoordinaten. | 26.12.2026 |
+| Stufen | Niedrig wie bisher. Mittel: kräftigere Normalkarte und Verdeckung. Hoch: dazu Parallax mit Verdeckung (4 Schritte). Ultra: 8 Schritte. Pixel-Look: wie bisher das Bild im Modell, ohne Relief. | 26.12.2026 |
+| Höhe | Die Steine liegen auf der alten Fläche, nur Fugen gehen nach unten: Boden bis 13 mm (die Platte ist 14 mm stark), Wand bis 26 mm. Zum Rand jeder Fläche läuft die Tiefe aus. | 26.12.2026 |
+| Verstärkt nach den Spielbildern | Die erste Fassung war im Boden zu schwach. `Sehtiefe` 2,4 lässt die Bodenfugen im Parallax 32 mm tief aussehen (nur Seheindruck, das Netz und `Hub` bleiben), Fugen am Grund 0,5 statt 0,35 dunkler, Normalkarte Boden 2,6 statt 1,9, Wand 1,7 statt 1,2; Ton um 9 und 15 % heller, damit der Raum nicht dunkler wird. Mehr Tiefe in der Wand zeigte bei flachem Blick Treppen und blieb darum bei 26 mm. | 26.12.2026 |
+| Kein verschobenes Netz | Gerechnet gegen die Höhenkarte (Fehler im Mittel in Bildpunkten bei 1080 Zeilen): Wand streifend 0,99 mit Netz (24 mm Raster) gegen 0,18 mit 4 und 0,09 mit 8 Parallax-Schritten, Boden aus 1,5 m 0,14 gegen 0,01 und 0,00. Das Netz hätte bei jedem Schwenk neu gebaut werden müssen. Das feste Netz (rund 4.600 Dreiecke) entsteht einmal je Raum im Schwarzen. | 26.12.2026 |
+| Messung am PC | Bildzeit am Grafik-PC auf Hoch und Ultra höchstens 0,05 ms Unterschied (Grenze 0,2 ms). Erstes Betreten der Schmiede kalt auf Ultra: 947 auf 1094 ms, danach kein Unterschied. | 26.12.2026 |
+
+### Wimpel zum Festmarkt (PR #…)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|

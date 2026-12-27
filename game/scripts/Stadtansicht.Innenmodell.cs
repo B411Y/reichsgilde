@@ -203,6 +203,10 @@ public partial class Stadtansicht
         public List<StandardMaterial3D> Laternenglas { get; } = new();
         public float GlutAn { get; set; } = 2.5f;
         public List<StandardMaterial3D> Hausfarben { get; } = new();
+        /// <summary>Flächen, die im Raum die Reliefbibliothek bekommen (<see cref="Innenflaeche.Stoff"/>, Schmiede Stufe 1).</summary>
+        public List<(MeshInstance3D Teil, int Flaeche, Reliefstoff Regel)> Reliefflaechen { get; } = new();
+        /// <summary>Ihr gemeinsames Netz, einmal je Raum gebaut (Stadtansicht.Oberflaechendetails.cs).</summary>
+        public Innenmauer? Innenmauer { get; set; }
         public Node3D?[] Stufen { get; } = new Node3D?[4];
         public Dictionary<string, Node3D> Einrichtung { get; } = new();
         /// <summary>Feste Teile, die eine gekaufte Einrichtung ersetzt (Holztür, kleiner Blasebalg; <see cref="Schmiedmodell.ErsetztDurch"/>): Knoten und Kennung der Einrichtung.</summary>
@@ -317,7 +321,7 @@ public partial class Stadtansicht
 
         var dauerfeuer = wurzel.FindChild("AnimationPlayer", true, false) is AnimationPlayer { } feuerspieler && feuerspieler.HasAnimation("Feuer"); // ein Kamin, der immer brennt (Empfang der Geldleihe)
         var altFlammen = KegelflammenErsetzen(wurzel); // die alten Kegel der Kamine und Kerzen fallen weg, echtes Feuer kommt in InnenFlammenAnlegen (Stadtansicht.Feuer.cs)
-        InnenModellStoffe(md, wurzel, dauerfeuer);
+        InnenModellStoffe(md, wurzel, dauerfeuer, datei);
         if (schmiedNeu) SchmiedHolzHell(wurzel); // wie außen (Stadtansicht.Modelle.cs)
         foreach (var knoten in wurzel.FindChildren("*", nameof(Node3D), true, false).OfType<Node3D>())
             InnenModellKnoten(a, md, knoten);
@@ -401,7 +405,7 @@ public partial class Stadtansicht
     }
 
     /// <summary>Materialien der Modellfläche: „Glut" (außer den Flammen eines immer brennenden Kamins, <paramref name="dauerfeuer"/>) und „Hausfarbe" als eigene Kopien, „Fenster" wie in den alten Räumen vom Himmel beleuchtet.</summary>
-    private void InnenModellStoffe(ModellRaumDaten md, Node3D wurzel, bool dauerfeuer)
+    private void InnenModellStoffe(ModellRaumDaten md, Node3D wurzel, bool dauerfeuer, string datei)
     {
         foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
         {
@@ -409,6 +413,7 @@ public partial class Stadtansicht
             for (var i = 0; i < netz.GetSurfaceCount(); i++)
             {
                 if (netz.SurfaceGetMaterial(i) is not BaseMaterial3D stoff) continue;
+                if (Innenflaeche.Stoff(datei, teil.Name.ToString(), stoff.ResourceName) is { } relief) md.Reliefflaechen.Add((teil, i, relief));
                 switch (stoff.ResourceName)
                 {
                     case "Farben":
