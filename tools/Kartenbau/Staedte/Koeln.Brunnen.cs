@@ -11,7 +11,7 @@ public sealed partial class Koeln
     private static readonly (string Name, string Weg, double X, double Z, double Drehung)[] Ziehbrunnen =
     {
         ("Brunnen Trankgasse", "Trankgasse", -1.5, -57.5, 180.0),
-        ("Brunnen Bayenstraße", "Bayenstraße", -3.5, 61.5, 180.0),
+        ("Brunnen Bayenstraße", "Bayenstraße", -20.0, 61.5, 180.0), // bis 27.12.2026 bei x = -3,5: zu nah am Brunnen des Heumarkts westlich der Rheingasse
         ("Brunnen Wollgasse", "Wollgasse", -66.5, 28.5, 99.5),
         ("Brunnen Hohe Straße Nord", "Hohe Straße", -29.5, -122.25, 270.0),
     };

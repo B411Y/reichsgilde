@@ -151,7 +151,7 @@ static class MarktplaetzeTests
                 Pruefe.Gleich(vorher[b.Name], (w2.MarktplatzVon(b)!.Name, w2.Fahrzeit(b, "Handkarren", true), w2.Fahrzeit(b, "Pferdekarren", false)), b.Name);
         }),
 
-        ("Köln: zwei Plätze an den Enden der Mauer (eine Hausreihe vor dem Tor), einer in Deutz; jede Startwerkstatt fährt zu ihrem Platz – Werkstattwege 20–24 m (Halteplatz bis Halt), am Heumarkt 64 und 110 m", () =>
+        ("Köln: zwei Plätze an den Enden der Mauer (eine Hausreihe vor dem Tor), einer in Deutz; jede Startwerkstatt fährt zu ihrem Platz – Werkstattwege 20–24 m (Halteplatz bis Halt), am Heumarkt 71 und 110 m", () =>
         {
             var karte = Stadtkarte.AusDatei(Altkarte.Pfad("koeln"));
             // Lage nach der Kennung (Entscheidung des Nutzers 31.10.2026): Süden hinter dem Bayentor, Norden hinter dem Kunibertstor (beide innen am
@@ -182,13 +182,13 @@ static class MarktplaetzeTests
             Pruefe.Gleich(8, werkstaetten.Count);
             // vom Halteplatz am Modell (er liegt je Beruf links oder rechts vom Tor) über den Hof zur Ecke und bis zum Halt vor dem Pflaster
             // Alle acht liegen fest: sechs fast gleich weit (4,5 m) in den alten Grenzen 19,5 bis 24,5 m. Am Heumarkt führen seit dem 27.12.2026 nur Salzgasse und Filzengraben auf
-            // den Platz, daran steht keine Werkstatt: S1 an der Rheingasse fährt außen herum 64,2 m, S2 an der Hohen Straße 110,1 m
+            // den Platz, daran steht keine Werkstatt: S1 an der Rheingasse fährt außen herum 70,8 m, S2 an der Hohen Straße 110,1 m
             double Laenge(Betrieb b) => w.Fahrten(b)!.Value.Hin.Sum(s => s.Laenge);
             Betrieb An(int nr) => werkstaetten.Single(b => w.Bauen.PlatzVon(b.Name) is { } p && Karrenweg.Start(p, b, karte.Katalog).Hof is var hof
                 && FesteStartorte.Fuer("koeln", 8)[nr].Werkstatt is var s && Math.Abs(hof.X - s.X) < 10 && Math.Abs(hof.Z - s.Z) < 10);
             var (s1, s2) = (An(0), An(1));
             Pruefe.Wahr(w.MarktplatzVon(s2)!.Kennung == "MarktSued" && Math.Abs(Laenge(s2) - 110.1) < 0.5, $"S2 {s2.Name}: {Laenge(s2):0.0} m zum {w.MarktplatzVon(s2)!.Name}");
-            Pruefe.Wahr(w.MarktplatzVon(s1)!.Kennung == "MarktSued" && Math.Abs(Laenge(s1) - 64.2) < 0.1, $"S1 {s1.Name}: {Laenge(s1):0.0} m zum {w.MarktplatzVon(s1)!.Name}");
+            Pruefe.Wahr(w.MarktplatzVon(s1)!.Kennung == "MarktSued" && Math.Abs(Laenge(s1) - 70.8) < 0.1, $"S1 {s1.Name}: {Laenge(s1):0.0} m zum {w.MarktplatzVon(s1)!.Name}");
             foreach (var b in werkstaetten.Where(b => b != s1 && b != s2))
                 Pruefe.Wahr(Laenge(b) is >= 19.5 and <= 24.5, $"{b.Name}: {Laenge(b):0.0} m zum {w.MarktplatzVon(b)!.Name}");
             var laengen = werkstaetten.Where(b => b != s1 && b != s2).Select(Laenge).ToList();

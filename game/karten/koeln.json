@@ -26,7 +26,7 @@
   {"kennung": "MarktNord", "katalog": "markt", "name": "Alter Markt", "punkt": [37, -110], "drehung": 0},
   {"kennung": "MarktDeutz", "katalog": "markt", "name": "Neumarkt", "punkt": [170, 6], "drehung": 0},
   {"kennung": "Ziehbrunnen1", "katalog": "ziehbrunnen", "name": "Brunnen Trankgasse", "punkt": [-1.5, -57.5], "drehung": 180},
-  {"kennung": "Ziehbrunnen2", "katalog": "ziehbrunnen", "name": "Brunnen Bayenstraße", "punkt": [-3.5, 61.5], "drehung": 180},
+  {"kennung": "Ziehbrunnen2", "katalog": "ziehbrunnen", "name": "Brunnen Bayenstraße", "punkt": [-20, 61.5], "drehung": 180},
   {"kennung": "Ziehbrunnen3", "katalog": "ziehbrunnen", "name": "Brunnen Wollgasse", "punkt": [-66.5, 28.5], "drehung": 99.5},
   {"kennung": "Ziehbrunnen4", "katalog": "ziehbrunnen", "name": "Brunnen Hohe Straße Nord", "punkt": [-29.5, -122.25], "drehung": 270},
   {"kennung": "Rathaus", "katalog": "koelner_rathaus", "name": "Rathaus", "punkt": [27.5, -80.8], "drehung": 90},
@@ -341,8 +341,8 @@
    "kennung": "M10",
    "art": "mauerring",
    "flaeche": [
-    [-30, 60], [-20, 60], [-20, 62], [-12, 62], [-12, 64], [-14, 64], [-14, 78], [-16, 78], [-16, 92], [-18, 92], [-18, 106], [-20, 106], [-20, 118], [-22, 118], [-22, 124],
-    [-28, 124], [-28, 122], [-30, 122]
+    [-30, 60], [-24, 60], [-24, 66], [-16, 66], [-16, 62], [-12, 62], [-12, 64], [-14, 64], [-14, 78], [-16, 78], [-16, 92], [-18, 92], [-18, 106], [-20, 106], [-20, 118], [-22, 118],
+    [-22, 124], [-28, 124], [-28, 122], [-30, 122]
    ],
    "berechnet": true
   },
@@ -379,12 +379,7 @@
    ],
    "berechnet": true
   },
-  {
-   "kennung": "M15",
-   "art": "mauerring",
-   "flaeche": [[-8, 80], [-6, 80], [-6, 68], [-4, 68], [-4, 66], [0, 66], [0, 64], [12, 64], [12, 66], [8, 66], [8, 76], [-4, 76], [-4, 94], [-8, 94]],
-   "berechnet": true
-  },
+  {"kennung": "M15", "art": "mauerring", "flaeche": [[-8, 80], [-6, 80], [-6, 68], [-4, 68], [-4, 64], [12, 64], [12, 66], [8, 66], [8, 76], [-4, 76], [-4, 94], [-8, 94]], "berechnet": true},
   {"kennung": "M16", "art": "mauerring", "flaeche": [[20, 60], [34, 60], [34, 76], [24, 76], [24, 66], [20, 66]], "berechnet": true},
   {"kennung": "M17", "art": "mauerring", "flaeche": [[20, 128], [24, 128], [24, 120], [34, 120], [34, 134], [20, 134]], "berechnet": true},
   {
@@ -619,9 +614,9 @@
   {"kennung": "U8", "art": "umland", "flaeche": [[230, -36], [246, -36], [246, -38], [250, -38], [250, -14], [230, -14]], "berechnet": true}
  ],
  "restflaechen": [
-  {"kennung": "R1", "art": "kern", "grund": "klein", "felder": 4, "flaeche": [[-20, 60], [-12, 60], [-12, 62], [-20, 62]]},
+  {"kennung": "R1", "art": "kern", "grund": "klein", "felder": 2, "flaeche": [[-16, 60], [-12, 60], [-12, 62], [-16, 62]]},
   {"kennung": "R2", "art": "kern", "grund": "klein", "felder": 9, "flaeche": [[-4, -54], [2, -54], [2, -58], [6, -58], [6, -52], [-4, -52]]},
-  {"kennung": "R3", "art": "kern", "grund": "klein", "felder": 12, "flaeche": [[0, 60], [12, 60], [12, 64], [0, 64]]},
+  {"kennung": "R3", "art": "kern", "grund": "klein", "felder": 16, "flaeche": [[-4, 60], [12, 60], [12, 64], [-4, 64]]},
   {"kennung": "R4", "art": "kern", "grund": "klein", "felder": 8, "flaeche": [[40, 12], [56, 12], [56, 14], [40, 14]]},
   {"kennung": "R5", "art": "kern", "grund": "klein", "felder": 3, "flaeche": [[40, 46], [44, 46], [44, 48], [42, 48], [42, 50], [40, 50]]},
   {

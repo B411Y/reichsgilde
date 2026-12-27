@@ -4,7 +4,7 @@
 
 Jeder Baustein `markt` enthält genau einen festen Ziehbrunnen in der Mitte. Drehung und Maßstab folgen dem Platz, auch in eigenen Karten. Keine zweite Belegung in der Karten-JSON. `Stadtskript.Bauen` prüft die Modellzuordnung und weist einen doppelten Eintrag in der Mitte ab. Fehlen Markt und Fließgewässer zugleich, warnt die Kartenwerkstatt. Ein einzelner Gassenbrunnen ersetzt den Markt für diese Regel nicht.
 
-Köln hat drei Marktbrunnen (Heumarkt, Alter Markt, Neumarkt in Deutz) und vier Gassenbrunnen an Trankgasse, Bayenstraße, Wollgasse und Hoher Straße Nord. 50 m Mindestabstand der Mittelpunkte als Kölner Entwurfswert entsprechen zwei Kettenreichweiten von rund 25 m. Tatsächlich mindestens 63,19 m. Keine zusätzlichen Brunnen am Domplatz. Die Gassenbrunnen vor der Zonenbildung setzen. Die laufende Partie bietet dafür keinen Baubefehl.
+Köln hat drei Marktbrunnen (Heumarkt, Alter Markt, Neumarkt in Deutz) und vier Gassenbrunnen an Trankgasse, Bayenstraße, Wollgasse und Hoher Straße Nord. 50 m Mindestabstand der Mittelpunkte als Kölner Entwurfswert entsprechen zwei Kettenreichweiten von rund 25 m. Tatsächlich mindestens 50,9 m (seit 27.12.2026, Heumarkt und Bayenstraße). Keine zusätzlichen Brunnen am Domplatz. Die Gassenbrunnen vor der Zonenbildung setzen. Die laufende Partie bietet dafür keinen Baubefehl.
 
 Begonnen am 16.10.2026 · Bereich **Leveldesign** (siehe `CLAUDE.md`). Entscheidungen bis 16.10.2026 stehen im Archiv `docs/ENTSCHEIDUNGEN.md`, Abschnitt 17, neuere in `docs/bereiche/leveldesign.md`. Dieses Dokument sammelt die **Kartenregeln** für alle Städte und den Stand der einzelnen Karten.
 

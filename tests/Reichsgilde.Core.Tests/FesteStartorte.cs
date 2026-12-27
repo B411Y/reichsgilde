@@ -38,7 +38,7 @@ static class FesteStartorte
         {
             // seit dem 27.12.2026: Die alten Plätze von S1 und S3 liegen jetzt am oder unter dem Heumarkt (16 | 97,5). S1 steht rechts der Rheingasse, S2 an der Hohen Straße auf der Höhe des Platzes.
             // S3 steht am Alten Markt: Am Heumarkt fährt jede Werkstatt mindestens 60 m, und Tests brauchen für dieses Haus (Hardevust) einen kurzen Weg wie bisher
-            new(new(43, 52, 8, 10, 3), new(45, 72, 16, 14, 3)),             // S1 an der Rheingasse, nordöstlich vom Heumarkt
+            new(new(43, 52, 8, 10, 3), new(45, 116, 16, 14, 3)),            // S1 an der Rheingasse, südöstlich vom Heumarkt (nördlich davon wäre der Hafen für Pferdekarren näher)
             new(new(-28, 68.8, 8, 10, 3), new(-26, 94.8, 16, 14, 3)),       // S2 an der Hohen Straße, westlich vom Heumarkt
             new(new(-12, -106, 8, 10, 2), new(47, -138, 16, 14, 3)),        // S3 an der Rheingasse, nördlich vom Alten Markt
             new(new(3.6, -68, 8, 10, 0), new(8.5, -84.5, 16, 14, 2)),       // S4 Unter Fettenhennen

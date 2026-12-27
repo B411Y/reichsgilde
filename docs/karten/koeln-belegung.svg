@@ -766,12 +766,12 @@
 <polygon points="-88,72 -84,72 -84,70 -74,70 -74,68 -64,68 -64,66 -54,66 -54,64 -42,64 -42,62 -38,62 -38,118 -40,118 -40,116 -44,116 -44,114 -46,114 -46,112 -50,112 -50,110 -54,110 -54,108 -56,108 -56,106 -58,106 -58,104 -60,104 -60,102 -64,102 -64,100 -66,100 -66,98 -68,98 -68,96 -70,96 -70,94 -72,94 -72,92 -74,92 -74,90 -76,90 -76,88 -78,88 -78,84 -80,84 -80,82 -82,82 -82,80 -84,80 -84,78 -86,78 -86,74 -88,74" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="-52,38 -50,38 -50,42 -48,42 -48,44 -46,44 -46,46 -44,46 -44,48 -42,48 -42,50 -38,50 -38,54 -46,54 -46,56 -48,56 -48,52 -50,52 -50,46 -52,46" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="-30,-108 22,-108 22,-98 -10,-98 -10,-96 -18,-96 -18,-94 -22,-94 -22,-92 -26,-92 -26,-90 -30,-90" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
-<polygon points="-30,60 -20,60 -20,62 -12,62 -12,64 -14,64 -14,78 -16,78 -16,92 -18,92 -18,106 -20,106 -20,118 -22,118 -22,124 -28,124 -28,122 -30,122" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
+<polygon points="-30,60 -24,60 -24,66 -16,66 -16,62 -12,62 -12,64 -14,64 -14,78 -16,78 -16,92 -18,92 -18,106 -20,106 -20,118 -22,118 -22,124 -28,124 -28,122 -30,122" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="-22,-120 -20,-120 -20,-122 -18,-122 -18,-126 -16,-126 -16,-128 -12,-128 -12,-130 -6,-130 -6,-132 6,-132 6,-134 34,-134 34,-124 22,-124 22,-116 -22,-116" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="-16,-140 -12,-140 -12,-142 -4,-142 -4,-144 8,-144 8,-146 34,-146 34,-142 14,-142 14,-140 -2,-140 -2,-138 -12,-138 -12,-136 -16,-136" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="-16,136 -14,136 -14,138 -6,138 -6,140 6,140 6,142 34,142 34,146 8,146 8,144 -4,144 -4,142 -12,142 -12,140 -16,140" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="-14,122 -12,122 -12,108 -10,108 -10,100 -4,100 -4,120 8,120 8,128 12,128 12,134 10,134 10,132 -4,132 -4,130 -10,130 -10,128 -14,128" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
-<polygon points="-8,80 -6,80 -6,68 -4,68 -4,66 0,66 0,64 12,64 12,66 8,66 8,76 -4,76 -4,94 -8,94" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
+<polygon points="-8,80 -6,80 -6,68 -4,68 -4,64 12,64 12,66 8,66 8,76 -4,76 -4,94 -8,94" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="20,60 34,60 34,76 24,76 24,66 20,66" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="20,128 24,128 24,120 34,120 34,134 20,134" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
 <polygon points="40,-146 56,-146 56,-64 50,-64 50,-66 48,-66 48,-70 46,-70 46,-74 44,-74 44,-76 42,-76 42,-80 40,-80 40,-96 52,-96 52,-124 40,-124" fill="#E7E0CC" stroke="#6B6E66" stroke-width="0.4"/>
@@ -1074,9 +1074,9 @@
 <polygon points="-0.3,-56.45 -2.7,-56.45 -2.7,-58.55 -0.3,-58.55" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
 <circle cx="-1.5" cy="-58.55" r="0.9" fill="#A3262A"/>
 <text x="-1.5" y="-56.5" font-size="3" text-anchor="middle" fill="#1F2326">Brunnen Trankgasse</text>
-<polygon points="-2.3,62.55 -4.7,62.55 -4.7,60.45 -2.3,60.45" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
-<circle cx="-3.5" cy="60.45" r="0.9" fill="#A3262A"/>
-<text x="-3.5" y="62.5" font-size="3" text-anchor="middle" fill="#1F2326">Brunnen Bayenstraße</text>
+<polygon points="-18.8,62.55 -21.2,62.55 -21.2,60.45 -18.8,60.45" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
+<circle cx="-20" cy="60.45" r="0.9" fill="#A3262A"/>
+<text x="-20" y="62.5" font-size="3" text-anchor="middle" fill="#1F2326">Brunnen Bayenstraße</text>
 <polygon points="-67.34,29.86 -67.73,27.49 -65.66,27.14 -65.27,29.51" fill="#8E8F88" stroke="#1F2326" stroke-width="0.3"/>
 <circle cx="-65.46" cy="28.33" r="0.9" fill="#A3262A"/>
 <text x="-66.5" y="29.5" font-size="3" text-anchor="middle" fill="#1F2326">Brunnen Wollgasse</text>
@@ -1187,12 +1187,12 @@
 <text x="-65" y="91" font-size="6" text-anchor="middle" fill="#6B6E66">M7</text>
 <text x="-46" y="48" font-size="6" text-anchor="middle" fill="#6B6E66">M8</text>
 <text x="-14" y="-96" font-size="6" text-anchor="middle" fill="#6B6E66">M9</text>
-<text x="-20" y="92" font-size="6" text-anchor="middle" fill="#6B6E66">M10</text>
+<text x="-20" y="89" font-size="6" text-anchor="middle" fill="#6B6E66">M10</text>
 <text x="-4" y="-126" font-size="6" text-anchor="middle" fill="#6B6E66">M11</text>
 <text x="1" y="-141" font-size="6" text-anchor="middle" fill="#6B6E66">M12</text>
 <text x="0" y="141" font-size="6" text-anchor="middle" fill="#6B6E66">M13</text>
 <text x="-3" y="122" font-size="6" text-anchor="middle" fill="#6B6E66">M14</text>
-<text x="0" y="73" font-size="6" text-anchor="middle" fill="#6B6E66">M15</text>
+<text x="0" y="75" font-size="6" text-anchor="middle" fill="#6B6E66">M15</text>
 <text x="26" y="67" font-size="6" text-anchor="middle" fill="#6B6E66">M16</text>
 <text x="26" y="127" font-size="6" text-anchor="middle" fill="#6B6E66">M17</text>
 <text x="46" y="-88" font-size="6" text-anchor="middle" fill="#6B6E66">M18</text>
