@@ -23,6 +23,8 @@
     <!-- Was man Arbeitern im Innenraum ansieht (Stufe, Volk, Geschlecht, Haar; Personal PR #224) – ArbeitertrachtTests.cs -->
     <!-- Wertigkeit der Waren für das Marktfenster (ohne Godot) – WarenwertigkeitTests.cs -->
     <Compile Include="..\..\game\scripts\Warenwertigkeit.cs" Link="Ansagen\Warenwertigkeit.cs" />
+    <!-- Kisten der Warenstapel im Lager (ohne Godot) – WarenbehaelterTests.cs -->
+    <Compile Include="..\..\game\scripts\Warenbehaelter.cs" Link="Darstellung\Warenbehaelter.cs" />
     <Compile Include="..\..\game\scripts\Marktrechnung.cs" Link="Ansagen\Marktrechnung.cs" />
     <!-- Wimpel zum Festmarkt: Durchhang und freie Höhe (ohne Godot) – FestwimpelTests.cs -->
     <Compile Include="..\..\game\scripts\Festwimpel.cs" Link="Ansagen\Festwimpel.cs" />
