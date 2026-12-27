@@ -201,6 +201,8 @@ public partial class Stadtansicht
         public List<StandardMaterial3D> Glut { get; } = new();
         /// <summary>Das Horn der Laternen im Raum (eigene Kopien, Stadtansicht.Feuer.cs): ein sanfter Schein, solange die Flamme brennt.</summary>
         public List<StandardMaterial3D> Laternenglas { get; } = new();
+        /// <summary>Die Hornscheiben der Raumlaterne (<see cref="RaumlaterneBauen"/>): innen und außen je ein Stoff, für alle Laternen des Raums.</summary>
+        public List<StandardMaterial3D> Laternenhorn { get; } = new();
         public float GlutAn { get; set; } = 2.5f;
         public List<StandardMaterial3D> Hausfarben { get; } = new();
         /// <summary>Flächen, die im Raum die Reliefbibliothek bekommen (<see cref="Innenflaeche.Stoff"/>, Schmiede Stufe 1).</summary>
@@ -831,6 +833,7 @@ public partial class Stadtansicht
             md.Glueht = arbeitet;
             foreach (var stoff in md.Glut) stoff.EmissionEnergyMultiplier = arbeitet ? md.GlutAn : 0f;
             foreach (var horn in md.Laternenglas) horn.EmissionEnergyMultiplier = arbeitet ? 0.9f : 0f;
+            foreach (var horn in md.Laternenhorn) horn.EmissionEnergyMultiplier = arbeitet ? LaternenhornSchein : 0f;
             foreach (var flamme in md.Flammen) flamme.Visible = arbeitet; // Kerzen und Esse brennen mit der Glut
             md.Hell = -1;
             if (md.Glut.Count > 0) GiRaumNeuAnlegen(); // SDFGI trägt die leuchtende Glut nur beim Anlegen ein (Stadtansicht.GlobaleBeleuchtung.cs)
