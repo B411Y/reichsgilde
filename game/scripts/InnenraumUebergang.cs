@@ -63,6 +63,12 @@ public sealed class InnenraumUebergang
     /// <summary>Die Maus ist über einem Gebäude, dessen Raum noch nicht vorbereitet wurde.</summary>
     public bool VorladenNoetig => Phase == UebergangPhase.Vorladen && Ziel is not null && Ziel != _vorbereitet;
 
+    /// <summary>
+    /// Darf der Raum schon unter der Maus vorbereitet werden? Nur, wenn er steht (sonst baut ihn erst das Schwarz), und nie der Dom: Seine
+    /// Einrichtung und die Person am Altar entstehen erst beim ersten Bild und kosten bis zu einer Sekunde.
+    /// </summary>
+    public static bool BeimSchweben(string kennung, bool gebaut) => gebaut && kennung != "Dom";
+
     /// <summary>Wie viele Sekunden der Übergang gedauert hat (für Messung und Notbremse).</summary>
     public double Gesamtdauer { get; private set; }
 
