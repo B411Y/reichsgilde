@@ -342,6 +342,9 @@ public partial class Hauptszene : Node
         StadtplanVorzeichnen(); // der Plan unter dem Würfelbrett, im Hintergrund (Hauptszene.Wuerfeln.cs)
         PartieStarten(optionen);
         Ladezeit.Marke("PartieStarten (Startoptionen, Spielmenü)");
+        _stadt.BuesteUhrStellen(_simulation.Zeit); // die Büste beginnt im Licht dieser Partie
+        LadeWerteAnzeigen(); // die Büste des Oberhaupts entsteht neben den ersten Bildern der Stadt (BuesteAbwarten)
+        _ladePortraet.BuesteEilt();
         await ErsteBilderAbwarten(lade, 0.784f);
         if (Verlassen) return;
         Ladezeit.Marke("ErsteBilderAbwarten (Shader, Gras, Wetterprobe)");
@@ -355,6 +358,8 @@ public partial class Hauptszene : Node
             Ladezeit.Marke("Einzug der Bürger (Häuser vergeben und gebaut)");
             _einzugHaelt = false;
         }
+        await BuesteAbwarten();
+        if (Verlassen) return;
         await WuerfeVorbereiten(lade);
         if (Verlassen) return;
         var abbild = Spielstaende.Aufwaermen(_simulation, _spieler); // sonst kostet das erste automatische Speichern beim Jahreswechsel ein Vielfaches
@@ -364,6 +369,7 @@ public partial class Hauptszene : Node
         lade.Schliessen();
         KiVorwaermen(abbild); // während am Tisch gewürfelt wird (Hauptszene.Wuerfeln.cs)
         _umgebungBereit = true;
+        PortraetprobeStarten(); // --portraetprobe (Hauptszene.Portraetprobe.cs)
         if (_einschlagNach is { } einschlagSekunden) GetTree().CreateTimer(einschlagSekunden).Timeout += () => _stadt.BlitzEinschlag(_stadt.KlangMarktMitte + new Godot.Vector3(8, 0, 6));
         BlitzschlagVorgeben(); // --blitzschlag darf mehrfach vorkommen (Hauptszene.Blitz.cs)
         Ladezeit.BilderMessen(GetTree(), "Partie"); // --ladezeit=1: die ersten sichtbaren Bilder (Ladezeit.cs)

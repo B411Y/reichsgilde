@@ -1,0 +1,78 @@
+--- a/shaders/tressfx_sim.glsl
++++ b/shaders/tressfx_sim.glsl
+@@ -151,6 +151,17 @@
+ 	return normalize_quat(vec4(n, r));
+ }
+ 
++// normalize() of a zero vector is NaN and a NaN position never recovers: coinciding points
++// (short segments far from the origin) have no direction, so they cause no rotation.
++vec4 quat_between(vec3 a, vec3 b) {
++	float la = dot(a, a);
++	float lb = dot(b, b);
++	if (la < 1e-18 || lb < 1e-18) {
++		return vec4(0.0, 0.0, 0.0, 1.0);
++	}
++	return quat_from_two_unit_vectors(a / sqrt(la), b / sqrt(lb));
++}
++
+ void apply_distance_constraint(inout vec4 p0, inout vec4 p1, float target) {
+ 	vec3 delta = p1.xyz - p0.xyz;
+ 	float dist = max(length(delta), 1e-7);
+@@ -250,9 +261,7 @@
+ 	vec4 new1 = g_pos[root + 1];
+ 
+ 	// Rigid motion of the first two (pinned) vertices since last step.
+-	vec3 u = normalize(old1.xyz - old0.xyz);
+-	vec3 v = normalize(new1.xyz - new0.xyz);
+-	vec4 rot = quat_from_two_unit_vectors(u, v);
++	vec4 rot = quat_between(old1.xyz - old0.xyz, new1.xyz - new0.xyz);
+ 	vec3 trans = new0.xyz - rotate_by_quat(rot, old0.xyz);
+ 
+ 	float vsp_coeff = p.vsp.x;
+@@ -304,7 +313,7 @@
+ 		vec3 last_vec = pos.xyz - pos_minus.xyz;
+ 		vec3 vec_bind = bind_plus - bind;
+ 		vec3 last_vec_bind = bind - bind_minus;
+-		vec4 rot_global = quat_from_two_unit_vectors(normalize(last_vec_bind), normalize(last_vec));
++		vec4 rot_global = quat_between(last_vec_bind, last_vec);
+ 
+ 		vec3 target_plus = rotate_by_quat(rot_global, vec_bind) + pos.xyz;
+ 		vec3 del = stiffness * (target_plus - pos_plus.xyz);
+@@ -337,7 +346,8 @@
+ 		if (lv >= 2u && lv < n - 1u) {
+ 			float a = float(gs % 20u) / 20.0;
+ 			vec3 w = a * p.wind0.xyz + (1.0 - a) * p.wind1.xyz + a * p.wind2.xyz + (1.0 - a) * p.wind3.xyz;
+-			vec3 v = normalize(shared_pos[lid].xyz - shared_pos[lid + spg].xyz);
++			vec3 v = shared_pos[lid].xyz - shared_pos[lid + spg].xyz;
++			v /= max(length(v), 1e-9);
+ 			vec3 force = cross(cross(v, w), v);
+ 			shared_pos[lid].xyz += force * g_time_step * g_time_step;
+ 		}
+@@ -393,7 +403,8 @@
+ 	uint n = g_verts_per_strand;
+ 	vec4 pos = g_pos[id];
+ 	vec3 t = id % n == n - 1u ? pos.xyz - g_pos[id - 1].xyz : g_pos[id + 1].xyz - pos.xyz;
+-	write_out(id, pos.xyz, pack_tangent(normalize(t)));
++	float len = length(t);
++	write_out(id, pos.xyz, pack_tangent(len > 1e-9 ? t / len : vec3(0.0, -1.0, 0.0)));
+ }
+ 
+ void main() {
+--- a/shaders/tressfx_sdf_collide.glsl
++++ b/shaders/tressfx_sdf_collide.glsl
+@@ -98,7 +98,14 @@
+ 		trilinear(d, t + vec3(h * dir.x, 0.0, 0.0)),
+ 		trilinear(d, t + vec3(0.0, h * dir.y, 0.0)),
+ 		trilinear(d, t + vec3(0.0, 0.0, h * dir.z)));
+-	vec3 normal = normalize(dir * (nd - vec3(dist)) / h);
++	// The mesh builds its field only once a hair has used it, so the very first frame reads a buffer
++	// that was never written (all zero, or leftovers with NaN). Such a cell has no direction to push to.
++	vec3 grad = dir * (nd - vec3(dist)) / h;
++	float grad_len = length(grad);
++	if (!(grad_len > 1e-6)) {
++		return;
++	}
++	vec3 normal = grad / grad_len;
+ 
+ 	// Upstream projects all the way out in one frame. At the inner edge of the SDF's narrow
+ 	// band that teleports a vertex several cells and the shape constraints pull it straight
