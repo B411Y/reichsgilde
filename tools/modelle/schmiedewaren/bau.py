@@ -1,17 +1,23 @@
-"""Schmiedewaren: Farbbild aus dem Vorlagebild, Zuordnung, Verschattung und GLB-Ausgabe (Blender -b).
+"""Marktwaren: Farbbild aus dem Vorlagebild, Zuordnung, Verschattung und GLB-Ausgabe (Blender -b).
 
-Aufruf: blender.sh -b --factory-startup --python-exit-code 1 -P bau.py -- <formordner> <vorlagenordner> <zielordner> [ware ...]
-Vorher: python3 form.py <sculta> <formordner>
+Aufruf: blender.sh -b --factory-startup --python-exit-code 1 -P bau.py -- [--satz=holz] <formordner> <vorlagenordner> <zielordner> [ware ...]
+Vorher: python3 form.py <sculta> <formordner>. Ohne --satz entstehen die Schmiedewaren, mit --satz=holz die Holzwaren (../holzwaren/holzform.py, holzstreifen.py).
 """
 import bpy, math, os, sys, tempfile
 import numpy as np
 from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
-import form
-from streifen import STREIFEN, VORLAGE
 
-FORM, BILDER, ZIEL, *NUR = sys.argv[sys.argv.index('--')+1:]
+ARGE = sys.argv[sys.argv.index('--')+1:]; SATZ = next((q.split('=', 1)[1] for q in ARGE if q.startswith('--satz=')), '')
+if SATZ:
+    import importlib
+    sys.path.insert(0, os.path.join(sys.path[0], '..', SATZ+'waren')); form = importlib.import_module(SATZ+'form'); q = importlib.import_module(SATZ+'streifen'); STREIFEN, VORLAGE = q.STREIFEN, q.VORLAGE
+else:
+    import form
+    from streifen import STREIFEN, VORLAGE
+
+FORM, BILDER, ZIEL, *NUR = [q for q in ARGE if not q.startswith('--')]
 FORMEN = form.fertig(FORM, form.szenen())      # vor dem ersten Import alles prüfen
 if set(NUR)-set(FORMEN): raise SystemExit('Unbekannte Ware: '+', '.join(sorted(set(NUR)-set(FORMEN))))
 os.makedirs(ZIEL, exist_ok=True); AUSGABE, DATEIEN = tempfile.mkdtemp(prefix='ausgabe_', dir=ZIEL), []      # Vorhandenes bleibt unberührt
@@ -58,6 +64,9 @@ def streifen(b, d):
     else: o, u = linie(p[0], w), linie(p[1], w)
     r = z.get('rand', 0); v = r+(1-2*r)*v
     a = probe(b, o[None, :, 0]*(1-v[:, None])+u[None, :, 0]*v[:, None], o[None, :, 1]*(1-v[:, None])+u[None, :, 1]*v[:, None])
+    for u0, u1, v0, v1, weit in z.get('ersatz', ()):      # Gemaltes, das als echte Form darüber liegt, mit dem Holz daneben zudecken
+        y0, y1, x0, x1, k = round(v0*h), round(v1*h), round(u0*w), round(u1*w), round(weit*w); f = np.clip(np.minimum(np.arange(x1-x0)+1, x1-x0-np.arange(x1-x0))/8, 0, 1)[None, :, None]
+        a[y0:y1, x0:x1] = a[y0:y1, x0:x1]*(1-f)+a[y0:y1, x0+k:x1+k].copy()*f
     if z.get('rund'):      # Ecken außerhalb des Kreises tragen Hintergrund
         y, x = np.mgrid[0:h, 0:w]; a = fuelle(a, np.hypot((x+.5)/w-.5, (y+.5)/h-.5) > .485)
     if z.get('gold'):
@@ -83,7 +92,7 @@ def farbbild(ware):
     b = lade(os.path.join(BILDER, VORLAGE.get(ware, ware)+'.png'))
     R = 4; W = 1024; x = y = zh = 0; lage = {}; teile = {}
     for n, d in sorted(STREIFEN[ware].items(), key=lambda q: -q[1][2]):
-        a = streifen(b, d); h, w = a.shape[:2]
+        q = d[-1].get('bild'); a = streifen(b if not q else lade(os.path.join(BILDER, VORLAGE.get(q, q)+'.png')), d); h, w = a.shape[:2]
         if x+w+2*R > W: x = 0; y += zh; zh = 0
         lage[n] = (x+R, y+R, w, h); teile[n] = np.pad(a, ((R, R), (R, R), (0, 0)), 'edge'); x += w+2*R; zh = max(zh, h+2*R)
     H = 2**math.ceil(math.log2(y+zh))
@@ -182,7 +191,10 @@ def zuordnen(P, N, C, a):
         seit = np.abs(C[:, 0]) > a[1]+e
         setze(oben & ~innen, 'rahmen', np.where(seit, y, x)/12.2+.5, np.where(seit, (np.abs(x)-a[1]), (np.abs(y)-a[2]))/.56)
         setze(innen & ~(N[:, 2]*zz < -.5), 'filz', lang/11+.5, np.where(k == 2, y/8.1+.5, (z-(1.6 if deckel else .4))/6.4))
-    else: raise ValueError(art)
+    else:
+        q = form.zuordnen(P, N, C, a, LAGE, np) if hasattr(form, 'zuordnen') else None
+        if q is None: raise ValueError(art)
+        name, u, v = q
     assert all(q is not None for q in name), a[0]
     return name, u, v
 
@@ -246,7 +258,7 @@ for ware, knoten in form.alle().items():
     if NUR and ware not in NUR: continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
     farbe, orm, LAGE = farbbild(ware)
-    st = stoff('Schmiedeware_'+ware, farbe, orm)
+    st = stoff(getattr(form, 'STOFF', 'Schmiedeware_')+ware, farbe, orm)
     bpy.ops.import_scene.gltf(filepath=FORMEN[ware])
     roh = {o.name: o for o in bpy.data.objects if o.type == 'MESH'}
     fertig = []
@@ -271,7 +283,7 @@ for ware, knoten in form.alle().items():
     for o in fertig:
         if o.name.endswith('_Fern'): continue
         partner = [q for q in fertig if ware == 'silberringe' and not q.name.endswith('_Fern')]
-        verschatten(o, .012 if 'kette' in ware else .03, partner)
+        verschatten(o, getattr(form, 'WEITE', {}).get(ware, .012 if 'kette' in ware else .03), partner)
     bpy.ops.object.select_all(action='DESELECT')
     for o in fertig:
         o.select_set(True); o.data.calc_loop_triangles()

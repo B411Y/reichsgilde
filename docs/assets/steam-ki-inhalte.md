@@ -16,7 +16,7 @@ Wortlaut der Regel vor der Angabe an der Quelle prüfen; die Zusammenfassung sta
 
 ## Ausgeliefert und für Spieler sichtbar (Pre-Generated)
 
-Zusammen: 168 × Audio, 1906 × Bild, 154 × Modell, 25 × Textur.
+Zusammen: 168 × Audio, 1906 × Bild, 161 × Modell, 25 × Textur.
 
 | Inhalt | Anzahl | Art | Werkzeug | Modell | Bemerkung |
 |---|---|---|---|---|---|
@@ -196,6 +196,13 @@ Zusammen: 168 × Audio, 1906 × Bild, 154 × Modell, 25 × Textur.
 | `game/assets/modelle/props/fuellung_stadt_totenbahre.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) + Python/NumPy | Nexus-v2.0-20260801 | Köln, Leere Totenbahre |
 | `game/assets/modelle/props/fuellung_stadt_tuchspannrahmen.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) + Python/NumPy | Nexus-v2.0-20260801 | Köln, Tuchspannrahmen |
 | `game/assets/modelle/props/fuellung_stadt_weidenreusen.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) + Python/NumPy | Nexus-v2.0-20260801 | Köln, Weidenreusen |
+| `game/assets/modelle/requisiten/holzwaren/armbrust.glb` | 1 | Modell | Vorlagebild: Codex CLI, Skill imagegen (OpenAI); Netz und Texturen: tools/modelle/holzwaren/ (Sculta 0.4.7, Blender 5.2) | unbekannt | Armbrust 78 cm mit Holzbogen; Ware des Tischlers, noch nicht eingebaut |
+| `game/assets/modelle/requisiten/holzwaren/gehstock.glb` | 1 | Modell | Vorlagebild: Codex CLI, Skill imagegen (OpenAI); Netz und Texturen: tools/modelle/holzwaren/ (Sculta 0.4.7, Blender 5.2) | unbekannt | Gehstock 92 cm mit Quergriff; Ware des Tischlers, noch nicht eingebaut |
+| `game/assets/modelle/requisiten/holzwaren/prunktruhe.glb` | 1 | Modell | Vorlagebild: Codex CLI, Skill imagegen (OpenAI); Netz und Texturen: tools/modelle/holzwaren/ (Sculta 0.4.7, Blender 5.2) | unbekannt | Prunktruhe 62 x 38 x 42 cm; Ware des Tischlers, noch nicht eingebaut |
+| `game/assets/modelle/requisiten/holzwaren/schemel.glb` | 1 | Modell | Vorlagebild: Codex CLI, Skill imagegen (OpenAI); Netz und Texturen: tools/modelle/holzwaren/ (Sculta 0.4.7, Blender 5.2) | unbekannt | Dreibeiniger Schemel 45 cm; Ware des Tischlers, noch nicht eingebaut |
+| `game/assets/modelle/requisiten/holzwaren/schrank.glb` | 1 | Modell | Vorlagebild: Codex CLI, Skill imagegen (OpenAI); Netz und Texturen: tools/modelle/holzwaren/ (Sculta 0.4.7, Blender 5.2) | unbekannt | Bemalter Schrank 92 x 162 cm; Ware des Tischlers, noch nicht eingebaut |
+| `game/assets/modelle/requisiten/holzwaren/truhe.glb` | 1 | Modell | Vorlagebild: Codex CLI, Skill imagegen (OpenAI); Netz und Texturen: tools/modelle/holzwaren/ (Sculta 0.4.7, Blender 5.2) | unbekannt | Truhe 90 x 48 x 56 cm mit Eisenbändern; Ware des Tischlers, noch nicht eingebaut |
+| `game/assets/modelle/requisiten/marktstand/holz.glb` | 1 | Modell | Vorlagebild und Materialblatt: Codex CLI, Skill imagegen (OpenAI); Netz und Texturen: tools/modelle/marktstand/ (Sculta 0.4.7, Blender 5.2) | unbekannt | Leichter Holzwarenstand 4,8 x 2,4 m mit Giebeldach, Tisch, Tritt, Plane und benannten Plätzen; noch nicht eingebaut |
 | `game/assets/modelle/requisiten/marktstand/schmied.glb` | 1 | Modell | Vorlagebild und Materialblatt: Codex CLI, Skill imagegen (OpenAI); Netz und Texturen: tools/modelle/marktstand/ (Sculta 0.4.7, Blender 5.2) | unbekannt | Leichter Schmiedestand 4,6 x 2,4 m mit Tisch, Tritt, Plane und benannten Plätzen; noch nicht eingebaut |
 | `game/assets/modelle/requisiten/schmiedewaren/dolch.glb` | 1 | Modell | Vorlagebild: Codex CLI, Skill imagegen (OpenAI); Netz und Texturen: tools/modelle/schmiedewaren/ (Sculta 0.4.7, Blender 5.2) | unbekannt | Dolch 36 cm mit Lederscheide als zwei Teile; Ware des Schmieds, noch nicht eingebaut |
 | `game/assets/modelle/requisiten/schmiedewaren/goldkette.glb` | 1 | Modell | Vorlagebild: Codex CLI, Skill imagegen (OpenAI); Netz und Texturen: tools/modelle/schmiedewaren/ (Sculta 0.4.7, Blender 5.2) | unbekannt | Goldkette 60 cm mit Anhänger, liegend und hängend; Ware des Schmieds, noch nicht eingebaut |

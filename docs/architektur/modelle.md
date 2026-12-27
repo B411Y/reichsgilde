@@ -31,6 +31,17 @@ Vorgabe: In der Stadtansicht die Ketten immer in der vorhandenen Fernform zeigen
 
 Ohne Tritt (44) und Plane (28), ohne Schatten, gleiche Stücke zusammen gezeichnet. Die Meterangaben folgen `sicht_m`, gerechnet als Abstand einer perspektivischen Kamera. Als `VisibilityRange` taugen sie in der Stadtansicht nicht, weil deren Kamera immer 150 m entfernt steht: beim Einbau in Bildhöhe umrechnen (Abstand × 1,155 bei 60°) und die Grenzen im Spiel festlegen.
 
+**Holzwaren und ihr Stand** (`requisiten/holzwaren/*.glb`, Bauquellen [tools/modelle/holzwaren](../../tools/modelle/holzwaren/); `requisiten/marktstand/holz.glb`): sechs Waren und der zweite leichte Stand, noch nicht eingebaut. Aufbau, Knotennamen, Stoff und Metadaten wie beim Schmiedestand, nur mit Giebeldach (First längs, Sparren an beiden Seiten) und 14 Warenpunkten: 12 auf und neben dem Tisch, 2 an der Stange (`Ware_Haken_Armbrust_1` und `_2`). Schrank, Truhe und ein Schemel stehen am Boden. Möbel haben den Ursprung unten in der Mitte, Gehstock und Armbrust in der Griffmitte. Die Punkte `Ware_Holzzapfen_1` bis `_3` zeigen auf das vorhandene `innen/props/holzzapfen`; dieses Modell hat keine Fernform und bleibt fern unverändert.
+
+| Holzwarenstand | Dreiecke | Zeichenaufrufe |
+|---|---|---|
+| nah, Gestell und Tisch | 20.649 | 2 |
+| nah, mit der ganzen Ware | 48.787 | 9 |
+| fern, Gestell und Tisch (`Stand_Fern`) | 763 | 1 |
+| fern, mit der ganzen Ware | 5.303 | 8 |
+
+Ohne Tritt (300, fern 44), ohne Plane (2.008, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
+
 **Feine Einrichtung der Schmiede Stufe 2** (`innen/schmied_s2_ausstattung.glb`, Bauquellen [tools/modelle/schmied_s2_ausstattung](../../tools/modelle/schmied_s2_ausstattung/)): Das Hausmodell bleibt unverändert, `Stadtansicht.SchmiedAusstattung.cs` setzt die Datei nur im Raum ein. Die Netze `Ausstattung_Halle` und `Ausstattung_Fluegel` und die Lichter `Licht_9` und `Licht_10` (Laternen) kommen unter `Raum_Werk`, ebenso `Ausstattung_Griff` und `Ausstattung_Riemen` (Zuggriff am Blasebalg: solange jemand zieht, dreht `SchmiedBalgGriffStellen` beide als einen geraden Zug zur Hand, je Volk und Geschlecht nach `Schmiedmodell.BalgGriffHand`; sonst hängen sie senkrecht); `Blasebalg_Klein`, `Blasebalg_Gross` und `Schuerzen` ersetzen die Netze von `Grundausstattung`, `Einrichtung_Blasebalg` und `Einrichtung_Schuerzen` (`Schmiedmodell.AusstattungsTausch`, Klickflächen bleiben). Gleichnamige Stoffe kommen aus dem Raum, Asche und Ruß sind Decals. Fehlt die Datei, sieht der Raum aus wie ohne sie.
 
 **Ziehbrunnen** · `python tools/modelle/ziehbrunnen.py <neuer-Ausgabeordner>` erzeugt mit NumPy die Nah- und Ferndatei für `game/assets/modelle/gebaeude/`. Beide GLB enthalten ein Netz ohne Bilddaten. UV0 folgt den Bändern des Rathausblatts, die Eckfarben tönen Stein, Holz, Schiefer und Metall. Alpha 0 kennzeichnet das Wasser im Schacht und im Schöpfeimer. `Stadtansicht.Brunnen.cs` bindet die gemeinsamen Arrays `rathaus_ebenen_{albedo,normal,orm}.png`. Ab Zoom 50 wechselt das Netz von 5.584 auf 900 Dreiecke, unter 47 und in Ego zurück. Die Anker bleiben an der Wurzel erhalten. Der alte separate Atlas ist ungenutzter Bestand.

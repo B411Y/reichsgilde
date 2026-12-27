@@ -21,7 +21,7 @@ FELD = {'leinen': (.4435, .787, 400, (218, 198, 168)), 'brett': (.176, .4335, 24
         'hirn': (.887, .996, 80, (188, 146, 106)), 'seil': (.7955, .8785, 72, (186, 152, 110))}
 CM = {'leinen': 190, 'brett': 170, 'stange': 170, 'seil': 26, 'hirn': 60}      # Zentimeter je Bildbreite
 # Streifenfarben, wie sie auf dem Leinen erscheinen (Farbplan LS-2, mit Pflanzen färbbar)
-FARBE = {'weiss': (218, 198, 168), 'krapp': (152, 62, 48), 'plane': (178, 160, 134), 'wau_waid': (86, 112, 66), 'waid': (74, 98, 126), 'wau': (198, 160, 66),
+FARBE = {'weiss': (218, 198, 168), 'krapp': (152, 62, 48), 'plane': (178, 160, 134), 'wau_waid': (104, 114, 70), 'waid': (74, 98, 126), 'wau': (198, 160, 66),
          'waid_dunkel': (58, 80, 112), 'violett': (108, 74, 102), 'altrosa': (206, 148, 126), 'braun': (108, 80, 56), 'natur': (188, 164, 124), 'dunkel': (66, 62, 62)}
 ton_von = lambda n: np.clip(lin(FARBE[n])/lin(FARBE['weiss']), 0, 1)
 
@@ -171,9 +171,9 @@ for stand, bau in bt.STAENDE.items():
         verschatten(o, [boden]+[q for m, q in fertig.items() if m in {'Plane': ('Plane',)}.get(n, ('Gestell', 'Tisch'))])
         bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); fertig[n].select_set(True); bpy.context.view_layer.objects.active = fertig[n]; bpy.ops.object.join()
     bpy.data.objects.remove(boden)
-    for n, (x, y, z, r) in bt.PUNKTE.items(): punkt('Platz_'+n, (x, y, z), (0, 0, r))
-    for n, datei, kn, (x, y), r, *mehr in bt.AUSLAGE: punkt('Ware_'+n, (x, y, 85.05+sum(mehr)-unterkante(datei, kn, r)), r, modell=datei, knoten=','.join(kn), sicht_m=bt.SICHT[datei.split('/')[-1]])
-    for n, datei, kn, x, z, auf in bt.GEHAENGT: punkt('Ware_'+n, (x, bt.WX, z-auf), (0, 0, 0), modell=datei, knoten=','.join(kn), sicht_m=bt.SICHT[datei.split('/')[-1]])
+    for n, (x, y, z, r) in plan['punkte'].items(): punkt('Platz_'+n, (x, y, z), (0, 0, r))
+    for n, datei, kn, (x, y), r, *mehr in plan['auslage']: punkt('Ware_'+n, (x, y, 85.05+sum(mehr)-unterkante(datei, kn, r)), r, modell=datei, knoten=','.join(kn), sicht_m=bt.SICHT[datei.split('/')[-1]])
+    for n, datei, kn, x, z, auf in plan['gehaengt']: punkt('Ware_'+n, (x, bt.WX, z-auf), (0, 0, 0), modell=datei, knoten=','.join(kn), sicht_m=bt.SICHT[datei.split('/')[-1]])
     bpy.ops.object.select_all(action='SELECT')
     for n, o in fertig.items(): o.data.calc_loop_triangles(); print('NETZ', stand, n, len(o.data.loop_triangles), 'Dreiecke, m %.2f x %.2f x %.2f' % tuple(o.dimensions))
     ziel = os.path.join(AUSGABE, stand+'.glb')

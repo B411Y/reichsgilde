@@ -2,6 +2,8 @@
 
 Leichter Schmiedestand unter `game/assets/modelle/requisiten/marktstand/schmied.glb`, gebaut am 27.12.2026 von Claude. Vorlagebild und Farbplan vom Nutzer freigegeben (LS-1, LS-2).
 
+Dazu der Holzwarenstand `holz.glb`, am selben Tag auf demselben Weg und mit demselben Materialblatt gebaut, Vorlagebild vom Nutzer freigegeben (HW-1).
+
 ## Ablauf
 
 1. Vorlagebilder: Codex CLI, Skill imagegen (OpenAI, Modellfassung unbekannt), 1536 × 1024. Anlagen waren eigene graue Maßgerüste, eigene Bilder der Waren und eine eigene frühere Fassung.
@@ -83,4 +85,70 @@ Band 4 (y 850 to 930): hemp rope surface: twisted strands seen very close, strai
 Band 5 (y 930 to 1024): the sawn end grain of wooden poles: a plain row of light brown wood end grain with fine curved growth rings filling the whole band.
 Every band evenly lit, no light from one side, no cast shadows, no dark vignettes, no highlights, no border lines, no gaps, no background, no objects, no writing, no people.
 Style: painterly realism, hand-painted game texture (mood of Arcane and Dishonored), visible soft opaque brush planes, warm muted colours, crevices a little darker, edges a little lighter; no photo, no woodcut, no pixel art.
+```
+
+## Prompts zum Holzwarenstand
+
+### Holzwaren, von vorn, runde 1
+
+```text
+$imagegen Create exactly one image, landscape 1536x1024: a LIGHT, quickly put up medieval market stall of a carpenter and wood turner, with the seller. Attachment 1 is a measured grey-box render: keep its construction, proportions, camera angle and framing exactly, and the place and size of every object. Attachment 2 is the already approved sister stall of the blacksmith: same world, same brushwork, same kind of poles, rope lashings, linen, table and background, but do NOT copy its roof shape, colours or goods. Attachment 3 is a sheet with the seven goods for sale: paint exactly these objects, in true scale as in attachment 1.
+CONSTRUCTION: thin round wooden poles, peeled young trunks only 7 cm thick, slightly crooked, with knots, standing directly on the ground: three in front (left corner, one between table and entrance, right corner), two behind. Thin round eaves poles, thin cross poles at both short sides, two slanted thin rafters at each short side and one thin ridge pole along the top, all LASHED with hemp rope, every crossing shows clear rope windings. GABLE roof: one linen cloth laid over the ridge pole, falling to the front eaves pole and to the rear eaves pole, tied with short cords, sagging softly between the poles; the two triangular short sides are open. The cloth has exactly ELEVEN broad stripes running from the front edge up over the ridge and down behind: muted leaf green (dyed with weld and woad, faded) and undyed off-white linen, green at both ends; sun-bleached, a few sewn-on patches with visible hand stitches, a little dust; not a bright clean green.
+TABLE: three loose rough boards on two simple trestles with splayed round legs. Behind the table on the ground one low plank step bench. The right bay between the inner front pole and the right corner pole is completely open down to the ground: there the seller walks in and out.
+GOODS, only these and exactly this many: on the ground at the left, beside the table, ONE painted green and red cupboard, 1.62 m high, standing upright, doors closed. On the ground under the table ONE plain oak chest with iron straps and next to it ONE three-legged stool. On the table from left to right: ONE small dark precious chest with gilded mounts; THREE tied bundles of oak pegs; FOUR walking sticks with short cross grips lying parallel; at the right rear end of the table ONE three-legged stool standing upright. A thin round pole is tied with rope just below the front edge of the roof, and on it hang from loops of cord TWO light wooden crossbows, stirrup up, string not drawn, one left of the seller above the small chest and one at the right end. Nothing hangs in front of the seller's face or chest.
+SELLER: one friendly slim man about fifty, grey-blond short beard, 1.80 m tall, standing BEHIND the table exactly where the grey figure stands, his head clearly below the cloth. A different man than in attachment 2. Plain wool tunic in warm ochre brown, sleeves rolled up, simple soft felt cap, undyed linen apron, belt; no weapon, no tool. Relaxed pose: his left hand rests flat on the free boards of the table, the other arm hangs loosely at his side with the hand visible or partly behind the table. HANDS exactly right: each hand has four fingers and one thumb, natural size, natural joints, correct left and right hand, not merging with goods or table. Exactly one person.
+Everything must really carry load, nothing floats, nothing passes through anything else.
+Style: painterly realism like hand-painted concept art for a 3D game (mood of Arcane and Dishonored): visible soft broad opaque brush planes, realistic but slightly exaggerated shapes, warm muted earthy colours, softly painted light: folds, crevices and undersides a little darker, edges a little lighter, no hard specular highlights, no dramatic light. No dark contour lines, no woodcut, no pixel art, no photo, no flat vector look. Plain warm-grey neutral background with only a soft contact shadow on the ground.
+Period: Rhineland, Holy Roman Empire, around 1400. Not a fairground tent, not a modern market stall, no metal frame, no sewn scalloped edge, no fringe, no printed fabric.
+STRICTLY no thick beams, no squared posts, no foundation stones, no shingles, no iron bands, no hook boards, no board walls, no lantern, no writing, no letters, no numbers, no logos.
+```
+
+### Holzwaren, von vorn, runde 2
+
+```text
+$imagegen Edit the attached painting and return exactly one image, landscape 1536x1024: the SAME stall, same camera, framing, cloth, poles, man, face, clothes, hands, cupboard, chests, stools and background. Change only two small things on the table:
+1. The three bundles of oak pegs become three EQUAL bundles, all the same size (about as big as the leftmost one is now, only slightly smaller), each of exactly seven equally thick pegs, tied once in the middle with cord, lying side by side with small gaps between the small chest and the walking sticks.
+2. The four walking sticks have the same shape as now, but each stick has ONE even wood colour over its whole length, grip and stem alike, light to middle brown, with a few small knots and slight natural irregularities, no colour change halfway, no lacquer shine.
+The man's hand resting on the table keeps four fingers and one thumb. No writing, no dark contour lines, same painterly style.
+```
+
+### Holzwaren, von hinten, runde 1
+
+```text
+$imagegen Create exactly one image, landscape 1536x1024: the SAME market stall and the SAME seller as in the painting attachment 1, now seen from BEHIND and from the side of the open entrance. Attachment 2 is a measured grey-box render from this camera: keep its camera, framing, construction, proportions and the place of every object exactly. Attachment 3 is the sheet with the goods.
+CONSTRUCTION: thin round wooden poles, peeled young trunks only 7 cm thick, slightly crooked, with knots, standing directly on the ground: three in front (left corner, one between table and entrance, right corner), two behind. Thin round eaves poles, thin cross poles at both short sides, two slanted thin rafters at each short side and one thin ridge pole along the top, all LASHED with hemp rope, every crossing shows clear rope windings. GABLE roof: one linen cloth laid over the ridge pole, falling to the front eaves pole and to the rear eaves pole, tied with short cords, sagging softly between the poles; the two triangular short sides are open. The cloth has exactly ELEVEN broad stripes running from the front edge up over the ridge and down behind: muted leaf green (dyed with weld and woad, faded) and undyed off-white linen, green at both ends; sun-bleached, a few sewn-on patches with visible hand stitches, a little dust; not a bright clean green.
+From here the rear eaves edge of the roof is towards the viewer; the back of the stall is completely open, no wall. The entrance bay is at the left. We look at the seller's back.
+GOODS, the same and only these: at the right the plain unpainted oak BACK of the one cupboard (upright boards, 1.62 m high, green painted narrow side); under the table the one oak chest with two iron straps and one three-legged stool; on the table from left (entrance) to right: one three-legged stool standing upright, four parallel walking sticks with cross grips, three bundles of pegs, the small dark chest with gilded bands; two crossbows hang from the thin pole at the far front side. The low plank step bench stands on the ground behind the table at the right of the seller.
+SELLER: one man with soft felt cap, warm ochre brown wool tunic with rolled sleeves, tie strings of the undyed linen apron at his back, belt, dark hose, simple brown ankle shoes. He stands on the ground between table and viewer, clearly not on the bench, facing away towards the customers; his left hand rests on the table boards, the right arm hangs relaxed at his side. HANDS exactly right: four fingers and one thumb each, natural size. Exactly one person.
+Everything must really carry load, nothing floats, nothing passes through anything else.
+Style: painterly realism like hand-painted concept art for a 3D game (mood of Arcane and Dishonored): visible soft broad opaque brush planes, realistic but slightly exaggerated shapes, warm muted earthy colours, softly painted light: folds, crevices and undersides a little darker, edges a little lighter, no hard specular highlights, no dramatic light. No dark contour lines, no woodcut, no pixel art, no photo, no flat vector look. Plain warm-grey neutral background with only a soft contact shadow on the ground.
+Period: Rhineland, Holy Roman Empire, around 1400. Not a fairground tent, not a modern market stall, no metal frame, no sewn scalloped edge, no fringe, no printed fabric.
+STRICTLY no thick beams, no squared posts, no foundation stones, no shingles, no iron bands, no hook boards, no board walls, no lantern, no writing, no letters, no numbers, no logos.
+```
+
+### Holzwaren, von hinten, runde 2
+
+```text
+$imagegen Edit the attached painting (attachment 1) and return exactly one image, landscape 1536x1024: the SAME stall from behind, same camera, framing, cloth, ropes, man, goods and background. Attachment 2 is the same stall from the front, for the man's cap and the goods. Change only this:
+1. The tall cupboard at the right is a CLOSED piece of furniture: its top is one solid flat brick-red painted board, slightly projecting on all sides. It is not an open box, no hollow, no dark opening.
+2. Remove the one extra thin vertical pole that rises in the middle of the picture directly to the right of the man's shoulder, between the man and the small dark chest. Behind it one sees only the plain background. No other pole is removed.
+3. The trestle at the left end of the table has exactly four round legs, two in front and two behind, each pair splayed like an upside-down V under one short cross beam, exactly like the trestle at the right end; no single vertical leg.
+4. The man's cap is the same as in attachment 2: a soft, slouching brown felt cap with a narrow rolled edge, not a stiff bowler hat.
+The man's hands: four fingers and one thumb each, natural size, left hand flat on the table, right arm hanging relaxed. No writing, no dark contour lines, same painterly style.
+```
+
+### Holzwaren, von hinten, runde 3
+
+```text
+$imagegen Edit the attached painting and return exactly one image, landscape 1536x1024: exactly the SAME picture, same camera, stall, man, hands, goods and background. Change only the tall cupboard at the right: its narrow left side wall (the side facing the small dark chest) is painted muted dark leaf green, slightly worn, with narrow brick-red corner posts, as in a painted cupboard; the wide back towards the viewer stays plain unpainted oak boards, the flat top board stays brick red. Nothing else changes. No writing, no dark contour lines, same painterly style.
+```
+
+### Holzwaren, ausverkauft
+
+```text
+$imagegen Edit the attached painting (attachment 1) and return exactly one image, landscape 1536x1024: the SAME light market stall, same camera, framing, poles, ropes, green and off-white striped gable cloth with the same patches, trestles, step bench and background, but SOLD OUT and left alone. Attachment 2 is a grey-box render showing where the cover lies. Change only:
+1. The man is gone; behind the table one simply sees the background and the rear poles.
+2. ALL goods are gone: no cupboard at the left, no chests, no stools, no pegs, no sticks, no crossbows. The ground at the left and under the table is empty. The hanging pole stays, with only a few empty cord loops on it.
+3. The whole table is covered by one plain old undyed grey-beige linen tarpaulin, lying flat on the boards with a few soft folds and one sewn-on patch, hanging down about 35 cm at the front, the back and both ends, and tied round with one thin hemp rope. Nothing lies under it, no bumps of goods. The trestle legs are visible below. The cloth does not pass through any pole.
+No people, no writing, no dark contour lines, same painterly style.
 ```

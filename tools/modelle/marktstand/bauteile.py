@@ -100,12 +100,12 @@ def bock(x, y0, y1, oben, fern=False):
     return t
 
 
-def tisch(x0, x1, y0, y1, hoch=85, fern=False):
+def tisch(x0, x1, y0, y1, hoch=85, fern=False, rand=38):
     n = 1 if fern else 3; t = []; b = (y1-y0)/n
     for i in range(n):
         q = random.Random(f't{i}'); e = 0 if fern else 1.6
         t += brett(x0+q.uniform(-e, e), x1+q.uniform(-e, e), y0+b*i+(.0 if fern else .55), y0+b*(i+1)-(.0 if fern else .55), hoch-3.6-(0 if fern else q.uniform(-.0, .25)), hoch, 0, fern)
-    for x in (x0+38, x1-38): t += bock(x, y0+4, y1-4, hoch-3.5, fern)
+    for x in (x0+rand, x1-rand): t += bock(x, y0+4, y1-4, hoch-3.5, fern)
     return t
 
 
@@ -127,6 +127,7 @@ def tritt(x0, x1, y0, y1, hoch=22, fern=False):
 # ---------------------------------------------------------------- Tuch
 S_DACH = (0, .06, .14, .24, .35, .46, .57, .68, .79, .88, .95, 1)
 S_KANTE = (.25, .6, 1)
+S_GIEBEL = (0, .06, .15, .25, .35, .44, .5, .56, .65, .75, .85, .94, 1)
 
 
 class Dach:
@@ -138,7 +139,7 @@ class Dach:
         d.xp = breite/2-12                          # Pfosten
         d.xs = d.xp-R-RS-.1                         # Seitenholz innen am Pfosten
         d.x1 = d.xs-RS                              # Tuchkante liegt am Seitenholz an
-        d.y0, d.y1 = -d.yq, d.yq
+        d.y0, d.y1 = -d.yq, d.yq; d.S = S_GIEBEL if form == 'giebel' else S_DACH
 
     def falte(d, x, s): return sin(pi*s)*(1.3*sin(x*.071+1)+.9*sin(x*.163+s*3))
 
@@ -148,7 +149,8 @@ class Dach:
             k = max(0, min(1, (d.x1-abs(x))/45)); k = k*k*(3-2*k)      # am Rand hält das Seitenholz das Tuch straffer
             z = d.v+(d.h-d.v)*s-bauch*(5+k*(4+3.2*cos(2*pi*x/d.b*2.4)))+k*d.falte(x, s)
         elif d.form == 'giebel':
-            z = d.v+d.h*(1-abs(2*s-1))-3.5*abs(sin(2*pi*s))+.6*d.falte(x, s)
+            k = max(0, min(1, (d.x1-abs(x))/45)); w = abs(sin(2*pi*s))      # zwischen Traufe und First hängt das Tuch leicht durch, am Sparren weniger
+            z = d.v+d.h*(1-abs(2*s-1))-3.5*w*(.3+.7*k)+.6*k*w*d.falte(x, s)
         elif d.form == 'bogen':
             z = d.v+d.h*(1-abs(2*s-1)**2.3)+.5*d.falte(x, s)
         else: raise ValueError(d.form)
@@ -161,6 +163,10 @@ class Dach:
 
     def linie(d, x, fern=False):
         """Mittellinie des Tuchs von der Behangkante über das Querholz nach hinten."""
+        if d.form == 'giebel':       # ohne Behang: an beiden Traufen um das Querholz gelegt
+            um = lambda y, z, v: [(y+v*(RQ+.1), z-RQ-3.6), (y+v*(RQ+.3), z-RQ-1.5), (y+v*RQ*.8, z-RQ*.35)]
+            A, E = um(*d.punkt(x, 0), -1), um(*d.punkt(x, 1), 1)[::-1]
+            return A[1:2]+[d.punkt(x, s) for s in (0, .25, .5, .75, 1)]+E[1:2] if fern else A+[d.punkt(x, s) for s in d.S]+E
         if fern: return [d.kante(x, 1), d.kante(x, 0), d.punkt(x, 0)]+[d.punkt(x, s) for s in ((.33, .66) if d.form == 'schraeg' else (.25, .5, .75))]+[d.punkt(x, 1)]
         P = [d.kante(x, t) for t in S_KANTE[::-1]]; y, z = d.punkt(x, 0)
         P += [(y-RQ*.72, z-RQ*.3)]+[d.punkt(x, s) for s in S_DACH]
@@ -168,6 +174,7 @@ class Dach:
 
     def seite(d, s, fern=False):
         """Seitenholz (s = -1 links, 1 rechts): folgt dem Saum, liegt auf beiden Querhölzern und ist dort und am Saum gebunden."""
+        if d.form == 'giebel': return d.sparren(s, fern)
         q = random.Random(f'seite{s}'); x = s*d.xs; m = lambda t: (x, d.punkt(s*d.x1, t)[0], d.punkt(s*d.x1, t)[1]+RS-.6-(.9 if fern else 0))
         K = (0, .33, .66, 1) if fern else (0, .12, .25, .38, .5, .62, .75, .88, 1); P = [m(t) for t in K]
         a = tuple(P[0][k]+(P[0][k]-P[1][k])*9/math.dist(P[0], P[1]) for k in range(3)); b = tuple(P[-1][k]+(P[-1][k]-P[-2][k])*9/math.dist(P[-1], P[-2]) for k in range(3))
@@ -176,6 +183,20 @@ class Dach:
         for i in (0, -1): t += bindung(x, P[i][2], P[i][2]-RS-RQ, P[i][1], RS, RQ, 'z')
         for i in range(1, 6):      # Schnüre vom Saum um das Seitenholz
             f = i/6; y, z = d.fest(s*(d.x1-1.6), f, d.punkt, S_DACH); u = d.xs-d.x1+1.6; c = m(f)[2]; r = RS+.75
+            t.append(seil(SEIL*.8, 4, [(x-s*(u+.5), y+.4, z+1), (x-s*(u*.55), y+.2, c+r*.75), (x, y, c+r), (x+s*r*.75, y-.1, c+r*.7), (x+s*r, y, c), (x+s*r*.7, y, c-r*.7), (x, y, c-r), (x-s*(u*.6), y+.2, z-1.4), (x-s*(u+.5), y+.4, z-.8)], True, q.random(), 1))
+        return t
+
+    def sparren(d, s, fern=False):
+        """Zwei Sparren am Giebel: liegen auf Traufe und First, dort und am Saum gebunden."""
+        q = random.Random(f'seite{s}'); x = s*d.xs; L = d.y1; t = []; auf = RQ+RS-(.9 if fern else 0); m = lambda y: (x, y, d.v+d.h*(1-abs(y)/L)+auf); g = 9/math.hypot(1, d.h/L)
+        for v in (-1, 1):
+            Y = [L+g, 0] if fern else [L+g, L, L*.75, L*.5, L*.25, 0]; P = [m(v*y) for y in Y]; P[0] = (x, v*(L+g), d.v-d.h*g/L+auf)
+            if not fern: P = P[:2]+[(p[0]+q.uniform(-.25, .25), p[1], p[2]+q.uniform(-.2, .2)) for p in P[2:-1]]+P[-1:]
+            t.append((bahn(oval(0, 0, RS, RS, 5 if fern else 8), P, ende=.95), ('rund', 'stange', (P[0], P[-1]), q.random(), q.uniform(.92, 1.04))))
+        if fern: return t
+        for y in (-L, 0, L): z = m(y)[2]; t += bindung(x, z, z-RS-RQ, y, RS, RQ, 'z')
+        for f in (.13, .26, .39, .61, .74, .87):
+            y, z = d.fest(s*(d.x1-1.6), f, d.punkt, d.S); c = m(y)[2]; u = d.xs-d.x1+1.6; r = RS+.75
             t.append(seil(SEIL*.8, 4, [(x-s*(u+.5), y+.4, z+1), (x-s*(u*.55), y+.2, c+r*.75), (x, y, c+r), (x+s*r*.75, y-.1, c+r*.7), (x+s*r, y, c), (x+s*r*.7, y, c-r*.7), (x, y, c-r), (x-s*(u*.6), y+.2, z-1.4), (x-s*(u+.5), y+.4, z-.8)], True, q.random(), 1))
         return t
 
@@ -206,6 +227,14 @@ class Dach:
         X.append(G[-1])
         t = [(d.bahn(X, lambda x: d.linie(x, fern)), ('tuch', d.n, -d.x1, d.x1, 1))]
         if fern: return t
+        if d.form == 'giebel':       # kräftige Seilringe an First und beiden Traufen
+            q = random.Random('ringe')
+            for i in range(1, 10):
+                for s in (0, .5, 1):
+                    x = -d.x1+2*d.x1*i/10+q.uniform(-4, 4); y, z = d.punkt(x, s); z -= RQ; r = RQ+1.35; n = q.uniform(-.9, .9)
+                    if s == 0 and abs(x-130) < 7: x += 12      # Pfostenbindung
+                    t.append(seil(SEIL*1.7, 5, [(x+n*cos(w), y+r*cos(w), z+r*sin(w)+(.25 if s == .5 else 0)) for w in [2*pi*k/9 for k in range(9)]], True, q.random(), 1.05))
+            return t
         for x in [-d.x1+5+(2*d.x1-10)*i/6 for i in range(1, 6)]:      # Schnüre, die das Tuch am Querholz halten; an den Ecken hält das Seitenholz
             for s in (0, 1):
                 y, z = d.punkt(x, s); z -= RQ; r = RQ+.85
@@ -214,7 +243,7 @@ class Dach:
 
     def flicken(d, x, s0, s1, breit, ton, behang=False):
         """Aufgesetzter Flicken mit Überwendlingsstichen."""
-        q = random.Random(f'f{x}'); K = S_KANTE if behang else S_DACH; roh = d.kante if behang else d.punkt; f = lambda x, s: d.fest(x, s, roh, K)
+        q = random.Random(f'f{x}'); K = S_KANTE if behang else d.S; roh = d.kante if behang else d.punkt; f = lambda x, s: d.fest(x, s, roh, K)
         X = sorted({x-breit/2, x+breit/2, *[g for g in d.linien() if abs(g-x) < breit/2-1]})
         S = sorted({s0, s1, *[k for k in K if s0+.01 < k < s1-.01]}); S = S[::-1] if behang else S
         t = [(d.bahn(X, lambda u: [f(u, s) for s in S], .5, .45), ('tuch', 0, x-60, x+60, ton), 'auf')]
@@ -305,6 +334,11 @@ WX = -110.5       # Warenstange (Y), 202 hoch
 HAKEN = [('Schmiedezange', -172, 'zange'), ('Schmiedehammer', -132, 'hammer'), ('Loeffelbohrer', -90, 'bohrer'), ('Schmiedezange', -48, 'zange'), ('Silberkette_Haengend', 92, 'kette'), ('Goldkette_Haengend', 110, 'kette')]
 
 
+def eckbindung(x, y, z, rq, innen):
+    """Seil um Pfosten und ein Querholz, das längs Y innen (Richtung innen = +1 oder -1) am Pfosten liegt."""
+    d = R+rq+.1; return bindung(x+innen*d/2, y-innen*d/2, y+innen*d/2, z, R, rq, 'y')
+
+
 def schmied():
     """Schmiedewaren: Rot und Weiß, schräges Dach, 4,6 x 2,4 m."""
     d = Dach('schraeg', 460, 240, 11); T = (-206, 114, -105, -35); S = (-152, -32, -27, 5); X = d.xp; xm = 129
@@ -336,7 +370,34 @@ def schmied():
         K['Tisch'+e] = tisch(*T, fern=fern)+([] if fern else unterlage(82, -71, 40, 37, 85))
         K['Tritt'+e] = tritt(*S, fern=fern)
         K['Plane'+e] = plane(*T, fern=fern)
-    return dict(knoten=K, punkte=PUNKTE, dach=d)
+    return dict(knoten=K, punkte=PUNKTE, dach=d, auslage=AUSLAGE, gehaengt=GEHAENGT)
+
+
+def holz():
+    """Holzwaren: Grün und Weiß, Giebeldach mit First längs, 4,8 x 2,4 m."""
+    d = Dach('giebel', 480, 240, 11, 227, 51); T = (-102, 118, -105, -35); X = d.xp; xm = 130; xq = X-R-RQ-.1; K = {}
+    for fern in (False, True):
+        e = '_Fern' if fern else ''; g = []; rq, zq = (RQ+.5, -.7) if fern else (RQ, 0)
+        for x in (-X, xm, X): g += pfosten(x, -d.yp, d.v+9, fern)
+        for x in (-X, X): g += pfosten(x, d.yp, d.v+9, fern)
+        for y, h in ((-d.yq, d.v+zq), (d.yq, d.v+zq), (0, d.v+d.h+zq)): g += querholz((-d.b/2+1, y, h), (d.b/2-1, y, h), rq, fern)
+        zb = d.v-2*RQ-.2          # Querbalken an den Giebelseiten, unter den Traufhölzern
+        for s in (-1, 1): g += querholz((s*xq, -d.yp-7, zb), (s*xq, d.yp+7, zb), RQ, fern)
+        g += d.seite(-1, fern)+d.seite(1, fern)+querholz((-X-6, WX, H_HOLZ), (xm+6, WX, H_HOLZ), 2.2, fern)
+        if fern:
+            for x in (-X, xm): g += wickel_fern(x, -d.yp-4.4, WX+3, H_HOLZ)
+            for q in HAENGT_HOLZ: g += strang_fern(q[3], WX, H_HOLZ, q[4])
+        else:
+            for x in (-X, xm, X): g += bindung(x, -d.yp, -d.yq, d.v)
+            for x in (-X, X): g += bindung(x, d.yp, d.yq, d.v)
+            for s in (-1, 1):
+                for y in (-d.yp, d.yp): g += eckbindung(s*X, y, zb-1.2, RQ, -s)
+            for x in (-X, xm): g += bindung(x, -d.yp, WX, H_HOLZ, R, 2.2)
+            for q in HAENGT_HOLZ: g += schlaufe(q[3], WX, H_HOLZ, q[4], .8)
+            g += d.flicken(-118, .23, .35, 33, .7)+d.flicken(150, .20, .28, 25, .7)      # Lage nach der Vorderansicht
+        g += d.tuch(fern)
+        K['Gestell'+e] = g; K['Tisch'+e] = tisch(*T, fern=fern, rand=24); K['Tritt'+e] = tritt(-100, 20, -2, 30, fern=fern); K['Plane'+e] = plane(*T, fern=fern)
+    return dict(knoten=K, punkte=PUNKTE_HOLZ, dach=d, auslage=AUSLAGE_HOLZ, gehaengt=HAENGT_HOLZ)
 
 
 # Ware auf dem Tisch: Platz, Datei, Knoten, (x, y), Drehung in Grad; die Höhe rechnet bau.py aus der Ware.
@@ -367,8 +428,25 @@ PUNKTE = {
     'Ausgang_Innen': (172, 0, 0, 0), 'Ausgang_Aussen': (172, -165, 0, 0),
     'Kunde_1': (-150, -165, 0, 180), 'Kunde_2': (-50, -168, 0, 180), 'Kunde_3': (60, -165, 0, 180),
 }
-STAENDE = {'schmied': schmied}
-FARBEN = {'schmied': ('krapp', 'weiss')}
+
+# ---- Holzwaren
+H_HOLZ = 200; BODEN = -85.05; _h = 'requisiten/holzwaren/'
+AUSLAGE_HOLZ = [
+    ('Schrank', _h+'schrank', ['Schrank'], (-164, -79), (0, 0, 0), BODEN), ('Truhe', _h+'truhe', ['Truhe'], (-12, -73), (0, 0, 0), BODEN),
+    ('Schemel_1', _h+'schemel', ['Schemel'], (53.5, -74), (0, 0, 8), BODEN), ('Schemel_2', _h+'schemel', ['Schemel'], (98.5, -57), (0, 0, 0)),
+    ('Prunktruhe', _h+'prunktruhe', ['Prunktruhe'], (-67, -65), (0, 0, 0)),
+    *[(f'Holzzapfen_{i+1}', 'innen/props/holzzapfen', ['holzzapfen'], (x, y), (0, 0, r)) for i, (x, y, r) in enumerate([(-24, -79, 93), (-10.5, -81, 88), (3, -78.5, 91)])],
+    *[(f'Gehstock_{i+1}', _h+'gehstock', ['Gehstock'], (x, y), (90, 0, r)) for i, (x, y, r) in enumerate([(22, -98.3, -90.5), (17.5, -89.8, -89.5), (22, -81.3, -90), (17.5, -72.8, -90.8)])],
+]
+HAENGT_HOLZ = [(f'Haken_Armbrust_{i+1}', _h+'armbrust', ['Armbrust'], x, 188, 44.44) for i, x in enumerate((-45, 93))]
+SICHT.update(schrank=80, truhe=60, prunktruhe=45, schemel=40, gehstock=28, armbrust=40, holzzapfen=25)
+PUNKTE_HOLZ = {
+    'Verkaeufer': (44, 20, 0, 0), 'Verkaeufer_Tritt': (-5, 14, 22, 0),
+    'Ausgang_Innen': (179, 0, 0, 0), 'Ausgang_Aussen': (179, -165, 0, 0),
+    'Kunde_1': (-160, -165, 0, 180), 'Kunde_2': (-55, -168, 0, 180), 'Kunde_3': (55, -165, 0, 180),
+}
+STAENDE = {'schmied': schmied, 'holz': holz}
+FARBEN = {'schmied': ('krapp', 'weiss'), 'holz': ('wau_waid', 'weiss')}
 
 
 def szenen(nur=()):
