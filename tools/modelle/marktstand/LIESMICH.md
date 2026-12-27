@@ -1,0 +1,24 @@
+# Marktstand
+
+Baut leichte Marktstände nach `game/assets/modelle/requisiten/marktstand/`. Bisher: `schmied.glb` (Rot und Weiß, schräges Dach, 4,6 × 2,4 m).
+
+| Datei | Aufgabe |
+|---|---|
+| `bauteile.py` | Formen in cm (Sculta): `pfosten`, `querholz`, `bindung`, `tisch`, `bock`, `tritt`, `plane`, `schlaufe`, `Dach`; je Stand eine Funktion, dazu Standplätze und Ablageplätze |
+| `bau.py` | Farbbild aus dem Materialblatt, UV, Streifenfarben und Verschattung als Eckfarbe, benannte Punkte, Export |
+
+```bash
+python3 -B bauteile.py <sculta> <formordner> [stand …]
+blender.sh -b --factory-startup --python-exit-code 1 -P bau.py -- <formordner> <materialblatt.png> <repo>/game/assets/modelle <zielordner> [stand …]
+```
+
+Hilfsfunktionen für Formen kommen aus `../schmiedewaren/form.py`. Sculta und das Materialblatt liegen nicht im Repository; Prompts: `docs/assets/prompts/marktstand.md`.
+
+## Neuer Stand
+
+1. In `bauteile.py` eine Funktion wie `schmied()` schreiben und in `STAENDE` eintragen.
+2. Dachform: `Dach('schraeg' | 'giebel' | 'bogen', breite, tiefe, streifen, vorn, hinten)`. Bei Giebel und Bogen ist `vorn` die Höhe der Traufe und `hinten` die Höhe des Firsts darüber. Bisher sind nur die Tücher dieser beiden Formen auf Dichtheit geprüft; First und Ruten kommen mit dem ersten solchen Stand dazu.
+3. Farbpaar in `FARBEN` eintragen. Die Farben des Farbplans stehen in `bau.py` (`FARBE`).
+4. `PUNKTE`, `AUSLAGE` und `GEHAENGT` gelten bisher nur für den Schmied und müssen dann je Stand geführt werden.
+
+Alle Stände nutzen dasselbe Farbbild und denselben Stoff `Marktstand`; die Streifenfarbe steckt in der Eckfarbe.

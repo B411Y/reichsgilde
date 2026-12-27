@@ -1,0 +1,350 @@
+"""Leichter Marktstand: Bauteile für Sculta. Alle acht Stände nutzen dieselben Stangen, Bindungen, Tische und Tücher.
+
+Maße in Zentimetern. Achsen wie in Blender: X quer, Y Tiefe (Kundenseite = -Y), Z hoch. Mitte der Standfläche = Ursprung.
+Ein Teil ist (Sculta-Ausdruck, Zuordnung). Zuordnungen:
+  ('rund', feld, (a, b), versatz, ton)      Feld läuft der Achse a-b nach, quer um den Umfang
+  ('brett', feld, achse, versatz, ton)      Feld läuft der Achse nach (0 = X, 1 = Y, 2 = Z), quer über die Breite, Stirn mit Hirnholz
+  ('tuch', streifen, x0, x1, ton)           Leinen; streifen = Anzahl der Streifen (Farbe A und B im Wechsel) oder 0
+  ('seil', pfad, geschlossen, versatz, ton) Litzen folgen dem Pfad
+Ein drittes Feld 'auf' heißt: aufgesetzt (Flicken, Unterlage), wirft keine gerechnete Verschattung auf den Untergrund.
+Aufruf: python3 bauteile.py <sculta> <ausgabeordner> [stand ...]
+"""
+import math, os, random, subprocess, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'schmiedewaren'))
+sys.dont_write_bytecode = True
+from form import loft, bahn, an, um_x, um_y, oval, fase, kreis, pi, sin, cos
+
+R = 3.5         # Stange
+RQ = 2.7        # Querholz
+SEIL = .42
+
+
+def seil(r, n, P, zu=False, v=0., ton=1.):
+    return (bahn(kreis(r, n), P, zu), ('seil', [tuple(p) for p in P], zu, v, ton))
+
+
+# ---------------------------------------------------------------- Holz
+def pfosten(x, y, hoch, fern=False, r=R):
+    """Krummes Rundholz mit Aststummeln, steht senkrecht."""
+    z = random.Random(f'p{x:.0f}{y:.0f}'); a, b = z.random()*6.28, z.random()*6.28; ton = z.uniform(.9, 1.04); v = z.random()
+    mitte = lambda h: (x+(2.1*sin(h/47+a)+.8*sin(h/17+b))*sin(pi*h/hoch), y+(1.5*sin(h/52+b)+.6*sin(h/19+a))*sin(pi*h/hoch))
+    angabe = ('rund', 'stange', ((x, y, 0), (x, y, hoch)), v, ton)
+    if fern: return [(loft([(h, oval(*mitte(h), r, r, 5)) for h in (0, hoch*.5, hoch)]), angabe)]
+    ast = sorted(z.uniform(.12, .9)*hoch for _ in range(6)); H = sorted({0, 1.2, hoch-1, hoch, *[hoch*i/14 for i in range(1, 14)]})
+    st = []
+    for h in H:
+        k = r*(1.07-.14*h/hoch)*(1+.07*sin(h*.9+b))*(1+.16*max([0]+[1-abs(h-q)/14 for q in ast])); k *= .86 if h in (0, hoch) else 1
+        st.append((h, [(px+z.uniform(-.13, .13), py+z.uniform(-.13, .13)) for px, py in oval(*mitte(h), k, k, 9)]))
+    t = [(loft(st), angabe)]
+    for h in ast:
+        w = z.random()*6.28; m = mitte(h); p = lambda q, d: (m[0]+q*cos(w), m[1]+q*sin(w), h+d)
+        t.append((bahn(oval(0, 0, 1.15, 1.5, 6), [p(r*.5, -.6), p(r+.15, .1), p(r+.75, .3)], ende=.6), ('rund', 'hirn', (p(0, 0), p(r+.8, 0)), v, ton*.9)))
+    return t
+
+
+def querholz(a, b, r=RQ, fern=False, durchhang=0.):
+    """Rundholz zwischen zwei Punkten."""
+    z = random.Random(f'q{a}{b}'); n = 2 if fern and not durchhang else 3 if fern else 10; ton = z.uniform(.92, 1.04)
+    P = [[a[k]+(b[k]-a[k])*i/(n-1) for k in range(3)] for i in range(n)]
+    for i, p in enumerate(P):
+        s = sin(pi*i/(n-1)); p[2] -= durchhang*s
+        if not fern and 0 < i < n-1:
+            for k in range(3):
+                if abs(a[k]-b[k]) < 1: p[k] += z.uniform(-.45, .45)
+    return [(bahn(oval(0, 0, r, r, 5 if fern else 8), [tuple(p) for p in P], ende=.93), ('rund', 'stange', (a, b), z.random(), ton))]
+
+
+def bindung(x, y1, y2, z, r1=R, r2=RQ, achse='x'):
+    """Seil um eine Kreuzung: Pfosten bei y1, Querholz bei y2 (läuft in X). achse='y': Rollen von X und Y vertauscht."""
+    t = []; ym = (y1+y2)/2; hy = abs(y1-y2)/2+(r1+r2)/2+SEIL*.6; q = random.Random(f'b{x}{y1}{z}')
+    def lege(P):
+        P = [(x+a, ym+b, z+c) if achse == 'x' else (x+b, ym+a, z+c) for a, b, c in P]
+        t.append(seil(SEIL, 4, P, True, q.random(), q.uniform(.9, 1.05)))
+    for s in (-1, 1):
+        for i in (-1, 0, 1):
+            L = max(r1, r2)*1.32; d = i*.86*2*SEIL+s*.12
+            P = [(1, -.55), (1, .55), (.62, 1), (-.62, 1), (-1, .55), (-1, -.55), (-.62, -1), (.62, -1)]
+            lege([((g*L-s*d)*.7071, h*(hy+(.35 if s > 0 else 0)), s*(g*L+s*d)*.7071) for g, h in P])
+    for i in (0, 1):        # Schlag unter der Kreuzung um den Pfosten
+        w = [2*pi*k/10 for k in range(10)]; e = r1+SEIL*.75; m = y1-ym
+        lege([(e*cos(k), m+e*sin(k), -r2-1.5-i*.9+.3*sin(k)) for k in w])
+    return t
+
+
+def brett(x0, x1, y0, y1, z0, z1, lang=0, fern=False, feld='brett', schief=.4):
+    z = random.Random(f'{x0}{y0}{z0}{lang}'); s = (x0, y0, z0); e = (x1, y1, z1); ton = z.uniform(.8, 1.12); a = ('brett', feld, lang, z.random(), ton)
+    if lang == 0:
+        m, h, b, d = (y0+y1)/2, (z0+z1)/2, (y1-y0)/2, (z1-z0)/2; w = lambda: 0 if fern else z.uniform(-schief, schief)
+        X = [x0, x1] if fern else [x0+w(), x0+1, x0+(x1-x0)*.3, x0+(x1-x0)*.5, x0+(x1-x0)*.72, x1-1, x1+w()]
+        # um_x: (px, py) im Schnitt wird zu (py = Y, -px = Z)
+        st = []
+        for i, x in enumerate(X):
+            f = 1 if fern or 0 < i < len(X)-1 else .96
+            dy = 0 if fern else z.uniform(-.25, .25)
+            st.append((x, [(p, q+dy) for p, q in ([(d, -b), (d, b), (-d, b), (-d, -b)] if fern else fase(0, 0, d*f, b*f, .16 if b > 3*d else .1))]))
+        return [(an(um_x(loft(st)), 0, m, h), a)]
+    c = [(s[k]+e[k])/2 for k in range(3)]; g = [e[k]-s[k] for k in range(3)]
+    return [(an(f'box({g[0]:.3f},{g[1]:.3f},{g[2]:.3f})'+('' if fern else ' | bevel(all,.35)'), *c), a)]
+
+
+def bock(x, y0, y1, oben, fern=False):
+    """Holzbock: Querbalken in Y, vier gespreizte Rundholzbeine."""
+    t = brett(x-4, x+4, y0, y1, oben-7, oben, 1, fern)
+    for y in (y0+9, y1-9):
+        for s in (-1, 1):
+            a, b = (x+s*2, y, oben-3), (x+s*20, y+(-5 if y < (y0+y1)/2 else 5), 0); q = random.Random(f'{a}')
+            t.append((bahn(oval(0, 0, 2.3, 2.3, 4 if fern else 7), [a, b], ende=.92), ('rund', 'stange', (a, b), q.random(), q.uniform(.9, 1.02))))
+    return t
+
+
+def tisch(x0, x1, y0, y1, hoch=85, fern=False):
+    n = 1 if fern else 3; t = []; b = (y1-y0)/n
+    for i in range(n):
+        q = random.Random(f't{i}'); e = 0 if fern else 1.6
+        t += brett(x0+q.uniform(-e, e), x1+q.uniform(-e, e), y0+b*i+(.0 if fern else .55), y0+b*(i+1)-(.0 if fern else .55), hoch-3.6-(0 if fern else q.uniform(-.0, .25)), hoch, 0, fern)
+    for x in (x0+38, x1-38): t += bock(x, y0+4, y1-4, hoch-3.5, fern)
+    return t
+
+
+def unterlage(x, y, b, t, hoch):
+    """Dunkles Wolltuch unter dem Goldschmuck, Rand leicht unruhig."""
+    q = random.Random(7); R4 = [(-1, -1), (1, -1), (1, 1), (-1, 1)]; P = []
+    for i, a in enumerate(R4):
+        e = R4[(i+1) % 4]
+        for k in range(6): f = k/6; P.append((x+b/2*(a[0]+(e[0]-a[0])*f)+q.uniform(-.5, .5), y+t/2*(a[1]+(e[1]-a[1])*f)+q.uniform(-.5, .5)))
+    return [(loft([(hoch-.2, P), (hoch+.45, P)]), ('tuch', 0, x-b, x+b, 'dunkel'), 'auf')]
+
+
+def tritt(x0, x1, y0, y1, hoch=22, fern=False):
+    m = (y0+y1)/2; t = brett(x0, x1, y0, m-.25, hoch-3.6, hoch, 0, fern)+brett(x0+.8, x1-.6, m+.25, y1, hoch-3.6, hoch, 0, fern)
+    for x in (x0+13, x1-13): t += brett(x-4.5, x+4.5, y0+2, y1-2, 0, hoch-3.5, 1, fern)
+    return t
+
+
+# ---------------------------------------------------------------- Tuch
+S_DACH = (0, .06, .14, .24, .35, .46, .57, .68, .79, .88, .95, 1)
+S_KANTE = (.25, .6, 1)
+
+
+class Dach:
+    """Tuchfläche: punkt(x, s) mit s = 0 (vordere Kante) bis 1 (hintere Kante) liefert (y, z) der Unterseite."""
+    def __init__(d, form, breite, tiefe, streifen, vorn=242, hinten=202):
+        d.form, d.b, d.n = form, breite, streifen; d.v, d.h = vorn, hinten
+        d.yp = tiefe/2-R-.2                         # Pfosten
+        d.yq = d.yp-R-RQ-.1                         # Querholz innen am Pfosten
+        d.x1 = breite/2-17                          # Tuchkante
+        d.y0, d.y1 = -d.yq, d.yq
+
+    def falte(d, x, s): return sin(pi*s)*(1.3*sin(x*.071+1)+.9*sin(x*.163+s*3))
+
+    def punkt(d, x, s):
+        y = d.y0+(d.y1-d.y0)*s; bauch = sin(pi*s)
+        if d.form == 'schraeg':
+            z = d.v+(d.h-d.v)*s-bauch*(9+3.2*cos(2*pi*x/d.b*2.4))+d.falte(x, s)
+        elif d.form == 'giebel':
+            z = d.v+d.h*(1-abs(2*s-1))-3.5*abs(sin(2*pi*s))+.6*d.falte(x, s)
+        elif d.form == 'bogen':
+            z = d.v+d.h*(1-abs(2*s-1)**2.3)+.5*d.falte(x, s)
+        else: raise ValueError(d.form)
+        return y, z+RQ+.6
+
+    def kante(d, x, t):
+        """Behang vorn, t = 0 oben bis 1 unten."""
+        y, z = d.punkt(x, 0); w = sin(x*.115)+.6*sin(x*.27+2)
+        return y-RQ-.9-t*(.3+.35*w), z-RQ-t*(16.5+.9*w)
+
+    def linie(d, x, fern=False):
+        """Mittellinie des Tuchs von der Behangkante über das Querholz nach hinten."""
+        if fern: return [d.kante(x, 1), d.kante(x, 0), d.punkt(x, 0)]+[d.punkt(x, s) for s in ((.33, .66) if d.form == 'schraeg' else (.25, .5, .75))]+[d.punkt(x, 1)]
+        P = [d.kante(x, t) for t in S_KANTE[::-1]]; y, z = d.punkt(x, 0)
+        P += [(y-RQ*.72, z-RQ*.3)]+[d.punkt(x, s) for s in S_DACH]
+        y, z = d.punkt(x, 1); return P+[(y+RQ*.8, z-RQ*.35), (y+RQ+.3, z-RQ-1.5), (y+RQ+.1, z-RQ-3.6)]
+
+    def bahn(d, X, linie, dick=.45, aussen=0.):
+        st = []
+        for x in X:
+            L = linie(x); N = []
+            for i in range(len(L)):
+                a, b = L[max(i-1, 0)], L[min(i+1, len(L)-1)]; l = math.dist(a, b) or 1; N.append((-(b[1]-a[1])/l, (b[0]-a[0])/l))
+            o = [(p[0]+n[0]*(dick+aussen), p[1]+n[1]*(dick+aussen)) for p, n in zip(L, N)]; u = [(p[0]+n[0]*aussen*.3, p[1]+n[1]*aussen*.3) for p, n in zip(L, N)]
+            st.append((x, [(-q, y) for y, q in o+u[::-1]]))      # um_x: (px, py) -> Y = py, Z = -px
+        return um_x(loft(st))
+
+    def fest(d, x, s, f, knoten):
+        """Punkt auf dem gebauten (eckigen) Tuch: gerade zwischen den Tuchlinien, damit Aufgesetztes nicht eintaucht."""
+        G = d.linien(); i = max(0, min(len(G)-2, sum(g <= x for g in G)-1)); k = max(0, min(len(knoten)-2, sum(g <= s for g in knoten)-1)); u = (x-G[i])/(G[i+1]-G[i]); w = (s-knoten[k])/(knoten[k+1]-knoten[k])
+        E = [f(G[i+a], knoten[k+b]) for a in (0, 1) for b in (0, 1)]; g = [(1-u)*(1-w), (1-u)*w, u*(1-w), u*w]
+        return tuple(sum(q*e[j] for q, e in zip(g, E)) for j in (0, 1))
+
+    def linien(d):
+        G = d.grenzen(); return [a+(b-a)*i/3 for a, b in zip(G, G[1:]) for i in range(3)]+[G[-1]]
+
+    def grenzen(d): return [-d.x1+2*d.x1*i/d.n for i in range(d.n+1)]
+
+    def tuch(d, fern=False):
+        G = d.grenzen(); X = []
+        for a, b in zip(G, G[1:]): X += [a] if fern else [a, a+(b-a)/3, a+(b-a)*2/3]
+        X.append(G[-1])
+        t = [(d.bahn(X, lambda x: d.linie(x, fern)), ('tuch', d.n, -d.x1, d.x1, 1))]
+        if fern: return t
+        for x in [-d.x1+5+(2*d.x1-10)*i/6 for i in range(7)]:      # Schnüre, die das Tuch am Querholz halten
+            for s in (0, 1):
+                y, z = d.punkt(x, s); z -= RQ; r = RQ+.85
+                t.append(seil(SEIL*.8, 4, [(x+.5*cos(w), y+r*cos(w), z+r*sin(w)) for w in [2*pi*k/9 for k in range(9)]], True, .1, 1))
+        return t
+
+    def flicken(d, x, s0, s1, breit, ton, behang=False):
+        """Aufgesetzter Flicken mit Überwendlingsstichen."""
+        q = random.Random(f'f{x}'); K = S_KANTE if behang else S_DACH; roh = d.kante if behang else d.punkt; f = lambda x, s: d.fest(x, s, roh, K)
+        X = sorted({x-breit/2, x+breit/2, *[g for g in d.linien() if abs(g-x) < breit/2-1]})
+        S = sorted({s0, s1, *[k for k in K if s0+.01 < k < s1-.01]}); S = S[::-1] if behang else S
+        t = [(d.bahn(X, lambda u: [f(u, s) for s in S], .5, .45), ('tuch', 0, x-60, x+60, ton), 'auf')]
+        def pt(u, s, h):
+            a, b = f(u, s-.01), f(u, s+.01); l = math.dist(a, b); g = -1 if behang else 1; n = (-(b[1]-a[1])/l*g, (b[0]-a[0])/l*g); y, z = f(u, s); return (u, y+n[0]*h, z+n[1]*h)
+        lang = math.dist(f(x, s0), f(x, s1)); e = 1.1/lang*(s1-s0)
+        st = [((u, s, 0, k)) for s, k in ((s0, -1), (s1, 1)) for u in [x-breit/2+breit*(i+.5)/7 for i in range(7)]]+[((u, s, k, 0)) for u, k in ((x-breit/2, -1), (x+breit/2, 1)) for s in [s0+(s1-s0)*(i+.5)/5 for i in range(5)]]
+        for u, s, kx, ks in st:
+            a = pt(u-kx*1.2+q.uniform(-.3, .3), s-ks*e, 1.0); b = pt(u+kx*1.1+q.uniform(-.3, .3), s+ks*e, .55)
+            m = tuple((i+j)/2 for i, j in zip(a, b)); n = pt(u, s, 1.35); t.append(seil(.2, 3, [a, n, b], False, .3, .8)+('auf',))
+        return t
+
+
+def plane(x0, x1, y0, y1, hoch=85, fern=False):
+    """Plane über dem leeren Tisch, 35 cm Überhang, mit Schnur gebunden."""
+    b, h = (x1-x0)/2+1.6, (y1-y0)/2+1.2; mx, my = (x0+x1)/2, (y0+y1)/2; n = 12 if fern else 72; c = 5
+    def rand(w, aus, wel):
+        U = []
+        ecken = [(b-c, h-c, 0), (-b+c, h-c, 1), (-b+c, -h+c, 2), (b-c, -h+c, 3)]; per = []
+        k = 1 if fern else 4
+        for ex, ey, q in ecken: per += [(ex, ey, pi/2*(q+i/k)) for i in range(k+1)]
+        P = [(ex, ey, cos(a), sin(a)) for ex, ey, a in per]; aussen = []
+        for i, p in enumerate(P):
+            q = P[(i+1) % len(P)]; aussen.append(p)
+            d = math.dist(p[:2], q[:2]); g = 0 if fern else int(d//13)
+            for j in range(1, g): f = j/g; aussen.append((p[0]+(q[0]-p[0])*f, p[1]+(q[1]-p[1])*f, p[2], p[3]))
+        s = 0
+        for i, (ex, ey, nx, ny) in enumerate(aussen):
+            f = sin(i*1.15)+.7*sin(i*.53+1); r = c+aus+wel*f
+            U.append((mx+ex+nx*r, my+ey+ny*r))
+        return U
+    H = [(hoch-35, 1.6, 1.0), (hoch+.7, 0, 0)] if fern else [(hoch-35, 2.2, 1.7), (hoch-24, 1.6, 1.25), (hoch-14, .6, .6), (hoch-9, .05, .12), (hoch-4, .3, .2), (hoch-.4, 0, 0), (hoch+.55, -.9, 0), (hoch+.75, -3.4, 0)]
+    t = [(loft([(z, rand(z, a, w)) for z, a, w in H]), ('tuch', 0, x0-20, x1+20, 'plane'))]
+    if fern: return t
+    # Flicken vorn, liegt auf den gebauten Falten auf
+    ringe = [(z, rand(z, q, w)) for z, q, w in H]
+    def vorn(x, z):
+        def y_an(U):
+            for (ax, ay), (bx, by) in zip(U, U[1:]+U[:1]):
+                if ay < my and by < my and min(ax, bx) <= x <= max(ax, bx) and ax != bx: return ay+(by-ay)*(x-ax)/(bx-ax)
+        for (za, A), (zb, B) in zip(ringe, ringe[1:]):
+            if za <= z <= zb: return y_an(A)+(y_an(B)-y_an(A))*(z-za)/(zb-za)
+    fx, fb, fz0, fz1 = x1-88, 13, hoch-32, hoch-14; Z = [fz0, hoch-28, hoch-24, hoch-19, fz1]
+    X = sorted({fx-fb, fx+fb, *[u for u, w in ringe[0][1] if w < my and abs(u-fx) < fb-1], *[u for u, w in ringe[1][1] if w < my and abs(u-fx) < fb-1]})
+    t.append((um_x(loft([(x, [(-z, vorn(x, z)-.5) for z in Z]+[(-z, vorn(x, z)-.05) for z in Z[::-1]]) for x in X])), ('tuch', 0, x0, x1, .8), 'auf'))
+    for x, z, ex, ez in [(fx-fb+2*fb*(i+.5)/7, z, 0, k) for i in range(7) for z, k in ((fz0, -1), (fz1, 1))]+[(x, fz0+(fz1-fz0)*(i+.5)/5, k, 0) for i in range(5) for x, k in ((fx-fb, -1), (fx+fb, 1))]:
+        t.append(seil(.2, 3, [(x-ex*1.2, vorn(x-ex*1.2, z-ez*1.2)-.7, z-ez*1.2), (x, vorn(x, z)-.95, z), (x+ex*1.1, vorn(x+ex*1.1, z+ez*1.1)-.25, z+ez*1.1)], False, .3, .8)+('auf',))
+    S = rand(0, .75, .1); z = hoch-9
+    t.append(seil(SEIL, 5, [(x, y, z+.4*sin(i*.7)) for i, (x, y) in enumerate(S)], True, .2, 1))
+    kx = x1-32; ky = y0-2.4
+    for s in (-1, 1):          # Knoten mit zwei Enden
+        t.append(seil(SEIL, 5, [(kx, ky-.5, z+.2), (kx+s*1.6, ky-1, z+2), (kx+s*3.4, ky-.7, z+1), (kx+s*2.8, ky-1, z-1.3), (kx+s*1.1, ky-.8, z-1.1)], False, .5, 1))
+        t.append(seil(SEIL, 5, [(kx, ky-.4, z), (kx+s*1.1, ky-1, z-3), (kx+s*1.8, ky-.9, z-8-s)], False, .7, 1))
+    return t
+
+
+# ---------------------------------------------------------------- Aufhänger an der Warenstange
+def schlaufe(x, y, z, unten, eng=.9):
+    """Seil über der Stange (Mitte y, z), unten eine Schlaufe; unten = Höhe der Auflage."""
+    r = 2.2+SEIL; P = [(x, y+r*cos(w), z+r*sin(w)) for w in [pi*k/5 for k in range(6)]]
+    k = z-r-2.2; e = eng+SEIL
+    Q = [(x, y-.55, k+.6), (x, y-.55, k-.6), (x, y-e, max(unten+e, k-3))]+[(x, y+e*cos(w), unten+e*.55+(e*sin(w))) for w in (pi*1.25, pi*1.5, pi*1.75)]+[(x, y+e, max(unten+e, k-3)), (x, y+.55, k-.6), (x, y+.55, k+.6)]
+    q = random.Random(f's{x}'); t = [seil(SEIL*.85, 4, P+Q, True, q.random(), 1)]
+    for i in (0, 1): t.append(seil(SEIL*.8, 4, [(x+.75*cos(w), y+1.15*sin(w), k-.45+i*.9) for w in [2*pi*j/7 for j in range(7)]], True, .4, .95))
+    return t
+
+
+def kragenschlaufe(x, y, z, unten, rx, ry):
+    """Zwei Stränge vor und hinter dem Hammerkopf, unten ein Ring um den Stiel."""
+    r = 2.2+SEIL; P = [(x, y+r*cos(w), z+r*sin(w)) for w in [pi*k/5 for k in range(6)]]; e = ry+SEIL
+    t = [seil(SEIL*.85, 4, [(x+.4, y+e, unten), (x, y+e+.35, unten+4)]+P+[(x, y-e-.35, unten+4), (x-.4, y-e, unten)], False, .2, 1)]
+    t.append(seil(SEIL*.85, 4, [(x+(rx+SEIL*.8)*cos(w), y+e*sin(w), unten) for w in [2*pi*j/10 for j in range(10)]], True, .6, 1))
+    return t
+
+
+# ---------------------------------------------------------------- Stände
+WX = -109.3       # Warenstange (Y), 202 hoch
+HAKEN = [('Schmiedezange', -172, 'zange'), ('Schmiedehammer', -132, 'hammer'), ('Loeffelbohrer', -90, 'bohrer'), ('Schmiedezange', -48, 'zange'), ('Silberkette_Haengend', 92, 'kette'), ('Goldkette_Haengend', 110, 'kette')]
+
+
+def schmied():
+    """Schmiedewaren: Rot und Weiß, schräges Dach, 4,6 x 2,4 m."""
+    d = Dach('schraeg', 460, 240, 11); T = (-206, 114, -105, -35); S = (-152, -32, -27, 5); X = d.b/2-12; xm = 129
+    K = {}
+    for fern in (False, True):
+        e = '_Fern' if fern else ''; g = []
+        for x in (-X, xm, X): g += pfosten(x, -d.yp, d.v+9, fern)
+        for x in (-X, X): g += pfosten(x, d.yp, d.h+9, fern)
+        g += querholz((-d.b/2+1, -d.yq, d.v), (d.b/2-1, -d.yq, d.v), RQ, fern)+querholz((-d.b/2+1, d.yq, d.h), (d.b/2-1, d.yq, d.h), RQ, fern)
+        xs = X+R+2.4
+        for s in (-1, 1): g += querholz((s*(xs), -d.yp-3, d.v+RQ+2.4), (s*(xs), d.yp+3, d.h+RQ+2.4), 2.3, fern, 2.5)
+        g += querholz((-X-6, WX, 202), (xm+6, WX, 202), 2.2, fern)
+        if not fern:
+            for x in (-X, xm, X): g += bindung(x, -d.yp, -d.yq, d.v)
+            for x in (-X, X): g += bindung(x, d.yp, d.yq, d.h)
+            for x in (-X, xm): g += bindung(x, -d.yp, WX, 202, R, 2.2)
+            for n, x, a in HAKEN:
+                if a == 'zange': g += schlaufe(x, WX, 202, 184, .8)
+                if a == 'hammer': g += kragenschlaufe(x, WX, 202, 187, 1.35, 1.65)
+                if a == 'bohrer': g += schlaufe(x-3.2, WX, 202, 188, 1.75)+schlaufe(x+3.2, WX, 202, 188, 1.75)
+                if a == 'kette': g += schlaufe(x, WX, 202, 190, .45)
+            g += d.flicken(-150, .22, .36, 34, .84)+d.flicken(28, .58, .70, 22, 'A')+d.flicken(58, .22, .86, 24, .80, True)
+        g += d.tuch(fern)
+        K['Gestell'+e] = g
+        K['Tisch'+e] = tisch(*T, fern=fern)+([] if fern else unterlage(82, -71, 40, 37, 85))
+        K['Tritt'+e] = tritt(*S, fern=fern)
+        K['Plane'+e] = plane(*T, fern=fern)
+    return dict(knoten=K, punkte=PUNKTE, dach=d)
+
+
+# Ware auf dem Tisch: Platz, Datei, Knoten, (x, y), Drehung in Grad; die Höhe rechnet bau.py aus der Ware.
+AUSLAGE = [
+    ('Beschlag_1', 'innen/props/beschlag', ['beschlag'], (-184, -84), (0, 0, 4)), ('Beschlag_2', 'innen/props/beschlag', ['beschlag'], (-182, -66), (0, 0, -3)),
+    ('Hammer', 'requisiten/schmiedewaren/schmiedehammer', ['Schmiedehammer'], (-137, -78), (90, 0, -118)),
+    ('Prunkschwert', 'requisiten/schmiedewaren/prunkschwert', ['Prunkschwert'], (-102, -55), (90, 0, 91.5)),
+    ('Dolch', 'requisiten/schmiedewaren/dolch', ['Dolch'], (-92, -84), (90, 0, 88)), ('Dolchscheide', 'requisiten/schmiedewaren/dolch', ['Dolchscheide'], (-51, -83), (90, 0, 91)),
+    ('Silberringe', 'requisiten/schmiedewaren/silberringe', ['Ringkaestchen', 'Ringkaestchen_Deckel'], (20, -80), (0, 0, 6)),
+    ('Goldkette', 'requisiten/schmiedewaren/goldkette', ['Goldkette_Liegend'], (82, -69), (0, 0, 0), .5),
+]
+# Ware an der Warenstange: Platz, Datei, Knoten, x, Höhe der Auflage, Auflagepunkt im Modell (cm über dessen Ursprung), Drehung
+GEHAENGT = [
+    ('Haken_Zange_1', 'requisiten/schmiedewaren/schmiedezange', ['Schmiedezange'], -172, 184, 19.2), ('Haken_Hammer', 'requisiten/schmiedewaren/schmiedehammer', ['Schmiedehammer'], -132, 187.4, 22.6),
+    ('Haken_Loeffelbohrer', 'requisiten/schmiedewaren/loeffelbohrer', ['Loeffelbohrer'], -90, 188, -1.6), ('Haken_Zange_2', 'requisiten/schmiedewaren/schmiedezange', ['Schmiedezange'], -48, 184, 19.2),
+    ('Haken_Silberkette', 'requisiten/schmiedewaren/silberkette', ['Silberkette_Haengend'], 92, 190, -.3), ('Haken_Goldkette', 'requisiten/schmiedewaren/goldkette', ['Goldkette_Haengend'], 110, 190, -.4),
+]
+# Vorschlag: ab dieser Entfernung (m) ausblenden, Kleinschmuck zuerst
+SICHT = {'silberringe': 12, 'silberkette': 12, 'goldkette': 16, 'dolch': 22, 'beschlag': 25, 'loeffelbohrer': 28, 'schmiedehammer': 32, 'schmiedezange': 32, 'prunkschwert': 35}
+# Name: (x, y, z, Drehung um Z in Grad). Ohne Drehung schaut die Figur zur Kundenseite (-Y).
+PUNKTE = {
+    'Verkaeufer': (50, 2, 0, 0), 'Verkaeufer_Tritt': (-69, -12, 22, 0),
+    'Ausgang_Innen': (172, 0, 0, 0), 'Ausgang_Aussen': (172, -165, 0, 0),
+    'Kunde_1': (-150, -165, 0, 180), 'Kunde_2': (-50, -168, 0, 180), 'Kunde_3': (60, -165, 0, 180),
+}
+STAENDE = {'schmied': schmied}
+FARBEN = {'schmied': ('krapp', 'weiss')}
+
+
+def main():
+    sculta, aus, *nur = sys.argv[1:]
+    os.makedirs(aus, exist_ok=True)
+    for n, f in STAENDE.items():
+        if nur and n not in nur: continue
+        z = [f'{k}_t{i} = {t[0]}' for k, T in f()['knoten'].items() for i, t in enumerate(T)]
+        q = os.path.join(aus, n+'.sculta'); open(q, 'w').write('\n'.join(z)+'\n')
+        e = subprocess.run([sculta, 'eval', '--scene', '-u', 'cm', '-o', os.path.join(aus, n+'.glb'), q], capture_output=True, text=True)
+        s = (e.stdout+e.stderr).strip().splitlines(); schlecht = [x for x in s if 'WT=' in x and ('WT=ok' not in x or 'NM=0' not in x)]
+        print(n, 'Rückgabe', e.returncode, 'Teile', len(z), 'undicht:', len(schlecht))
+        for x in schlecht[:8]: print('   ', x[:180])
+        if e.returncode: print('\n'.join(s[:12]))
+
+
+if __name__ == '__main__': main()
