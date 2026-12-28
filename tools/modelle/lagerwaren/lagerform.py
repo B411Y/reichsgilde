@@ -27,7 +27,7 @@ _n = [0]
 def diele(x0, x1, y0, y1, z0, z1, achse, s, fern=False, L=80, kante=.45):
     """Brett mit gebrochenen Kanten; jedes trägt ein anderes Stück der Maserung."""
     b, t, h = x1-x0, y1-y0, z1-z0; c = ((x0+x1)/2, (y0+y1)/2, (z0+z1)/2); _n[0] += 1
-    return (ort(f'box({b:.3f},{t:.3f},{h:.3f})'+('' if fern else f' | bevel(all,{kante})'), *c), ('brett', s, achse, c, (b, t, h), L, (_n[0]*.37) % 1))
+    return (ort(f'box({b:.3f},{t:.3f},{h:.3f})'+('' if fern or not kante else f' | bevel(all,{kante})'), *c), ('brett', s, achse, c, (b, t, h), L, (_n[0]*.37) % 1))
 def nagel(x, y, z, r=.9, d=.55, zu='y-'):
     """Geschmiedeter Nagelkopf auf einer Fläche."""
     t = dreh([(0, -.3), (r, -.3), (r*.75, d*.7), (0, d)], 6); t += {'y-': ' | rot(90,0,0)', 'y+': ' | rot(-90,0,0)', 'z+': '', 'x+': ' | rot(0,90,0)', 'x-': ' | rot(0,-90,0)'}[zu]
@@ -342,9 +342,77 @@ def kessel(voll=True, fern=False):
     return t
 
 
+# ---------------------------------------------------------------- Schatullen der Ketten
+SCHATULLE = dict(gold=(32, 26, 5.4, 2.6, 'rot', 'm'), silber=(26, 20, 4.7, 2.3, 'blau', 'e'))      # Breite, Tiefe, Kasten, Deckel, Stoff, Beschlag
+STOFFHOEHE = 2.7        # so hoch liegt die Kette über dem Tisch
+def niete(x, y, z, s, r=.3, zu='y-'):
+    t = dreh([(0, -.12), (r, -.12), (r*.72, .1), (0, .16)], 6); return (ort(t+{'y-': ' | rot(90,0,0)', 'z+': '', 'z-': ' | rot(180,0,0)'}[zu], x, y, z), ('kasten', s, 2.5))
+
+
+def eckblech(x, y, z, seite, sx, sz, s, k=1.):
+    """Kleeblattförmiges Eckblech; seite 'y' = Vorderseite, 'x' = linke oder rechte Seite, 'z' = oben."""
+    Q = [(0, 0), (2.3, 0), (2.65, .45), (2.35, .95), (1.5, 1.05), (1.45, 1.5), (.95, 2.35), (.45, 2.65), (0, 2.3)]; Q = [(a*sx*k, b*sz*k) for a, b in Q]; Q = Q if sx*sz > 0 else Q[::-1]
+    f = {'y': ' | rot(90,0,0)', 'z': ''}.get(seite) if seite != 'x' else ' | rot(90,0,0) | rot(0,0,90)' if x > 0 else ' | rot(90,0,0) | rot(0,0,-90)'
+    return (ort(loft([(-.06, Q), (.14, Q)])+f, x, y, z), ('kasten', s, 6))
+
+
+def schatulle(art, offen=True, fern=False):
+    W, D, H, h, stoff, b = SCHATULLE[art]; w, d = W/2, D/2; band, schloss, zunge = b+'_band', b+'_schloss', b+'_zunge'; k = W/32; xb = W*.34; t = []; F = fern
+    if fern and not offen: return [diele(-w, w, -d, d, 0, H, 0, 'nuss1', True, W), diele(-w, w, -d, d, H+.05, H+h, 0, 'nuss2', True, W), diele(-1.8*k, 1.8*k, -d-.25, -d+.1, .7, 4.2*k, 0, schloss, True)]
+    m = dict(fern=F, L=W, kante=.22); g = 1.2
+    t += [diele(-w, w, -d, -d+g, 0, H, 0, 'nuss1', **m), diele(-w, w, d-g, d, 0, H, 0, 'nuss2', **m)]+[diele(*sorted((x*(w-.04), x*(w-g))), -d+g-.05, d-g+.05, 0, H, 1, 'nuss2', **m) for x in (-1, 1)]
+    t.append((ort(f'box({W-2*g+.1:.3f},{D-2*g+.1:.3f},{STOFFHOEHE-.2:.3f})', 0, 0, .1+(STOFFHOEHE-.2)/2+.1), ('plan', stoff, W-2*g+.2, D-2*g+.2)))
+    t.append(diele(-1.8*k, 1.8*k, -d-.25, -d+.1, .7, 4.2*k, 0, schloss, F, kante=0))
+    if not F:
+        z0, z1 = STOFFHOEHE-.4, H-.45
+        for y in (-1, 1): t.append((ort(f'box({W-2*g:.3f},.3,{z1-z0:.3f})', 0, y*(d-g-.1), (z0+z1)/2), ('kasten', stoff, 26)))
+        for x in (-1, 1): t.append((ort(f'box(.3,{D-2*g:.3f},{z1-z0:.3f})', x*(w-g-.1), 0, (z0+z1)/2), ('kasten', stoff, 26)))
+        for x in (-xb, xb):
+            t += [diele(x-.75*k, x+.75*k, -d-.17, -d+.08, .06, H-.06, 2, band, L=4, kante=0), niete(x, -d-.2, .9, band), niete(x, -d-.2, H-.9, band)]
+            t.append((ort(um_x(dreh([(0, -1), (.42, -1), (.42, 1), (0, 1)], 7)), x, d+.22, H+.02), ('kasten', band, 4)))
+        for x in (-1, 1):
+            for z, sz in ((0.05, 1), (H-.05, -1)): t += [eckblech(x*w, -d, z, 'y', -x, sz, band, .8*k), eckblech(x*w, -d, z, 'x', x, sz, band, .8*k)]
+            for z, y in ((1.0*k, 0), (H-1.0*k, 0)): t.append(niete(x*(w-.8*k), -d-.16, z, band, .22))
+    T = [diele(-w, w, -d, d, h-1, h, 0, 'nuss1', **m)] if F else [diele(-w, w, y0, y1, h-1, h, 0, q, **m) for y0, y1, q in ((-d, -d*.3, 'nuss1'), (-d*.3, d*.35, 'nuss2'), (d*.35, d, 'nuss1'))]      # Deckel, geschlossen gedacht: 0 = Oberkante des Kastens
+    if F: T.append((ort(f'box({W-2:.3f},{D-2:.3f},.5)', 0, 0, h-1.2), ('plan', stoff, W-2, D-2)))
+    else:
+        T += [diele(-w, w, -d, -d+1, .05, h-.95, 0, 'nuss2', **m), diele(-w, w, d-1, d, .05, h-.95, 0, 'nuss1', **m)]+[diele(*sorted((x*(w-.04), x*(w-1))), -d+.95, d-.95, .05, h-.95, 1, 'nuss2', **m) for x in (-1, 1)]
+        for x in (-xb, xb): T += [diele(x-.75*k, x+.75*k, -d-.12, d+.12, h-.06, h+.14, 1, band, L=4, kante=0), *[niete(x, y, h+.17, band, zu='z+') for y in (-d*.8, 0, d*.8)]]
+        for x in (-1, 1): T.append(eckblech(x*w, -d, h, 'z', -x, 1, band, k))
+        if offen:
+            T.append((ort(f'box({W-1.9:.3f},{D-1.9:.3f},.35)', 0, 0, h-1.12), ('plan', stoff, W-1.8, D-1.8))); zi = h-1.4
+            for x in (-xb, xb):      # Langband mit Lanzenspitze auf dem Stoff
+                y0, y1 = d+.1, -d+5*k; B = [(x-.62*k, y0), (x-.45*k, y1), (x-.85*k, y1-.5*k), (x, y1-2.6*k), (x+.85*k, y1-.5*k), (x+.45*k, y1), (x+.62*k, y0)]
+                T.append((loft([(zi-.05, B), (zi+.2, B)]), ('brett', band, 1, (x, (y0+y1-2.6*k)/2, zi), (1.7*k, y0-y1+2.6*k, .25), 4, 0)))
+                T += [niete(x, y, zi-.08, band, .26, 'z-') for y in (d-2.6, 0, y1+.4)]
+            T += [diele(-1.0*k, 1.0*k, -d+.4, -d+5.2*k, zi-.3, zi+.05, 1, zunge, L=5, kante=0), diele(-1.0*k, 1.0*k, -d-.14, -d+1.1, -.12, .1, 1, band, L=4, kante=0), diele(-1.0*k, 1.0*k, -d+.95, -d+1.2, -.1, zi, 2, band, L=4, kante=0)]      # Überwurf nach innen geklappt
+        else: T.append(diele(-1.0*k, 1.0*k, -d-.5, -d-.05, -2.3*k, h-.2, 2, zunge, L=5, kante=.1))
+    if offen: return t+[(s+f' | move(0,{-d},0) | rot(-104,0,0) | move(0,{d+.25:.3f},{H+.1:.3f})', ('auf', a, d+.25, H+.1, 104)) for s, a in T]
+    return t+[(s+f' | move(0,0,{H+.05:.3f})', ('hoch', a, H+.05)) for s, a in T]
+
+
+def karrenplane(fern=False):
+    """Zusammengelegte Wagenplane 66 x 48 x 17 cm und ein aufgeschossenes Hanfseil daneben; liegt auf der Ladefläche."""
+    xm, xs = -28, 34
+    if fern: return [diele(xm-33, xm+33, -24, 24, 0, 16.6, 0, 'leinen', True, 40), (ort(dreh([(0, 0), (17.2, 0), (15.6, 10.4), (0, 10.4)], 9), xs, 0, 0), ('kasten', 'seil', 12))]
+    t = []
+    for i, (z, h, b) in enumerate(((0, 4.6, 24), (4.5, 4.4, 22.6), (8.8, 4.2, 23.6), (12.9, 3.9, 21.6))):
+        st = []
+        for x in (-33, -32, -20, -6, 9, 22, 32, 33):
+            e = .8 if abs(x) == 33 else 0; w = 0 if abs(x) > 31 else .35*sin(x*.21+i*1.7); o = h/2-e; m_ = z+h/2
+            R = [(-b-w+o-o*cos(f), m_+o*sin(f)) for f in (pi/2, pi/4, 0, -pi/4, -pi/2)]
+            P = [(b+w, m_+o), (b*.3, m_+o+(w if i == 3 else 0)), (-b*.4, m_+o-(w*.7 if i == 3 else 0))]+R+[(b+w, m_-o), (b+w-.3, m_-.25), (b-3, m_-.15), (b-3, m_+.15), (b+w-.3, m_+.25)]; st.append((x*(1-.012*i)+(.9, -.8, .7, -.5)[i], [(-zz, y) for y, zz in P][::-1] if i % 2 == 0 else [(-zz, -y) for y, zz in P]))
+        t.append((um_x(loft(st))+f' | move({xm},0,0)', ('brett', 'leinen', 0, (xm, 0, z+h/2), (67, 2*b, h*4), 40, i*.3)))
+    for r, z, dx in ((15.6, 1.3, 0), (12.8, 1.35, .3), (15.0, 3.8, -.4), (12.3, 3.9, .3), (14.6, 6.3, .5), (12.0, 6.4, -.3), (13.6, 8.8, .2)):
+        P = [(xs+dx+r*cos(2*pi*i/14), r*.96*sin(2*pi*i/14), z+.35+.25*sin(4*pi*i/14+r)) for i in range(14)]; t.append((bahn(kreis(1.35, 5), P, True), ('stange', 'seil', P+P[:1], None)))
+    P = [(xs+17.2, -1, 1.4), (xs+17.5, 0, 6), (xs+15.6, .6, 11), (xs+11.2, .4, 11), (xs+9.6, -.4, 5), (xs+9.2, -1, 1.5)]; t.append((bahn(kreis(1.2, 5), P), ('stange', 'seil', P, None)))      # Ende um den Kranz geschlagen
+    return t
+
+
 def alle():
     _n[0] = 0; T = [('Kiste', kiste, ()), ('Fass_Zu', fass_zu, ()), ('Fass_Offen', fass_offen, ()), ('Fass_Liegend', fass_liegend, ()), ('Sack_Zu', sack_zu, ()), ('Sack_Gerste', sack_offen, ('gerste',)), ('Sack_Roggen', sack_offen, ('roggen',)),
-         ('Korb', korb, ()), ('Kassette', kassette, (True,)), ('Kassette_Zu', kassette, (False,)), ('Karren', karren, ()), ('Karrenstroh', karrenstroh, ()), ('Karrenbretter', karrenbretter, ()), ('Kessel', kessel, (True,)), ('Kessel_Leer', kessel, (False,))]
+         ('Korb', korb, ()), ('Kassette', kassette, (True,)), ('Kassette_Zu', kassette, (False,)), ('Karren', karren, ()), ('Karrenstroh', karrenstroh, ()), ('Karrenbretter', karrenbretter, ()), ('Kessel', kessel, (True,)), ('Kessel_Leer', kessel, (False,)),
+         ('Schatulle_Gold', schatulle, ('gold',)), ('Schatulle_Gold_Zu', schatulle, ('gold', False)), ('Schatulle_Silber', schatulle, ('silber',)), ('Schatulle_Silber_Zu', schatulle, ('silber', False)), ('Karrenplane', karrenplane, ())]
     return {'lager': [(n+e, f(*a, fern=q), None) for n, f, a in T for e, q in (('', False), ('_Fern', True))]+[('Beschlag_Fern', beschlag_fern(), None), ('Holzzapfen_Fern', holzzapfen_fern(), None), ('Eisenbuendel_Fern', eisenbuendel_fern(), None)]}
 
 
@@ -360,11 +428,13 @@ def zuordnen(P, N, C, a, LAGE, np):
     if art == 'hoch': return zuordnen(P-[0, 0, a[2]], N, C-[0, 0, a[2]], a[1], LAGE, np)
     if art == 'deckel':
         w = math.radians(98); R = lambda Q: np.c_[Q[:, 0], Q[:, 1]*cos(w)-Q[:, 2]*sin(w), Q[:, 1]*sin(w)+Q[:, 2]*cos(w)]; o = np.array([0, 15.2, 11.1]); return zuordnen(R(P-o)+[0, 15, 0], R(N), R(C-o)+[0, 15, 0], a[1], LAGE, np)
+    if art == 'auf':      # aufgeklappter Deckel einer Schatulle: Drehpunkt hinten oben am Kasten
+        w = math.radians(a[4]); R = lambda Q: np.c_[Q[:, 0], Q[:, 1]*cos(w)-Q[:, 2]*sin(w), Q[:, 1]*sin(w)+Q[:, 2]*cos(w)]; o = np.array([0, a[2], a[3]]); return zuordnen(R(P-o)+[0, a[2], 0], R(N), R(C-o)+[0, a[2], 0], a[1], LAGE, np)
     if art == 'kasten':      # gedreht liegende Teile kommen hier an, sonst macht es bau.py
         k = np.abs(N).argmax(1); setze(alle_, a[1], tri(np.select([k == 0], [y], x)/a[2]+.13), tri(np.select([k == 2], [y], z)/a[2]*LAGE[a[1]][4]+.21)); return name, u, v
     if art == 'brett':
         _, s, ach, c, g, L, du = a; k = np.abs(N).argmax(1); q = P-np.array(c)+np.array(g)/2
-        if s == 'schloss': setze(alle_, s, q[:, 0]/g[0], 1-q[:, 2]/g[2]); return name, u, v
+        if 'schloss' in s: setze(alle_, s, q[:, 0]/g[0], 1-q[:, 2]/g[2]); return name, u, v
         uu = tri(q[:, ach]/L+du)
         for i in range(3):
             m = k == i

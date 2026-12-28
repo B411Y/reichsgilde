@@ -291,16 +291,24 @@ Messung nur in der Gesichtsfläche (OKLab mal 100; Spalten ab „Augenhöhle“:
 
 | Was | Entscheidung / Stand | Datum |
 |---|---|---|
-| Karren (WL-1, WL-4) | WL-1 überholt, siehe „Karren an jedem Stand“. Gebaut ist: nur hinter Holz, Stein, Speis und Trank, Rohstoffen: ein neuer kleiner Handkarren für alle vier. Die anderen Stände haben Truhe oder Kisten. Stände rücken beim Einbau 0,2 m vor, Stein 0,6 m. | 28.12.2026 |
+| Karren (WL-1, WL-4) | WL-1 überholt, siehe „Kleine Karren“ (MK-9). Zuerst gebaut: nur hinter Holz, Stein, Speis und Trank, Rohstoffen: ein neuer kleiner Handkarren für alle vier. Die anderen Stände haben Truhe oder Kisten. Stände rücken beim Einbau 0,2 m vor, Stein 0,6 m. | 28.12.2026 |
 | Körnermahlzeit (WL-2) | Kommt aus dem Kessel über einer kleinen Feuerstelle neben dem Stand, auf dem Tisch stehen nur leere Schüsseln. Das Modell hat Holz, Glut und den Platz der Flamme, das Feuer macht der Einbau. | 28.12.2026 |
 | Vorlagen (WL-3) | Vorlagebilder aller acht Stände angenommen, mit drei Korrekturen: Karren direkt hinter dem Stand, Kessel mit drei sichtbaren Beinen und Abstand zum Dach, Schnapsflaschen bei Speis und Trank. | 28.12.2026 |
 | Mühlstein, Taufbecken (WL-5) | Werden nicht gezeigt, bleiben kaufbar. Nach dem Plan liegen auch Säule und Grabmal nicht aus. | 28.12.2026 |
 | Farbe, Zinnober, Politur (WL-6) | Geschlossen: Topf mit Leinen zugebunden, Dose mit rotem Band, Napf mit Deckel. | 28.12.2026 |
 | Krüge (WL-7) | Leer, das Bier bleibt im Fass. | 28.12.2026 |
 | Behälter | Ein Satz für alle Stände in einer Datei mit einem Farbbild (`requisiten/lagerwaren/lager.glb`). Die kleine Kiste ist die große mit Maßstab 0,71. Fässer haben Weidenreifen, das Fass auf dem Karren liegt auf Sätteln, ohne die Seile der Vorlage. | 28.12.2026 |
-| Aufwand | Alle acht Stände nah 511.508 Dreiecke (vorher 503.976) und 112 Zeichenaufrufe (vorher 94, Plan 111), fern 44.235 und 104. Darin schon die vereinfachten Ketten. | 28.12.2026 |
+| Aufwand | Alle acht Stände nah 520.630 Dreiecke (vor dem Lager 503.976) und 117 Zeichenaufrufe (vorher 94), fern 45.167 und 109. Darin Schatullen, sechs Karren und die vereinfachten Ketten. | 28.12.2026 |
 | Steinstand | Karren 18 cm nach links, damit der Ausgang nach hinten frei bleibt: 43 cm Luft von der Wegmitte zum Karren. Bei Holz, Speis und Trank, Rohstoffen liegt der Ausgang vorn, dort sind es mindestens 41 cm. | 28.12.2026 |
 | Fernformen | Beschlag, Holzzapfen und Eisenbündel haben eine eigene Fernform in der Lagerdatei; die Modelle in `innen/` bleiben unverändert. | 28.12.2026 |
 | Ketten vereinfacht (PG-1) | Nutzer: Ja. Gold- und Silberkette mit je knapp 3.000 Dreiecken ersetzen die bisherigen, gleiche Größe und Farbe. | 28.12.2026 |
-| Ketten in Schatullen | Ketten liegen künftig in eigenen offenen Schatullen, sie hängen nicht mehr und liegen nicht auf dem schwarzen Tuch. Bau nach Freigabe der Vorlagen. | 28.12.2026 |
-| Karren an jedem Stand | Jeder der acht Stände bekommt einen kleinen Karren (ersetzt WL-1). Bau nach Freigabe der Vorlagen. | 28.12.2026 |
+| Zwei Verkaufswagen (MK-1) | Genau zwei: Arzneien und Duftwaren. Die heutigen Tischstände dafür bleiben bis dahin unverändert. | 28.12.2026 |
+| Zeit (MK-2) | An 1400 orientieren, die Welt ist aber leicht fiktiv: Was es um 1400 nicht gab, ist kein Hindernis. | 28.12.2026 |
+| Pferd (MK-3) | Ausgespannt und nicht zu sehen. | 28.12.2026 |
+| Dach der Wagen (MK-4) | Festes Holzdach für beide, bemalt in den Farben des heutigen Stoffs. Die Klappe vorn ist nachts und bei ausverkauft zu. Erst neue Vorlagebilder, dann Bau. | 28.12.2026 |
+| Farben und Schmuck der Wagen (MK-5) | Wie im Bild: Arzneien blankes Holz und Kräuterbündel, Duftwaren weinrotes Holz, gemalte Ranke, Lavendel. | 28.12.2026 |
+| Wagen ohne kleinen Karren (MK-6) | Ja, der Vorrat steht in einer Kiste im Wagen. | 28.12.2026 |
+| Schatullen (MK-7) | Gebaut: Goldkette auf rotem Stoff mit Messing (32 × 26 cm), Silberkette auf blauem Stoff mit Eisen (26 × 20 cm), offen neben dem Ringkästchen. Kein schwarzes Tuch, keine hängenden Ketten. Die zweite Goldkette liegt als Vorrat in der verschlossenen Truhe und ist nicht zu sehen. Der Silberanhänger behält sechs Zacken. Ausverkauft ist die Schatulle zu. | 28.12.2026 |
+| Warenstange (MK-8) | Gebaut: vier Werkzeuge in gleichem Abstand von 87 cm über die ganze Stange, der Verkäufer steht in einer Lücke. | 28.12.2026 |
+| Kleine Karren (MK-9, offen) | Gebaut hinter Schmied und Kirche, mit gefalteter Plane und Seil. Annahme nach der Empfehlung, der Nutzer hat dazu noch eine Rückfrage. Holz, Stein, Speis und Trank, Rohstoffe behalten ihren Vorrat auf dem Karren. Die kleine Kiste der Kirche steht daneben, der Karren dort 30 cm weiter links als im Lageplan. Der Ausgang liegt an beiden Ständen vorn und bleibt frei. | 28.12.2026 |
+| Beladener Karren in 3D (MK-10) | Nein, vorerst nur als Bild. | 28.12.2026 |

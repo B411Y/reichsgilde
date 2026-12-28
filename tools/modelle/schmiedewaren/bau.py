@@ -96,12 +96,17 @@ def streifen(b, d):
 
 def farbbild(ware):
     b = lade(os.path.join(BILDER, VORLAGE.get(ware, ware)+'.png'))
-    R = 4; W = 1024; x = y = zh = 0; lage = {}; teile = {}
+    R = 4; W = 1024; teile = {}
     for n, d in sorted(STREIFEN[ware].items(), key=lambda q: -q[1][2]):
-        q = d[-1].get('bild'); a = streifen(b if not q else lade(os.path.join(BILDER, VORLAGE.get(q, q)+'.png')), d); h, w = a.shape[:2]
-        if x+w+2*R > W: x = 0; y += zh; zh = 0
-        lage[n] = (x+R, y+R, w, h); teile[n] = np.pad(a, ((R, R), (R, R), (0, 0)), 'edge'); x += w+2*R; zh = max(zh, h+2*R)
-    H = 2**math.ceil(math.log2(y+zh))
+        q = d[-1].get('bild'); teile[n] = np.pad(streifen(b if not q else lade(os.path.join(BILDER, VORLAGE.get(q, q)+'.png')), d), ((R, R), (R, R), (0, 0)), 'edge')
+    def packen(luecken):      # Reihen von oben nach unten; mit luecken kommt ein Streifen in die erste Reihe, in die er noch passt
+        reihen = []; lage = {}
+        for n, a in teile.items():
+            h, w = a.shape[:2]; r = next((r for r in (reihen if luecken else reihen[-1:]) if r[0]+w <= W and h <= r[2]), None)
+            if not r: r = [0, sum(q[2] for q in reihen), h]; reihen.append(r)
+            lage[n] = (r[0]+R, r[1]+R, w-2*R, h-2*R); r[0] += w
+        return 2**math.ceil(math.log2(sum(r[2] for r in reihen))), lage
+    H, lage = min(packen(False), packen(True), key=lambda q: q[0])
     if max(l[0]+l[2]+R for l in lage.values()) <= 512: W = 512
     F = np.full((H, W, 3), .25, np.float32); M = np.zeros((H//8, W//8, 3), np.float32); M[..., 1] = .6
     for n, (px, py, w, h) in lage.items():

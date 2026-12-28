@@ -128,15 +128,6 @@ def balken(x0, x1, y, dick=10, fern=False):
     return brett(x0, x1, y-dick/2, y+dick/2, 0, dick, 0, fern, schief=.3)
 
 
-def unterlage(x, y, b, t, hoch):
-    """Dunkles Wolltuch unter dem Goldschmuck, Rand leicht unruhig."""
-    q = random.Random(7); R4 = [(-1, -1), (1, -1), (1, 1), (-1, 1)]; P = []
-    for i, a in enumerate(R4):
-        e = R4[(i+1) % 4]
-        for k in range(6): f = k/6; P.append((x+b/2*(a[0]+(e[0]-a[0])*f)+q.uniform(-.5, .5), y+t/2*(a[1]+(e[1]-a[1])*f)+q.uniform(-.5, .5)))
-    return [(loft([(hoch-.2, P), (hoch+.45, P)]), ('tuch', 0, x-b, x+b, 'dunkel'), 'auf')]
-
-
 def tritt(x0, x1, y0, y1, hoch=22, fern=False):
     m = (y0+y1)/2; t = brett(x0, x1, y0, m-.25, hoch-3.6, hoch, 0, fern)+brett(x0+.8, x1-.6, m+.25, y1, hoch-3.6, hoch, 0, fern)
     for x in (x0+13, x1-13): t += brett(x-4.5, x+4.5, y0+2, y1-2, 0, hoch-3.5, 1, fern)
@@ -391,7 +382,8 @@ def kragenschlaufe(x, y, z, unten, rx, ry):
 
 # ---------------------------------------------------------------- Stände
 WX = -110.5       # Warenstange (Y), 202 hoch
-HAKEN = [('Schmiedezange', -172, 'zange'), ('Schmiedehammer', -132, 'hammer'), ('Loeffelbohrer', -90, 'bohrer'), ('Schmiedezange', -48, 'zange'), ('Silberkette_Haengend', 92, 'kette'), ('Goldkette_Haengend', 110, 'kette')]
+HX = (-174, -87, 0, 87)      # vier Werkzeuge in gleichem Abstand über die ganze Warenstange; der Verkäufer steht in der Lücke bei 50
+HAKEN = [('Schmiedezange', HX[0], 'zange'), ('Schmiedehammer', HX[1], 'hammer'), ('Loeffelbohrer', HX[2], 'bohrer'), ('Schmiedezange', HX[3], 'zange')]
 
 
 def eckbindung(x, y, z, rq, innen):
@@ -416,7 +408,7 @@ def schmied():
         if fern:
             for x in (-X, xm): g += wickel_fern(x, -d.yp-3.3, WX+3, 202)
             for n, x, a in HAKEN:
-                for dx in ((-3.2, 3.2) if a == 'bohrer' else (0,)): g += strang_fern(x+dx, WX, 202, dict(zange=184, hammer=187, bohrer=188, kette=190)[a])
+                for dx in ((-3.2, 3.2) if a == 'bohrer' else (0,)): g += strang_fern(x+dx, WX, 202, dict(zange=184, hammer=187, bohrer=188)[a])
         else:
             for x in (-X, xm, X): g += bindung(x, -d.yp-kn*(x == xm), -d.yq, d.v)
             for x in (-X, X): g += bindung(x, d.yp, d.yq, d.h)
@@ -425,11 +417,10 @@ def schmied():
                 if a == 'zange': g += schlaufe(x, WX, 202, 184, .8)
                 if a == 'hammer': g += kragenschlaufe(x, WX, 202, 187, 1.35, 1.65)
                 if a == 'bohrer': g += schlaufe(x-3.2, WX, 202, 188, 1.75)+schlaufe(x+3.2, WX, 202, 188, 1.75)
-                if a == 'kette': g += schlaufe(x, WX, 202, 190, .45)
             g += d.flicken(-114, .71, .85, 33, .7)+d.flicken(76, .66, .75, 19, 'A')+d.flicken(15, .22, .9, 21, .7, True)      # Lage nach der Vorderansicht
         g += d.tuch(fern)
         K['Gestell'+e] = g
-        K['Tisch'+e] = tisch(*T, fern=fern)+([] if fern else unterlage(82, -71, 40, 37, 85))
+        K['Tisch'+e] = tisch(*T, fern=fern)
         K['Tritt'+e] = tritt(*S, fern=fern)
         K['Plane'+e] = plane(*T, fern=fern, ecke=3 if fern else 5, luft=(2.8, 2.3))
     return dict(knoten=K, punkte=PUNKTE, dach=d, auslage=AUSLAGE, lager=LAGER_SCHMIED, gehaengt=GEHAENGT)
@@ -586,9 +577,9 @@ def rohstoff():
 _l = 'requisiten/lagerwaren/lager'
 FERN = {'innen/props/beschlag': 'Beschlag_Fern', 'innen/props/holzzapfen': 'Holzzapfen_Fern', 'innen/eisenbuendel_a': 'Eisenbuendel_Fern'}      # diese Modelle haben selbst keine Fernform, sie liegt in der Lagerdatei
 def vorrat(platz, knoten, leer, ort, dreh=0, datei=_l, **z): return (platz, datei, knoten, leer, ort, dreh, z)
-SICHT_LAGER = dict(Kiste=45, Truhe=60, Fass_Zu=60, Fass_Offen=50, Fass_Liegend=60, Sack_Zu=60, Sack_Gerste=45, Sack_Roggen=45, Korb=35, Kassette=26, Karren=80, Karrenstroh=70, Karrenbretter=60, Kessel=55)
+SICHT_LAGER = dict(Kiste=45, Truhe=60, Fass_Zu=60, Fass_Offen=50, Fass_Liegend=60, Sack_Zu=60, Sack_Gerste=45, Sack_Roggen=45, Korb=35, Kassette=26, Karren=80, Karrenstroh=70, Karrenbretter=60, Karrenplane=60, Schatulle_Gold=26, Schatulle_Silber=26, Kessel=55)
 LADE = 44.4      # Höhe der Ladefläche des kleinen Karrens
-KARREN = dict(holz=(60, 178, 0), stein=(-46, 178, 180), speis=(60, 170, 0), rohstoff=(60, 178, 0))      # Mitte des Kastens und Drehung. Das Netz ist 2,41 x 1,09 m groß und reicht von -71 bis +170 cm zu den Holmen hin; die Radnabe ragt bei Speis 4, bei Stein 6 cm ins Standrechteck, ohne ein Teil zu berühren
+KARREN = dict(holz=(60, 178, 0), stein=(-46, 178, 180), speis=(60, 170, 0), rohstoff=(60, 178, 0), schmied=(-50, 178, 0), kirche=(-80, 158, 0))      # Mitte des Kastens und Drehung. Das Netz ist 2,41 x 1,09 m groß und reicht von -71 bis +170 cm zu den Holmen hin; die Radnabe ragt bei Speis 4, bei Stein 6 cm ins Standrechteck, ohne ein Teil zu berühren
 def auf_karren(stand, x, y=0):
     """Platz auf der Ladefläche: x längs, zu den Holmen hin."""
     a, b, w = KARREN[stand]; s = -1 if w == 180 else 1; return a+s*x, b+s*y
@@ -598,6 +589,7 @@ def auf_karren(stand, x, y=0):
 # Gleiche Stücke nutzen dasselbe Netz (gleiche Datei, gleicher Knoten): beim Einbau zusammen zeichnen.
 _w = 'requisiten/schmiedewaren/'
 FO = (-170, 56)      # offenes Fass des Schmieds hinter dem Tisch
+GOLD, SILBER, STOFF = (94, -74), (60, -76), 2.7      # Schatullen der Ketten auf dem Tisch, Höhe des Stoffs über dem Tisch
 AUSLAGE = [
     *[(f'Beschlag_{i+1}', 'innen/props/beschlag', ['beschlag'], (x, y), (0, 0, r)) for i, (x, y, r) in enumerate([(-184.5, -96.2, 3), (-187, -83, -2.5), (-184, -70.6, 1.5), (-186.5, -57.8, -4), (-185, -44.6, 2)])],
     *[(f'Hammer_{i+1}', _w+'schmiedehammer', ['Schmiedehammer'], (x, y), (90, 0, r)) for i, (x, y, r) in enumerate([(-138, -93, -96), (-135.5, -77.5, -101), (-139, -60.5, -92)])],
@@ -607,18 +599,20 @@ AUSLAGE = [
     ('Dolch_2', _w+'dolch', ['Dolch'], (-94, -95), (90, 0, 94)), ('Dolchscheide_2', _w+'dolch', ['Dolchscheide'], (-54, -92.5), (90, 0, 86)),
     ('Silberringe', _w+'silberringe', ['Ringkaestchen', 'Ringkaestchen_Deckel'], (36, -78), (0, 0, 6)),
     ('Loeffelbohrer', _w+'loeffelbohrer', ['Loeffelbohrer'], (-15, -86), (90, 0, -94)),
-    ('Goldkette', _w+'goldkette', ['Goldkette_Liegend'], (82, -69), (0, 0, 0), .5),
+    ('Silberkette', _w+'silberkette', ['Silberkette_Liegend'], (SILBER[0], SILBER[1]+1), (0, 0, 0), STOFF), ('Goldkette', _w+'goldkette', ['Goldkette_Liegend'], (GOLD[0], GOLD[1]+2.6), (0, 0, 0), STOFF),      # liegen in ihren Schatullen
     # Vorrat steckt im Stroh des offenen Fasses
     ('Hammer_4', _w+'schmiedehammer', ['Schmiedehammer'], (FO[0]-6, FO[1]-7), (8, -9, 25), 45-85.05), ('Hammer_5', _w+'schmiedehammer', ['Schmiedehammer'], (FO[0]+8, FO[1]+5), (-7, 8, 70), 44-85.05),
     ('Zange_4', _w+'schmiedezange', ['Schmiedezange'], (FO[0]+6, FO[1]-8), (6, 7, -30), 41-85.05), ('Loeffelbohrer_3', _w+'loeffelbohrer', ['Loeffelbohrer'], (FO[0]-5, FO[1]+6), (-5, -5, 12), 47-85.05),
 ]
 LAGER_SCHMIED = [vorrat('Fass_1', 'Fass_Offen', 'Fass_Zu', (*FO, 0), 10), vorrat('Fass_2', 'Fass_Zu', 'Fass_Zu', (-112, 86, 0), 60),
-                 vorrat('Truhe', 'Truhe', 'Truhe', (52, 78, 0), -4, 'requisiten/holzwaren/truhe'), vorrat('Kiste', 'Kiste', 'Kiste', (-46, -70, 0), 2)]
+                 vorrat('Truhe', 'Truhe', 'Truhe', (52, 78, 0), -4, 'requisiten/holzwaren/truhe'), vorrat('Kiste', 'Kiste', 'Kiste', (-46, -70, 0), 2),
+                 # Schatullen: offen, solange es die Kette gibt, sonst zu. Der Vorrat an Ketten liegt in der verschlossenen Truhe
+                 vorrat('Schatulle_Gold', 'Schatulle_Gold', 'Schatulle_Gold_Zu', (*GOLD, 85.05), ware='goldkette', hebung_plane_m=.008), vorrat('Schatulle_Silber', 'Schatulle_Silber', 'Schatulle_Silber_Zu', (*SILBER, 85.05), ware='silberkette', hebung_plane_m=.008),
+                 vorrat('Karren', 'Karren', 'Karren', (*KARREN['schmied'][:2], 0), KARREN['schmied'][2]), vorrat('Karrenplane', 'Karrenplane', 'Karrenplane', (*auf_karren('schmied', 0), LADE), KARREN['schmied'][2])]
 # Ware an der Warenstange: Platz, Datei, Knoten, x, Höhe der Auflage, Auflagepunkt im Modell (cm über dessen Ursprung), Drehung
 GEHAENGT = [
-    ('Haken_Zange_1', 'requisiten/schmiedewaren/schmiedezange', ['Schmiedezange'], -172, 184, 19.2), ('Haken_Hammer', 'requisiten/schmiedewaren/schmiedehammer', ['Schmiedehammer'], -132, 187.4, 22.6),
-    ('Haken_Loeffelbohrer', 'requisiten/schmiedewaren/loeffelbohrer', ['Loeffelbohrer'], -90, 188, -1.6), ('Haken_Zange_2', 'requisiten/schmiedewaren/schmiedezange', ['Schmiedezange'], -48, 184, 19.2),
-    ('Haken_Silberkette', 'requisiten/schmiedewaren/silberkette', ['Silberkette_Haengend'], 92, 190, -.3), ('Haken_Goldkette', 'requisiten/schmiedewaren/goldkette', ['Goldkette_Haengend'], 110, 190, -.4),
+    ('Haken_Zange_1', 'requisiten/schmiedewaren/schmiedezange', ['Schmiedezange'], HX[0], 184, 19.2), ('Haken_Hammer', 'requisiten/schmiedewaren/schmiedehammer', ['Schmiedehammer'], HX[1], 187.4, 22.6),
+    ('Haken_Loeffelbohrer', 'requisiten/schmiedewaren/loeffelbohrer', ['Loeffelbohrer'], HX[2], 188, -1.6), ('Haken_Zange_2', 'requisiten/schmiedewaren/schmiedezange', ['Schmiedezange'], HX[3], 184, 19.2),
 ]
 # Vorschlag: ab dieser Entfernung (m) ausblenden, Kleinschmuck zuerst
 SICHT = {'silberringe': 12, 'silberkette': 12, 'goldkette': 16, 'dolch': 22, 'beschlag': 25, 'loeffelbohrer': 28, 'schmiedehammer': 32, 'schmiedezange': 32, 'prunkschwert': 35}
@@ -717,7 +711,8 @@ AUSLAGE_KIRCHE = [
     *reihe('Reliquiar', 'reliquiar', 'Reliquiar', [(3, -28, 0)], _k),
     *[(f'Hetzschrift_{i+1}', 'requisiten/kirchenwaren/hetzschrift', ['Hetzschrift'], (x, y), (0, 0, w), .24*i) for i, (x, y, w) in enumerate(((34, -31.5, 16), (35, -30.5, 7), (37, -30, -4)))],
 ]
-LAGER_KIRCHE = [vorrat('Kiste', 'Kiste', 'Kiste', (-37.5, -50, 0)), vorrat('Kiste_Hinten', 'Kiste', 'Kiste', (92, 131, 0), -4, maß=.71)]
+LAGER_KIRCHE = [vorrat('Kiste', 'Kiste', 'Kiste', (-37.5, -50, 0)), vorrat('Kiste_Hinten', 'Kiste', 'Kiste', (124, 129, 0), -4, maß=.71),
+                vorrat('Karren', 'Karren', 'Karren', (*KARREN['kirche'][:2], 0), KARREN['kirche'][2]), vorrat('Karrenplane', 'Karrenplane', 'Karrenplane', (*auf_karren('kirche', 0), LADE), KARREN['kirche'][2])]
 SICHT.update(papier=32, kerze=30, lehrschrift=26, hetzschrift=20, psalter=26, stundenbuch=22, reliquiar=34)
 PUNKTE_KIRCHE = {
     'Verkaeufer': (18, 38, 0, 0), 'Verkaeufer_Tritt': (-45, 34, 22, 0),
