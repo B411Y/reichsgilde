@@ -26,6 +26,8 @@ internal sealed class Torspur
     const float Nachlauf = 5f;
     /// <summary>So nah (Meter) an der Mitte eines Marktplatzes gilt dessen Spur (<see cref="Platzspur"/>) ohne <see cref="Rand"/>, und auf so vielen Metern davor wechselt er dorthin.</summary>
     const float Markt = 15f, Marktwechsel = 5f;
+    /// <summary>Auf so vielen Metern vor den Stellplätzen am Marktrand fährt jeder wie ohne Tor: Dort steht die Schlange (<see cref="Marktparkplaetze.VorfeldVon"/>) und parken Karren.</summary>
+    internal const float Marktnah = 40f;
     /// <summary>So viele Meter des Weges vor und hinter dem Tor gehören zur Rechnung.</summary>
     const float Umgebung = 125f;
     /// <summary>Abstand (Meter) der Punkte einer Linie, und Schritt der Probefahrt.</summary>
@@ -67,51 +69,95 @@ internal sealed class Torspur
         }
     }
 
+    /// <summary>
+    /// Ein versperrtes Stück, jeden Meter abgetastet: So ist schnell gefunden, ob sich zwei Fahrten im Weg sind. Dieselbe Regel und dieselben Stellen wie in <see cref="Platzvorfahrt{T}"/>,
+    /// die jeden Meter mit jedem vergleicht und die Orte jedes Mal neu sucht; bei Stücken über 200 m ruckte dabei das Bild.
+    /// </summary>
+    internal sealed class Abschnitt
+    {
+        const float Nah = 3f; // wie dort
+        readonly Vector2[] _ort, _kurs;
+        readonly Vector2 _klein, _gross;
+
+        public Abschnitt(Vector2[] weg, float laenge, float von, float bis)
+        {
+            var (orte, kurse) = (new List<Vector2>(), new List<Vector2>());
+            for (var m = von; m <= bis; m += 1f)
+            {
+                orte.Add(Karrenblende.Verlaengert(weg, m, laenge));
+                var d = Karrenblende.Verlaengert(weg, m + 0.5f, laenge) - Karrenblende.Verlaengert(weg, m - 0.5f, laenge);
+                kurse.Add(d.LengthSquared() < 1e-6f ? Vector2.Zero : Vector2.Normalize(d));
+            }
+            (_ort, _kurs) = (orte.ToArray(), kurse.ToArray());
+            (_klein, _gross) = (new(float.MaxValue), new(float.MinValue));
+            foreach (var o in _ort) (_klein, _gross) = (Vector2.Min(_klein, o), Vector2.Max(_gross, o));
+        }
+
+        /// <summary>Kommen sich beide irgendwo nah und fahren dort nicht in dieselbe Richtung? <paramref name="gleich"/>: Beide fahren ihren Weg hin oder beide heim.</summary>
+        public bool ImWeg(Abschnitt b, bool gleich)
+        {
+            if (_klein.X > b._gross.X + Nah || b._klein.X > _gross.X + Nah || _klein.Y > b._gross.Y + Nah || b._klein.Y > _gross.Y + Nah) return false; // verschiedene Tore
+            for (var i = 0; i < _ort.Length; i++)
+                for (var j = 0; j < b._ort.Length;)
+                {
+                    var weit = Vector2.Distance(_ort[i], b._ort[j]);
+                    if (weit > Nah + 1.1f) { j += (int)(weit - Nah - 0.1f); continue; } // näher als einen Meter je Meter kommt er nicht
+                    if (Vector2.DistanceSquared(_ort[i], b._ort[j]) <= Nah * Nah && Vector2.Dot(_kurs[i], b._kurs[j]) * (gleich ? 1f : -1f) < 0.3f) return true;
+                    j++;
+                }
+            return false;
+        }
+    }
+
     /// <summary>Die drei Karrenarten auf einem Weg: Sie brauchen verschieden viel Platz, warten müssen sie voreinander an derselben Stelle.</summary>
     sealed class Gruppe(Vector2[] weg, float laenge, IReadOnlyList<Vector2> maerkte, Merker merker)
     {
         public Dictionary<string, Torspur> Alle = null!;
         int _stand = -1;
-        readonly Dictionary<string, Platzspur?> _vorfahrt = new();
+        readonly Dictionary<string, (List<(float Von, float Bis)> Strecken, Platzspur? Spur, List<Abschnitt> Abschnitte)> _vorfahrt = new();
 
         public Platzspur? Vorfahrt(string typ)
         {
             if (_stand != merker.Stand) Rechnen();
-            return _vorfahrt[typ];
+            return _vorfahrt[typ].Spur;
         }
 
         void Rechnen()
         {
             _stand = merker.Stand;
-            var strecken = new List<(float Von, float Bis)>();
-            for (var i = 0; i < Breiteste._tore.Count; i++)
+            foreach (var typ in Alle.Keys)
             {
-                var d = Breiteste._tore[i];
-                strecken.Add((Wartelinie(d, d.Ab + Alle.Values.Min(t => t._tore[i].Von), -1f), Wartelinie(d, d.Ab + Alle.Values.Max(t => t._tore[i].Bis), 1f)));
+                var strecken = new List<(float Von, float Bis)>();
+                for (var i = 0; i < Breiteste._tore.Count; i++)
+                {
+                    var d = Breiteste._tore[i];
+                    foreach (var vor in new[] { -1f, 1f }) Frei(typ, d, d.Ab + d.Bei, vor); // die Plätze auch dann schon jetzt, wenn erst die Schlange danach fragt
+                    strecken.Add((Wartelinie(typ, d, d.Ab + Alle.Values.Min(t => t._tore[i].Von), -1f), Wartelinie(typ, d, d.Ab + Alle.Values.Max(t => t._tore[i].Bis), 1f)));
+                }
+                strecken.Sort();
+                // Zwei Tore dicht hintereinander: Dazwischen ist kein Platz zum Warten
+                for (var i = strecken.Count - 1; i > 0; i--)
+                    if (strecken[i].Von - strecken[i - 1].Bis < 2 * Warteraum) { strecken[i - 1] = (strecken[i - 1].Von, Math.Max(strecken[i - 1].Bis, strecken[i].Bis)); strecken.RemoveAt(i); }
+                if (_vorfahrt.TryGetValue(typ, out var alt) && strecken.SequenceEqual(alt.Strecken)) continue;
+                _vorfahrt[typ] = (strecken, strecken.Count > 0 ? new(typ, weg, laenge, strecken) : null, strecken.ConvertAll(s => new Abschnitt(weg, laenge, s.Von, s.Bis)));
             }
-            strecken.Sort();
-            // Zwei Tore dicht hintereinander: Dazwischen ist kein Platz zum Warten
-            for (var i = strecken.Count - 1; i > 0; i--)
-                if (strecken[i].Von - strecken[i - 1].Bis < 2 * Warteraum) { strecken[i - 1] = (strecken[i - 1].Von, Math.Max(strecken[i - 1].Bis, strecken[i].Bis)); strecken.RemoveAt(i); }
-            if (_vorfahrt.Count > 0 && strecken.SequenceEqual(_strecken)) return;
-            _strecken = strecken;
-            foreach (var t in Alle.Keys) _vorfahrt[t] = strecken.Count > 0 ? new(t, weg, laenge, strecken) : null;
         }
 
-        List<(float Von, float Bis)> _strecken = new();
+        /// <summary>Die versperrten Stücke abgetastet, in derselben Reihenfolge wie <see cref="Platzspur.Plaetze"/>.</summary>
+        public List<Abschnitt> Abschnitte(string typ) => _vorfahrt[typ].Abschnitte;
         Torspur Breiteste => Alle[Karrenblende.Typen[^1]];
 
         // Wo der Gegenverkehr wartet, vom Tor aus frühestens bei dieser Stelle: wo jeder an ihm vorbeikommt, der das Tor verlässt, auch wer dort auf einem anderen Weg abbiegt; und nicht auf
         // einem Marktplatz oder zwischen Tor und Markt, dort versperrte er den Platz. Reicht der Weg nicht so weit, ist er bis zu seinem Ende versperrt: Wer dort losfahren will, wartet noch
         // verborgen; ebenso, wenn sich nirgends ein Platz findet. Liegt der einzige zwischen Tor und Markt, nimmt er den
-        float Wartelinie(Durchfahrt d, float stelle, float vor)
+        float Wartelinie(string typ, Durchfahrt d, float stelle, float vor)
         {
             float? notfalls = null;
             for (var hier = stelle; Math.Abs(hier - stelle) <= Hoechstens; hier += vor)
             {
                 var ende = hier + vor * Warteraum;
                 if (ende <= 0f || ende >= laenge) return Math.Clamp(ende, 0f, laenge);
-                if (!Frei(d, hier, vor)) continue;
+                if (!Frei(typ, d, hier, vor)) continue;
                 if (maerkte.All(p => Vector2.Distance(p, Ort(hier)) >= Markt && Vector2.Distance(p, Ort((hier + ende) / 2)) >= Markt && Vector2.Distance(p, Ort(ende)) >= Markt)) return hier;
                 notfalls ??= hier;
             }
@@ -121,18 +167,18 @@ internal sealed class Torspur
 
         // Die Plätze vor einem Tor: Bei wie vielen Metern steht die Deichselspitze, und trifft dort einer den Wagen, der das Tor verlässt?
         sealed class Reihe { public (Huelle Kasten, Huelle Zug)[] Wagen = [], Gesetzt = []; public bool[] Getroffen = []; public int Geprueft; }
-        readonly Dictionary<(Durchfahrt, bool), Reihe> _reihen = new();
+        readonly Dictionary<(string, Durchfahrt, bool), Reihe> _reihen = new();
 
-        bool Frei(Durchfahrt d, float hier, float vor)
+        public bool Frei(string typ, Durchfahrt d, float hier, float vor)
         {
-            if (!_reihen.TryGetValue((d, vor > 0), out var reihe))
+            if (!_reihen.TryGetValue((typ, d, vor > 0), out var reihe))
             {
-                var spitze = d.Ab + d.Bei + vor * Karrenblende.HofHeim(Breiteste.Typ); // dort steht der vordere Drehpunkt, wenn die Deichselspitze im Tor ist
-                var wagen = Breiteste.Fahrt(spitze + vor * MathF.Floor(Math.Clamp(vor > 0f ? laenge - spitze : spitze, 0f, Platzweite)), spitze, vor < 0, 0); // vom Anfang des Weges, wenn er so nah ist
+                var spitze = d.Ab + d.Bei + vor * Karrenblende.HofHeim(typ); // dort steht der vordere Drehpunkt, wenn die Deichselspitze im Tor ist
+                var wagen = Alle[typ].Fahrt(spitze + vor * MathF.Floor(Math.Clamp(vor > 0f ? laenge - spitze : spitze, 0f, Platzweite)), spitze, vor < 0, 0); // vom Anfang des Weges, wenn er so nah ist
                 Array.Reverse(wagen);
                 // Wer dort ins Bild kommt, steht gerade auf seiner Bahn, auch in einer Kurve
-                var gesetzt = Enumerable.Range(0, wagen.Length).Select(i => Breiteste.Fahrt(spitze + vor * i, spitze + vor * i, vor < 0, 0)[0]).ToArray();
-                _reihen[(d, vor > 0)] = reihe = new() { Wagen = wagen, Gesetzt = gesetzt, Getroffen = new bool[wagen.Length] };
+                var gesetzt = Enumerable.Range(0, wagen.Length).Select(i => Alle[typ].Fahrt(spitze + vor * i, spitze + vor * i, vor < 0, 0)[0]).ToArray();
+                _reihen[(typ, d, vor > 0)] = reihe = new() { Wagen = wagen, Gesetzt = gesetzt, Getroffen = new bool[wagen.Length] };
             }
             if (merker.Hinaus.TryGetValue((d.Tor.Mitte, Feldwaerts(d, vor > 0)), out var bahnen))
                 for (; reihe.Geprueft < bahnen.Count; reihe.Geprueft++)
@@ -158,7 +204,7 @@ internal sealed class Torspur
                 var tor = hin ? d.Ab + d.Bei : laenge - d.Ab - d.Bei;
                 if (Math.Abs(tor - bei) > 0.01f) continue;
                 for (var g = grenze; g > grenze - Hoechstens && tor - g - vorn < Platzweite; g -= 1f)
-                    if (g <= 0f || Frei(d, hin ? g + vorn : laenge - g - vorn, hin ? -1f : 1f)) return g;
+                    if (g <= 0f || Frei(typ, d, hin ? g + vorn : laenge - g - vorn, hin ? -1f : 1f)) return g;
             }
             return grenze;
         }
@@ -233,6 +279,8 @@ internal sealed class Torspur
     public string Typ { get; }
     /// <summary>Wo auf dem Weg nur einer fahren kann, für die Vorfahrt; für alle Karrenarten dasselbe Stück. Null, wenn der Weg durch kein Tor führt. Kommt in der Stadt ein Weg dazu, kann es wachsen.</summary>
     public Platzspur? Vorfahrt => _gruppe.Vorfahrt(Typ);
+    /// <summary>Dessen Stücke abgetastet (<see cref="Abschnitt"/>), in derselben Reihenfolge.</summary>
+    internal IReadOnlyList<Abschnitt> Abschnitte => _gruppe.Abschnitte(Typ);
     /// <summary>Führt der Weg durch ein Tor?</summary>
     public bool DurchTor => _tore.Count > 0;
     Gruppe _gruppe = null!;
@@ -243,6 +291,8 @@ internal sealed class Torspur
     readonly float _laenge, _spur, _deichsel;
     readonly List<Vector2> _maerkte;
     readonly List<Durchfahrt> _tore = new();
+    // Endet der Weg an Stellplätzen am Markt (oder beginnt er dort, bei Sonderfahrten), gilt davor deren Spur, wie in Stadtansicht.KarrenBahn
+    readonly Marktanfahrt? _an, _ab;
 
     /// <param name="sperren">Was sonst um die Tore steht (Häuser, Mauer, Bäume), ohne die Torburgen; was der Wagen schon auf seiner gewohnten Spur streift, zählt nicht.</param>
     /// <returns>Die Torspur jeder Karrenart: Sie brauchen verschieden viel Platz, warten müssen sie voreinander an derselben Stelle.</returns>
@@ -264,6 +314,9 @@ internal sealed class Torspur
             foreach (var vor in new[] { 1f, -1f })
                 merker.Dazu(d.Tor.Mitte, Feldwaerts(d, vor > 0), alle[Karrenblende.Typen[^1]].Hinausbahn(d, vor));
         yield return null;
+        foreach (var typ in alle.Keys) // die Plätze zum Warten, jede Reihe ein Schritt
+            foreach (var d in alle[Karrenblende.Typen[^1]]._tore)
+                foreach (var vor in new[] { -1f, 1f }) { gruppe.Frei(typ, d, d.Ab + d.Bei, vor); yield return null; }
         _ = gruppe.Vorfahrt(Karrenblende.Typen[0]); // die Wartelinien auch schon jetzt, nicht erst beim ersten Fahren
         yield return alle;
     }
@@ -283,19 +336,31 @@ internal sealed class Torspur
         for (var i = -anlauf; i < n; i++)
         {
             var m = von + vor * i;
-            if (i > -anlauf) Karrenblende.Ziehen(g, Bahn, m - vor, m, 2.5f);
+            if (i > -anlauf)
+                for (var teil = 1; teil <= 4; teil++) // Viertelmeter genügen wie bei der Probefahrt
+                {
+                    var (zug, kurs) = Bahn(m - vor + vor * teil / 4f);
+                    var (kx, kz) = Karrenblende.KursAnDeichsel(kurs.X, kurs.Y, g);
+                    g.Weiter(zug.X, zug.Y, kx, kz, 1);
+                }
             else { var (zug, kurs) = Bahn(m); g.Setzen(zug.X, zug.Y, kurs.X, kurs.Y); }
             if (i >= 0) liste[i] = Marktparkraum.Huellen(g, Typ);
         }
         return liste;
-        (Vector2, Vector2) Bahn(float m) => Zugpunkt(m, hin, x => Karrenblende.Zugpunkt(_weg, _laenge, x, hin, _deichsel, _spur));
+        (Vector2, Vector2) Bahn(float m) => Zugpunkt(m, hin, x => Gewohnt(x, hin));
     }
+
+    /// <summary>Zugpunkt und Kurs, wie er ohne Tor führe (ohne die Plätze in der Wegmitte, <see cref="Platzspur"/>).</summary>
+    internal (Vector2 Zug, Vector2 Kurs) Gewohnt(float meter, bool hin) =>
+        _an?.Zugpunkt(meter, hin, _deichsel) ?? (hin ? _ab?.Zugpunkt(_laenge - meter, false, _deichsel) : null) ?? Karrenblende.Zugpunkt(_weg, _laenge, meter, hin, _deichsel, _spur);
 
     internal float Halt(bool hin, float bei, float grenze) => _gruppe.Halt(Typ, hin, bei, grenze);
 
     Torspur(string typ, Vector2[] weg, float laenge, float spur, IEnumerable<Stadttor> tore, IReadOnlyList<Huelle> sperren, IEnumerable<Vector2> maerkte, Dictionary<Stadttor, Vector2[]> stuecke)
     {
         (Typ, _weg, _laenge, _spur, _deichsel, _maerkte) = (typ, weg, laenge, spur, (float)Wegbogen.Gespann(typ).Deichsel, maerkte.ToList());
+        if (Marktparkplaetze.Strasse(weg) is { } an) _an = new(an, weg, spur, typ);
+        else if (Marktparkplaetze.Strasse(weg.Reverse().ToArray()) is { } ab) _ab = new(ab, weg.Reverse().ToArray(), Marktparkplaetze.Spur, typ);
         foreach (var t in tore)
         {
             if (Stelle(weg, t.Mitte) is not { } bei || Feldseite(bei - 6f) == Feldseite(bei + 6f)) continue; // er führt nur vorbei
@@ -309,8 +374,43 @@ internal sealed class Torspur
     }
 
     /// <summary>Die Tore dieser Fahrt: wo der Torplatz liegt, in welche Richtung sie hindurchführt, bei welchen gefahrenen Metern und wie weit der Bogen davor und dahinter reicht.</summary>
-    internal IEnumerable<(Vector2 Tor, bool Feldwaerts, float Bei, float Davor, float Dahinter)> Durchfahrten(bool hin) =>
-        _tore.Select(d => (d.Tor.Mitte, Feldwaerts(d, hin), hin ? d.Ab + d.Bei : _laenge - d.Ab - d.Bei, hin ? d.Bei - d.Von : d.Bis - d.Bei, hin ? d.Bis - d.Bei : d.Bei - d.Von));
+    internal (Vector2 Tor, bool Feldwaerts, float Bei, float Davor, float Dahinter)[] Durchfahrten(bool hin) => _durchfahrten[hin ? 1 : 0] ??=
+        _tore.Select(d => (d.Tor.Mitte, Feldwaerts(d, hin), hin ? d.Ab + d.Bei : _laenge - d.Ab - d.Bei, hin ? d.Bei - d.Von : d.Bis - d.Bei, hin ? d.Bis - d.Bei : d.Bei - d.Von)).ToArray();
+    readonly (Vector2, bool, float, float, float)[]?[] _durchfahrten = new (Vector2, bool, float, float, float)[]?[2];
+
+    /// <summary>
+    /// So viele Meter vor und hinter einem Tor (höchstens <paramref name="weit"/>) fahren beide auf derselben Straße, keine zwei Wege weiter auseinander als <paramref name="nah"/>.
+    /// </summary>
+    internal (float Davor, float Dahinter) Gemeinsam(bool hin, float bei, Torspur er, bool erHin, float seinBei, float nah, float weit)
+    {
+        return (Bis(-1f), Bis(1f));
+        float Bis(float vor)
+        {
+            var (a, b) = (new Laeufer(this, hin, bei, vor), new Laeufer(er, erHin, seinBei, vor));
+            var m = 0f;
+            while (m < weit && Vector2.Distance(a.Ort(m), b.Ort(m)) < nah) m += 1f;
+            return m;
+        }
+    }
+
+    // Geht einen Weg von einer Stelle aus entlang, ohne jedes Mal von vorn zu suchen
+    struct Laeufer(Torspur t, bool hin, float bei, float vor)
+    {
+        int _i; // Wegstück, auf dem er zuletzt war
+        float _ab = float.NaN; // wo es beginnt
+        public Vector2 Ort(float m)
+        {
+            var g = bei + vor * m;
+            var stelle = hin ? g : t._laenge - g;
+            var weg = t._weg;
+            if (stelle <= 0f || stelle >= t._laenge) return Karrenblende.Verlaengert(weg, stelle, t._laenge);
+            if (float.IsNaN(_ab)) (_i, _ab) = (0, 0f);
+            while (_i + 2 < weg.Length && stelle > _ab + Vector2.Distance(weg[_i], weg[_i + 1])) _ab += Vector2.Distance(weg[_i], weg[++_i]);
+            while (_i > 0 && stelle < _ab) _ab -= Vector2.Distance(weg[--_i], weg[_i + 1]);
+            var l = Vector2.Distance(weg[_i], weg[_i + 1]);
+            return l > 0f ? Vector2.Lerp(weg[_i], weg[_i + 1], Math.Clamp((stelle - _ab) / l, 0f, 1f)) : weg[_i];
+        }
+    }
 
     /// <summary>Wegmitte nach so vielen gefahrenen Metern.</summary>
     internal Vector2 Ort(float gefahren, bool hin) => Karrenblende.Verlaengert(_weg, hin ? gefahren : _laenge - gefahren, _laenge);
@@ -354,6 +454,7 @@ internal sealed class Torspur
             if (weg < Wechsel) mehr = Math.Max(mehr, (d.Seite - _spur) * (1f - Weich(weg / Wechsel)));
         }
         if (mehr <= 0f) return 0f;
+        mehr *= 1f - (_an?.Gewechselt(stelle) ?? _ab?.Gewechselt(_laenge - stelle) ?? 0f); // vor den Stellplätzen liegt die Spur schon am Rand
         foreach (var m in _maerkte) mehr *= Weich((Vector2.Distance(Karrenblende.Verlaengert(_weg, stelle, _laenge), m) - Markt) / Marktwechsel);
         return mehr * Math.Clamp(stelle / Karrenblende.Einschwenken, 0f, 1f);
     }
@@ -385,7 +486,7 @@ internal sealed class Torspur
     }
 
     static (Vector2 Zug, Vector2 Kurs) Auf(Durchfahrt d, float meter, bool hin) => hin ? d.Hin.Bei(meter - d.Ab) : d.Heim.Bei(d.Laenge - meter + d.Ab);
-    static float Anteil(Durchfahrt d, float meter, bool hin) => hin ? Anteil(d.Hin, meter - d.Ab) : Anteil(d.Heim, d.Laenge - meter + d.Ab);
+    float Anteil(Durchfahrt d, float meter, bool hin) => (_an is null ? 1f : Weich((_laenge - Marktnah - meter - (hin ? _deichsel : -_deichsel)) / Uebergang)) * (hin ? Anteil(d.Hin, meter - d.Ab) : Anteil(d.Heim, d.Laenge - meter + d.Ab));
     static float Anteil(Linie l, float gefahren) => Weich((Math.Min(gefahren - l.Von, l.Bis - gefahren) - 0.5f) / Uebergang);
 
     // Zugpunkt auf der Spur; der Drehpunkt ist so viele Meter auf dem Wegstück gefahren
@@ -586,7 +687,7 @@ internal sealed class Torspur
 }
 
 /// <summary>
-/// Gegenverkehr und Schlange an den Stadttoren (Darstellung, ohne Godot). Im Tor gilt die Regel der Marktplätze (<see cref="Platzvorfahrt{T}"/>). Dazu halten alle, die durch dasselbe Tor wollen, davor
+/// Gegenverkehr und Schlange an den Stadttoren (Darstellung, ohne Godot). Im Tor gilt die Regel der Marktplätze (<see cref="Torregel{T}"/>). Dazu halten alle, die durch dasselbe Tor wollen, davor
 /// und darin Abstand zum Vordermann, gleich woher er kommt und wohin er danach fährt (<see cref="Karrenkolonne"/> gilt auf der Hinfahrt zum Markt nicht und kennt nur Wege mit gleichem Anfang oder
 /// Ende). Auch wen keiner sieht, meldet sich an und wartet: Sonst stünde er mitten im Tor, wenn er ins Bild kommt.
 /// </summary>
@@ -597,8 +698,9 @@ internal sealed class Torvorfahrt<T> where T : class
     /// <summary>So viele Meter hinter dem Bogen hält der Nachfolger noch Abstand: Dann ist auch er heraus. Wer selbst halb so weit ist, wartet auf keinen mehr.</summary>
     const float Danach = 22f;
 
-    private readonly Platzvorfahrt<T> _regel = new();
-    private readonly Dictionary<T, (Torspur Spur, bool Hin, float Gefahren, int Bild, int Nummer, bool Unbeobachtet, bool Haelt, bool Verborgen, bool Rollt)> _da = new(ReferenceEqualityComparer.Instance);
+    private readonly Torregel<T> _regel = new();
+    private readonly Dictionary<T, (Torspur Spur, bool Hin, float Gefahren, int Bild, int Nummer, bool Unbeobachtet, bool Haelt, bool Verborgen, bool Rollt, bool Darf)> _da = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<T, (Vector2 Tor, bool Feldwaerts, Vector2 Ort, int Bild, int Nummer, bool Darf, bool InsTor)> _amHof = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<(object, bool, object, bool, Vector2), (float Davor, float Dahinter)> _gemeinsam = new();
     private int _bild, _naechste;
 
@@ -608,6 +710,7 @@ internal sealed class Torvorfahrt<T> where T : class
         _bild++;
         _regel.Beginnt();
         foreach (var k in _da.Where(d => d.Value.Bild < _bild - 1).Select(d => d.Key).ToList()) _da.Remove(k);
+        foreach (var (k, h) in _amHof) if (h.Bild < _bild - 1) _amHof.Remove(k);
     }
 
     /// <summary>Bis zu welcher Stelle (gefahrene Meter) darf dieser Wagen? <c>float.MaxValue</c>: Kein Tor hält ihn auf.</summary>
@@ -620,14 +723,36 @@ internal sealed class Torvorfahrt<T> where T : class
         if (spur.Vorfahrt is not { } tor) return float.MaxValue;
         if (unbeobachtet) gefahren = wunsch;
         var nummer = _da.TryGetValue(ich, out var alt) ? alt.Nummer : _naechste++;
-        var grenze = _regel.Grenze(ich, tor, hin, gefahren, wunsch, sichtbar && !unbeobachtet, sekunden);
+        var grenze = _regel.Grenze(ich, spur, tor, hin, gefahren, wunsch, sichtbar && !unbeobachtet, sekunden);
+        var darf = _regel.Darin(ich);
         if (!unbeobachtet) grenze = Math.Min(grenze, Heraus(ich, sichtbar, spur, tor, hin, gefahren));
-        var schlange = Schlange(ich, sichtbar, nummer, spur, hin, unbeobachtet ? Math.Min(gefahren, grenze) : gefahren, unbeobachtet);
+        var vorne = true; // darf der, hinter dem er wartet, selbst schon ins Tor?
+        if (!sichtbar && HofWartet(ich, spur, hin, gefahren, out var erster)) (grenze, vorne) = (Math.Min(grenze, gefahren - 1f), erster);
+        if (sichtbar) _amHof.Remove(ich);
+        var (schlange, vorderer) = Schlange(ich, sichtbar, nummer, spur, hin, unbeobachtet ? Math.Min(gefahren, grenze) : gefahren, unbeobachtet);
         grenze = Math.Min(grenze, schlange);
+        // Solange vor ihm noch einer aufs Tor zufährt oder wartet, hält er es nicht besetzt: Sonst warteten der Vordere, der Gegenverkehr und er im Kreis. Fährt der Vordere, fährt er gleich mit
+        if (darf && !(vorne && vorderer) && _regel.Zurueck(ich, sichtbar && !unbeobachtet, gefahren) is { } davor) (darf, grenze) = (false, Math.Min(grenze, davor));
+        if (!sichtbar && grenze >= wunsch && _amHof.TryGetValue(ich, out var hof)) _amHof[ich] = hof with { Darf = true };
+        if (!sichtbar && _amHof.TryGetValue(ich, out hof)) _amHof[ich] = hof with { InsTor = darf };
         // Wer noch verborgen ist, aber gleich losfährt, gilt nur für die anderen Verborgenen: Zwei fahren nicht im selben Bild am selben Hof los
-        if (sichtbar || grenze >= wunsch) _da[ich] = (spur, hin, unbeobachtet ? Math.Min(gefahren, grenze) : gefahren, _bild, nummer, unbeobachtet, schlange <= gefahren + 1f, !sichtbar, alt.Spur is null || Math.Abs(alt.Gefahren - gefahren) > 1e-4f);
+        if (sichtbar || grenze >= wunsch) _da[ich] = (spur, hin, unbeobachtet ? Math.Min(gefahren, grenze) : gefahren, _bild, nummer, unbeobachtet, schlange <= gefahren + 1f, !sichtbar, alt.Spur is null || Math.Abs(alt.Gefahren - gefahren) > 1e-4f, darf);
         else _da.Remove(ich);
         return grenze;
+    }
+
+    // Verborgen am Hof: Wer dort schon länger wartet und durch dasselbe Tor will, fährt zuerst los. Sonst käme ein langes Gespann nie auf die Straße, solange kurze Wagen in jede Lücke fahren
+    bool HofWartet(T ich, Torspur spur, bool hin, float gefahren, out bool insTor)
+    {
+        insTor = true;
+        const float Hof = 15f;
+        if (spur.Durchfahrten(hin).Where(d => d.Bei > gefahren).OrderBy(d => d.Bei).FirstOrDefault() is not { Bei: > 0f } tor) { _amHof.Remove(ich); return false; }
+        var ort = spur.Ort(gefahren, hin);
+        var nummer = _amHof.TryGetValue(ich, out var alt) && alt.Tor == tor.Tor && alt.Feldwaerts == tor.Feldwaerts ? alt.Nummer : _naechste++;
+        _amHof[ich] = (tor.Tor, tor.Feldwaerts, ort, _bild, nummer, false, alt.InsTor);
+        foreach (var (wer, h) in _amHof) // wer am Tor schon dürfte und trotzdem nicht kommt, den hält etwas anderes auf
+            if (wer != ich && !h.Darf && h.Nummer < nummer && h.Tor == tor.Tor && h.Feldwaerts == tor.Feldwaerts && Vector2.Distance(h.Ort, ort) < Hof) { insTor = h.InsTor; return true; }
+        return false;
     }
 
     // Er dürfte ins Tor, aber es kommt ihm noch einer entgegen, der gerade heraus ist: Der hatte auf seinem eigenen Weg schon Platz, auf diesem noch nicht. Auf einen, der steht, wartet er nicht
@@ -640,21 +765,23 @@ internal sealed class Torvorfahrt<T> where T : class
             if (sichtbar && gefahren > halt + 0.01f || gefahren < halt - 5f) continue; // schon darin, noch weit davor
             foreach (var a in spur.Durchfahrten(hin))
             {
+                var hof = sichtbar ? 0f : 11f; // am Anfang des Weges ist kein freier Platz: Er lässt ihn erst an sich vorbei
                 var weit = a.Bei - (hin ? von : tor.Laenge - bis);
                 if (weit < 0f || gefahren > a.Bei || a.Bei > (hin ? bis : tor.Laenge - von)) continue;
                 foreach (var (wer, er) in _da)
                     if (wer != ich && er.Rollt && !er.Verborgen)
                         foreach (var b in er.Spur.Durchfahrten(er.Hin))
-                            if (a.Tor == b.Tor && a.Feldwaerts != b.Feldwaerts && er.Gefahren > b.Bei && er.Gefahren - b.Bei - Karrenblende.HofHin(er.Spur.Typ) < weit) grenze = Math.Min(grenze, halt);
+                            if (a.Tor == b.Tor && a.Feldwaerts != b.Feldwaerts && er.Gefahren > b.Bei && er.Gefahren - b.Bei - Karrenblende.HofHin(er.Spur.Typ) < weit + hof) grenze = Math.Min(grenze, halt);
             }
         }
         return grenze;
     }
 
-    // Hinter den nächsten, der vor ihm durch dasselbe Tor will oder gerade hindurch ist. Wen keiner sieht, der stellt sich auch hinter einen, den er sonst überholt hätte
-    float Schlange(T ich, bool sichtbar, int nummer, Torspur spur, bool hin, float gefahren, bool unbeobachtet)
+    // Hinter den nächsten, der vor ihm durch dasselbe Tor will oder gerade hindurch ist. Wen keiner sieht, der stellt sich auch hinter einen, den er sonst überholt hätte;
+    // wer noch verborgen ist, fährt keinem vor die Deichsel
+    (float Grenze, bool Vorne) Schlange(T ich, bool sichtbar, int nummer, Torspur spur, bool hin, float gefahren, bool unbeobachtet)
     {
-        var grenze = float.MaxValue;
+        var (grenze, darf) = (float.MaxValue, true);
         for (var nochmal = true; nochmal;)
         {
             nochmal = false;
@@ -669,9 +796,10 @@ internal sealed class Torvorfahrt<T> where T : class
                         if (seine > b.Dahinter + Danach || meine > a.Dahinter + Danach / 2 || seine < -Weit && !er.Haelt) continue;
                         var zuerst = er.Nummer < nummer;
                         var hinterIhm = Math.Abs(seine - meine) > 0.001f ? seine > meine : zuerst && !sichtbar; // zwei genau ineinander: keiner wartet, sonst stünden sie womöglich für immer
-                        if (!hinterIhm && !(unbeobachtet && (zuerst || !er.Unbeobachtet) && seine + Karrenkolonne.Luecke(er.Spur.Typ, spur.Typ) - 0.1f > meine)) continue;
+                        if (!hinterIhm && !((unbeobachtet || !sichtbar) && (zuerst || !er.Unbeobachtet) && seine + Karrenkolonne.Luecke(er.Spur.Typ, spur.Typ) - 0.1f > meine)) continue;
                         var (davor, dahinter) = Gemeinsam(spur, hin, a.Bei, er.Spur, er.Hin, b.Bei, a.Tor);
                         if (seine < -davor || seine > dahinter) continue; // er kommt auf einer anderen Straße
+                        if (hinterIhm && seine < -b.Davor && !er.Darf) darf = false;
                         var luecke = Karrenkolonne.Luecke(spur.Typ, er.Spur.Typ);
                         var (u, v) = (Kurs(gefahren > a.Bei + seine - luecke ? gefahren : a.Bei + seine - luecke), Kurs(a.Bei + seine));
                         var platz = a.Bei + seine - luecke - 1.5f * MathF.Acos(Math.Clamp(Vector2.Dot(u, v), -1f, 1f)); // um die Ecke ist die Spur innen kürzer
@@ -682,7 +810,7 @@ internal sealed class Torvorfahrt<T> where T : class
                     }
             }
         }
-        return grenze;
+        return (grenze, darf);
         Vector2 Kurs(float m) => Vector2.Normalize(spur.Ort(m + 0.5f, hin) - spur.Ort(m - 0.5f, hin) + new Vector2(1e-6f, 0f));
     }
 
@@ -693,12 +821,86 @@ internal sealed class Torvorfahrt<T> where T : class
         var schluessel = (a.Weg, hinA, b.Weg, hinB, tor);
         if (_gemeinsam.TryGetValue(schluessel, out var g)) return g;
         if (_gemeinsam.Count > 1024) _gemeinsam.Clear();
-        float Bis(float vor)
+        return _gemeinsam[schluessel] = a.Gemeinsam(hinA, beiA, b, hinB, beiB, Nah, Schlangenweite);
+    }
+}
+
+/// <summary>
+/// Die Regel der Marktplätze (<see cref="Platzvorfahrt{T}"/>) Zeile für Zeile, nur mit schneller Antwort, ob sich zwei Fahrten im Weg sind (<see cref="Torspur.Abschnitt"/>).
+/// Ändert sich die Regel dort, dann auch hier; <c>KarrenTorspurTests</c> vergleicht beide.
+/// </summary>
+internal sealed class Torregel<T> where T : class
+{
+    const float Geduld = Platzvorfahrt<T>.Geduld, Fragen = 3f, Luft = 0.5f;
+
+    private readonly Dictionary<T, (Platzspur Spur, Torspur.Abschnitt Platz, int Nummer, bool Hin, int Bild, float Stelle, bool Rollt)> _drin = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<T, (Platzspur Spur, Torspur.Abschnitt Platz, int Nummer, bool Hin, int Bild, float Sekunden, int Reihe)> _wartet = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<(Torspur.Abschnitt, Torspur.Abschnitt, bool), bool> _imWeg = new();
+    private int _bild, _naechste;
+
+    public void Beginnt()
+    {
+        _bild++;
+        foreach (var (k, d) in _drin) if (d.Bild < _bild - 1) _drin.Remove(k);
+        foreach (var (k, d) in _wartet) if (d.Bild < _bild - 1) _wartet.Remove(k);
+    }
+
+    public float Grenze(T ich, Torspur weg, Platzspur spur, bool hin, float gefahren, float wunsch, bool sichtbar, float sekunden)
+    {
+        var (vorn, hinten) = (Karrenblende.HofHeim(spur.Typ), Karrenblende.HofHin(spur.Typ));
+        var plaetze = spur.Plaetze(hin);
+        for (var i = 0; i < plaetze.Count; i++)
         {
-            var m = 0f;
-            while (m < Schlangenweite && Vector2.Distance(a.Ort(beiA + vor * m, hinA), b.Ort(beiB + vor * m, hinB)) < Nah) m += 1f;
-            return m;
+            var nummer = hin ? i : plaetze.Count - 1 - i;
+            var (platz, hier) = (plaetze[nummer], weg.Abschnitte[nummer]);
+            var (ein, aus) = hin ? (platz.Von, platz.Bis) : (spur.Laenge - platz.Bis, spur.Laenge - platz.Von);
+            var stelle = sichtbar ? gefahren : Math.Max(gefahren, wunsch);
+            if (stelle - hinten > aus) continue; // schon vorbei
+            if (sichtbar && gefahren + vorn > ein) { Hinein(nummer, hier); return float.MaxValue; }
+            if (Math.Max(stelle, wunsch) + vorn + Fragen <= ein) break; // noch weit davor
+            if (_drin.TryGetValue(ich, out var mein) && mein.Nummer == nummer && ReferenceEquals(mein.Spur, spur)) { Hinein(nummer, hier); return float.MaxValue; } // er darf schon
+            var schon = _wartet.TryGetValue(ich, out var w) && w.Nummer == nummer && ReferenceEquals(w.Spur, spur);
+            var (versperrt, rollt) = (false, false);
+            foreach (var (wer, d) in _drin)
+                if (wer != ich && ImWeg(hier, hin, d.Platz, d.Hin)) (versperrt, rollt) = (true, rollt | d.Rollt);
+            foreach (var (wer, d) in _wartet)
+                if (wer != ich && (!schon || d.Reihe < w.Reihe) && ImWeg(hier, hin, d.Platz, d.Hin)) versperrt = true;
+            var gewartet = schon ? w.Sekunden + (rollt ? 0f : sekunden) : 0f;
+            if (!versperrt || gewartet > Geduld) { Hinein(nummer, hier); return float.MaxValue; }
+            _drin.Remove(ich);
+            _wartet[ich] = (spur, hier, nummer, hin, _bild, gewartet, schon ? w.Reihe : _naechste++);
+            return ein - vorn - Luft;
         }
-        return _gemeinsam[schluessel] = (Bis(-1f), Bis(1f));
+        _drin.Remove(ich);
+        _wartet.Remove(ich);
+        return float.MaxValue;
+
+        void Hinein(int nummer, Torspur.Abschnitt platz)
+        {
+            var rollt = !_drin.TryGetValue(ich, out var alt) || Math.Abs(alt.Stelle - gefahren) > 1e-4f;
+            _drin[ich] = (spur, platz, nummer, hin, _bild, gefahren, rollt);
+            _wartet.Remove(ich);
+        }
+    }
+
+    /// <summary>Gehört ihm gerade ein Tor?</summary>
+    public bool Darin(T ich) => _drin.ContainsKey(ich);
+
+    /// <summary>Er gibt den Platz wieder her, solange er noch nicht darin ist: bis wohin er dann darf. Null, wenn er schon darin steht.</summary>
+    public float? Zurueck(T ich, bool sichtbar, float gefahren)
+    {
+        if (!_drin.TryGetValue(ich, out var d)) return null;
+        var (von, bis, _) = d.Spur.Plaetze(d.Hin)[d.Nummer];
+        var halt = (d.Hin ? von : d.Spur.Laenge - bis) - Karrenblende.HofHeim(d.Spur.Typ);
+        if (sichtbar && gefahren > halt) return null;
+        _drin.Remove(ich);
+        return halt - Luft;
+    }
+
+    bool ImWeg(Torspur.Abschnitt a, bool hinA, Torspur.Abschnitt b, bool hinB)
+    {
+        if (_imWeg.TryGetValue((a, b, hinA == hinB), out var bekannt)) return bekannt;
+        if (_imWeg.Count > 8192) _imWeg.Clear();
+        return _imWeg[(a, b, hinA == hinB)] = a.ImWeg(b, hinA == hinB);
     }
 }

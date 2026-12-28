@@ -241,10 +241,9 @@ static class KarrenTorspurTests
                     proben += s.Proben;
                     if (!s.DurchTor) { kehren.Add($"{t.Name} {w.Name}"); continue; }
                     laengstes = Math.Max(laengstes, s.Vorfahrt!.Plaetze(true).Max(p => p.Bis - p.Von));
-                    var deichsel = (float)Wegbogen.Gespann(typ).Deichsel;
                     foreach (var hin in new[] { true, false })
                     {
-                        (Vector2, Vector2) Gewohnt(float m) => Karrenblende.Zugpunkt(w.Weg, w.Laenge, m, hin, deichsel, w.Spur);
+                        (Vector2, Vector2) Gewohnt(float m) => s.Gewohnt(m, hin);
                         (Vector2, Vector2) Tor(float m) => s.Zugpunkt(m, hin, Gewohnt);
                         var (vorher, jetzt) = (Fahren(t, w, typ, hin, Gewohnt), Fahren(t, w, typ, hin, Tor));
                         (alt, neu, grob) = (alt.Mit(vorher), neu.Mit(jetzt), grob.Mit(Fahren(t, w, typ, hin, Tor, 0.5f))); // 0,5 m je Bild: etwa Tempo 4 bei 15 Bildern
@@ -286,7 +285,7 @@ static class KarrenTorspurTests
         public bool Steht, Gesehen = true;
         public float Tempo = Reichsgilde.Core.Tests.Karrenspiel.Meterjesekunde(typ);
         float Meter(float g) => Hin ? g : Weg.Laenge - g;
-        (Vector2, Vector2) Bahn(float m) => Spur.Zugpunkt(m, Hin, x => Karrenblende.Zugpunkt(Weg.Weg, Weg.Laenge, x, Hin, (float)Lauf.Deichsel, Weg.Spur));
+        (Vector2, Vector2) Bahn(float m) => Spur.Zugpunkt(m, Hin, x => Spur.Gewohnt(x, Hin));
         public override string ToString() => $"{name} ({Typ}, {Weg.Name}, {(Hin ? "hin" : "heim")}, Spur {Weg.Spur}) {Gefahren - Tor:0.0} m am Tor{(Steht ? ", wartet" : "")}, versperrt {string.Join(", ", Spur.Vorfahrt!.Plaetze(Hin).Select(p => Hin ? $"{p.Von - Weg.Bei:0} bis {p.Bis - Weg.Bei:0}" : $"{Weg.Bei - p.Bis:0} bis {Weg.Bei - p.Von:0}"))}";
         public Vector2 Ort(float g) => Karrenblende.Verlaengert(Weg.Weg, Meter(g), Weg.Laenge);
         public (Rechteck Kasten, Rechteck Zug) Huelle => Marktparkraum.Huellen(Lauf, Typ);
@@ -300,7 +299,7 @@ static class KarrenTorspurTests
         }
     }
 
-    sealed record Begegnung(float Eng = 9f, string Wo = "", float Rollend = 9f, string RollendWo = "", bool Fertig = false, float Laengstes = 0f);
+    sealed record Begegnung(float Eng = 9f, string Wo = "", float Rollend = 9f, string RollendWo = "", bool Fertig = false, float Laengstes = 0f, float Stillstand = 0f);
 
     /// <summary>
     /// Kleinster Abstand zweier Wagen (negativ: so tief ineinander), wenn einer am Tor wartet oder beide im Tor sind; davon getrennt der Abstand zweier Rollender auf der Straße davor oder
@@ -314,7 +313,7 @@ static class KarrenTorspurTests
         bool ImBild(Wagen w, float g) => Vector2.Distance(w.Ort(g), tor) < sicht;
         // Das Spiel wird geladen, wenn sie schon dicht beieinander am Tor sind
         if (laden is { } bei) for (var i = 0; i < wagen.Count; i++) wagen[i].Kern = wagen[i].Tor + bei - 3f * i;
-        var neu = true;
+        var (neu, still, stillstand) = (true, 0f, 0f);
         for (; t < 1200f / tempo && wagen.Any(w => !AmZiel(w)); t += dt, neu = false)
         {
             vorfahrt.Beginnt();
@@ -333,6 +332,8 @@ static class KarrenTorspurTests
                 w.Fahren(ziel, setzen);
                 w.Gesehen = w.Da && ImBild(w, w.Gefahren);
             }
+            still = wagen.Any(w => !AmZiel(w) && !w.Steht) ? 0f : still + dt; // warten alle aufeinander?
+            stillstand = Math.Max(stillstand, still);
             for (var i = 0; i < wagen.Count; i++)
                 for (var j = 0; j < i; j++)
                 {
@@ -345,7 +346,7 @@ static class KarrenTorspurTests
                     if (!streng && d < e.Rollend) e = e with { Rollend = d, RollendWo = $"{a} und {b}, Sekunde {t * tempo:0}" };
                 }
         }
-        return e with { Fertig = wagen.All(AmZiel), Laengstes = wagen.Max(w => w.Gewartet) };
+        return e with { Fertig = wagen.All(AmZiel), Laengstes = wagen.Max(w => w.Gewartet), Stillstand = stillstand };
     }
 
     // So weit vor dem Tor beginnt auf dieser Fahrt das versperrte Stück; davor muss losfahren, wer zum Tor kommt
@@ -400,6 +401,7 @@ static class KarrenTorspurTests
                     var e = Begegnen(Aufstellen(w, spuren, hin, heim), 85, dt, tempo);
                     Console.WriteLine($"TORGEGENVERKEHR {karte} | {t.Name} | Spur {w.Spur} | {name} | Tempo {tempo} | Abstand {e.Eng:0.00} m | längstes Warten {e.Laengstes:0} s | versperrt {spuren["Handkarren"].Vorfahrt!.Plaetze(true).Max(p => p.Bis - p.Von):0} m | {e.Wo} | rollend {e.Rollend:0.00} {e.RollendWo}");
                     if (!e.Fertig) fehler.Add($"{t.Name} Spur {w.Spur} {name} Tempo {tempo}: nicht alle kommen durch");
+                    if (e.Stillstand > 2f) fehler.Add($"{t.Name} Spur {w.Spur} {name} Tempo {tempo}: {e.Stillstand:0} s lang warten alle aufeinander");
                     if (e.Eng <= 0f) fehler.Add($"{t.Name} Spur {w.Spur} {name} Tempo {tempo}: {e.Eng:0.00} m, {e.Wo}");
                 }
             var g = spuren["Großer Pferdekarren"];
@@ -412,7 +414,7 @@ static class KarrenTorspurTests
     static void Verschiedene(string karte)
     {
         var fehler = new List<string>();
-        var staedte = Torwege(karte).ConvertAll(x => (x.Tor, Wege: x.Wege.ConvertAll(w => (w.Weg, Spur: w.Spuren["Großer Pferdekarren"]))));
+        var staedte = Torwege(karte).ConvertAll(x => (x.Tor, Wege: x.Wege.ConvertAll(w => (w.Weg, Spur: w.Spuren["Großer Pferdekarren"], w.Spuren))));
         var uhr = System.Diagnostics.Stopwatch.StartNew();
         var linien = staedte.SelectMany(x => x.Wege).Count(w => w.Spur.Vorfahrt is not null);
         Console.WriteLine($"TORWARTELINIEN {karte}: {linien} Wege, zusammen {uhr.Elapsed.TotalMilliseconds:0} ms");
@@ -426,16 +428,21 @@ static class KarrenTorspurTests
                     {
                         var (a, b) = (wege[i], wege[j]);
                         // b fährt in Gegenrichtung durch das Tor und wartet; a ist zuerst dort
-                        bool Feld((Torweg Weg, Torspur Spur) x, bool h) => x.Spur.Durchfahrten(h).MinBy(d => Math.Abs(d.Bei - (h ? x.Weg.Bei : x.Weg.Laenge - x.Weg.Bei))).Feldwaerts;
+                        bool Feld((Torweg Weg, Torspur Spur, Dictionary<string, Torspur>) x, bool h) => x.Spur.Durchfahrten(h).MinBy(d => Math.Abs(d.Bei - (h ? x.Weg.Bei : x.Weg.Laenge - x.Weg.Bei))).Feldwaerts;
                         var hinB = Feld(b, true) != Feld(a, hin);
-                        var e = Begegnen([new("A", a.Spur.Typ, a.Spur, a.Weg, hin, Davor(a.Spur, a.Weg, hin) + 5f), new("B", b.Spur.Typ, b.Spur, b.Weg, hinB, Davor(b.Spur, b.Weg, hinB) + 25f)], 90, 1 / 15f, 6f);
-                        paare++;
-                        laengstes = Math.Max(laengstes, e.Laengstes);
-                        if (e.Eng < eng) (eng, engWo) = (e.Eng, e.Wo);
-                        if (e.Eng <= 0f) fehler.Add($"{t.Name} {e.Eng:0.00} m: {e.Wo}");
-                        if (!e.Fertig) fehler.Add($"{t.Name}: {a.Weg.Name} und {b.Weg.Name} kommen nicht durch");
-                        if (e.Rollend <= 0f) rollend++;
-                        if (e.Rollend < tief) (tief, wo) = (e.Rollend, e.RollendWo);
+                        // Zwei Große; bei jedem zweiten Paar dazu ein kürzerer, der wartet oder zuerst fährt: Er wartet woanders als ein Großer
+                        foreach (var kurz in (i + j) % 2 == 0 ? new[] { -1, (i + 3 * j) / 2 % 4 } : [-1])
+                        {
+                            var (x, y) = (kurz >= 2 ? a.Spuren[Karrenblende.Typen[kurz - 2]] : a.Spur, kurz is 0 or 1 ? b.Spuren[Karrenblende.Typen[kurz]] : b.Spur);
+                            var e = Begegnen([new("A", x.Typ, x, a.Weg, hin, Davor(x, a.Weg, hin) + 5f), new("B", y.Typ, y, b.Weg, hinB, Davor(y, b.Weg, hinB) + 25f)], 90, 1 / 15f, 6f);
+                            paare++;
+                            laengstes = Math.Max(laengstes, e.Laengstes);
+                            if (e.Eng < eng) (eng, engWo) = (e.Eng, e.Wo);
+                            if (e.Eng <= 0f) fehler.Add($"{t.Name} {e.Eng:0.00} m: {e.Wo}");
+                            if (!e.Fertig) fehler.Add($"{t.Name}: {a.Weg.Name} und {b.Weg.Name} kommen nicht durch");
+                            if (e.Rollend <= 0f) rollend++;
+                            if (e.Rollend < tief) (tief, wo) = (e.Rollend, e.RollendWo);
+                        }
                     }
             Console.WriteLine($"TORPAARE {karte} | {t.Name} | {wege.Count} Wege | versperrt {(wege.Count == 0 ? 0 : wege.Max(w => w.Spur.Vorfahrt!.Plaetze(true).Max(p => p.Bis - p.Von))):0} m | kleinster Abstand zu einem Wartenden oder im Tor {eng:0.00} m | {engWo}");
         }
@@ -471,8 +478,162 @@ static class KarrenTorspurTests
         Pruefe.Gleich("", string.Join("; ", fehler));
     }
 
+    // Bis an die Stellplätze am Alten Markt: Auf den letzten 40 m (Torspur.Marktnah), wo die Schlange steht und Karren ein- und ausparken, fährt jeder Wagen genau so, als gäbe es das Tor nicht.
+    // Das Eigelsteintor liegt nur 77 m vor dem Ende des Weges, sein Bogen reicht bis dicht davor
+    static void Markt()
+    {
+        var (fehler, geprueft) = (new List<string>(), 0);
+        var sperren = MarktparkTests.Sperren.Select(x => x.Item2).ToList();
+        foreach (var (t, wege) in Torwege("koeln"))
+            foreach (var (w, spuren) in wege)
+            {
+                if (Marktparkplaetze.Strasse(w.Weg) is not { } zufahrt) continue;
+                foreach (var typ in Karrenblende.Typen)
+                {
+                    var (an, spur, deichsel) = (new Marktanfahrt(zufahrt, w.Weg, w.Spur, typ), spuren[typ], (float)Wegbogen.Gespann(typ).Deichsel);
+                    var (vorn, heim) = (w.Laenge - Marktparkplaetze.WartenVon(typ, an.Ecke) - deichsel, w.Laenge - Marktparkplaetze.HeimVon(zufahrt, typ) + deichsel);
+                    foreach (var hin in new[] { true, false })
+                    {
+                        geprueft++;
+                        (Vector2 Zug, Vector2 Kurs) Ohne(float m) => an.Zugpunkt(m, hin, deichsel);
+                        (Vector2 Zug, Vector2 Kurs) Mit(float m) => spur.Zugpunkt(m, hin, Ohne);
+                        var wer = $"{t.Name} {w.Name} Spur {w.Spur} {typ} {(hin ? "hin" : "heim")}";
+                        var (a, b) = (Wegbogen.Gespann(typ), Wegbogen.Gespann(typ));
+                        var (engA, engB, neben, nebenBei, schlechter) = (5f, 5f, 0f, 0f, "");
+                        for (var i = 0; i <= 900; i++)
+                        {
+                            var m = hin ? vorn - 90f + i * 0.1f : heim - i * 0.1f;
+                            foreach (var (l, bahn) in new (Gespannlauf, Func<float, (Vector2 Zug, Vector2 Kurs)>)[] { (a, Ohne), (b, Mit) })
+                                if (i == 0) { var (zug, kurs) = bahn(m); l.Setzen(zug.X, zug.Y, kurs.X, kurs.Y); }
+                                else Karrenblende.Ziehen(l, bahn, hin ? m - 0.1f : m + 0.1f, m, 0.25f);
+                            var vorEnde = w.Laenge - m - (hin ? deichsel : -deichsel);
+                            if (Vector2.Distance(Ohne(m).Zug, Mit(m).Zug) is var d && vorEnde < Torspur.Marktnah && d > neben) (neben, nebenBei) = (d, vorEnde);
+                            var (ohne, mit) = (Torspur.Abstand(Marktparkraum.Huellen(a, typ), sperren, 5f), Torspur.Abstand(Marktparkraum.Huellen(b, typ), sperren, 5f));
+                            (engA, engB) = (Math.Min(engA, ohne), Math.Min(engB, mit));
+                            if (mit < Math.Min(ohne, 0.1f) - 0.01f && schlechter == "") schlechter = $"{vorEnde:0} m vor dem Ende {mit:0.00} statt {ohne:0.00} m";
+                        }
+                        Console.WriteLine($"TORMARKT {wer}: Abstand zu festen Dingen ohne Tor {engA:0.00} m, mit {engB:0.00} m; neben der Bahn bis {neben:0.000} m");
+                        if (schlechter != "" || engB < Math.Min(engA, 0.1f) - 0.01f) fehler.Add($"{wer}: {schlechter}, {engB:0.00} statt {engA:0.00} m");
+                        if (neben > 0.001f) fehler.Add($"{wer}: {neben:0.00} m neben der Bahn am Markt, {nebenBei:0} m vor dem Ende");
+                        // Die Übergabe an die Parkbahn: Einfahrt und Ausfahrt schließen so gut an wie ohne Tor
+                        if (!Marktparkplaetze.HatPlatz(typ)) continue;
+                        foreach (var platz in zufahrt.Plaetze)
+                        {
+                            var bahn = hin ? Marktparkplaetze.Einfahrt(zufahrt, platz) : Marktparkplaetze.Ausfahrt(zufahrt, platz);
+                            var (x, z, _, _) = bahn.Bei(hin ? 0 : bahn.Laenge);
+                            float Luecke((Vector2 Zug, Vector2 Kurs) p) => Vector2.Distance(p.Zug, new((float)x, (float)z));
+                            var bei = hin ? vorn : w.Laenge - zufahrt.HeimVor + deichsel;
+                            if (Luecke(Mit(bei)) > Luecke(Ohne(bei)) + 0.001f) fehler.Add($"{wer}: Stellplatz {platz.Name}, {Luecke(Mit(bei)):0.00} m Sprung (ohne Tor {Luecke(Ohne(bei)):0.00})");
+                        }
+                    }
+                }
+            }
+        Pruefe.Wahr(geprueft >= 12, $"{geprueft} Fahrten zum Alten Markt durch ein Tor");
+        Pruefe.Gleich("", string.Join("; ", fehler));
+    }
+
+    // Zwei Stunden Dauerverkehr am Eigelsteintor: Acht Karren aller Arten pendeln, viele fahren am selben Hof kurz vor dem Tor los. Jeder kommt dran, auch der Große
+    static void Dauerverkehr()
+    {
+        var wege = Torwege("koeln").Single(t => t.Tor.Name == "Eigelsteintor").Wege.Where(w => w.Weg.Name == "Bauernhof an der Mühle").ToList();
+        var vorfahrt = new Torvorfahrt<Wagen>();
+        Wagen Neu(int i, bool hin)
+        {
+            var ((w, spuren), typ) = (wege[i % wege.Count], Karrenblende.Typen[i % 3]);
+            return new($"Wagen {i}", typ, spuren[typ], w, hin, 9999f) { Gefahren = Karrenblende.HofHin(typ), Da = false };
+        }
+        var wagen = Enumerable.Range(0, 8).Select(i => Neu(i, i % 2 == 0)).ToArray();
+        var (fahrten, laengstes) = (new int[8], new float[8]);
+        const float dt = 0.25f;
+        for (var t = 0f; t < 7200f; t += dt)
+        {
+            vorfahrt.Beginnt();
+            for (var i = 0; i < wagen.Length; i++)
+            {
+                var w = wagen[i];
+                if (t < i * 20) continue;
+                var (schritt, start) = (w.Tempo * dt, w.Gefahren);
+                var ziel = Math.Max(start, Math.Min(start + schritt, vorfahrt.Grenze(w, w.Spur, w.Hin, start, start + schritt, w.Da, false, dt)));
+                if (ziel - start < schritt * 0.1f) w.Gewartet += dt;
+                else w.Da = true;
+                laengstes[i] = Math.Max(laengstes[i], w.Gewartet);
+                w.Gefahren = ziel;
+                if (ziel < w.Weg.Laenge - Karrenblende.HofHeim(w.Typ)) continue;
+                fahrten[i]++;
+                wagen[i] = Neu(i, !w.Hin);
+            }
+        }
+        Console.WriteLine($"TORDAUER Eigelsteintor: Fahrten {string.Join(", ", fahrten)}; längstes Warten {string.Join(", ", laengstes.Select(x => $"{x:0}"))} s");
+        Pruefe.Wahr(fahrten.Min() >= 4 && fahrten.Max() <= fahrten.Min() * 2.5f, $"jeder kommt dran: {string.Join(", ", fahrten)}");
+        Pruefe.Wahr(laengstes.Max() < 1000f, $"längstes Warten {laengstes.Max():0} s");
+    }
+
+    // Die schnelle Regel am Tor gegen die der Marktplätze, und die gemeinsame Straße gegen einfaches Nachmessen: überall dieselbe Antwort
+    static void Regel(string karte)
+    {
+        var wege = Torwege(karte).SelectMany(t => t.Wege).ToList();
+        var (anders, geprueft, versperrt, strassen) = (new List<string>(), 0, 0, 0);
+        var teiler = Math.Max(1, wege.Count * wege.Count / 250); // die Regel der Marktplätze braucht je Paar einige Millisekunden
+        for (var i = 0; i < wege.Count; i++)
+            for (var j = 0; j < wege.Count; j++)
+            {
+                if ((i * 31 + j) % teiler != 0) continue;
+                var (a, b) = (wege[i].Spuren["Handkarren"], wege[j].Spuren["Pferdekarren"]);
+                foreach (var (hinA, hinB) in new[] { (true, true), (true, false), (false, true) })
+                {
+                    foreach (var p in a.Vorfahrt!.Plaetze(hinA))
+                        foreach (var q in b.Vorfahrt!.Plaetze(hinB))
+                        {
+                            float Ein(Torweg w, (float Von, float Bis, bool Mitte) s, bool hin) => hin ? s.Von : w.Laenge - s.Bis;
+                            var (alt, neu, erster, zweiter) = (new Platzvorfahrt<object>(), new Torregel<object>(), new object(), new object());
+                            alt.Beginnt();
+                            neu.Beginnt();
+                            var (drin, davor) = (Ein(wege[i].Weg, p, hinA) + 1f, Ein(wege[j].Weg, q, hinB) - Karrenblende.HofHeim(b.Typ) - 1f);
+                            alt.Grenze(erster, a.Vorfahrt, hinA, drin, drin, true, 0.1f);
+                            neu.Grenze(erster, a, a.Vorfahrt, hinA, drin, drin, true, 0.1f);
+                            var (x, y) = (alt.Grenze(zweiter, b.Vorfahrt, hinB, davor, davor + 0.1f, true, 0.1f), neu.Grenze(zweiter, b, b.Vorfahrt, hinB, davor, davor + 0.1f, true, 0.1f));
+                            geprueft++;
+                            if (x < float.MaxValue) versperrt++;
+                            if (x != y) anders.Add($"{wege[i].Weg.Name} und {wege[j].Weg.Name} ({hinA}, {hinB}): {x} und {y}");
+                        }
+                    foreach (var p in a.Durchfahrten(hinA))
+                        foreach (var q in b.Durchfahrten(hinB))
+                        {
+                            if (p.Tor != q.Tor || p.Feldwaerts != q.Feldwaerts) continue;
+                            float Bis(float vor) { var m = 0f; while (m < 240f && Vector2.Distance(a.Ort(p.Bei + vor * m, hinA), b.Ort(q.Bei + vor * m, hinB)) < 2f) m += 1f; return m; }
+                            strassen++;
+                            if ((Bis(-1f), Bis(1f)) is var soll && a.Gemeinsam(hinA, p.Bei, b, hinB, q.Bei, 2f, 240f) is var ist && Math.Abs(soll.Item1 - ist.Davor) + Math.Abs(soll.Item2 - ist.Dahinter) > 0f)
+                                anders.Add($"{wege[i].Weg.Name} und {wege[j].Weg.Name}: gemeinsam {ist} statt {soll}");
+                        }
+                }
+            }
+        // Und im Verkehr: dieselben Wagen, Bild für Bild, bei beiden Regeln
+        var zufall = new Random(7);
+        var (r1, r2) = (new Platzvorfahrt<object>(), new Torregel<object>());
+        var wagen = Enumerable.Range(0, 16).Select(i => { var (w, s) = wege[zufall.Next(wege.Count)]; return (Ich: new object(), Weg: w, Spur: s[Karrenblende.Typen[i % 3]], Ort: (float)zufall.NextDouble() * w.Laenge, Hin: i % 2 == 0); }).ToArray();
+        for (var bild = 0; bild < 6000; bild++)
+        {
+            r1.Beginnt();
+            r2.Beginnt();
+            for (var i = 0; i < wagen.Length; i++)
+            {
+                var w = wagen[i];
+                if ((bild / 50 + i) % 17 == 0) continue; // meldet sich eine Weile nicht (verborgen, geparkt)
+                var (x, y) = (r1.Grenze(w.Ich, w.Spur.Vorfahrt!, w.Hin, w.Ort, w.Ort + 0.4f, w.Ort > 0f, 0.2f), r2.Grenze(w.Ich, w.Spur, w.Spur.Vorfahrt!, w.Hin, w.Ort, w.Ort + 0.4f, w.Ort > 0f, 0.2f));
+                if (x != y && anders.Count < 10) anders.Add($"Bild {bild}, Wagen {i}: {x} und {y}");
+                wagen[i].Ort = Math.Max(w.Ort, Math.Min(w.Ort + 0.4f, x));
+                if (wagen[i].Ort > w.Weg.Laenge) (wagen[i].Ort, wagen[i].Hin) = (0f, !w.Hin);
+            }
+        }
+        Console.WriteLine($"TORREGEL {karte}: {geprueft} Paare verglichen, {versperrt} im Weg, {strassen} gemeinsame Straßen, {anders.Count} anders");
+        Pruefe.Wahr(versperrt > 0 && versperrt < geprueft, "Gegenprobe: beides kommt vor");
+        Pruefe.Gleich("", string.Join("; ", anders.Take(6)));
+    }
+
     public static IEnumerable<(string, Action)> Alle()
     {
+        yield return ("Torspur: Am Alten Markt fährt jeder Karren vor den Stellplätzen wie ohne Stadttor, ein und aus ohne Sprung und nicht näher an Häusern und Bauplätzen", Markt);
+        yield return ("Torspur: Bei Dauerverkehr am Eigelsteintor kommt jeder Karren dran, auch der Große, der am Hof noch auf eine Lücke wartet", Dauerverkehr);
         yield return ("Torspur: Die freie Breite jeder Torburg kommt aus ihrem Modell: 3,6 m am allgemeinen Tor, 3,4 m an den drei Kölner Torburgen, zwischen den Torflügeln knapp 2,9 und 2,7 m", () =>
         {
             foreach (var (katalog, erwartet) in new[] { ("stadtmauer", 1), ("stadtmauer_koeln", 4) })
@@ -499,6 +660,7 @@ static class KarrenTorspurTests
             yield return ($"Torspur: In {karte} trifft keiner einen Wartenden, auch wenn beide auf verschiedenen Wegen kommen und vor dem Tor abbiegen", () => Verschiedene(karte));
             yield return ($"Torspur: In {karte} stehen Wagen verschiedener Häuser vor dem Stadttor hintereinander, auch auf der Hinfahrt zum Markt", () => Schlange(karte));
             yield return ($"Torspur: In {karte} begegnet sich auch dann keiner im Stadttor, wenn die Kamera nur das Tor sieht oder das Spiel gerade geladen ist", () => Kamera(karte));
+            yield return ($"Torspur: In {karte} antwortet die schnelle Vorfahrt am Stadttor genau wie die der Marktplätze", () => Regel(karte));
         }
     }
 
