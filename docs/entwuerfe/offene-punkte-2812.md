@@ -1,0 +1,662 @@
+# Offene Punkte, Stand 28.12.2026 (Zwischenstand)
+
+## Vollständige Tabelle
+
+### Am 28.12. einzeln geprüft (die 341 bisher nur gelesenen)
+
+„Gestrichen“ heißt: in `docs/bereiche/<bereich>.md` unter „Offen“ entfernt (ganz) oder gekürzt (Teil). Zeilenangaben im Beleg gelten für `main` 2af19b2f.
+
+
+#### Darstellung
+
+| Nr. | Ergebnis | Gestrichen | Eintrag (Anfang) | Beleg bzw. heutige Stelle |
+|---|---|---|---|---|
+| D6 | ungeprüft | nein | (Passanten-Kollision) Rest (Messung unter Entscheidung „Passanten gehen nicht durch Häuser und Mauern“): Berührungen von … | – |
+| D7 | ungeprüft | nein | (Pferd, Nutzerfrage) Der Fesselbehang des neuen Pferds ist nur ein weicher, hellerer Verlauf in der Textur (keine … | – |
+| D9 | ungeprüft | nein | (Boden) Stempel in der Kartenwerkstatt (dort fehlen Höfe, Wege und Restflächen-Untergründe, die Modelle haben keine Platte … | – |
+| D12 | ungeprüft | nein | (Pixel-Look) Das Eigenfarbenbild (zweite Zeichnung der Welt, früher Beleuchtungsbild) kostet rund ein Drittel; billiger … | – |
+| D13 | ungeprüft | nein | (Pixel-Look) Freie Kamera hinkt der Anzeige ein Bild nach (sie läuft nach dem Spiegeln); beim Zoomen mit Tween (Kamerafahrt) … | – |
+| D14 | ungeprüft | nein | (Pixel-Look) Hoher Lichtwechsel (Blitz, Fackeln) nicht gesondert abgestimmt; Lichtskala nach Tageslicht grob geeicht (Boden … | – |
+| D17 | ungeprüft | nein | (Wirt) Gäste setzen sich ohne Weg: Sie sind einfach da oder nicht (ein- und ausgeblendet, wenn sich die Zahl ändert). Gehen … | – |
+| D18 | ungeprüft | nein | (Wirt) Gäste in der Küche und am Hoftor (Lieferanten), Gäste, die sich unterhalten oder würfeln (Würfeltisch: die Gäste … | – |
+| D21 | ungeprüft | nein | Fahnen im Shader: Ausschlag in der Ferne ausblenden, falls es bei Zoom ganz heraus flimmert; die Shaderzeit springt einmal … | – |
+| D23 | ungeprüft | nein | Schatten auf einer echten Grafikkarte: Schattenakne bei sehr flacher Sonne (05:30, 19:50) und am Rand ganz herausgezoomt … | – |
+| D24 | ungeprüft | nein | Bloom: ob 50 % auf einem hellen Bildschirm noch dezent wirkt (Bilder/s gemessen in PR #169) | – |
+| D25 | ungeprüft | nein | Das Fensterglas der Raumansicht leuchtet bei Tag nicht nach (blauer Himmel, Emission unter 1,0): Soll es das, müsste die … | – |
+| D26 | ungeprüft | nein | Bloom für die Tafeln und das Menü ist nicht vorgesehen (Glow wirkt nur auf die 3D-Ansicht); sollte später eine Lichtquelle … | – |
+| D27 | ungeprüft | nein | Karren haben keine eigene Klickfläche und Hervorhebung (es gab sie vorher auch nicht); anklickbar ist der Betrieb. Wer einen … | – |
+| D28 | ungeprüft | nein | Zeichenaufrufe der Umlandbetriebe nach der Materialzusammenlegung (#147, 5–12 statt 18–31 Materialien je Modell) auf einer … | – |
+| D30 | ungeprüft | nein | Umgebungsverdeckung: ob Stufe Mittel der richtige Standard bleibt (Bilder/s je Stufe, SSIL und FSR gemessen in PR #169; … | – |
+| D31 | ungeprüft | nein | FSR 2.2 und die Fahnen: Der Vertex-Shader (fahne.gdshader) liefert keine Bewegungsvektoren, das Tuch wird unter FSR … | – |
+| D32 | ungeprüft | nein | FSR 2.2: Flimmern an Zinnen und Fachwerk, Schlieren bei Passanten und bei Kameradrehung in Bewegung beurteilen (Standbilder … | – |
+| D33 | ungeprüft | nein | Die Werte der Umgebungsverdeckung (Reichweite, Stärke) sind für Zoom 25–95 abgestimmt; bei einer späteren Änderung der … | – |
+| D34 | ungeprüft | nein | Vögel: Im westlichen Umland (Weide, Feld, Wald) gibt es kaum Landeplätze, die Schwärme sitzen dort oft auf der Stadtmauer. … | – |
+| D35 | ungeprüft | nein | Figuren wechseln die Bewegung ohne Überblenden (Gehen → Stehen springt); bei Bedarf kurzes Überblenden über eine zweite … | – |
+| D41 | ungeprüft | nein | Im Wald verdecken die hohen Tannen die Arbeitenden (Blick nach Nordosten fast ganz): Tannen in Kameranähe durchscheinend … | – |
+| D42 | ungeprüft | nein | Winter (Rest der früheren Frage zu Schnee auf Boden, Dächern und Ästen): Äste, Tannen, Ginster, Wacholder und Gras bei der … | – |
+| D46 | ungeprüft | nein | Der Tooltip der gesperrten Knöpfe erscheint erst nach Godots Verzögerung; die Gründe stehen deshalb bei Beförderung, … | – |
+| D47 | ungeprüft | nein | Blickpunkte nach oben und unten (_O1, _U1) sind im Gerüst fertig, das Schmiedemodell hat keine: Beim ersten Modell mit ihnen … | – |
+| D49 | ungeprüft | nein | Späne zählen die Arbeit des Tages nur aus Uhrzeit und Betrieb.StillstandMinuten (kein eigener Zähler im Kern): Während eines … | – |
+| D51 | ungeprüft | nein | Sägehalle des Tischlers: Im Blick „Blick_Saege_0“ steht der Arbeiter an der Gattersäge links unter der Infotafel der … | – |
+| D53 | ungeprüft | nein | Vögel: Ganz unten im Flügelschlag reichen die Flügelspitzen der Taube etwa 10 cm unter die Füße – beim Ab- und Anflug können … | – |
+| D56 | ungeprüft | nein | Das Werkstück der Plätze ist weiter eine flache Platte (BoxMesh 0,42 × 0,08 × 0,22 m) in Granitton; der Steinmetz hätte gern … | – |
+| D59 | ungeprüft | nein | Oberflächendetails, Speicher: Oberflaechendetails hält die Ausgangsmaterialien, die es abgeleitet hat, bis die Stadtansicht … | – |
+| D60 | ungeprüft | nein | Oberflächendetails, Dachflächen um 45°: Die dreiseitige Projektion mischt dort zwei Richtungen (Übergang schmal, SCHAERFE … | – |
+| D61 | ungeprüft | nein | Oberflächendetails, Feinheiten: Halme, Maserung und Blätter sind in der Stadt (Zoom 25–95) nur als Schimmer zu sehen, … | – |
+| D64 | ungeprüft | nein | Dampf gehört über das nächste Werkstück (höchstens 0,6 m) zum Arbeitsplatz, weil Dampf_&lt;n> und Werkstueck_&lt;m> beim … | – |
+| D66 | ungeprüft | nein | Endet ein Weg der Karte nicht am Anker (Karrenplatz, Gatter), zeichnet das Spiel ein Verbindungsstück und lässt den Rest des … | – |
+| D68 | ungeprüft | nein | (Prediger) Gläubige setzen sich ohne Weg (ein- und ausgeblendet, wenn sich die Zahl ändert), und der Prediger erscheint auf … | – |
+| D69 | ungeprüft | nein | (Prediger) Am Beichtstuhl sitzt kein Beichtvater hinter dem Gitter, und der Beichtende ist immer dieselbe Figur; ebenso … | – |
+| D73 | ungeprüft | nein | Grafikeinstellungen: Die Messung ist prozessorgebunden (Bildzeit ≈ GPU-Zeit + 25 ms auf dem mitbenutzten Rechner); die … | – |
+| D74 | ungeprüft | nein | Grafikeinstellungen: Bewegung beurteilen – Wolkenschatten (2,5 m/s), Miniatur-Unschärfe beim Zoomen, dynamische Auflösung … | – |
+| D75 | ungeprüft | nein | Grafikeinstellungen: Miniatur-Unschärfe macht Label3D-Beschriftungen am oberen und unteren Bildrand weich; falls das stört, … | – |
+| D77 | ungeprüft | nein | (Dieb) Der Kartentisch ist so hoch wie die Brüstung der Kanzel (0,95 m), weil Planen die Gesten von „Predigen“ nutzt: … | – |
+| D78 | ungeprüft | nein | (Dieb) Die Diebe setzen sich ohne Weg um: Wer die Tätigkeit wechselt, steht plötzlich am neuen Platz (kein Aufstehen, Gehen, … | – |
+| D79 | ungeprüft | nein | (Dieb) Nachts zeigt die Stadt Einbrecher und Banden erst nach dem Versuch (der Kern meldet ihn zur vollen Stunde); wer sie … | – |
+| D82 | ungeprüft | nein | (Dieb) Die Hover-Hervorhebung der Figuren (warme Schicht) färbt die dunklen Diebe fast gelb; für die Gildenhalle und die … | – |
+| D84 | ungeprüft | nein | (Gardist) Die Animation „Arbeit“ des Raums (Schleifstein und Flammen im Kamin) läuft nur, solange jemand am Tretschleifbock … | – |
+| D89 | ungeprüft | nein | (Geldleiher) Die Kunden haben für den Namen unter der Maus eine Klickfläche wie die Gäste; steht ein Kaufmann vor dem … | – |
+| D90 | ungeprüft | nein | (5a) Der Dunstring am Kartenrand liegt flach über dem Boden: Bäume, Büsche und Felsen nahe der Außenkante ragen unverblasst … | – |
+| D93 | ungeprüft | nein | (5a) Die Randlandschaft ist nicht in den Grafikoptionen: Natur-Dichte und Sichtweite der Feinheiten gelten für Natur im … | – |
+| D95 | ungeprüft | nein | (5c) Wasser: Es spiegelt keine Gebäude und Ufer, nur die Himmelsfarbe und Sonne und Mond über die Beleuchtung (SSR wäre erst … | – |
+| D97 | ungeprüft | nein | (5c) Passanten laufen nur über Brücken und durch Furten, nie über die Fähre (Gassennetz.Faehre); steht ein Weg im See … | – |
+| D99 | ungeprüft | nein | (5c) Hafenbecken: An den Seiten des Beckens steigt der Boden auf einer Zelle (2 m) zum Ufer an, dort steht ein Erdkeil neben … | – |
+| D100 | ungeprüft | nein | Wegbelag (Schritt 5d): An engen Stellen weichen nur Fußgänger aus, Karren fahren nur auf ihrer Seite (kein Ausweichen von … | – |
+| D102 | ungeprüft | nein | Wegeschicht (Schritt 5g): In der Werkstatt rechnet jede Änderung eines Weges die berührten Kacheln (128 m) neu, auch beim … | – |
+| D104 | ungeprüft | nein | Jahreszeit und Nässe im Boden (Gras im Herbst gelblich, im Winter fahl; Boden am Wasser dunkler und feucht): eigenes Thema … | – |
+| D106 | ungeprüft | nein | Boden (Schritt 5h): Die neuen Texturen (je 1024 × 11264, zwei Felder) liegen unkomprimiert im Grafikspeicher (etwa 2 × 60 MB … | – |
+| D107 | ungeprüft | nein | Grasteppich (Schritt 5i): Er folgt nicht der Jahreszeit (gehört zum Thema Jahreszeit und Nässe), wirft keinen Schatten und … | – |
+| D108 | ungeprüft | nein | Grasteppich (Schritt 5i): Auf Hoch ist er wegen der Grenze von 10 % Bilder/s licht (2,5 Büschel je m² beim Standard-Zoom); … | – |
+| D109 | ungeprüft | nein | Grasteppich (Schritt 5i): depth_draw_never schiebt ihn in den Durchsichtig-Durchgang (nach dem Undurchsichtigen, ohne … | – |
+| D110 | ungeprüft | nein | Grasteppich (Schritt 5i): Das Bild je Kachel ist RGBA-Float (130², 270 KB, Greybox und Probestadt 64 Kacheln ≈ 17 MB); bei … | – |
+| D111 | ungeprüft | nein | Wege und Stadtboden (Schritt 5j): Die Wegeschicht rechnet mehr (4 m Rand je Kachel für den Abstand zur Erde, die Spurlinien … | – |
+| D112 | ungeprüft | nein | Wege und Stadtboden (Schritt 5j): Die Bögen der Spurrillen gehen von der Richtung der Arme an der Kreuzung aus (gerade … | – |
+| D113 | ungeprüft | nein | Materialname „Ziegelmauer“ (Öfen bei Alchimist, Parfumeur, Wirt) hat laut materialarten.json die Art „keine“ (das Teilwort … | – |
+| D114 | ungeprüft | nein | Wetter (PR #195): Pfützen spiegeln nur die Farbe des Himmels (als Leuchten), keine Häuser; echte Spiegelungen (SSR) wären … | – |
+| D115 | ungeprüft | nein | Wetter (PR #195): Schnee legt sich auf alles, was nach oben zeigt – auch auf Marktstände, Karren und Fässer (Figuren bleiben … | – |
+| D117 | ungeprüft | nein | Modell-Texturen, Gruppe 3: Die Vorschaubilder in docs/modelle/ der neu erzeugten Umland- und Wassermodelle zeigen noch die … | – |
+| D118 | ungeprüft | nein | Modell-Texturen, Gruppe 3: Birkenrinde und Buche (Rinde hell, glatt) haben keine eigene Textur – die Buche zeigt die Furchen … | – |
+| D119 | ungeprüft | nein | Modell-Texturen, Gruppe 3: Die Kaibohlen sind modelliert (33 cm) und tragen die Textur „Bretter“ (Bretter 15–30 cm): Auf … | – |
+| D121 | ungeprüft | nein | Bauvorhaben der Stadt (PR #200): schlicht aus Quadern (Gerüst, Zaun, Holzstapel, Steinhaufen). Fertig zeigt nur der Brunnen … | – |
+| D122 | ungeprüft | nein | Nachtlichter, Modelle: Am Wachturm steht schon ein eiserner Feuerkorb mit Glut auf der Wehrplatte (Material „Glut“); die … | – |
+| D125 | ungeprüft | nein | Nachtlichter, Einbau: Ein leeres Haus (Leerstand) bekommt keine Lichter. Die Feuerkörbe am Wachturm sind im Klicktest nicht … | – |
+| D126 | ungeprüft | nein | Nachtlichter, Einbau: Beim Wachwechsel (gerade Stunde) gehen die Nachtwächter neu am Wachhaus los und die Alten verschwinden … | – |
+| D127 | ungeprüft | nein | Asset-Kits: eigene Icons für die Requisiten (heute das Haus-Symbol), Billboard für sehr dichte Wälder (Fernfassung der … | – |
+| D128 | ungeprüft | nein | (von kern) Erbgut und 2D-Porträt: Haar- und Augenfarbe stehen doppelt (Person.Aussehen und die Farb-Gene im Person.Erbgut) … | – |
+| D132 | ungeprüft | nein | Nebel: Ob es einen Nebelmorgen gibt, hängt am Wetter um 4 Uhr (die Nacht wird nicht gespielt); der Abend- und Nachtnebel … | – |
+| D134 | ungeprüft | nein | Tropfkante: Der nasse Streifen liegt nur auf dem Gelände (boden.gdshaderinc). Wo die Traufe über die Steinplatte eines … | – |
+| D145 | ungeprüft | nein | SDFGI, Außenansicht (experimentell): Wohnhäuser, Baustellen, Abriss und sich änderndes Leuchten (Fensterlicht nachts) kommen … | – |
+| D146 | ungeprüft | nein | Wasser (Phase 3): Schmale Bäche (unter dem 2-m-Raster) liegen als Band knapp über dem gezeichneten Boden, ohne sichtbares … | – |
+| D147 | ungeprüft | nein | Wasser (Phase 3d): Vom Randeis brechen keine Stücke ab, die dann treiben; Schollen schieben sich am Pfeiler nicht … | – |
+| D148 | ungeprüft | nein | Schollen 2: Aufschieben ist nur gezeichnet (die dünnere liegt angehoben und schräg auf der anderen, die Stoßkreise bleiben … | – |
+| D149 | ungeprüft | nein | Schollen 2: Verkeilte Schollen schaukeln weiter einzeln mit den Wellen (der Stau dämpft sie nicht); bei Sturm sieht man im … | – |
+| D150 | ungeprüft | nein | Schollen 2: Ein Bruchstück bricht nicht noch einmal (zweite Generation fehlt; es taucht unter Druck am Pfeiler unter). Ein … | – |
+| D151 | ungeprüft | nein | Schollen 2: Im Compatibility-Renderer (opengl3) kommt die Stelle der Scholle (bis gut 1.000 m) als 16-Bit-Zahl im Shader an: … | – |
+| D155 | ungeprüft | nein | (Regen 4) Wände bleiben nur unter Traufe und Fensterbänken trockener und nur nahe der Kamera (Bild der Tropfkante, Zoom bis … | – |
+| D156 | ungeprüft | nein | (Regen 4) Kosten: Bei Regen kostet die neue Nässe auf der T400 rund 1,7 ms GPU mehr als vorher (31,4 statt 29,7 ms bei Zoom … | – |
+| D157 | ungeprüft | nein | (Regen 4) Nach der Nachbesserung neu messen (Köln, Zoom 30, Regen, Hoch und Mittel, vorher/nachher abwechselnd, nur bei … | – |
+| D160 | ungeprüft | nein | (Regen 4) Unter Dächern ohne Deckung der Bibliothek (Vordach, offener Schuppen, Laube) fallen am Boden weiter Regentropfen, … | – |
+| D161 | ungeprüft | nein | (Regen 4) Tropfenflecken an Wänden sieht man nur bis etwa Zoom 30, die Rinnsale werden ab Zoom ≈ 50 schwächer und sind bei ≈ … | – |
+| D162 | ungeprüft | nein | Fels-Material: Moos „im Schatten“ ist geschätzt (Nordseite, Höhlungen, Klüfte, unter Absätzen); der echte Schatten der Sonne … | – |
+| D163 | ungeprüft | nein | Eilen der Passanten: Der Clip „Eilen“ kommt nur noch bei Boten vor (ab 2,0 m/s × Beinfaktor); ob normale Figuren unter … | – |
+| D166 | ungeprüft | nein | Kartenwerkstatt: Die Vorschau zeigt Pflaster und Wege aller Plätze (Anhaengen hängt jeden an), Stände und Passanten aber … | – |
+| D169 | ungeprüft | nein | Passanten: Ein sehr kurzer Weg nach einem Anschluss mit großem Gegenversatz endet nicht ganz auf der Mitte … | – |
+| D171 | ungeprüft | nein | Passanten Markt v3: Auf dem Pflaster bleiben noch Überschneidungen Laufender (Greybox 10 Uhr im Mittel 19 je Minute, mit … | – |
+| D172 | ungeprüft | nein | Passanten Markt v3: Die meisten Marktbesuche des Kerns sind kurz (oft unter einer Pause), darum bummeln je 10 s nur etwa 1–9 … | – |
+| D173 | ungeprüft | nein | Passanten Markt v3: Das Umschauen dreht den ganzen Körper (eigene Kopfdrehung hat das Skelett nicht als Bewegung) | – |
+| D176 | ungeprüft | nein | (F8) Freie Kamera nah auf Hoch kosten 313 Felsstücke weiter etwa +2,5 ms (Spielkamera +1,0 ms, im Ziel). Weitere Hebel, … | – |
+| D177 | ungeprüft | nein | (Blitzbrand 3D) Bild- und Hörabnahme offen. Fenster, Dach, Tiefenkanten und Rauch bei Zoom 25/50/100 und Tag/Nacht prüfen, … | – |
+| D178 | ungeprüft | nein | (Fels R1) Der Übergang am Fuß ist bei kleinen Stücken dezent; den größten Gewinn gegen „hingestellt“ bringen große Stücke … | – |
+| D180 | ungeprüft | nein | (Fels P2) Ungeprüft im Bild: Rahmen, Strg+D, Schieben mit den Pfeiltasten (auch gehalten), die Tasten 1–4 bei stehendem … | – |
+| D183 | ungeprüft | nein | (Felsen R7) Sichtprüfung im Spiel gemacht (Vulkan, Pixel-Look, Greybox-Werkstatt, 09.11.2026): Rückseiten geschlossen aus … | – |
+| D184 | ungeprüft | nein | (Felsen R7) Die Rückseiten sind bewusst grob und fast senkrecht (die Tiefe T bleibt, oben ist die Wand dünn); aus Spielhöhe … | – |
+| D189 | ungeprüft | nein | (Passanten) Köln 12 Uhr: Die Wege über die Marktfläche laufen jetzt über ein vorbereitetes Wegenetz (siehe „Marktwege vorab … | – |
+| D191 | ungeprüft | nein | (Zeichenaufrufe) Restflächen-Füllung bei 25 m: auf dem Grafik-PC 64 Aufrufe (Ziel 60), nicht angefasst; auf der NAS nicht … | – |
+| D194 | ungeprüft | nein | (Rasen) Im Spiel (Vulkan, NAS) angesehen: Gärten R6, R8, R28, Heuschober R25 (Sommer, Herbst, Winter) und Greybox zeigen … | – |
+| D195 | ungeprüft | nein | (Rasen) Der Pfad läuft gerade vom Weg durch die Mitte und kann Beete und Zaunreihen kreuzen (er kennt die Teile nicht); … | – |
+| D196 | ungeprüft | nein | (Rasen) Kirchhof hat Rasen, aber Köln hat keinen (keine Restfläche mit Nachbarart Kirche); in der Greybox auch nicht. … | – |
+| D208 | ungeprüft | nein | (Köln, Paket 3) Ungeprüft (headless, kein Fenster): die neuen Bauten im Spiel mit Vulkan ansehen – Torburgen Eigelstein, … | – |
+| D215 | ungeprüft | nein | (Relief) Niedrig zeigt weiter die einfache Struktur ohne Relief (Stufe 0 überspringt die Bibliothek ganz). Soll auch Niedrig … | – |
+| D216 | ungeprüft | nein | (Fels P4b) Ungeprüft im Bild (nur headless): Hang-Geist beim Ziehen und Stempeln (durchscheinendes Gitternetz über dem … | – |
+| D217 | ungeprüft | nein | (Fels P5, von Kern) Ungeprüft im Bild (nur headless): Tafel-Abschnitt „Felsgruppe“ bei gewählten Stücken (Name, „Als Gruppe … | – |
+| D218 | ungeprüft | nein | (Fels P6) „Fläche füllen“: Vorschau nur als Ringe je Stück (keine Geister; alle Ringe in einem Netz), Bilder der Tafel und … | – |
+| D220 | ungeprüft | nein | (Fels P4b) Der Geist wird bei mehr als 20.000 geänderten Rasterpunkten weggelassen; die Zahl „schwebend“ in der Tafel steht … | – |
+| D222 | ungeprüft | nein | (Fels P4b) Die Messzeile „Hang-Vorschau beim Ziehen (40 große Wände mit Hang)“ zeigt nach dem Messlauf ein Bild mit rund … | – |
+| D223 | ungeprüft | nein | (Fels P6) Bildzeit bei Zoom 100 mit Vulkan (3000 Stücke) nicht gemessen (--print-fps gibt im Klicktest nichts aus); Hinweis … | – |
+| D227 | ungeprüft | nein | (Karren, Teil d) Anhalten: Der Karren bremst im Bild nicht (feste Geschwindigkeit, halber Schritt am Halt); Vorschlag: … | – |
+| D229 | ungeprüft | nein | (Feuer) Brandschaden: Dächer und Wände anderer Modelle als Rathaus und Fachwerkhaus (Ziegel, Palast, Dom) und Brände in Köln … | – |
+| D230 | ungeprüft | nein | (Neubau-Probe) Glas im Haus des Gemeinen: Fensterglas war um 1400 teuer; einfache Häuser hatten eher Läden, geölte Leinwand … | – |
+| D234 | ungeprüft | nein | (Neubau Paket 1) Schuppen und Laube sind nur Hülle: Der Bretterschuppen der Grundform 3 ist nicht begehbar und von innen … | – |
+| D235 | ungeprüft | nein | (Neubau Paket 1) Grundform 4 „mit Hof bzw. Laube“ ist als Laube gebaut; einen umzäunten Hof gibt es nicht (auf dem 8-m-Platz … | – |
+| D236 | ungeprüft | nein | (Neubau Paket 1) Grundform 3 gleicht innen der Grundform 1 (gespiegelt), außen im Hauskörper auch. Falls sie sich stärker … | – |
+| D237 | ungeprüft | nein | (Neubau Paket 1) Wappen der Grundform 4: Das Wappen der Grundform 4 hängt auf der Verbretterung des Laubengiebels statt auf … | – |
+| D238 | ungeprüft | nein | (Neubau Paket 1) Nicht geprüft: die neuen Grundformen auf den schrägen Plätzen und in Köln, Messung der Zeichenaufrufe mit … | – |
+| D239 | ungeprüft | nein | Aufstehen: Redner, Kandidaten und Gewählter stehen noch nicht auf (Teil 2 bringt die Clips). Der Redner geht wie bisher an … | – |
+| D241 | ungeprüft | nein | Die Zuhörerbank ist aus Boxen gebaut, Nachrücker-Ratsherren auf den freien Stühlen 8 bis 12 fehlen; ein Modell mit … | – |
+| D242 | ungeprüft | nein | Die 3D-Beschriftungen (Zahlen, Stimmen, Namen) sind weiter Schrift im Code (Welt, nicht Oberfläche), Farben dort nicht im … | – |
+| D243 | ungeprüft | nein | Die Szene hat noch keinen Ton (Glocke, Hammer, Stuhlrücken: Ton-PR); Ratsbuch und Spruchband brauchen die Holzschnitt-Grafik … | – |
+| D245 | ungeprüft | nein | (Neubau Rathaus, an sound) Treppe und Leiter benutzen die Blende des Hinausgehens und damit den Klang „Tür zu“; ein eigener … | – |
+| D246 | ungeprüft | nein | (Neubau Rathaus) Die Raumleiste unten rechts zeigt weiter alle Räume (auch die noch alten); ob sie im neuen Rathaus bleiben … | – |
+| D248 | ungeprüft | nein | (Ruhe-Clips) Im Spiel nicht gesehen (Außenstelle, nur Blender-Bilder und headless): wie die neuen Stände im Gewimmel wirken, … | – |
+| D249 | ungeprüft | nein | (Ruhe-Clips) Ein Clip je Datei: alle Männer einer Datei stehen gleich (nur Phase und Takt verschieden); Abwechslung (zweiter … | – |
+| D250 | ungeprüft | nein | (Baukasten) Die Farbpalette der VAT war schon vorher voll (127 von 128, „ÜBERGELAUFEN“ in Köln mit allen Völkern); das Haar … | – |
+| D251 | ungeprüft | nein | (Baukasten, Sitzen) Gebackenes Sitzen (VAT, draußen ab Zoom 43) zeigt den Formschlüssel nicht: Bei den Männern (Cotte, Rock, … | – |
+| D252 | ungeprüft | nein | (Baukasten) Rathaus-Betreten +7 ms (Runde 1, headless) nicht nachgemessen: Ein Messlauf allein war neben den Läufen der … | – |
+| D253 | ungeprüft | nein | (Baukasten, Sitzen) Der Oger sitzt mit weit vorgestreckten Beinen (Knie 153°, Füße bis gut 1 m vor dem Sitzpunkt), weil … | – |
+| D254 | ungeprüft | nein | (Baukasten, Sitzen) VAT: Sitzen braucht als 5-s-Schleife 30 statt 10 Zeilen (+7,4 MB beim Laden, +27,7 MB mit allen … | – |
+| D255 | ungeprüft | nein | (Baukasten, Sitzen) Ratssitzung headless nur bis zur Ansage gestartet (die Sitzung selbst braucht einen Klick); Schänke, … | – |
+| D259 | ungeprüft | nein | (Räume 3D) Nicht geprüft: das Bild im Spiel (Vulkan), Klicks auf Zimmertüren, Kartentisch und Lesepult, Klinke und Blende … | – |
+| D260 | ungeprüft | nein | (Neubau Stufe 2/3) Flügel (Grundform 2), Schuppen (3) und Erker (4) sind Hülle, nicht begehbar. | – |
+| D263 | ungeprüft | nein | (Stoff) Leistung nachmessen, wenn die NAS frei ist: Die Messung lief bei Last 20 auf vier Kernen (Bildzeit 37–130 ms bei … | – |
+| D264 | ungeprüft | nein | (Stoff) Schuhspitzen stoßen durch den Saum, wo der Rock länger ist als das Bein hoch: kleine Völker auf niedrigem Sitz … | – |
+| D265 | ungeprüft | nein | (Stoff) Die langen Gewänder der Männer (Cotte, Rock, Kutte) haben keine Ketten (Auftrag: Rock bzw. Kleid der Frauen); sie … | – |
+| D266 | ungeprüft | nein | (Stoff) Die Zielformen „Sitzen*“ der Frauenkleider (Nah_*) sind jetzt leer (alle Verschiebungen null, nur die Namen bleiben … | – |
+| D268 | ungeprüft | nein | (Steinebenen) Nicht auf der GPU geprüft: der Shader (nur im Dummy-Renderer geparst), die Reihenfolge der Ebenen nach dem … | – |
+| D273 | ungeprüft | nein | (Klappbrücke) Kettenglieder werden beim Öffnen mit gestreckt (Skalierung entlang der Kette: 3,4 bis 8,7 m); echte Kette = … | – |
+| D275 | ungeprüft | nein | (Klappbrücke Einbau) Kartenwerkstatt und Vorschau (Stadtansicht.Kartenwerkstatt.Wasser.cs, Kartenbild) zeigen die … | – |
+| D276 | ungeprüft | nein | (Klappbrücke Schranken) Das Warten der Passanten ist nur Anzeige: Eine Figur, die von außen auf die zu Schranke zugeht, … | – |
+| D280 | ungeprüft | nein | (Mensch-Nachtrag) Ungesehen im Spiel (nur Blender-Rechenvorschau, Godot --headless): Schiefer (Stufe 3) und Ziegel (Stufe 2) … | – |
+| D283 | ungeprüft | nein | (Häuser-Feinschliff) Im Klicktest (Vulkan, Pixel-Look aus, 17.11.2026) gesehen: Behang in gedämpfter Hausfarbe mit Saum und … | – |
+| D285 | ungeprüft | nein | (Rathaus-Reste) Das erste Betreten des Rathauses je Sitzung kostet in Köln noch rund 0,5 s mehr als die weiteren: Das … | – |
+| D286 | ungeprüft | nein | (Rathaus-Reste) Die Fensterblick-Probe läuft nur noch bei Starts mit Startoptionen; bei so einem Start kostet sie weiter … | – |
+| D287 | ungeprüft | nein | (Rathaus-Reste) Windeisen und Rahmen haben nur die Fenster des Rathauses innen; das Bleinetz außen (bleinetz.gdshader) und … | – |
+| D288 | ungeprüft | nein | (Rathaus-Reste) Alle Messungen liefen auf belasteter NAS (Last 5–20, Tests anderer Mitglieder); eine freie NAS gab es am … | – |
+| D290 | ungeprüft | nein | (Wohnhaus Elb, Stufe 1) Efeu liegt als Textur im Putzband, das 8 m waagerecht kachelt: drei Ranken je 8 m Wand, auch am Fuß … | – |
+| D292 | ungeprüft | nein | (Wohnhaus Elb, Stufe 1) Prüfung 36 (Fahne frei vom Schlot im Bild der Stadtkamera) zeigt bei den Grundformen 1 und 3 im … | – |
+| D295 | ungeprüft | nein | (Wohnhaus Elb) Grafikspeicher: Häuser-Array 10 Ebenen, AO-Array 9, Innen-Arrays 9 und 8 Ebenen, nicht auf der GPU gemessen. | – |
+| D298 | ungeprüft | nein | (Wohnhaus Elb, Stufe 2/3) Im Pixel-Look verliert der Schiefer seine Struktur und wird graubraun (Klicktest des Teamleiters, … | – |
+| D299 | ungeprüft | nein | (Wohnhaus Elb und Halbling, Stufe 1 Grundform 3; Häuser-Feinschliff 2) Blick ganz nach rechts: Die Rückwand unter der … | – |
+| D300 | ungeprüft | nein | (Wohnhaus Halbling, Stufe 3, Klicktest 19.11.2026) Der Treppengiebel sitzt nur am Giebel der Haustürseite, der hintere … | – |
+| D301 | ungeprüft | nein | (Wohnhaus Halbling, Stufen 2 und 3) Hauswappen innen an der Stirn des Schlots über der Herdhaube (die Regel „hoch, nicht an … | – |
+| D302 | ungeprüft | nein | (Wohnhaus Halbling, Stufe 1) Prüfung 36 (Fahne frei vom Schlot im Stadtblick) bei Grundform 1 und 3 im Blick 315° … | – |
+| D305 | ungeprüft | nein | (Wohnhaus Elb, Stufe 1) 12c nach dem Grundlicht unter der Galerie noch 13 Stellen: Balkenseiten unter der Galerie mit … | – |
+| D308 | ungeprüft | nein | (Wohnstuben, Blick beim Umschauen; Feinschliff 2, nur gerechnet, nicht geändert) Prüfung 38 sieht nur das Standardbild. … | – |
+| D309 | ungeprüft | nein | (Wohnhaus Elb, Efeu; Nachbesserung 21.11.2026) In drei Häusern bleibt der Efeu spärlich, weil die Hülle schon an der … | – |
+| D310 | ungeprüft | nein | (Wohnstuben Mensch und Zwerg, Stufe 2/3; Nachbesserung 21.11.2026) Das Holzband der Wohnstuben ist fast schwarz (Albedo … | – |
+| D320 | ungeprüft | nein | (Dom katholisch) Evangelische Einrichtung und Simultankirche sind im Spiel nur auf der Greybox (Glaubensfreiheit = … | – |
+| D328 | ungeprüft | nein | (Bodenflecke) Der Vorplatz des Kölner Doms nutzt ein 512er-Bild über rund 40 m: aus der Nähe (Zoom 25) ist das Pflaster … | – |
+| D329 | ungeprüft | nein | (Bodenflecke) Der gerechnete Fleck der Werkstätten deckt auf ebenem Grund das ganze Grundstück samt Zaunhof plus 1,8 m; an … | – |
+| D330 | ungeprüft | nein | (Bodenflecke) Schlussmessung auf dem Grafik-PC steht aus (NAS: kein Unterschied über dem Rauschen). | – |
+| D331 | ungeprüft | nein | (Häuserzeilen PR 5) Die Häuser der Zeilen lassen sich nicht betreten (wie die Einwohnerhäuser vorher; anklicken geht seit … | – |
+| D336 | ungeprüft | nein | (Stadtpalais s4 / Stadthof s5) Klicktest am Grafik-PC steht aus (Außen, Innenräume, Gerüst und Leerstand, Brand, Pixel 2 und … | – |
+| D337 | ungeprüft | nein | (von modelle) Die Raummodule der Menschen im Stadtpalais und Stadthof (Hinterzimmer, Bibliothek) sind im Bericht des … | – |
+| D341 | ungeprüft | nein | (L-Eckhaus) Im Godot-Fenster nicht gesehen: Lage des Rahmens (Kreuzung links, Hauptstraße vorn; gedreht bei Querweg rechts) … | – |
+| D342 | ungeprüft | nein | (Köln P3a, Mauer) Klicktest der NAS für die Nachbesserung v2 offen (dasselbe nas_klicktest_p3a.sh, Paket … | – |
+| D344 | ungeprüft | nein | (Köln P3a, Mauer) Die Deutzer Mauer nimmt das allgemeine stadtmauer.glb (alle Karten) und bleibt bei der Bibliotheksschicht; … | – |
+| D351 | ungeprüft | nein | (Kölner Dom innen, Lizenz und Lore) WELT.md: Absatz „Im Innern“ aus dem Konzept (Vorschlag, Nutzer DI-4: im PR mitliefern); … | – |
+| D353 | ungeprüft | nein | Passanten, Körper Stufe 20. In der Nahsicht Halslinie, kantige Achselschatten und Hosensaum besonders bei Zwergen und … | – |
+| D354 | ungeprüft | nein | Vor den Arbeitsclips die Achselform bei nach vorn und unten gerichtetem Arm prüfen. Ab etwa 32° Vorschwung lässt sie nach, … | – |
+| D363 | ungeprüft | nein | (Stadttracht G-1) Offene Formfehler: Mulde im Leinen auf der Schulter von m_w1, kleine helle Kerbe an der Innenkante links … | – |
+| D367 | ungeprüft | nein | (Stadtköpfe, Haaransatz) Ganz nah bleiben bei der Elbin mit hochgestecktem Haar feine helle Schlitze zwischen den Haarkarten … | – |
+| D371 | ungeprüft | nein | (Versehrungen VS-1, Ausbau) Hinkgang: Die gebackene Stufe (VAT) des Arbeitsmodells zeigt noch den gesunden Gang; andere … | – |
+| D372 | ungeprüft | nein | (Versehrungen VS-1, Ausbau) Augenklappe: Elben, Zwerge, Halblinge, Orks und Oger (Porträtköpfe, gemalte Bilder), Frauen und … | – |
+| D380 | ungeprüft | nein | (Verstärkte Eichentür) Noch ohne Bild: Dieb und Wirt (1,054 in der Breite gestreckt), Schmied Stufe 2. Symbol der … | – |
+| D383 | ungeprüft | nein | Boden (Schritt 5h): Die Stube blieb im Spiel nach Laden, Brand, Abriss und Neubau frei (27.12.2026, … | – |
+| D385 | ungeprüft | nein | (Dom der Ahtnen) Der Geistliche steht fest und atmet nur, er blinzelt nicht. Von ganz nah und von der Seite sieht man dünne … | – |
+| D386 | ungeprüft | nein | (Dom der Ahtnen) Zwerge und Halblinge passen nicht ins Gewand; hat einer von ihnen das Amt, steht die feste Person der … | – |
+| D387 | ungeprüft | nein | (Dom der Ahtnen) Die Säulenkerzen gibt es nur im ahtnischen Dom; ob die anderen Glaubensrichtungen sie auch bekommen, ist … | – |
+| D391 | ungeprüft | nein | (S2) Rest der abgenommenen Staubhülle, nur bei Nutzerwunsch ändern: An sehr schmalen Wandstücken (Erker, Türmchen) ragt eine … | – |
+| D393 | ungeprüft | nein | (Schmied Stufe 3, Reste) Ladentheke von keinem Blickpunkt gut zu sehen; Klick aufs Lagerregal und Schadensbild nach dem … | – |
+| D397 | ungeprüft | nein | (Bogentor, ET-5) Das Nebentor (Bedienung_Karren_Hoftor) bleibt auf allen drei Stufen das alte Holztor mit Bändern, bis der … | – |
+| D408 | ungeprüft | nein | (S2, Baugerüst) Am Hang enden die äußeren Pfosten links an der Sockelkante, 15 bis 120 cm über dem Gelände, bei Steinmetz … | – |
+| D409 | ungeprüft | nein | (S2, Baugerüst) Beginnt neben einem schon eingerüsteten Haus ein Neubau auf freiem Land, rückt dessen Gerüst erst beim … | – |
+| D412 | ungeprüft | nein | (Hof der Schmiede, 26.12.2026) Bei dünnem Schnee und Tauwetter liegen im Hof weniger Schneeflecken als ringsum; vermutlich … | – |
+| D413 | ungeprüft | nein | (Schmiede Stufe 2, Teamleiter, 25.12.2026) Blasebalg, Hebel und Griff sollen sich mit der Figur mitbewegen (heute stehen sie … | – |
+| D414 | ungeprüft | nein | (Schmiede Stufe 2, Prüfer, 25.12.2026) Beim Ausholen geht der Hammer von Elb, Elbin und Ork durch die Kante des Rauchfangs … | – |
+| D416 | ungeprüft | nein | (Kleiderdatei, Charaktereditor) Das breite Band am Hals endet 17 bis 18,5 mm hinter der Leinenkante, geglättet ist der … | – |
+| D417 | ungeprüft | nein | (Kleiderdatei, Sitzen) In einer Sitzhaltung verdeckt das Hemd den Riemen (Mann vorn 8,9 mm, Frau hinten 9,3 mm). Das gehört … | – |
+| D418 | ungeprüft | nein | (Kleiderdatei, Rücken des Manns, 26.12.2026) Mit Lichtstufen (Pixel-Look) und Licht von der Seite stehen laut fünfter … | – |
+| D419 | ungeprüft | nein | (Charaktereditor, Aufbau der Figur, 26.12.2026) Der größte Einzelschritt beim Aufbau der ganzen Figur dauert auf der NAS bis … | – |
+| D420 | ungeprüft | nein | (Körper, 26.12.2026) Im Repository doppelt: Jeder der acht Körper trägt die Bilder für Zähne, Zunge und Augen seines … | – |
+| D421 | ungeprüft | nein | (Arbeitsmodell, Tragen, 25.12.2026) Beim Tragen folgt der lange Rock des alten Arbeitsmodells den Beinen nicht: Beim Mann … | – |
+| D422 | ungeprüft | nein | (Porträthaar, 25.12.2026) Im Porträt der unteren Leiste hängt langes Haar (Frisur m07, Startwert 7) in dünnen Strähnen bis … | – |
+| D426 | ungeprüft | nein | (Vorwärmen, 26.12.2026) Nur beim ersten Start mit leerem Speicher: Beim Setzen der Häuser und wenige Sekunden nach dem … | – |
+| D428 | ungeprüft | nein | (Räume Weg 2, Menschenfrau, 26.12.2026) Unter der Haube stehen an der Schläfe zwei dunkle, spitze Haarzipfel hervor (gesehen … | – |
+| D429 | ungeprüft | nein | (Räume Weg 2, Menschenfrau, 26.12.2026) Im Sitzen liegt über dem Gürtel ein dunkler Schatten auf dem Bauch. | – |
+| D432 | ungeprüft | nein | (Beenden, 26.12.2026) Beim Einzug baut das Spiel alle Wohnhäuser in einem einzigen Bild (NAS 35 bis 97 s). Wer davor … | – |
+| D434 | ungeprüft | nein | (Wimpel zum Festmarkt, bekannte Schwäche) Die sieben Stangen am Alten Markt sind kein Hindernis für die Wege: Selten geht … | – |
+| D436 | ungeprüft | nein | (Warenkisten) Ladezeit des ersten Raums mit Kisten messen. | – |
+| D437 | ungeprüft | nein | (Warenkisten) Im Pixel-Look sind die Brandzeichen aus einigen Blicken (Schmied, Blick 0 und R1) nur als dunkler Fleck zu … | – |
+| D438 | ungeprüft | nein | (Warenkisten) Bei vollem Lager steckt der rechte Blick des Predigers in einem Stapel (schon früher mit den Quadern). Die … | – |
+| D440 | ungeprüft | nein | (Innenrelief, 26.12.2026) Beim ersten Umschalten von Niedrig oder Pixel-Look im Raum läuft der Aufbau in einem Bild, ein … | – |
+| D442 | ungeprüft | nein | (Nachtlichter, 27.12.2026) Bei der Arbeit steht die Fackel noch in der Linie des Unterarms, in der gebackenen Arbeitsstufe … | – |
+
+#### Kern
+
+| Nr. | Ergebnis | Gestrichen | Eintrag (Anfang) | Beleg bzw. heutige Stelle |
+|---|---|---|---|---|
+| K1 | weiter offen | Teil | (5) Bauen im Umland (Höfe und Gärten an Vorkommen) und in Köln (die Kölner Karte hat noch keine Wohnhausplätze); Verfall von … | Teil erledigt (Köln hat Bauzonen, docs/bereiche/leveldesign.md:131); Rest: Vorkommen nur Kartengröße (Stadtkarte.cs:518), Sanierung fester Anteil (Baudaten.cs:46) |
+| K2 | weiter offen · in Arbeit | nein | (6) Multiplayer, Zuschauer-Modus | Zuschauer-Modus fehlt, Partie kennt einen Menschen (docs/entwuerfe/mehrspieler-gleichheit-2312.md Befunde 1, 5) |
+| K7 | weiter offen | nein | (–) Unfälle und Laune im Umland (Grube, Steinbruch …) und in Betrieben ohne Ware – bisher nur in Werkstätten mit Ware (PR … | src/Reichsgilde.Core/Wirtschaft/Werkstattwesen.cs:126 nur Betriebe mit Werkstattregeln |
+| K10 | wartet auf den Nutzer | nein | (Nutzer, Balancing) Z6 (Statut C +15–25 %) ist verfehlt, schon vor PR #177 (+2 %, jetzt 0 %): Bei den Warenwerten bleibt der … | Ziel anpassen oder Statut C stärken |
+| K12 | weiter offen | nein | (Balancing) Einrichtung über 5 Jahren, nicht Teil der Entscheidung zu PR #177: Rechenbretter 8 J., Lederhandschuhe von Wirt … | Werte aus Balancing, keine neue Messung belegt; docs/bereiche/kern.md |
+| K13 | weiter offen | nein | (Balancing) Im Bericht misst „Einrichtung simuliert“ seit dem Einrichtungskauf der KI nur den Vorsprung durch den früheren … | kein Messspieler ohne Einrichtungskauf in tests/ gefunden |
+| K14 | weiter offen | nein | (Schiffshandel) Die KI handelt nur über den Markt; Ware aus eigenen Lagern verschiffen (Hinfracht) bzw. Rohstoffe für die … | src/Reichsgilde.Core/Ki/KiRivale.Schiffe.cs:8 „nicht aus den Lagern ihrer Betriebe“ |
+| K15 | weiter offen | nein | (Balancing) Statisch (Startpreise) außerhalb ±15 %, simuliert im Band: Dieb +19 / +31 / +31 % (die Rechnung kennt Fang und … | Messwerte, keine neuere Messung belegt; docs/bereiche/kern.md |
+| K17 | wartet auf den Nutzer | nein | Der Start mit Anfängern drückt die ersten Jahre: Schmied mit einem Betrieb nach 5 Jahren 4.990 statt 6.833 Gulden, nach 10 … | ob der schwere Start gewollt ist |
+| K19 | weiter offen | nein | (Balancing) Stadtkasse gegen das Ziel aus Balancing 2 („0 bis leicht im Plus“), Mittel aller Jahre mit Datenversion 113: … | Messwerte Datenversion 113; docs/bereiche/kern.md |
+| K20 | wartet auf den Nutzer | nein | (Balancing) Elben verlieren im Mittel aller Berufe etwa 5 % gegen Menschen (Familie und Volk −8 %, Talente +4 %; Haushalt … | Haushalt der Elben senken oder nicht |
+| K21 | weiter offen | nein | (Balancing) Halbling-Dieb und Zwerg-Geldleiher bleiben weit vor dem Menschen (Völkerboni ±3 %, 20 Jahre, 30 Startwerte: … | Zerlegung je Jahr steht aus; docs/bereiche/kern.md |
+| K23 | erledigt | ganz | (Mehrspieler) Reihenfolge aus Dictionary/HashSet nach Remove und Laden durchsehen (Bewerbungen im Rat, Karrenladung und … | Durchsicht aller Felder mit Remove gemacht: docs/entwuerfe/mehrspieler-gleichheit-2312.md:39 (nur Nr. 11, behoben: src/Reichsgilde.Core/Politik/Stadtkasse.cs:48) |
+| K26 | weiter offen | nein | (Erbgut) Angeborene Züge und Erbgut hängen nicht zusammen (Stark ohne Muskelkraft, Schön ohne Gesicht). Empfehlung: erst mit … | src/Reichsgilde.Core/Dynastie/Familienbuch.Erbgut.cs:24 würfelt aus der Volkskurve, ohne Züge |
+| K27 | weiter offen | nein | Ein Betrieb, dessen Platz am selben Knoten des Karrennetzes hängt wie der Markt, bekommt die feste Fahrzeit statt der … | src/Reichsgilde.Core/Wirtschaft/Stadtwirtschaft.Fahrzeit.cs:462 leere Stücke → feste Fahrzeit |
+| K28 | weiter offen | nein | (Gelände) Höhenkarten: Am Rand des Bildes entsteht eine Kante, wenn das Gelände daneben anders hoch liegt (Punkte außerhalb … | Kartenentwurf.Gelaende.cs:171 Höhenimport ohne weichen Rand |
+| K30 | weiter offen | nein | (–) Ohne Weg zum Markt gilt die feste Fahrzeit (30 / 120) und ist dann schneller als für einen verbundenen Nachbarn. Die … | src/Reichsgilde.Core/Wirtschaft/Stadtwirtschaft.Fahrzeit.cs:462 ohne Weg feste Fahrzeit |
+| K31 | wartet auf den Nutzer | nein | (–) Köln, Umland: Die Umlandbetriebe der KI-Häuser fahren mit dem Ochsenkarren im Median 263 Minuten (main 116), stehen 16 % … | Umland/Karren der KI; Ochsenkarren heißt seit Datenversion 99 Pferdekarren mit gleichen Werten (KiRivale.Umland.cs:8) |
+| K33 | weiter offen | Teil | (Balancing, Sitzplätze) Seit Datenversion 67 wollen 9–15 % mehr Gäste in die Schänken (bewirtet, ohne Ware, ausgefallen … | Teil erledigt: Einwohner-Grenze skaliert (Gastwirtschaft.cs:216, einwohnerBezug 17, Commit ae0c9dc50); Ursache der 9–15 % offen |
+| K34 | wartet auf den Nutzer | nein | (Balancing, Jahreszeiten) Der Wirt mit einem Betrieb verliert mit den Jahreszeiten nach dem Schiffsverkehr noch 4–7 % … | Wirt und Weingeist im Winter |
+| K35 | weiter offen | nein | (Balancing, Jahreszeiten) Ausbau in der Greybox: ein Bankrott in 80 Partien mit Jahreszeiten (mit dem Schiffsverkehr, auch … | Partie nicht angesehen; docs/bereiche/kern.md |
+| K36 | weiter offen | nein | (Designfrage, aus der Prüfung des Schiffsverkehrs) Mit dem Schiffsverkehr bekommt das erste Haus in der festen Reihenfolge … | src/Reichsgilde.Core/Ki/KiRivale.Schiffe.cs:35 feste Reihenfolge |
+| K37 | wartet auf den Nutzer | nein | (Designfrage) Soll auch der Verwalter des Spielers im späten Herbst Wintervorrat anlegen (heute nur die KI)? Empfehlung: … | Wintervorrat: nur KI (KiRivale.Jahreszeiten.cs:30) |
+| K38 | weiter offen | nein | (Hafen ruht) Schmied in der Greybox −9 % gegenüber Schiffshandel (Köln im Ziel); ggf. Landhandel-Nachfrage der Schmiedewaren … | Messwert, docs/bereiche/kern.md |
+| K40 | weiter offen | nein | (Raster-Bauzonen) Wird eine berechnete Zone in der Werkstatt von Hand verändert, bleibt sie „berechnet“ und fällt bei der … | src/Reichsgilde.Core/Kartenwerkstatt/Kartenentwurf.Raster.cs:131 nur hier Berechnet gesetzt, nirgends beim Bearbeiten gelöscht |
+| K41 | weiter offen | nein | (Raster-Bauzonen) Die Messstadt hat ihre vier Vorstadt-Zonen noch von Hand (Messkarte, bewusst); Kern und Mauerring kommen … | game/karten/messstadt.json: Zonen VON, VOS, VWN, VWS ohne „berechnet“ |
+| K42 | wartet auf den Nutzer | nein | (Raster-Bauzonen, Designfrage) Restflächen „klein“ unter 24 Feldern, in die ein Gebäude passt (z. B. 20 Felder = 4 × 5 … | Mindestgröße der Restflächen |
+| K43 | weiter offen | nein | (Testzeit) Pruefe.Wahr/Pruefe.Gleich mit Meldung als Funktion (Überladung in Program.cs), damit Meldungen in Schleifen erst … | tests/Reichsgilde.Core.Tests/Program.cs:293 keine Meldung als Funktion |
+| K45 | weiter offen | nein | (Lebensweise) Ein Erbe oder Ehepartner, der diese Rolle verliert (neues Testament, Witwer nach dem Erbfall), behält … | src/Reichsgilde.Core/Dynastie/Familienbuch.Lebensweise.cs:101 nur Oberhaupt, Erbe, Ehepartner lernen |
+| K47 | weiter offen | nein | (Stress) „Preise verfallen“ misst den Preisfaktor der eigenen Werkstattware am Jahresende gegen eine feste Schwelle (1,1 × … | src/Reichsgilde.Core/Dynastie/Familienbuch.Stress.cs:383 feste Schwelle am Preisfaktor |
+| K48 | weiter offen | nein | (Geheimnisse) Ein Ehebruch ist abstrakt (Entscheidung des Nutzers): keine zweite Person, keine Kinder daraus. Mit einer … | src/Reichsgilde.Core/Geheimnisse/Geheimnisdaten.cs:6 Ehebruch abstrakt (spätere Idee) |
+| K49 | weiter offen | nein | (Geheimnisse) Schulden entstehen fast nur bei Ratsherren (von Hand gewürfelt): Ein KI-Oberhaupt hat am Jahresende so gut wie … | Beobachtung mit Messung, keine neue Quelle belegt; docs/bereiche/kern.md |
+| K50 | weiter offen | nein | (Geheimnisse) Ein Mord entsteht nur, wenn das Opfer an der Krankheit stirbt, die ein Anschlag (Krötenschleim der Unterwelt, … | Beobachtung aus Messung; docs/bereiche/kern.md |
+| K51 | weiter offen | nein | (Kartenprüfung) Nach Gelände-, Boden- und Felsstrichen rechnet die Prüfung weiter alle Regeln, nur in Häppchen (Köln 30–50 … | Entscheidung „erst bauen, wenn sie stört“; Kartenpruefung.cs:321 |
+| K52 | weiter offen | nein | (Kartenprüfung) Das Netz der Startwege rechnet nach Geländestrichen nicht neu (Entscheidung vor „Kartenprüfung … | Netz der Startwege; Kartenpruefung.cs:306 |
+| K53 | weiter offen | nein | (Kartenprüfung) Längste Häppchen in Köln nach einem neuen Weg (Messhilfe auf diesem Zweig): ein Weg im Wasserplan bis 4–6 ms … | Messwerte; Kartenpruefung.cs:657 Häppchen |
+| K55 | weiter offen | nein | (Personal-Nacharbeit) Die Gulden-Rechnung von Dieb und Wache stützt sich auf Annahmen (WIRTSCHAFTSMODELL … | keine getrennten Felder belegt; docs/bereiche/kern.md, WIRTSCHAFTSMODELL „Personal-Nacharbeit“ |
+| K56 | weiter offen | nein | (Versehrungen) Einarmig ist nicht gebaut (Entscheidung des Nutzers, 14.11.2026): kommt erst mit einem Kampf-Ereignis (Duell, … | „einarmig“ nicht in src und game/scripts |
+| K59 | weiter offen | nein | (Balancing, Startaufstellung) Entscheidung Nutzer 11.11.2026: SO LASSEN – die gelosten KI-Häuser sind erstmal schwächer … | Entscheidung „SO LASSEN“; die genannte Option bleibt für später |
+| K63 | weiter offen | nein | (Klappbrücke) In Köln fährt heute kein Karren über den Rhein (jedes Haus hat seinen Markt auf seiner Seite, zum Hafen ist es … | Hinweis zu Köln, Wartezeit greift erst bei anderer Karte; docs/bereiche/kern.md |
+| K64 | weiter offen | nein | (Lagen, Balancing) Parfumeur (−4,7 %) und Steinmetz (−4,0 %) liegen mit den Lagen knapp außerhalb ±3 % (60 Startwerte, … | Messung steht aus; game/daten/wirtschaft.json:512 (Jasmin) |
+| K65 | weiter offen | nein | (Lagen) Später aus dem Entwurf: Verlauf je Lage (Sturmbruch erst viel, dann knapp), eigene Lagen für Dieb, Geldleiher und … | spätere Idee aus dem Entwurf; docs/bereiche/kern.md |
+| K68 | weiter offen | nein | (Nur noch Bauzonen, Tests) HafenRuhtTests „Schalter an“: Die Kette „bitgleich mit dem Kern vor dem Schalter“ endet am … | Hinweis zum Test HafenRuhtTests; docs/bereiche/kern.md |
+| K69 | weiter offen | nein | (Nur noch Bauzonen, Balancing-Bericht) Abschnitt 4 misst 1/3/5/7 KI-Häuser (acht Häuser mit dem Spieler; mehr lost das Spiel … | Hinweis zur Vergleichbarkeit; tests/Reichsgilde.Core.Tests/Balancingbericht.Teile.cs:46 |
+| K70 | wartet auf den Nutzer | nein | (Nur noch Bauzonen, Kartenwerkstatt) Eine Karte ganz ohne Startbelegung (weder Farbe des Spielers noch KI-Haus) bleibt ein … | src/Reichsgilde.Core/Kartenwerkstatt/Kartenpruefung.cs:1123 weiter Fehler bei Stadtregeln |
+| K71 | wartet auf den Nutzer | nein | (Nur noch Bauzonen, Balancing – Entscheidung Nutzer) Das Los streut die Startwege weit: Greybox 65 m im Mittel (1–112 m), … | Startwege der Rivalen |
+| K74 | wartet auf den Nutzer | nein | (Zufallsgegner, an Leveldesign) Die Umlandbetriebe der Umland-Startplätze heißen in den Karten weiter nach den früheren … | game/karten/koeln.json weiter „Grube Overstolz“ |
+| K76 | wartet auf den Nutzer | nein | (Zufallsgegner) Namen: Ein KI-Haus würfelt aus den Namen der Stadt und denen seines Volkes in einem Topf (Köln: 7 Namen der … | Namen der Stadtgeschlechter |
+| K77 | weiter offen | nein | (Zufallsgegner) Direktstart ohne Menü (--karte=…) stellt jetzt drei gewürfelte KI-Häuser auf wie die Vorwahl im Menü (vorher … | Hinweis zum Direktstart; docs/bereiche/kern.md |
+| K78 | weiter offen | nein | (Karren selbst) Nach K4 (Hafen, Einkauf ohne Spanne) liegt der Selbstfahrer etwa gleichauf mit dem Verwalter … | Hinweis zum Selbstfahrer; docs/bereiche/kern.md |
+| K81 | weiter offen | nein | (Charaktereditor) Namen der Kopfformen (Kopfkatalog, „mensch_m1“) mit dem Kopfpaket des Grafik-PCs abgleichen; die Kennungen … | src/Reichsgilde.Core/Dynastie/Kopfwahl.cs:23 Kopfkatalog, Abgleich nicht belegt |
+| K82 | weiter offen | nein | (Häuserzeilen PR 1) Noch nicht gebaut: Völker der Kulissen (Halblinge am Zeilenende, nach den Einwohnern – in PR 3 nicht … | Keilstück nur in game/scripts/Zeilenplan.cs:12, nicht im Kern |
+| K84 | weiter offen | nein | (Häuserzeilen PR 2) Ein Brand zerstört heute kein Haus: Der Blitz trifft seit 02.12.2026 auch die Häuser der Zeilen („ein … | src/Reichsgilde.Core/Gefahren/Blitzwesen.cs:308 Brand entfernt kein Haus |
+| K87 | weiter offen | nein | (H12) Die Greybox hat für eine neue Werkstatt nur 9 Stellen an den Fronten (5 ohne Abriss-Geld); mit der freien Form waren … | Stellenzahl nicht neu gezählt; game/karten/greybox.json |
+| K89 | weiter offen | nein | (Häuserzeilen, Startfairness) Das Maß „Startweg gegen das Mittel desselben Hauses“ im Balancing-Bericht vergleicht KI-Häuser … | tests/Reichsgilde.Core.Tests/Balancingbericht.Teile.cs:46 vergleicht über den Hausnamen |
+| K92 | wartet auf den Nutzer | nein | (Füllhäuser, 05.12.2026) Die Greybox fasst auch mit jedem vierten Füllhaus (36 Hausplätze) nicht jeHaus × Häuser und bleibt … | Füllhäuser in der Greybox |
+| K100 | weiter offen | nein | (Dauertest) Spielstände aus Köln, die schon mit zwei gleichnamigen Gruben begonnen haben, lädt der Kern weiter nicht („steht … | Start verhindert Doppelnamen (Commit 8710b33bc), alte Stände: Stadtkarte.cs:1020 meldet weiter den Fehler |
+| K102 | weiter offen · in Arbeit | nein | (Mehrspieler, Prüfung 23.12.2026) Offene Befunde mit Vorschlag in … | docs/entwuerfe/mehrspieler-gleichheit-2312.md Befunde 1, 2, 4, 7, 9, 10, 15 stehen auf „offen“ |
+| K106 | wartet auf den Nutzer | nein | (Balancing, 23.12.2026) Die Messung kennt keinen nachlässigen Spieler, nur drei KI-Charaktere. Empfehlung: eigener … | eigener Messspieler |
+| K110 | weiter offen | nein | (Karrenfenster, 27.12.2026) Einkaufsbegrenzung, zurückgestellt: Der Verwalter könnte Zutaten nur kaufen, soweit sie mit der … | Commit 2b004aa5e wurde mit c858b0c01 zurückgenommen; die Begrenzung fehlt weiter (src/Reichsgilde.Core/Wirtschaft/Karren.cs) |
+
+#### Oberfläche
+
+| Nr. | Ergebnis | Gestrichen | Eintrag (Anfang) | Beleg bzw. heutige Stelle |
+|---|---|---|---|---|
+| O4 | weiter offen | nein | Aufklappmenüs (OptionButton) erscheinen im Klicktest unter Xvfb/opengl3 nicht auf dem Bildschirmfoto (auch nicht in den … | Einschränkung des Klicktests, keine Klärung belegt; tools/klicktest/lauf.sh, game/project.godot ohne Einbettung der Fenster |
+| O7 | weiter offen | nein | Kartenwerkstatt, Belag (Schritt 5d): Der Abschnitt wird mit zwei Reglern gewählt (goldenes Band im Bild), nicht durch Ziehen … | game/scripts/Kartenwerkstatt.Eigenschaften.cs:104 (zwei Regler, goldenes Band) |
+| O8 | weiter offen | nein | Grundstruktur (PR #197): Die Reiter von Wohnhaus und Bericht sind je Seite verschieden hoch (die Tafel springt beim … | game/scripts/WohnhausAnzeige.cs:94 TabContainer ohne feste Höhe |
+| O9 | weiter offen | nein | Stadtkasse (PR #200): Strafmaß des Stadtrichters und „Freilassen“ des Gefängniswärters sind im Klicktest nur ohne Verfahren … | docs/STARTOPTIONEN.md: --gericht öffnet nur den Saal (Hauptszene.cs:738), keine Option legt Verfahren oder Gefangenen an |
+| O10 | wartet auf den Nutzer | nein | Lexikon (PR #214): Die Texte sind eine Erstfüllung aus dem Spielbuch und gehören einmal vom Nutzer gelesen; Zahlen, die … | Texte im Lexikon lesen |
+| O27 | nur im Spiel prüfbar | nein | (3D-Handschuh, Branch phase5/handschuh3d-einbau) Klicktest auf der NAS steht aus, der Entwickler sah nichts im Fenster (nur … | Klicktest des 3D-Handschuhs (game/scripts/HandschuhModell.cs) |
+| O29 | wartet auf den Nutzer | nein | (3D-Handschuh, Lizenz) Vom Teamleiter geklärt (10.11.2026): „Alle Rechte vorbehalten"; „Built with DINOv3" steht in der … | Steam-KI-Angabe erst bei Veröffentlichung |
+| O30 | wartet auf den Nutzer | nein | (Leistung) Mit 3D-Handschuh 26,6 statt 37,9 Bilder/s auf Xvfb/Vulkan (rund 4 ms GPU, Messung der NAS); der Nutzer lässt es … | Bildrate mit Handschuh am PC messen |
+| O31 | nur im Spiel prüfbar | nein | 3D-Handschuh 3b/3c: Hänger beim ersten und zweiten Betreten, Blende beim Verlassen (2D und 3D) und die Klinke-Folge (Bereit … | Klicktest 3D-Handschuh 3b/3c |
+| O33 | nur im Spiel prüfbar | nein | Ratsbaum: Ein freies Amt (Schatten mit „?“) ließ sich im Klicktest nicht zeigen: Alle Sitze sind zu Beginn besetzt … | freies Amt nur nach Rücktritt oder Tod sichtbar |
+| O34 | nur im Spiel prüfbar | nein | (Zeiger-Symbole, Branch phase5/zeiger-symbole) Klicktest mit Grafik steht aus, belegt ist nur die Blender-Rechenvorschau … | Klicktest der Zeiger-Symbole (game/scripts/Mauszeiger.cs:23) |
+| O37 | weiter offen | nein | (Nur noch Bauzonen, Platzwahl) Während der Wahl wirken die Knöpfe für Wohnhaus, Bericht und Hafen nicht (die Bautafel kommt … | game/scripts/Hauptszene.cs:1451 Tafel bleibt bei der Platzwahl offen, kein Hinweis belegt |
+| O39 | weiter offen | nein | (von Kern, 16.11.2026, „nur noch Bauzonen“ Teil 4) Kartenwerkstatt, Tafel „Start“: Der Hof-Knopf, „Erweitert“, die Zeilen … | Bitte um Gegenlesen, keine Abnahme belegt; game/scripts/Kartenwerkstatt.Start.cs |
+| O43 | wartet auf den Nutzer | nein | (Hinterzimmer) Briefe an euch stehen weiter doppelt (Kapitel „Wachen, Briefe“ mit „Zahlen“/„Ablehnen“ und … | game/scripts/GaunerAnzeige.Kapitel.cs:225 „Ablehnen“ steht weiter im Buch |
+| O44 | weiter offen | nein | (Zunftlade, Teil 3) Aus dem Entwurf der Lade-Fenster nicht umgesetzt, weil das Spiel es nicht kennt (nicht erfunden): Markt … | game/scripts/Hauptszene.Faecher.cs:168 (nur „Bauzonen der Stadt“), übrige Punkte nicht belegt gebaut |
+| O45 | weiter offen | nein | (Zunftlade, Teil 3) Kein Lade-Fenster haben „Produktion“ und „Lager“ (öffnen gleich das große Fenster), „Hinterzimmer“ … | game/scripts/Hauptszene.Lade.cs:79 Produktion und Lager öffnen das große Fenster |
+| O46 | weiter offen | nein | (Zunftlade, Teil 1) Nicht aus dem Entwurf umgesetzt, weil es im Spiel fehlt: Tasten-Kürzel an den kleinen Knöpfen, Wetter … | game/scripts/Hauptszene.Lade.cs:89 kleine Knöpfe ohne Kürzel |
+| O47 | weiter offen | nein | (Zunftlade, Teil 4) Aus dem Entwurf der Charakterseite und des Briefs nicht umgesetzt (nicht erfunden): der Balken „Ansehen … | Liste nicht gebauter Teile, keiner als gebaut belegt; docs/bereiche/oberflaeche.md |
+| O48 | weiter offen | nein | (Zunftlade, Teil 1) Die Lade verdeckt unten 210 Einheiten des Bildes, auch in der Innenansicht (früher 84 bzw. dort keine … | in game/scripts/Stadtansicht*.cs kein Nachrücken für die Lade gefunden |
+| O50 | weiter offen | nein | (Zunftlade, Teil 2) Selbst gezeichnete Teile (_Draw mit festen hellen Farben) und Farben im BBCode rechnet die Umrechnung … | Sammelhinweis „Reste melden“; docs/bereiche/oberflaeche.md |
+| O51 | weiter offen | nein | (Zunftlade, Teil 2) Dunkel geblieben: Hauptmenü, Ladebildschirm, Kartenwerkstatt, die Einstellungen im Hauptmenü (im Spiel … | Hauptmenü, Ladebild, Kartenwerkstatt: docs/bereiche/oberflaeche.md:61, kein Umbau belegt |
+| O54 | nur im Spiel prüfbar | nein | (Häuserzeilen PR 6) Bilder fehlen noch (Fensterläufe waren nicht erlaubt, nur Build geprüft): Bauvorschau über Kulisse und … | Bilder der Bauvorschau fehlen |
+| O58 | weiter offen | nein | (Texte, 22.12.2026) Die Ansage „Das Diebesgut ist fort.“ ist vertont und blieb deshalb unverändert. | game/daten/ansagen.json:197 „Das Diebesgut ist fort.“ |
+| O60 | nur im Spiel prüfbar | nein | (Mauszeiger, Bauhammer) Im Spiel noch nicht gesehen (Prüfliste beim Lieferpaket): Erscheinen aus der Faust, Schlag auf dem … | Bauhammer im Spiel ansehen |
+| O64 | weiter offen | nein | (Bautafel) Bei 200 % auf 1280 × 800 rollt die Tafel „Euer Platz in der Stadt“ stark (alter Stil, nicht Teil des Würfelns). | Tafel „Euer Platz in der Stadt“; nicht im Spiel nachgemessen (game/scripts/Hauptszene.Startwahl.cs) |
+
+#### Modelle
+
+| Nr. | Ergebnis | Gestrichen | Eintrag (Anfang) | Beleg bzw. heutige Stelle |
+|---|---|---|---|---|
+| M2 | weiter offen | nein | (von Modelle) Köpfe v6t: kleine Reste: bei k3w mit Ohr 255 ein kleiner dunkler Splitter am hinteren Ohransatz (oben), … | Reste an den Köpfen k3w/k4m, keine Behebung belegt (tools/modelle/koepfe/ohr_normalen_v6t.py); ohne Bild nicht zu beurteilen |
+| M3 | wartet auf den Nutzer | nein | (von Teamleiter) Umstellung auf den malerischen Realismus abgeschlossen (Schritte 1 bis 5). Reste: Waren-Icons in … | alte Einzelblätter liegen noch (docs/modelle/malerisch_rest/einzelblaetter_liste.md) |
+| M4 | nur im Spiel prüfbar | nein | (von Modelle) Neuer Dom im Spiel noch nicht im Bild geprüft (Kölner Hülle, probestadt ohne Dom); nur die Blattvorschauen … | neuer Dom im Bild prüfen |
+| M7 | weiter offen | nein | (von Spiel-KI) Zu jedem neuen Modell die .glb.import mitcommitten: Godot legt sie beim ersten Import an (--headless --import … | Regel für neue Modelle; heute hat jede .glb unter game/assets eine .import-Datei (nachgesehen) |
+| M10 | weiter offen | nein | Wege und Stadtboden (Schritt 5j): Der Stadtlehm hat keine eigene Textur im Blender-Skript: Er ist die Lehm-Textur, im Shader … | game/assets/shader/boden.gdshaderinc:486 Stadtlehm nutzt weiter die Lehm-Textur |
+| M11 | weiter offen | nein | Fugen entfernt: Die Vorschaubilder in docs/modelle/ der 26 neu erzeugten Modelle zeigen noch die alten Fugenlinien (Cycles … | Vorschaubilder teils vom 17./18.10. (docs/modelle/bauernhof.png, grube.png) |
+| M12 | weiter offen | nein | Modell-Texturen: Bleiglas für Glas und Fenster (Dom, Kirche): beide bleiben ohne Bibliothek, weil das Spiel das Licht der … | tools/modelle/bausteine.py:1160, kein Bleiglas in Skripten oder Shadern |
+| M13 | doppelt | nein | Modell-Texturen: Schicht je Fläche (bs.BIBLIOTHEK_JE_FLAECHE = True) in den Innenräumen einschalten, mit ihrer Gruppe, dann … | doppelt mit M14 (gleicher Schritt; Wachturm tools/modelle/wachturm.py:31, Umland/Wasser landbau.py:362 und wasser.py:1148 erledigt) |
+| M14 | weiter offen | nein | Modell-Texturen: Schicht je Fläche (bs.BIBLIOTHEK_JE_FLAECHE = True) in den übrigen Modellen mit „Farben“ einschalten – … | Teil erledigt (Umland, Wasser, Wachturm: landbau.py:362, berg_grube.py:115, wasser.py:1148, wachturm.py:31); Rest: tools/modelle/*_innen.py ohne BIBLIOTHEK_JE_FLAECHE |
+| M16 | wartet auf den Nutzer | nein | (Neubau-Probe) Relief/Parallax: Die neuen Häuser tragen eigene Texturen; Oberflaechendetails.cs überspringt sie. Nässe, … | Relief an den neuen Häusern ja oder nein |
+| M19 | nur im Spiel prüfbar | nein | (Baukasten) Im Spiel nicht gesehen (Außenstelle, nur headless und Blender-Rechenvorschau): Kinder 0,68-fach, Handheben und … | Kinder, Gesten, Haarfarbe im Fenster prüfen |
+| M21 | nur im Spiel prüfbar | nein | (Baukasten) Amtskette, Sitzen und Blick nur in der Rechenvorschau (Blender) und als Rechnung gesehen; im Fenster prüfen. | Amtskette, Sitzen, Blick im Fenster prüfen |
+| M27 | nur im Spiel prüfbar | nein | (Dom evangelisch) Rundbogenfries am Turm ist nur dunkel aufgemalt (Farbfeld, keine Kragsteine); die Glockenstube bleibt ohne … | evangelischer Dom im Spiel ansehen |
+| M28 | nur im Spiel prüfbar | nein | (von Darstellung) Stadtansicht.Domneubau.cs: Klickfläche, Schild und Turmmaß des evangelischen Doms sind von Modelle auf die … | game/scripts/Stadtansicht.Domneubau.cs Klickfläche und Schild prüfen |
+| M30 | nur im Spiel prüfbar | nein | (von Modelle) Fix 10 auf dem Grafik-PC mit frischem Import prüfen. Besonders wichtig sind Brandwände am G8-Knick, die … | Strohdach Fix 10 auf dem Grafik-PC prüfen (docs/bereiche/modelle.md:126) |
+
+#### Sound
+
+| Nr. | Ergebnis | Gestrichen | Eintrag (Anfang) | Beleg bzw. heutige Stelle |
+|---|---|---|---|---|
+| S3 | wartet auf den Nutzer | nein | Schritt 7: Lautheit gemessen und angeglichen (siehe „Lautheit angleichen“ unten); Ducking der Musik bei Ansagen ist da, … | game/scripts/KlangDienst.cs:175 nur Musik-Ducking; Ducking der Umgebung entscheidet die Hörprobe |
+| S5 | weiter offen | nein | Quellen: freesound.org nur CC0, Kenney (CC0); Lücken mit Stable Audio Open (Grafik-PC, der Teamleiter erzeugt). Nicht: … | docs/bereiche/sound.md:13 Regel zu Quellen, Lücken (S8, S13) bestehen |
+| S7 | wartet auf den Nutzer | nein | (Umgebung) Hörurteil des Nutzers zur Hörprobe 3 steht aus: Gesprächsfetzen (klingen sie nach Menschen, zu laut, zu oft, … | Hörurteil; Klänge unter game/assets/audio/umgebung/ |
+| S8 | weiter offen | nein | (Umgebung) Lücken für Stable Audio Open (Grafik-PC): Räder und Holz des Karrens (Ochsenkarren und Handkarren sind ohne … | game/assets/audio/umgebung/karren/ nur Hufe; Ochsenkarren gibt es nicht mehr (Karrenumbenennung.cs:9), Rest offen |
+| S9 | weiter offen | nein | (Umgebung) Vormerkung: Dorfnacht 817087 (Hochpass 150 Hz) und Mauersegler 478455 für den Sommer (Grillen 203598 laufen … | umgebung/HERKUNFT.md:27 führt 203598, weder 817087 noch 478455 |
+| S11 | wartet auf den Nutzer | nein | (Umgebung) Die robots.txt von freesound.org sperrt ClaudeBot ganz; die Recherche hat einzelne, nutzerveranlasste Abrufe … | Bewertung durch den Teamleiter; docs/bereiche/sound.md:19 |
+| S12 | weiter offen | nein | (Umgebung) Arbeitsende 20 Uhr steht noch als Zahl in den Kurven von KlangUmgebungModell (Stadtleben, Fenster der Rufe); … | game/scripts/KlangUmgebungModell.cs:421 (feste 20-Uhr-Fenster) |
+| S13 | weiter offen | nein | (Umgebung) Menschen: Hämmern nur Schmied und Steinmetz; Säge und Hobel für Tischler fehlen. Geflügel und das Schnauben der … | KlangStadtlebenKern.cs:19 nur Schmied, Steinmetz; Geflügel nach Uhr KlangUmgebungModell.cs:417, obwohl es inzwischen Hühner gibt (Stadtansicht.Tiere.cs) |
+| S14 | nur im Spiel prüfbar | nein | (Umgebung) Menschen: Beim Start der Partie liegen bis 6 Uhr alle zu Hause, um 6–7 Uhr gehen etwa 100 zur Messe: Das ist das … | Verhalten der Bürger morgens, nur im Lauf sichtbar; docs/bereiche/sound.md:22 |
+| S16 | weiter offen | nein | (Umgebung) Gesprächsfetzen: nur 14 Stück aus zwei arabischen CC0-Aufnahmen (sounds_from_palestine, Straße bei Nacht, … | 14 Dateien unter umgebung/rufe/gespraeche/ |
+| S17 | weiter offen | nein | (Umgebung) Glocken ohne Vorlage der Kölner Glockenordnung: Die Zeiten folgen den Regeln des Spiels (8, 10, 20, 22 Uhr); eine … | KlangUmgebungModell.cs:836 Zeiten nach Spielregel, keine Kölner Quelle |
+| S19 | weiter offen | nein | (Umgebung) Donner: Der Tiefpass sitzt am Bus (ein Wert für alle gleichzeitig klingenden Schläge, der zuletzt gesetzte gilt); … | game/scripts/KlangUmgebung.cs:387 ein Tiefpass am Donnerbus |
+| S21 | wartet auf den Nutzer | nein | (Umgebung) Regen nur gemessen, nicht gehört (Hörprobe 7 liegt beim Nutzer): Pegel (Regen im Freien klar über der … | Hörprobe 7 beim Nutzer |
+| S22 | weiter offen | nein | Blitzschlag: Rufe und Stimmengewirr an der Löschkette (CC0 suchen) | keine Löschketten-Rufe in Klang*.cs und umgebung/rufe/ |
+| S24 | wartet auf den Nutzer | nein | (Musik) Alles ungehört: Die 48 Stücke (23 + 25 aus Runde 2) sind vom Nutzer mit Suno erzeugt und gehört; Pegel (−17 LUFS … | Hörurteil; Pausen in game/scripts/MusikModell.cs:283 |
+
+#### Leveldesign
+
+| Nr. | Ergebnis | Gestrichen | Eintrag (Anfang) | Beleg bzw. heutige Stelle |
+|---|---|---|---|---|
+| L2 | weiter offen | nein | (–) Reichskarte zum Wechsel zwischen den Städten (Idee, später) | keine Reichskarte in game/scripts und src (Idee) |
+| L3 | weiter offen | nein | Umlandmodelle sind größer als ihre Fläche im Katalog (z. B. Grube 22 × 18 m auf 16 × 14, Wachturm 12 × 12 auf 4 × 4; die … | game/daten/katalog.json:32 (Grube 16 × 14), :39 (Wachturm 4 × 4), Fläche unverändert |
+| L4 | wartet auf den Nutzer | nein | Greybox: Vier Wege im Umland laufen über die Fläche eines Umlandbetriebs (Klosterhof-Weg über den Kräutergarten, … | Wege der Greybox in der Kartenwerkstatt neu führen (game/karten/greybox.json) |
+| L6 | weiter offen | nein | Kartenwerkstatt: Das Gassennetz der Werkstatt hängt Markt, Tore, Höfe, Karrenplätze und (seit PR #172) die Gatter der … | game/scripts/Stadtansicht.Kartenwerkstatt.Wege.cs:218 Kommentar „Türen der Häuser kommen im Spiel dazu, hier nicht“ |
+| L7 | weiter offen | nein | Kartenwerkstatt: Das Raster einer Bauzone zeigt jedes Feld, dessen Mitte in der Zone liegt, mit allen vier Kanten – an … | game/scripts/Stadtansicht.Bauen.cs:588 (Feldmitte entscheidet, alle vier Kanten) |
+| L8 | nur im Spiel prüfbar | nein | Kartenwerkstatt: Beim ersten Klicktest der Probepartie (neue Karte, PR #172) meldete Godot einmal beim Laden der … | Fehlermeldung beim ersten Start nach Import, nur im Lauf zu beobachten |
+| L10 | weiter offen | nein | Probestadt: Der Sandfluss schneidet sich im Rand bei (≈ 410 \| 195) 1,58 m über den Freibord ein – knapp unter der … | game/karten/probestadt.json:326 Sandfluss unverändert; Einschnitt nicht neu berechnet |
+| L11 | weiter offen | nein | Köln (PR #213): Weitere Nebengassen, Plätze (Waidmarkt, Domplatz) und Wohnhäuser folgen mit der Verfeinerung in der … | game/karten/koeln.json: Verfeinerung in der Werkstatt, nicht belegt erledigt |
+| L12 | nur im Spiel prüfbar | nein | Köln (PR #213): Leistung auf der T400 (Hoch, Startblick) 13,7 Bilder/s, GPU 36,8 ms, 3.900 Zeichenaufrufe gegen 17,1 … | Leistungsmessung am Gerät |
+| L14 | nur im Spiel prüfbar | nein | (von Kern) Köln seit 31.10.2026 (Entscheidung des Nutzers, Branch phase5/gehtempo): Alter Markt und Heumarkt an den Enden … | ob der Dom den Alter Markt verdeckt, nur im Bild |
+| L19 | weiter offen | nein | (an Darstellung, Häuserzeilen PR 4) Restflächen Köln: Seit die Flächen der alten Plätze und der Ufer Bauzone sind, hat Köln … | game/karten/koeln.json weiter 23 Restflächen; Gewichte game/daten/restflaechen.json |
+| L20 | weiter offen | nein | Köln: Am Deutzer Nordtor enden Deutzer Kirchstraße und Mülheimer Weg 5 cm neben der Tormitte (Tor z −46,95, Wege z −47). In … | game/karten/koeln.json Deutzer Nordtor z −46,95, Wege z −47 |
+
+#### Spiel-KI
+
+| Nr. | Ergebnis | Gestrichen | Eintrag (Anfang) | Beleg bzw. heutige Stelle |
+|---|---|---|---|---|
+| KI6 | wartet auf den Nutzer | nein | Aufschlag am Hafen „spürbar“ (Ziel des Nutzers, Hafen v2): Mit 3–5 % ändert sich in Köln weder die Wahl der Bauorte noch das … | Köln hat noch keinen Werkstatt-Bauplatz (kein nurWerkstaetten in game/karten/koeln.json) |
+| KI8 | weiter offen | nein | (von Kern) KI-Stärke (KI ÷ Bezug) 0,95 → 0,85 durch die Bremse für KI-Diebe und -Geldleiher (Datenversion 101) – ansehen, ob … | src/Reichsgilde.Core/Ki/KiRivale.cs:741 (Geldleihe je Tag), keine Änderung belegt |
+| KI11 | weiter offen | nein | Bauort nach dem Hafen: Die Bauortwahl nimmt die Fahrzeiten der Jahreszeit, in der sie entscheidet (Schlamm im Frühling, im … | src/Reichsgilde.Core/Ki/KiRivale.cs:732, KiRivale.Standort.cs:34 Fahrzeit der laufenden Jahreszeit |
+| KI14 | weiter offen | nein | Vorsorge gegen Diebe: nicht gemessen mit vorsichtigen oder wagemutigen Rivalen, anderen Völkern und über 20 Jahre hinaus … | docs/WIRTSCHAFTSMODELL.md:3361 gemessen nur mit diesem Aufbau (Normalprofil, 20 Jahre) |
+
+#### Infra
+
+| Nr. | Ergebnis | Gestrichen | Eintrag (Anfang) | Beleg bzw. heutige Stelle |
+|---|---|---|---|---|
+| I2 | wartet auf den Nutzer | nein | Lizenz der Inhalte (PR #240): Die Anwaltsprüfung kommt erst zur Veröffentlichung des Spiels (Nutzer, 30.11.2026); dann … | erst zur Veröffentlichung (Nutzer 30.11.2026); LICENSE-INHALTE.md regelt Code-Zeichenketten nicht |
+
+### Übrige offene Einträge aus der Liste vom 27.12. (heute nicht erneut geprüft)
+
+Stand und Beleg wie in [offene-punkte-2712.md](offene-punkte-2712.md). „Fundstelle“ heißt dort nur, dass eine genannte Stelle im Code steht.
+
+| Nr. | Stand 27.12. | Geprüft 27.12. | Eintrag (Anfang) |
+|---|---|---|---|
+| D1 | offen | Fundstelle | (Patrizier Zwerg und Elb, Stufe 3, Reste für Patch 0007) Klicktest im Spiel am 24.11.2026 gemacht (Vulkan, Pixel-Look an und … |
+| D2 | erledigt, Rest offen | einzeln | (Karren in der Kurve) Das neue Pferd vom Grafik-PC passt über die vorhandenen Anker (Anker_Pferd_L/R, Anker_Deichsel) ohne … |
+| D3 | offen, im Spiel prüfen | Fundstelle | (Passantendeckel) Messung und Klicktest fehlen noch (Fensterläufe nur mit Nutzerfreigabe; die NAS macht sie beim … |
+| D4 | offen | einzeln | (Ladezeit) Rathaus, Dom und Kirchen bauen ihre Innenräume noch beim Laden (Rathaus 3 bis 4 s unter Last); Betriebe der … |
+| D8 | offen, im Spiel prüfen | Fundstelle | (Pferd, NAS) Im Godot-Fenster zu prüfen (kein Fenster auf der Außenstelle): Import der drei GLBs … |
+| D10 | offen | Fundstelle | (Umland) Felder: Am Rand zu Wegen, Gebäuden und Aussparungen bleiben die Ränder Treppen aus ganzen Zellen (2 m längs, bis 8 … |
+| D11 | offen, im Spiel prüfen | Fundstelle | (Relief Kanten/Pixel) Klicktest NAS: Kanten an Dach/Giebel und Wandecken (Streifen, Kantenschatten, Naht der Reihen an … |
+| D29 | offen | Fundstelle | Bodenhaftung weiter verbessern (Umgebungsverdeckung ist seit PR #142 da): PCSS (LightAngularDistance > 0: Schatten werden … |
+| D45 | offen, im Spiel prüfen | Fundstelle | Räume in Modellen sind auf Software-Rendering abgestimmt (opengl3): auf einer echten Grafikkarte Helligkeit der Räume … |
+| D54 | offen | einzeln | Takt der Figuren mit dem Raum: Die Tabelle RaumTakt (Stadtansicht.Innenmodell.cs) ist eine Übergangslösung; sauberer wäre … |
+| D55 | offen | Fundstelle | Die Schleife der Figuren ist im Spiel eine Bildlänge kürzer als in Blender (Figur.Dauer = Länge der Animation − … |
+| D57 | offen | einzeln | Klicktest ab Stufe 2: --ausbauen=&lt;n> verbraucht den Tag (der Umbau zählt nur Arbeitsminuten, Betrieb.Arbeitsminute: zwei … |
+| D58 | offen | Fundstelle | Oberflächendetails, Grundkörper: Die Dinge der Greybox, die noch nicht Modelle sind (Räume von Dom, Rathaus, Wohnstube und … |
+| D62 | offen | Fundstelle | Alchimist, Auslage im Laden: Die untere Regalreihe (Auslage_5 bis 8) liegt im Blick vom Eingang hinter dem Klickfeld des … |
+| D63 | offen | einzeln | Alchimist, Auslage: Flaschen und Tiegel sind Zylinder aus dem Spiel (AuslageNetz); liefert der Modell-Agent eigene Gefäße, … |
+| D65 | offen, im Spiel prüfen | Fundstelle | Alchimist, Dampf und Auslage sind unter Vulkan (NVIDIA T400) und im Compatibility-Renderer (opengl3, llvmpipe) angesehen; … |
+| D67 | offen | einzeln | Innenraum des Parfumeurs: Die Form der Auslage im Laden hängt im Code am Werkstil (AuslageBauen: Siederei = Flakons und … |
+| D70 | offen | Fundstelle | (Prediger) Der Prediger auf der Kanzel ist eine eigene Figur und kein Arbeiter des Hauses; wer will, dass einer der Gesellen … |
+| D71 | offen | Fundstelle | Die Render-Ebenen 21 und 22 (Skriptorium, Schatzkammer) liegen über den 20 Ebenen, die der Godot-Editor anzeigt; die … |
+| D72 | offen | Fundstelle | (Prediger) Die bunten Felder der Kirchenfenster sind Farben wenige Millimeter vor dem Fensterglas und leuchten nicht selbst, … |
+| D76 | wartet auf den Nutzer | Fundstelle | Grafikeinstellungen: Die Kartenwerkstatt (PR #168) nutzt dieselbe Stadtansicht und zeigt darum auch Miniatur-Unschärfe, … |
+| D80 | offen | einzeln | „Haltet den Dieb!“ als Ruf fehlt: Es gibt keine passende CC0-Aufnahme (zu erzeugen wäre Sache von sound). |
+| D81 | offen | Fundstelle | (Dieb) Der Kartentisch öffnet das ganze Hinterzimmer (Banden, Briefe, Wächter): Ein eigenes, kleineres Fenster nur für die … |
+| D83 | erledigt, Rest offen | einzeln | (Gardist) Die Wachleute setzen sich ohne Weg um wie die Diebe (kein Aufstehen, Gehen, Hinlegen; wer auf Streife oder ins … |
+| D85 | offen | Fundstelle | (Gardist) Der Wachplan (Karte an der Wand) hat eine eigene kleine Tafel (WachplanAnzeige: wer wo ist, Zelle, Sold und … |
+| D86 | offen | Fundstelle | (Gardist) Die Gefangenen sehen aus wie ärmliche Diebe (Lehrlingsgewand, mancher Ork), nicht nach dem Aussehen der Diebe des … |
+| D87 | offen | Fundstelle | (Geldleiher) Schreiber, die Bürger oder Vornehme bedienen, stehen wie die für die Kaufleute am Wechseltisch (Schreiber_1–4): … |
+| D88 | offen | Fundstelle | (Geldleiher) Das Kontor der Geldleihe heißt in der Raumleiste wie das Kontor des Hauses „Kontor“ (Schlüssel „Kontor“ im … |
+| D92 | erledigt, Rest offen | einzeln | (5a) Felder sind nur Bild: keine Arbeiter, kein Wachstum nach Jahreszeit außer „kahl im Winter“ (FeldJahreszeit: Winter 1, … |
+| D96 | offen | Fundstelle | (5c) Fähre: Kein Fährmann an der Winde (Anker_Faehrmann), die Klappen des Prahms bleiben flach (der Steg liegt auf Höhe des … |
+| D120 | offen | Fundstelle | Modell-Texturen, Gruppe 3: modelle_normal_rauheit.webp ist mit 22 Schichten 19,4 MB groß (verlustfrei); bei weiteren … |
+| D123 | offen | Fundstelle | Sonnenzeiten: Fest an der Uhr bleiben bewusst die Messe (messeUm, Spielregel) und die Fensteranteile im Wohnhaus (20–23 Uhr, … |
+| D129 | offen | einzeln | (Feuer) In Hauptmenue.cs (Bereich Oberfläche) steht ein kleiner Haken für --feuertest (Feuertest.Angefordert, … |
+| D130 | offen | Fundstelle | (Feuer) Das Flipbook „wild“ (Gebäudebrand) reicht oft bis an den oberen Bildrand und wirkt eher als lohende Masse als in … |
+| D131 | offen | einzeln | Nebel: Der Volumennebel (Morgendunst Hoch) misst seine Höhe ab y = 0, nicht ab dem Gelände (Godots FogVolume); auf Karten … |
+| D133 | offen | Fundstelle | Nebel: Nachts sieht man den Nebel an Land kaum (so dunkel wie die Wiese im Mondlicht, gewollt: nie heller als eine … |
+| D135 | offen, im Spiel prüfen | Fundstelle | Tropfkante: Nahbilder mit --freiekamera=1 (flacher Blick, perspektivisch) nachholen, sobald die freie Kamera auf main ist. |
+| D136 | offen | Fundstelle | (Feuer) Schornsteine kommen aus der Geometrie (SchornsteineSuchen, seit Regen 4 mit Schaft, Lage auf dem Dach und je Stufe … |
+| D137 | offen | einzeln | (Feuer) Ein Werkstattbrand zeigt Flammen nur, wenn die Darstellung den Anstieg der Reparaturminuten sieht; nach dem Laden … |
+| D138 | offen, im Spiel prüfen | Fundstelle | (Feuer) Gebäudebrand neu (Branch phase5/feuer-gebaeudebrand): Nicht im Spiel gesehen (Außenstelle ohne Fenster): Die neuen … |
+| D139 | offen, im Spiel prüfen | Fundstelle | (Feuer) Nach dem Nutzerfeedback: Gebaut sind F2 (Eimer 2,3-fach, Abstand 1,7 m bleibt), F3 (Regen länger, schmaler, … |
+| D141 | offen | Fundstelle | (Feuer) Helfer der Löschkette sind echte Passanten (Passant.Eingezogen); nach der Kette geht ihr Plan weiter, sie springen … |
+| D142 | offen | Fundstelle | (Feuer) Modelle bekommen eigene Anker Anker_Fenster… und Anker_Dach… (das Spiel liest heute Geometrie); Wunsch an die … |
+| D143 | offen | Fundstelle | (Feuer) Der Schein um die Flammen (lichtfleck.gdshader) liest die Tiefe der Szene: Wasser und andere durchsichtige Flächen … |
+| D144 | offen, im Spiel prüfen | Fundstelle | SDFGI: Messung auf der RTX 4080 – Räume mit --givergleich=0,1,2,3 --givergleich-auch=wohnhaus,rathaus bei Tag … |
+| D152 | offen | Fundstelle | Schollen 2: Der Prahm fährt zu einem wartenden Karren mit 8 m/s und setzt sich bei Mitfahrt auf dessen Stelle … |
+| D153 | offen, im Spiel prüfen | Fundstelle | SDFGI, Räume ab Stufe 2 und 3 (Sägehalle, Bauhütte, Laden, Laborturm, Duftpavillon, Saal, Skriptorium, Schatzkammer, … |
+| D154 | offen | Fundstelle | SDFGI, Godot: Punkt- und Spotlichter kommen bei einer Zellhöhe unter 100 % in Kaskaden weit unter oder über der Höhe 0 nicht … |
+| D164 | offen | Fundstelle | Karren am geschlossenen Stadttor (Karren.WartetAmTor, Umland): Der Zug fährt im Bild bis zum Halt am Platzrand und steht … |
+| D167 | offen | einzeln | (von Kern) Köln seit 31.10.2026: Die Plätze liegen an den Enden der Mauer und in Deutz, keiner mehr in der Mitte. Der erste … |
+| D168 | offen | Fundstelle | Passanten: Der Losgehversatz (bis 45 Spielminuten) kann länger sein als ein Aufenthalt; dann ist die Figur beim nächsten Weg … |
+| D170 | offen | Fundstelle | Passanten, Rechenzeit Köln zur vollen Stunde (11 Uhr): schlimmstes Einzelbild der Passanten noch 26 und 33 ms (zwei Läufe), … |
+| D174 | offen | Fundstelle | (von Kern) Nachbesserung nach der Prüfung vom 1.11.2026 (Branch phase5/gehtempo, Auftrag des Teamleiters; Einzelheiten in … |
+| D175 | offen | einzeln | (von Kern) Jahreszeiten mit Folgen (Datenversion 69, Stadtwirtschaft.Jahreszeiten, Spielbuch „Jahreszeiten“). Was die … |
+| D179 | wartet auf den Nutzer | Fundstelle | (Felsen R4, D5) wand_mittel_1 hat seit R7 (Commit 70598c41) 30° Fallen und Front-Neigung 0,22 statt 38° und 0,3. … |
+| D185 | offen, im Spiel prüfen | Fundstelle | (Felsen R6) Leistung des Felswand-Satzes messen: tools/klicktest/fels_messung.ps1 (Hoch/Ultra, Zoom 25/50/100, freie Kamera … |
+| D186 | offen | einzeln | (von Darstellung, Ton) Die Rufarten „Hahn“ und „Gefluegel“ in KlangUmgebungModell.cs haben nur eine Seite (Pan), keinen Ort: … |
+| D187 | offen | Fundstelle | (Restflächen) Neues Thema = Eintrag unter themen, Baukasten unter modelle und Gewichte unter erweiterung (ersetzt nur … |
+| D188 | offen | Fundstelle | (Restflächen) Die Kartenwerkstatt zeigt die Füllung nicht; FuellungAufbauen(karte) baut ohne neues Würfeln neu, sobald die … |
+| D190 | offen | Fundstelle | (Zeichenaufrufe) Weiterer Hebel, noch nicht gebaut: die Flächen der Gebäudemodelle (13 bis 15 je Haus, in jeder Ansicht … |
+| D192 | offen, im Spiel prüfen | Fundstelle | (Zeichenaufrufe) Die Bilder/s der NAS sind zum Vergleichen zu unruhig (Last durch andere Läufe, 40 bis 100 ms Bildzeit); nur … |
+| D193 | offen | Fundstelle | (Ladezeit, für den Ladebildschirm-Plan Teil 2; Köln, Vulkan RTX 2000 Ada, Rest nach „Köln lädt schneller“, je ungefähr bei … |
+| D197 | offen | Fundstelle | (Werkstatt-Pinsel) Nach dem Strich bleiben in Köln und der Greybox noch einzelne Bilder über 33 ms (Rechenzeit über … |
+| D198 | offen, im Spiel prüfen | Fundstelle | (Werkstatt-Pinsel) Ungeprüft: Die Pinselmessung misst headless nur die Rechenzeit; Grafikkarte, Hochladen der Bilder und das … |
+| D202 | offen | einzeln | (Probe Passanten Weg A) Offen am Modell: Völker nur gleichmäßig skaliert, keine eigenen Ork- und Ogerformen; Hände ohne … |
+| D203 | offen | einzeln | (Vollausbau Passanten) Offen: Körperform, Arme und Hände von Ork und Oger (Nutzer: noch klobig, Hände dünn; Referenzbild des … |
+| D209 | offen | einzeln | (Köln, Paket 3) Anker_Waage am Stapelhaus ist noch ungenutzt (für eine spätere Wiege-Bewegung oder einen Händler) |
+| D211 | offen | Fundstelle | (Weganlegen) Nach dem Weg bleiben in Köln als größte Einzelbilder (Rechenzeit über Leerlauf, auf den Leerlauf einer ruhigen … |
+| D212 | offen | Fundstelle | (Weganlegen) Ein Gewässer, das ein neuer Weg quert, baut das Wasser weiter ganz neu (in Häppchen, aber alle Flächen des … |
+| D213 | offen | Fundstelle | (von Kern) Kartenprüfung inkrementell (Branch phase5/pruefung-inkrementell, kern.md): Das lange Häppchen nach einem neuen … |
+| D214 | offen, im Spiel prüfen | Fundstelle | (Relief) Sichtprüfung im Spiel steht aus (Vulkan, NAS): Der geänderte oberflaeche.gdshader (Relief-Schichten, Parallax … |
+| D224 | erledigt (gegenstandslos), Rest offen | einzeln | (Karren, Teil d) Im Spiel nicht gesehen (Außenstelle ohne Fenster, nur headless): Räder (Drehrichtung, Bibliotheksstruktur), … |
+| D226 | erledigt (gegenstandslos), Rest offen | einzeln | (Karren, Teil d) Esel und Stier nicht gebaut; „Fressen“ und die Stehen-Varianten spielt nur das Skelett (nah), gebacken (ab … |
+| D228 | offen | Fundstelle | (von Kern) Karren.Fuhrmann (FuhrmannIn, Fuhrmann, Faehrt) und eine Ausnahme im Test „Katalog“ (karren/ statt fahrzeuge/) … |
+| D232 | offen | einzeln | (Neubau-Probe, an Kern) Ausnahme im Test „Katalog: Modelle und Katalog passen zusammen“ für gebaeude/neubau/ (eine Zeile in … |
+| D233 | offen, im Spiel prüfen | Fundstelle | (Neubau-Probe) Nicht geprüft: Köln, steile Hänge (in der Probestadt nur der sanfte Osthang, dort steht das Haus auf dem … |
+| D240 | offen | Fundstelle | Handheben ist weiter die Knochenpose aus GesteAnwenden (Teil 2 ersetzt sie durch Clips); Hände stehen bei kleinen Völkern … |
+| D247 | erledigt, Rest offen | einzeln | (Neubau Rathaus) Außenumbau Köln: Die sieben Räume stehen in Köln mittig in der Kölner Hülle (koelner_rathaus.glb, 22 × 13 … |
+| D256 | offen, im Spiel prüfen | Fundstelle | (Arbeitsbewegungen) Hocker der kleinen Völker „für jetzt so lassen“ (Nutzer 14.11.2026, Variante a): Über der Schulter … |
+| D257 | offen | Fundstelle | (Wasser, Strömungsfeld) Schaum am Ufer und an Pfeilern, Mündungslinien und Eisbrei treiben weiter linear mit der Strömung … |
+| D258 | offen | einzeln | (Ein Baukasten) Waffenrock der Torwache und die Mitra fehlen der Figur mit Passanten-Skelett (Teil gibt es nur im alten … |
+| D261 | offen | Fundstelle | (Neubau Stufe 2/3) Die Räume gibt es jetzt je Haus (&lt;datei>_&lt;raum>_innen); die Häuser der Stufe 1 in den Grundformen 2 … |
+| D262 | offen, im Spiel prüfen | Fundstelle | (Stoff) Im Fenster ansehen (Nutzer): wie stark Rock und Schürze beim Gehen nachschwingen (FigurenLod.StoffSteife 2,5, … |
+| D267 | offen, im Spiel prüfen | Fundstelle | (Stoff) Die Feder im Spiel kennt die Sitzfläche nicht (Godots SpringBoneCollisionPlane3D ist unendlich und sperrte auch den … |
+| D269 | offen | Fundstelle | (Steinebenen) Innenblätter ohne Steinwahl. K4 PavingStones142 (Pflaster, Böden) ist nirgends eingesetzt; passende Bänder … |
+| D272 | offen | einzeln | (Klappbrücke, von sound) Kettenrasseln, Knarren der Klappen und Zahnradklicken beim Öffnen und Schließen (Animationen … |
+| D277 | erledigt, Rest offen | einzeln | (Klappbrücke Einbau) Die Stoffe der Brücke (Trim, Verdeckung) sind in Stadtansicht.Klappbruecke.cs verdrahtet; im … |
+| D278 | offen, im Spiel prüfen | Fundstelle | (von Kern, 16.11.2026) Köln hat wieder zwei Pferche: Die Karte legt das Thema fest (neues Feld thema der Restfläche, … |
+| D279 | offen · in Arbeit | einzeln | (von Kern, 16.11.2026) Die Kapazitätsprüfung setzt jetzt auch Gebäude der Art „Wohnhaus“ (die Startwohnhäuser); … |
+| D284 | offen | Fundstelle | (Behang-Stoff) Die Stofftextur liegt im Objektraum, nicht auf dem Tuch: Schwingt der Behang seitlich (wenige Zentimeter), … |
+| D293 | offen | Fundstelle | (Wohnhaus Mensch, Grundform 2) Die Laterne des Hauswächters hängt wie bei den Elben vor dem Türblatt (Straßenwand y −0,13, … |
+| D296 | erledigt, Rest offen | einzeln | (Wohnhaus Elb, Stufe 2/3) Nicht im Spiel gesehen: nur Blender-Rechenvorschau (Pixel-Look nachgebaut) und Godot --headless; … |
+| D297 | offen | Fundstelle | (Wohnhaus Mensch und Zwerg, Stufe 2/3) Noch wie vor dem Klicktest der Elben: Vordach ohne Dicke (Dachfläche und Untersicht … |
+| D303 | erledigt, Rest offen | einzeln | (Halbling-Fix, zweiter Klicktest 19.11.2026) Im Spiel gesehen (Vulkan, Pixel-Look an und aus): Dach S2/S3 blau, Backstein S3 … |
+| D306 | offen, im Spiel prüfen | Fundstelle | (3D-Gegenstände, Einbau) Kartentisch und Geldtruhe sind im Kontor eingebaut (Festlegungen des Nutzers vom 19.11.2026, … |
+| D307 | offen | Fundstelle | (Häuser, Bau auf der NAS; Feinschliff 2, 20.11.2026) 14 Häuser (Mensch Stufe 1, Halbling Stufe 1 Grundform 2 und 4, Halbling … |
+| D311 | offen | Fundstelle | (Modulares Wohnhaussystem) Noch nicht gebaut: Schmalhaus 3 m für Kulissenzeilen (k_g3, Nutzer: 3 m nur dort; im Atlas ist … |
+| D312 | wartet auf den Nutzer | Fundstelle | (Modulares Wohnhaussystem, Modulprüfung mit Fenster-Varianten, 21.11.2026) Alle zwölf Sätze, je drei Variantenrunden (105 … |
+| D313 | wartet auf den Nutzer | Fundstelle | (Modulares Wohnhaussystem, Ecken der Zeilen, 22.11.2026) Das fast schwarze Eckhaus auf den Bildern koeln_eck25 und … |
+| D314 | wartet auf den Nutzer | Fundstelle | (Modulares Wohnhaussystem, Modulprüfung nach dem Fix, 21.11.2026) Der Grafik-PC hat die Befunde der ersten Prüfung im … |
+| D315 | offen, im Spiel prüfen | Fundstelle | (Modulares Wohnhaussystem) Nicht gemessen: Zeichenaufrufe und Bildzeit einer Stadt mit Zeilen gegen dieselbe Stadt ohne (das … |
+| D316 | offen | einzeln | (Dom katholisch) Kein Katalogbild für dom_katholisch in der Palette der Kartenwerkstatt … |
+| D317 | offen · in Arbeit | einzeln | (Dom katholisch) Die Blätter des Doms (dom_trim_*, dom_innen_trim_*, AO-Atlanten) sind nicht im Vorladen (Vorladen.cs), … |
+| D318 | offen | einzeln | (Dom katholisch) Der Bischof trägt keine Mitra (der Baukasten hat keine; Nutzer: eigener Auftrag). Vorgemerkt vom Nutzer, … |
+| D319 | offen | Fundstelle | (Dom katholisch) Das Glas hat einen Farbton für alle Fenster; Bildfenster mit mehreren Farben wären eine Erweiterung von … |
+| D321 | offen, im Spiel prüfen | Fundstelle | (Dom katholisch) Brand am neuen Dom (--blitzschlag=Dom) nicht angesehen; die Stoffnamen sind die des Rathauses (Schiefer, … |
+| D322 | offen | Fundstelle | (Dom-Folge) Im Dom innen zeichnen sich im Pixel-Look die Mauerlagen als waagerechte Streifen ab (Blatt dom_innen_trim, Zweig … |
+| D324 | offen | einzeln | (Karren selbst fahren) Kamera zum Karren (Knopf in der Fahrtafel, springt zum gewählten Karren) ist nicht gebaut: Es braucht … |
+| D325 | offen | Fundstelle | (Karren selbst fahren) Fahrt Betrieb → Betrieb zeigt der Karren auf dem Weg des Kerns … |
+| D327 | offen | Fundstelle | (Bodenflecke) Einwohnerhäuser und die alten Wohnhaus-Modelle (fachwerkhaus bis stadthof, nur noch mit --neubauprobe=0; … |
+| D332 | erledigt, Rest offen | einzeln | (Häuserzeilen PR 5) Kulissen auf Resten unter 4 m (3 m nach dem Anschneiden) bleiben leer, es gibt kein 3-m-Modul (k_g3); … |
+| D333 | offen | Fundstelle | (--laden) Ein Spielstand, der sich nicht laden lässt (alte Version), schreibt nur eine Zeile ins Protokoll und startet still … |
+| D334 | erledigt, Rest offen | einzeln | (Häuserzeilen, Klicktest 03.12.2026) Hanglagen in Köln nicht abschließend geprüft (in den gewählten Ansichten war das … |
+| D338 | offen | Fundstelle | (Stadtpalais s4 / Stadthof s5) Mit --neubauprobe=0 fehlen Hinterzimmer und Bibliothek (Neubau-Räume hängen am Schalter) und … |
+| D339 | wartet auf den Nutzer | einzeln | Skripte tools/modelle/stadtpalais.py und stadthof.py (Bau der gelöschten alten Modelle) und die Bilder … |
+| D340 | offen, im Spiel prüfen | Fundstelle | (Füllhäuser) Im Godot-Fenster nicht gesehen (NAS, kein Klicktest, Auftrag): Bilder bei Zoom 25, 50, 100 (Pixel 2 und 3, … |
+| D343 | offen | Fundstelle | Trim-Sheets aus trimsheet.Blatt.speichere vor dem 12.12.2026 (Albedo linear abgelegt, Entscheidung „Köln P3a … Farbraum“): … |
+| D346 | offen | Fundstelle | (Haar H3) Der Bart folgt den Gesichtsreglern des Editors nicht (Haut-Korrektur nur für die Mimik gebaut); Hautshader … |
+| D347 | offen, im Spiel prüfen | Fundstelle | (Kölner Dom innen, Klicktest 14.12.2026 gemacht; Bilder Austausch\dom_innen_einbau\klicktest\beste) Gesehen und gut: … |
+| D348 | offen, im Spiel prüfen | Fundstelle | (Kölner Dom innen) Parallax der Relieftafeln läuft über das Standardmaterial (HeightmapScale 4,5 = 45 mm, Tiefenparallax 4/8 … |
+| D349 | offen, im Spiel prüfen | Fundstelle | (Kölner Dom innen) Die Halle läuft im Pixel-Look wie alle Standardmaterialien über den Vollbild-Pass; die Pixel-Mip des … |
+| D352 | offen | einzeln | (Gelände, N4-Klicktest 16.12.2026) Die Prüffigur am Hofsaum (Hirte, hof_saum_figur) meldet sich im Log, ist im Bild aber … |
+| D357 | offen | einzeln | (Kollision W-2) Handkarren am Greybox-Markt: Passanten geraten an der Naht zwischen Wagen und Deichsel 0,4–0,5 m in den … |
+| D358 | offen | einzeln | (FPS) Etwa 2 s Standbild kurz nach dem Ladebild (Köln): Die Zeit liegt in der Arbeit der Knoten außerhalb aller gemessenen … |
+| D359 | offen | einzeln | (Stadttracht G-1) Freigeschaltet sind Menschen, Zwerge, Elben und Halblinge, Männer und Frauen; außer den Menschen nur … |
+| D360 | offen | einzeln | (Stadttracht G-1) Nächster Schritt beim Elb: Gugel mit zwei gesäumten Ohrdurchlässen (N2-2). Bis dahin bleiben Zwerge, Elben … |
+| D364 | offen | einzeln | (Stadttracht G-1) Haar der Halblingin unter der Haube (Nutzer N2-9): kurzes verschwindet ganz, langes und Zöpfe kommen unter … |
+| D365 | offen | einzeln | (Köpfe in Räumen) Das Arbeitsmodell hat keine Ohren. Bei kurzem Haar ist die Schläfe drinnen glatte Haut. Das löst sich mit … |
+| D366 | offen | einzeln | (Barett) Neu modellieren mit eigener gemalter Textur: weicher Wollfilz oder Samt mit Falten, leicht hängende Krempe, Naht … |
+| D368 | offen | einzeln | (VS-6) Ratsherren und Kandidaten hinken auf der Straße und tragen Klappe bzw. Verband; eigener Schritt nach diesem PR |
+| D369 | offen | einzeln | (Versehrungen VS-1, nächster Schritt) Hinken auf der Straße: Im normalen Spiel ist der Hinkgang noch nirgends zu sehen, denn … |
+| D370 | offen, im Spiel prüfen | Fundstelle | (Versehrungen VS-1) Oberhäupter auf der Zuhörerbank der Ratssitzung bekommen Klappe und Verband seit Abnahme 6 (sie nutzen … |
+| D373 | offen, im Spiel prüfen | einzeln | (von Modelle, Halslänge 22.12.2026) In figuren/koerper/z_w1.glb und h_w1.glb sitzt der Kopf 18,5 mm bzw. 25,6 mm tiefer … |
+| D375 | offen, im Spiel prüfen | Fundstelle | (API-Befunde 22.12.2026) Klicktest am PC steht aus, alles bisher nur im Code belegt und gebaut: - Innenansicht: … |
+| D378 | offen | Fundstelle | (API-Befunde) Ergrauen: Der Vergleichstext der Raumfiguren (Stadtansicht.Neubau.cs in NeubauInnenBeleben, … |
+| D379 | unklar | einzeln | (API-Befunde) Verdacht, nicht nachgestellt: Die Trittflächen abgerissener oder anders großer Häuser bleiben in _fundamente … |
+| D382 | offen | einzeln | (Verstärkte Eichentür, Symbol) einrichtung_eisentuer.png zeigt noch die alte Eisentür und muss eine verstärkte Eichentür … |
+| D384 | offen, neu | einzeln | (Dom der Ahtnen) Bisher nur Köln; die Neubau-Dome zeigen bei ahtnischem Stadtglauben weiter keine Einrichtung. |
+| D388 | offen, neu | Fundstelle | (von Leveldesign, Paket 3 der Dome, 12.12.2026) Die Greybox trägt dom_katholisch jetzt selbst (Fläche 20 × 38 m, Mitte −23 … |
+| D389 | offen, neu | einzeln | (Stadttracht G-1) Die Frisuren em03, em07, em09, ew01, ew02, ew06, ew10 und zm05 stecken mit Karten 35 mm und tiefer im Hemd … |
+| D390 | offen, neu | Fundstelle | (S2) Arbeiter auf der Baustelle (S2-17) folgen als eigener Schritt; ihre Plätze stehen schon in BauStellen. Stadtbaustellen … |
+| D392 | offen, neu | einzeln | (Schmied Stufe 3) Feine Inneneinrichtung als eigener Schritt (Nutzer 22.12.2026): Requisiten, Bücher am Lese- und … |
+| D394 | offen, neu · in Arbeit | Fundstelle | (Schnee, Gegenstände) 14 Stadtgegenstände der Restflächen (props/fuellung_stadt_…, zusammen rund 40 m² nach oben, am größten … |
+| D395 | offen, neu | einzeln | (Schnee, Schmiede) Die Sandsteinquader (Schmied_Sand, Parallaxe) bekommen keinen Schnee und keine Nässe: Kaminköpfe und … |
+| D398 | offen, im Spiel prüfen, neu | Fundstelle | (Fehlersuche Anzeige, 23.12.2026) 22 Befunde in docs/entwuerfe/fehlersuche-anzeige-2312.md. Offen sind dort noch: Pausen der … |
+| D399 | offen, im Spiel prüfen (gekürzt), neu | einzeln | (Hänger, 23.12.2026) Die Behebungen aus docs/entwuerfe/fehlersuche-anzeige-2312.md (Vögel, Tiere, Strömungsfeld, Gärten, … |
+| D400 | offen, neu | Fundstelle | (von Oberfläche) Lange Bilder beim Setzen der Startplätze, die jedes neue Gebäude betreffen (--ladezeit=dauer, Probestadt, … |
+| D401 | offen, neu | erledigt (27.12.) | (Meldungen, 25.12.2026) Der Knopf „Zum Wohnhaus von …“ in einem Brief über ein Haus eines Rivalen bewegt die Kamera nicht … |
+| D402 | offen, neu | einzeln | (Zeilenbrand) Auf den dicken Strohdächern der Zeilen fehlt nach dem Brand der Ruß, die Wände darunter sind schwarz: Die … |
+| D403 | offen, neu | Fundstelle | (Zeilenbrand) Weitere Lücken beim Ruß, alle schon vorher so: An der Straßenseite der übrigen Häuser wird nur das Erdgeschoss … |
+| D404 | offen, neu · in Arbeit | einzeln | (von Leveldesign, 25.12.2026) Streife: Zum Mauerweg zählen Gassenpunkte bis 12 m von der Mauer (MauerAbstand in … |
+| D405 | offen, neu | einzeln | (von Leveldesign, 25.12.2026) Mauer am Hang: MauerStueckBasis (Stadtansicht.Mauer.cs) dreht jedes Mauerstück in die Neigung … |
+| D406 | offen, neu | einzeln | (von Leveldesign, 25.12.2026) Durchfahrt der Stadttore: Das Spiel hält in jedem Tor eine 5 m breite Gasse frei … |
+| D407 | offen, neu | Fundstelle | (S2, Baugerüst) Ohne Gerüst bleibt an der hinausgerückten Linie (S2-24) nur noch der Stadthof der Elben (S5 g1). Wo am Platz … |
+| D410 | wartet auf den Nutzer, neu | einzeln | (S2, Baugerüst) game/assets/modelle/requisiten/s2_geruest.glb wird nicht mehr benutzt und kann nach der Abnahme weg. |
+| D415 | offen, neu | Fundstelle | (Kleiderdatei, Fernfassung) Beim Mann bleibt hinten rechts in der fernen Borte eine Stufe von 5 mm (Leinenkante) und 7 mm … |
+| D423 | offen, neu | Fundstelle | (Vorladen, 25.12.2026) Nach jedem Godot-Update neu prüfen: Der Stillstand beim ersten Start steckt in Godot 4.7.2 … |
+| D424 | offen, neu | Fundstelle | (Vorladen, Vorschlag) Die acht Körper brauchen beim Laden am längsten (NAS je 0,35 bis 0,75 s), weil ihre rund 15 Bilder … |
+| D425 | offen, neu | Fundstelle | (Vorwärmen, 25.12.2026) Auf langsamen Rechnern bleiben Regen und Schnee unvorgewärmt: Dauern die ersten drei Bilder hinter … |
+| D427 | offen, neu | einzeln | (Räume Weg 2, N2-12) Bisher tragen nur Menschenmann und Menschenfrau in der Wohnstube den Stufe-20-Körper. Es fehlen Kinder, … |
+| D430 | offen, neu | Fundstelle | (Räume, 26.12.2026) Im eigenen Wohnhaus baut das Spiel unsichtbar auch die alte Stube samt Figuren mit auf (schon vor den … |
+| D431 | offen, neu | Fundstelle | (Beenden, 26.12.2026) Nach jedem Godot-Update neu prüfen: Der Hänger beim Beenden steckt in Godot (Meldung … |
+| D433 | offen, neu · in Arbeit | einzeln | (Kartenwerkstatt, 26.12.2026) Karten sicher ersetzen: Die Werkstatt überschreibt Karten und den Felsgruppen-Katalog … |
+| D435 | offen, neu | Fundstelle | (Passanten, 26.12.2026) Reicht die Grenze von 2 s nicht (leerer user://passanten_vat/, langsamer Rechner), stockt das … |
+| D439 | offen, neu | einzeln | (Raumlaterne, 27.12.2026) Handlaterne der Wachen und Passanten ist noch das alte Teil in gebaeude/lichter.glb. Ein Tausch … |
+| D441 | offen, neu | einzeln | (Stadtkleidung, 27.12.2026) Die Finger schließen sich noch nicht um den Bügel der Laterne und den Stiel der Fackel (eigener … |
+| D443 | offen, neu · in Arbeit | einzeln | (Passanten, 27.12.2026) Zieht jemand weg, während im selben Augenblick jemand zuzieht, bleibt die alte Figur stehen, bis die … |
+| D444 | offen, neu | Fundstelle | (Nachtlichter, 27.12.2026) Lichtfleck und echtes Licht folgen einer getragenen Laterne ein Bild später, weil … |
+| D445 | offen, neu | Fundstelle | (Stadtkleidung, 27.12.2026) Der Strumpf steht über den Schuhrand: beim Menschenmann vorn als heller Zipfel (2,7 mm in Ruhe, … |
+| K3 | offen | einzeln | (Nutzer) Pausenregeln im Multiplayer |
+| K4 | offen | einzeln | (–) Sporadisches Leck beim Beenden im Rauchtest finden: „10 ObjectDB instances leaked“ und „10 RID allocations of type … |
+| K8 | offen | Fundstelle | (Nutzer) Ohne Karte (messen 30 20, Köln) baut die KI nicht, und seit Datenversion 40 gibt es dort keine Werkstatt mehr zu … |
+| K16 | erledigt, Rest offen | einzeln | (Plan des Nutzers, 27.10.2026; später mit Designfragen und Messung) Dom als Amt, Kirchen begrenzt: Der Stadt-Dom wird die … |
+| K18 | offen | einzeln | Dolch statt Rapier (PR #232): Der Parfumeur liegt die ersten Jahre unter dem alten Stand (nach 5 Jahren 4.013 statt 5.840 … |
+| K22 | offen | einzeln | (Mehrspieler) Partieaufbau für mehrere Menschen: NeuePartie kennt genau einen Menschen, der Spielstand merkt sich ein … |
+| K25 | offen | einzeln | (Mehrspieler M3) Was heute außer Befehlen den Zustand ändert, muss zu Befehlen im Zugtakt werden, sonst bleibt das … |
+| K29 | offen | Fundstelle | (–) Die Ersparnis eines Wegausbaus (Stadtwirtschaft.GesparteMinuten) rechnet wie das Spiel in ganzen Minuten; bei kleinen … |
+| K39 | offen | einzeln | (Raster-Bauzonen, an Oberfläche/Darstellung) Kartenwerkstatt: Knopf „Bauzonen berechnen“ (Kartenentwurf.BauzonenAusRaster(), … |
+| K57 | erledigt, Rest offen | einzeln | (Versehrungen, an Darstellung) Porträt-Ebenen (Narbe, Brandmal, Augenklappe), Leinenverband und Baukasten (Zusatzpose, … |
+| K58 | offen | Fundstelle | (Entscheidungen) messen meldungen zählt die Entscheidungen noch nicht (Plan N11, Abschnitt 5). |
+| K60 | offen, im Spiel prüfen | Fundstelle | (Neue Partie) Messung der KI-Stärke Leicht und Schwer (kiStaerke, Datenversion 85) mit messen bericht – die Werte sind … |
+| K61 | offen | Fundstelle | (Neue Partie) Mehrspieler: ZugWurf und SpielerWuerfeln gelten für den einen Menschen (Hof 1); für mehrere Menschen braucht … |
+| K62 | offen | Fundstelle | (Klappbrücke) Läuft der Schiffshandel wieder (schiffshandel.aktiv), kommt kein Zierschiff, und die Klappbrücke bleibt zu – … |
+| K67 | offen | Fundstelle | (Nur noch Bauzonen, alte Spielstände) Für Spielstände von vor dem 16.11.2026 bleiben im Kern: … |
+| K73 | offen | einzeln | (Hausfarbe aus dem Wappen, an Oberfläche/Darstellung) Die Musterhäuser im Hauptmenü (SpielhaeuserMuster) nehmen jetzt die … |
+| K75 | offen | Fundstelle | (Zufallsgegner, an Oberfläche) Die Kartenwerkstatt zeigt Umland-Startplätze und Namen der Stadt im Reiter Start nur an; … |
+| K79 | erledigt, Rest offen | einzeln | (Karren selbst) Strecke Betrieb → Betrieb hat noch keinen Kartenverlauf für das Bild (nur Stücke für Fahrzeit und … |
+| K83 | erledigt, Rest offen | einzeln | (Häuserzeilen PR 2) Die Kapazitätsprüfung (Kapazitaetspruefung, Kartenwerkstatt) steht noch auf dem freien 2-m-Raster, auch … |
+| K85 | offen | einzeln | (Häuserzeilen PR 2) Mit Format 5 lädt das Spiel keine älteren Spielstände mehr; die Umwandlungen alter Stände … |
+| K86 | wartet auf den Nutzer | Fundstelle | (H12) Das 2-m-Raster des Bauwesens bleibt für Daten ohne Abschnitt „zeilen“ (nur Tests). Ganz entfernen (Code FreieOrte, … |
+| K88 | offen | einzeln | (Häuserzeilen, 03.12.2026) Spielstände mit Datenversion 103, in denen nach einem Abriss schon eine Kulisse in ein anderes … |
+| K90 | offen | Fundstelle | (Häuserzeilen, 03.12.2026) zeilenhaus:greybox ist ein Sonderweg im Schlüsseltext von fussGewicht; eigene Karten bekommen … |
+| K93 | offen | Fundstelle | Kapazitätsprüfung, Startorte an den Fronten (11.12.2026): In Köln sind zwei der vier Häppchen (Fronten, Stellen) gröber als … |
+| K94 | offen | einzeln | (Mehrspieler, 22.12.2026) Ändert ein Befehl die Zahl der wirtschaftenden Häuser (letzten Arbeiter entlassen, ersten … |
+| K97 | offen, neu | Fundstelle | (Startwürfeln, Mehrspieler) Der Kern würfelt und setzt mit mehreren Menschen (Startreihenfolge.Eroeffnen), der Partieaufbau … |
+| K101 | offen, neu | einzeln | (Dauertest) EntwicklerDiebeshaus öffnet bewusst einen Betrieb ohne Platz auf der Karte; das Laden gibt ihm einen. Nur für … |
+| K103 | offen, neu | Fundstelle | (Karrenweg am Brunnen, 23.12.2026) Beginnt oder endet eine Fahrt zwischen zwei Betrieben oder zum Hafen weniger als 4,5 m … |
+| K105 | offen, neu · in Arbeit | einzeln | (Balancing, 24.12.2026) Nach „Balancing 5“ (Datenversion 113, unten) noch außerhalb der Ziele: Geldleiher +15 % (wagemutig … |
+| K107 | offen, neu · in Arbeit | einzeln | (von Leveldesign, 25.12.2026) Mauerplan: Steht ein Tor auf einer Ecke der Mauer, kürzt er nur die Strecke, auf der das Tor … |
+| K108 | offen, neu | erledigt (27.12.) | (von Oberfläche) Tooltip am gesperrten „Verkaufen“ im Karrenhof: Steht der Karren am Markt, heißt es trotzdem „ist unterwegs … |
+| K109 | wartet auf den Nutzer, neu | einzeln | (Karrenfenster, 26.12.2026) Frage an den Nutzer: Was tut ein automatisch fahrender Karren mit dem Rest, der nicht ins Lager … |
+| K111 | offen, neu · in Arbeit | einzeln | (Karrenfenster, Prüfung 26.12.2026) HandelsauftragVerboten und HandelsauftragStarten: Sind mehrere Posten falsch, hängt der … |
+| K112 | offen, neu | einzeln | (Karrenfenster, 26.12.2026) Beim Einmergen in kern/heumarkt-halte: Dort gibt es Karren.Karrennummer (für die Halteplätze, … |
+| O1 | offen, im Spiel prüfen | Fundstelle | Charaktereditor, Oberfläche (Branch phase5/charaktereditor-gesamt, 03.12.2026): Kern, Fenster und Kopf z_m1 (v2, Dateien … |
+| O2 | offen | Fundstelle | Charaktereditor, Ohren (Branch phase5/editor-ohren, 03.12.2026): Elben- und Orkohren färben jetzt mit (Klicktest, 11 von 18 … |
+| O3 | offen | Fundstelle | Charaktereditor, Feinschliff (Branch phase5/editor-feinschliff, 03.12.2026): Offen: (1) Elbenohr innen bei freier Hautfarbe … |
+| O5 | offen | einzeln | Umbau auf den Stil „Zunftlade“ (Entscheidung unten „Stil der Oberfläche“): vor dem Umbau Entwürfe zeigen; dann Tafeln, … |
+| O11 | offen · in Arbeit | einzeln | (von kern) Erbgut (Charakter-Editor, Phase 1): Knopf „Erbgut neu würfeln“ im Entwicklerfenster bei der Person (wie … |
+| O12 | wartet auf den Nutzer | einzeln | DirectX 12 im Export: Godot legt D3D12Core.dll und d3d12SDKLayers.dll nur bei, wenn application/export_d3d12 der … |
+| O14 | offen | einzeln | (von Kern) Mehrere Marktplätze je Stadt (Köln: Heumarkt, Alter Markt, Neumarkt; Branch phase5/gehtempo): Ein Stadtmarkt mit … |
+| O15 | offen | Fundstelle | (von Kern) Jahreszeiten mit Folgen (Datenversion 69, Stadtwirtschaft.Jahreszeiten): Die Meldungen kommen schon … |
+| O16 | offen | Fundstelle | (von Kern) Hafentafel und Schiffsverkehr (schiffshandel.verkehrBeachten, Datenversion 69): Der erwartete Gewinn aus … |
+| O17 | erledigt, Rest offen | einzeln | Benachrichtigungen Stufe 2 (kern + oberflaeche): Der Kern meldet strukturierte Ereignisse (Art, Betroffener, Ort, … |
+| O18 | offen | Fundstelle | Benachrichtigungen: Ton meldung_siegel und meldung_brief (Glockenspiel-Töne, selbst synthetisiert, vom Nutzer gewählt; … |
+| O21 | offen, im Spiel prüfen | Fundstelle | (Stress 3b) Klicktest des Stressbalkens auf der NAS steht aus (Startoption --entwickler=1 --stress=75 --charakter=oberhaupt; … |
+| O22 | offen, im Spiel prüfen | Fundstelle | (Geheimnisse) Klicktest der Siegel auf der NAS steht aus: Charakterfenster (Startoptionen siehe nächster Punkt) sowie … |
+| O23 | offen, im Spiel prüfen | Fundstelle | (Geheimnisse 3c) Klicktest auf der NAS steht aus (Schritte im Bericht des PR): --entwickler=1 --geheimnis=Ehebruch:rivale … |
+| O25 | offen | Fundstelle | Entscheidungsbrief: Ton meldung_entscheidung (Glockenspiel, vom Nutzer gewählt; die Mahnung hat den eigenen Ton … |
+| O28 | offen | Fundstelle | (3D-Handschuh) Knöchelreihe nicht klar, Rücken weiter weich, Schlaufe unter dem kleinen Finger, Mulde Daumen/Handballen … |
+| O32 | offen (gekürzt) | einzeln | Ratskammer ins Thema umstellen: Der Reiter „Ämter“ (Ratsbaum) und die Kurzübersicht sind im Thema rat_thema.tres. Die … |
+| O40 | offen · in Arbeit | einzeln | (von Kern) „Härte der Zeit“ stellt seit Datenversion 94 auch den strengen Winter (15 / 20 / 30 % der Winter, … |
+| O41 | offen | Fundstelle | (3D-Briefe) Ein Brief, der das Blatt ganz streckt (ab etwa sieben Zeilen-Blöcken), ist bei 1600 × 900 rund 860 Pixel hoch … |
+| O42 | erledigt, Rest offen | einzeln | (Hinterzimmer) Schritt 2: Buchmodell auf dem Kartentisch bzw. vorhandene Buchschau (BuchAblauf); die Zeichen sind die … |
+| O49 | offen | Fundstelle | (Zunftlade, Teil 2) Die alten Tafeln haben ihre festen Farben und Größen weiter im Code (rund 800 Stellen); auf dem … |
+| O52 | offen · in Arbeit | einzeln | (von Kern) Seit der Halt der Ratssitzung entfernt ist (30.11.2026), wird RatssitzungAnzeige.AmZug nur noch mit null … |
+| O53 | offen · in Arbeit | einzeln | (von Kern) Kundschaft des Geldleihers anzeigen (Verwaltung der Wechselstube): Bankwesen.Kundschaft(betrieb) (0–1, Anteil des … |
+| O55 | offen | erledigt (27.12.) | (von Kern) BauAnzeige.AbrissZeigen: Bei Werkstätten kann „euer Geld reicht“ neben der roten Ablehnung stehen. Der Kern … |
+| O56 | offen · in Arbeit | einzeln | (von Kern) Hauschronik, Urteile (14.12.2026, Branch phase5/hauschronik): neue Chronikart.Urteil (Schuldspruch des … |
+| O57 | offen | einzeln | (Texte, 22.12.2026) Bei Ratsfrauen steht in den Meinungsgründen noch „ihn“ („Hat ihn verklagt“, „Stimmte im Rat gegen ihn“). … |
+| O59 | wartet auf den Nutzer, neu | einzeln | (von Kern) Rest aus PR #177, nur ein Vorschlag: neben der Nachfrage auch die Einwohner der Stadt nennen … |
+| O62 | offen, neu | einzeln | (Lagerfenster, LA-5, vom Nutzer mit ja entschieden) Tresor und Waffenkammer mit Bildern zeigen und die Einrichtung dort … |
+| O63 | offen, neu | einzeln | (Würfeln um die Startplätze) Mehrspieler: StartplatzVerfallen mit den Fristen zählt die Oberfläche noch nicht. … |
+| M1 | offen | einzeln | (von Modelle) Tripo-Möbel: Zwerg, Elb, Halbling und Mensch Grundformen 2 bis 4 haben noch die alten Kisten-Möbel (Varianten … |
+| M5 | wartet auf den Nutzer | Fundstelle | (von Modelle) Die Einzelblätter neubau/*trim*.png (Häuser, Innen, rathaus_trim_*) werden zur Laufzeit nicht geladen und … |
+| M6 | unklar | Fundstelle | (von Modelle, an Darstellung) Shader des Geländes (boden*.gdshader*, acker, gras, fernland, bodennebel) und Fels-Farbe in … |
+| M9 | offen | Fundstelle | berg_grube.glb kommt in Godot ohne vertex_color_use_as_albedo an (die Umlandbetriebe mit denselben Importeinstellungen … |
+| M15 | erledigt (gegenstandslos), Rest offen | einzeln | (Karren-Nachtrag, Rest) Köpfe und Mähne der Zugtiere: Pferdekopf nah eckig und glatt (Unterteilung/Glättung), Ochsenrumpf … |
+| M17 | offen · in Arbeit | einzeln | (Neubau Rathaus) tools/modelle/pruefen.py kennt weiter den Modus --innen --sonderbau (früher für rathaus_innen.glb), er hat … |
+| M24 | offen, im Spiel prüfen | Fundstelle | (Neubau Stufe 2/3) Nicht geprüft: das Bild im Spiel (kein Klicktest mit Vulkan; nur Blender-Kontrollbilder und --headless), … |
+| M29 | erledigt (gegenstandslos), Rest offen | einzeln | (von Modelle, an Oberfläche) Ork und Oger stehen nicht in Hauptmenue.Spielbare, die Köpfe ork_m1 und oger_m1 sind im Editor … |
+| M31 | offen · in Arbeit | einzeln | (von Infra, Doku-Aufräumen 20.12.2026) darstellung_dreiecke_zwerg_elb_s3.md und darstellung_geometrie_zwerg_elb_s3.md liegen … |
+| M32 | offen, im Spiel prüfen | Fundstelle | (von Modelle, Texturkorrektur KF-1/KF-2) Die nachgemalten Köpfe sind im Charaktereditor mit Vulkan geprüft … |
+| M33 | offen | Fundstelle | (von Modelle, Halsübergang) Alle acht Stufe-20-Körper sind übernommen (Runde 2, Tabelle unten). Reste: Unter Bewegung kippen … |
+| M34 | erledigt, Rest offen | einzeln | (von Modelle, Halslänge Runde 3) z_w1 und h_w1 haben einen kürzeren Hals (Runde 5: Kopf 18,5 und 25,6 mm tiefer, Tabelle … |
+| M35 | offen, neu | Fundstelle | (von Leveldesign, 25.12.2026) Torburgen am Hang: Die Torburg steht waagrecht auf der Höhe der Tormitte. In Köln fällt der … |
+| S2 | offen | einzeln | Schritt 6: Geräusche an Orten (Werkstätten, Markt, Hafen) und Innenräume (die Schankstube ist fertig, Glocken und Wetter … |
+| S6 | offen | einzeln | Ein Test der Umrechnung KlangDienst.ProzentZuDb fehlt, weil sie im Spielordner liegt und die Tests nur den Kern kennen; … |
+| S10 | offen | Fundstelle | (Umgebung) Originale statt HQ-Vorschauen (Anmeldung bei freesound nötig): gleiche Nummern, neu bauen mit … |
+| S20 | wartet auf den Nutzer | Fundstelle | (Gespräche) Gesprächsrunden von Passanten im Stil von Gothic 1 (kurz, derb, direkt), lageabhängig: Stil- und Bauleitfaden … |
+| S25 | wartet auf den Nutzer | Fundstelle | (Musik) Pausen in Echtzeit-Minuten: Der Auftrag nannte „1–3 Spielminuten“; eine Spielminute dauert bei Tempo 1 etwa 0,8 s, … |
+| S26 | offen | einzeln | (Musik) Fehlende Auslöser im Kern: „Brand löschen“, „Kampf der Wache“ und eine Gefahrenmeldung der Wache meldet der Kern … |
+| S27 | offen | einzeln | (Musik) Orks und Oger haben kein Volksstück und keinen Glauben mit Stück (Naturglaube); die Tageswahl nimmt dann nur … |
+| S28 | wartet auf den Nutzer | Fundstelle | (Musik) Dateigröße: 48 Stücke zusammen etwa 131 MB (Runde 1: 23 Stücke 70 MB, Runde 2: 25 Stücke 61 MB; OGG Vorbis Stereo … |
+| S29 | offen, im Spiel prüfen, neu | einzeln | (von Oberfläche) Würfeltisch: Aufnahmen fehlen, alles andere ist da (WU-26; der Nutzer hört sie, bevor sie ins Spiel … |
+| L5 | offen | Fundstelle | Felsberg im Katalog 52 × 38 m, das Modell berg_grube nur 45 × 32,5 m; mit dem Rand überdecken die Felsberge der Gruben … |
+| L9 | offen | einzeln | Kartenwerkstatt: Die Vorschau beim Ziehen einer Mauerecke rechnet die wandernden Tore wie der Kern nach (ToreNachher); … |
+| L16 | offen | Fundstelle | (von Kern) Höhenkarten (Terrain3D-Übernahme Etappe 2): Das Kartenskript liest r16/raw ein (hoehenkarte-einlesen, … |
+| L17 | offen | Fundstelle | (von Kern, 16.11.2026, „nur noch Bauzonen“ Teil 4) Die Karten sind ohne Plätze, Hofstellen und Startplätze neu geschrieben, … |
+| L18 | offen | einzeln | (von Kern, 16.11.2026) Die Kartenprüfung kennt die Regeln für Werkstatt- und Wohnhausplätze noch (werkstattabstand, mauer, … |
+| KI1 | offen | einzeln | (von Kern) Die KI-Häuser nutzen die Werkstatt wie in Gilde 1 noch nicht ganz (PR #152): Sie zahlen üblichen Lohn ohne Prämie … |
+| KI4 | offen | Fundstelle | (von Darstellung) Hafenarbeit plant Bündel zu 3 Stücken (Zierfahrplan.HubGroesse, HubAnteil, Hafenarbeit.Planen, Test … |
+| KI9 | erledigt, Rest offen | einzeln | Häuserzeilen PR 3: Der Rückfall der KI auf das freie Raster fällt weg, wenn die Karten nur noch Bauzonen mit Fronten haben … |
+| KI10 | wartet auf den Nutzer, neu | Fundstelle | Vorschlag, wartet auf Entscheidung (untersucht am 23.12.2026, Messung „Stillstand nach dem Karrenkauf“): Die Schätzung … |
+| KI12 | offen, neu | einzeln | (von Kern) Hafen im Ertrag eines Neubaus: Der Vergleich der Vorhaben (Expansionskandidaten) rechnet für eine neu zu bauende … |
+| KI13 | offen, neu | einzeln | Die Warenwahl (ProduktWert) kennt die Einrichtung nicht: Kalkulation.WertJeArbeitsminute teilt durch … |
+| I1 | offen, im Spiel prüfen | einzeln | TressFX fester Takt: tools/tressfx.version zeigt auf tressfx-a5cc2b1-takt1. Noch zu tun (Darstellung): Spiel mit … |
