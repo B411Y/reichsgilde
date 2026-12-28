@@ -285,6 +285,12 @@ public sealed partial class Stadtwirtschaft
     /// <summary>Ein Konto ist bankrott gegangen (nach der Jahresabrechnung).</summary>
     public event Action<Konto>? Bankrott;
 
+    /// <summary>
+    /// Ruft der Kern direkt auf (kein Ereignis der Oberfläche), gleich nachdem ein Haus bankrott ging oder erlosch: Die <see cref="Simulation"/> prüft,
+    /// ob die Partie damit endet (<see cref="Simulation.EndetOhneMenschen"/>).
+    /// </summary>
+    internal Action<Konto>? Ausgeschieden { get; set; }
+
     /// <summary>Ein Konto hat eine Werkstatt gekauft oder eine Grube gepachtet (Gegenstück: <see cref="BetriebAbgegeben"/>).</summary>
     public event Action<Betrieb>? BetriebErworben;
 
@@ -519,9 +525,9 @@ public sealed partial class Stadtwirtschaft
 
     /// <summary>
     /// Setzt den <see cref="Markt.Einwohnerfaktor"/> und die übrigen Marktfaktoren – sobald die Uhr auf einer neuen Minute steht (Ende von
-    /// <see cref="Simulation.Tick"/>), nach dem Laden und noch einmal im Tick nach den Befehlen (sie können die Zahl der Häuser ändern). So
-    /// rechnen Befehle zwischen zwei Ticks in einer geladenen Partie wie im Original, auch in der ersten Minute des Jahres. Ausnahme: Ändert
-    /// ein Befehl die Zahl der Häuser, zählt das Original erst im nächsten Tick neu, das Laden sofort.
+    /// <see cref="Simulation.Tick"/>), nach dem Laden, nach einem Befehl zwischen zwei Minuten, der die Zahl der Häuser ändert (<see cref="Ausfuehren"/>:
+    /// Entlässt eines die letzte Kraft, wohnen gleich weniger Leute in der Stadt), und noch einmal im Tick. So rechnen Befehle zwischen zwei Ticks in einer geladenen
+    /// Partie wie im Original, auch in der ersten Minute des Jahres.
     /// </summary>
     internal void EinwohnerZaehlen()
     {
@@ -532,9 +538,18 @@ public sealed partial class Stadtwirtschaft
         Schiffahrt.MarktSetzen(); // Landhandel, solange der Schiffshandel ruht (Datenversion 70)
     }
 
+    /// <summary>
+    /// Rechnet die Stadt gerade selbst (eine Minute, das Jahresende, die ersten Züge einer KI)? Dann zählt der Kern die Einwohner nicht
+    /// nach den Befehlen der KI neu: Alle Häuser handeln in dieser Minute mit denselben Faktoren, und danach wird ohnehin gezählt. Zwischen zwei Minuten immer
+    /// falsch, darum nicht im Spielstand.
+    /// </summary>
+    private bool _rechnetSelbst;
+
     /// <summary>Legt ein Konto an – mit dem Startvermögen aus den Daten oder einem eigenen (z. B. Schwierigkeitsgrad).</summary>
+    /// <exception cref="ArgumentException">Wenn schon ein Haus so heißt: Befehle nennen Häuser beim Namen, bei zweien träfen sie immer das erste.</exception>
     public Konto KontoEroeffnen(string inhaber, int startjahr = Spielzeit.StartJahr, double? startvermoegen = null)
     {
+        if (_konten.Any(k => k.Inhaber == inhaber)) throw new ArgumentException($"„{inhaber}“ heißt schon ein Haus dieser Stadt.");
         var konto = new Konto(inhaber, startvermoegen ?? Daten.Allgemein.Startvermoegen, startjahr) { Stadtkasse = Kasse.Buchen, FeuersteuerAnteil = () => Kasse.FeuersteuerAnteil };
         if (HatAktionspunkte)
             konto.Aktionspunkte.NeueRunde(AktionspunkteJeRunde, hoechstens: Daten.Aktionspunkte!.Hoechstens);
@@ -548,7 +563,7 @@ public sealed partial class Stadtwirtschaft
     public bool HatAktionspunkte => Daten.Aktionspunkte is not null;
 
     /// <summary>Neue AP je Runde (= je Spieljahr) – aus den Partie-Einstellungen, von der Simulation gesetzt.</summary>
-    public int AktionspunkteJeRunde { get; set; } = 4;
+    public int AktionspunkteJeRunde { get; internal set; } = 4;
 
     /// <summary>Was ein Befehl an Aktionspunkten kostet (0 = frei) – ohne Ansehen des Hauses.</summary>
     public int ApKosten(Befehl befehl) =>
@@ -649,7 +664,7 @@ public sealed partial class Stadtwirtschaft
     /// eine Mine einen Pferdekarren (mit einem Handkarren käme sie mit dem Abtransport nicht nach).
     /// </summary>
     /// <param name="startkarren">Anderer Karrentyp als Startausstattung oder "" für keinen.</param>
-    public Betrieb BetriebEroeffnen(string name, Betriebsart art, Konto konto, string? startkarren = null)
+    internal Betrieb BetriebEroeffnen(string name, Betriebsart art, Konto konto, string? startkarren = null)
     {
         if (!_konten.Contains(konto))
             throw new ArgumentException("Das Konto gehört nicht zu dieser Stadtwirtschaft.", nameof(konto));
@@ -678,7 +693,7 @@ public sealed partial class Stadtwirtschaft
     /// Übergibt ein Konto samt seinen Betrieben an die KI. Sie trifft sofort erste Entscheidungen
     /// und danach jede volle Stunde sowie zum Jahresende.
     /// </summary>
-    public KiRivale KiAnmelden(Konto konto, KiProfil? profil = null)
+    internal KiRivale KiAnmelden(Konto konto, KiProfil? profil = null)
     {
         if (!_konten.Contains(konto))
             throw new ArgumentException("Das Konto gehört nicht zu dieser Stadtwirtschaft.", nameof(konto));
@@ -686,7 +701,10 @@ public sealed partial class Stadtwirtschaft
             throw new InvalidOperationException($"{konto.Inhaber} wird bereits von der KI geführt.");
         var rivale = new KiRivale(konto, profil ?? KiProfil.Standard, this);
         _rivalen.Add(rivale);
-        rivale.Stunde();
+        var vorher = _rechnetSelbst; // auch mitten in einem Befehl (das letzte Haus setzt seinen Startplatz) oder in der Minute
+        _rechnetSelbst = true;
+        try { rivale.Stunde(); }
+        finally { _rechnetSelbst = vorher; }
         return rivale;
     }
 
@@ -702,6 +720,13 @@ public sealed partial class Stadtwirtschaft
 
     /// <summary>Eine Spielminute. Wird von der Simulation VOR dem Weiterstellen der Uhr aufgerufen.</summary>
     internal void Tick(Spielzeit zeit)
+    {
+        _rechnetSelbst = true;
+        try { MinuteRechnen(zeit); }
+        finally { _rechnetSelbst = false; }
+    }
+
+    private void MinuteRechnen(Spielzeit zeit)
     {
         Entscheidungen.Minute(zeit); // am Tickanfang, nach den Befehlen dieser Minute: Fragen abgleichen, Fristen ablaufen lassen
         EinwohnerZaehlen();
@@ -799,6 +824,13 @@ public sealed partial class Stadtwirtschaft
     /// <remarks>Die Ratssitzung läuft immer in einem Zug (seit der Stimmrunde, Ratssitzung PR 8; der frühere Halt vor der Sitzung ist entfernt).</remarks>
     internal void Jahresabrechnung(int neuesJahr, Spielzeit zeit)
     {
+        _rechnetSelbst = true;
+        try { JahrAbrechnen(neuesJahr, zeit); }
+        finally { _rechnetSelbst = false; }
+    }
+
+    private void JahrAbrechnen(int neuesJahr, Spielzeit zeit)
+    {
         RechnetAltesJahrAb = true;
         Jahreszeiten.Jahreswechsel(); // neue Jahreszeit: Fahrzeiten neu (Schlamm), bevor jemand mit ihnen rechnet
         LohnjahrOffenSetzen(true); // bis zur Abrechnung zählen Löhne noch ins alte Jahr
@@ -885,6 +917,7 @@ public sealed partial class Stadtwirtschaft
                 Melden(Meldungsart.Schulden, $"{konto.Inhaber} ist bankrott! Die Betriebe stehen nun zum Verkauf.", haus: konto,
                     wichtigkeit: Meldungswichtigkeit.Dringend);
                 Zuhoerer.Rufen(Bankrott, konto);
+                Ausgeschieden?.Invoke(konto);
             }
             else
             {
@@ -911,7 +944,7 @@ public sealed partial class Stadtwirtschaft
     /// Der Stadtrat ändert das Fron- und Sklavenstatut. Arbeitskräfte, die nun verboten sind,
     /// werden sofort entlassen (später: Verstoß → Anklage vor Gericht).
     /// </summary>
-    public void StatutAendern(Fronstatut neu)
+    internal void StatutAendern(Fronstatut neu)
     {
         if (neu == Statut) return;
         Statut = neu;
@@ -922,7 +955,7 @@ public sealed partial class Stadtwirtschaft
     }
 
     /// <summary>Hilfsfunktion: Einstellen unter dem aktuell geltenden Statut.</summary>
-    public void Einstellen(Betrieb betrieb, string arbeitskraft, int anzahl) =>
+    internal void Einstellen(Betrieb betrieb, string arbeitskraft, int anzahl) =>
         betrieb.Einstellen(arbeitskraft, anzahl, Statut);
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -935,6 +968,15 @@ public sealed partial class Stadtwirtschaft
     /// </summary>
     /// <param name="absender">Wessen Befehl ist es? Nur eigene Betriebe dürfen verändert werden.</param>
     public Befehlsergebnis Ausfuehren(Konto absender, Befehl befehl)
+    {
+        if (_rechnetSelbst) return Pruefen(absender, befehl);
+        var haeuser = WirtschaftendeHaeuser;
+        var ergebnis = Pruefen(absender, befehl);
+        if (WirtschaftendeHaeuser != haeuser) EinwohnerZaehlen(); // wie nach dem Laden: Der nächste Befehl dieser Minute rechnet schon damit
+        return ergebnis;
+    }
+
+    private Befehlsergebnis Pruefen(Konto absender, Befehl befehl)
     {
         if (Befehlswerte.Verboten(befehl) is { } unbekannt) // vor allen Regeln: auch die Kosten lesen schon das Talent
             return Befehlsergebnis.Abgelehnt(unbekannt);

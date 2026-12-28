@@ -1358,18 +1358,8 @@ public partial class Hauptszene : Node
         _spieler = spieler;
         _eigeneGiesserei = w.Betriebe.FirstOrDefault(b => b.Konto == spieler && b.InDerStadt); // erste eigene Werkstatt (oder Schmugglerloch)
 
-        // Bankrott des Spielers beendet die Partie; ein bankrotter Rivale scheidet nur aus.
-        w.Bankrott += konto =>
-        {
-            if (konto == spieler)
-                simulation.Beenden($"{spieler.Inhaber} konnte die Schulden nicht begleichen.");
-        };
-        // Stirbt das Haus des Spielers aus, ist die Partie vorbei (später: Zuschauer-Modus).
-        w.Familien.Erloschen += konto =>
-        {
-            if (konto == spieler)
-                simulation.Beenden($"Das Haus {w.Familien.Von(spieler)?.Nachname ?? spieler.Inhaber} ist ohne Erben erloschen.");
-        };
+        // Bankrott oder Aussterben des letzten Hauses eines Menschen beendet die Partie; ein bankrotter Rivale scheidet nur aus. Das rechnet der Kern.
+        simulation.EndetOhneMenschen = true;
         EntscheidungenVerbinden(simulation, w, spieler); // Entscheidungsbrief (Hauptszene.Entscheidungsbrief.cs)
         w.Gemeldet += Protokollieren; // mit Art, Haus und Ort; gelungene Brände und Überfälle gegen das eigene Haus als Warnung (Hauptszene.Meldungen.cs)
         AnsagenVerbinden(simulation, w, spieler);

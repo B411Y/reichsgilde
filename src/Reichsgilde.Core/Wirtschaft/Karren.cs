@@ -175,13 +175,13 @@ public sealed partial class Karren
     private bool _ganzesJahr;
 
     /// <summary>Eskortenstufe, z. B. "Keine", "Normal", "Schwer".</summary>
-    public string Eskorte { get; set; } = "Keine";
+    public string Eskorte { get; internal set; } = "Keine";
 
     /// <summary>
     /// Darf der Karren ins Umland auch in der Dunklen Nacht fahren?
     /// Standard: nein – nachts sind Überfälle doppelt so häufig.
     /// </summary>
-    public bool NachtsFahren { get; set; }
+    public bool NachtsFahren { get; internal set; }
 
     /// <summary>
     /// Wartet der Karren am geschlossenen Stadttor, steht hier die Spielminute, zu der es wieder aufgeht (null: wartet nicht).

@@ -141,6 +141,8 @@ public static class Partiebesetzung
     /// <summary>Schlüssel der Zufallsquelle für die Züge des Spielers (<see cref="SpielerZuege"/>).</summary>
     public const int ZugSchluessel = 0x5A7567; // „Zug“
 
+    private const int PlatzSchluessel = 0x506C61; // „Pla“: die Züge der weiteren Menschen
+
     private const int ZweckSpieler = 1, ZweckKiHaeuser = 2, ZweckNamen = 3, ZweckKartenwappen = 4;
 
     internal static Zufallsquelle Besetzungsquelle(int zufallsstartwert, int zweck) => new(Zugwuerfel.Mischen(zufallsstartwert, BesetzungSchluessel, zweck));
@@ -170,28 +172,35 @@ public static class Partiebesetzung
     /// die Häuser des Ersatzes. Ohne <paramref name="daten"/> (oder ohne Bauwesen in den Daten) die Häuser der Startbelegung –
     /// nur als Anhalt; die Partie prüft mit den Daten.
     /// </summary>
-    public static int HoechstensKi(Stadtkarte? karte, Aufstellungsart aufstellung = Aufstellungsart.Gelost, Wirtschaftsdaten? daten = null)
+    /// <param name="menschen">So viele Häuser führen Menschen: Sie belegen ihre Plätze zuerst.</param>
+    public static int HoechstensKi(Stadtkarte? karte, Aufstellungsart aufstellung = Aufstellungsart.Gelost, Wirtschaftsdaten? daten = null, int menschen = 1)
     {
         var haeuser = (karte?.Startbelegung ?? Startbelegung.Ersatz).Haeuser.Count;
         if (karte is not null && daten is not null && Startortlos.IstAktiv(karte, daten))
         {
-            var platz = Math.Max(0, Startortlos.Haeuser(karte, daten) - 1);
+            var platz = Math.Max(0, Startortlos.Haeuser(karte, daten) - menschen);
             return aufstellung == Aufstellungsart.Vorgabe ? Math.Min(haeuser, platz) : platz;
         }
-        return aufstellung == Aufstellungsart.Vorgabe ? haeuser : Math.Max(0, Hoefe(karte) - 1);
+        return menschen <= 1 ? haeuser : Math.Clamp(HoechstensHoefe - menschen, 0, haeuser);
     }
+
+    /// <summary>Wie viele Menschen höchstens mitspielen: so viele Häuser, wie in die Bauzonen passen (ohne Bauwesen auf einer Karte einer, ohne Karte <see cref="HoechstensHoefe"/>).</summary>
+    public static int HoechstensMenschen(Stadtkarte? karte, Wirtschaftsdaten daten) =>
+        karte is null ? HoechstensHoefe : Startortlos.IstAktiv(karte, daten) ? Startortlos.Haeuser(karte, daten) : 1; // eine Karte ohne Bauzonen nennt nur einen Hof für den Spieler
 
     // ── Züge des Spielers ───────────────────────────────────────────────────
 
     /// <summary>
     /// Die Persönlichkeitszüge des Spielers für Wurf Nummer <paramref name="wurf"/> (0 = der erste, jeder „Züge neu würfeln“ zählt eins weiter):
     /// <see cref="CharakterzuegeDaten.JePerson"/> Züge, nie zwei Gegenteile, gewichtet nach Volk wie bei jedem Erwachsenen ohne Eltern. Gleicher
-    /// Startwert, gleiches Volk, gleicher Wurf = gleiche Züge. Leer ohne Charakterzüge in den Daten.
+    /// Startwert, gleiches Volk, gleicher Wurf, gleicher Platz = gleiche Züge. Leer ohne Charakterzüge in den Daten.
     /// </summary>
-    public static IReadOnlyList<Charakterzug> SpielerZuege(Wirtschaftsdaten daten, int zufallsstartwert, Volk volk, int wurf)
+    /// <param name="platz">Der Platz des Menschen in der Partie (0 = der erste, der im Einzelspiel): Jeder würfelt für sich, auch mit gleichem Volk und gleichem Wurf.</param>
+    public static IReadOnlyList<Charakterzug> SpielerZuege(Wirtschaftsdaten daten, int zufallsstartwert, Volk volk, int wurf, int platz = 0)
     {
         if (daten.Charakterzuege is not { IstAktiv: true } d) return Array.Empty<Charakterzug>();
-        var z = new Zufallsquelle(Zugwuerfel.Mischen(zufallsstartwert, ZugSchluessel, wurf));
+        var startwert = platz == 0 ? zufallsstartwert : Zugwuerfel.Mischen(zufallsstartwert, PlatzSchluessel, platz);
+        var z = new Zufallsquelle(Zugwuerfel.Mischen(startwert, ZugSchluessel, wurf));
         return Zugwuerfel.Persoenlichkeit(d, z, volk, null, Array.Empty<Charakterzug>(), Array.Empty<Charakterzug>());
     }
 
@@ -297,24 +306,29 @@ public static class Partiebesetzung
     /// Häusern: zuerst die ersten <paramref name="anzahl"/> der Startbelegung (deren Betriebsarten die Daten kennen), dann für jedes weitere ein gewürfeltes.
     /// </summary>
     internal static List<Starthaus> KiHaeuser(Stadtkarte? karte, Startbelegung start, Wirtschaftsdaten daten, int anzahl, Wappen spielerWappen,
+        IReadOnlyList<Hausvorgabe?>? vorgaben, int zufallsstartwert) =>
+        KiHaeuser(karte, start, daten, anzahl, new[] { spielerWappen }, vorgaben, zufallsstartwert);
+
+    /// <summary>Dasselbe mit den Wappen aller Menschen: Keines davon und keine ihrer Hausfarben (solange eine frei ist) bekommt ein KI-Haus.</summary>
+    internal static List<Starthaus> KiHaeuser(Stadtkarte? karte, Startbelegung start, Wirtschaftsdaten daten, int anzahl, IReadOnlyList<Wappen> menschenwappen,
         IReadOnlyList<Hausvorgabe?>? vorgaben, int zufallsstartwert)
     {
         // Feste Häuser spielen nur noch ohne Karte mit (der Ersatz der Tests und Messungen): Auf einer Karte ist jedes KI-Haus gewürfelt, auch
         // wenn eine ältere Karte noch Häuser nennt – die geben dann nur ihre Umland-Startplätze und Namen her (Startaufstellung).
         var ausKarte = karte is null ? start.Haeuser.Take(anzahl).ToList() : new List<Starthaus>();
         var feste = karte is null ? start.Haeuser : new List<Starthaus>();
-        var haeuser = KartenwappenEindeutig(ausKarte.Where(h => h.Betriebe.All(b => daten.KenntArt(b.Art))).ToList(), spielerWappen, vorgaben, zufallsstartwert);
+        var haeuser = KartenwappenEindeutig(ausKarte.Where(h => h.Betriebe.All(b => daten.KenntArt(b.Art))).ToList(), menschenwappen, vorgaben, zufallsstartwert);
         var fehlen = anzahl - ausKarte.Count;
         if (fehlen <= 0) return haeuser;
         if (karte is null)
             throw new ArgumentException($"Ohne Karte spielen höchstens {start.Haeuser.Count} Rivalen mit.");
 
         var art = daten.Berufe[Startaufstellung.Berufe(daten)[0]].Werkstatt; // Platzhalter: den Beruf würfelt die Startaufstellung
-        var wappen = feste.Select(h => h.Wappen).Append(spielerWappen)
+        var wappen = feste.Select(h => h.Wappen).Concat(menschenwappen)
             .Concat((vorgaben ?? Array.Empty<Hausvorgabe?>()).Select(v => v?.Wappen).OfType<Wappen>())
             .Concat(haeuser.Select(h => h.Wappen).Where(w => !feste.Any(k => k.Wappen == w))).ToList(); // neu gewürfelte Kartenwappen
-        // vergebene Hausfarben: zuerst der Spieler, dann die Wappen aus „Erweitert“ (und ohne Karte die mitspielenden festen Häuser)
-        var farben = haeuser.Select(h => h.Hausfarbe).Append(start.Spieler.Farbe ?? spielerWappen.Hausfarbe())
+        // vergebene Hausfarben: zuerst die Menschen, dann die Wappen aus „Erweitert“ (und ohne Karte die mitspielenden festen Häuser)
+        var farben = haeuser.Select(h => h.Hausfarbe).Concat(menschenwappen.Select((w, i) => i == 0 && start.Spieler.Farbe is { } fest ? fest : w.Hausfarbe()))
             .Concat((vorgaben ?? Array.Empty<Hausvorgabe?>()).Select(v => v?.Wappen?.Hausfarbe()).OfType<string>()).ToList();
         var z = Besetzungsquelle(zufallsstartwert, ZweckKiHaeuser);
         for (var i = 0; i < fehlen; i++)
@@ -346,11 +360,11 @@ public static class Partiebesetzung
     /// einer eigenen Zufallsquelle, verschieden von allen anderen. Ein Haus mit eigener Vorgabe behält sie (die prüft <see cref="VorgabenPruefen"/>).
     /// Nicht mitspielende Häuser der Karte zählen nicht. Ohne Gleichstand bleibt alles wie in der Karte (kein Wurf).
     /// </summary>
-    internal static List<Starthaus> KartenwappenEindeutig(List<Starthaus> haeuser, Wappen spielerWappen, IReadOnlyList<Hausvorgabe?>? vorgaben,
+    internal static List<Starthaus> KartenwappenEindeutig(List<Starthaus> haeuser, IReadOnlyList<Wappen> menschenwappen, IReadOnlyList<Hausvorgabe?>? vorgaben,
         int zufallsstartwert)
     {
         Wappen? Vorgabe(int i) => vorgaben is not null && i < vorgaben.Count ? vorgaben[i]?.Wappen : null;
-        var fest = haeuser.Select((_, i) => Vorgabe(i)).OfType<Wappen>().Append(spielerWappen).ToList();
+        var fest = haeuser.Select((_, i) => Vorgabe(i)).OfType<Wappen>().Concat(menschenwappen).ToList();
         var vergeben = new List<Wappen>();
         Zufallsquelle? z = null;
         var ergebnis = new List<Starthaus>(haeuser.Count);
@@ -398,28 +412,30 @@ public static class Partiebesetzung
     }
 
     /// <summary>
-    /// Prüft die KI-Vorgaben („Erweitert“) gegen den Spieler und die mitspielenden Häuser: nicht mehr Vorgaben als KI-Häuser, Namen und Wappen
-    /// eindeutig (auch gegen die Häuser der Karte, die nicht vorgegeben sind), gültige Wappen, Berufe eindeutig und nicht der des Spielers.
+    /// Prüft die KI-Vorgaben („Erweitert“) gegen die Häuser der Menschen und die mitspielenden Häuser: nicht mehr Vorgaben als KI-Häuser, Namen und Wappen
+    /// eindeutig (auch gegen die Häuser der Karte, die nicht vorgegeben sind), gültige Wappen, Berufe eindeutig und nicht der eines Menschen.
     /// Volk und Glaube prüft die <see cref="Startaufstellung"/> beim Würfeln.
     /// </summary>
     internal static void VorgabenPruefen(Wirtschaftsdaten daten, IReadOnlyList<Hausvorgabe?> vorgaben, IReadOnlyList<Starthaus> mitspielend,
-        string spielername, Wappen spielerWappen, string spielerberuf)
+        IReadOnlyList<(string Haus, Wappen Wappen, string Beruf)> menschen)
     {
         if (vorgaben.Count > mitspielend.Count)
             throw new ArgumentException($"Es gibt Vorgaben für {vorgaben.Count} Rivalen, aber nur {mitspielend.Count} Rivalen.");
         Hausvorgabe? V(int i) => i < vorgaben.Count ? vorgaben[i] : null;
         var namen = mitspielend.Select((h, i) => V(i)?.Name is { } n ? Partieaufbau.Hausname(n) : h.Gewuerfelt ? null : h.Name)
-            .OfType<string>().Prepend(spielername).ToList();
+            .OfType<string>().ToList();
+        namen.InsertRange(0, menschen.Select(m => m.Haus));
         if (namen.GroupBy(n => n).FirstOrDefault(g => g.Count() > 1) is { } doppelt)
             throw new ArgumentException($"„{doppelt.Key}“ heißen zwei Häuser.");
         var wappen = mitspielend.Select((h, i) => (Haus: V(i)?.Name is { } vn ? Partieaufbau.Hausname(vn) : h.Gewuerfelt ? $"Rivale {i + 1}" : h.Name,
                                                    Wappen: V(i)?.Wappen ?? (h.Gewuerfelt ? null : h.Wappen)))
-            .Where(x => x.Wappen is not null).Select(x => (x.Haus, Wappen: x.Wappen!)).Prepend((Haus: spielername, Wappen: spielerWappen)).ToList();
+            .Where(x => x.Wappen is not null).Select(x => (x.Haus, Wappen: x.Wappen!)).ToList();
+        wappen.InsertRange(0, menschen.Select(m => (m.Haus, m.Wappen)));
         foreach (var (_, w) in wappen)
             if (w.Fehler() is { } fehler) throw new ArgumentException(fehler);
         if (wappen.GroupBy(x => x.Wappen).FirstOrDefault(g => g.Count() > 1) is { } gleich)
             throw new ArgumentException($"Zwei Häuser führen dasselbe Wappen ({string.Join(" und ", gleich.Select(x => x.Haus))}).");
-        var vergeben = new List<string> { spielerberuf };
+        var vergeben = menschen.Select(m => m.Beruf).ToList();
         foreach (var b in vorgaben.Select(v => v?.Beruf).OfType<string>())
             if (Startaufstellung.BerufVergeben(daten, vergeben, b) is { } grund) throw new ArgumentException(grund);
     }

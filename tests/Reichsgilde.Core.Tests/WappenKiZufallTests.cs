@@ -87,7 +87,7 @@ static class WappenKiZufallTests
             var h = koeln.Startbelegung.Haeuser;
             var spieler = Wappen.Vorlagen.First(w => h.All(k => k.Wappen != w));
             var vorgaben = new Hausvorgabe?[] { new(Wappen: h[1].Wappen), null };
-            var liste = Partiebesetzung.KartenwappenEindeutig(h.Take(3).ToList(), spieler, vorgaben, 7);
+            var liste = Partiebesetzung.KartenwappenEindeutig(h.Take(3).ToList(), new[] { spieler }, vorgaben, 7);
             Pruefe.Gleich(h[0].Wappen, liste[0].Wappen, "Haus 1 behält (seine Vorgabe gilt erst beim Los)");
             Pruefe.Wahr(liste[1].Wappen != h[1].Wappen, "Haus 2 weicht der Vorgabe von Haus 1 aus");
             Pruefe.Gleich(h[2].Wappen, liste[2].Wappen, "Haus 3 unverändert");

@@ -66,6 +66,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Bautafel) Bei 200 % auf 1280 × 800 rollt die Tafel „Euer Platz in der Stadt“ stark (alter Stil, nicht Teil des Würfelns).
 - (Fenster Personal, Familie, Rat) P-1 bis P-3 sind am 27.12.2026 entschieden (unter „Entscheidungen“), noch zu bauen nach `docs/entwuerfe/fenster-2712/`.
 - (Personalbuch) Befördern, Einstellen und die Prämie je Arbeiter nennen ihren Sperrgrund nur im Tooltip des Knopfs (Lohnstufe und Prämie an alle haben eine Zeile). Empfehlung: die Zeile ebenso unter den Knopf setzen.
+- (von Kern, 28.12.2026) Mehrspieler: Das Spielende rechnet jetzt der Kern (`Simulation.EndetOhneMenschen`, eingeschaltet in `SimulationVerbinden`); bitte nicht mehr selbst `Beenden` rufen. Scheidet das eigene Haus aus, während andere Menschen weiterspielen, kommt kein `PartieBeendet`: Das braucht später eine eigene Anzeige (Schritt 3.3, Ereignisse `Bankrott` und `Erloschen`).
 
 ## Entscheidungen
 

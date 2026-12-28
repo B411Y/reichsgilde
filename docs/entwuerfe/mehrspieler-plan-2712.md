@@ -164,25 +164,27 @@ Größe: klein / mittel / groß, ohne Zeitangabe **[geschätzt]**. `Netz*.cs` si
 
 **Reihenfolge:** Stufe 0 und die Kernschritte 1.1 bis 1.4 gehen neben der Arbeit an den Inhalten. Sie ändern am Einzelspiel nichts Sichtbares, und ab 1.4 prüft jede Änderung den Mehrspieler mit. 1.5 bis 1.9 ergeben die erste spielbare Fassung, Stufe 2 macht sie alltagstauglich. Stufe 3 und 4 lohnen erst nach den Inhalten.
 
+**Stand 28.12.2026 (Zweig `kern/mehrere-menschen-cloud`):** fertig sind 0.2, 0.7, 0.8, 1.1 und 1.2, dazu der Kernteil von 0.6 samt der einen Stelle in der Hauptszene. Als Nächstes im Kern: 0.1 mit 1.3, dann 1.4. Die Teile 4 bis 6 beschreiben den Stand vom 27.12.
+
 ### Stufe 0: sofort nebenbei
 
 | Nr. | Schritt | Stand 27.12. | Bereich | Größe | Prüfung |
 |---|---|---|---|---|---|
 | 0.1 | **Ein Schalter für „Mehrspieler“.** Die Oberfläche erkennt das Einzelspiel an „Verzögerung = 0“ (`scripts/Hauptszene.Ratssitzung.cs:113`, `Hauptszene.Entscheidungsbrief.cs:112`). Mit dem Weg aus Teil 8 ist sie auch zu mehreren 0 | offen. Neu hängen auch Würfeln, Platzwahl und Einzug daran | kern, oberflaeche | klein | Test: Verzögerung 0 und Mehrspieler an → keine Haltegründe; Klicktest Einzelspiel unverändert |
-| 0.2 | **„Einwohner neu zählen“** (`docs/bereiche/kern.md:112`, Gleichheitsprüfung Nr. 8). Stört, sobald mitten in der Partie geladen wird | offen | kern | klein | Test aus dem Befund (10 Dolche: 1.728 gegen 1.722 Gulden) wird gleich |
+| 0.2 | **„Einwohner neu zählen“** (`docs/bereiche/kern.md:112`, Gleichheitsprüfung Nr. 8). Stört, sobald mitten in der Partie geladen wird | **fertig** 28.12.; ändert 3 von 300 Zufallspartien mit einem Menschen | kern | klein | Test aus dem Befund (10 Dolche: 1.728 gegen 1.722 Gulden) wird gleich |
 | 0.3 | **Messen** | zum Teil erledigt: Spielstand 1 bis 1,6 MB, Laden des Stands 0,2 bis 0,4 s, Prüfsumme 9 bis 17 ms (Gleichheitsprüfung). Es fehlen: gepackte Größe, Dauer je Spielminute, Werte nach 10 und 20 Jahren | kern | klein | Zahlen in WIRTSCHAFTSMODELL mit `main`-Commit |
 | 0.4 | **Reihenfolgen durchsehen** (`Dictionary`/`HashSet`) | **erledigt** mit PR #700; der Punkt in `docs/bereiche/kern.md:39` kann weg. Später dazugekommene Felder: Teil 5 | – | – | – |
 | 0.5 | **Kennung der Spielfassung** im Programm (Commit beim Export eingebaut, im Hauptmenü sichtbar) | offen, im Export und in den Projektdateien nichts gefunden | infra, oberflaeche | klein | Export unter Linux und Windows zeigt dieselbe Kennung. Hilft auch bei Fehlermeldungen |
-| 0.6 | **Spielende gehört in den Kern.** Die Oberfläche beendet die Partie bei Bankrott oder Aussterben des eigenen Hauses (`scripts/Hauptszene.cs:1359`, `:1365`) | offen (Nr. 1, hoch) | kern, oberflaeche | klein | Test: Haus A bankrott, die Partie läuft für Haus B weiter; Einzelspiel endet wie bisher; Befehlsprotokoll ohne Lücke |
-| 0.7 | **Doppelte Hausnamen ablehnen** (`Core/Wirtschaft/Stadtwirtschaft.cs:524`) | offen (Nr. 9) | kern | klein | Test: zweites Konto mit gleichem Namen wird abgelehnt |
-| 0.8 | **Öffentliche Zustandsänderer schließen** (Nr. 16, z. B. `Betrieb.KarrenKaufen`, `Core/Wirtschaft/Betrieb.cs:801`) | offen | kern | klein | Build und Tests grün |
+| 0.6 | **Spielende gehört in den Kern.** Die Oberfläche beendet die Partie bei Bankrott oder Aussterben des eigenen Hauses (`scripts/Hauptszene.cs:1359`, `:1365`) | **Kernteil fertig** 28.12. (`Simulation.EndetOhneMenschen`); die Hauptszene schaltet die Regel nur noch ein. Was ein ausgeschiedener Spieler sieht: 3.3 | kern, oberflaeche | klein | Test: Haus A bankrott, die Partie läuft für Haus B weiter; Einzelspiel endet wie bisher; Befehlsprotokoll ohne Lücke |
+| 0.7 | **Doppelte Hausnamen ablehnen** (`Core/Wirtschaft/Stadtwirtschaft.cs:524`) | **fertig** 28.12. | kern | klein | Test: zweites Konto mit gleichem Namen wird abgelehnt |
+| 0.8 | **Öffentliche Zustandsänderer schließen** (Nr. 16, z. B. `Betrieb.KarrenKaufen`, `Core/Wirtschaft/Betrieb.cs:801`) | **fertig** 28.12.; `KarteSetzen` und `KontoEroeffnen` bleiben für `tools/Kartenbau` öffentlich | kern | klein | Build und Tests grün |
 
 ### Stufe 1: zwei Spieler im Heimnetz
 
 | Nr. | Schritt | Bereich | Hängt ab von | Größe | Prüfung |
 |---|---|---|---|---|---|
-| 1.1 | **Partie mit mehreren Menschen aufstellen**: gemeinsamer Teil (Karte, Rivalen, Startwert) und eine Liste von Spielerhäusern. Namen, Wappen und Berufe eindeutig; eigener Wurf der Charakterzüge je Platz. Das Würfeln nimmt schon mehrere Menschen an | kern | 0.7 | mittel | Eine Partie mit einem Menschen bleibt Prüfsumme für Prüfsumme gleich; Partien mit 2 und 8 Menschen lassen sich aufstellen |
-| 1.2 | **Spielstand kennt mehrere Menschen**: Liste „Konto, Spielername, Spielerkennung“ statt eines Spielerkontos. Für alte Stände ist kein Umbau nötig (Nutzer) | kern | 1.1 | klein | Speichern und Laden mit 2 Menschen |
+| 1.1 | **Fertig 28.12.: Partie mit mehreren Menschen aufstellen**: gemeinsamer Teil (Karte, Rivalen, Startwert) und eine Liste von Spielerhäusern. Namen, Wappen und Berufe eindeutig; eigener Wurf der Charakterzüge je Platz. Das Würfeln nimmt schon mehrere Menschen an | kern | 0.7 | mittel | Eine Partie mit einem Menschen bleibt Prüfsumme für Prüfsumme gleich; Partien mit 2 und 8 Menschen lassen sich aufstellen |
+| 1.2 | **Fertig 28.12.: Spielstand kennt mehrere Menschen**: Liste „Konto, Spielername, Spielerkennung“; das Spielerkonto bleibt daneben als Haus an dem Rechner, der gespeichert hat. Für alte Stände ist kein Umbau nötig (Nutzer) | kern | 1.1 | klein | Speichern und Laden mit 2 Menschen |
 | 1.3 | **Züge im Kern**: Paket „Nummer, Befehle, Spielminuten“, Sammler beim Gastgeber, Abspieler bei allen, Schnittstelle „Leitung“ ohne Godot. Der Befehlsbote schickt weg, statt sofort auszuführen. **Feste Liste Platz → Haus**, der Gastgeber prüft jeden Befehl dagegen; Entwicklerbefehle und Vorspulen gesperrt | kern | 0.1 | mittel | siehe 1.4; ein Befehl für ein fremdes Haus wird verworfen; Einzelspiel unverändert |
 | 1.4 | **Prüfstand in einem Prozess**: zwei bis acht Partien an einer künstlichen Leitung mit Verzögerung. Gleichheitstest um eine ganze Partie mit 2 Menschen und 3 Rivalen erweitern. Vorhanden: Würfeln mit mehreren Menschen im Gleichheitstest (`tests/Reichsgilde.Core.Tests/GleichheitTests.cs:33–34`) und der Dauertest mit `--menschen=` | kern | 1.1, 1.3 | mittel | 10 Jahre, gleiche Prüfsummen auf allen Seiten; Gegenprobe: ein ausgelassener Befehl fällt auf; CI Linux gegen Windows |
 | 1.5 | **Verbindung über ENet**: eröffnen, beitreten per Adresse, Fassung vergleichen, Startstand übertragen, Abbruch melden. Über Startoptionen, noch ohne Fenster | oberflaeche (Netz*.cs), kern | 0.5, 1.2, 1.3 | mittel | Zwei Programme auf einem PC spielen 5 Jahre ohne Bild, gleiche Prüfsummen |
@@ -629,11 +631,11 @@ Lange Läufe gehören in `LangsameTests.cs`. Zwei echte Rechner braucht es erst 
 
 ## 15 Ungeklärt
 
-- **Ein Widerspruch in der Doku zum Beruf:** `docs/bereiche/kern.md:83` sagt „Jeder Beruf darf dann mehrfach vorkommen“, ohne Quelle. Der Nutzer hat am 11.11.2026 „höchstens einmal je Partie“ entschieden. Dieser Plan folgt dem Nutzer; der Satz sollte berichtigt werden.
+- **Ein Widerspruch in der Doku zum Beruf:** `docs/bereiche/kern.md:83` sagt „Jeder Beruf darf dann mehrfach vorkommen“, ohne Quelle. Der Nutzer hat am 11.11.2026 „höchstens einmal je Partie“ entschieden. Dieser Plan folgt dem Nutzer; der Satz ist seit dem 28.12.2026 berichtigt.
 - **Quelle der Grundentscheidungen:** Der Plan vom 23.12. nannte den 29.10.2026. Im Repository stehen aus der Zeit nur Lockstep und acht Menschen, als Auftrag des Teamleiters. Heimnetz, Steam und die Tempo-Regel stehen dort nicht; belegt sind sie durch den Auftrag vom 27.12.2026.
 - **Die Frist beim Setzen** („2 Minuten, dann 15 Sekunden“): Nicht festgehalten ist, ob sie je Haus oder je Gebäude gilt und was die 15 Sekunden genau sind. Vermutung: 2 Minuten, dann ein sichtbarer Countdown von 15 Sekunden. Vor 1.8 klären.
 - **Nichts ausgeführt:** In dieser Sitzung ist .NET nicht vorhanden. Es liefen keine Tests und keine Messung; alle Aussagen zu Teil 4 und 5 sind gelesen. Die Zahlen zu Spielstand und Prüfsumme stammen aus der Gleichheitsprüfung (main a94f23d1 mit zwei Zweigen).
-- **Dauertest nicht wiederholt:** Die 316 Partien liefen vor dem Einmergen von Würfeln, Karrenkennung und Umbenennen. Vor 1.1 einmal mit `messen dauertest … --menschen=3` und `--menschen=8` auf dem heutigen `main` nachholen.
+- **Dauertest nicht wiederholt:** Die 316 Partien liefen vor dem Einmergen von Würfeln, Karrenkennung und Umbenennen. Nachgeholt am 28.12.2026 mit den Schritten 1.1 und 1.2 (main 2af19b2f + Zweig), je 80 Partien zu 2 Jahren mit 2, 3 und 8 Menschen, über `NeuePartie.Menschen` aufgestellt: kein Fund.
 - **Netzrecherche** vom 23.12. nur über Suchauszüge, siehe Teil 9. Nicht belegt: Kostenfreiheit des Steam-Vermittlungsnetzes, Eignung der Steam-Bibliotheken genau für Godot 4.7.2, Zuverlässigkeit der Lobby mit der Probenummer 480, genaues Datum der Steamworks.NET-Fassung.
 - **ENet:** Höchstgröße eines Pakets und Verhalten bei großen Übertragungen nicht nachgesehen; darum die Stückelung.
 - **Ladezeit bei allen** nach einem Abgleich ist unbekannt; davon hängt ab, ob „alle laden“ auf Dauer taugt.
