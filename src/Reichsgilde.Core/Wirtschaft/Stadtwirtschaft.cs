@@ -359,6 +359,13 @@ public sealed partial class Stadtwirtschaft
     private string WoIstKarren(Karren karren) => karren.Verweilt(Uhr) ? $"lädt am {karren.Handelsort}"
         : karren.Zustand == KarrenZustand.AmMarkt ? $"steht am {karren.Handelsort}" : "ist unterwegs";
 
+    /// <summary>
+    /// Die Posten eines Handelsauftrags (Menge über 0), ordinal nach der Ware: Welcher Fehler zuerst gemeldet wird und die Geldsummen (letzte Stelle)
+    /// hängen so nicht an der Reihenfolge, in der die Oberfläche oder das Netz die Waren einträgt.
+    /// </summary>
+    private static List<KeyValuePair<string, int>> Auftragsposten(IReadOnlyDictionary<string, int> waren) =>
+        waren.Where(x => x.Value > 0).OrderBy(x => x.Key, StringComparer.Ordinal).ToList();
+
     /// <summary>Warum dieser Handelsauftrag nicht geht – oder null.</summary>
     /// <param name="vormerken">Für einen Karren, der unterwegs ist: Zustand und Marktzeit werden erst beim Start geprüft.</param>
     public string? HandelsauftragVerboten(Betrieb betrieb, int karrenNr, IReadOnlyDictionary<string, int> verkauf, IReadOnlyDictionary<string, int> kauf,
@@ -371,8 +378,8 @@ public sealed partial class Stadtwirtschaft
         if (karren.Zustand != KarrenZustand.AmBetrieb && !vormerken) return $"{karren.Name} {WoIstKarren(karren)} – erst wenn er wieder am Betrieb steht.";
         // Er lädt am Heimatbetrieb: Von einem anderen Betrieb aus spränge er samt Ladung ohne Fahrt heim
         if (karren.StandortBetrieb is { } dort) return $"{karren.Name} steht an {dort} – erst wenn er wieder an {betrieb.Name} steht.";
-        var verkaufen = verkauf.Where(x => x.Value > 0).ToList();
-        var kaufen = kauf.Where(x => x.Value > 0).ToList();
+        var verkaufen = Auftragsposten(verkauf);
+        var kaufen = Auftragsposten(kauf);
         if (verkaufen.Count == 0 && kaufen.Count == 0) return "Der Auftrag ist leer.";
         if (verkauf.Concat(kauf).Any(x => x.Value < 0)) return "Mengen dürfen nicht negativ sein.";
         foreach (var (ware, stueck) in verkaufen)
@@ -443,9 +450,10 @@ public sealed partial class Stadtwirtschaft
     {
         var waehrung = Daten.Allgemein.Waehrung;
         // Was man kauft und nicht selbst verarbeitet, soll der Karren nicht gleich wieder verkaufen.
-        var gehalten = kauf.Where(x => x.Value > 0 && !betrieb.Zutaten.ContainsKey(x.Key) && !betrieb.HaeltZurueck(x.Key)).Select(x => x.Key).ToList();
+        var kaufen = Auftragsposten(kauf);
+        var gehalten = kaufen.Where(x => !betrieb.Zutaten.ContainsKey(x.Key) && !betrieb.HaeltZurueck(x.Key)).Select(x => x.Key).ToList();
         foreach (var ware in gehalten) betrieb.Zurueckhalten(ware, true);
-        var schaetzung = kauf.Where(x => x.Value > 0).Sum(x => HandKaufpreis(betrieb.Konto, x.Key, x.Value));
+        var schaetzung = kaufen.Sum(x => HandKaufpreis(betrieb.Konto, x.Key, x.Value));
         karren.AuftragAnnehmen(verkauf, kauf, Uhr, this);
         var ankunft = Uhr.UhrzeitInMinuten + (int)(karren.Ankunft - Uhr.VergangeneMinuten);
         return Befehlsergebnis.Ok($"{karren.Name} fährt mit dem Auftrag zum Markt (an {ankunft / 60:00}:{ankunft % 60:00})." +

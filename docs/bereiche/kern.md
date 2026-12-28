@@ -105,7 +105,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Balancing, 23.12.2026) Die Messung kennt keinen nachlässigen Spieler, nur drei KI-Charaktere. Empfehlung: eigener Messspieler (kauft spät nach, lässt Plätze leer). Entscheidung des Nutzers.
 - (Karrenfenster, 26.12.2026) Frage an den Nutzer: Was tut ein automatisch fahrender Karren mit dem Rest, der nicht ins Lager passt? Gebaut ist das Kleinste: Er lädt ab, sobald Platz ist, sonst nimmt er den Rest zur nächsten Fahrt mit und verkauft ihn; zurückgehaltene Ware bleibt auf dem Karren, auch wenn er dadurch wartet. Empfehlung: so lassen.
 - (Karrenfenster, 27.12.2026) Einkaufsbegrenzung, zurückgestellt: Der Verwalter könnte Zutaten nur kaufen, soweit sie mit der Fracht der anderen Karren noch ins Lager passen; heute kaufen mehrere Karren zusammen manchmal zu viel, der Rest wird wieder verkauft. Fertig samt Test im lokalen Branch `kern/einkauf-begrenzen` (2b004aa5e). Gemessen auf main 458e51cec + PR, 10 gleiche Partien zu 20 Jahren: KI-Vermögen gegen main −5,5 % mit und −2,2 % ohne die Begrenzung, in 7 von 10 Partien mit ihr niedriger als ohne; Rest auf Karren am Betrieb 0 statt 3,6 % der Karrenzeit. Einzelne Partien schwanken von −34 bis +8 %, der Unterschied ist nicht gesichert. Erst nach einer größeren Messung wieder aufnehmen.
-- (Karrenfenster, Prüfung 26.12.2026) `HandelsauftragVerboten` und `HandelsauftragStarten`: Sind mehrere Posten falsch, hängt der gemeldete erste Fehler von der Reihenfolge im Dictionary ab; Geldsummen werden unsortiert gebildet, Stückzahlen teils ohne `Zahlenformat` geschrieben. Altbestand, später ordinal ordnen.
+- (Karrenfenster, Prüfung 26.12.2026; Rest von K111) `HandelsauftragVerboten` schreibt Stückzahlen teils ohne `Zahlenformat` (Lagerbestand, Lagergrenze). `Karren.AuftragAnnehmen` lädt und verkauft am Markt in der Reihenfolge des Auftrags (gleich, solange die Übertragung des Befehls sie behält); ordnen könnte die letzte Stelle von Geldbeträgen ändern.
 - (Karrenfenster, 26.12.2026) Beim Einmergen in `kern/heumarkt-halte`: Dort gibt es `Karren.Karrennummer` (für die Halteplätze, wiederverwendbar). Prüfen, ob `Karren.Kennung` sie ersetzen kann.
 
 ## Entscheidungen
@@ -442,6 +442,7 @@ Messung: WIRTSCHAFTSMODELL „Balancing 5“, Kurzfassung für den Nutzer [balan
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Tor an der Mauerecke (K107) | Die Kartenprüfung meldet `tor-ecke` als Hinweis, wenn ein Tor näher als 7,6 m an einer Ecke steht und deshalb ein Mauerstück oder Turm in der Durchfahrt steht. Der Abstand allein zählt nicht: Eigelstein- und Severinstor in Köln haben am Hang mit Absicht eine Ecke 3,8 m neben sich und sind frei. Keine Karte des Spiels löst den Hinweis aus (`TorEckeTests`). | 28.12.2026 |
+| Posten eines Handelsauftrags (K111) | Prüfen, summieren und melden ordinal nach der Ware (`Stadtwirtschaft.Auftragsposten`). Regeln und Werte unverändert. | 28.12.2026 |
 
 ### Mehrspieler: Pause, Jahresende, eilige Fragen (PR #…)
 
