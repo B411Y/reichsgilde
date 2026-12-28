@@ -450,6 +450,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Charakterbaukasten, 27.12.2026) Figurenschau im Entwicklerfenster (CB-5).
 - (Charakterbaukasten, 27.12.2026) Kern und Leder der Zöpfe von Bartzopf und Gabelbart (`*_zopf.glb`) aus einer gemeinsamen Quelle bauen; dann fällt die Ausnahme aus BK-2 in `FigurenDoppelteTests` weg.
 - Wohnstuben mit Deckenlicht (Menschen und Zwerge ab Stufe 2): Nacken und Hauben werden fast weiß, am stärksten Mensch Stufe 5. Ursache ist `Licht_Decke` (Strahler 6,0) zusammen mit dem Grundlicht, nicht der Herd. Vorschlag: Figuren mit der Lichtmaske vom Deckenlicht ausnehmen und alle 20 Stuben gegenprüfen.
+- (von Modelle, 28.12.2026) Verkaufswagen und Lager der Marktstände einbauen: Lage, Winkel und Vorrücken je Stand, Verhalten am Hang und Vorschlag für die Tür stehen in `docs/architektur/modelle.md` unter „Verkaufswagen für Arzneien und Duftwaren“. Beachten: Punkte mit `immer_zeigen` nie ausblenden (sie haben kein `sicht_m`), `nur_hang` nur bei geneigtem Boden, `am_boden` mit eigener Bodenhöhe; den Wagen nicht mit `Standboden.Verlaengert` strecken. Der Verkäufer darf morgens und abends nicht sichtbar durch die geschlossene Tür laufen. Die Tischstände `arznei` und `duft` entfallen dann.
 
 ## Entscheidungen
 

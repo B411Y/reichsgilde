@@ -124,13 +124,16 @@ Ohne Plane (1.956, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 
 Beschlag, Holzzapfen und Eisenbündel kommen aus `innen/` und haben selbst keine Fernform. Ihre Punkte tragen deshalb zusätzlich `modell_fern` und `knoten_fern`: fern den Knoten aus der Lagerdatei zeigen (`Beschlag_Fern`, `Holzzapfen_Fern`, `Eisenbuendel_Fern`; gleicher Ursprung, Drehung und Maßstab). `Lager_Kassette` und die beiden Schatullen tragen `hebung_plane_m`: Liegt die Plane auf dem Tisch, den Behälter um diesen Betrag anheben. Jede Schatulle trägt `ware` (`goldkette`, `silberkette`): Ist nur diese Kette ausverkauft, nur diese Schatulle zu zeigen.
 
-**Verkaufswagen für Arzneien und Duftwaren** (`requisiten/verkaufswagen/wagen.glb`, Bauquellen [tools/modelle/wagenwaren](../../tools/modelle/wagenwaren/)): ein gemeinsames Modell mit einem Stoff und einem Farbbild, zwei Fassungen, noch nicht eingebaut. `requisiten/marktstand/arzneiwagen.glb` und `duftwagen.glb` enthalten nur Punkte. Die Metadaten sind dieselben wie bei den Lagerpunkten. Offen ist `knoten`, geschlossen (nachts und ausverkauft) `knoten_leer`; ein leeres `knoten_leer` heißt, das Teil verschwindet.
+**Verkaufswagen für Arzneien und Duftwaren** (`requisiten/verkaufswagen/wagen.glb`, Bauquellen [tools/modelle/wagenwaren](../../tools/modelle/wagenwaren/)): ein gemeinsames Modell mit einem Stoff und einem Farbbild, zwei Fassungen, noch nicht eingebaut. `requisiten/marktstand/arzneiwagen.glb` und `duftwagen.glb` enthalten nur Punkte. Die Metadaten sind dieselben wie bei den Lagerpunkten, dazu drei Kennzeichen: `immer_zeigen` = nie ausblenden, von fern die Fernform (diese Punkte haben kein `sicht_m`); `am_boden` = bekommt am Hang die eigene Bodenhöhe; `nur_hang` = auf ebenem Boden weglassen. Offen ist `knoten`, geschlossen (nachts und ausverkauft) `knoten_leer`; ein leeres `knoten_leer` heißt, das Teil verschwindet.
 
 | Punkt | offen | geschlossen |
 |---|---|---|
-| `Teil_Wagen` | Kasten, Räder mit Keilen, Regal, Deichsel | gleich |
+| `Teil_Wagen` | Kasten, Räder mit Keilen, Regal | gleich |
 | `Teil_Dach` | Schindeln gelb und naturweiß oder violett und altrosa | gleich |
-| `Teil_Klappen` | Laden, obere Klappe mit Stützen, Leine, Leiter, Kundentritt | beide Klappen mit Riegel |
+| `Teil_Klappen` | Laden, obere Klappe mit Stützen, Leine, Leiter | beide Klappen mit Riegel |
+| `Teil_Kundentritt` (`am_boden`) | zwei Stufen für Zwerge und Halblinge | leer |
+| `Teil_Deichsel` (`am_boden`) | Deichsel am Boden unter dem Wagen | gleich |
+| `Teil_Unterlage_1` bis `_4` (`nur_hang`) | Bretterstapel unter je einem Rad | gleich |
 | `Teil_Buendel` | Kräuter oder Lavendel | leer |
 | `Teil_Tritt` (`nur_tritt`) | nur, wenn ein Zwerg oder Halbling verkauft; er steht dann auf `Platz_Verkaeufer_Tritt` | leer |
 | `Ware_*` | alle Waren wie am Tischstand, dazu Vorrat auf dem Regal | nicht zeigen (kein `knoten_leer`) |
@@ -138,7 +141,43 @@ Beschlag, Holzzapfen und Eisenbündel kommen aus `innen/` und haben selbst keine
 
 Maße: Platz 3,4 × 1,9 m, Kasten 3,0 × 1,5 m, First 3,26 m, Traufe 2,44 m, Laden 1,15 m, Luke fast über die ganze Seite (2,86 m breit, bis 2,28 m hoch), Regal 1,52 m, Standboden des Verkäufers 0,30 m, übriger Wagenboden 0,55 m. Leiter, Laden und Kundentritt stehen offen über den Platz hinaus. Kunden: `Platz_Kunde_1` und `_2` am Boden, `Platz_Kunde_Zwerg` auf der Stufe von 22 cm, `Platz_Kunde_Halbling` auf der von 44 cm. Der Verkäufer geht über `Platz_Eingang_Aussen` und `Platz_Eingang_Innen` hinein. Für das Schließen gibt es keine Bewegung, nur den Wechsel der Knoten. Der Laden ragt aufgeklappt 0,39 m vor den Platz in den Kundenstreifen.
 
-Dreiecke: Wagen offen rund 18.600 nah und 1.400 fern, mit allen Waren 72.000 bis 73.500 nah und 8.500 bis 9.200 fern; geschlossen 16.400 nah und 1.300 fern. Ein Farbbild von 1024 × 1024 für beide Fassungen.
+Dreiecke: Wagen offen rund 18.600 nah und 1.400 fern, mit allen Waren 72.000 bis 73.500 nah und 8.500 bis 9.200 fern; geschlossen 16.400 nah und 1.300 fern. Am Hang kommen vier Unterlagen dazu (zusammen 880 nah, 48 fern). Ein Farbbild von 1024 × 1024 für beide Fassungen.
+
+Lage auf dem Heumarkt: Mitte des Platzes = 0 | 0, x nach Osten, z nach Süden, in Metern. Beim Winkel w zeigt die rechte Seite des Stands nach (cos w | sin w), die Vorderseite nach (−sin w | cos w); in Godot ist das eine Drehung um Y von −w. Vorgerückt wird zur Vorderseite, damit der Karren dahinter Platz hat.
+
+| Stand | Winkel w | bisher x, z | vorrücken | neu x, z |
+|---|---|---|---|---|
+| Schmied | 113° | 3,26 / −5,59 | 0 | gleich |
+| Holz | 92° | 4,69 / 3,17 | 0,2 m | 4,49 / 3,16 |
+| Stein | −17° | −0,90 / −10,32 | 0,6 m | −0,72 / −9,75 |
+| Speis und Trank | −104° | −3,89 / 5,62 | 0,2 m | −3,70 / 5,57 |
+| Kirche | −160° | 1,70 / 9,60 | 0 | gleich |
+| Rohstoffe | −88° | −4,60 / −3,87 | 0,2 m | −4,40 / −3,86 |
+| Arzneiwagen (Nordwestecke) | −42° | neu | 0 | −16,10 / −17,10 |
+| Duftwagen (Nordostecke) | 42° | neu | 0 | 16,10 / −17,10 |
+
+Am Hang (der Heumarkt fällt von Westen nach Osten um rund 4,5 %):
+
+| Was | Verhalten |
+|---|---|
+| Wagen | bleibt waagerecht, Höhe = höchster Boden unter den vier Rädern (Punkte `Teil_Unterlage_*`). Nicht mit `Standboden.Verlaengert` strecken, das verzerrt die Räder |
+| Unterlagen | bleiben auf Wagenhöhe und waagerecht. Der Stapel ist 16 cm hoch und steckt im Boden, es schaut nur so viel heraus, wie das Rad höher steht (hier 0, 5, 7 und 12 cm) |
+| Leiter | bleibt am Wagen, die Wangen reichen 8 cm in den Boden. An beiden Ecken steht sie auf der oberen Seite, der Boden liegt dort 0 bis 2 cm über der Wagenhöhe |
+| Kundentritt | waagerecht auf dem höchsten Boden unter seiner Fläche (0,9 × 0,4 m), die Füße reichen 8 cm tiefer. `Platz_Kunde_Zwerg` und `_Halbling` um denselben Betrag verschieben (Arzneien −11 cm, Duftwaren −2 cm) |
+| Deichsel | Bodenhöhe an ihrem Punkt, neigt sich mit dem Boden |
+| `Platz_Kunde_1`, `_2`, `Platz_Eingang_Aussen` | Bodenhöhe an ihrem Punkt |
+| Karren samt Ladung | neigen sich mit dem Boden, die Ladung folgt dem Karren |
+| Kisten, Truhen, Körbe, Säcke, Fässer, Fassbock mit Fass, Feuerstelle mit Kessel und `Platz_Feuer` | Bodenhöhe an ihrem Punkt, neigen sich als Ganzes mit dem Boden (2,6°). Was darauf liegt, folgt mit |
+| Schrank und andere hohe Ware am Boden | senkrecht auf dem tiefsten Boden unter der Fläche, oben steckt sie wenige Zentimeter im Boden |
+| Gerüstpfosten, Tischbeine, Tritt des Verkäufers am Tischstand | senkrecht, Füße verlängern (`Standboden.Verlaengert`) |
+| Tischplatte und alles darauf, Warenstange, Tuch | waagerecht auf Standhöhe |
+
+Tür des Wagens: Sie ist fest im Netz `Wagen` und 1,83 m hoch. Wer über `Platz_Eingang_*` geht, läuft durch das geschlossene Blatt, und ein Elb (1,90 bis 1,98 m) stößt oben an. Der Verkäufer muss morgens und abends sauber hinein- und herauskommen. Vorschlag, noch nicht gebaut:
+
+| Weg | Was zu tun ist | Aufwand |
+|---|---|---|
+| A (empfohlen) | Der Verkäufer geht bis an die Leiter, blendet dort kurz aus und auf `Platz_Verkaeufer` ein, abends umgekehrt, beides bei geschlossenen Klappen. Danach öffnen sie sich | klein, nur Darstellung |
+| B | Türblatt als eigener Knoten mit Drehpunkt an den Bändern (Modelle), dazu Tür schwenken, Leiter steigen und Bücken für große Figuren (Darstellung) | groß, neue Bewegungen für alle Völker |
 
 Ohne Platz an einem Stand, aber erhalten: `requisiten/rohstoffwaren/garbe.glb` und `eisen.glb`, Gold- und Silberkasten in `edelmetall.glb`, die hängenden Formen in `goldkette.glb` und `silberkette.glb` und die vier Steinmodelle Säule, Taufbecken, Mühlstein, Grabmal.
 

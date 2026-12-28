@@ -20,7 +20,7 @@ STOFF = 'Verkaufswagen_'
 WEITE = dict(wagen=.45); SCHATTEN = dict(wagen=(.46, .62)); SCHATTEN_FERN = dict(wagen=(.46, .62))
 WEICH = ('rundum', 'plan')
 VERDECKT = ('wagen',); RAND_INNEN = dict(wagen=1e-5)
-PARTNER = {'Wagen': ('Dach_Arznei',), 'Dach_Arznei': ('Wagen',), 'Dach_Duft': ('Wagen',), 'Offen': ('Wagen', 'Dach_Arznei'), 'Zu': ('Wagen', 'Dach_Arznei'), 'Buendel_Arznei': (), 'Buendel_Duft': (), 'Tritt': ()}
+PARTNER = {'Wagen': ('Dach_Arznei',), 'Dach_Arznei': ('Wagen',), 'Dach_Duft': ('Wagen',), 'Offen': ('Wagen', 'Dach_Arznei'), 'Zu': ('Wagen', 'Dach_Arznei'), 'Buendel_Arznei': (), 'Buendel_Duft': (), 'Tritt': (), 'Deichsel': (), 'Kundentritt': (), 'Unterlage': ()}
 PARTNER.update({k+'_Fern': tuple(q+'_Fern' for q in v) for k, v in list(PARTNER.items())})
 
 # ---------------------------------------------------------------- Maße
@@ -37,6 +37,7 @@ AX, RAD = 100, 45                   # Achsen, Halbmesser der Räder
 ALPHA = math.degrees(math.atan(NEIG)); LANG = DY/cos(math.radians(ALPHA)); REIHEN = 5; FELDER = 7
 def unter(y): return WAND+(KY-abs(y))*NEIG
 H = ('b1', 'b2', 'b3', 'b5')        # Bretter im Wechsel
+UNTEN = 8                           # so weit reichen Leiter und Kundentritt in den Boden, für geneigte Plätze
 TB, TH = 45, 40                     # Kundentritt: Breite einer Stufe, Tiefe
 
 
@@ -90,19 +91,19 @@ def wagen(fern=False):
         for i in range(n): b = 72/n; x = s*(SX+b*(i+.5)); t.append(diele(x-b/2+.1, x+b/2-.1, -72, 72, 52, BODEN, 1, H[i % 3], **A))
     for s in (-1, 1): t.append(diele(-SX, SX, *sorted((s*SY, s*72)), 52, BODEN, 0, 'b2', **A))
     n = 1 if F else 5
-    for i in range(n): b = 2*SY/n; t.append(diele(-SX, SX, -SY+b*i+.1, -SY+b*(i+1)-.1, STAND-3, STAND, 0, H[i % 3], **A))
+    for i in range(n): b = 2*SY/n; t.append(diele(-SX+2.4, SX-2.4, max(-SY+b*i+.1, 2.4-SY), min(-SY+b*(i+1)-.1, SY-2.4), STAND-3, STAND, 0, H[i % 3], **A))
     for s in (-1, 1): t += [diele(-SX, SX, *sorted((s*SY, s*(SY-2.5))), STAND-5, 52.2, 0, 'b3', **A), diele(*sorted((s*SX, s*(SX-2.5))), -SY+2.6, SY-2.6, STAND-5, 52.2, 1, 'b3', **A)]
     if not F: t += [diele(x-3, x+3, -SY-1, -SY+.5, STAND-6, 46, 2, 'pf', L=60, kante=.3) for x in (-SX+3, SX-3)]
     # Ecken und Türstock
     for x in (-1, 1):
-        for y in (-1, 1): t.append(diele(*sorted((x*(KX+1), x*(KX-7))), *sorted((y*(KY+1), y*(KY-7))), 46, 252, 2, 'pf', **A))
+        for y in (-1, 1): t.append(diele(*sorted((x*(KX+1), x*(KX-7))), *sorted((y*(KY+1), y*(KY-7))), 46, 256.4, 2, 'pf', **A))
     # Längswände
     n = 1 if F else 12
-    for i in range(n): b = 286/n; x = -143+b*i; t.append(diele(x+.1, x+b-.1, 72.4, KY, 50, 254, 2, H[(i*3) % 4], **A))
+    for i in range(n): b = 286/n; x = -143+b*i; t.append(diele(x+.1, x+b-.1, 72.4, KY, 50, 256.4, 2, H[(i*3) % 4], **A))
     for i, (z0, z1) in enumerate(((50, LADEN-3),) if F else ((50, 70.6), (70.9, 91.3), (91.6, LADEN-3))): t.append(diele(-143, 143, -KY, -72.4, z0, z1, 0, H[i % 3], **A))
-    t.append(diele(-LX, LX, -KY, -72.4, LUKE+.1, 254, 0, 'b1', **A))
+    t.append(diele(-LX, LX, -KY, -72.4, LUKE+.1, 256.4, 0, 'b1', **A))
     t.append(diele(-LX, LX, -KY+.3, -65, LADEN-2.6, LADEN, 0, 'b2', **A))
-    if not F: t += [diele(-143, 143, *sorted((s*68, s*72.3)), 246, 254, 0, 'pf', **A) for s in (-1, 1)]
+    if not F: t += [diele(-143, 143, *sorted((s*68, s*72.3)), 246, 257, 0, 'pf', **A) for s in (-1, 1)]
     # Stirnwände: Bretter bis unter das Dach, links die Tür
     n = 2 if F else 6; b = 2*72/n
     for s in (-1, 1):
@@ -113,7 +114,7 @@ def wagen(fern=False):
             P = [(y0, z), (y1, z), (y1, h1), (y0, h0)]; t.append(tafel(*sorted((s*KX, s*(KX-2.6))), P[::-1] if False else P, H[(i+s) % 4], i))
         if not F: t.append(diele(*sorted((s*(KX+1.6), s*KX)), -68, 68, 242, 252, 1, 'pf', **A))
     if not F:
-        for y in (-49, 45): t.append(diele(-KX-1.6, -KX+2.6, y, y+4, 52, 242, 2, 'pf', **A))
+        for y in (-49, 45): t.append(diele(-KX-1.6, -KX+2.9, y, y+4, 52, 242, 2, 'pf', **A))
         for i in range(4): t.append(diele(-KX+.3, -KX+2.4, -44.8+22.45*i, -22.55+22.45*i, 57, 238, 2, H[(i*3+1) % 4], **A))
         t.append(diele(-KX-3, -KX+2, -45, 45, 51.5, 56.5, 1, 'pf', **A))
         for z in (92, 204): t += [band(-KX-.5, -KX+.4, -44, 8, z, z+7, 1), (ort(dreh([(0, -6), (1.5, -6), (1.5, 6), (0, 6)], 7), -KX-1, -46, z+3.5), ('kasten', 'eisen', 8))]
@@ -122,11 +123,6 @@ def wagen(fern=False):
     t.append(diele(-140, 140, 54, 72.3, BORD-2.4, BORD, 0, 'b2', **A)); t.append(diele(-84, -16, 25, 72.3, KISTE-2.4, KISTE, 0, 'b1', **A))
     for x in (-112, 8, 112): t += stuhl(x, 72.4, -1, F, BORD-2.4, 15, 14)
     for x in (-76, -26): t += stuhl(x, 72.4, -1, F, KISTE-2.4, 40, 20)
-    # Deichsel, ausgehängt am Boden
-    P = [(-52, -40, 5), (92, -40, 5)]; t.append((bahn(kreis(4, 4 if F else 8), P), ('stange', 'holm', P, (0, 0, 1))))
-    if not F:
-        for s in (-1, 1): P = [(-46, -40+s*2, 5), (-58, -40+s*9, 5), (-68, -40+s*12, 5), (-84, -40+s*11, 5)]; t.append((bahn(kreis(3.4, 7), P, ende=.8), ('stange', 'holm', P, (0, 0, 1))))
-        for i in range(4): P = [(-46+i*3.2, -40+4.8*cos(2*pi*j/10), 5.0+4.8*sin(2*pi*j/10)) for j in range(10)]; t.append((bahn(kreis(1.1, 5), P, True), ('stange', 'seil', P+P[:1], None)))
     return t
 
 
@@ -184,19 +180,9 @@ def offen(fern=False):
     # Leiter an der Tür
     a, b = (-KX-3.6, 58), (-KX-46, 0)
     for y in (-26, 26):
-        Q = [(b[0]-4, 0), (b[0]+5, 0), (a[0]+0, a[1]-6), (a[0]+0, a[1]), (a[0]-7, a[1])]; t.append((ort(f"loft([(-2,{[(round(x, 3), round(z, 3)) for x, z in Q]}),(2,{[(round(x, 3), round(z, 3)) for x, z in Q]})]) | rot(90,0,0)", 0, y, 0), ('lage', 0, 0, (0, 0, 0), (1, 1, 1), ('schraeg', 'pf', b, a, y))))
+        Q = [(b[0]-4-UNTEN*.73, -UNTEN), (b[0]+5-UNTEN*.73, -UNTEN), (a[0]+0, a[1]-6), (a[0]+0, a[1]), (a[0]-7, a[1])]; t.append((ort(f"loft([(-2,{[(round(x, 3), round(z, 3)) for x, z in Q]}),(2,{[(round(x, 3), round(z, 3)) for x, z in Q]})]) | rot(90,0,0)", 0, y, 0), ('lage', 0, 0, (0, 0, 0), (1, 1, 1), ('schraeg', 'pf', b, a, y))))
     for i in (range(1, 4) if not F else (2,)):
         z = 14.5*i; x = b[0]+(a[0]-b[0])*z/58; t.append(diele(x-6.5, x+6.5, -23.9, 23.9, z-1.4, z+1.4, 1, H[i % 3], F, 170, .4))
-    # Tritt der Kunden vor dem rechten Ende: 22 cm für Zwerge, 44 cm für Halblinge
-    for x0, h in ((135-TB, 22), (135-2*TB, 44)):
-        y0, y1 = -172, -172+TH; x1 = x0+TB
-        if F: t.append(diele(x0, x1, y0, y1, 0, h, 0, 'b1', True, 170)); continue
-        for i in range(3): b_ = TH/3; t.append(diele(x0+.1, x1-.1+(1.5 if h == 22 else 0), y0-1+b_*i+.1, y0-1+b_*(i+1)-.1, h-3, h, 0, H[(i+h) % 3], L=170))
-        for i in range(1 if h == 22 else 2):
-            z0, z1 = (1+i*20, 20.8+i*20) if h == 44 else (1, h-3.1)
-            t += [diele(x0+3, x1-3, *sorted((y, y+2.2)), z0, z1+(.1 if h == 44 and i else 0), 0, H[(i+1) % 3], L=170) for y in (y0+1, y1-5)]
-        t += [diele(x, x+2.2, y0+4, y1-6, 1, h-3.1, 1, 'b3', L=170) for x in (x0+.6, x1-2.8)]
-        for x in (x0+2.6, x1-2.6): t += [diele(x-2.5, x+2.5, y-2.4, y+2.4, 0, h-3.1, 2, 'pf', L=170) for y in (y0+2.4, y1-4.4)]
     return t
 
 
@@ -220,13 +206,46 @@ def tritt(fern=False):
     return [diele(-30, 30, -20+13.4*i, -6.8+13.4*i, 19, 22, 0, H[i], L=170) for i in range(3)]+[diele(x-1.5, x+1.5, -18.5, 18.5, 0, 18.9, 1, 'b2', L=170) for x in (-26, 26)]+[diele(-24.4, 24.4, -1.3, 1.3, 6, 18.8, 0, 'b3', L=170)]
 
 
+def deichsel(fern=False):
+    """Deichsel, ausgehängt am Boden unter dem Wagen; Ursprung unter ihr auf dem Boden, sie neigt sich mit ihm."""
+    F = fern; t = []
+    h = 2.9 if F else 5; P = [(-52, 0, h), (92, 0, h)]; t.append((bahn(kreis(4, 4 if F else 8), P), ('stange', 'holm', P, (0, 0, 1))))
+    if not F:
+        for s in (-1, 1): P = [(-46, 0+s*2, 5), (-58, 0+s*9, 5), (-68, 0+s*12, 5), (-84, 0+s*11, 5)]; t.append((bahn(kreis(3.4, 7), P, ende=.8), ('stange', 'holm', P, (0, 0, 1))))
+        for i in range(4): P = [(-46+i*3.2, 0+4.8*cos(2*pi*j/10), 5.0+4.8*sin(2*pi*j/10)) for j in range(10)]; t.append((bahn(kreis(1.1, 5), P, True), ('stange', 'seil', P+P[:1], None)))
+    return t
+
+
+def kundentritt(fern=False):
+    """Zwei Stufen vor dem rechten Ende, 22 cm für Zwerge, 44 cm für Halblinge; Ursprung zwischen den Stufen auf dem Boden, die Füße reichen UNTEN cm hinein."""
+    F = fern; t = []
+    for x0, h in ((0, 22), (-TB, 44)):
+        y0, y1 = -TH/2, TH/2; x1 = x0+TB
+        if F: t.append(diele(x0, x1, y0, y1, -UNTEN, h, 0, 'b1', True, 170)); continue
+        for i in range(3): b_ = TH/3; t.append(diele(x0+.1, x1-.1+(1.5 if h == 22 else 0), y0-1+b_*i+.1, y0-1+b_*(i+1)-.1, h-3, h, 0, H[(i+h) % 3], L=170))
+        for i in range(1 if h == 22 else 2):
+            z0, z1 = (1+i*20, 20.8+i*20) if h == 44 else (1, h-3.1); z0 = z0 if i else 1-UNTEN
+            t += [diele(x0+3, x1-3, *sorted((y, y+2.2)), z0, z1+(.1 if h == 44 and i else 0), 0, H[(i+1) % 3], L=170) for y in (y0+1, y1-5)]
+        t += [diele(x, x+2.2, y0+4, y1-6, 1-UNTEN, h-3.1, 1, 'b3', L=170) for x in (x0+.6, x1-2.8)]
+        for x in (x0+2.6, x1-2.6): t += [diele(x-2.5, x+2.5, y-2.4, y+2.4, -UNTEN, h-3.1, 2, 'pf', L=170) for y in (y0+2.4, y1-4.4)]
+    return t
+
+
+def unterlage(fern=False):
+    """Bretterstapel unter einem Rad samt Keil, Oberkante auf Radhöhe: am Hang schaut nur so viel heraus, wie der Boden tiefer liegt."""
+    if fern: return [diele(-45, 45, -13, 13, -16.3, -.3, 0, 'b1', True, 170)]
+    t = []
+    for i, (a, b) in enumerate(((0, 0), (1.4, -.8), (-1.2, .7), (.8, .4), (-.6, -.6))): t.append(diele(-45+a, 45+a, -13+b, 13+b, -3.4-3.2*i, -.3-3.2*i, 0, H[i % 4], L=170))
+    return t
+
+
 # ---------------------------------------------------------------- Bündel an der Leine
 def buendel(art, fern=False):
     t = []
     for i, x in enumerate((-98, -42, 14, 70, 126)):
         z = 221.8-2.4*(1-abs(x)/LX); q = random.Random(i*7+3); y = -66.5
         if fern:
-            t.append((ort(dreh([(0, -21), (5, -17), (3.4, -8), (.8, 0), (0, .2)], 4), x, y, z-1), ('buendel', 'kraut' if art == 'arznei' else 'lavendel', x, y, z, 21))); continue
+            t.append((ort(dreh([(0, -21), (5, -17), (3.4, -8), (.8, 0), (0, .2)], 4), x, y, z-.4), ('buendel', 'kraut' if art == 'arznei' else 'lavendel', x, y, z, 21))); continue
         P = [(x+1.5*cos(2*pi*j/6), y+1.5*sin(2*pi*j/6), z-3) for j in range(6)]; t.append((bahn(kreis(.55, 4), P, True), ('stange', 'seil', P+P[:1], None)))
         P = [(x, y, z-3), (x, y, z+.9)]; t.append((bahn(kreis(.45, 4), P), ('stange', 'seil', P, None)))
         n = 11 if art == 'arznei' else 13
@@ -246,7 +265,7 @@ def buendel(art, fern=False):
 
 ARZNEI, DUFT = ('gelb', 'weiss'), ('violett', 'rosa')
 def alle():
-    K = [('Wagen', wagen, ()), ('Dach_Arznei', dach, (ARZNEI,)), ('Dach_Duft', dach, (DUFT,)), ('Offen', offen, ()), ('Zu', zu, ()), ('Buendel_Arznei', buendel, ('arznei',)), ('Buendel_Duft', buendel, ('duft',)), ('Tritt', tritt, ())]
+    K = [('Wagen', wagen, ()), ('Dach_Arznei', dach, (ARZNEI,)), ('Dach_Duft', dach, (DUFT,)), ('Offen', offen, ()), ('Zu', zu, ()), ('Buendel_Arznei', buendel, ('arznei',)), ('Buendel_Duft', buendel, ('duft',)), ('Tritt', tritt, ()), ('Deichsel', deichsel, ()), ('Kundentritt', kundentritt, ()), ('Unterlage', unterlage, ())]
     return {'wagen': [(n+e, f(*a, fern), None) for n, f, a in K for e, fern in (('', False), ('_Fern', True))]}
 def szenen(): return {w: [f'k{ki}_t{ti} = {t[0]}' for ki, k in enumerate(K) for ti, t in enumerate(k[1])] for w, K in alle().items()}
 
