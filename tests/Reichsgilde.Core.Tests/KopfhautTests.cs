@@ -6,14 +6,14 @@ static class KopfhautTests
 {
     // Gemessen am 27.12.2026 auf 009c94863: Ähnlichkeit der Zeichnung und Kraft (Körper geteilt durch Kopf).
     //   e_m1 0,9997 1,000 | e_w1 0,9999 1,000 | z_m1 0,9996 1,000 | z_w1 0,9989 1,000 | h_m1 0,9997 1,000 | h_w1 0,9991 1,000
-    //   m_m1 0,9946 1,072 | m_w1 0,7729 0,646  (alte Häute, siehe Ausnahmen)
+    //   m_m1 0,9946 1,072 | m_w1 0,9956 1,001 (neue Haut, Stand f4ccfcb75; siehe Ausnahmen)
     // Ein falscher Kopf kommt höchstens auf 0,834 (h_w1 gegen h_m3, alle 8 Körper gegen alle 36 Köpfe).
     private const double Aehnlich = 0.997, Kraft = 1.02;
 
     /// <summary>Körper mit alter Haut und ihr heutiger Stand. Besser ist immer erlaubt, schlechter nicht. Keine neuen Einträge.</summary>
     private static readonly Dictionary<string, (double Aehnlich, double Kraft, string Warum)> Ausnahmen = new()
     {
-        ["m_w1"] = (0.77, 1.56, "Haut von vor dem 14.12.2026 mit herausgerechneter Schattierung, der Tausch ist in Arbeit"),
+        ["m_w1"] = (0.995, 1.02, "Haut aus figuren/koepfe, am Halsrand bleibt das Bild des Körpers"),
         ["m_m1"] = (0.994, 1.08, "Haut von vor dem 14.12.2026, der neuen fast gleich"),
     };
 
@@ -67,7 +67,8 @@ static class KopfhautTests
                 Pruefe.Gleich(null, Fehler(k, 1, 1), k + ": Tausch gegen die richtige Haut muss erlaubt sein");
             }
             // Die Ausnahmen gelten nur bis zum heutigen Stand und nur für den genannten Körper.
-            Pruefe.Wahr(Fehler("m_w1", 0.7729, 0.6464) is null && Fehler("m_w1", 0.76, 0.6464) is not null && Fehler("m_w1", 0.7729, 0.6) is not null, "Ausnahme m_w1");
+            Pruefe.Wahr(Fehler("m_w1", 0.9956, 1.001) is null && Fehler("m_w1", 0.994, 1.001) is not null && Fehler("m_w1", 0.9956, 1.03) is not null
+                && Fehler("m_w1", 0.7729, 0.6464) is not null, "Ausnahme m_w1: die alte Haut fällt jetzt auf");
             Pruefe.Wahr(Fehler("m_m1", 0.9946, 1.0721) is null && Fehler("m_m1", 0.99, 1.07) is not null && Fehler("z_m1", 0.9946, 1.0721) is not null, "Ausnahme m_m1");
         }),
         ("Charakterbaukasten: Gegenprobe – PNG und JPEG werden richtig gelesen", () =>

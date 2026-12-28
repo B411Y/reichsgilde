@@ -105,8 +105,8 @@ public partial class KopfVorschau : SubViewportContainer
         _frisur?.Call("farbe_setzen", farbe);
     }
 
-    // Der Cache ist je Datenstand und Kopf getrennt, auch wenn vier Köpfe dieselben Quellen verwenden.
-    private static bool KopfhaarBereit(string ordner, string skalp, string id, string cache, System.Text.Json.JsonElement eintrag)
+    // Der Cache ist je Datenstand, Kopf und gekürztem Hals getrennt, auch wenn vier Köpfe dieselben Quellen verwenden.
+    private static bool KopfhaarBereit(string ordner, string skalp, string id, string cache, System.Text.Json.JsonElement eintrag, Halskuerzung? hals)
     {
         if (DirAccess.MakeDirRecursiveAbsolute(cache) != Error.Ok) return false;
         string tfx = cache + "/" + id + ".tfx", anker = cache + "/" + id + ".anker";
@@ -124,7 +124,8 @@ public partial class KopfVorschau : SubViewportContainer
             var ziel = eintrag.GetProperty("ordner").GetString()!;
             var netz = HaarAnpassung.Entpacken(Godot.FileAccess.GetFileAsBytes(ziel + skalp + ".gz"));
             var dreiecke = HaarAnpassung.Einpassen(straehnen, netz, ziel != ordner);
-            HaarRuhe.Setzen(straehnen, HaarRuhe.Lesen(eintrag));
+            hals?.StraehnenAnheben(straehnen);
+            HaarRuhe.Setzen(straehnen, Koerperkapseln(eintrag, hals));
             Ablegen(tfx, straehnen);
             Ablegen(anker, dreiecke);
             return true;
@@ -135,6 +136,12 @@ public partial class KopfVorschau : SubViewportContainer
             return false;
         }
     }
+
+    /// <summary>Kapseln von Kopf und Körper, an denen das Haar anliegt. Auf einem Körper mit gekürztem Hals sitzen Schultern und Rücken näher am Kopf.</summary>
+    internal static HaarKapsel[] Koerperkapseln(System.Text.Json.JsonElement kopf, Halskuerzung? hals) =>
+        hals is { } h ? h.KapselnAnheben(HaarRuhe.Lesen(kopf)) : HaarRuhe.Lesen(kopf);
+
+    private Halskuerzung? Hals => _figur is { } f ? Halskuerzung.Fuer(f.Daten.Datei) : null;
 
     public bool FrisurSetzen(string id, Color farbe)
     {
@@ -154,7 +161,7 @@ public partial class KopfVorschau : SubViewportContainer
         if (id.Length == 0) return true;
         if (_kopf is null || _platzhalter || _kopfhaut is null) return false;
         var lage = new Transform3D(Basis.FromScale(_kopf.Scale * HaarBartKopf.KopfraumFaktor), _kopf.Position);
-        if (HaarAnlegen(_haltung, lage, _kopfName, id, _kopfhaut, farbe, _figur?.Daten.Kleid ?? "", Ruheform || ProbeRuheform, _figur != null ? _drehpunkt : null) is not { } haar) return false;
+        if (HaarAnlegen(_haltung, lage, _kopfName, id, _kopfhaut, farbe, _figur?.Daten.Kleid ?? "", Ruheform || ProbeRuheform, _figur != null ? _drehpunkt : null, Hals) is not { } haar) return false;
         if (ProbeOhneAnsatz) _kopfhaut.NextPass = _kopfhaut.NextPass?.NextPass;
         _frisur = haar;
         _form = id;
@@ -163,13 +170,15 @@ public partial class KopfVorschau : SubViewportContainer
         var unten = katalog.GetProperty("koepfe").EnumerateObject()
             .Where(k => k.Value.GetProperty("unterkante").TryGetProperty(id, out _))
             .Min(k => k.Value.GetProperty("unterkante").GetProperty(id).GetSingle());
+        if (Hals is { } hals) unten = hals.Anheben(new System.Numerics.Vector3(0, unten, 0)).Y;
         _haarObenCm = (haar.Position.Y + oben * haar.Scale.Y) * 100f;
         _haarUnten = (haar.Position.Y + unten * haar.Scale.Y) * 100f;
         BildEinpassen();
         return true;
     }
 
-    internal static Node3D? HaarAnlegen(Node3D eltern, Transform3D lage, string kopf, string id, Material? haut, Color farbe, string kleidung = "", bool ruhe = false, Node3D? koerper = null)
+    /// <param name="hals">Kürzung des Halses am Stadtkörper unter dem Kopf, null ohne Körper, am Arbeitsmodell und bei Körpern mit unverändertem Hals.</param>
+    internal static Node3D? HaarAnlegen(Node3D eltern, Transform3D lage, string kopf, string id, Material? haut, Color farbe, string kleidung = "", bool ruhe = false, Node3D? koerper = null, Halskuerzung? hals = null)
     {
         if ((!ruhe && !HaarBartKopf.TressfxDa) ||
             Frisuren() is not { } daten ||
@@ -179,12 +188,14 @@ public partial class KopfVorschau : SubViewportContainer
         var ordner = Frisurwahl.Ordner(daten.RootElement, id);
         var skalp = eintrag.GetProperty("skalp").GetString()!;
         var cache = $"user://haar_cache/{daten.RootElement.GetProperty("datenstand").GetInt32()}/{kopf}";
-        if (!KopfhaarBereit(ordner, skalp, id, cache, eintrag)) return null;
+        if (hals is { } gekuerzt) cache += "_" + gekuerzt.Koerper;
+        if (!KopfhaarBereit(ordner, skalp, id, cache, eintrag, hals)) return null;
         if (GD.Load<GDScript>("res://scripts/HaarBart.gd").New().AsGodotObject() is not Node3D haar) return null;
         haar.Name = "Kopfhaar";
         haar.SetMeta("haar_kopf", kopf);
         haar.SetMeta("ruheform", ruhe);
         haar.SetMeta("haar_kleidung", kleidung);
+        haar.SetMeta("haar_hals", hals?.Koerper ?? "");
         if (koerper != null) haar.SetMeta("haar_koerper", koerper); // Schultern drehen mit dem Körper, nicht mit dem Kopf
         haar.Transform = lage;
         eltern.AddChild(haar);
