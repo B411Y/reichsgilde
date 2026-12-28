@@ -95,6 +95,80 @@ static class HofabstandTests
             }
         }),
 
+        ("Hofabstand: Stadttor – öffnet es, spränge die Abfahrt um 40 Minuten bei fast gleicher Ankunft; hinter einem kleineren Karren bleibt es bei höchstens 15", () =>
+        {
+            // 22:20 Uhr, das Tor ist zu: Wer rechnerisch vor 4 Uhr losmüsste, fährt sofort und wartet vor dem Tor; wer um 4 Uhr losmuss, wartet am Hof
+            var (sim, w, k) = Stadt(22, 20);
+            var ab = sim.Zeit.VergangeneMinuten;
+            var haus = Haus(w, k, Ort(-32.5, 94.8), "Handkarren", Betriebsart.Mine);
+            Ok(w.Ausfuehren(k, new KarrenKaufen(haus.Name, "Pferdekarren")));
+            var (erster, zweiter) = (haus.Karren[0], haus.Karren[1]);
+            var (von, platz) = (Fahrziel.Betrieb(haus), Fahrziel.Markt(Heumarkt));
+            w.Marktbuchungen.Eintragen(erster, w.Marktbuchungen.Suchen(erster, von, platz, ab).Buchung!); // er bleibt am Markt stehen, seine Heimfahrt stört nicht
+            Pruefe.Gleich(ab, w.BuchungVon(erster)!.Abfahrt, "der erste fährt sofort");
+            // für den zweiten wird nur ein Halt frei, und zwar so, dass er rechnerisch um 4 Uhr herum losmüsste
+            var halte = w.HalteFuer(zweiter, von).ToList();
+            var hin = w.Reisezeit(halte[0].Hin, zweiter);
+            var fremde = halte.Select(h => Haus(w, k, BuchungsfahrtTests.Hoefe[0].Ort, "Pferdekarren").Karren[0]).ToList();
+            for (var i = 0; i < halte.Count; i++) if (halte[i].Halt != w.BuchungVon(erster)!.Halt) Besetzen(w, fremde[i], halte[i].Halt);
+            var spruenge = 0;
+            for (var los = 30; los <= 45; los++)
+            {
+                w.BuchungVon(fremde[0])!.HaltBis = ab + los + hin;
+                Marktbuchung Mit(Marktbuchungen.Frist? frist) => w.Marktbuchungen.Suchen(zweiter, von, platz, ab, 20, null, w.Marktbuchungen.Alle.ToList(), frist).Buchung!;
+                var ohne = Mit(null);
+                var mit = w.Marktbuchungen.Suchen(zweiter, von, platz, ab, 20).Buchung!;
+                Pruefe.Wahr(mit.Abfahrt - ohne.Abfahrt <= 15 && mit.Ankunft - ohne.Ankunft <= 15 && mit.HaltBis!.Value - ohne.HaltBis!.Value <= 15 && mit.Daheim!.Value - ohne.Daheim!.Value <= 15,
+                    $"Halt frei nach {los}: los {mit.Abfahrt - ohne.Abfahrt}, an {mit.Ankunft - ohne.Ankunft}, weg {mit.HaltBis - ohne.HaltBis}, daheim {mit.Daheim - ohne.Daheim}");
+                // dieselbe Suche, nur die Abfahrt ist nicht begrenzt: Da kommt der Sprung vor
+                var offen = Mit(new Marktbuchungen.Frist(long.MaxValue, ohne.Ankunft + 15, ohne.HaltBis!.Value + 15, ohne.Daheim!.Value + 15));
+                if (offen.Abfahrt - ohne.Abfahrt == 40) spruenge++;
+            }
+            Pruefe.Wahr(spruenge > 0, "der Sprung am Tor kommt vor");
+        }),
+
+        ("Hofabstand: gemischte Schlange aus drei Karren, unterwegs gespeichert und geladen – Original und Kopie fahren zur gebuchten Minute los, hin und heim, jeder genau einmal", () =>
+        {
+            var arten = new[] { "Handkarren", "Großer Pferdekarren", "Pferdekarren" };
+            var (sim, w, k) = Stadt(8);
+            var ort = BuchungsfahrtTests.Hoefe[0].Ort;
+            var haus = Haus(w, k, ort, arten[0]);
+            foreach (var q in arten.Skip(1)) Ok(w.Ausfuehren(k, new KarrenKaufen(haus.Name, q)));
+            var ab = sim.Zeit.VergangeneMinuten + 1;
+            foreach (var x in haus.Karren) w.Marktbuchungen.Eintragen(x, w.Marktbuchungen.Suchen(x, Fahrziel.Betrieb(haus), Fahrziel.Markt(Heumarkt), ab, 20).Buchung!);
+            string Plan(Stadtwirtschaft stadt) => string.Join("; ", stadt.Betriebe.Single(b => b.Name == haus.Name).Karren.Select(x => stadt.BuchungVon(x) is { } b
+                ? $"{x.Typ} {b.Halt} {b.Abfahrt} {b.Ankunft} {b.HaltBis} {b.Daheim} {b.Losgefahren}" : $"{x.Typ} -"));
+            // bis der erste unterwegs ist und noch einer am Hof wartet
+            while (!w.BuchungVon(haus.Karren[0])!.Losgefahren) sim.Tick();
+            Pruefe.Wahr(haus.Karren.Any(x => !w.BuchungVon(x)!.Losgefahren), "einer wartet noch am Hof");
+            var (sim2, _) = Speicherung.Laden(Speicherung.Speichern(sim, k, new DateTime(2026, 1, 1)));
+            var w2 = sim2.Wirtschaft!;
+            w2.KarrenAutomatisch = false;
+            w2.WegeFuerTestSetzen(w2.BetriebMitName(haus.Name)!, ort); // den Hof setzt nur der Test, gespeichert ist er nicht
+            Pruefe.Gleich(Plan(w), Plan(w2), "nach dem Laden dieselben Buchungen");
+            foreach (var (s, stadt, wer) in new[] { (sim, w, "Original"), (sim2, w2, "Kopie") })
+            {
+                var karren = stadt.Betriebe.Single(b => b.Name == haus.Name).Karren;
+                var buchungen = karren.Select(x => stadt.BuchungVon(x)!).ToList();
+                var (hin, heim) = (new int[3], new int[3]);
+                var schonLos = buchungen.Count(b => b.Losgefahren);
+                while (s.Zeit.VergangeneMinuten < buchungen.Max(b => b.Daheim!.Value) + 2)
+                {
+                    var vorher = karren.Select((x, i) => (buchungen[i].Losgefahren, Heim: x.Zustand == KarrenZustand.ZumBetrieb)).ToList();
+                    var jetzt = s.Zeit.VergangeneMinuten; // diese Minute bearbeitet der Tick, danach rückt die Uhr weiter
+                    s.Tick();
+                    for (var i = 0; i < 3; i++)
+                    {
+                        if (buchungen[i].Losgefahren && !vorher[i].Losgefahren) { hin[i]++; Pruefe.Gleich(buchungen[i].Abfahrt, jetzt, $"{wer}, {karren[i].Typ}: Abfahrt am Hof"); }
+                        if (karren[i].Zustand == KarrenZustand.ZumBetrieb && !vorher[i].Heim) { heim[i]++; Pruefe.Gleich(buchungen[i].HaltBis!.Value, jetzt, $"{wer}, {karren[i].Typ}: Abfahrt am Halt"); }
+                    }
+                }
+                Pruefe.Gleich("1/1/1", string.Join("/", heim), $"{wer}: Heimfahrten");
+                Pruefe.Wahr(hin.Sum() == 3 - schonLos && hin.Max() == 1, $"{wer}: Hinfahrten {string.Join("/", hin)}, schon los {schonLos}");
+                Pruefe.Wahr(karren.All(x => x.Zustand == KarrenZustand.AmBetrieb), $"{wer}: alle wieder daheim");
+            }
+        }),
+
         ("Hofabstand: zwei Karren vom selben Betrieb, ganze Fahrt (alle neun Reihenfolgen, fünf Höfe) – nie übereinander; nur hinter einem kleineren Karren höchstens so weit wie gemessen, dafür höchstens 15 Minuten aufgehalten", () =>
         {
             var fehler = new List<string>();
@@ -121,7 +195,7 @@ static class HofabstandTests
                         w.Marktbuchungen.Eintragen(zweiter, mit);
                         an.Add(mit.Ankunft - allein.Ankunft);
                         heim.Add(mit.Daheim!.Value - allein.Daheim!.Value);
-                        if (mit.Ankunft - ohne.Ankunft > 15 || mit.Daheim!.Value - ohne.Daheim!.Value > 15)
+                        if (mit.Abfahrt - ohne.Abfahrt > 15 || mit.HaltBis!.Value - ohne.HaltBis!.Value > 15 || mit.Ankunft - ohne.Ankunft > 15 || mit.Daheim!.Value - ohne.Daheim!.Value > 15)
                             fehler.Add($"{p} + {q}, {hof}: {mit.Ankunft - ohne.Ankunft} / {mit.Daheim!.Value - ohne.Daheim!.Value} Minuten aufgehalten");
                         var fahrten = haus.Karren.Select(x => new Buchungsfahrt(w.Karrenbahn(x)!, x.Typ, Wegbogen.Gespann(x.Typ), 0.9f, Fahrtende.Hof, Fahrtende.Hof, null,
                             BuchungsfahrtTests.Hofbogen(ort.Item1, true), BuchungsfahrtTests.Spur)).ToList();

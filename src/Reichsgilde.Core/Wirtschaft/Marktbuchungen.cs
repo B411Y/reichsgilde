@@ -264,12 +264,19 @@ public sealed class Marktbuchungen
         var frueh = Suchen(karren, von, ziel, ab, stand, spaetestens, andere, null);
         if (frueh.Buchung is not { } b || HofFrei(b, Hofnachbarn(karren, andere, true, b.Start, b.Ziel))) return frueh;
         // hinter einem kleineren Karren vom selben Hof: Abstand nur, wenn er kaum aufhält
-        var frist = (b.Ankunft + Hofabstand.Hoechstens, (b.Daheim ?? b.Ankunft) + Hofabstand.Hoechstens);
+        const int mehr = Hofabstand.Hoechstens;
+        var frist = new Frist(b.Abfahrt + mehr, b.Ankunft + mehr, (b.HaltBis ?? b.Ankunft) + mehr, (b.Daheim ?? b.Ankunft) + mehr);
         return Suchen(karren, von, ziel, ab, stand, spaetestens, andere, frist) is { Buchung: not null } spaeter ? spaeter : frueh;
     }
 
-    /// <param name="frist">Abstand am Hof auch zu kleineren Karren, wenn er bis dahin ankommt und daheim ist (null: nur zu gleichen und größeren).</param>
-    internal Marktsuche Suchen(Karren karren, Fahrziel von, Fahrziel ziel, long ab, int? stand, long? spaetestens, List<Marktbuchung> andere, (long An, long Daheim)? frist)
+    /// <summary>
+    /// Bis dahin muss er spätestens losfahren, ankommen, den Halt verlassen und daheim sein. Die Abfahrt zählt eigens: Mit einem anderen Halt oder nach dem Öffnen des Stadttors kann
+    /// er viel später losfahren und doch fast zur selben Zeit ankommen.
+    /// </summary>
+    internal readonly record struct Frist(long Ab, long An, long Weg, long Daheim);
+
+    /// <param name="frist">Abstand am Hof auch zu kleineren Karren, wenn es in dieser Frist geht (null: nur zu gleichen und größeren).</param>
+    internal Marktsuche Suchen(Karren karren, Fahrziel von, Fahrziel ziel, long ab, int? stand, long? spaetestens, List<Marktbuchung> andere, Frist? frist)
     {
         var platz = Fahrziel.Markt(Ring.Platz.Kennung);
         if (von == platz && karren.Buchung is { Halt: { } halt } eigene) return Ausfahrt(karren, eigene, halt, ziel, ab, spaetestens, andere, frist);
@@ -278,7 +285,7 @@ public sealed class Marktbuchungen
     }
 
     /// <summary>Punkte 1 und 2 der Suche: Hinfahrt, Halt und Heimfahrt, am frühesten daheim; bei Gleichstand der erste Halt und so kurz wie möglich stehen.</summary>
-    private Marktsuche MitHeimfahrt(Karren karren, Fahrziel von, long ab, int stand, List<Marktbuchung> andere, (long An, long Daheim)? frist)
+    private Marktsuche MitHeimfahrt(Karren karren, Fahrziel von, long ab, int stand, List<Marktbuchung> andere, Frist? frist)
     {
         var torHin = _w.HaeltAmTor(karren, von);
         var torHeim = _w.HaeltAmTor(karren, Fahrziel.Betrieb(karren.Heimat));
@@ -291,7 +298,7 @@ public sealed class Marktbuchungen
             long? grenze = null;
             foreach (var b in andere)
                 if (b.OhneEnde && b.Halt == halt && (grenze is null || b.Ankunft < grenze)) grenze = b.Ankunft;
-            bool An(long a) => (!torHin || _w.TorOffen(a)) && Brueckenhalt(hin, a - hin.Minuten) is null && WegFrei(hin, a, andere)
+            bool An(long a) => (frist is null || Torwarten(karren, hin, ab, a - hin.Minuten, torHin).Abfahrt <= frist.Value.Ab) && (!torHin || _w.TorOffen(a)) && Brueckenhalt(hin, a - hin.Minuten) is null && WegFrei(hin, a, andere)
                 && HofFrei(nachbarn, false, () => NeuerHalt(karren, von, ab, a, halt, hin, torHin));
             long Daheim(long d, (long Von, long Bis)? b) => d + heim.Minuten + (b is { } w ? w.Bis - w.Von : 0);
             bool Heim(long d) => WegFrei(heim, d, andere) && HofFrei(nachbarn, true, () =>
@@ -309,7 +316,7 @@ public sealed class Marktbuchungen
                 while (true)
                 {
                     if (torHeim && !_w.TorOffen(d)) d = _w.TorWiederAuf(d);
-                    if (!HaltFrei(halt, a, d, andere) || frist is { } f && Daheim(d, null) > f.Daheim) { d = -1; break; }
+                    if (!HaltFrei(halt, a, d, andere) || frist is { } f && (d > f.Weg || Daheim(d, null) > f.Daheim)) { d = -1; break; }
                     if (Heim(d)) break;
                     d++;
                 }
@@ -333,7 +340,7 @@ public sealed class Marktbuchungen
     }
 
     /// <summary>Punkt 7: Halt ohne Ende. Nur Halte ohne andere Buchung ohne Ende, erst nach der letzten Buchung dieses Halts.</summary>
-    private Marktsuche OhneEnde(Karren karren, Fahrziel von, long ab, List<Marktbuchung> andere, (long An, long Daheim)? frist)
+    private Marktsuche OhneEnde(Karren karren, Fahrziel von, long ab, List<Marktbuchung> andere, Frist? frist)
     {
         var tor = _w.HaeltAmTor(karren, von);
         var nachbarn = Hofnachbarn(karren, andere, frist is not null, von);
@@ -351,6 +358,7 @@ public sealed class Marktbuchungen
                     continue;
                 }
                 if (!HaltFrei(halt, a, null, andere) || Brueckenhalt(hin, a - hin.Minuten) is not null || !WegFrei(hin, a, andere)) continue;
+                if (frist is not null && Torwarten(karren, hin, ab, a - hin.Minuten, tor).Abfahrt > frist.Value.Ab) continue;
                 if (!HofFrei(nachbarn, false, () => NeuerHalt(karren, von, ab, a, halt, hin, tor))) continue;
                 best = (a + heim, a, halt, hin);
                 break;
@@ -360,13 +368,13 @@ public sealed class Marktbuchungen
     }
 
     /// <summary>Punkt 8: die früheste freie Minute für den Weg hinaus.</summary>
-    private Marktsuche Ausfahrt(Karren karren, Marktbuchung eigene, int halt, Fahrziel ziel, long ab, long? spaetestens, List<Marktbuchung> andere, (long An, long Daheim)? frist)
+    private Marktsuche Ausfahrt(Karren karren, Marktbuchung eigene, int halt, Fahrziel ziel, long ab, long? spaetestens, List<Marktbuchung> andere, Frist? frist)
     {
         if (_w.WegVomHalt(karren, halt, ziel) is not { } weg) return new Marktsuche(Suchausgang.BrauchtKeine);
         var tor = _w.HaeltAmTor(karren, ziel);
         var fahrt = Rechnen(weg, karren, vonAnkunft: false);
         var nachbarn = Hofnachbarn(karren, andere, frist is not null, ziel);
-        for (var d = Math.Max(ab, eigene.Ankunft); (spaetestens is null || d <= spaetestens) && (frist is null || d + fahrt.Minuten <= frist.Value.Daheim); d++)
+        for (var d = Math.Max(ab, eigene.Ankunft); (spaetestens is null || d <= spaetestens) && (frist is null || d <= frist.Value.Weg && d + fahrt.Minuten <= frist.Value.Daheim); d++)
         {
             if (tor && !_w.TorOffen(d))
             {
@@ -381,7 +389,7 @@ public sealed class Marktbuchungen
         return new Marktsuche(Suchausgang.BisDahinNichtFrei);
     }
 
-    private Marktsuche Durchfahrt(Karren karren, Fahrziel von, Fahrziel ziel, long ab, long? spaetestens, List<Marktbuchung> andere, (long An, long Daheim)? frist)
+    private Marktsuche Durchfahrt(Karren karren, Fahrziel von, Fahrziel ziel, long ab, long? spaetestens, List<Marktbuchung> andere, Frist? frist)
     {
         if (_w.WegOhneHalt(karren, von, ziel) is not { Buchen: true } weg) return new Marktsuche(Suchausgang.BrauchtKeine);
         var (torHin, torHeim) = (_w.HaeltAmTor(karren, von), _w.HaeltAmTor(karren, ziel));
@@ -404,6 +412,7 @@ public sealed class Marktbuchungen
             if (Brueckenhalt(f, t) is not null || !WegFrei(f, vonAnkunft ? t + f.Minuten : t, andere)) continue;
             var anker = vonAnkunft ? t + f.Minuten : t;
             var (abfahrt, torVon, torBis) = Torwarten(karren, f, ab, t, torHin);
+            if (abfahrt > frist?.Ab) continue;
             var buchung = new Marktbuchung
             {
                 Karrennummer = karren.Karrennummer, Karren = karren, Klasse = Karrenmasse.Klasse(karren.Typ), Automatisch = _w.FaehrtAutomatisch(karren),

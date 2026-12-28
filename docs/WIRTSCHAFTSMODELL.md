@@ -3519,7 +3519,7 @@ Gemessen auf main 55f424f1d + dieser PR: Köln, fünf Höfe, ein bis drei Wagen 
 | Großer Pferdekarren | 2 | +2,2 (1,4 %) | +2,2 (0,6 %) | 9 |
 | Großer Pferdekarren | 3 | +3,9 (2,4 %) | +2,5 (0,7 %) | 9 |
 
-**Verschiedene Karrenarten.** Gemessen auf main 374ea8a33 + dieser PR: zwei Karren desselben Betriebs, sonst wie oben. Hinter einem kleineren Karren darf der Abstand den zweiten höchstens 15 Minuten aufhalten, hinter einem größeren gilt er ohne Grenze; Vergleich ist die Buchung ohne Abstand zwischen verschiedenen Arten. Zeiten in Spielminuten, Ankunft und Heimkehr im Mittel über beide Karren. Überdeckung im Grundriss, der schnellere Wagen alle 5 cm geprüft.
+**Verschiedene Karrenarten.** Gemessen auf main 374ea8a33 + dieser PR: zwei Karren desselben Betriebs, sonst wie oben. Hinter einem kleineren Karren darf der Abstand den zweiten höchstens 15 Minuten aufhalten (bei Abfahrt, Ankunft, Abfahrt am Halt und Heimkehr), hinter einem größeren gilt er ohne Grenze; Vergleich ist die Buchung ohne Abstand zwischen verschiedenen Arten. Zeiten in Spielminuten, Ankunft und Heimkehr im Mittel über beide Karren. Überdeckung im Grundriss, der schnellere Wagen alle 5 cm geprüft.
 
 | Karrenarten (der erste, der zweite) | Ankunft | Heimkehr | längste Verspätung des zweiten | größte Überdeckung | längste Dauer je Rundfahrt | an Höfen |
 |---|---|---|---|---|---|---|

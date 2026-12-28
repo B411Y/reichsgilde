@@ -15,7 +15,7 @@ namespace Reichsgilde.Core.Wirtschaft;
 /// </summary>
 internal static class Hofabstand
 {
-    /// <summary>So viele Minuten hält der Abstand zu einem kleineren Karren die Ankunft und die Heimkehr höchstens auf.</summary>
+    /// <summary>So viele Minuten hält der Abstand zu einem kleineren Karren höchstens auf: bei der Abfahrt am Hof und am Halt, der Ankunft und der Heimkehr.</summary>
     internal const int Hoechstens = 15;
 
     /// <summary>Hält ein Karren (<paramref name="meiner"/>) zu diesem schon gebuchten den Abstand immer, gleich wie lange er dafür wartet? Zu gleichen und größeren.</summary>
