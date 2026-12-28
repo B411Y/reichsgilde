@@ -19,6 +19,30 @@ public sealed record Kaminplan(string Volk, int Stufe, int Form)
     /// <summary>Der Radius der Feuerart in der Stube (<c>FeuerArt.Radius</c>): Feuer rechnet Radius mal Größe.</summary>
     public const float Flammenradius = Flammenstreuung / Flammenfaktor;
 
+    /// <summary>Höhe einer Zunge der Stube (<c>FeuerArt.Hoehe</c>, mal <see cref="Flammenfaktor"/>).</summary>
+    public const float Flammenhoehe = 0.22f;
+    /// <summary>So viele Zungenhöhen reicht das Bild der Simulation über den Fuß hinaus (flamme_ruhig.json: (1 − fuss) / flamme_hoehe): höher zeichnet nichts.</summary>
+    public const float Flammengipfel = 2.07f;
+    /// <summary>Bis zu diesem Schwenkanteil hängt der Kessel noch über den Flammen; erst danach wachsen sie wieder.</summary>
+    public const float Freigang = 0.66f;
+
+    /// <summary>Unterkante des Kessels über dem Boden (m), aus <see cref="ArmDatei"/> gemessen.</summary>
+    public float Kesselboden => Volk switch { "mensch" => 0.55f, "elb" => 0.54f, "zwerg" => 0.45f, _ => 0.306f };
+
+    /// <summary>Platz zwischen Flammenfuß und Kesselboden (m).</summary>
+    public float FreieHoehe => Kesselboden - Plattenhoehe - Flammenfuss;
+
+    /// <summary>
+    /// Höhenmaßstab der Flammen samt Funken beim Schwenkanteil <paramref name="anteil"/>: über dem Feuer so niedrig, dass auch die höchste Zunge
+    /// 1 cm unter dem Kessel bleibt, ab <see cref="Freigang"/> weich zurück auf das volle Feuer.
+    /// </summary>
+    public float Flammenstauchung(float anteil)
+    {
+        var niedrig = (FreieHoehe - 0.01f) / (Flammenhoehe * Flammenfaktor * Flammengipfel);
+        var t = Math.Clamp((anteil - Freigang) / (1f - Freigang), 0f, 1f);
+        return niedrig + (1f - niedrig) * t * t * (3f - 2f * t);
+    }
+
     /// <summary>Wo die Zunge <paramref name="i"/> von <paramref name="n"/> um die Mitte ihres Feuers steht (x und z; Feuer.ZungenLage rechnet damit, für jedes Feuer).</summary>
     public static (float X, float Z) Zungenlage(int i, int n, float radius)
     {

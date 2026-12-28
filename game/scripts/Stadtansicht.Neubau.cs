@@ -461,6 +461,7 @@ public partial class Stadtansicht
             var kamin = Kaminplan.Fuer(innenDatei);
             if (kamin is not null) KaminEinsetzen(wurzel, kamin);
             NeubauInnenBeleben(wurzel, kamin);
+            if (kamin is not null) KesselSchwenken(wurzel, kamin, KesselschwenkStart); // erst jetzt gibt es die Flammen
             // Herdfeuer und ein schwaches Grundlicht unter dem Dach (ohne Schatten): sonst ist der Raum hinter den kleinen Fenstern schwarz
             if (wurzel.FindChild("Licht_Herd", true, false) is Node3D herd)
                 herd.AddChild(new OmniLight3D { LightColor = new Color(1.0f, 0.62f, 0.30f), LightEnergy = kamin is null ? HerdlichtStaerke : HerdlichtStaerke / 2, OmniRange = 6.5f, ShadowEnabled = true, OmniAttenuation = HerdlichtAbfall });
@@ -628,7 +629,8 @@ public partial class Stadtansicht
             var quer = new Vector3(-zumRaum.Z, 0, zumRaum.X);
             foreach (var d in new[] { -Kaminplan.Flammenquer, Kaminplan.Flammenquer }) // zwei Flammen in der Mitte unter dem Kessel
             {
-                FlammeAnlegen(a, feuer + quer * d - a.Mitte, FeuerVorgabe.Esse, Kaminplan.Flammenfaktor, () => NeubauInnenAktiv, wurzel, art: Stubenfeuer(ohneFunken: kamin is { Sonderhaus: true }));
+                FlammeAnlegen(a, feuer + quer * d - a.Mitte, FeuerVorgabe.Esse, Kaminplan.Flammenfaktor, () => NeubauInnenAktiv, wurzel, art: Stubenfeuer(ohneFunken: kamin is { Sonderhaus: true }))
+                    .SetMeta(StubenflammeMeta, true);
             }
         }
         // Gegenstände statt Reiterfenster: jeder Knoten „Gegenstand_<Name>“ bekommt eine Klickfläche um sein Netz, ein Namensschild

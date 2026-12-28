@@ -231,6 +231,38 @@ static class KaminTests
             }
         }),
 
+        ("Kamin: Unter dem Kessel bleiben Flammen und Funken unter seinem Boden, herangezogen brennt das Feuer voll", () =>
+        {
+            foreach (var (datei, stelle) in new[]
+                     {
+                         ("Stadtansicht.Feuer.cs", "_stubenfeuer.Hoehe = Kaminplan.Flammenhoehe;"), ("Stadtansicht.Kamin.cs", "plan.Flammenstauchung(anteil)"),
+                         ("Stadtansicht.Neubau.cs", ".SetMeta(StubenflammeMeta, true)"), ("Stadtansicht.Neubau.cs", "KesselSchwenken(wurzel, kamin, KesselschwenkStart)"),
+                     })
+                Pruefe.Wahr(File.ReadAllText(Path.Combine(Modelle(), "..", "..", "scripts", datei)).Contains(stelle), $"{datei}: \"{stelle}\" fehlt");
+            var bild = JsonDocument.Parse(File.ReadAllText(Path.Combine(Modelle(), "..", "texturen", "feuer", "flamme_ruhig.json"))).RootElement;
+            var gipfel = (1f - bild.GetProperty("fuss").GetSingle()) / bild.GetProperty("flamme_hoehe").GetSingle();
+            Pruefe.Wahr(gipfel <= Kaminplan.Flammengipfel + 0.005f, $"Das Flammenbild reicht {gipfel} Zungenhöhen hoch");
+            var arm = new Glb(Datei(Kaminplan.ArmDatei));
+            foreach (var volk in Voelker)
+            {
+                var plan = new Kaminplan(volk, 2, 1);
+                var dreh = arm.Lage(plan.Drehteil);
+                var kessel = plan.Drehteil.Replace("Drehteil", "Kessel");
+                var netz = arm.Dreiecke(kessel).SelectMany(d => new[] { d.A, d.B, d.C }).ToList();   // mit der Lage des Kessels im Drehteil
+                var boden = dreh.Y + netz.Min(p => p.Y);   // Drehungen um die Hochachse ändern die Höhe nicht
+                Pruefe.Wahr(MathF.Abs(boden - plan.Kesselboden) < 0.005f, $"{volk}: Kesselboden {boden} m, im Plan {plan.Kesselboden} m");
+                var arm_ = MathF.Sqrt(dreh.X * dreh.X + dreh.Z * dreh.Z);   // Drehachse bis Feuermitte = Ausladung des Kessels
+                for (var a = 0f; a <= 1.001f; a += 0.02f)
+                {
+                    var weg = 2 * arm_ * MathF.Sin(plan.Schwenkwinkel * a * MathF.PI / 360);
+                    // Kessel 19 cm Halbmesser; Flammen bis 3 cm quer + 9 cm Streuung + 8 cm halbe Zungenbreite um die Feuermitte
+                    var oben = Kaminplan.Flammenhoehe * Kaminplan.Flammenfaktor * gipfel * plan.Flammenstauchung(a);
+                    Pruefe.Wahr(weg > 0.385f || oben <= plan.FreieHoehe, $"{volk}: bei Schwenk {a} reichen die Flammen {oben} m hoch, Platz {plan.FreieHoehe} m");
+                }
+                Pruefe.Wahr(plan.FreieHoehe > 0.1f && plan.Flammenstauchung(0) > 0.2f && plan.Flammenstauchung(1) == 1f, $"{volk}: Feuer unter dem Kessel oder herangezogen falsch");
+            }
+        }),
+
         ("Kamin: Jeder Fußpunkt der Zungen beider Flammen steht über der Glut", () =>
         {
             // Die Zahlen kommen aus Kaminplan, wie beim Spiel; dass das Spiel sie auch einsetzt, prüft der Blick in seine Quellen

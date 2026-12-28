@@ -38,6 +38,10 @@ public partial class Stadtansicht
         {
             foreach (var teil in kamin.GetChildren().OfType<Node3D>())
                 if (!plan.KaminTeile.Contains(teil.Name.ToString())) KnotenEntfernen(teil);
+            // Die Haube ist eine Schale mit den Flächen nach außen; das Herdlicht sitzt darin. Ohne beide Seiten im Schatten schien es durch die
+            // Rückseiten: als heller Streifen an der Wand neben der Haube
+            foreach (var netz in kamin.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+                netz.CastShadow = GeometryInstance3D.ShadowCastingSetting.DoubleSided;
             halter.AddChild(kamin);
         }
         // Die Armdatei trägt alle vier Völker und die Fernnetze: nur der Zweig dieses Volks bleibt
@@ -67,7 +71,6 @@ public partial class Stadtansicht
                 netz.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         }
         if (NeubauOption("--innenlog") is "1") GD.Print(FormattableString.Invariant($"[kamin] {plan.Volk} Stufe {plan.Stufe}: Kamin, Arm und Glut geladen und aufgebaut in {uhr.Elapsed.TotalMilliseconds:0.0} ms"));
-        KesselSchwenken(wurzel, plan, KesselschwenkStart);
         KaminBlickPlanen(halter);
     }
 
@@ -88,6 +91,9 @@ public partial class Stadtansicht
         };
     }
 
+    /// <summary>Kennzeichnet die Halter der zwei Flammen im Kamin (<see cref="KesselSchwenken"/> stellt ihre Höhe).</summary>
+    private const string StubenflammeMeta = "stubenflamme";
+
     private static Node3D? KaminTeil(string datei) => Modell(datei)?.Instantiate<Node3D>();
 
     /// <summary>Schwenkt den Kessel: 0 = über dem Feuer, 1 = zum Umrühren am Rand des Kamins (Winkel je Volk, <see cref="Kaminplan.Schwenkwinkel"/>).</summary>
@@ -95,5 +101,8 @@ public partial class Stadtansicht
     {
         if (wurzel.FindChild(plan.Drehteil, true, false) is Node3D drehteil)
             drehteil.Rotation = new Vector3(0, Mathf.DegToRad(plan.Schwenkwinkel) * anteil, 0);
+        // Hängt der Kessel über dem Feuer, bleiben Flammen und Funken darunter (nur die Höhe: Breite und Ort der Zungen bleiben)
+        foreach (var flamme in wurzel.GetChildren().OfType<Node3D>())
+            if (flamme.HasMeta(StubenflammeMeta)) flamme.Scale = new Vector3(1, plan.Flammenstauchung(anteil), 1);
     }
 }

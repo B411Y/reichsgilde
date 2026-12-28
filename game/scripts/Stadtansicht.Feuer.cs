@@ -874,6 +874,7 @@ public partial class Stadtansicht
             _stubenfeuer = (FeuerArt)Herdfeuer().Duplicate();
             _stubenfeuer.Zungen = Kaminplan.Flammenzungen;
             _stubenfeuer.Radius = Kaminplan.Flammenradius;
+            _stubenfeuer.Hoehe = Kaminplan.Flammenhoehe;
             _stubenfeuerOhneFunken = (FeuerArt)_stubenfeuer.Duplicate();
             _stubenfeuerOhneFunken.Funken = 0;
         }
