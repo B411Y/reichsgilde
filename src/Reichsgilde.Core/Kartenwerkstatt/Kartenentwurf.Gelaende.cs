@@ -218,17 +218,28 @@ public sealed partial class Kartenentwurf
 
     /// <summary>
     /// Der Entwurf von jetzt als kleine Karte nur aus Marktplätzen und Wegen – mehr braucht der Boden der Plätze nicht (<see cref="Marktmitte"/>).
+    /// Passen die Straßen nicht mehr zum versetzten Platz, bleiben sie weg: Seine Mitte folgt dann allein aus seinen eigenen Anschlüssen.
     /// null, solange der Entwurf sich so nicht lesen lässt.
     /// </summary>
     public Stadtkarte? Marktkarte()
     {
         var knoten = ZuJsonKnoten();
         foreach (var teil in new[] { "hoehen", "boden", "natur", "bauzonen", "restflaechen", "mauern", "wasser", "uebergaenge", "start", "vorkommen", "fiktion", "felsen" }) knoten.Remove(teil);
-        if (knoten["gebaeude"] is System.Text.Json.Nodes.JsonArray alle)
+        if (knoten["gebaeude"] is JsonArray alle)
             for (var i = alle.Count - 1; i >= 0; i--)
                 if (!Stadtkarte.IstMarkt((string?)alle[i]?["katalog"] ?? "")) alle.RemoveAt(i);
-        try { return Stadtkarte.AusJson(knoten.ToJsonString(), Katalog); }
-        catch (KartenFehler) { return null; }
+        foreach (var mitWegen in new[] { true, false })
+        {
+            if (!mitWegen) knoten["wege"] = new JsonArray();
+            try
+            {
+                var karte = Stadtkarte.AusJson(knoten.ToJsonString(), Katalog);
+                Marktmitte.Fuer(karte); // rechnet die Fahrbahn; gemerkt, das Bild fragt gleich danach
+                return karte;
+            }
+            catch (KartenFehler) { }
+        }
+        return null;
     }
 
     /// <summary>Das Höhenprofil eines Weges an den Punkten seines Verlaufs (<see cref="EntwurfWeg.Verlauf"/>).</summary>

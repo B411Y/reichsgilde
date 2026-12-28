@@ -72,6 +72,10 @@ static class MarktmitteTests
             var neu = Marktmitte.Fuer(e.Marktkarte())!;
             Pruefe.Wahr(neu.AbstandBei(x + 12, z - 6) > 5 && neu.Flaeche > 250, $"Fläche {neu.Flaeche:0} m²");
             Pruefe.Wahr(Math.Abs(neu.X0 - vorher.X0 - 12) < 2 && Math.Abs(neu.Z0 - vorher.Z0 + 6) < 2, $"um {neu.X0 - vorher.X0:0.0}/{neu.Z0 - vorher.Z0:0.0} m gewandert");
+            Pruefe.Wahr(Math.Abs(neu.Flaeche - vorher.Flaeche) < 40, $"dieselbe Form: {neu.Flaeche:0} statt {vorher.Flaeche:0} m²");
+            e.Versetzen(platz.Kennung, x, z, platz.Drehung + 90);
+            Pruefe.Wahr(Marktmitte.Fuer(e.Marktkarte())!.AbstandBei(x, z) > 5, "auch gedreht");
+            e.Rueckgaengig();
             e.Rueckgaengig();
             Pruefe.Wahr(Marktmitte.Fuer(e.Marktkarte())!.Abstand.SequenceEqual(vorher.Abstand), "Rückgängig");
         }),
