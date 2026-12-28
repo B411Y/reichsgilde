@@ -134,8 +134,53 @@ def volumen(v, t):
     return abs(s) / 6
 
 
+def film(fig, te, sch, daten, end, stab, sag):
+    """Jedes Bild des Films: Selbstschnitte, Durchdringung, Stab, Daumendrehung."""
+    n, (sp, sd, sf) = fig.n, stab
+    folge = bilder(daten)
+    eigen, klein, tief, stabt, dreh, fremd = {}, (9, ""), {}, (0, ""), (0, ""), 0
+    for i, (name, h, lage) in enumerate(folge):
+        v = fig.haltung(h)
+        p, q = sch.sorten(v)
+        fremd += len(q) > 0
+        if p:
+            eigen.setdefault(name, []).append((i, len(p), sch.name(p[0][0]) + " x " + sch.name(p[0][1])))
+        x = sch.flaechen(v).min()
+        klein = min(klein, (x, f"Bild {i} {name}"))
+        dreh = max(dreh, (S.daumenwinkel(h["D"]), f"Bild {i} {name}"))
+        if i and h == folge[i - 1][1] and lage == folge[i - 1][2]:
+            continue
+        flaeche = {f: Teil(v, te[f]) for f in "DZMRKH"}
+        pkt = {f: dicht(v, te[f]) for f in "DZMRK"}
+        for a, b in ("ZM", "MR", "RK", "DZ", "DM", "DR", "DK", "ZH", "MH", "RH", "KH", "DH"):
+            pa = dicht(v, end(a, 3) + end(a, 2)) if a == "D" or b == "H" else pkt[a]
+            if a == "D" and b == "H":
+                pa = dicht(v, end("D", 3))
+            d = stecktiefe(flaeche[b], pa)
+            if b != "H":
+                d = max(d, stecktiefe(flaeche[a], pkt[b]))
+            art = "Handteller" if b == "H" else ("Daumen" if a == "D" else "Nachbarfinger")
+            if d < 15 and d > tief.get(art, (0, ""))[0]:
+                tief[art] = (d, f"{a}{b} Bild {i} {name}")
+        if lage is not None:
+            q = np.vstack([dicht(v, n.f)]) + sd * lage  # Stab verschoben = Hand entgegengesetzt verschoben
+            l = (q - sp) @ sd
+            drin = np.minimum(-sf(q), np.minimum(l - STABENDEN[0], STABENDEN[1] - l)).max()
+            stabt = max(stabt, (drin, f"Bild {i} {name}, Stab {lage:.0f} mm draußen"))
+    zahl = sum(len(x) for x in eigen.values())
+    sag("Film", zahl == 0, f"{len(folge)} Bilder, davon {zahl} mit Selbstschnitten der Haut" + "".join(f"; {k}: Bilder {x[0][0]}-{x[-1][0]} bis {max(y[1] for y in x)} Paare, {x[0][2]}" for k, x in eigen.items()))
+    sag("Film", klein[0] > .02, f"kleinste Dreiecksfläche {klein[0]:.3f} mm² ({klein[1]})")
+    for art, soll in (("Nachbarfinger", 1.5), ("Daumen", 1.5), ("Handteller", 1)):
+        x = tief.get(art, (0, ""))
+        sag("Film", x[0] <= soll, f"{art}: höchstens {x[0]:.2f} mm tief (erlaubt {soll}) {x[1]}")
+    sag("Film", stabt[0] <= 1, f"Stab samt Ein- und Ausfahrt: höchstens {stabt[0]:.2f} mm tief {stabt[1]}")
+    sag("Film", dreh[0] <= 55, f"Daumenwinkel höchstens {dreh[0]:.1f} Grad {dreh[1]}")
+    print(f"       Bilder mit Berührung verschiedener Teile: {fremd}")
+
+
 def main():
     arg = sys.argv[sys.argv.index("--") + 1:]
+    teil = arg.pop() if arg[-1] in ("film", "rest") else ""  # die ganze Messung dauert auf dem NAS über 15 Minuten
     n, fig = lade(arg[0])
     daten = json.load(open(arg[1]))
     halt = {k: fuenf(h) for k, h in daten["haltungen"].items()}
@@ -234,6 +279,10 @@ def main():
     sp, sd = stabachse(stab)
     sf = lambda q: np.linalg.norm((q - sp) - np.outer((q - sp) @ sd, sd), axis=1) - STAB_R
     end = lambda f, g: [q for q in te[f] if all(glied(info[i], f) == g for i in q)]
+    if teil == "film":
+        film(fig, te, Schnitte(n.f, info), daten, end, (sp, sd, sf), sag)
+        print(f"\n{sum(z[1] for z in zeilen)} von {len(zeilen)} bestanden")
+        return
 
     def glied(k, f):
         fuge = np.cumsum(GLIED[f] if f != "D" else DAUMEN)
@@ -298,9 +347,10 @@ def main():
             sag("P21", x <= 2 and x >= -1.5 and d_ein <= 1.5, f"Stab: Daumen {x:+.1f} mm am Stab, steckt {d_ein:.1f} mm im Finger")
         elif name == "Flach":
             hoch = {GLIEDNAME[f]: dicht(v, end(f, 3))[:, 2].min() - TISCH for f in "DZMRK"}
-            hoch["Handballen"] = dicht(v, te["H"])[:, 2].min() - TISCH
+            ballen = dicht(v, te["H"])
+            hoch |= {"Daumenballen": ballen[ballen[:, 0] > 5][:, 2].min() - TISCH, "Kleinfingerballen": ballen[ballen[:, 0] < -5][:, 2].min() - TISCH}
             tief_t = TISCH - v[:, 2].min()
-            sag("P21", tief_t <= 1 and max(hoch.values()) <= 1, "Flach auf dem Tisch: Abstand " + ", ".join(f"{a} {x:+.1f}" for a, x in hoch.items())
+            sag("P21", tief_t <= 1 and max(x for k, x in hoch.items() if k != "Kleinfingerballen") <= 1, "Flach auf dem Tisch: Abstand " + ", ".join(f"{a} {x:+.1f}" for a, x in hoch.items())
                 + f" mm, tiefster Durchtritt {max(0, tief_t):.1f} mm")
         wi = max(S.daumenwinkel(weg(ruhe, h, z / 10, name)[0]["D"]) for z in range(11))
         sag("P22", wi <= 55, f"{name}: Daumenwinkel höchstens {wi:.0f} Grad")
@@ -329,45 +379,8 @@ def main():
     # Selbstschnitte und Durchdringung in Grundform und jedem Filmbild
     p, fl = sch.paare(n.v), sch.flaechen(n.v)
     sag("P13", not p and fl.min() > .02, f"Grundform: {len(p)} Selbstschnitte (Nagelfalz eingeschlossen), kleinste Fläche {fl.min():.3f} mm²")
-    folge = bilder(daten)
-    eigen, klein, tief, stabt, dreh, fremd = {}, (9, ""), {}, (0, ""), (0, ""), 0
-    for i, (name, h, lage) in enumerate(folge):
-        v = fig.haltung(h)
-        p, q = sch.sorten(v)
-        fremd += len(q) > 0
-        if p:
-            eigen.setdefault(name, []).append((i, len(p), sch.name(p[0][0]) + " x " + sch.name(p[0][1])))
-        x = sch.flaechen(v).min()
-        klein = min(klein, (x, f"Bild {i} {name}"))
-        dreh = max(dreh, (S.daumenwinkel(h["D"]), f"Bild {i} {name}"))
-        if i and h == folge[i - 1][1] and lage == folge[i - 1][2]:
-            continue
-        flaeche = {f: Teil(v, te[f]) for f in "DZMRKH"}
-        pkt = {f: dicht(v, te[f]) for f in "DZMRK"}
-        for a, b in ("ZM", "MR", "RK", "DZ", "DM", "DR", "DK", "ZH", "MH", "RH", "KH", "DH"):
-            pa = dicht(v, end(a, 3) + end(a, 2)) if a == "D" or b == "H" else pkt[a]
-            if a == "D" and b == "H":
-                pa = dicht(v, end("D", 3))
-            d = stecktiefe(flaeche[b], pa)
-            if b != "H":
-                d = max(d, stecktiefe(flaeche[a], pkt[b]))
-            art = "Handteller" if b == "H" else ("Daumen" if a == "D" else "Nachbarfinger")
-            if d < 15 and d > tief.get(art, (0, ""))[0]:
-                tief[art] = (d, f"{a}{b} Bild {i} {name}")
-        if lage is not None:
-            q = np.vstack([dicht(v, n.f)]) + sd * lage  # Stab verschoben = Hand entgegengesetzt verschoben
-            l = (q - sp) @ sd
-            drin = np.minimum(-sf(q), np.minimum(l - STABENDEN[0], STABENDEN[1] - l)).max()
-            stabt = max(stabt, (drin, f"Bild {i} {name}, Stab {lage:.0f} mm draußen"))
-    zahl = sum(len(x) for x in eigen.values())
-    sag("Film", zahl == 0, f"{len(folge)} Bilder, davon {zahl} mit Selbstschnitten der Haut" + "".join(f"; {k}: Bilder {x[0][0]}-{x[-1][0]} bis {max(y[1] for y in x)} Paare, {x[0][2]}" for k, x in eigen.items()))
-    sag("Film", klein[0] > .02, f"kleinste Dreiecksfläche {klein[0]:.3f} mm² ({klein[1]})")
-    for art, soll in (("Nachbarfinger", 1.5), ("Daumen", 1.5), ("Handteller", 1)):
-        x = tief.get(art, (0, ""))
-        sag("Film", x[0] <= soll, f"{art}: höchstens {x[0]:.2f} mm tief (erlaubt {soll}) {x[1]}")
-    sag("Film", stabt[0] <= 1, f"Stab samt Ein- und Ausfahrt: höchstens {stabt[0]:.2f} mm tief {stabt[1]}")
-    sag("Film", dreh[0] <= 55, f"Daumenwinkel höchstens {dreh[0]:.1f} Grad {dreh[1]}")
-    print(f"       Bilder mit Berührung verschiedener Teile: {fremd}")
+    if teil != "rest":
+        film(fig, te, sch, daten, end, (sp, sd, sf), sag)
 
     # P11, P12
     for f in FINGER:

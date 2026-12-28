@@ -21,10 +21,20 @@ class Schnitte:
     def paare(self, v):
         t = v[self.f]
         lo, hi = t.min(1), t.max(1)
-        m = self.frei.copy()
-        for a in range(3):
-            m &= (lo[:, None, a] <= hi[None, :, a]) & (lo[None, :, a] <= hi[:, None, a])
-        i, j = np.nonzero(m)
+        # der Länge nach sortiert: nur Dreiecke, deren Bereiche sich dort überlappen, werden weiter verglichen
+        o = np.argsort(lo[:, 1])
+        ende = np.searchsorted(lo[o, 1], hi[o, 1], side="right")
+        k = np.arange(len(o))
+        z = np.maximum(ende - k - 1, 0)
+        i = np.repeat(k, z)
+        j = i + 1 + np.arange(len(i)) - np.repeat(np.cumsum(z) - z, z)
+        i, j = o[i], o[j]
+        i, j = np.minimum(i, j), np.maximum(i, j)
+        for a in (0, 2):
+            m = (lo[i, a] <= hi[j, a]) & (lo[j, a] <= hi[i, a])
+            i, j = i[m], j[m]
+        m = self.frei[i, j]
+        i, j = i[m], j[m]
         if not len(i):
             return []
         s = np.zeros(len(i), bool)

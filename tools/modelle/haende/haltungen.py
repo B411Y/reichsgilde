@@ -213,6 +213,7 @@ def faust(n, k, alle, zus):
     h["D"] = (4.5, 23.9, -6.7, 48.4, 69.1)
     schliessen(k, h, "M", an_teller, (7, 6, 20, 0, 7))
     schliessen(k, h, "RK", an_teller, (7, 6, 14, 3, 7), "M")
+    h["R"] = (*h["R"][:3], 0.0, h["R"][4])  # gebeugt ist keine Spreizung mehr möglich
 
     # Zeigefinger und Daumen gemeinsam: Der Daumen legt sich außen auf Zeige- und Mittelfinger, die Kuppe findet darunter Platz.
     s0 = np.array([78, 96, 58, 0, 3, 5, 26, -6, 46, 66], float)

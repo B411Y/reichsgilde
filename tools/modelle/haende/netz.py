@@ -276,6 +276,8 @@ def baue(hand=None):
 
         # Sattel: Die Vorderkante liegt nie höher als die beiden Fingerseiten, sonst klappt die Haut um
         n.v[mitte[f][1]][1] = min(n.v[mitte[f][1]][1], (n.v[netz[f][6]][1] + n.v[netz[g][2]][1]) / 2 - SATTEL)
+        if g == "K":  # sonst eine steile Stufe zum kurzen kleinen Finger; noch tiefer schneiden sich in der Faust die Fingeransätze
+            n.v[mitte[f][1]][1] = n.v[netz[g][2]][1] + 2.8
 
     def mit_mitte(r, q):
         return r[:3] + [q[0]] + r[3:6] + [q[1]] + r[6:9] + [q[2]] + r[9:]

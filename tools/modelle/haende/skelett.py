@@ -40,6 +40,61 @@ def stellung(haltung=None):
     return np.array(m)
 
 
+# Überblenden wie im Spiel: je Knochen eine Drehung gegen die Ruhelage, dazwischen auf dem kürzesten Weg (Slerp).
+def eltern(i):
+    return 0 if i == 0 or (i - 1) % 4 == 0 else i - 1
+
+
+def quat(m):
+    """Drehung (w, x, y, z) aus einer 3x3-Matrix, w nie negativ."""
+    k = np.array([[m[0, 0] - m[1, 1] - m[2, 2], 0, 0, 0], [m[0, 1] + m[1, 0], m[1, 1] - m[0, 0] - m[2, 2], 0, 0],
+                  [m[0, 2] + m[2, 0], m[1, 2] + m[2, 1], m[2, 2] - m[0, 0] - m[1, 1], 0],
+                  [m[2, 1] - m[1, 2], m[0, 2] - m[2, 0], m[1, 0] - m[0, 1], m[0, 0] + m[1, 1] + m[2, 2]]]) / 3
+    x, y, z, w = np.linalg.eigh(k)[1][:, -1]
+    q = np.array([w, x, y, z])
+    return q if w >= 0 else -q
+
+
+def matrix(q):
+    w, x, y, z = q
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def lokal(st):
+    """Je Knochen die Lage gegen seinen Vorgänger."""
+    return np.array([st[i] if i == 0 else np.linalg.inv(st[eltern(i)]) @ st[i] for i in range(len(st))])
+
+
+def drehungen(h):
+    """Haltung (Winkel) -> je Knochen die Drehung gegen die Ruhelage, so wie sie in Datei und Spiel steht."""
+    a, b = lokal(stellung()), lokal(stellung(h))
+    return np.array([quat(x[:3, :3].T @ y[:3, :3]) for x, y in zip(a, b)])
+
+
+def blende(p, q, t):
+    """Zwischenbild zweier Haltungen (Slerp je Knochen)."""
+    c = (p * q).sum(1)
+    q = np.where(c[:, None] < 0, -q, q)
+    a = np.arccos(np.clip(np.abs(c), 0, 1))[:, None]
+    s = np.sin(a)
+    klein = s < 1e-6
+    s = np.where(klein, 1, s)
+    r = np.where(klein, p * (1 - t) + q * t, (np.sin((1 - t) * a) * p + np.sin(t * a) * q) / s)
+    return r / np.linalg.norm(r, axis=1)[:, None]
+
+
+def stellung_aus(q):
+    """Knochenlagen aus Drehungen."""
+    a, m = lokal(stellung()), []
+    for i in range(len(a)):
+        t = a[i].copy()
+        t[:3, :3] = t[:3, :3] @ matrix(q[i])
+        m.append(t if i == 0 else m[eltern(i)] @ t)
+    return np.array(m)
+
+
 # ------------------------------------------------------------------------------------------------------------- Gewichte
 SPITZE = ("ballen", "beere", "kuppe", "spitze", "kappe", "falz", "nagel")
 # Übergang je Gelenk für Rücken, Seiten, Innenseite: (Mitte, halbe Breite) in mm ab dem Gelenk. Innen breit, damit die Haut beim
@@ -125,9 +180,15 @@ def gewichte(n):
     for i in range(len(w)):
         if (w[i] > 0).sum() > 4:
             w[i, np.argsort(w[i])[:-4]] = 0
-    return falte_glaetten(n, w / w.sum(1, keepdims=True))
+    w = falte_glaetten(n, w / w.sum(1, keepdims=True))
+    for i, k in enumerate(n.info):  # die Haut neben dem Zeigefingeransatz geht beim Beugen mit, sonst klappt die Falte zum Daumen ganz zu
+        if k.get("teil") == "innen" and k["y"] == 79:
+            w[i] *= 1 - MITGEHEN / (1 - w[i, nr("Z", 1)])
+            w[i, nr("Z", 1)] += MITGEHEN
+    return w / w.sum(1, keepdims=True)
 
 
+MITGEHEN = .32
 UEBUNG = [  # Daumenstellungen, für die Falte und Ballen glatt bleiben sollen: Beugen, Abspreizen, Mitdrehen, GG, EG
     (0, 0, 0, 12, 12), (3, 23, -8, 50, 65), (-2, 5, -6, 52, 20), (4, 30, 6, 25, 35), (15, 3, 5, 11, 0), (14, 24, 5, 25, 0),
     (0, -16, 0, 0, 0), (-28, 0, -4, 0, 0), (14, 4, 5, 55, 30), (0, 34, 4, 0, 0)]
@@ -223,6 +284,11 @@ def anteil(grad):
     return f(grad) / f(KORREKTUR_BEI)
 
 
+# Seitliches Ausweichen des Grundglieds bei 100 Grad (mm, plus = zur Daumenseite), je Seite des Querschnitts
+FLANKE = dict(Z={5: -1.8, 5.5: -2, 6: -1.5, 6.5: -.6}, M={1.5: .6, 2: 1.5, 2.5: 2, 3: 1.8, 5: -1.4, 5.5: -1.6, 6: -1.2, 6.5: -.5},
+              R={1.5: .5, 2: 1.2, 2.5: 1.6, 3: 1.4, 5: -.8, 5.5: -.9, 6: -.6}, K={2: .7, 2.5: .9, 3: .8})
+
+
 def korrekturen(n, w):
     """Je Mittelgelenk eine Form: außen bleibt der Knöchel dick, innen legt sich die Haut an der Beugeebene an.
 
@@ -246,6 +312,9 @@ def korrekturen(n, w):
             if k.get("f") != f or k.get("ring") not in ("mitte1", "mg-", "mgv", "mg", "mgn", "mg+", "mitte2", "eg-", "eg"):
                 continue
             s, lage = k["s"], k["u"] - GLIED[f][0]
+            if k["ring"] == "mitte1" and (seite := FLANKE[f].get(s)):  # Fleisch weicht beim Beugen zur Seite aus und schließt die Lücke zum Nachbarn
+                d[i] = rs[0][:, 0] * seite
+                continue
             if k["ring"] in ("mgv", "mg", "mgn", "mg-", "mg+") and (s <= 2 or s >= 6):
                 g = m[i, :3, :3] @ n.v[i] + m[i, :3, 3] - zwei[:3, 3]
                 quer = lambda v: v - eins[:3, 0] * (eins[:3, 0] @ v)
@@ -273,6 +342,13 @@ def regler(f, h):
     if f == "D":
         return max(0.0, anteil((h or {}).get(f, BAU_DAUMEN)[3] - BAU_DAUMEN[3]))
     return anteil((h or {}).get(f, BAU[f])[1] - BAU[f][1])
+
+
+def regler_aus(q):
+    """Dasselbe allein aus der Knochendrehung: (1 / w - 1) am Mittelgelenk, beim Daumen am Grundgelenk; so rechnen auch Datei und Spiel."""
+    x = {f: q[nr(f, 2)] for f in "DZMRK"}
+    voll = 1 / np.cos(np.radians(KORREKTUR_BEI / 2)) - 1
+    return {f: float((1 / abs(d[0]) - 1) / voll) if d[0] * d[1] > 0 else 0.0 for f, d in x.items()}
 
 
 def kennung(n):
@@ -308,12 +384,18 @@ class Figur:
         self.inv = np.linalg.inv(self.ruhe)
         self.nn = normalen
 
+    def lage(self, q, normalen=False):
+        """Haut aus Knochendrehungen, wie das Spiel sie überblendet."""
+        return self.verforme(stellung_aus(q), regler_aus(q), normalen)
+
     def haltung(self, h=None, korrigiert=True, normalen=False):
-        m = stellung(h) @ self.inv
+        return self.verforme(stellung(h), {f: regler(f, h) if korrigiert else 0 for f in self.k}, normalen)
+
+    def verforme(self, st, stark, normalen=False):
+        m = st @ self.inv
         v = self.n.v.copy()
-        if korrigiert:
-            for f in self.k:
-                v += self.k[f] * regler(f, h)
+        for f in self.k:
+            v += self.k[f] * stark[f]
         mm = np.einsum("ij,jkl->ikl", self.w, m)
         p = np.einsum("ikl,il->ik", mm[:, :3, :3], v) + mm[:, :3, 3]
         if not normalen:
