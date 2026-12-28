@@ -39,6 +39,7 @@ public partial class Stadtansicht
         }
         if (_wimpel is null || !_wohnhaeuserGebaut) return; // erst hängen, wenn die Häuserzeilen stehen (nur einmal beim Laden)
         _wimpel.Visible = w.Jahreszeiten.FestmarktJetzt is not null;
+        WimpelImWeg(_wimpel.Visible);
         var haeuser = 1UL;
         foreach (var (knoten, _) in _zeilenAbschnitte.Values)
             if (IsInstanceValid(knoten)) haeuser = haeuser * 31 + knoten.GetInstanceId();
@@ -56,8 +57,25 @@ public partial class Stadtansicht
         AddChild(_wimpel);
         var holz = Neues();
         foreach (var (x, z) in Festwimpel.Stangen)
-            Rohr(holz, new Vector3(x, 0, z), new Vector3(x, Festwimpel.Stangenhoehe + 0.15f, z), 0.07f, 6);
+            Rohr(holz, new Vector3(x, 0, z), new Vector3(x, Festwimpel.Stangenhoehe + 0.15f, z), Festwimpel.Stangenradius, 6);
         _wimpel.AddChild(new MeshInstance3D { Name = "Stangen", Mesh = holz.Commit(), MaterialOverride = Stoff(new Color(0.36f, 0.25f, 0.16f)) });
+    }
+
+    private bool _wimpelImWeg;
+
+    /// <summary>Solange die Stangen stehen, sind sie Hindernisse der freien Fläche: Wege über den Platz gehen um sie herum (Stadtansicht.Marktbummel.cs).</summary>
+    private void WimpelImWeg(bool stehen)
+    {
+        if (stehen == _wimpelImWeg || _wimpelPlatz?.Flaeche is not { } f) return;
+        _wimpelImWeg = stehen;
+        var lage = WimpelLage;
+        foreach (var (x, z) in Festwimpel.Stangen)
+        {
+            var ort = lage * new Vector3(x, 0, z);
+            if (stehen) f.Kreis(ort.X, ort.Z, Festwimpel.Stangenradius);
+            else f.OhneKreis(ort.X, ort.Z, Festwimpel.Stangenradius);
+        }
+        if (!Marktflaeche.NetzAus) f.Vorbereiten(FlaecheFrei); // das Wegenetz gleich neu, nicht erst beim nächsten Weg
     }
 
     /// <summary>Sucht an jedem Haken die Wand. Nur wenn sich daran etwas ändert, entstehen die Netze neu; ohne Treffer bleibt die Schnur weg.</summary>

@@ -423,7 +423,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Beenden, 26.12.2026) **Nach jedem Godot-Update neu prüfen:** Der Hänger beim Beenden steckt in Godot (Meldung godotengine/godot#126038, offen, in 4.8 und auf `master` am 26.12.2026 derselbe Code; Behebung dort als Pull Request 126674 vorgeschlagen, nicht eingebaut). Wir umgehen ihn in `Fenster.Beenden.cs` und `Schlangenende.cs`. Ist er in Godot behoben, können beide Stellen weg.
 - (Beenden, 26.12.2026) Beim Einzug baut das Spiel alle Wohnhäuser in einem einzigen Bild (NAS 35 bis 97 s). Wer davor beendet, wartet so lange, die Grenze von 15 s greift erst beim nächsten Bild. Abhilfe wäre, den Bau auf mehrere Bilder zu verteilen oder nach dem Wunsch auszulassen.
 - (Kartenwerkstatt, 26.12.2026) **Karten sicher ersetzen:** Die Werkstatt überschreibt Karten und den Felsgruppen-Katalog (`Kartenwerkstatt.Felskatalog.cs`) direkt; bricht das Schreiben ab, ist die bisherige Datei verloren. `Dateiersetzen.cs` passt dafür noch nicht: Je Speichern braucht es eine eigene, neu angelegte Nebendatei im Zielordner, und nur diese darf verschoben oder gelöscht werden (sonst trifft es eine fremde Datei `….json.neu`). Schreibschutz und Dateirechte müssen erhalten bleiben, denn Verschieben umgeht unter Linux den Schreibschutz der Zieldatei. Für Verknüpfungen braucht es eine Regel.
-- (Wimpel zum Festmarkt, bekannte Schwäche) Die sieben Stangen am Alten Markt sind kein Hindernis für die Wege: Selten geht jemand durch eine dünne Stange (im Prüflauf 1 von 20 Leuten auf dem Platz).
 - (Passanten, 26.12.2026) Reicht die Grenze von 2 s nicht (leerer `user://passanten_vat/`, langsamer Rechner), stockt das laufende Spiel wie früher: Der erste Schritt einer Art (Modell, Knochenhaltungen, Zwischenspeicher mit 34 bis 66 MB in einem Zug) dauert auf der belasteten NAS mit gefülltem Zwischenspeicher bis etwa 0,8 s; ohne ihn dauern einzelne Schritte dort 1 bis 7,4 s, auch hinter dem Ladebildschirm über die 2 s hinaus. Die Fassung mit Grenze ist nicht im Spiel gemessen.
 - (Warenkisten) Ladezeit des ersten Raums mit Kisten messen.
 - (Warenkisten) Im Pixel-Look sind die Brandzeichen aus einigen Blicken (Schmied, Blick 0 und R1) nur als dunkler Fleck zu sehen, von links (L1) erkennt man sie.
@@ -857,6 +856,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Auftrag | Dreiecksfahnen an Schnüren zwischen Marktständen und Gebäuden, nur zum Festmarkt, zuerst nur am Alten Markt in Köln; der Heumarkt folgt nach seinem Umbau. | 26.12.2026 |
 | Durchfahrt | Überall unter jeder Schnur tiefste Wimpelspitze mindestens 3,6 m (höchster Wagen mit Kutscher 2,81 m, gemessen), nicht nur über den bekannten Karrenwegen. | 26.12.2026 |
 | Orte | Feste Angaben in `Festwimpel.cs` statt Suche zur Laufzeit; fällt die Wand an einem Haken weg, fällt die Schnur weg. | 26.12.2026 |
+| Stangen im Weg | Solange die Wimpel hängen, sind die sieben Stangen Hindernisse der freien Fläche (Radius 0,07 m), danach wieder weg. Vorher schon gesuchte Wege werden nicht neu geplant. | 28.12.2026 |
 
 ### Raumlaterne (PR #732)
 
