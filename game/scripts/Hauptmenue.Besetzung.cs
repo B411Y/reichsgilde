@@ -90,6 +90,11 @@ public partial class Hauptmenue
 
     private static Wirtschaftsdaten? DatenLesekopie() => Datenvorrat.Lesekopie();
 
+    /// <summary>Halbsatz zur „Härte der Zeit“: so viele Winter sind streng (aus <c>jahreszeiten.strengerWinter</c>; leer, wenn die Daten ihn nicht kennen).</summary>
+    private static string StrengeWinterHinweis(HaerteDerZeit h) =>
+        DatenLesekopie()?.Jahreszeiten?.StrengerWinter is { } s && s.Von(h).Chance > 0
+            ? $" Strenge Winter: {Zahlenformat.Ganz(s.Von(h).Chance * 100)} % der Winter." : "";
+
     /// <summary>Glaubensnamen wie in der Oberfläche überall (klein geschrieben).</summary>
     private static string GlaubeName(Konfession k) => k switch
     {
@@ -443,10 +448,10 @@ public partial class Hauptmenue
                 HaerteDerZeit.Mild => "Missernten sind selten und schwach.",
                 HaerteDerZeit.Hart => "Missernten sind häufiger und stärker.",
                 _ => "Häufigkeit und Stärke nach der Überlieferung.",
-            });
+            } + StrengeWinterHinweis(h));
         }
         _haerte.Select(_haerte.GetItemIndex((int)Partieeinstellungen.Standard.HaerteDerZeit));
-        _haerte.TooltipText = "Wie oft und wie stark gute und schlechte Ernten kommen. Der Preis der Getreidewaren folgt der Ernte; eine Ansage vorab gibt es nicht.";
+        _haerte.TooltipText = "Wie oft und wie stark gute und schlechte Ernten und strenge Winter kommen. Der Preis der Getreidewaren folgt der Ernte; eine Ansage vorab gibt es nicht.";
         Zeile(raster, "Härte der Zeit", _haerte);
 
         _dauer = Zahl(1, 120, 1, 15, " Min.");
