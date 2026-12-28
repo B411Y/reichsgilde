@@ -45,7 +45,7 @@ public partial class Stadtansicht
         SchwerGezaehlt(anfang);
     }
 
-    /// <summary>Die Mitte des Platzes; in der Werkstatt können seine Zugänge gerade nicht stimmen, dann bleibt das Pflaster der Gassen.</summary>
+    /// <summary>Die Mitte des Platzes; öffnet die Werkstatt eine Karte, deren Zugänge nicht stimmen, bleibt das Pflaster der Gassen.</summary>
     private static Marktmitte? MarktmitteVon(Stadtkarte? karte)
     {
         try { return Marktmitte.Fuer(karte); }
