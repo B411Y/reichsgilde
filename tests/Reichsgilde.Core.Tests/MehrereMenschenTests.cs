@@ -1,5 +1,8 @@
 using Reichsgilde.Core;
+using Reichsgilde.Core.Bauen;
+using Reichsgilde.Core.Dynastie;
 using Reichsgilde.Core.Entwickler;
+using Reichsgilde.Core.Mehrspieler;
 using Reichsgilde.Core.Partie;
 using Reichsgilde.Core.Speichern;
 using Reichsgilde.Core.Wirtschaft;
@@ -7,7 +10,8 @@ using Reichsgilde.Core.Zeit;
 
 /// <summary>
 /// Mehrere menschliche Spieler im Rechenkern (docs/entwuerfe/mehrspieler-plan-2712.md): eindeutige Hausnamen (0.7),
-/// die Einwohner nach jedem Befehl (0.2), das Spielende je Haus (0.6).
+/// die Einwohner nach jedem Befehl (0.2), das Spielende je Haus (0.6), die Aufstellung mit mehreren
+/// Menschen (1.1).
 /// </summary>
 static class MehrereMenschenTests
 {
@@ -36,6 +40,18 @@ static class MehrereMenschenTests
         sim.EndetOhneMenschen = endet;
         return sim;
     }
+
+    static readonly string[] Namen = { "Hammerschmid", "Kranich", "Falkner", "Rosenbaum", "Weidner", "Holzapfel", "Sturm", "Brandner" };
+
+    /// <summary>So viele Menschen, jeder mit eigenem Namen und Beruf; Volk und Wurf gleich, Wappen offen.</summary>
+    static List<Spielerhaus> Haeuser(int menschen) => Enumerable.Range(0, menschen)
+        .Select(i => new Spielerhaus(Namen[i], Beruf: Startaufstellung.Berufe(Daten.Value)[i], ZugWurf: 2, Spielername: $"Spieler {i + 1}", Kennung: $"rechner-{i + 1}")).ToList();
+
+    static Simulation Partie(string? karte, IReadOnlyList<Spielerhaus> menschen, int rivalen, int startwert = 7, bool wuerfeln = false, bool startwahl = false) =>
+        Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = startwert, Siegbedingung = Siegbedingung.Endlos }, Daten.Value,
+            new NeuePartie(Rivalen: rivalen, Menschen: menschen, Wuerfeln: wuerfeln, Startwahl: startwahl), karte: karte is null ? null : StartreihenfolgeTests.Karte(karte)).Simulation;
+
+    static string Beruf(Stadtwirtschaft w, Konto k) => w.Daten.Art(w.Betriebe.First(b => b.Konto == k && b.InDerStadt).Art).Beruf;
 
     static void Verschulden(Simulation sim, Konto k) => Gelingt(sim.Bote.SofortAusfuehren(k, new EntwicklerGulden(-1_000_000)));
 
@@ -151,6 +167,117 @@ static class MehrereMenschenTests
             Ticken(ohne, 4 * Spielzeit.MinutenProTag);
             Pruefe.Wahr(ohne.Wirtschaft.Konten[0].IstBankrott && !ohne.IstBeendet, "ohne die Regel läuft die Partie weiter");
             Pruefe.Gleich(false, Speicherung.Laden(Speicherung.Speichern(ohne)).Simulation.EndetOhneMenschen);
+        }),
+
+        ("Mehrere Menschen: Partien mit 2 und 8 Menschen stehen – eigene Konten zuerst, Namen, Wappen, Farben und Berufe eindeutig, auch gegen die Rivalen", () =>
+        {
+            foreach (var (karte, menschen, rivalen) in new[] { ("greybox", 2, 2), ("messstadt", 2, 6), ("koeln", 2, 3), ("koeln", 8, 0), ("koeln", 5, 3), (null, 2, 3), (null, 8, 0) })
+            {
+                var wo = $"{karte ?? "ohne Karte"}, {menschen} Menschen, {rivalen} Rivalen";
+                var haeuser = Haeuser(menschen);
+                var sim = Partie(karte, haeuser, rivalen);
+                var w = sim.Wirtschaft!;
+                Pruefe.Gleich(menschen + rivalen, w.Konten.Count, wo);
+                Pruefe.Gleich(string.Join(",", haeuser.Select(h => "Haus " + h.Familienname)), string.Join(",", w.Konten.Take(menschen).Select(k => k.Inhaber)), wo);
+                Pruefe.Wahr(sim.Menschen.Select(m => m.Konto).SequenceEqual(w.Konten.Take(menschen)), wo + ": Liste der Menschen");
+                Pruefe.Gleich("Spieler 2|rechner-2", $"{sim.Menschen[1].Spielername}|{sim.Menschen[1].Kennung}", wo);
+                Pruefe.Wahr(w.Konten.Select((k, i) => w.IstKiHaus(k) == (i >= menschen) && w.IstMenschenhaus(k) == (i < menschen)).All(x => x), wo + ": wer von der KI geführt wird");
+                Pruefe.Gleich(w.Konten.Count, w.Konten.Select(k => k.Inhaber).Distinct().Count(), wo + ": Namen");
+                Pruefe.Gleich(w.Konten.Count, w.Konten.Select(k => k.Wappen).Distinct().Count(), wo + ": Wappen");
+                Pruefe.Gleich(w.Konten.Count, w.Konten.Select(k => Beruf(w, k)).Distinct().Count(), wo + ": Berufe");
+                Pruefe.Gleich(string.Join(",", haeuser.Select(h => h.Beruf)), string.Join(",", w.Konten.Take(menschen).Select(k => Beruf(w, k))), wo + ": jeder seinen Beruf");
+                if (karte is not null)
+                {
+                    StartreihenfolgeTests.AlleStehen(w, wo);
+                    var start = w.Karte!.Startbelegung;
+                    // Jeder Rechner fragt mit seinem eigenen Haus als „Spieler“ – die Farben sind überall dieselben
+                    foreach (var ich in w.Konten.Take(menschen))
+                        foreach (var k in w.Konten) Pruefe.Gleich(k.Wappen.Hausfarbe(), start.Farbe(k.Inhaber, k == ich), $"{wo}: Farbe von {k.Inhaber}");
+                    if (menschen <= 6) // die Vorlagen haben nur sechs Hausfarben; wer ein Wappen wählt, darf auch eine gleiche nehmen
+                        Pruefe.Gleich(w.Konten.Count, w.Konten.Select(k => start.Farbe(k.Inhaber)).Distinct().Count(), wo + ": Farben");
+                }
+                Pruefe.Gleich(Zustandspruefsumme.Berechnen(sim), Zustandspruefsumme.Berechnen(Partie(karte, haeuser, rivalen)), wo + ": noch einmal aufgestellt");
+            }
+        }),
+
+        ("Mehrere Menschen: Ein einzelner Mensch in der Liste ergibt dieselbe Partie wie ohne Liste", () =>
+        {
+            foreach (var karte in new[] { "greybox", null })
+                foreach (var wuerfeln in new[] { false, true })
+                {
+                    var neu = new NeuePartie("Kranich", Volk: Volk.Elb, Geschlecht: Geschlecht.Frau, Vorname: "Elin", Beruf: "Wirt", Rivalen: 3, Wappen: Wappen.Vorlagen[3], ZugWurf: 4, Wuerfeln: wuerfeln);
+                    var einzeln = Partieaufbau.Erstellen(Partieeinstellungen.Standard, Daten.Value, neu, karte: karte is null ? null : StartreihenfolgeTests.Karte(karte)).Simulation;
+                    var haus = new Spielerhaus("Kranich", Volk.Elb, Geschlecht.Frau, "Elin", "Wirt", Wappen: Wappen.Vorlagen[3], ZugWurf: 4);
+                    var liste = Partieaufbau.Erstellen(Partieeinstellungen.Standard, Daten.Value, new NeuePartie(Rivalen: 3, Menschen: new[] { haus }, Wuerfeln: wuerfeln),
+                        karte: karte is null ? null : StartreihenfolgeTests.Karte(karte)).Simulation;
+                    Gleich(einzeln, liste, $"{karte ?? "ohne Karte"}, Würfeln {wuerfeln}");
+                    Pruefe.Gleich(1, einzeln.Menschen.Count);
+                    Pruefe.Gleich(einzeln.Wirtschaft!.Konten[0], einzeln.Menschen[0].Konto);
+                }
+        }),
+
+        ("Mehrere Menschen: Jeder Platz würfelt seine eigenen Züge – gleiches Volk und gleicher Wurf ergeben nicht dieselben; der erste Platz bleibt wie im Einzelspiel", () =>
+        {
+            var d = Daten.Value;
+            string Zuege(int startwert, int wurf, int platz) => string.Join(",", Partiebesetzung.SpielerZuege(d, startwert, Volk.Mensch, wurf, platz).Select(z => z.Kennung));
+            var gleich = 0;
+            for (var s = 1; s <= 50; s++)
+            {
+                Pruefe.Gleich(string.Join(",", Partiebesetzung.SpielerZuege(d, s, Volk.Mensch, 3).Select(z => z.Kennung)), Zuege(s, 3, 0));
+                for (var platz = 1; platz < 8; platz++)
+                {
+                    Pruefe.Gleich(Zuege(s, 3, platz), Zuege(s, 3, platz), "gleich gewürfelt");
+                    if (Zuege(s, 3, platz) == Zuege(s, 3, 0)) gleich++;
+                }
+            }
+            Pruefe.Wahr(gleich < 10, $"{gleich} von 350 Plätzen würfeln dieselben Züge wie der erste");
+            // und in der Partie tragen die Oberhäupter genau diese Züge
+            var w = Partie(null, Haeuser(3), 0, startwert: 5).Wirtschaft!;
+            for (var i = 0; i < 3; i++)
+                Pruefe.Gleich(Zuege(5, 2, i), string.Join(",", w.Familien.Von(w.Konten[i])!.Oberhaupt.Zuege.Where(z => z.Art == Zugart.Persoenlichkeit).Select(z => z.Kennung)), $"Platz {i + 1}");
+        }),
+
+        ("Mehrere Menschen: Doppelte Namen, Wappen, Berufe und Kennungen, zu viele Menschen und zu viele Rivalen lehnt der Aufbau ab", () =>
+        {
+            var (a, b) = (Haeuser(2)[0], Haeuser(2)[1]);
+            void Nein(string teil, string? karte, int rivalen, params Spielerhaus[] h) => Pruefe.WirftMitMeldung(() => Partie(karte, h, rivalen), teil);
+            Nein("„Haus Hammerschmid“ heißen zwei Häuser", "greybox", 1, a, b with { Familienname = "Familie Hammerschmid" });
+            Nein("dasselbe Wappen (Haus Hammerschmid und Haus Kranich)", "greybox", 1, a with { Wappen = Wappen.Vorlagen[2] }, b with { Wappen = Wappen.Vorlagen[2] });
+            Nein("hat schon ein anderes Haus gewählt", "greybox", 1, a, b with { Beruf = a.Beruf });
+            Nein("gehören demselben Spieler", "greybox", 1, a, b with { Kennung = a.Kennung });
+            Nein("Den Beruf „Kaiser“ gibt es nicht", "greybox", 1, a, b with { Beruf = "Kaiser" });
+            Nein("nicht spielbar", "greybox", 1, a, b with { Volk = Volk.Ork });
+            Nein("ist schon der Name eines Rivalen", null, 1, a, b with { Familienname = "Eisenbart" });
+            Nein("mindestens einen Menschen", "greybox", 1);
+            Nein("höchstens acht Menschen", "messstadt", 0, Haeuser(8).Append(b with { Familienname = "Zuviel", Beruf = "Schmied" }).ToArray());
+            Nein("höchstens vier Menschen", "greybox", 0, Haeuser(5).ToArray());
+            Nein("null bis sechs Rivalen", "messstadt", 7, a, b);
+            Nein("null bis zwei Rivalen", "greybox", 3, a, b);
+            Pruefe.Gleich(6, Partiebesetzung.HoechstensKi(StartreihenfolgeTests.Karte("messstadt"), daten: Daten.Value, menschen: 2));
+            Pruefe.Gleich(0, Partiebesetzung.HoechstensKi(StartreihenfolgeTests.Karte("messstadt"), daten: Daten.Value, menschen: 8));
+            Pruefe.Gleich(3, Partiebesetzung.HoechstensKi(null, daten: Daten.Value, menschen: 5));
+            // eine Vorgabe für einen Rivalen, die ein Mensch schon hat
+            foreach (var (v, teil) in new[] { (new Hausvorgabe(Name: b.Familienname), "heißen zwei Häuser"), (new Hausvorgabe(Beruf: b.Beruf), "hat schon ein anderes Haus") })
+                Pruefe.WirftMitMeldung(() => Partieaufbau.Erstellen(Partieeinstellungen.Standard, Daten.Value, new NeuePartie(Rivalen: 1, Menschen: new[] { a, b }, KiVorgaben: new[] { v }),
+                    karte: StartreihenfolgeTests.Karte("greybox")), teil);
+        }),
+
+        ("Mehrere Menschen: Drei Menschen und zwei Rivalen würfeln, setzen und spielen ein Jahr; mit eigener Platzwahl beginnt jeder Mensch ohne Haus", () =>
+        {
+            var sim = Partie("messstadt", Haeuser(3), 2, wuerfeln: true);
+            var w = sim.Wirtschaft!;
+            var s = w.Startreihenfolge!;
+            Pruefe.Gleich("1,1,1,0,0", string.Join(",", w.Konten.Select(k => s.IstMensch(k) ? 1 : 0)));
+            Pruefe.Gleich("1,1,1,0,0", string.Join(",", w.Konten.Select(k => w.IstMenschenhaus(k) ? 1 : 0))); // schon bevor die KI angemeldet ist
+            StartreihenfolgeTests.Auswuerfeln(w);
+            StartreihenfolgeTests.Aussetzen(w, orte => orte[orte.Count / 2]);
+            StartreihenfolgeTests.AlleStehen(w, "nach dem Setzen");
+            Pruefe.Gleich("1,1,1,0,0", string.Join(",", w.Konten.Select(k => w.IstMenschenhaus(k) ? 1 : 0)));
+            Ticken(sim, Spielzeit.MinutenProTag + 10);
+            Pruefe.Gleich(1401, sim.Zeit.Jahr);
+
+            var wahl = Partie("messstadt", Haeuser(3), 2, startwahl: true).Wirtschaft!;
+            Pruefe.Gleich("1,1,1,0,0", string.Join(",", wahl.Konten.Select(k => wahl.Bauen.StartwahlOffen(k) ? 1 : 0)));
         }),
     };
 }

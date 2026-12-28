@@ -196,6 +196,12 @@ public sealed class Simulation
         : PlatzhalterLebendeDynastien;
 
     /// <summary>
+    /// Die Menschen dieser Partie mit ihren Häusern, in der Reihenfolge ihrer Konten (<see cref="Partieaufbau"/>); im Einzelspiel einer, leer in einer
+    /// von Hand gebauten Stadt. Nur Angaben, keine Regel: Wer ausscheidet, bleibt in der Liste.
+    /// </summary>
+    public IReadOnlyList<Mitspieler> Menschen { get; internal set; } = Array.Empty<Mitspieler>();
+
+    /// <summary>
     /// Endet die Partie, sobald kein Haus eines Menschen mehr im Spiel ist (bankrott oder erloschen)? Scheidet eines von mehreren aus, spielen die
     /// übrigen weiter. Im Spiel an (die Oberfläche schaltet es beim Verbinden ein), im Kern standardmäßig aus: Tests und Messungen rechnen auch ohne
     /// das Haus des Spielers weiter. Eine Regel der Partie: Sie steht im Spielstand, damit auch eine geladene oder abgespielte Partie von selbst
