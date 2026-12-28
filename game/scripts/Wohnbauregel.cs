@@ -44,4 +44,9 @@ public static class Wohnbauregel
     /// <param name="sekunden">Seit der Freigabe des Baus.</param>
     public static bool Warten(bool steht, bool imBau, bool vergeben, double sekunden, double grenze) =>
         !steht && (imBau || (vergeben && sekunden < grenze));
+
+    /// <summary>
+    /// Hört der Aufbau vor dem nächsten Teil auf? Beim Beenden, solange noch Häuser fehlen. Stehen sie schon, läuft das Laden wie überall zu Ende (<see cref="Beendenregel"/>).
+    /// </summary>
+    public static bool Aufgeben(bool wirdBeendet, bool haeuserOffen) => wirdBeendet && haeuserOffen;
 }

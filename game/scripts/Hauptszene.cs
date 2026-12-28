@@ -334,7 +334,7 @@ public partial class Hauptszene : Node
         _simulation = SimulationAufbauen(optionen);
         EinzugVorbereiten(); // die Einwohnerhäuser baut die Stadt erst, wenn der Kern sie vergeben hat – unter dem Ladebildschirm (Hauptszene.Einzug.cs)
         await lade.Durchlaufen(_stadt.Aufbauen(), 0.106f, 0.725f, () => Verlassen);
-        if (Verlassen) return;
+        if (Verlassen || HausbauAufgegeben(lade)) return; // beendet, während die Wohnhäuser eines Spielstands entstanden (Hauptszene.Einzug.cs)
         lade.Fortschritt(0.73f, "Die Zunftglocke wird geläutet …");
         await Ladebildschirm.Bild(GetTree());
         if (Verlassen) return;
@@ -354,7 +354,7 @@ public partial class Hauptszene : Node
         if (EinzugOffen && !PlatzwahlLaeuft) // ohne Platzwahl: der erste Takt vergibt die Häuser, der Ladebildschirm wartet auf sie (Hauptszene.Einzug.cs)
         {
             await EinzugAbwarten(lade, 0.99f);
-            if (Verlassen) return;
+            if (Verlassen || HausbauAufgegeben(lade)) return;
             Ladezeit.Marke("Einzug der Bürger (Häuser vergeben und gebaut)");
             _einzugHaelt = false;
         }

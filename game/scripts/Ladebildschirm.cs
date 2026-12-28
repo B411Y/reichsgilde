@@ -253,6 +253,12 @@ public partial class Ladebildschirm : CanvasLayer
         Fortschritt(bis, _balken.Text);
     }
 
+    /// <summary>Beim Beenden mitten im Aufbau: Er bleibt als Bild vor der halben Stadt stehen, gilt aber nicht mehr als offen (Fenster.Beenden.cs wartet sonst auf ihn).</summary>
+    public void Stehenlassen()
+    {
+        if (Aktuell == this) Aktuell = null;
+    }
+
     /// <summary>Blendet den Ladebildschirm kurz aus und entfernt ihn.</summary>
     public void Schliessen()
     {

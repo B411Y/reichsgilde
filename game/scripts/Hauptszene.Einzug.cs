@@ -29,9 +29,6 @@ public partial class Hauptszene
     /// <summary>Längste Wartezeit (Sekunden) auf den Kern bzw. den Beginn des Baus; danach geht das Spiel auch ohne die Häuser weiter. Ein begonnener Bau wird immer abgewartet.</summary>
     private const double EinzugHoechstSekunden = 25;
 
-    /// <summary>Entstehen gerade die Einwohnerhäuser unter dem Ladebildschirm? (Der Klicktest nimmt so lange kein Bild auf, KlicktestTreiber.cs.)</summary>
-    internal static bool EinzugBaut { get; private set; }
-
     private bool _einzugHaelt;
     private bool _einzugLaeuft;
     private ulong _koerperGewartet; // Millisekunden, beide Aufrufstellen von KoerperAbwarten teilen sich die Grenze
@@ -65,6 +62,18 @@ public partial class Hauptszene
         finally { _aufbauten--; }
     }
 
+    /// <summary>
+    /// Will der Spieler beenden, solange noch Wohnhäuser fehlen, endet der Aufbau hier: Die Stadt baut nicht weiter (<c>WohnhaeuserWeiter</c>), das Ladebild
+    /// bleibt nur noch als Bild stehen, und nach dem Aufrufer ist auch <see cref="AufbauLaeuft"/> vorbei. Der Bau läuft ganz auf dem Hauptfaden; auf Arbeit im
+    /// Hintergrund und angefangenes Nachbacken wartet Fenster.Beenden.cs weiter. Nach <c>true</c> darf niemand so weitermachen, als stünden die Häuser.
+    /// </summary>
+    private bool HausbauAufgegeben(Ladebildschirm lade)
+    {
+        if (!Wohnbauregel.Aufgeben(Fenster.WirdBeendet, _stadt.WohnhaeuserOffen)) return false;
+        lade.Stehenlassen();
+        return true;
+    }
+
     private async Task EinzugMitLadebild()
     {
         SetProcessUnhandledInput(false);
@@ -77,7 +86,7 @@ public partial class Hauptszene
         await Ladebildschirm.Bild(GetTree());
         if (Verlassen) return;
         await EinzugAbwarten(lade, 0.05f);
-        if (Verlassen) return;
+        if (Verlassen || HausbauAufgegeben(lade)) return;
         Ladezeit.Marke("Einzug nach der Platzwahl");
         _stadt.Welt3DSperren(false);
         for (var i = 0; i < 2; i++) // die neuen Häuser einmal zeichnen, ehe der Schirm geht (Shader)
@@ -152,17 +161,13 @@ public partial class Hauptszene
         var gesperrt = _stadt.Welt3DGesperrt;
         _stadt.Welt3DSperren(true);
         _stadt.SetProcess(false);
-        EinzugBaut = true;
-        try
+        while (Wohnbauregel.Warten(_stadt.WohnhaeuserStehen, _stadt.WohnhaeuserImBau, EinwohnerHaeuserVergeben, (Time.GetTicksMsec() - frei) / 1000.0, EinzugHoechstSekunden))
         {
-            while (Wohnbauregel.Warten(_stadt.WohnhaeuserStehen, _stadt.WohnhaeuserImBau, EinwohnerHaeuserVergeben, (Time.GetTicksMsec() - frei) / 1000.0, EinzugHoechstSekunden))
-            {
-                await Ladebildschirm.Bild(GetTree());
-                if (Verlassen) return;
-                bild++;
-            }
+            if (HausbauAufgegeben(lade)) return;
+            await Ladebildschirm.Bild(GetTree());
+            if (Verlassen) return;
+            bild++;
         }
-        finally { EinzugBaut = false; }
         _stadt.SetProcess(true);
         _stadt.Welt3DSperren(gesperrt);
         // Dazu im selben Bild gebaute Grundstücke und die ersten Passanten brauchen noch ein paar Bilder

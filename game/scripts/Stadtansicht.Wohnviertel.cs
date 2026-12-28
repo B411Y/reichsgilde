@@ -62,14 +62,19 @@ public partial class Stadtansicht
     /// <summary>Entstehen die Wohnhäuser gerade, über mehrere Bilder verteilt?</summary>
     public bool WohnhaeuserImBau => _wohnbau is not null;
 
+    /// <summary>Fehlen noch Wohnhäuser, die jetzt entstehen dürfen oder schon entstehen?</summary>
+    public bool WohnhaeuserOffen => WohnhaeuserImBau || WohnhaeuserFaellig;
+
     /// <summary>
     /// Ein Bild lang an den Wohnhäusern bauen, höchstens etwa <paramref name="budget"/> Millisekunden (<see cref="Wohnbauregel"/>), auf einem langsamen
     /// Rechner stünde das Spiel sonst eine Minute und länger. <c>true</c>: Es fehlt noch etwas. Erst wenn alles steht, gilt <see cref="WohnhaeuserStehen"/>:
     /// Passanten, Begehbarkeit und Festwimpel beginnen nie mit einer halben Stadt. Was der Kern inzwischen ändert, zieht <see cref="ZeilenStadtPruefen"/>
-    /// danach nach. Wirft ein Teil, ist der Bau zu Ende (wie früher nur ein Fehler, nicht in jedem Bild einer).
+    /// danach nach. Wirft ein Teil, ist der Bau zu Ende (wie früher nur ein Fehler, nicht in jedem Bild einer). Will der
+    /// Spieler beenden, geht es nicht weiter, und die Häuser gelten auch nicht als fertig.
     /// </summary>
     private bool WohnhaeuserWeiter(double budget)
     {
+        if (Fenster.WirdBeendet) return WohnhaeuserOffen;
         if (_wohnbau is null)
         {
             if (!WohnhaeuserFaellig) return false;

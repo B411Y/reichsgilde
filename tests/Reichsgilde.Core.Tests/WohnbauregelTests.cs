@@ -91,11 +91,57 @@ public static class WohnbauregelTests
             Pruefe.Wahr(aufgeben.Contains("_wohnbau = null;"), "wer die Stadt verlässt, bricht den Bau ab");
         });
 
+        yield return ("Wohnbau: Wer beendet, wartet nur den laufenden Teil ab, auf Arbeit im Hintergrund aber weiter", () =>
+        {
+            Pruefe.Wahr(Wohnbauregel.Aufgeben(wirdBeendet: true, haeuserOffen: true), "mitten im Bau");
+            Pruefe.Wahr(!Wohnbauregel.Aufgeben(wirdBeendet: true, haeuserOffen: false) && !Wohnbauregel.Aufgeben(wirdBeendet: false, haeuserOffen: true), "sonst nicht");
+            // Wie Fenster.Beenden.cs: „laden“ ist Aufbau oder Ladebild (bis zum Aufgeben) oder Arbeit im Hintergrund
+            (double Ende, int Teile) Beenden(double wunsch, double hintergrundBis, double nachbackenBis)
+            {
+                var (uhr, teile) = (0.0, 0);
+                for (var aufbau = true; ; uhr += 0.1)
+                {
+                    var will = uhr >= wunsch;
+                    if (aufbau && Wohnbauregel.Aufgeben(will, haeuserOffen: teile < 1000)) aufbau = false;
+                    if (aufbau) teile++;
+                    if (will && Beendenregel.Jetzt(uhr - wunsch, aufbau || uhr < hintergrundBis, uhr < nachbackenBis, beimLaden: true)) return (uhr - wunsch, teile);
+                }
+            }
+            var sofort = Beenden(5, 0, 0);
+            Pruefe.Wahr(sofort.Ende < 0.2 && sofort.Teile < 1000, $"gleich vorbei, nicht erst nach 15 s: {sofort}");
+            Pruefe.Wahr(Beenden(5, 9, 0).Ende is > 3.8 and < 4.2, "Bilder, Klänge, Brandvolumen und Vorwärmen werden abgewartet");
+            Pruefe.Wahr(Beenden(5, 0, 7).Ende is > 1.8 and < 2.2, "ein angefangenes Nachbacken auch");
+            Pruefe.Wahr(Beenden(5, 1000, 0).Ende is > 14.8 and < 15.2, "höchstens 15 s");
+        });
+
+        yield return ("Wohnbau: Nach dem Aufgeben macht niemand weiter, als stünden die Häuser", () =>
+        {
+            var einzugDatei = UmzugKameraTests.Skript("Hauptszene.Einzug.cs");
+            var spiel = UmzugKameraTests.Skript("Hauptszene.cs");
+            const string raus = "if (Verlassen || HausbauAufgegeben(lade)) return;";
+            void Folgt(string code, string auf, int mal)
+            {
+                var stellen = code.Split(auf).Skip(1).ToList();
+                Pruefe.Gleich(mal, stellen.Count, auf);
+                foreach (var danach in stellen) Pruefe.Wahr(danach.TrimStart().StartsWith(raus, StringComparison.Ordinal), $"nach „{auf}“ folgt der Ausstieg");
+            }
+            Folgt(einzugDatei, "await EinzugAbwarten(lade, 0.05f);", 1);
+            Folgt(spiel, "await EinzugAbwarten(lade, 0.99f);", 1);
+            Folgt(spiel, "0.106f, 0.725f, () => Verlassen);", 1);
+            var aufgeben = UmzugKameraTests.Methode(einzugDatei, "private bool HausbauAufgegeben(");
+            Pruefe.Wahr(aufgeben.Contains("Wohnbauregel.Aufgeben(Fenster.WirdBeendet, _stadt.WohnhaeuserOffen)") && aufgeben.Contains("lade.Stehenlassen();"), "das Ladebild hält das Beenden nicht mehr auf");
+            var weiter = UmzugKameraTests.Methode(UmzugKameraTests.Skript("Stadtansicht.Wohnviertel.cs"), "private bool WohnhaeuserWeiter(");
+            var stopp = weiter.IndexOf("if (Fenster.WirdBeendet) return WohnhaeuserOffen;", StringComparison.Ordinal);
+            Pruefe.Wahr(stopp >= 0 && stopp < weiter.IndexOf("Wohnbauregel.Weiter(", StringComparison.Ordinal), "die Stadt baut nicht weiter und meldet nicht fertig");
+            var stadt = UmzugKameraTests.Skript("Stadtansicht.cs");
+            Pruefe.Wahr(stadt.Contains("if (Fenster.WirdBeendet) yield break;") && stadt.Contains("if (imBau && (verdeckt || Fenster.WirdBeendet)) return;"), "keine Grundstücke in die halbe Stadt");
+        });
+
         yield return ("Wohnbau: Der Einzug prüft nach jedem Bild, ob die Szene geht, und gibt danach alles wieder frei", () =>
         {
             var abwarten = UmzugKameraTests.Methode(UmzugKameraTests.Skript("Hauptszene.Einzug.cs"), "private async Task EinzugAbwarten(");
-            var stellen = new[] { "_stadt.SetProcess(false);", "EinzugBaut = true;", "while (Wohnbauregel.Warten(", "if (Verlassen) return;\n                bild++;",
-                "finally { EinzugBaut = false; }", "_stadt.SetProcess(true);", "_stadt.Welt3DSperren(gesperrt);", "await KoerperAbwarten();" }
+            var stellen = new[] { "_stadt.SetProcess(false);", "while (Wohnbauregel.Warten(", "if (HausbauAufgegeben(lade)) return;", "if (Verlassen) return;\n            bild++;",
+                "_stadt.SetProcess(true);", "_stadt.Welt3DSperren(gesperrt);", "await KoerperAbwarten();" }
                 .Select(s => abwarten.IndexOf(s, StringComparison.Ordinal)).ToArray();
             Pruefe.Wahr(stellen[0] >= 0 && stellen.Zip(stellen.Skip(1)).All(x => x.First < x.Second), "Reihenfolge im Einzug:\n" + abwarten);
         });
