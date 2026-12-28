@@ -449,7 +449,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Charakterbaukasten, 27.12.2026) Figurenschau im Entwicklerfenster (CB-5).
 - (Charakterbaukasten, 27.12.2026) Kern und Leder der Zöpfe von Bartzopf und Gabelbart (`*_zopf.glb`) aus einer gemeinsamen Quelle bauen; dann fällt die Ausnahme aus BK-2 in `FigurenDoppelteTests` weg.
 - Wohnstuben mit Deckenlicht (Menschen und Zwerge ab Stufe 2): Nacken und Hauben werden fast weiß, am stärksten Mensch Stufe 5. Ursache ist `Licht_Decke` (Strahler 6,0) zusammen mit dem Grundlicht, nicht der Herd. Vorschlag: Figuren mit der Lichtmaske vom Deckenlicht ausnehmen und alle 20 Stuben gegenprüfen.
-- (Einzug, 28.12.2026) Der verteilte Bau der Wohnhäuser ist ohne Compiler geschrieben: **nicht gebaut, Tests nicht gelaufen**, im Spiel nicht gemessen und nicht angesehen. Zu prüfen: Build und alle Tests; längstes Bild und Dauer des Einzugs (`[wohnbau]`, `--ladezeit=1`) auf der NAS und am PC gegen main; Beenden mitten im Einzug; Bildvergleich der fertigen Stadt mit und ohne Häuserzeilen.
+- (Einzug, 28.12.2026) Der verteilte Bau der Wohnhäuser ist ohne Compiler geschrieben: **nicht gebaut, Tests nicht gelaufen**, im Spiel nicht gemessen und nicht angesehen. Zu prüfen: Build und alle Tests; längstes Bild und Dauer des Einzugs (`[wohnbau]`, `--ladezeit=1`) auf der NAS und am PC gegen main; Beenden mitten im Einzug; Bildvergleich der fertigen Stadt mit und ohne Häuserzeilen. Einzelne Teile lassen sich nicht unterbrechen und können noch stocken: die Planung der Zeilen, das erste Lesen eines Modulsatzes (`ZeilenModule`) und das letzte Bild, in dem Hoftore, Grundstücke und ein Abgleich mit dem Kern zusammenkommen. `Wohnbauregel.cs.uid` fehlt, bis Godot das Projekt importiert, und kommt dann dazu.
 
 ## Entscheidungen
 
@@ -924,9 +924,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Ursache | `ZeilenStadtAktualisieren` baute alle Abschnitte der Häuserzeilen in einer Schleife (Köln 98 Abschnitte, 230 Häuser), dazu im selben Bild das erste Laden der Modelle, die Netze der Höfe und das Warten auf die großen Bilder aus dem Hintergrund. NAS: 35 bis 97 s ohne ein neues Bild. | 28.12.2026 |
-| Verteilt | Der Bau läuft in Teilen, hinter dem Ladebild beginnt je Bild nach 100 ms kein weiterer, ohne Ladebild nach 8 ms (`Wohnbauregel.cs`). Es bleibt auf dem Hauptfaden; Modelle laden weiter dort, jedes für sich. 100 ms statt weniger, damit die Bilder dazwischen den Einzug kaum verlängern. | 28.12.2026 |
+| Verteilt | Der Bau läuft in Teilen, hinter dem Ladebild beginnt je Bild nach 100 ms kein weiterer, ohne Ladebild nach 8 ms (`Wohnbauregel.cs`). Es bleibt auf dem Hauptfaden; Modelle laden weiter dort, jedes für sich. | 28.12.2026 |
 | Ladebild | Es bleibt stehen, bis alle Häuser stehen, auch über 25 s hinaus. Vorher galt die Grenze auch für den Bau, sie griff aber nie, weil er ein einziges Bild war. | 28.12.2026 |
-| Gleiches Ergebnis | Reihenfolge der Abschnitte, Knoten und Türen wie vorher; Grundstücke und Passanten beginnen erst danach. Änderungen des Kerns während des Baus holt ein Abgleich am Ende nach. | 28.12.2026 |
-| Beenden | Wie bei jedem Laden: Das Spiel wartet höchstens 15 s auf den Aufbau (`Beendenregel`), dann hört der Bau am nächsten Bild auf. | 28.12.2026 |
-| Fotos im Klicktest | Das Kartenbild und die Fotos von `KlicktestTreiber` warten, wenn der Einzug noch baut, bis das Ladebild weg ist. | 28.12.2026 |
+| Gleiches Ergebnis | Hinter dem Ladebild ist die Reihenfolge der Abschnitte, Knoten und Türen wie vorher; Grundstücke und Passanten beginnen erst danach. Änderungen des Kerns während des Baus holt ein Abgleich am Ende nach. | 28.12.2026 |
+| Beenden | Nutzer: jederzeit. Fehlen noch Wohnhäuser, endet der Aufbau nach dem laufenden Teil, auch beim Laden eines Spielstands. Auf Arbeit im Hintergrund (`Vorladen.cs`, Brandvolumen, Vorwärmen) und angefangenes Nachbacken wartet das Spiel wie bisher, höchstens 15 s (`Beendenregel`). | 28.12.2026 |
+| Fotos im Klicktest | `KlicktestTreiber` (Foto und Bildfolge) und `--kartenbild` warten, bis kein Aufbau mehr läuft und das Ladebild ganz weg ist, mit Grenze (90 s je Lauf bzw. 5 Minuten). `lauf.sh` nimmt von außen auf und wartet nur die angegebenen Sekunden. | 28.12.2026 |
 | Stand | Ohne Compiler geschrieben: nicht gebaut, Tests nicht gelaufen, im Spiel nicht gemessen. | 28.12.2026 |
