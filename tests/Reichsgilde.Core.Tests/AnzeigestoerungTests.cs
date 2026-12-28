@@ -19,6 +19,71 @@ static class AnzeigestoerungTests
             Bleibt(pfad, Dateiersetzen.Schreiben(pfad, () => "neu und lang", (neu, _) => File.WriteAllText(neu, "neu"))))),
         ("Dateiersetzen: Fehler beim Zusammenstellen (Kern) lässt den alten Stand heil", () => MitStand(pfad =>
             Bleibt(pfad, Dateiersetzen.Schreiben(pfad, () => throw new InvalidOperationException("Kern"))))),
+        ("Dateiersetzen: Abbruch vor dem Tausch lässt den alten Stand heil, auch mit vollständiger Nebendatei", () => MitStand(pfad =>
+        {
+            var nebendatei = "";
+            var fehler = Dateiersetzen.Schreiben(pfad, () => "neu", (neu, text) => { nebendatei = neu; File.WriteAllText(neu, text); throw new IOException("Abbruch"); });
+            Bleibt(pfad, fehler);
+            Pruefe(Path.GetDirectoryName(nebendatei) == Path.GetDirectoryName(pfad) && !nebendatei.EndsWith(".json"), "Nebendatei: falscher Ort oder Name");
+            Pruefe(Directory.GetFiles(Path.GetDirectoryName(pfad)!).Length == 1, "Nebendatei blieb liegen");
+        })),
+        ("Dateiersetzen: der Rest eines Absturzes verhindert das Speichern nicht und bleibt nicht liegen", () => MitStand(pfad =>
+        {
+            File.WriteAllText(pfad + ".neu", "Rest eines Absturzes, länger als der neue Stand");
+            Pruefe(Dateiersetzen.Schreiben(pfad, () => "neu") is null && File.ReadAllText(pfad) == "neu", "nicht ersetzt");
+            Pruefe(Directory.GetFiles(Path.GetDirectoryName(pfad)!).Length == 1, "Rest blieb liegen");
+        })),
+        ("Dateiersetzen: legt eine neue Datei an", () => MitStand(pfad =>
+        {
+            var neu = Path.Combine(Path.GetDirectoryName(pfad)!, "karte.json");
+            Pruefe(Dateiersetzen.Schreiben(neu, () => "neu") is null && File.ReadAllText(neu) == "neu", "nicht angelegt");
+        })),
+        ("Dateiersetzen: schreibgeschützte Datei bleibt unverändert", () => MitStand(pfad =>
+        {
+            new FileInfo(pfad).IsReadOnly = true;
+            try
+            {
+                var fehler = Dateiersetzen.Schreiben(pfad, () => "neu");
+                Bleibt(pfad, fehler);
+                Pruefe(Dateiersetzen.Grund(fehler!).Contains("schreibgeschützt") && new FileInfo(pfad).IsReadOnly, "Schreibschutz nicht gemeldet oder weg");
+            }
+            finally { new FileInfo(pfad).IsReadOnly = false; }
+        })),
+        ("Dateiersetzen: nicht beschreibbarer Ordner lässt den alten Stand heil", () => MitStand(pfad =>
+        {
+            // Unter Windows und als root lässt sich ein Ordner so nicht sperren; dann gibt es hier nichts zu prüfen.
+            if (OperatingSystem.IsWindows()) return;
+            var ordner = Path.GetDirectoryName(pfad)!;
+            var rechte = File.GetUnixFileMode(ordner);
+            File.SetUnixFileMode(ordner, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            try
+            {
+                try { File.WriteAllText(Path.Combine(ordner, "probe"), ""); return; }
+                catch (UnauthorizedAccessException) { }
+                Bleibt(pfad, Dateiersetzen.Schreiben(pfad, () => "neu"));
+            }
+            finally { File.SetUnixFileMode(ordner, rechte); }
+        })),
+        ("Dateiersetzen: Ziel, in dem sich nichts anlegen lässt, meldet den Fehler", () => MitStand(pfad =>
+            Bleibt(pfad, Dateiersetzen.Schreiben(Path.Combine(pfad, "karte.json"), () => "neu")))), // der „Ordner“ ist eine Datei
+        ("Dateiersetzen: scheitert erst der Tausch, bleibt keine Nebendatei", () => MitStand(pfad =>
+        {
+            var ziel = Path.Combine(Path.GetDirectoryName(pfad)!, "ordner.json");
+            Directory.CreateDirectory(ziel);
+            Pruefe(Dateiersetzen.Schreiben(ziel, () => "neu") is not null, "Fehler erwartet");
+            Pruefe(Directory.GetFiles(Path.GetDirectoryName(pfad)!).Length == 1, "Nebendatei blieb liegen");
+        })),
+        ("Dateiersetzen: Rechte und Verknüpfung bleiben (Linux)", () => MitStand(pfad =>
+        {
+            if (OperatingSystem.IsWindows()) return; // Verknüpfungen brauchen dort besondere Rechte
+            var rechte = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.GroupWrite;
+            File.SetUnixFileMode(pfad, rechte);
+            var verweis = Path.Combine(Path.GetDirectoryName(pfad)!, "verweis.json");
+            File.CreateSymbolicLink(verweis, pfad);
+            Pruefe(Dateiersetzen.Schreiben(verweis, () => "neu") is null, "kein Fehler erwartet");
+            Pruefe(new FileInfo(verweis).LinkTarget == pfad && File.ReadAllText(pfad) == "neu", "Verknüpfung ersetzt");
+            Pruefe(File.GetUnixFileMode(pfad) == rechte, "Rechte geändert");
+        })),
         ("Fehlergruppen: jede Gruppe meldet nur einmal", () =>
         {
             var gruppen = new Fehlergruppen();
