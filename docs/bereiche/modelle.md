@@ -65,7 +65,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 - (von Modelle, Gesicht der Menschenfrau) `koerper/m_m1.glb` trägt noch eine ältere Kopfhaut, der neuen fast gleich (Ähnlichkeit 0,995; Ausnahme in `KopfhautTests`). Spielbilder vom 27.12.2026 (`/home/claude/archiv/tag_2712/hals_pc/`): in Ordnung; aus nächster Nähe ein schwacher heller Streifen an der Halsseite unter dem Kiefer.
 - (von Modelle, Hals und Gesicht der Frauen) Haarsträhnen unter der Haube beginnen in der Stube mit einer geraden, abgeschnittenen Kante, am deutlichsten im Profil der sitzenden Frau; so schon vor dem kürzeren Hals (Spielbilder 27.12.2026, `/home/claude/archiv/tag_2712/hals_pc/`).
 - (von Modelle, Frisuren) Die Haarkarten der Stadt unterscheiden im Zwischenspeicher nicht nach Körperart. Wichtig, sobald mehrere Völker dieselbe Frisur-ID teilen.
-- (von darstellung) Öfen bei Alchimist, Parfumeur und Wirt: „Ziegelmauer“ steht jetzt in `materialarten.json` (Mauer), im Spiel wirkt das erst nach dem Neuexport von `alchimist_innen.glb`, `parfumeur_innen.glb` und `wirt_innen.glb` (Blender; die Materialart ist je Fläche in UV.y eingebacken, die Ofenflächen tragen dort noch 0).
+- (von darstellung) Öfen bei Alchimist, Parfumeur, Wirt und Prediger (Wachsherd): „Ziegelmauer“ steht jetzt in `materialarten.json` (Mauer), im Spiel wirkt das erst nach dem Neuexport von `alchimist_innen.glb`, `parfumeur_innen.glb`, `wirt_innen.glb` und `prediger_innen.glb` (Blender; die Materialart ist je Fläche in UV.y eingebacken, die Ofenflächen tragen dort noch 0).
 
 ## Entscheidungen
 
