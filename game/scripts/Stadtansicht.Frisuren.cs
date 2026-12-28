@@ -17,13 +17,13 @@ public partial class Stadtansicht
     private static readonly HaarSitz[] HaarSitze =
     {
         new("mensch_m1", new(0, 1.606f, .036f), 1.19f, new(.001f, 1.664f, -.007f), 1.05f),
-        new("mensch_w1", new(0, 1.471f, .022f), 1.10f, new(0, 1.534f, -.047f), .971f),
+        new("mensch_w1", new(0, 1.471f, .022f), 1.10f, new(0, 1.5176f, -.047f), .971f),
         new("ork_m1", new(0, 1.599f, .011f), 1.29f),
         new("oger_m1", new(0, 1.640f, .026f), 1.22f),
         new("zwerg_m1", new(0, 1.433f, .033f), 1.23f, new(-.003f, 1.1693f, .0047f), 1.247f),
         new("zwerg_w1", new(0, 1.350f, .025f), 1.06f, new(-.0027f, 1.1159f, -.0432f), 1.15f),
         new("elb_m1", new(0, 1.671f, .038f), 1.24f, new(-.0012f, 1.822f, -.022f), 1.15f),
-        new("elb_w1", new(0, 1.494f, .020f), 1.17f, new(-.003f, 1.738f, 0), 1.085f),
+        new("elb_w1", new(0, 1.494f, .020f), 1.17f, new(-.003f, 1.7262f, 0), 1.085f),
         new("halbling_m1", new(0, 1.521f, .036f), 1.21f, new(-.0024f, .9674f, -.0018f), .968f),
         new("halbling_w1", new(0, 1.399f, .017f), 1.07f, new(-.0024f, .9012f, -.0193f), .899f),
     };
@@ -85,9 +85,16 @@ public partial class Stadtansicht
     private static string KartenName(string id, HaarRuhe.Schnitt schnitt, HaarRuhe.Stufe stufe) =>
         $"Karten_{id}_{schnitt}_{stufe}";
 
-    // stadt: Karten zum Stufe-20-Körper mit eigenen Kapseln, ohne den Zopfabstand zum Arbeitsrock (nah und fern gleich).
-    private ArrayMesh Karte(string id, HaarRuhe.Schnitt schnitt, HaarRuhe.Stufe stufe, bool stadt = false)
+    // Der Stadtkörper dieser Art braucht andere Karten als das Arbeitsmodell: eigene Kapseln oder ein gekürzter Hals.
+    private static bool StadtKarten(int art) => FigurenLod.EigeneHaarkapseln(art) || HalsFuer(art) is not null;
+
+    private static Halskuerzung? HalsFuer(int art) => art >= 0 && Koerperarten[art] is { } k ? Halskuerzung.Fuer(k.Datei) : null;
+
+    // stadtArt: Karten zum Stufe-20-Körper dieser Art, ohne den Zopfabstand zum Arbeitsrock (nah und fern gleich), sonst -1.
+    private ArrayMesh Karte(string id, HaarRuhe.Schnitt schnitt, HaarRuhe.Stufe stufe, int stadtArt = -1)
     {
+        bool stadt = stadtArt >= 0;
+        var hals = HalsFuer(stadtArt);
         var key = KartenName(id, schnitt, stufe) + (stadt ? StadtZusatz : "");
         if (_haarkarten.TryGetValue(key, out var fertig)) return fertig;
         var pfad = $"res://assets/modelle/figuren/frisuren/karten/{id}.karte.gz";
@@ -108,7 +115,11 @@ public partial class Stadtansicht
         {
             int i = karte.Nummer, n = karte.Punkte.Length / 2, start = punkte.Count;
             bool geschlossen = karte.Deckend;
-            foreach (var v in karte.Punkte) punkte.Add(new Vector3(v.X, v.Y, v.Z));
+            foreach (var roherPunkt in karte.Punkte)
+            {
+                var v = hals?.Anheben(roherPunkt) ?? roherPunkt;
+                punkte.Add(new Vector3(v.X, v.Y, v.Z));
+            }
             for (int j = 0; j < n; j++)
             {
                 int l = start + 2 * j;
@@ -180,7 +191,7 @@ public partial class Stadtansicht
         _ => id[0] == 'f' || id[1] == 'w' ? "arbeitskleid" : "wollkittel"
     };
 
-    // stadtArt: Art eines Stufe-20-Körpers mit eigenen Haarkapseln, sonst -1 (Arbeitsmodell und Menschen).
+    // stadtArt: Art eines Stufe-20-Körpers mit eigenen Haarkapseln oder gekürztem Hals (StadtKarten), sonst -1 (Arbeitsmodell, Menschenmann).
     private ShaderMaterial Kartenfarbe(Color farbe, string kleid = "", int stadtArt = -1)
     {
         var key = (farbe, kleid, stadtArt);
@@ -188,8 +199,7 @@ public partial class Stadtansicht
         mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/haar_karten.gdshader") };
         mat.SetShaderParameter("haarton", farbe);
         mat.SetShaderParameter("muster", _straehnen ??= Kartenmuster());
-        var stoff = KleiderKatalog.Kollision(kleid);
-        if (stadtArt >= 0) stoff = StadtKapseln(stoff, kleid, stadtArt);
+        var stoff = stadtArt >= 0 ? StadtKapseln(kleid, stadtArt) : KleiderKatalog.Kollision(kleid);
         var a = new Vector4[3];
         var b = new Vector3[3];
         for (int i = 0; i < stoff.Length; i++)
@@ -206,10 +216,11 @@ public partial class Stadtansicht
 
     // Kragenkapseln vom Menschen gleichen Schnitts auf den Kragen des Zielkörpers übertragen.
     // Die Kapsel unter der Leinenhaube hängt am Kopf und gilt im Kopfraum jedes Körpers.
-    private static HaarKapsel[] StadtKapseln(HaarKapsel[] vorbild, string kleid, int art)
+    private static HaarKapsel[] StadtKapseln(string kleid, int art)
     {
-        if (kleid is not ("wollkittel" or "arbeitskleid")) return vorbild;
         int mensch = kleid == "arbeitskleid" ? 1 : 0;
+        var vorbild = KleiderKatalog.Kollision(kleid, HalsFuer(mensch));
+        if (art == mensch || kleid is not ("wollkittel" or "arbeitskleid")) return vorbild;
         static KleiderHaarkapseln.Kopfsitz Sitz(int a) =>
             new(new System.Numerics.Vector3(HaarSitze[a].Nah.X, HaarSitze[a].Nah.Y, HaarSitze[a].Nah.Z), HaarSitze[a].NahMass);
         return KleiderHaarkapseln.Uebertragen(vorbild, KleidmassFuer(Koerperarten[mensch]!.Datei), Sitz(mensch),
@@ -309,12 +320,12 @@ public partial class Stadtansicht
             f.Teile.Add(ansatz);
         }
         // Gelingt das echte Haar nicht, bleiben die Haarkarten.
-        if (innen && schnitt == HaarRuhe.Schnitt.Frei && KopfVorschau.HaarAnlegen(halter, lage, sitz.Kopf, id, null, farbe, kleid) is not null) return;
-        bool stadt = nah && FigurenLod.EigeneHaarkapseln(f.ProbeArt);
+        if (innen && schnitt == HaarRuhe.Schnitt.Frei && KopfVorschau.HaarAnlegen(halter, lage, sitz.Kopf, id, null, farbe, kleid, hals: nah ? HalsFuer(f.ProbeArt) : null) is not null) return;
+        int stadtArt = nah && StadtKarten(f.ProbeArt) ? f.ProbeArt : -1;
         var haar = new MeshInstance3D
         {
-            Name = "Haarkarten_" + id, Mesh = Karte(id, schnitt, HaarRuhe.Stufe.Nah, stadt), Transform = lage,
-            MaterialOverride = Kartenfarbe(farbe, kleid, stadt ? f.ProbeArt : -1), CastShadow = f.Teile[0].CastShadow,
+            Name = "Haarkarten_" + id, Mesh = Karte(id, schnitt, HaarRuhe.Stufe.Nah, stadtArt), Transform = lage,
+            MaterialOverride = Kartenfarbe(farbe, kleid, stadtArt), CastShadow = f.Teile[0].CastShadow,
             MaterialOverlay = f.Teile[0].MaterialOverlay,
         };
         halter.AddChild(haar);
@@ -340,8 +351,8 @@ public partial class Stadtansicht
             foreach (var stufe in new[] { HaarRuhe.Stufe.Mittel, HaarRuhe.Stufe.Fern })
             {
                 Anlegen(KartenName(id, schnitt, stufe), Karte(id, schnitt, stufe), Kartenfarbe(Colors.White, HaarKleid(id, schnitt)));
-                if (FigurenLod.EigeneHaarkapseln(art))
-                    Anlegen(KartenName(id, schnitt, stufe) + StadtZusatz, Karte(id, schnitt, stufe, true),
+                if (StadtKarten(art))
+                    Anlegen(KartenName(id, schnitt, stufe) + StadtZusatz, Karte(id, schnitt, stufe, art),
                         Kartenfarbe(Colors.White, HaarKleid(id, schnitt), art));
             }
             if (art != 0 || !FigurenBaukasten.BarettFertig) continue; // das Barett trägt nur der Stadtmann der Menschen

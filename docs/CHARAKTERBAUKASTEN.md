@@ -68,7 +68,7 @@ Die Tests stehen in `tests/Reichsgilde.Core.Tests/`. Ihre Listen nennen, was es 
 | Test | Rot heißt | Was tun |
 |---|---|---|
 | `FigurenLadestellenTests` | Eine neue Stelle lädt Figurendateien, oder außerhalb von `figuren/` liegt eine Figur. | Die Figur über den vorhandenen Bauweg holen. |
-| `KopfhautTests` | Der Kopf am Stadtkörper hat eine andere Haut als in `koepfe/`. | Die Haut auch in den Stadtkörper übertragen. Alte Haut haben noch `m_w1` und `m_m1`; besser werden dürfen sie immer. |
+| `KopfhautTests` | Der Kopf am Stadtkörper hat eine andere Haut als in `koepfe/`. | Die Haut auch in den Stadtkörper übertragen. Alte Haut hat noch `m_m1`; besser werden dürfen sie immer. |
 | `FigurenDoppelteTests` | Eine Datei, ein Netz oder ein Bild liegt zweimal unter `figuren/`. | Die vorhandene Datei benutzen. |
 
 Der Ladestellen-Test nennt zu jeder neuen Stelle die Zeile im Code und den gefundenen Text. Meldet ein Test „nicht mehr benutzt“, ist das gut: die genannte Zeile löschen oder ihre Zahl senken. Ist eine Stelle nur umgezogen, die alte Zeile durch die neue ersetzen.

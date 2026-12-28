@@ -301,8 +301,9 @@ public sealed partial class HaarBartPhysik : Node
         {
             using var katalog = JsonDocument.Parse(Godot.FileAccess.GetFileAsString("res://daten/haar_frisuren.json"));
             var kopf = katalog.RootElement.GetProperty("koepfe").GetProperty(_kopf.GetMeta("haar_kopf").AsString());
-            var stoff = KleiderKatalog.Kollision(_kopf.GetMeta("haar_kleidung").AsString());
-            _lokal = [.. HaarRuhe.Lesen(kopf), .. stoff];
+            var hals = Halskuerzung.Fuer(_kopf.GetMeta("haar_hals").AsString());
+            var stoff = KleiderKatalog.Kollision(_kopf.GetMeta("haar_kleidung").AsString(), hals);
+            _lokal = [.. KopfVorschau.Koerperkapseln(kopf, hals), .. stoff];
             _huelle = new HaarKapsel[_lokal.Length];
             _koerper = _kopf.GetParent() is BoneAttachment3D halterKopf ? halterKopf.GetParent<Node3D>()
                 : _kopf.HasMeta("haar_koerper") ? _kopf.GetMeta("haar_koerper").As<Node3D>() : null;
