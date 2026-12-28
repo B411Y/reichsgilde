@@ -38,6 +38,13 @@ internal sealed class Platzspur
         _maerkte = maerkte.Select(m => (m.Mitte, m.Sperren.Select(r => ("", r)).ToList())).ToList();
     }
 
+    /// <summary>Nur für die Vorfahrt: feste Strecken, auf denen in beiden Richtungen in der Wegmitte gefahren wird (<see cref="Torspur"/>).</summary>
+    public Platzspur(string typ, Vector2[] weg, float laenge, IEnumerable<(float Von, float Bis)> strecken)
+    {
+        (Typ, Weg, Laenge, _maerkte) = (typ, weg, laenge, new());
+        _hin = _heim = new(new(), strecken.Select(s => (s.Von, s.Bis, true)).OrderBy(s => s.Von).ToList());
+    }
+
     Richtung Fuer(bool hin) => hin ? _hin ??= Rechnen(true) : _heim ??= Rechnen(false);
 
     Richtung Rechnen(bool hin)

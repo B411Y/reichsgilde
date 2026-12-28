@@ -26,6 +26,7 @@ public partial class Stadtansicht
     private void MarktplaetzeVergeben(Stadtwirtschaft w, double jetzt)
     {
         _platzvorfahrt.Beginnt();
+        _torvorfahrt.Beginnt();
         if (_begehbar is null) return;
         foreach (var s in _marktsteuerung.Values) s.KernBeginnt();
         foreach (var (betrieb, ansicht) in _betriebe)
