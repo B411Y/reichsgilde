@@ -35,10 +35,10 @@ static class TraglichtTests
         ("Traglicht: Fehlt Hand oder Finger, hängt der Griff am Unterarm statt an Knochen -1", () =>
         {
             static (int, int, int) Griff(params string[] knochen) => Traglichtregel.Griffknochen(name => Array.IndexOf(knochen, name));
-            Pruefe.Gleich((0, 1, 2), Griff("lowerarm_r", "hand_r", "middle_02_r"), "Stadtkörper");
-            Pruefe.Gleich((0, -1, -1), Griff("lowerarm_r", "middle_02_r"), "ohne Hand");
+            Pruefe.Gleich((0, 1, 2), Griff("lowerarm_r", "hand_r", "middle_01_r"), "Stadtkörper");
+            Pruefe.Gleich((0, -1, -1), Griff("lowerarm_r", "middle_01_r"), "ohne Hand");
             Pruefe.Gleich((0, -1, -1), Griff("lowerarm_r", "hand_r"), "ohne Finger");
-            Pruefe.Gleich((1, -1, -1), Griff("hand_r", "Unterarm_R", "middle_02_r"), "altes Rig");
+            Pruefe.Gleich((1, -1, -1), Griff("hand_r", "Unterarm_R", "middle_01_r"), "altes Rig");
             Pruefe.Gleich((0, -1, -1), Griff("RightLowerArm"), "Passanten-Skelett");
             Pruefe.Gleich((-1, -1, -1), Griff(), "gar kein Arm");
         }),
@@ -59,9 +59,9 @@ static class TraglichtTests
         {
             foreach (var hand in Enum.GetValues<Laternenhand>())
             {
-                Pruefe.Wahr(Traglichtregel.InDerHand(true, hand) && !Traglichtregel.Geneigt(true, hand), $"Laterne, {hand}: hängt am Unterarm");
+                Pruefe.Wahr(Traglichtregel.InDerHand(true, hand) && !Traglichtregel.InDerFaust(true, hand), $"Laterne, {hand}: hängt am Unterarm");
                 Pruefe.Gleich(hand != Laternenhand.ArbeitGebacken, Traglichtregel.InDerHand(false, hand), $"Fackel in der Hand, {hand}");
-                Pruefe.Gleich(hand is Laternenhand.Stadtkoerper or Laternenhand.Fernfassung, Traglichtregel.Geneigt(false, hand), $"Fackel geneigt, {hand}");
+                Pruefe.Gleich(hand is Laternenhand.Stadtkoerper or Laternenhand.Fernfassung, Traglichtregel.InDerFaust(false, hand), $"Fackel in der Faust, {hand}");
             }
         }),
         ("Traglicht: Ein Hinkender wechselt vom Skelett zur Fernfassung über zwei Bilder, die Laterne hängt in jedem an genau einer", () =>

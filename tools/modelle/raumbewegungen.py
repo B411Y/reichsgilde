@@ -7,6 +7,7 @@ Liest assets/modelle/figuren/probe/passant_probe.glb (Clips „Sitzen“ und „
     raumsitz_m_m1.json Sitzmaße und Saumlage der Sitzhaltung (im Spiel daten/raumsitz_m_m1.json)
     m_m1_raum.json/.bin  mit --kleid: Ausgabe der Kleiderprobe plus beide Haltungen, für g1_bilder_laufzeit.py und die Kontaktmessung
 STAMM ist die Ausgabe von game/scripts/Kleiderprobe.cs ohne Endung (--arten=0). Vorhandene Dateien werden nicht überschrieben.
+Danach haende/fingerspuren.py laufen lassen: Die Finger stellt im Spiel allein die gemeinsame Hand (Handansatz.cs).
 
 Gerechnet wird direkt auf den glTF-Daten (numpy, ohne Blender), deshalb gibt es keine Umrechnung der Knochenachsen:
   1. Drehung jedes Quellknochens relativ zu seiner Ruhe in Modellachsen, auf die Ruhe des Ziels angewandt. Hände und Finger zeigen im

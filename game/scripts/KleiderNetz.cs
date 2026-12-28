@@ -41,6 +41,8 @@ internal static class KleiderNetz
             {{texturen}}
             uniform int nahzone;
             uniform int bildhoehe;
+            uniform int armzeile;
+            uniform int armhoehe;
             uniform int stand;
             varying flat int zone;
             varying flat int schicht;
@@ -55,9 +57,21 @@ internal static class KleiderNetz
             uniform float rocklaenge; uniform float riemenmass; uniform vec3 schuhmuster;
             instance uniform vec4 zeile;
             instance uniform bool kopf_frei;
+            instance uniform float fackel;
             varying vec2 schnitt;
             varying float kragen;
             varying vec2 webe;
+            void gangbild(ivec2 uv, int hoehe, vec4 z, out vec3 weg, out vec3 n) {
+                ivec2 a = uv + ivec2(0, int(z.x)*hoehe);
+                ivec2 b = uv + ivec2(0, int(z.y)*hoehe);
+                weg = mix(texelFetch(lage,a,0).xyz, texelFetch(lage,b,0).xyz, z.z);
+                n = mix(texelFetch(richtung,a,0).xyz,texelFetch(richtung,b,0).xyz,z.z);
+                if (z.w < 1.) {
+                    ivec2 ruhe = uv + ivec2(0,stand*hoehe);
+                    weg = mix(texelFetch(lage,ruhe,0).xyz,weg,z.w);
+                    n = mix(texelFetch(richtung,ruhe,0).xyz,n,z.w);
+                }
+            }
             void vertex() {
                 schnitt = UV2;
                 kragen = CUSTOM0.x;
@@ -71,14 +85,15 @@ internal static class KleiderNetz
                     maske = COLOR.b;
                     int breite = textureSize(lage,0).x;
                     ivec2 uv = ivec2(VERTEX_ID % breite, VERTEX_ID / breite);
-                    ivec2 a = uv + ivec2(0, int(zeile.x)*bildhoehe);
-                    ivec2 b = uv + ivec2(0, int(zeile.y)*bildhoehe);
-                    vec3 weg = mix(texelFetch(lage,a,0).xyz, texelFetch(lage,b,0).xyz, zeile.z);
-                    vec3 n = mix(texelFetch(richtung,a,0).xyz,texelFetch(richtung,b,0).xyz,zeile.z);
-                    if (zeile.w < 1.) {
-                        ivec2 ruhe = uv + ivec2(0,stand*bildhoehe);
-                        weg = mix(texelFetch(lage,ruhe,0).xyz,weg,zeile.w);
-                        n = mix(texelFetch(richtung,ruhe,0).xyz,n,zeile.w);
+                    vec3 weg, n;
+                    gangbild(uv, bildhoehe, zeile, weg, n);
+                    // Der gehobene Arm eines Fackelträgers steht als eigene Reihe unter den Gangbildern, nur mit den Ecken, die er bewegt
+                    if (fackel > 0. && CUSTOM1.x >= 0.) {
+                        int platz = int(CUSTOM1.x+.5);
+                        vec3 weg_hoch, n_hoch;
+                        gangbild(ivec2(platz % breite, armzeile + platz / breite), armhoehe, zeile, weg_hoch, n_hoch);
+                        weg = mix(weg,weg_hoch,fackel);
+                        n = mix(n,n_hoch,fackel);
                     }
                     VERTEX += weg;
                     NORMAL = normalize(n*2.-1.);

@@ -50,11 +50,12 @@ public partial class Stadtansicht
         }
         var sitzt = bewegung == "Sitzen";
 
-        var (modell, skelett, spieler, teile, rumpf) = KoerperLaden(koerper);
+        var (modell, skelett, spieler, teile, rumpf, hand) = KoerperLaden(koerper);
         eltern.AddChild(modell);
         foreach (var name in clips.GetAnimationList()) clips.GetAnimation(name).LoopMode = Animation.LoopModeEnum.Linear;
         spieler.AddAnimationLibrary(Raumclips, clips);
         skelett.ResetBonePoses();
+        hand?.FingerStellen();
         var haube = r.Frau && r.Tracht.Kopf == Kopfbedeckung.Haube; // wie draußen: langes Haar und Zöpfe hängen darunter heraus
         var kleid = new KleiderTraeger(modell, skelett, rumpf, spieler, 0, [], satz, null, KleidmassFuer(koerper), KleiderKatalog.Wahl(r.Nummer, Streuung),
             raum: true, sitz: sitzt ? sitz : null, haube: haube);

@@ -26,6 +26,8 @@
     <!-- Kisten der Warenstapel im Lager (ohne Godot) – WarenbehaelterTests.cs -->
     <!-- Fingerhaltungen der Baukastenhand und ihre Reihenfolge (ohne Godot) – HandhaltungTests.cs -->
     <Compile Include="..\..\game\scripts\Handhaltung.cs" Link="Darstellung\Handhaltung.cs" />
+    <!-- Angewinkelter Arm der Fackelträger (ohne Godot) – FackelhaltungTests.cs -->
+    <Compile Include="..\..\game\scripts\Fackelhaltung.cs" Link="Darstellung\Fackelhaltung.cs" />
     <Compile Include="..\..\game\scripts\Kaminplan.cs" Link="Darstellung\Kaminplan.cs" />
     <Compile Include="..\..\game\scripts\Warenbehaelter.cs" Link="Darstellung\Warenbehaelter.cs" />
     <Compile Include="..\..\game\scripts\Marktrechnung.cs" Link="Ansagen\Marktrechnung.cs" />

@@ -124,6 +124,9 @@ internal sealed class KleiderTraeger
         int n=(int)Math.Round(dauer*30); // auch diese Rate geht in die Ablage ein: bei Änderung KleiderAblage.Fassung erhöhen
         _grund = new Vector3[n][];
         var steuerung = _modell.GetChildren().OfType<Achselsteuerung>().Single();
+        // Jedes Gangbild entsteht ein zweites Mal mit gehobenem Fackelarm und geschlossener Faust (HA-12)
+        var hand = Sk.GetNodeOrNull<Handansatz>("Handansatz");
+        var fackel = hand is null ? null : Fackelarm.Fuer(Sk);
         // Auch gebundene Frisurenkarten unter dem Modell laufen durch
         // dieselbe Hautbindung. Pro Kartenvariante einen eigenen Vorrat teilen.
         var teile = _modell.FindChildren("*",nameof(MeshInstance3D),true,false).OfType<MeshInstance3D>()
@@ -142,6 +145,13 @@ internal sealed class KleiderTraeger
             Armfreiheit();
             steuerung.Aktualisieren();
             foreach (var schritt in Vat.BackenSchritte(j,sk)) yield return schritt;
+            if (fackel is null) continue;
+            var haengt = fackel.Stellen(sk, 1);
+            hand!.Stellen(Fackelarm.Griffhaltung, seiten: "r");
+            steuerung.Aktualisieren();
+            foreach (var schritt in Vat.ArmSchritte(j,sk)) yield return schritt;
+            fackel.Setzen(sk, haengt);
+            hand.Stellen("Ruhe");
         }
         GD.Print($"[KS9] {_modell.Name} {spieler.CurrentAnimation} {dauer:F4}s, {n} Gangbilder + Stand, {sk.GetBoneCount()} Knochen, Maß {sk.GlobalBasis.Scale}, Kette {sk.GetBoneGlobalRest(Erster).Basis.Scale}");
     }

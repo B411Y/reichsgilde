@@ -1,10 +1,11 @@
 """Hand an einen Körper ansetzen: alte Hand abschneiden, Arm auf den Handring führen, Handknochen in die Armmitte.
 
-    python3 ansetzen.py <hand.glb> <körper.glb> <Ziel.glb> <haende.json> [Buendchen=0.682]      (numpy, Pillow)
+    python3 ansetzen.py <hand.glb> <körper.glb> <Ziel.glb> <haende.json> [Buendchen=0.682 [<kleid.glb> <Ziel_kleid.glb>]]      (numpy, Pillow)
 
 Der Körper verliert die Hand vollständig; die neue liegt nur einmal in hand.glb und wird im Spiel gesetzt (Handansatz.cs). In
 haende.json stehen je Körper Maßstab, Stärke und die Hautfarbe an den 16 Punkten des Handrings, damit die Farbe ohne Sprung in den Arm
-übergeht. Alles in Metern im Binderaum (x links, y hoch, z vorn). Die Hand sitzt links, rechts wird alles gespiegelt.
+übergeht. Die Kleiderdatei trägt dieselbe alte Hand noch einmal und wird mitgeschnitten; ihren Ausweis schreibt danach kleiderausweis.py.
+Alles in Metern im Binderaum (x links, y hoch, z vorn). Die Hand sitzt links, rechts wird alles gespiegelt.
 """
 
 import io
@@ -165,6 +166,26 @@ class Haut:
         self.a = {k: x[b] for k, x in self.a.items()}
         self.w = self.w[b]
 
+    def wenden(self, ab):
+        """Umgeklappte Splitter am Ärmelende (|x| > ab; von hinten zu sehen, im Spiel ein Schlitz): Spitze über die lange Kante zurückschieben."""
+        n, p = self.a[None, "NORMAL"], self.p
+
+        def flach(t):
+            k = np.cross(p[t[1]] - p[t[0]], p[t[2]] - p[t[0]])
+            return n[t].mean(0) @ k / np.linalg.norm(k) if np.linalg.norm(k) > 1e-9 else 1
+        for t in [t for t in self.f if np.abs(p[t][:, 0]).min() > ab and flach(t) < 0]:
+            i = max(range(3), key=lambda i: np.linalg.norm(p[t[i - 1]] - p[t[i - 2]]))  # Spitze gegenüber der längsten Kante
+            a, b, c = t[i], t[(i + 1) % 3], t[(i + 2) % 3]
+            kante = (p[c] - p[b]) / np.linalg.norm(p[c] - p[b])
+            fuss = p[b] + kante * ((p[a] - p[b]) @ kante)
+            zwillinge = np.linalg.norm(p - p[a], axis=1) < 1e-6
+            um = [x for x in self.f if zwillinge[x].any()]
+            alt, vorher = p[zwillinge].copy(), min(map(flach, um))
+            p[zwillinge] = fuss + (fuss - p[a]) / max(np.linalg.norm(fuss - p[a]), 1e-9) * .0003
+            print("  Splitter bei", p[a].round(3), "kleinster Kosinus", round(vorher, 2), "zu", round(min(map(flach, um)), 2))
+            if min(map(flach, um)) <= vorher:
+                p[zwillinge] = alt
+
     def zurueck(self):
         g = self.g
         for k in ((None, "NORMAL"), (None, "TANGENT")):
@@ -209,9 +230,9 @@ def orte(p, stufe=2e-5):
     return np.unique(np.round(p / stufe).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
 
 
-def setze_seite(haut, lage, ring, ringnormalen, knochen, unterarm):
+def setze_seite(haut, lage, ring, ringnormalen, knochen, unterarm, gerade=None):
     """Eine Seite: lage = Handraum im Körper (4x4, Meter, ohne Maßstab), ring = 16 Punkte (x, z) im Handraum, Ebene y = 0,
-    unterarm = Länge des Unterarms in Metern.
+    unterarm = Länge des Unterarms in Metern, gerade = Mittellinie des Arms (für das Kleid die der Haut, sonst selbst gemessen).
 
     Rückgabe: Mitte des Rings im Körper, mittlere Hautfarbe-UV je Ringpunkt.
     """
@@ -230,9 +251,10 @@ def setze_seite(haut, lage, ring, ringnormalen, knochen, unterarm):
                     s.append(a + (b - a) * (a[1] - y) / (a[1] - b[1]))
         s = np.array(s)
         return (s.min(0) + s.max(0))[[0, 2]] / 2, np.ptp(s, axis=0)[[0, 2]]
-    ys = np.array([-.15, -.13, -.11, -.09, -.07]) * min(1, unterarm / .2)  # kurzer Arm: nicht hinter den Ellbogen greifen
-    ab = np.array([schnittmitte(y)[0] for y in ys])
-    gerade = np.array([np.polyfit(ys, ab[:, i], 1) for i in (0, 1)])
+    if gerade is None:
+        ys = np.array([-.15, -.13, -.11, -.09, -.07]) * min(1, unterarm / .2)  # kurzer Arm: nicht hinter den Ellbogen greifen
+        ab = np.array([schnittmitte(y)[0] for y in ys])
+        gerade = np.array([np.polyfit(ys, ab[:, i], 1) for i in (0, 1)])
     linie = lambda y: np.stack([gerade[0, 0] * y + gerade[0, 1], gerade[1, 0] * y + gerade[1, 1]], -1)
     vorher = {round(-1000 * y): (schnittmitte(y)[1] * 1000).round(1).tolist() for y in (-.02, -.04, -.06)}
 
@@ -283,11 +305,12 @@ def setze_seite(haut, lage, ring, ringnormalen, knochen, unterarm):
         besser.setdefault(k, []).append((x, i))
     ersatz = np.arange(len(haut.p))
     uv = haut.a[None, "TEXCOORD_0"]
+    webe = haut.a.get((None, "TEXCOORD_3"), np.zeros((len(uv), 2)))  # Webmaß des Kleids: hat eigene Nähte, dort bleiben die Ecken getrennt
     for k, l in besser.items():
         l.sort()
         for x, i in l[1:]:  # gleiche Stelle im Hautbild: dieselbe Ecke, sonst bleibt sie als Nahtzwilling
             for _, b in l:
-                if b != i and ersatz[b] == b and np.linalg.norm(uv[b] - uv[i]) < .012:
+                if b != i and ersatz[b] == b and np.linalg.norm(uv[b] - uv[i]) < .012 and np.linalg.norm(webe[b] - webe[i]) < .05:
                     ersatz[i] = b
                     break
     haut.f = ersatz[haut.f]
@@ -352,8 +375,7 @@ def setze_seite(haut, lage, ring, ringnormalen, knochen, unterarm):
 
     farben = [[uv[i] for i in ecke if ecke[i] == k and ersatz[i] == i] for k in range(16)]
     haut.raeume()
-    nachher = {}
-    return zelle + r @ np.array([mitte[0], 0, mitte[1]]), farben, vorher, nachher
+    return zelle + r @ np.array([mitte[0], 0, mitte[1]]), farben, vorher, gerade
 
 
 def naht_malen(haut, seiten, farbe, relief):
@@ -464,7 +486,7 @@ def main():
     stoff = j["materials"][prim["material"]]
     nr_farbe, nr_relief = (j["textures"][t["index"]]["source"] for t in (stoff["pbrMetallicRoughness"]["baseColorTexture"], stoff["normalTexture"]))
     relief = np.asarray(Image.open(io.BytesIO(g.bild_bytes(nr_relief))).convert("RGB"), float) / 255
-    seiten = []
+    seiten, aermel = [], []
 
     def farbe(uv, bild=bild, r=5):
         x, y = int(uv[0] % 1 * bild.shape[1]), int(uv[1] % 1 * bild.shape[0])
@@ -480,7 +502,8 @@ def main():
         alte = [i for i, x in enumerate(gelenke) if x.endswith("_" + seite) and x.split("_")[0] in FINGER]
         unterarm = np.linalg.norm(welt[knoten["hand_" + seite]][:3, 3] - welt[knoten["lowerarm_" + seite]][:3, 3])
         print(name, seite, f"Unterarm {unterarm * 1000:.0f} mm")
-        mitte, uvs, vorher, _ = setze_seite(haut, lage, kreis - versatz, normalen, (*nr, alte), unterarm)
+        mitte, uvs, vorher, gerade = setze_seite(haut, lage, kreis - versatz, normalen, (*nr, alte), unterarm)
+        aermel.append((lage, kreis - versatz, normalen, unterarm, gerade))
         seiten.append((lage[:3, :3], mitte, kreis - versatz, np.array([np.mean([farbe(u) for u in x], 0) for x in uvs])))
         eintrag["ring_" + seite] = [(np.mean([farbe(u) for u in x], 0) / np.mean([farbe(ou[i], ton, 2) for i in k], 0)).round(4).tolist() for x, k in zip(uvs, ringecken)]
         print(name, seite, "Ringmitte rückt um", ((mitte - ort) * 1000).round(1), "mm; Arm vorher Breite x Höhe bei 20/40/60 mm:", vorher)
@@ -505,21 +528,11 @@ def main():
     naht_malen(haut, seiten, bild, relief)
     haut.zurueck()
 
-    # Knochen: neue Ruhelage, Bindung, Gang ohne alte Fingerspuren
-    inv = g.zugriff(j["skins"][0]["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float).copy()
     alt = {i: dict(n) for i, n in enumerate(j["nodes"])}
-    for i, n in enumerate(j["nodes"]):
-        if np.allclose(neu[i], welt[i], atol=1e-9):
-            continue
-        e = np.linalg.inv(neu[vor[i]]) @ neu[i]
-        gr = np.linalg.norm(e[:3, :3], axis=0)
-        q = S.quat(e[:3, :3] / gr)
-        n["translation"], n["rotation"] = [float(x) for x in e[:3, 3]], [float(x) for x in (*q[1:], q[0])]
-        if "scale" in n:
-            n["scale"] = [float(x) for x in gr]
-    for k, i in enumerate(j["skins"][0]["joints"]):
-        inv[k] = inv[k] if np.allclose(neu[i], welt[i], atol=1e-9) else np.linalg.inv(neu[i]) @ welt[i] @ inv[k]
-    g.zugriff_neu(j["skins"][0]["inverseBindMatrices"], inv.transpose(0, 2, 1))
+    lage_neu = {n["name"]: neu[i] for i, n in enumerate(j["nodes"]) if not np.allclose(neu[i], welt[i], atol=1e-9)}
+    ruhelage(g, lage_neu)
+    if len(a) > 5:
+        kleid(a[5], a[6], aermel, lage_neu)
     fing = {i for i, n in enumerate(j["nodes"]) if n.get("name", "").endswith(("_l", "_r")) and n["name"].split("_")[0] in FINGER[1:]}
     for an in j["animations"]:
         raus = [c for c in an["channels"] if c["target"]["node"] in fing]
@@ -545,33 +558,75 @@ def main():
     print(name, "Maßstab", round(mass, 3), "Hand", round(mass * 190), "mm, Dreiecke Haut", len(haut.f), "Datei", os.path.getsize(a[2]))
 
 
+def ruhelage(g, neu):
+    """Knochen umstellen (neu = Lage im Körper je Name): Ruhelage und Bindung, die Haut bleibt liegen."""
+    j = g.j
+    welt, vor = lagen(j)
+    ziel = [neu.get(n.get("name"), welt[i]) for i, n in enumerate(j["nodes"])]
+    inv = g.zugriff(j["skins"][0]["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float).copy()
+    for i, n in enumerate(j["nodes"]):
+        if n.get("name") not in neu:
+            continue
+        e = np.linalg.inv(ziel[vor[i]]) @ ziel[i]
+        gr = np.linalg.norm(e[:3, :3], axis=0)
+        q = S.quat(e[:3, :3] / gr)
+        n["translation"], n["rotation"] = [float(x) for x in e[:3, 3]], [float(x) for x in (*q[1:], q[0])]
+        if "scale" in n:
+            n["scale"] = [float(x) for x in gr]
+    for k, i in enumerate(j["skins"][0]["joints"]):
+        if j["nodes"][i].get("name") in neu:
+            inv[k] = np.linalg.inv(ziel[i]) @ welt[i] @ inv[k]
+    g.zugriff_neu(j["skins"][0]["inverseBindMatrices"], inv.transpose(0, 2, 1))
+
+
+def kleid(ein, aus, aermel, neu):
+    """Dieselbe alte Hand aus der Kleiderdatei schneiden: Das Oberteil ist die angehobene Haut und trägt sie noch einmal. Der Ärmel endet genau auf dem Handring."""
+    g = Glb(ein)
+    j = g.j
+    oben = next(m for m in j["meshes"] if m["name"] == "Oberteil")
+    prim = max(oben["primitives"], key=lambda p: np.abs(lese(g, p["attributes"]["POSITION"])[:, 0]).max())
+    haut = Haut(g, prim)
+    namen = [j["nodes"][i]["name"] for i in j["skins"][0]["joints"]]
+    vorher = len(haut.f)
+    for seite, (lage, ring, normalen, unterarm, gerade) in zip("lr", aermel):
+        nr = [namen.index(f"{k}_{seite}") for k in ("lowerarm", "hand")]
+        alte = [i for i, x in enumerate(namen) if x.endswith("_" + seite) and x.split("_")[0] in FINGER]
+        setze_seite(haut, lage, ring, normalen, (*nr, alte), unterarm, gerade)
+    haut.wenden(np.abs(haut.p[:, 0]).max() - .09)
+    haut.zurueck()
+    ruhelage(g, neu)
+    packe(g)
+    g.schreiben(aus, {})
+    print(os.path.basename(aus), "Dreiecke Oberteil", vorher, "zu", len(haut.f), "Datei", os.path.getsize(aus))
+
+
 def packe(g):
     """Unbenutzte Puffer, Zugriffe und Spuren entfernen."""
     j = g.j
-    for an in j["animations"]:
+    for an in j.get("animations", []):
         nr = sorted({c["sampler"] for c in an["channels"]})
         an["samplers"] = [an["samplers"][i] for i in nr]
         for c in an["channels"]:
             c["sampler"] = nr.index(c["sampler"])
-    zug = {s["inverseBindMatrices"] for s in j["skins"]}
-    for m in j["meshes"]:
+    zug = {s["inverseBindMatrices"] for s in j.get("skins", [])}
+    for m in j.get("meshes", []):
         for p in m["primitives"]:
             zug |= {p["indices"], *p["attributes"].values()} | {i for t in p.get("targets", []) for i in t.values()}
-    zug |= {s[k] for an in j["animations"] for s in an["samplers"] for k in ("input", "output")}
+    zug |= {s[k] for an in j.get("animations", []) for s in an["samplers"] for k in ("input", "output")}
     neu = {a: i for i, a in enumerate(sorted(zug))}
     j["accessors"] = [j["accessors"][a] for a in sorted(zug)]
-    for s in j["skins"]:
+    for s in j.get("skins", []):
         s["inverseBindMatrices"] = neu[s["inverseBindMatrices"]]
-    for m in j["meshes"]:
+    for m in j.get("meshes", []):
         for p in m["primitives"]:
             p["indices"] = neu[p["indices"]]
             for t in [p["attributes"], *p.get("targets", [])]:
                 for k in t:
                     t[k] = neu[t[k]]
-    for an in j["animations"]:
+    for an in j.get("animations", []):
         for s in an["samplers"]:
             s["input"], s["output"] = neu[s["input"]], neu[s["output"]]
-    traeger = [x for x in j["accessors"] if "bufferView" in x] + j["images"]
+    traeger = [x for x in j["accessors"] if "bufferView" in x] + j.get("images", [])
     traeger += [x["sparse"][k] for x in j["accessors"] if "sparse" in x for k in ("indices", "values")]
     sicht = sorted({x["bufferView"] for x in traeger})
     neu = {a: i for i, a in enumerate(sicht)}

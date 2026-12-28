@@ -7,12 +7,15 @@ namespace Reichsgilde;
 /// <summary>
 /// Setzt die eine Handdatei des Baukastens (figuren/haende/hand.glb, nur links) an einen Körper ohne Hände: links wie sie ist, rechts gespiegelt.
 /// Größe, Breite, Weite der Handwurzel und Hautfarbe am Handgelenk stehen je Körper in <c>game/daten/haende.json</c> (geschrieben von tools/modelle/haende/ansetzen.py).
+/// Gerufen wird das an jeder Stelle, die einen Stadtkörper aufbaut: Straße und Räume (KoerperLaden), Fernfassung (Backfigur), Editor und Porträt (KleidprobeBauen).
 /// Der Knoten führt die fünf Beugeformen der Haut nach: Ihr Regler hängt nur an der Drehung des Gelenks, darum stimmen auch Übergänge.
 /// </summary>
 public partial class Handansatz : Node
 {
-    private sealed record Werte(float Massstab, float Breite, float Gelenk, float Staerke, float[] Ton, float[][] Ring_l, float[][] Ring_r);
-    private sealed record Datei(Dictionary<string, Werte> Koerper);
+    internal const string Netzdatei = "res://assets/modelle/figuren/haende/hand.glb", Werte = "res://daten/haende.json";
+
+    private sealed record Mass(float Massstab, float Breite, float Gelenk, float Staerke, float[] Ton, float[][] Ring_l, float[][] Ring_r);
+    private sealed record Datei(Dictionary<string, Mass> Koerper);
     private readonly record struct Regler(MeshInstance3D Netz, int Form, int Knochen, Quaternion Ruhe);
 
     // Reihenfolge der Knochen in hand.glb
@@ -30,35 +33,51 @@ public partial class Handansatz : Node
 
     private Skeleton3D _skelett = null!;
     private readonly List<Regler> _regler = [];
-    private readonly Handfolge _folge = new(_haltungen ??= Handhaltung.Lies(Text()));
+    private readonly Handfolge[] _folge = [new(_haltungen ??= Handhaltung.Lies(Text())), new(_haltungen)]; // links, rechts
+    private readonly HashSet<int> _finger = [];
+    private static readonly Dictionary<(string Koerper, string Seite), ShaderMaterial> Stoffe = [];
 
-    private static string Text() => Godot.FileAccess.GetFileAsString("res://daten/haende.json");
+    /// <summary>Netze beider Hände, links und rechts.</summary>
+    internal MeshInstance3D[] Teile { get; private set; } = [];
+    /// <summary>Fingerknochen stellt nur dieser Knoten, kein Clip und keine gemischte Standhaltung.</summary>
+    internal bool Stellt(int knochen) => _finger.Contains(knochen);
+
+    private static string Text() => Godot.FileAccess.GetFileAsString(Werte);
     private static Datei Lies() => _datei ??= JsonSerializer.Deserialize<Datei>(Text(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
 
+    /// <summary>Größe der Hand dieses Körpers gegen die Grundhand; so viel dicker oder dünner ist auch der Stiel, um den sich „Stab 40 mm“ schließt.</summary>
+    internal static float Massstab(string koerper) => Lies().Koerper.TryGetValue(koerper, out var wert) ? wert.Massstab : 1;
+
     /// <summary>Null, wenn der Körper noch seine alten Hände trägt (kein Eintrag in haende.json).</summary>
-    public static Handansatz? Setzen(Skeleton3D sk, string koerper, float rauheitArm)
+    /// <param name="rumpf">Körpernetz mit seiner Haut, vor dem Anziehen: Am Handring übernimmt die Hand deren Rauheit.</param>
+    internal static Handansatz? Setzen(Skeleton3D sk, string koerper, MeshInstance3D rumpf)
     {
         if (!Lies().Koerper.TryGetValue(koerper, out var wert)) return null;
         if (_links is null)
         {
-            var szene = GD.Load<PackedScene>("res://assets/modelle/figuren/haende/hand.glb").Instantiate();
+            var szene = GD.Load<PackedScene>(Netzdatei).Instantiate();
             _links = (ArrayMesh)szene.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().Single().Mesh;
             szene.Free();
             _rechts = Spiegeln(_links);
         }
         var ansatz = new Handansatz { Name = "Handansatz", _skelett = sk };
+        var teile = new List<MeshInstance3D>();
+        float rauheit = (rumpf.Mesh.SurfaceGetMaterial(0) as BaseMaterial3D)?.Roughness ?? .9f;
         foreach (var (seite, netz, achsen, ring) in new[] { ("l", _links, Links, wert.Ring_l), ("r", _rechts!, Rechts, wert.Ring_r) })
         {
             var hand = sk.GetBoneGlobalRest(sk.FindBone("hand_" + seite));
+            if (seite == "r") hand *= new Transform3D(new Basis(Handgriff.Rechtslage(sk)), Vector3.Zero);
             var lage = new Transform3D(hand.Basis.Orthonormalized() * achsen * Basis.FromScale(Vector3.One * wert.Massstab), hand.Origin);
             var bindung = new Skin();
             foreach (var k in Knochen)
             {
                 int b = sk.FindBone($"{k}_{seite}");
                 if (b < 0) throw new InvalidOperationException($"{koerper}: Knochen {k}_{seite} fehlt");
+                if (k is not ("lowerarm" or "hand")) ansatz._finger.Add(b);
                 bindung.AddBind(b, sk.GetBoneGlobalRest(b).AffineInverse() * lage);
             }
-            var teil = new MeshInstance3D { Name = "Hand_" + seite, Mesh = netz, Skin = bindung, MaterialOverride = Stoff(wert, ring, rauheitArm) };
+            var teil = new MeshInstance3D { Name = "Hand_" + seite, Mesh = netz, Skin = bindung, MaterialOverride = Stoffe.TryGetValue((koerper, seite), out var stoff) ? stoff : Stoffe[(koerper, seite)] = Stoff(wert, ring, rauheit) };
+            teile.Add(teil);
             sk.AddChild(teil);
             teil.Skeleton = teil.GetPathTo(sk);
             teil.SetBlendShapeValue(teil.FindBlendShapeByName(wert.Breite < 1f ? "schmal" : "breit"), wert.Breite - 1f);
@@ -69,19 +88,20 @@ public partial class Handansatz : Node
                 ansatz._regler.Add(new(teil, teil.FindBlendShapeByName(form), b, sk.GetBoneRest(b).Basis.Orthonormalized().GetRotationQuaternion()));
             }
         }
+        ansatz.Teile = [.. teile];
         sk.AddChild(ansatz);
         sk.SkeletonUpdated += ansatz.Aktualisieren;
-        ansatz.Stellen("Ruhe");
+        ansatz.FingerStellen();
         return ansatz;
     }
 
-    private static ShaderMaterial Stoff(Werte wert, float[][] ring, float rauheitArm)
+    private static ShaderMaterial Stoff(Mass wert, float[][] ring, float rauheitArm)
     {
         var stoff = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/hand.gdshader") };
-        stoff.SetShaderParameter("ton_bild", GD.Load<Texture2D>("res://assets/modelle/figuren/haende/hand_ton.png"));
+        stoff.SetShaderParameter("haut", GD.Load<Texture2D>("res://assets/modelle/figuren/haende/hand_ton.png"));
         stoff.SetShaderParameter("relief_bild", GD.Load<Texture2D>("res://assets/modelle/figuren/haende/hand_relief.png"));
         stoff.SetShaderParameter("ring", ring.Select(r => new Vector3(r[0], r[1], r[2])).ToArray());
-        stoff.SetShaderParameter("ton", new Vector3(wert.Ton[0], wert.Ton[1], wert.Ton[2]));
+        stoff.SetShaderParameter("ton", new Color(wert.Ton[0], wert.Ton[1], wert.Ton[2]).LinearToSrgb());
         stoff.SetShaderParameter("staerke", wert.Staerke);
         stoff.SetShaderParameter("rauheit_arm", rauheitArm);
         return stoff;
@@ -91,12 +111,37 @@ public partial class Handansatz : Node
     /// Finger beider Hände in Richtung einer geprüften Haltung (Ruhe, Faust, Zeigen …), der Rest des Arms bleibt. Der Weg dorthin steht fest
     /// (<see cref="Handhaltung.Weg"/>). <paramref name="stuecke"/>: Wegstücke in diesem Aufruf, für eine Bewegung je Bild ein Bruchteil; ohne Angabe gleich ans Ziel.
     /// </summary>
-    public void Stellen(string haltung, float stuecke = float.PositiveInfinity)
+    /// <param name="seiten">„l“, „r“ oder beide.</param>
+    public void Stellen(string haltung, float stuecke = float.PositiveInfinity, string seiten = "lr")
     {
-        _folge.Nach(haltung);
-        _folge.Weiter(stuecke);
-        var drehung = _folge.Drehungen();
+        bool neu = false;
+        foreach (char seite in seiten)
+        {
+            var folge = _folge[seite == 'l' ? 0 : 1];
+            if (folge.Ziel == haltung && folge.Fertig) continue;
+            folge.Nach(haltung);
+            folge.Weiter(stuecke);
+            neu = true;
+        }
+        if (neu) FingerStellen();
+    }
+
+    /// <summary>Beide Hände bekommen einen eigenen Stoff, der wie die Haut des Arms auf den Parameter <c>zielfarbe</c> hört.</summary>
+    internal ShaderMaterial[] Umfaerbbar(Vector3 hautbezug) => Array.ConvertAll(Teile, teil =>
+    {
+        var stoff = (ShaderMaterial)teil.MaterialOverride.Duplicate();
+        stoff.SetShaderParameter("umfaerben", 1f);
+        stoff.SetShaderParameter("hautbezug_oklab", hautbezug);
+        teil.MaterialOverride = stoff;
+        return stoff;
+    });
+
+    /// <summary>Schreibt den Stand der Finger ins Skelett. Von außen nur nötig, wenn jemand das ganze Skelett zurückgesetzt hat.</summary>
+    internal void FingerStellen()
+    {
         foreach (string seite in new[] { "l", "r" })
+        {
+            var drehung = _folge[seite == "l" ? 0 : 1].Drehungen();
             for (int i = 0; i < drehung.Length; i++)
             {
                 int b = _skelett.FindBone($"{Knochen[i + 2]}_{seite}");
@@ -105,6 +150,7 @@ public partial class Handansatz : Node
                 var d = seite == "l" ? new Quaternion(q.X, q.Y, q.Z, q.W) : new Quaternion(q.X, -q.Y, -q.Z, q.W);
                 _skelett.SetBonePoseRotation(b, _skelett.GetBoneRest(b).Basis.Orthonormalized().GetRotationQuaternion() * d.Normalized());
             }
+        }
         Aktualisieren();
     }
 

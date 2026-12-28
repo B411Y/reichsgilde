@@ -35,6 +35,7 @@ public partial class Stadtansicht
         var dateien = new List<string>
         {
             modell, kleid, $"res://daten/kleidmass_{koerper}.json", $"res://daten/kragen_{koerper}.json",
+            Importiert(Handansatz.Netzdatei), Handansatz.Werte, // die Hand gehört zu jedem Körper
             $"res://daten/oberteil_{koerper}.res", $"res://daten/hals_{koerper}.res",
         };
         if (schnitt is not null) dateien.AddRange([$"res://daten/schnitt_{schnitt}.json", "res://daten/" + KleiderKopfbindung.Datei(schnitt)]);

@@ -17,10 +17,11 @@ internal sealed class KleiderVat
     private readonly List<Flaeche> _flaechen = new();
     private ShaderMaterial _stoff = null!;
     private int _breite, _hoehe, _schritt;
+    private int _armSchritt, _armStart; // Reihe mit dem gehobenen Arm (Fackelhaltung), nur für die Ecken, die er bewegt (Netzdaten.Arm)
     private byte[] _lage = [], _richtung = [];
 
     // Bis zum Hochladen: das Ruhenetz und die Bilder der Haut, so wie die Ablage sie braucht.
-    private sealed record Netzdaten(Vector3[] Punkte, Vector3[] Normalen, Vector2[] Uv, Vector2[] Schnitt, Color[] Kennung, float[] Wege, int[] Index, (Texture2D? Bild, Color Ton)[] Schichten);
+    private sealed record Netzdaten(Vector3[] Punkte, Vector3[] Normalen, Vector2[] Uv, Vector2[] Schnitt, Color[] Kennung, float[] Wege, int[] Index, (Texture2D? Bild, Color Ton)[] Schichten, int[] Arm);
     private Netzdaten? _roh;
     private readonly record struct Schichtablage(int Nummer, Color Ton);
 
@@ -34,6 +35,8 @@ internal sealed class KleiderVat
         internal readonly Transform3D[] Invers;
         private readonly int[] _ecken;
         private readonly int _anfang;
+        private int[] _arm = [];
+        private int _armAnfang;
         internal readonly bool Relativ;
 
         internal Flaeche(MeshInstance3D teil, int i, Skeleton3D sk, Godot.Collections.Array a,
@@ -55,11 +58,37 @@ internal sealed class KleiderVat
             Formen=formen.Select(f=>f[(int)A.Vertex].AsVector3Array()).ToArray();
             Formnormalen=formen.Select(f=>f[(int)A.Normal].AsVector3Array()).ToArray();
             Relativ=((ArrayMesh)teil.Mesh).BlendShapeMode==Mesh.BlendShapeMode.Relative;
+
+            // Die Hände liegen in ihrem eigenen Raum am Ursprung (Handansatz). Erst in die Ruhelage am Körper bringen: Backen speichert
+            // Abstände dazu, und 16 Bit lösen einen Meter nur auf 1 mm auf. Der Rand der Hand träfe den Arm nicht.
+            var lage=sk.GetBoneGlobalRest(Bindung[0])*Invers[0];
+            if (lage.IsEqualApprox(Transform3D.Identity) || !teil.Name.ToString().StartsWith("Hand_", StringComparison.Ordinal)) return;
+            var gerade=lage.Basis.Orthonormalized();
+            var versatz=Relativ ? new Transform3D(lage.Basis, Vector3.Zero) : lage;
+            Punkte=Array.ConvertAll(Punkte, p => lage*p);
+            Normalen=Array.ConvertAll(Normalen, n => gerade*n);
+            Formen=Array.ConvertAll(Formen, f => Array.ConvertAll(f, p => versatz*p));
+            Formnormalen=Array.ConvertAll(Formnormalen, f => Array.ConvertAll(f, n => gerade*n));
+            Invers=Array.ConvertAll(Invers, t => t*lage.AffineInverse());
         }
 
         private Transform3D[] _haut = [];
         private float[] _werte = [];
         internal int Zahl => _ecken.Length;
+        internal int Armzahl => _arm.Length;
+
+        /// <summary>Sucht die Ecken, die ein gehobener rechter Arm bewegt: alles an seinen Knochen und was die Achselformen dieser Seite verschieben. Gibt ihre Nummern im Fernnetz zurück.</summary>
+        internal IEnumerable<int> Armecken(Func<int, bool> armknochen, int anfang)
+        {
+            int je = Knochen.Length / Punkte.Length;
+            var dabei = Enumerable.Range(0, _ecken.Length).Where(e => _ecken[e] is var i
+                && (Enumerable.Range(i * je, je).Any(j => Gewicht[j] > 0 && armknochen(Bindung[Knochen[j]]))
+                    || Punkte[i].X < 0 && Formen.Any(f => (Relativ ? f[i] : f[i] - Punkte[i]).LengthSquared() > 1e-10f))).ToArray();
+            (_arm, _armAnfang) = (Array.ConvertAll(dabei, e => _ecken[e]), anfang);
+            return dabei.Select(e => _anfang + e);
+        }
+
+        internal void ArmBacken(int start, int von, int bis, byte[] lage, byte[] richtung) => Backen(_arm, start + _armAnfang, von, bis, lage, richtung);
 
         /// <summary>Merkt sich Knochen und Formen dieses Bilds. Danach rechnet <see cref="Backen"/> ohne das Skelett.</summary>
         internal void Posieren(Skeleton3D sk)
@@ -68,13 +97,15 @@ internal sealed class KleiderVat
             _werte=Enumerable.Range(0,Formen.Length).Select(Teil.GetBlendShapeValue).ToArray();
         }
 
-        internal void Backen(int start, int von, int bis, byte[] lage, byte[] richtung)
+        internal void Backen(int start, int von, int bis, byte[] lage, byte[] richtung) => Backen(_ecken, start + _anfang, von, bis, lage, richtung);
+
+        private void Backen(int[] ecken, int start, int von, int bis, byte[] lage, byte[] richtung)
         {
             var (haut, werte) = (_haut, _werte);
             int einfluesse=Knochen.Length/Punkte.Length;
             for (int e = von; e < bis; e++)
             {
-                int i = _ecken[e];
+                int i = ecken[e];
                 var p=Punkte[i]; var n=Normalen[i];
                 for (int j=0;j<werte.Length;j++)
                 {
@@ -94,7 +125,7 @@ internal sealed class KleiderVat
                 normal=normal.Normalized();
                 // Abstand zur Ruhelage: 16 Bit lösen in Kopfhöhe sonst nur 1 mm auf, der Kragen flimmerte in der Breite.
                 ziel -= Punkte[i];
-                int q = (start + _anfang + e) * 4;
+                int q = (start + e) * 4;
                 for (int c=0;c<3;c++)
                 {
                     BitConverter.TryWriteBytes(lage.AsSpan((q+c)*2,2),(Half)ziel[c]);
@@ -289,10 +320,18 @@ internal sealed class KleiderVat
             index.AddRange(dreiecke.Select(e => ziel[e]));
         }
 
-        _roh = new(punkte.ToArray(), normalen.ToArray(), uv.ToArray(), schnitt.ToArray(), kennung.ToArray(), wege.ToArray(), index.ToArray(), schichten.ToArray());
+        var arme = new List<int>();
+        if (Fackelarm.Fuer(sk) is not null)
+        {
+            int oberarm = sk.FindBone("upperarm_r");
+            bool AmArm(int k) => k >= 0 && (k == oberarm || AmArm(sk.GetBoneParent(k)));
+            var armknochen = Enumerable.Range(0, sk.GetBoneCount()).Select(AmArm).ToArray();
+            foreach (var f in _flaechen) arme.AddRange(f.Armecken(k => armknochen[k], arme.Count));
+        }
+        _roh = new(punkte.ToArray(), normalen.ToArray(), uv.ToArray(), schnitt.ToArray(), kennung.ToArray(), wege.ToArray(), index.ToArray(), schichten.ToArray(), arme.ToArray());
         yield return "Ecken packen";
         foreach (var schritt in NetzAnlegen(satz, mass)) yield return schritt;
-        GD.Print($"[Stadtgewand] VAT {_flaechen.Count} Flächen in einer, {vorher/3} → {index.Count/3} Dreiecke, {punkte.Count} Ecken");
+        GD.Print($"[Stadtgewand] VAT {_flaechen.Count} Flächen in einer, {vorher/3} → {index.Count/3} Dreiecke, {punkte.Count} Ecken, davon {arme.Count} am Fackelarm");
     }
 
     private IEnumerable<string> NetzAnlegen(FigurenLod.Gewandsatz satz, Kleidmass mass)
@@ -305,6 +344,10 @@ internal sealed class KleiderVat
         int zeilen = (ecken + _breite - 1) / _breite;
         _hoehe = (Grund.Length + 1) * zeilen;
         _schritt = zeilen * _breite;
+        int armzeilen = (roh.Arm.Length + _breite - 1) / _breite;
+        (_armStart, _armSchritt) = (_hoehe * _breite, armzeilen * _breite);
+        int armzeile = _hoehe;
+        _hoehe += (Grund.Length + 1) * armzeilen;
         _lage = new byte[_breite * _hoehe * 8];
         _richtung = new byte[_breite * _hoehe * 4];
         yield return "Fernbilder anlegen";
@@ -313,6 +356,8 @@ internal sealed class KleiderVat
         _stoff = stoff.Wert;
         _stoff.SetShaderParameter("bildhoehe", zeilen);
         _stoff.SetShaderParameter("stand", Grund.Length);
+        _stoff.SetShaderParameter("armzeile", armzeile);
+        _stoff.SetShaderParameter("armhoehe", armzeilen);
         for (int i = 0; i < roh.Schichten.Length; i++)
         {
             _stoff.SetShaderParameter($"ton{i+1}", roh.Schichten[i].Ton);
@@ -327,8 +372,13 @@ internal sealed class KleiderVat
         daten[(int)A.TexUV2] = roh.Schnitt;
         daten[(int)A.Color] = roh.Kennung;
         daten[(int)A.Custom0] = roh.Wege;
+        var platz = new float[ecken];
+        Array.Fill(platz, -1f);
+        for (int i = 0; i < roh.Arm.Length; i++) platz[roh.Arm[i]] = i;
+        daten[(int)A.Custom1] = platz;
         daten[(int)A.Index] = roh.Index;
-        _netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, daten, flags: KleiderNetz.WegFormat);
+        _netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, daten, flags: KleiderNetz.WegFormat
+            | (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RFloat << (int)Mesh.ArrayFormat.FormatCustom1Shift));
         _netz.SurfaceSetMaterial(0, _stoff);
         _netz.CustomAabb = new Aabb(-1, -.2f, -1, 2, 2.4f, 2);
         yield return "Fernnetz";
@@ -340,14 +390,23 @@ internal sealed class KleiderVat
     internal IEnumerable<string> BackenSchritte(int bild, Skeleton3D sk)
     {
         _kopfPosen[bild] = sk.GetBoneGlobalPose(_kopf) * _kopfInvers;
+        return Backen(sk, f => f.Zahl, (f, von, bis) => f.Backen(bild * _schritt, von, bis, _lage, _richtung));
+    }
+
+    /// <summary>Dasselbe Gangbild mit gehobenem Fackelarm, nur dessen Ecken.</summary>
+    internal IEnumerable<string> ArmSchritte(int bild, Skeleton3D sk) =>
+        Backen(sk, f => f.Armzahl, (f, von, bis) => f.ArmBacken(_armStart + bild * _armSchritt, von, bis, _lage, _richtung));
+
+    private IEnumerable<string> Backen(Skeleton3D sk, Func<Flaeche, int> zahl, Action<Flaeche, int, int> backen)
+    {
         foreach (var f in _flaechen) f.Posieren(sk);
         yield return "Pose";
         int offen = EckenJeSchritt;
         foreach (var f in _flaechen)
-            for (int von = 0; von < f.Zahl;)
+            for (int von = 0; von < zahl(f);)
             {
-                int bis = Math.Min(f.Zahl, von + offen);
-                f.Backen(bild * _schritt, von, bis, _lage, _richtung);
+                int bis = Math.Min(zahl(f), von + offen);
+                backen(f, von, bis);
                 offen -= bis - von;
                 von = bis;
                 if (offen > 0) continue;
@@ -389,10 +448,10 @@ internal sealed class KleiderVat
         var nummern = roh.Schichten.Select(s => s.Bild is { } bild ? hautbilder.ToList().IndexOf(bild) : -1).ToArray();
         if (roh.Schichten.Where((s, i) => s.Bild is not null && nummern[i] < 0).Any()) yield break;
         byte[] Bytes<T>(T[] werte) where T : struct => MemoryMarshal.AsBytes(werte.AsSpan()).ToArray();
-        byte[] Dicht(byte[] voll, int je)
+        byte[] Dicht(byte[] voll, int je, int start, int schritt, int zahl)
         {
-            var dicht = new byte[ecken * je * (Grund.Length + 1)];
-            for (int j = 0; j <= Grund.Length; j++) Buffer.BlockCopy(voll, j * _schritt * je, dicht, j * ecken * je, ecken * je);
+            var dicht = new byte[zahl * je * (Grund.Length + 1)];
+            for (int j = 0; j <= Grund.Length; j++) Buffer.BlockCopy(voll, (start + j * schritt) * je, dicht, j * zahl * je, zahl * je);
             return dicht;
         }
         var b = new byte[KleiderAblage.Zahl][];
@@ -408,9 +467,12 @@ internal sealed class KleiderVat
         b[KleiderAblage.Kopfposen] = Bytes(_kopfPosen);
         b[KleiderAblage.Schichten] = Bytes(roh.Schichten.Select((s, i) => new Schichtablage(nummern[i], s.Ton)).ToArray());
         yield return "Abzug";
-        b[KleiderAblage.Lage] = Dicht(_lage, 8);
+        b[KleiderAblage.Lage] = Dicht(_lage, 8, 0, _schritt, ecken);
         yield return "Abzug";
-        b[KleiderAblage.Richtung] = Dicht(_richtung, 4);
+        b[KleiderAblage.Richtung] = Dicht(_richtung, 4, 0, _schritt, ecken);
+        b[KleiderAblage.Arm] = Bytes(roh.Arm);
+        b[KleiderAblage.Armlage] = Dicht(_lage, 8, _armStart, _armSchritt, roh.Arm.Length);
+        b[KleiderAblage.Armrichtung] = Dicht(_richtung, 4, _armStart, _armSchritt, roh.Arm.Length);
         aus.Wert = b;
         yield return "Abzug";
     }
@@ -422,16 +484,18 @@ internal sealed class KleiderVat
         var schichten = Werte<Schichtablage>(KleiderAblage.Schichten);
         _roh = new(Werte<Vector3>(KleiderAblage.Punkte), Werte<Vector3>(KleiderAblage.Normalen), Werte<Vector2>(KleiderAblage.Uv), Werte<Vector2>(KleiderAblage.Schnitt),
             Werte<Color>(KleiderAblage.Kennungen), Werte<float>(KleiderAblage.Wege), Werte<int>(KleiderAblage.Index),
-            schichten.Select(s => (s.Nummer < 0 ? null : hautbilder[s.Nummer], s.Ton)).ToArray());
+            schichten.Select(s => (s.Nummer < 0 ? null : hautbilder[s.Nummer], s.Ton)).ToArray(), Werte<int>(KleiderAblage.Arm));
         Werte<Transform3D>(KleiderAblage.Kopfposen).CopyTo(_kopfPosen, 0);
         var grund = Werte<Vector3>(KleiderAblage.Grund);
         int je = grund.Length / Grund.Length, ecken = _roh.Punkte.Length;
         for (int j = 0; j < Grund.Length; j++) Grund[j] = grund[(j * je)..((j + 1) * je)];
         yield return "Netz übernehmen";
         foreach (var schritt in NetzAnlegen(satz, mass)) yield return schritt;
-        foreach (var (dicht, voll, groesse) in new[] { (b[KleiderAblage.Lage], _lage, 8), (b[KleiderAblage.Richtung], _richtung, 4) })
+        int arme = _roh.Arm.Length;
+        foreach (var (dicht, voll, groesse, start, schritt, zahl) in new[] { (b[KleiderAblage.Lage], _lage, 8, 0, _schritt, ecken), (b[KleiderAblage.Richtung], _richtung, 4, 0, _schritt, ecken),
+            (b[KleiderAblage.Armlage], _lage, 8, _armStart, _armSchritt, arme), (b[KleiderAblage.Armrichtung], _richtung, 4, _armStart, _armSchritt, arme) })
         {
-            for (int j = 0; j <= Grund.Length; j++) Buffer.BlockCopy(dicht, j * ecken * groesse, voll, j * _schritt * groesse, ecken * groesse);
+            for (int j = 0; j <= Grund.Length; j++) Buffer.BlockCopy(dicht, j * zahl * groesse, voll, (start + j * schritt) * groesse, zahl * groesse);
             yield return "Bilder übernehmen";
         }
     }

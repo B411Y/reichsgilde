@@ -317,10 +317,10 @@ static class FigurenLadestellenTests
     }
 
     /// <summary>
-    /// Bekannte Figuren außerhalb von <c>modelle/figuren</c>. Der Geistliche im Ahtnendom ist ein festes Netz: Hände, Unterarme und Halsrand sind aus dem Körper e_m1
-    /// kopiert, der Kopf kommt aus dem Baukasten. DIE LISTE DARF NUR KÜRZER WERDEN.
+    /// Bekannte Figuren außerhalb von <c>modelle/figuren</c>. Der Geistliche im Ahtnendom stand hier, bis Unterarme und Hände aus dem Baukasten kamen.
+    /// DIE LISTE DARF NUR KÜRZER WERDEN.
     /// </summary>
-    private static readonly string[] FigurenAnderswo = ["modelle/gebaeude/neubau/ahtnisch/geistlicher.glb"];
+    private static readonly string[] FigurenAnderswo = [];
 
     /// <summary>Eine Figur hat ein Menschenskelett (Schreibweisen der drei Figurenarten) oder die Haut eines Baukastenkörpers.</summary>
     internal static bool IstFigur(IEnumerable<string> knochen, IEnumerable<string> materialien, HashSet<string> haut) =>

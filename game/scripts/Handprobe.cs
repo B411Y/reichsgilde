@@ -98,7 +98,7 @@ public partial class Handprobe : SceneTree
         p.Spieler.Stop();
         (_rockNetz, _rockBindung, _kopfNetz) = (p.Rumpf.Mesh, p.Rumpf.Skin, ((MeshInstance3D)KleiderKragen.Kopf(p.Rumpf)).Mesh);
         if (Wert("netz", "") == "1") NetzSchreiben(p.Mass.Koerper);
-        if (_koerper.Length > 0) _hand = Handansatz.Setzen(p.Skelett, p.Mass.Koerper, (p.Haut.SurfaceGetMaterial(0) as BaseMaterial3D)?.Roughness ?? .9f);
+        _hand = p.Hand;
         string stab = Wert("stab", "");
         if (_hand == null || stab.Length == 0) return;
         var z = stab.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();

@@ -45,13 +45,13 @@ public static class Traglichtregel
     {
         foreach (var name in new[] { "Unterarm_R", "RightLowerArm" })
             if (finde(name) is >= 0 and var arm) return (arm, -1, -1);
-        var (hand, finger) = (finde("hand_r"), finde("middle_02_r"));
+        var (hand, finger) = (finde("hand_r"), finde("middle_01_r"));
         return hand < 0 || finger < 0 ? (finde("lowerarm_r"), -1, -1) : (finde("lowerarm_r"), hand, finger);
     }
 
     /// <summary>
-    /// In Stadtkleidung hält die Hand die Fackel weiter unten am Stiel und vom Körper weg geneigt. In der Linie des Unterarms wie am Arbeitsmodell
-    /// stünde die Flamme in Oberarm und Schulter.
+    /// In Stadtkleidung ist der Arm mit der Fackel angewinkelt und die Faust umschließt den Stiel, nah und fern gleich (Fackelhaltung.cs). Das
+    /// Arbeitsmodell hat keine Finger, dort steht sie in der Linie des Unterarms.
     /// </summary>
-    public static bool Geneigt(bool laterne, Laternenhand hand) => !laterne && hand is (Laternenhand.Stadtkoerper or Laternenhand.Fernfassung);
+    public static bool InDerFaust(bool laterne, Laternenhand hand) => !laterne && hand is (Laternenhand.Stadtkoerper or Laternenhand.Fernfassung);
 }

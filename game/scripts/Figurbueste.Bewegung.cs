@@ -114,6 +114,7 @@ internal sealed partial class Figurbueste
             Beginnen(naechster);
         }
         _sk.ResetBonePoses();
+        _figur.Hand?.FingerStellen();
         _figur.Spieler.Seek(_clipzeit, true);
         return true;
     }
