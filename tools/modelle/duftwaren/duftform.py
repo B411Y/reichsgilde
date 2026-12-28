@@ -44,31 +44,26 @@ def auf(r, a, z): return (r*sin(a), -r*cos(a), z)       # Winkel a ab vorn, nach
 
 
 # ---------------------------------------------------------------- Gefäße
-KAEMME = [[(500, 430), (560, 365), (700, 345)], [(650, 450), (720, 385), (850, 345), (950, 290), (945, 250)], [(520, 290), (700, 240), (790, 175)], [(400, 330), (430, 380)]]
-
-
 def politur(fern=False):
-    """Gedrechselter Holznapf 15 cm breit, 7 cm hoch, mit Wachs und einem Leinenlappen über dem Rand."""
-    A = ('gefaess', 'napf', 'napf', 0); n = 12 if fern else 28
-    if fern: t = [rund([(5.9, 0), (7.1, 1.7), (7.05, 5.2), (7.5, 5.8), (7.45, 7), (6.7, 7), (6.6, 5.7)], n, A), (dreh([(0, 5), (6.65, 5), (6.65, 5.8), (0, 5.95)], n), ('scheibe', 'wachs', 6.7, 0))]
-    else:
-        t = [rund([(5.7, 0), (6.15, .25), (7.02, 1.5), (7.22, 1.7), (6.98, 1.98), (6.9, 3.4), (7.02, 5.2), (7.45, 5.65), (7.5, 6.2), (7.25, 7), (6.85, 7), (6.62, 6.75), (6.5, 5.3)], n, A)]
-        K = [[((x-740)/420*6.3, -(y-335)/182*6.3) for x, y in L] for L in KAEMME]
-        def ab(x, y, a, b): l = (b[0]-a[0])**2+(b[1]-a[1])**2; f = max(0, min(1, ((x-a[0])*(b[0]-a[0])+(y-a[1])*(b[1]-a[1]))/l)); return math.hypot(x-a[0]-f*(b[0]-a[0]), y-a[1]-f*(b[1]-a[1]))
-        def hoch(x, y): d = min(ab(x, y, a, b) for L in K for a, b in zip(L, L[1:])); return 5.8+.34*math.exp(-(d/.62)**2)*min(1, max(0, (6.5-math.hypot(x, y))/1.2))
-        X = [6.58*sin(pi/2*(i/7-1)) for i in range(15)]; X[0], X[-1] = -6.5, 6.5; st = []
-        for x in X: b = math.sqrt(6.6**2-x*x); Y = [-b+2*b*i/10 for i in range(11)]; st.append((x, [(-5.4, -b), (-5.4, b)]+[(-hoch(x, y), y) for y in Y[::-1]]))
-        t.append((um_x(loft(st)), ('scheibe', 'wachs', 6.7, 0)))
-    # Lappen: Bahn über den Rand, je Stelle quer (q) ein Schnitt vom Wachs bis zum Zipfel; Falten nur nach außen
-    Q = (-2.6, 0, 2.6) if fern else [-2.6, -2.1, -1.6, -1.1, -.55, 0, .5, 1.0, 1.7, 2.15, 2.6]; st = []
-    U = [(-2.6, 2.7), (-1.7, 1.5), (-1.1, .7), (-.4, 1.9), (.2, 2.3), (1.0, 1.2), (1.7, .55), (2.6, 2.2)]
-    for q in Q:
-        e = wert(U, q) if not fern else 1.4; f = 0 if fern else .24*(1+sin(q*2.9+.6)); H = lambda r: -math.sqrt(r*r-q*q); d = .16
-        W = [(H(5.0+.3*sin(q*2)*(not fern)), 6.12), (H(6.2), 6.72+f*.25), (H(6.9), 7.03+f*.4), (H(7.45)-f*.2, 6.95+f*.3), (H(7.56)-f*.6, 6.0), (H(7.5)-f*1.0, 4.4), (H(7.4)-f*1.2, e)]
-        if fern: W = [W[0], W[2], W[3], W[6]]
-        a = [(d*.3, d), (d*.4, d), (-d*.2, d), (-d*.8, d*.6), (-d, 0), (-d, 0), (-d, -.05)]; a = [a[0], a[2], a[3], a[6]] if fern else a
-        st.append((q, [(-z, y) for y, z in W]+[(-(z+j), y+i) for (y, z), (i, j) in zip(W[::-1], a[::-1])]))
-    return t+[(um_x(loft(st))+' | rot(0,0,52)', ('lappen',))]
+    """Gedrechselter Holznapf 15 cm breit mit Deckel und Knauf, 11 cm hoch; das Wachs trocknet offen aus."""
+    n = 12 if fern else 28; A = ('gefaess', 'napf', 'napf', 0); D = ('scheibe', 'deckel', 7.7, 1)
+    if fern: return [rund([(5.9, 0), (7.1, 1.7), (7.05, 5.2), (7.4, 6.9)], n, A), (dreh([(0, 6.8), (7.7, 6.8), (7.4, 7.7), (1.2, 9.2), (0, 9.2)], n), D), (dreh([(0, 9), (1.2, 9.6), (1.2, 11), (0, 11.2)], 6), ('kasten', 'holz', 8))]
+    return [rund([(5.7, 0), (6.15, .25), (7.02, 1.5), (7.22, 1.7), (6.98, 1.98), (6.9, 3.4), (7.02, 5.2), (7.3, 5.65), (7.35, 6.2), (7.2, 6.95)], n, A),
+            (dreh([(0, 6.85), (7.55, 6.85), (7.72, 7.05), (7.7, 7.35), (7.45, 7.6), (7.1, 7.62), (6.9, 7.72), (5.0, 8.5), (2.6, 9.05), (1.6, 9.12), (0, 9.15)], n), D),
+            (dreh([(0, 9), (1.05, 9.05), (.8, 9.4), (.75, 9.7), (1.25, 10.1), (1.4, 10.5), (1.15, 10.95), (.5, 11.2), (0, 11.22)], 12), ('kasten', 'holz', 8))]
+
+
+def lappen(fern=False):
+    """Gefaltetes Leinen 14 x 11 cm, zwei Lagen, vorn die Falze."""
+    X = (-7, -6.8, 6.8, 7) if fern else (-7, -6.75, -4.2, -1.2, 2, 4.6, 6.75, 7); t = []
+    for i, (z, h, b) in enumerate(((0, .95, 5.5), (.93, .85, 5.2))):
+        st = []
+        for x in X:
+            e = .18 if abs(x) == 7 else 0; w = 0 if fern else .10*sin(x*.9+i*2); o = h/2-e; m = z+h/2
+            R = [(-b+o-o*cos(f), m+o*sin(f)) for f in ([pi/2, 0, -pi/2] if fern else [pi/2, pi/4, 0, -pi/4, -pi/2])]
+            P = [(b+w, m+o), (0, m+o+w*.8 if i else m+o)]+R+[(0, m-o), (b+w, m-o)]+([] if fern else [(b+w-.05, m-.06), (b-1.2, m-.04), (b-1.2, m+.04), (b+w-.05, m+.06)]); st.append((x+(.25*i), [(-zz, y) for y, zz in P][::-1]))
+        t.append((um_x(loft(st)), ('tuch', b)))
+    return t
 
 
 def fechterduft(fern=False):
@@ -293,7 +288,9 @@ def schattendolch(fern=False):
 
 
 # ---------------------------------------------------------------- alle Knoten
-def alle(): return {w: [(n, f(), None), (n+'_Fern', f(True), None)] for w, n, f in (('politur', 'Politur', politur), ('fechterduft', 'Fechterduft', fechterduft), ('blume', 'Blume', blume), ('moschusduft', 'Moschusduft', moschusduft), ('heiligenduft', 'Heiligenduft', heiligenduft), ('giftdolch', 'Giftdolch', giftdolch), ('schattendolch', 'Schattendolch', schattendolch))}
+def alle():
+    W = {w: [(n, f(), None), (n+'_Fern', f(True), None)] for w, n, f in (('politur', 'Politur', politur), ('fechterduft', 'Fechterduft', fechterduft), ('blume', 'Blume', blume), ('moschusduft', 'Moschusduft', moschusduft), ('heiligenduft', 'Heiligenduft', heiligenduft), ('giftdolch', 'Giftdolch', giftdolch), ('schattendolch', 'Schattendolch', schattendolch))}
+    W['politur'] += [('Lappen', lappen(), None), ('Lappen_Fern', lappen(True), None)]; return W
 
 
 def szenen(): return {w: [f'k{ki}_t{ti} = {t[0]}' for ki, k in enumerate(K) for ti, t in enumerate(k[1])] for w, K in alle().items()}
@@ -312,8 +309,7 @@ def zuordnen(P, N, C, a, LAGE, np):
     elif art == 'spange':
         d = (w-a[1]+pi) % (2*pi)-pi; setze(alle, 'spange', lang(RAND[a[3]]), np.clip(d*np.hypot(x, y)/a[2]/2+.5, 0, 1))
     elif art == 'ringband': setze(alle, 'ring', tri(w/pi*3), np.clip(1-z/.56, 0, 1))
-    elif art == 'lappen':
-        c, s = cos(math.radians(52)), sin(math.radians(52)); X, Y = x*c+y*s, y*c-x*s; r = -Y; setze(alle, 'lappen', np.clip((X+2.6)/5.2, 0, 1), np.clip(np.where(z > 6.6, (r-5)/2.6*.28, .28+(7-z)/6.4*.72), 0, 1))
+    elif art == 'tuch': setze(alle, 'lappen', .5+x/15, np.clip(np.where(np.abs(N[:, 2]) > .5, .5-y/13, .5-(y+z)/13), 0, 1))
     elif art == 'kapsel':
         c, s = cos(math.radians(NEIGE)), sin(math.radians(NEIGE)); X, Y, Z = x-MITTE[0], y-MITTE[1], z-MITTE[2]; Z = Z*c-Y*s; setze(alle, 'kapsel', .5+X/2.9, .5-Z/2.9)
     elif art == 'petal':

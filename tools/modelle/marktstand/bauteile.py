@@ -432,7 +432,7 @@ def schmied():
         K['Tisch'+e] = tisch(*T, fern=fern)+([] if fern else unterlage(82, -71, 40, 37, 85))
         K['Tritt'+e] = tritt(*S, fern=fern)
         K['Plane'+e] = plane(*T, fern=fern, ecke=3 if fern else 5, luft=(2.8, 2.3))
-    return dict(knoten=K, punkte=PUNKTE, dach=d, auslage=AUSLAGE, gehaengt=GEHAENGT)
+    return dict(knoten=K, punkte=PUNKTE, dach=d, auslage=AUSLAGE, lager=LAGER_SCHMIED, gehaengt=GEHAENGT)
 
 
 def holz():
@@ -460,11 +460,11 @@ def holz():
             g += d.flicken(-118, .23, .35, 33, .7)+d.flicken(150, .20, .28, 25, .7)      # Lage nach der Vorderansicht
         g += d.tuch(fern)
         K['Gestell'+e] = g; K['Tisch'+e] = tisch(*T, fern=fern, rand=24); K['Tritt'+e] = tritt(-100, 20, -2, 30, fern=fern); K['Plane'+e] = plane(*T, fern=fern, ecke=3 if fern else 5, luft=(2.8, 2.3), schnur=.55)
-    return dict(knoten=K, punkte=PUNKTE_HOLZ, dach=d, auslage=AUSLAGE_HOLZ, gehaengt=HAENGT_HOLZ)
+    return dict(knoten=K, punkte=PUNKTE_HOLZ, dach=d, auslage=AUSLAGE_HOLZ, lager=LAGER_HOLZ, gehaengt=HAENGT_HOLZ)
 
 
 def stein():
-    """Steinwaren: Blau und Weiß, schräges Dach, 3,8 x 2,6 m. Kein Tisch: vier Balken, zwei niedrige Böcke und eine Bohle zum Anlehnen."""
+    """Steinwaren: Blau und Weiß, schräges Dach, 3,8 x 2,6 m. Kein Tisch: zwei niedrige Böcke und eine Bohle zum Anlehnen. Säule, Grabmal, Taufbecken und Mühlstein gibt es nur auf Bestellung."""
     d = Dach('schraeg', 380, 243.4, 9, 242, 210); X = d.xp; K = {}; B1, B2 = (48, 113, -102, -70, 45), (114, 172, -10, 35, 50)
     for fern in (False, True):
         e = '_Fern' if fern else ''; g = []; rq, zq = (RQ+.5, -.45) if fern else (RQ, 0)
@@ -475,12 +475,11 @@ def stein():
             for x in (-X, X): g += bindung(x, -d.yp, -d.yq, d.v)+bindung(x, d.yp, d.yq, d.h)
             g += d.flicken(-113, .30, .46, 27, .7)+d.flicken(38, .66, .75, 21, .7)      # Lage nach der Vorderansicht
         g += d.tuch(fern); K['Gestell'+e] = g; t = []
-        for x0, x1, y in ((-162, 22, 50), (-162, 22, 92), (-175, 40, -98), (-175, 40, -62)): t += balken(x0, x1, y, 10, fern)
         for b in (B1, B2): t += hocker(*b, fern=fern)
         t += brett(118, 172, -55, -50.5, 0, 45, 0, fern)      # Bohle hochkant, dahinter zwei Pflöcke
         for x in (127, 163): t.append((loft([(0, oval(x, -47.8, 2.6, 2.6, 4 if fern else 8)), (52, oval(x, -47.9, 2.4, 2.4, 4 if fern else 8))]), ('rund', 'stange', ((x, -47.8, 0), (x, -47.8, 52)), x/50, .95)))
         K['Tisch'+e] = t; K['Plane'+e] = [x for b in (B1, B2) for x in plane(*b, fern=fern, haengt=20, flicken=False, ecke=2, luft=(2.4, 2.2))]
-    return dict(knoten=K, punkte=PUNKTE_STEIN, dach=d, auslage=AUSLAGE_STEIN, gehaengt=[])
+    return dict(knoten=K, punkte=PUNKTE_STEIN, dach=d, auslage=AUSLAGE_STEIN, lager=LAGER_STEIN, gehaengt=[])
 
 
 def arznei():
@@ -498,7 +497,7 @@ def arznei():
             g += d.flicken(-113, .27, .38, 24, .5)+d.flicken(112, .19, .30, 19, .5)      # Lage nach der Vorderansicht
         g += d.tuch(fern); K['Gestell'+e] = g
         K['Tisch'+e] = tisch(*T, fern=fern, rand=24); K['Tritt'+e] = tritt(-120, -10, 2, 34, fern=fern); K['Plane'+e] = plane(*T, fern=fern, ecke=2, luft=(2.8, 2.3))
-    return dict(knoten=K, punkte=PUNKTE_ARZNEI, dach=d, auslage=AUSLAGE_ARZNEI, gehaengt=[])
+    return dict(knoten=K, punkte=PUNKTE_ARZNEI, dach=d, auslage=AUSLAGE_ARZNEI, lager=LAGER_ARZNEI, gehaengt=[])
 
 
 def kirche():
@@ -520,7 +519,7 @@ def kirche():
             g += d.flicken(-104, .20, .31, 30, (92, 84, 82))+d.flicken(-14, .13, .20, 20, (74, 76, 88))+d.flicken(98, .20, .29, 34, (184, 144, 92))      # Lage nach der Vorderansicht
         g += d.tuch(fern)
         K['Gestell'+e] = g; K['Tisch'+e] = tisch(*T, fern=fern, rand=24); K['Tritt'+e] = tritt(-125, -15, 18, 50, fern=fern); K['Plane'+e] = plane(*T, fern=fern, ecke=3 if fern else 4, luft=(2.4, 2.0), schnur=.55)
-    return dict(knoten=K, punkte=PUNKTE_KIRCHE, dach=d, auslage=AUSLAGE_KIRCHE, gehaengt=[])
+    return dict(knoten=K, punkte=PUNKTE_KIRCHE, dach=d, auslage=AUSLAGE_KIRCHE, lager=LAGER_KIRCHE, gehaengt=[])
 
 
 def duft():
@@ -535,7 +534,7 @@ def duft():
         if not fern: g += d.flicken(-103, .25, .35, 23, (128, 93, 88))+d.flicken(4, .2, .29, 16, (159, 114, 90))+d.flicken(104, .07, .17, 20, (114, 80, 78))      # Lage nach der Vorderansicht
         g += d.tuch(fern); K['Gestell'+e] = g
         K['Tisch'+e] = tisch(*T, fern=fern, rand=24); K['Tritt'+e] = tritt(-115, -10, 2, 34, fern=fern); K['Plane'+e] = plane(*T, fern=fern, ecke=2, luft=(2.8, 2.3))
-    return dict(knoten=K, punkte=PUNKTE_DUFT, dach=d, auslage=AUSLAGE_DUFT, gehaengt=[])
+    return dict(knoten=K, punkte=PUNKTE_DUFT, dach=d, auslage=AUSLAGE_DUFT, lager=LAGER_DUFT, gehaengt=[])
 
 
 def speis():
@@ -552,12 +551,12 @@ def speis():
         g += d.bogen(fern)
         if not fern: g += d.flicken(-142, .25, .34, 27, .5)+d.flicken(41, .36, .425, 15, 'B')+d.flicken(118, .055, .14, 24, .5)      # Lage nach der Vorderansicht
         g += d.tuch(fern); K['Gestell'+e] = g
-        K['Tisch'+e] = tisch(*T, fern=fern, rand=24); K['Tritt'+e] = tritt(-120, 0, -15, 17, fern=fern); K['Plane'+e] = plane(*T, fern=fern, ecke=2, luft=(2.8, 2.3))
-    return dict(knoten=K, punkte=PUNKTE_SPEIS, dach=d, auslage=AUSLAGE_SPEIS, gehaengt=[])
+        K['Tisch'+e] = tisch(*T, fern=fern, rand=24)+hocker(*FASSBOCK, fern=fern); K['Tritt'+e] = tritt(-120, 0, -15, 17, fern=fern); K['Plane'+e] = plane(*T, fern=fern, ecke=2, luft=(2.8, 2.3))
+    return dict(knoten=K, punkte=PUNKTE_SPEIS, dach=d, auslage=AUSLAGE_SPEIS, lager=LAGER_SPEIS, gehaengt=[])
 
 
 def rohstoff():
-    """Rohstoffe: Braun und Natur, Giebeldach mit First längs, 5,2 x 2,4 m, sechs Stangen. Links Ware am Boden, Ausgang rechts neben dem Tisch."""
+    """Rohstoffe: Braun und Natur, Giebeldach mit First längs, 5,2 x 2,4 m, sechs Stangen. Links Holz und Kornsäcke am Boden, Stein und Eisen auf dem Karren, Ausgang rechts neben dem Tisch."""
     d = Dach('giebel', 520, 240, 11, 230, 60); T = (-42, 145, -85, -15); X = d.xp; xq = X-R-RQ-.1; M = -55; K = {}
     for fern in (False, True):
         e = '_Fern' if fern else ''; g = []; rq, zq = (RQ+.5, -.7) if fern else (RQ, 0)
@@ -579,12 +578,25 @@ def rohstoff():
         g += d.tuch(fern)
         for y in (-94, -62): g += balken(-240, -165, y, 8, fern)      # Lagerhölzer für das Holz, bleiben ausverkauft liegen
         K['Gestell'+e] = g; K['Tisch'+e] = tisch(*T, fern=fern, rand=24); K['Tritt'+e] = tritt(-40, 70, 20, 52, fern=fern); K['Plane'+e] = plane(*T, fern=fern, ecke=3 if fern else 4, luft=(2.4, 2.0), schnur=.55)
-    return dict(knoten=K, punkte=PUNKTE_ROHSTOFF, dach=d, auslage=AUSLAGE_ROHSTOFF, gehaengt=[])
+    return dict(knoten=K, punkte=PUNKTE_ROHSTOFF, dach=d, auslage=AUSLAGE_ROHSTOFF, lager=LAGER_ROHSTOFF, gehaengt=[])
+
+
+# Lager: Platz, Knoten, Knoten bei ausverkauft ('' = weg), (x, y, z der Unterkante), Drehung um Z, dazu maß (Verkleinerung) und ware (gilt nur für diese Waren).
+# Alle Stände nutzen dieselbe Datei. Kisten, Fässer und Karren sind Kulisse, nicht anklickbar.
+_l = 'requisiten/lagerwaren/lager'
+def vorrat(platz, knoten, leer, ort, dreh=0, datei=_l, **z): return (platz, datei, knoten, leer, ort, dreh, z)
+SICHT_LAGER = dict(Kiste=45, Truhe=60, Fass_Zu=60, Fass_Offen=50, Fass_Liegend=60, Sack_Zu=60, Sack_Gerste=45, Sack_Roggen=45, Korb=35, Kassette=26, Karren=80, Karrenstroh=70, Karrenbretter=60, Kessel=55)
+LADE = 44.4      # Höhe der Ladefläche des kleinen Karrens
+KARREN = dict(holz=(60, 178, 0), stein=(-28, 178, 180), speis=(60, 170, 0), rohstoff=(60, 178, 0))      # Mitte des Kastens und Drehung; 5 bis 8 cm Luft zum Stand
+def auf_karren(stand, x, y=0):
+    """Platz auf der Ladefläche: x längs, zu den Holmen hin."""
+    a, b, w = KARREN[stand]; s = -1 if w == 180 else 1; return a+s*x, b+s*y
 
 
 # Ware auf dem Tisch: Platz, Datei, Knoten, (x, y), Drehung in Grad; die Höhe rechnet bau.py aus der Ware.
 # Gleiche Stücke nutzen dasselbe Netz (gleiche Datei, gleicher Knoten): beim Einbau zusammen zeichnen.
 _w = 'requisiten/schmiedewaren/'
+FO = (-170, 56)      # offenes Fass des Schmieds hinter dem Tisch
 AUSLAGE = [
     *[(f'Beschlag_{i+1}', 'innen/props/beschlag', ['beschlag'], (x, y), (0, 0, r)) for i, (x, y, r) in enumerate([(-184.5, -96.2, 3), (-187, -83, -2.5), (-184, -70.6, 1.5), (-186.5, -57.8, -4), (-185, -44.6, 2)])],
     *[(f'Hammer_{i+1}', _w+'schmiedehammer', ['Schmiedehammer'], (x, y), (90, 0, r)) for i, (x, y, r) in enumerate([(-138, -93, -96), (-135.5, -77.5, -101), (-139, -60.5, -92)])],
@@ -595,7 +607,12 @@ AUSLAGE = [
     ('Silberringe', _w+'silberringe', ['Ringkaestchen', 'Ringkaestchen_Deckel'], (36, -78), (0, 0, 6)),
     ('Loeffelbohrer', _w+'loeffelbohrer', ['Loeffelbohrer'], (-15, -86), (90, 0, -94)),
     ('Goldkette', _w+'goldkette', ['Goldkette_Liegend'], (82, -69), (0, 0, 0), .5),
+    # Vorrat steckt im Stroh des offenen Fasses
+    ('Hammer_4', _w+'schmiedehammer', ['Schmiedehammer'], (FO[0]-6, FO[1]-7), (8, -9, 25), 45-85.05), ('Hammer_5', _w+'schmiedehammer', ['Schmiedehammer'], (FO[0]+8, FO[1]+5), (-7, 8, 70), 44-85.05),
+    ('Zange_4', _w+'schmiedezange', ['Schmiedezange'], (FO[0]+6, FO[1]-8), (6, 7, -30), 41-85.05), ('Loeffelbohrer_3', _w+'loeffelbohrer', ['Loeffelbohrer'], (FO[0]-5, FO[1]+6), (-5, -5, 12), 47-85.05),
 ]
+LAGER_SCHMIED = [vorrat('Fass_1', 'Fass_Offen', 'Fass_Zu', (*FO, 0), 10), vorrat('Fass_2', 'Fass_Zu', 'Fass_Zu', (-112, 86, 0), 60),
+                 vorrat('Truhe', 'Truhe', 'Truhe', (52, 78, 0), -4, 'requisiten/holzwaren/truhe'), vorrat('Kiste', 'Kiste', 'Kiste', (-46, -70, 0), 2)]
 # Ware an der Warenstange: Platz, Datei, Knoten, x, Höhe der Auflage, Auflagepunkt im Modell (cm über dessen Ursprung), Drehung
 GEHAENGT = [
     ('Haken_Zange_1', 'requisiten/schmiedewaren/schmiedezange', ['Schmiedezange'], -172, 184, 19.2), ('Haken_Hammer', 'requisiten/schmiedewaren/schmiedehammer', ['Schmiedehammer'], -132, 187.4, 22.6),
@@ -613,13 +630,18 @@ PUNKTE = {
 
 # ---- Holzwaren
 H_HOLZ = 200; BODEN = -85.05; _h = 'requisiten/holzwaren/'
+FH, KH = (182, 82), (36, 74)      # Fass mit Gehstöcken am hinteren Pfosten, Korb hinter dem Verkäufer
 AUSLAGE_HOLZ = [
     ('Schrank', _h+'schrank', ['Schrank'], (-164, -79), (0, 0, 0), BODEN), ('Truhe', _h+'truhe', ['Truhe'], (-12, -73), (0, 0, 0), BODEN),
     ('Schemel_1', _h+'schemel', ['Schemel'], (53.5, -74), (0, 0, 8), BODEN), ('Schemel_2', _h+'schemel', ['Schemel'], (98.5, -57), (0, 0, 0)),
     ('Prunktruhe', _h+'prunktruhe', ['Prunktruhe'], (-67, -65), (0, 0, 0)),
     *[(f'Holzzapfen_{i+1}', 'innen/props/holzzapfen', ['holzzapfen'], (x, y), (0, 0, r)) for i, (x, y, r) in enumerate([(-24, -79, 93), (-10.5, -81, 88), (3, -78.5, 91)])],
     *[(f'Gehstock_{i+1}', _h+'gehstock', ['Gehstock'], (x, y), (90, 0, r)) for i, (x, y, r) in enumerate([(22, -98.3, -90.5), (17.5, -89.8, -89.5), (22, -81.3, -90), (17.5, -72.8, -90.8)])],
+    ('Truhe_2', _h+'truhe', ['Truhe'], auf_karren('holz', 0), (0, 0, 0), BODEN+LADE),
+    *[(f'Gehstock_{i+5}', _h+'gehstock', ['Gehstock'], (FH[0]+x, FH[1]+y), w, BODEN+12) for i, (x, y, w) in enumerate([(-6, -5, (5, -5, 20)), (7, -4, (4, 5, -35)), (-3, 7, (-5, -3, 80)), (7, 6, (-4, 5, 140))])],
+    *[(f'Holzzapfen_{i+4}', 'innen/props/holzzapfen', ['holzzapfen'], (KH[0]+x, KH[1]+y), w, BODEN+h) for i, (x, y, w, h) in enumerate([(-6.2, 0, (0, 90, 4), 2.2), (6.2, 0, (0, 90, -5), 2.2)])],
 ]
+LAGER_HOLZ = [vorrat('Fass', 'Fass_Offen', 'Fass_Zu', (*FH, 0), 30), vorrat('Korb', 'Korb', 'Korb', (*KH, 0), 0), vorrat('Karren', 'Karren', 'Karren', (*KARREN['holz'][:2], 0))]
 HAENGT_HOLZ = [(f'Haken_Armbrust_{i+1}', _h+'armbrust', ['Armbrust'], x, 188, 44.44) for i, x in enumerate((-82, 93))]
 SICHT.update(schrank=80, truhe=60, prunktruhe=45, schemel=40, gehstock=28, armbrust=40, holzzapfen=25)
 PUNKTE_HOLZ = {
@@ -630,13 +652,14 @@ PUNKTE_HOLZ = {
 # ---- Steinwaren: alles steht auf Balken (10 cm), Böcken (45 und 50 cm) oder dem Boden
 _s = 'requisiten/steinwaren/'; AUF = lambda h: h-85          # 0,05 cm Luft steckt in der Höhe, die bau.py rechnet
 AUSLAGE_STEIN = [
-    ('Saeule', _s+'saeule', ['Saeule'], (-155, -80), (0, 0, 0), AUF(10)), ('Taufbecken', _s+'taufbecken', ['Taufbecken'], (-95, -80), (0, 0, 0), AUF(10)),
-    ('Muehlstein', _s+'muehlstein', ['Muehlstein'], (-6, -95), (0, 0, 0), AUF(10)), ('Grabmal', _s+'grabmal', ['Grabmal'], (-70, 71), (0, 0, 0), AUF(10)),
     ('Steinfigur', _s+'steinfigur', ['Steinfigur'], (143, 12.5), (0, 0, -75), AUF(50)),
-    ('Grabstein_1', _s+'grabstein', ['Grabstein'], (150, -83.6), (-7, 0, 0), AUF(0)), ('Grabstein_2', _s+'grabstein', ['Grabstein'], (139, -67.6), (-7, 0, 0), AUF(0)),
+    ('Grabstein_1', _s+'grabstein', ['Grabstein'], (145, -67.6), (-7, 0, 0), AUF(0)),
+    ('Grabstein_2', _s+'grabstein', ['Grabstein'], auf_karren('stein', 45), (-90, 0, 90 if KARREN['stein'][2] == 0 else -90), AUF(LADE+5.4)),      # liegt auf dem Karren im Stroh
     *[(f'Schleifziegel_{i+1}', _s+'schleifziegel', ['Schleifziegel'], (x, y), (0, 0, r), AUF(45+h)) for i, (x, y, h, r) in enumerate([(67, -86, 0, 88), (77.5, -86.4, 0, 91), (88, -85.8, 0, 89), (72.5, -86.6, 6.05, 93), (83.2, -85.7, 6.05, 86)])],
 ]
-SICHT.update(saeule=80, taufbecken=70, muehlstein=70, grabmal=80, steinfigur=55, grabstein=60, schleifziegel=25)
+LAGER_STEIN = [vorrat('Kiste', 'Kiste', 'Kiste', (-118, 72, 0), 4), vorrat('Karren', 'Karren', 'Karren', (*KARREN['stein'][:2], 0), KARREN['stein'][2]),
+               vorrat('Karrenstroh', 'Karrenstroh', '', (*KARREN['stein'][:2], LADE), KARREN['stein'][2])]
+SICHT.update(steinfigur=55, grabstein=60, schleifziegel=25)
 PUNKTE_STEIN = {
     'Verkaeufer': (68, -10, 0, 0), 'Verkaeufer_Tritt': (68, -10, 0, 0),      # kein Tritt nötig: vor dem Verkäufer steht nur der niedrige Bock
     'Ausgang_Innen': (68, 85, 0, 0), 'Ausgang_Aussen': (68, 190, 0, 0),
@@ -647,12 +670,13 @@ def reihe(platz, datei, knoten, P, ordner='arzneiwaren', *hoch): return [(f'{pla
 AUSLAGE_ARZNEI = [
     *reihe('Farbe', 'farbe', 'Farbe', [(-109, -26, 20), (-92, -24, -35), (-109.5, -45, 70), (-92, -43, 150)]),
     *reihe('Kraeuterschnaps', 'kraeuterschnaps', 'Kraeuterschnaps', [(-72, -24, 8), (-57, -23.5, -12), (-42, -24, 4), (-71, -41, -8), (-56, -40.5, 12), (-41.5, -41, -3)]),
-    *reihe('Heilsalbe', 'heilsalbe', 'Heilsalbe', [(-108, -74, 10), (-96, -74.5, 95), (-84, -74, 200), (-102, -63.6, 150), (-90, -63.4, 40), (-70, -65, -12, 'Heilsalbe_Offen')]),
+    *reihe('Heilsalbe', 'heilsalbe', 'Heilsalbe', [(-108, -74, 10), (-96, -74.5, 95), (-84, -74, 200), (-102, -63.6, 150), (-90, -63.4, 40), (-78, -63.6, -12)]),
     *reihe('Rosenwasser', 'rosenwasser', 'Rosenwasser', [(-24, -24, -8), (-12, -23, 10), (-24, -38, 6), (-12, -37, -14)]),
     *reihe('Gegengift', 'gegengift', 'Gegengift', [(-46, -67, -6), (-35, -67.5, 5), (-24, -67, 0), (-40.5, -56, 8), (-29.5, -56, -9)]),
     *reihe('Theriak', 'theriak', 'Theriak', [(7, -25, -6), (23, -24.5, 4), (39, -25, 10)]),
     *reihe('Zinnober', 'zinnober', 'Zinnober', [(3, -64, 15), (27, -63, 130)]),
 ]
+LAGER_ARZNEI = [vorrat('Kiste', 'Kiste', 'Kiste', (-35, -46, 0), 0, maß=.71), vorrat('Kiste_Hinten', 'Kiste', 'Kiste', (72, 117, 0), 3, maß=.71)]
 SICHT.update(farbe=30, kraeuterschnaps=30, heilsalbe=20, rosenwasser=28, gegengift=22, theriak=30, zinnober=22)
 PUNKTE_ARZNEI = {
     'Verkaeufer': (14, 20, 0, 0), 'Verkaeufer_Tritt': (-34, 18, 22, 0),
@@ -669,8 +693,13 @@ AUSLAGE_SPEIS = [
     *reihe('Koernermahlzeit', 'koernermahlzeit', 'Koernermahlzeit', [(-135, -83, 5), (-111, -83.5, -8), (-87, -83, 0), (-63, -83, 10), (-39, -83.5, -4)], 'speiswaren'),
     *reihe('Schaedelbrand', 'schaedelbrand', 'Schaedelbrand', [(104, -42, -6), (122, -42, 8), (113, -59, 0)], 'speiswaren'),
 ]
+FASSBOCK = (90, 192, 50, 102, 26)       # niedriger Bock hinter dem Verkäufer, darauf die zwei Zapffässer
+LAGER_SPEIS = [vorrat('Zapffass_1', 'Fass_Liegend', 'Fass_Liegend', (116, 76, 26)), vorrat('Zapffass_2', 'Fass_Liegend', 'Fass_Liegend', (166, 76, 26)), vorrat('Kiste', 'Kiste', 'Kiste', (28, 72, 0), -3),
+               vorrat('Karren', 'Karren', 'Karren', (*KARREN['speis'][:2], 0), KARREN['speis'][2]), vorrat('Karrenfass', 'Fass_Liegend', '', (*auf_karren('speis', 0), LADE), -90),
+               vorrat('Kessel', 'Kessel', 'Kessel_Leer', (-400, 30, 0), 0, ware='koernermahlzeit')]      # Rand des Platzes 1,0 m vom Tuchdach
 SICHT.update(festbier=60, duennbier=28, starkbier=30, weingeist=26, kraeuterlikoer=28, koernermahlzeit=26, schaedelbrand=28)
 PUNKTE_SPEIS = {
+    'Feuer': (-400, 30, 9, 0),      # Fuß der Flamme zwischen den Scheiten, brennt nur bei Tag und solange es Körnermahlzeit gibt
     'Verkaeufer': (76, 3, 0, 0), 'Verkaeufer_Tritt': (-45, 1, 22, 0),
     'Ausgang_Innen': (180, 0, 0, 0), 'Ausgang_Aussen': (180, -168, 0, 0),
     'Kunde_1': (-150, -168, 0, 180), 'Kunde_2': (-55, -170, 0, 180), 'Kunde_3': (65, -168, 0, 180),
@@ -687,6 +716,7 @@ AUSLAGE_KIRCHE = [
     *reihe('Reliquiar', 'reliquiar', 'Reliquiar', [(3, -28, 0)], _k),
     *[(f'Hetzschrift_{i+1}', 'requisiten/kirchenwaren/hetzschrift', ['Hetzschrift'], (x, y), (0, 0, w), .24*i) for i, (x, y, w) in enumerate(((34, -31.5, 16), (35, -30.5, 7), (37, -30, -4)))],
 ]
+LAGER_KIRCHE = [vorrat('Kiste', 'Kiste', 'Kiste', (-37.5, -50, 0)), vorrat('Kiste_Hinten', 'Kiste', 'Kiste', (92, 131, 0), -4, maß=.71)]
 SICHT.update(papier=32, kerze=30, lehrschrift=26, hetzschrift=20, psalter=26, stundenbuch=22, reliquiar=34)
 PUNKTE_KIRCHE = {
     'Verkaeufer': (18, 38, 0, 0), 'Verkaeufer_Tritt': (-45, 34, 22, 0),
@@ -696,7 +726,7 @@ PUNKTE_KIRCHE = {
 # ---- Duftwaren: 21 Stück, die Dolche liegen in der Scheide mit dem Griff nach rechts
 _k = 'duftwaren'
 AUSLAGE_DUFT = [
-    *reihe('Politur', 'politur', 'Politur', [(-103, -31, 0), (-85, -20.5, 25), (-84, -40, -20)], _k),
+    *reihe('Politur', 'politur', 'Politur', [(-103, -31, 0), (-85, -20.5, 25), (-84, -40, -20)], _k), ('Lappen', f'requisiten/{_k}/politur', ['Lappen'], (-102, -52), (0, 0, 8)),
     *reihe('Fechterduft', 'fechterduft', 'Fechterduft', [(-103, -71, -8), (-92, -70.5, 10), (-81, -71, 0), (-70, -70, -15)], _k),
     *reihe('Blume', 'blume', 'Blume', [(-64.5, -21, -8), (-47.5, -23, 6), (-30.5, -21, -3)], _k),
     *reihe('Moschusduft', 'moschusduft', 'Moschusduft', [(-58, -46, 10), (-46, -45, -5), (-34, -46, 15), (-52, -57.5, -12), (-40, -57, 4)], _k),
@@ -704,6 +734,7 @@ AUSLAGE_DUFT = [
     *reihe('Schattendolch', 'schattendolch', 'Schattendolch', [(17, -46.5, 183)], _k),
     *reihe('Giftdolch', 'giftdolch', 'Giftdolch', [(18, -61.6, 181), (19.5, -73, 179)], _k),
 ]
+LAGER_DUFT = [vorrat('Kiste', 'Kiste', 'Kiste', (-33.5, -46, 0), 0, maß=.71), vorrat('Kiste_Hinten', 'Kiste', 'Kiste', (72, 117, 0), 4, maß=.71)]
 SICHT.update(politur=22, fechterduft=22, blume=30, moschusduft=20, heiligenduft=22, giftdolch=24, schattendolch=24)
 PUNKTE_DUFT = {
     'Verkaeufer': (12, 20, 0, 0), 'Verkaeufer_Tritt': (-45, 18, 22, 0),
@@ -711,27 +742,34 @@ PUNKTE_DUFT = {
     'Kunde_1': (-90, -142, 0, 180), 'Kunde_2': (-32, -145, 0, 180), 'Kunde_3': (24, -142, 0, 180),
 }
 
-# ---- Rohstoffe: Holz, Stein, Getreide und Eisen stehen am Boden, der Rest auf dem Tisch
+# ---- Rohstoffe: Holz am Boden, Korn in Säcken, Stein und Eisen auf dem Karren, Silber und Gold in der Kassette, der Rest auf dem Tisch
 _r = 'rohstoffwaren'
 # Scheite 6 + 5 + 4 + 3: Mitte quer, tiefster Punkt über der Tischplatte, um die eigene Achse gedreht; aus den Querschnitten gerechnet, jeder liegt in der Mulde der unteren
 STAPEL = [(-236.01, -77.03, 160), (-222.74, -77.03, 225), (-209.39, -77.03, 335), (-195.88, -77.03, 15), (-182.53, -77.03, 295), (-168.99, -77.03, 155),
           (-229.47, -65.31, 30), (-215.66, -65.37, 100), (-202.33, -65.16, 70), (-188.6, -64.78, 235), (-174.96, -65.17, 300),
           (-222.47, -53.94, 155), (-209.1, -52.95, 240), (-195.47, -53.41, 345), (-181.38, -53.27, 65), (-215.98, -41.98, 155), (-201.98, -41.49, 5), (-188.53, -41.74, 135)]
+KX, KY, KORB = 118.5, -52, (45, -48)       # Mitte der Kassette auf dem Tisch und des Korbs darunter
 AUSLAGE_ROHSTOFF = [
     *[(f'Holz_{i+1}', f'requisiten/{_r}/holz', ['Scheit'], (x-7*sin(math.radians(w)), -78), (0, w, 0), h) for i, (x, h, w) in enumerate(STAPEL)],
-    *reihe('Bruchstein', 'gestein', 'Bruchstein', [(-126, -86, 0)], _r, BODEN), *reihe('Granit', 'gestein', 'Granit', [(-66, -80, 0)], _r, BODEN),
-    *reihe('Gerste', 'garbe', 'Gerste', [(-214, 82.5, 216), (-187.8, 30.5, 258), (-151.8, 90, 296)], _r, BODEN), *reihe('Roggen', 'garbe', 'Roggen', [(-125.9, 34.1, 39), (-95.1, 87.4, 273), (-67.5, 33, 0)], _r, BODEN),
-    *reihe('Eisen', 'eisen', 'Barren', [(9, -50, .8), (17.5, -52, -.8), (26, -49, .5), (34.5, -51, 0)], _r, BODEN),
-    *[(f'Eisen_{i+5}', f'requisiten/{_r}/eisen', ['Barren'], (x, y), (0, 0, w), BODEN+3.52) for i, (x, y, w) in enumerate([(13.2, -50, .8), (21.8, -51.5, -.8), (30.3, -49.5, .6)])],
+    ('Bruchstein_1', f'requisiten/{_r}/gestein', ['Bruchstein'], auf_karren('rohstoff', -40.2), (0, 0, 90), AUF(LADE)), ('Granit_1', f'requisiten/{_r}/gestein', ['Granit'], auf_karren('rohstoff', 6.7), (0, 0, 90), AUF(LADE)),
+    ('Eisen_1', 'innen/eisenbuendel_a', ['Eisenbuendel'], auf_karren('rohstoff', 46.9), (0, 0, 90), AUF(LADE), {'maß': .85}),
     *reihe('Stoff', 'stoff', 'Stoff', [(-20.5, -34.5, 0)], _r), *reihe('Wachs', 'wachs', 'Wachs', [(16, -31, 0), (43, -30, 140)], _r),
     *reihe('Kraeuter', 'kraut', 'Kraeuter', [(-33, -68.5, 0), (-17.7, -67.5, 1.5), (-2.3, -68.5, -1), (13.1, -67.8, 1), (28.4, -68.5, 0)], _r),
-    *reihe('Lavendel', 'kraut', 'Lavendel', [(42.2, -68, 0), (53.4, -67, 1.5), (64.6, -68.3, -1), (75.8, -67.4, 1), (87, -68, 0)], _r),
+    *reihe('Lavendel', 'kraut', 'Lavendel', [(42, -68, 0), (53, -67, 1.5), (64, -68.3, -1), (75, -67.4, 1), (86, -68, 0)], _r),
     *reihe('Jasmin', 'kraut', 'Jasmin', [(76, -31, 0)], _r),
-    *reihe('Silberkasten', 'edelmetall', 'Silberkasten', [(108, -58, 1.5)], _r), *reihe('Goldkasten', 'edelmetall', 'Goldkasten', [(133.4, -55, -2)], _r),
-    *reihe('Silber', 'edelmetall', 'Silber', [(102.2, -52.6, 0), (113.4, -52.4, 100), (102.6, -63.8, 210), (113.8, -63.4, 310)], _r, .96),
-    *reihe('Gold', 'edelmetall', 'Gold', [(129.5, -52.2, 0), (137.4, -52.4, 120), (133.3, -58.5, 240)], _r, 1.1),
+    *reihe('Silber', 'edelmetall', 'Silber', [(KX-19, KY+6, 0), (KX-7.4, KY+6.3, 100), (KX-18.4, KY-5.8, 210), (KX-7, KY-5.6, 310)], _r, 6.1),
+    *reihe('Gold', 'edelmetall', 'Gold', [(KX+7.5, KY+5.4, 0), (KX+16.8, KY+4.4, 120), (KX+11.8, KY-4.6, 240)], _r, 6.1),
+    # Vorrat im Korb unter dem Tisch, die Bunde stehen darin
+    *[(f'Kraeuter_{i+6}', f'requisiten/{_r}/kraut', ['Kraeuter'], (KORB[0]+x, KORB[1]+y), (90, 0, w), AUF(2.1)) for i, (x, y, w) in enumerate([(-7.7, -2.2, 0), (7.7, -2.0, 0), (-7.6, 2.4, 0), (7.8, 2.2, 0)])],
+    *[(f'Lavendel_{i+6}', f'requisiten/{_r}/kraut', ['Lavendel'], (KORB[0]+x, KORB[1]+y), (90, 0, w), AUF(2.1)) for i, (x, y, w) in enumerate([(-.5, -6.4, 0), (.6, 6.6, 0)])],
 ]
-SICHT.update(holz=70, gestein=70, garbe=80, eisen=40, stoff=35, wachs=26, kraut=26, edelmetall=20)
+LAGER_ROHSTOFF = [
+    *[vorrat(f'{n}_{i+1}', 'Sack_Zu', '', (x, y, 0), w, ware=n.lower()) for n, S in (('Gerste', [(-217, 86, 8), (-170, 87, -14)]), ('Roggen', [(-122, 86, 20), (-75, 85, -5)])) for i, (x, y, w) in enumerate(S)],
+    vorrat('Gerste_3', 'Sack_Gerste', '', (-194, 40, 0), 5, ware='gerste'), vorrat('Roggen_3', 'Sack_Roggen', '', (-146, 41, 0), -6, ware='roggen'),
+    vorrat('Fass', 'Fass_Zu', 'Fass_Zu', (-22, 84, 0), 25), vorrat('Kiste', 'Kiste', 'Kiste', (120, 72, 0), 4), vorrat('Korb', 'Korb', 'Korb', (*KORB, 0)), vorrat('Kassette', 'Kassette', 'Kassette_Zu', (KX, KY, 85.05)),
+    vorrat('Karren', 'Karren', 'Karren', (*KARREN['rohstoff'][:2], 0), KARREN['rohstoff'][2]), vorrat('Karrenbretter', 'Karrenbretter', 'Karrenbretter', (*KARREN['rohstoff'][:2], LADE), KARREN['rohstoff'][2]),
+]
+SICHT.update(holz=70, gestein=70, eisenbuendel_a=40, stoff=35, wachs=26, kraut=26, edelmetall=20)
 PUNKTE_ROHSTOFF = {
     'Verkaeufer': (45, 4, 0, 0), 'Verkaeufer_Tritt': (15, 36, 22, 0),
     'Ausgang_Innen': (195, 0, 0, 0), 'Ausgang_Aussen': (195, -170, 0, 0),

@@ -138,16 +138,16 @@ def verschatten(o, partner, weite=.4):
     f.data.foreach_set('color', np.c_[ton.reshape(-1, 4)[:, :3]*a*np.array([[1, .985, .965]]), np.ones(n)].astype(np.float32).ravel())
 
 
-def punkt(name, ort, dreh, **mehr):
-    e = bpy.data.objects.new(name, None); e.location = Vector(ort)*.01; e.rotation_euler = Euler([math.radians(q) for q in dreh]); e.empty_display_size = .05
+def punkt(name, ort, dreh, maß=1, **mehr):
+    e = bpy.data.objects.new(name, None); e.scale = (maß,)*3; e.location = Vector(ort)*.01; e.rotation_euler = Euler([math.radians(q) for q in dreh]); e.empty_display_size = .05
     for k, w in mehr.items(): e[k] = w
     bpy.context.collection.objects.link(e); return e
 
 
-def unterkante(datei, knoten, dreh):
+def unterkante(datei, knoten, dreh, maß=1):
     """Tiefster Punkt der gedrehten Ware in cm."""
     vor = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(MODELLE, datei+'.glb')); bpy.context.view_layer.update(); neu = [o for o in bpy.data.objects if o not in vor]
-    R = Euler([math.radians(q) for q in dreh]).to_matrix().to_4x4(); t = min((R @ o.matrix_world @ v.co).z for o in neu if o.name.split('.')[0] in knoten for v in o.data.vertices)*100
+    R = Euler([math.radians(q) for q in dreh]).to_matrix().to_4x4(); t = min((R @ o.matrix_world @ v.co).z for o in neu if o.name.split('.')[0] in knoten for v in o.data.vertices)*100*maß
     for o in neu: bpy.data.objects.remove(o)
     return t
 
@@ -193,8 +193,11 @@ for stand, bau in bt.STAENDE.items():
         bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); fertig[n].select_set(True); bpy.context.view_layer.objects.active = fertig[n]; bpy.ops.object.join()
     bpy.data.objects.remove(boden)
     for n, (x, y, z, r) in plan['punkte'].items(): punkt('Platz_'+n, (x, y, z), (0, 0, r))
-    for n, datei, kn, (x, y), r, *mehr in plan['auslage']: punkt('Ware_'+n, (x, y, 85.05+sum(mehr)-unterkante(datei, kn, r)), r, modell=datei, knoten=','.join(kn), sicht_m=bt.SICHT[datei.split('/')[-1]])
+    for n, datei, kn, (x, y), r, *mehr in plan['auslage']:
+        k = sum((list(q.values()) for q in mehr if isinstance(q, dict)), [1])[-1]; mehr = [q for q in mehr if not isinstance(q, dict)]
+        punkt('Ware_'+n, (x, y, 85.05+sum(mehr)-unterkante(datei, kn, r, k)), r, k, modell=datei, knoten=','.join(kn), sicht_m=bt.SICHT[datei.split('/')[-1]])
     for n, datei, kn, x, z, auf in plan['gehaengt']: punkt('Ware_'+n, (x, bt.WX, z-auf), (0, 0, 0), modell=datei, knoten=','.join(kn), sicht_m=bt.SICHT[datei.split('/')[-1]])
+    for n, datei, kn, leer, ort, r, z in plan.get('lager', ()): punkt('Lager_'+n, ort, (0, 0, r), modell=datei, knoten=kn, knoten_leer=leer, sicht_m=bt.SICHT_LAGER[kn], **z)
     bpy.ops.object.select_all(action='SELECT')
     for n, o in fertig.items(): o.data.calc_loop_triangles(); print('NETZ', stand, n, len(o.data.loop_triangles), 'Dreiecke, m %.2f x %.2f x %.2f' % tuple(o.dimensions))
     ziel = os.path.join(AUSGABE, stand+'.glb')

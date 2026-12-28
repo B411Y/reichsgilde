@@ -17,3 +17,5 @@ blender.sh -b --factory-startup --python-exit-code 1 -P ../schmiedewaren/bau.py 
 Sculta und die Vorlagebilder liegen nicht im Repository. Prompts: `docs/assets/prompts/arzneiwaren.md`.
 
 Knoten: `<Name>` nah, `<Name>_Fern` fern. Ursprung unten in der Mitte, Vorderseite −Y in Blender. Glas ist deckend gemalt und glatt, ohne durchsichtige Schichten. Wo rechts im Bild Schnur, Zweig oder Anhänger vor dem Gefäß hängen, nimmt die Zuordnung `gefaess` nur die linke Bildhälfte und spiegelt sie. `Heilsalbe` ist die geschlossene Dose, `Heilsalbe_Offen` die offene mit angelehntem Deckel.
+
+Der Vorlagenordner braucht für die Farbe zusätzlich `ware_politur.png` aus den Duftwaren (Leinen).

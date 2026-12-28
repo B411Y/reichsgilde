@@ -26,6 +26,7 @@ HAUBE = {      # Leinen und Pergament über dem Hals, nur die linke Hälfte ist 
     'kraeuterschnaps': [(17.7, 262, 655, 835), (19.0, 225, 676, 815), (20.0, 185, 686, 805), (21.5, 135, 670, 822), (22.9, 82, 682, 808)],
     'rosenwasser': [(17.6, 208, 672, 850), (18.8, 170, 690, 836), (19.7, 132, 701, 826), (20.8, 85, 690, 832), (22, 52, 712, 808)],
     'theriak': [(18.6, 212, 574, 946), (19.8, 180, 600, 920), (20.9, 145, 624, 890), (22.3, 95, 600, 918), (23.9, 42, 640, 878)],
+    'farbe': [(10.5, 212, 580, 940), (11.5, 180, 598, 922), (12.3, 145, 614, 906), (13.6, 95, 600, 920), (14.7, 42, 640, 880)],      # Form eigens, Farbe vom Theriak
 }
 
 
@@ -40,7 +41,10 @@ TON, HOLZ, GLAS, TUCH, SEIL = dict(rau=.82, metall=0), dict(rau=.68, metall=0), 
 STREIFEN = {
 'farbe': {
     'topf': gefaess('farbe', 504, 376, **TON),
-    'blau': ('schienen', 248, 248, *V((530, 208), (980, 208), (980, 398), (530, 398)), dict(rau=.35, metall=0, rund=1)),
+    'blau': ('schienen', 120, 120, *V((600, 240), (900, 240), (900, 380), (600, 380)), dict(rau=.45, metall=0, rund=1)),
+    'haube': haube('theriak', 248, 312, **dict(TUCH, bild='theriak', hell=1.12)),
+    'leinen': ('schienen', 248, 248, *V((1120, 400), (1215, 385), (1255, 680), (1075, 725)), dict(TUCH, bild='ware_politur', hell=1.15)),
+    'schnur': ('schienen', 128, 24, *V((692, 168), (798, 172), (798, 187), (692, 183)), dict(SEIL, rand=.05, bild='kraeuterschnaps')),
 },
 'kraeuterschnaps': {
     'krug': gefaess('kraeuterschnaps', 632, 376, **dict(TON, rau=.6)),
@@ -53,7 +57,6 @@ STREIFEN = {
     'dose': gefaess('dose', 376, 376, .2, **HOLZ),
     'deckel': ('schienen', 376, 248, ellipse(.3), ellipse(1.1), HOLZ),
     'holz': ('schienen', 248, 64, *V((480, 475), (760, 470), (760, 540), (480, 545)), HOLZ),
-    'salbe': ('schienen', 248, 248, *V((378, 208), (870, 208), (870, 452), (378, 452)), dict(rau=.4, metall=0, rund=1)),
 },
 'rosenwasser': {
     'glas': gefaess('rosenwasser', 632, 312, **GLAS, hell=(.965, 1.0, .94)),
@@ -74,8 +77,7 @@ STREIFEN = {
     'schnur': ('schienen', 128, 24, *V((636, 131), (808, 139), (808, 156), (636, 148)), dict(SEIL, rand=.05)),
 },
 'zinnober': {
-    'schale': gefaess('schale', 376, 440, .2, **HOLZ),
-    'pulver': ('schienen', 376, 128, [(640, 440), (690, 462), (755, 470), (830, 462), (880, 440)], [(485, 490), (560, 532), (660, 555), (755, 561), (850, 555), (950, 532), (1025, 490)], dict(rau=.95, metall=0)),
-    'brocken': ('schienen', 128, 128, *V((690, 335), (815, 330), (840, 440), (680, 440)), dict(rau=.75, metall=0)),
+    'band': ('schienen', 248, 24, [(690, 480), (755, 486), (830, 480)], [(690, 520), (755, 526), (830, 520)], dict(rau=.8, metall=0)),      # rotes Band in der Farbe des Pulvers
 },
 }
+STREIFEN['zinnober'].update({k: (*STREIFEN['heilsalbe'][k][:-1], dict(STREIFEN['heilsalbe'][k][-1], bild='heilsalbe')) for k in ('dose', 'deckel', 'holz')})

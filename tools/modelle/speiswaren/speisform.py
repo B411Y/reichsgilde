@@ -17,7 +17,7 @@ from arzneiform import faden, rund  # noqa: E402
 from speisstreifen import RAND  # noqa: E402
 
 STOFF = 'Speisware_'
-VERDECKT = ('koernermahlzeit', 'schaedelbrand')      # Waren, bei denen bau.py ganz im Inneren liegende Flächen weglässt
+VERDECKT = ('schaedelbrand',)      # Waren, bei denen bau.py ganz im Inneren liegende Flächen weglässt
 WEITE = dict(festbier=.05, duennbier=.03, starkbier=.03, weingeist=.03, kraeuterlikoer=.03, koernermahlzeit=.03, schaedelbrand=.03)
 arzneiform.LINIEN.update(RAND)
 
@@ -105,12 +105,11 @@ def festbier(fern=False):
 
 
 def duennbier(fern=False):
-    """Krug aus zwölf Dauben, 18 cm hoch; vier Weidenreifen, Holzhenkel, Bier mit Schaum."""
+    """Krug aus zwölf Dauben, 18 cm hoch; vier Weidenreifen, Holzhenkel; leer (das Bier ist im Fass)."""
     n = 12 if fern else 24; H = 18; r = lambda z: 7.0-1.55*z/H
     def s(q, f=1): return [(q*(1 if fern or i % 2 else .975)*f*cos(2*pi*i/n), q*(1 if fern or i % 2 else .975)*f*sin(2*pi*i/n)) for i in range(n)]
     aussen = loft([(0, s(r(0)-.2)), (.3, s(r(.3)))]+[(z, s(r(z))) for z in ((17.6,) if fern else (6, 12, 17.7))]+[(18, s(r(18)-.12))])
-    t = [(aussen+f' | cut(revolve([(0,15.7),({r(16.2)-.8:.3f},15.7),({r(18)-.75:.3f},19),(0,19)],segs={n}))', ('daube', 12)),
-         (dreh([(0, 16.0), (r(16.2)-.7, 16.0), (r(16.2)-.7, 16.55), (3.2, 16.7), (0, 16.6)] if not fern else [(0, 16.0), (r(16.2)-.7, 16.0), (r(16.2)-.7, 16.6), (0, 16.6)], n if fern else 18), ('scheibe', 'bier', r(16.2)-.7, 0))]
+    t = [(aussen+f' | cut(revolve([(0,1.6),({r(1.6)-.85:.3f},1.6),({r(18)-.75:.3f},19),(0,19)],segs={n}))', ('daube', 12))]
     P = [(5.2, 0, 15.9), (7.6, 0, 16.5), (9.6, 0, 16.1), (10.7, 0, 14.3), (10.7, 0, 11.3), (9.9, 0, 8.3), (8.4, 0, 6.2), (6.4, 0, 5.0)]
     if fern: return t+[henkel([P[0], P[2], P[4], P[7]], .9, .8, 4)]
     for z in (1.5, 2.7, 13.5, 14.7): t.append(ring('weide', r(z)+.18, z, .42, 20, 5, .08))
@@ -118,13 +117,12 @@ def duennbier(fern=False):
 
 
 def starkbier(fern=False):
-    """Steinzeugkrug 23 cm hoch mit Wellenfuß und Henkel."""
+    """Steinzeugkrug 23 cm hoch mit Wellenfuß und Henkel; leer."""
     P = profil('starkbier', 15.2); G = ('gefaess', 'krug', 'starkbier', 11.2); H = [(4.0, 0, 21.4), (6.2, 0, 22.6), (8.4, 0, 21.9), (9.6, 0, 19.6), (9.5, 0, 16.8), (8.4, 0, 14.2), (6.3, 0, 12.1)]
-    if fern: return [rund([(P[0][0], 0)]+[P[i] for i in (3, 5, 7, 9, 11, 14)]+[(4.4, 23), (3.7, 23), (3.6, 21.6)], 9, G), (dreh([(0, 21.3), (3.7, 21.3), (3.7, 21.8), (0, 21.8)], 8), ('scheibe', 'bier', 3.7, 0)), henkel([H[0], (7.4, 0, 22.7), H[4], H[6]], .85, .6, 4)]
+    if fern: return [rund([(P[0][0], 0)]+[P[i] for i in (3, 5, 7, 9, 11, 14)]+[(4.4, 23), (3.7, 23), (3.4, 15), (3.2, 12)], 9, G), henkel([H[0], (7.4, 0, 22.7), H[4], H[6]], .85, .6, 4)]
     m = 40; w = [2*pi*i/m for i in range(m)]
     fuss = [(z, [(r*(1+f*cos(10*a))*cos(a), r*(1+f*cos(10*a))*sin(a)) for a in w]) for z, r, f in ((0, 4.8, .05), (.5, 5.15, .05), (1.1, 4.95, .03), (1.9, 4.75, .0))]
-    return [(loft(fuss), G), rund([(4.5, 1.5)]+P[2:4]+P[4:16:1][::1]+[(4.42, 22.3), (4.42, 22.8), (4.2, 23), (3.85, 22.9), (3.7, 22.4), (3.65, 20.8)], 22, G),
-            (dreh([(0, 21.0), (3.75, 21.0), (3.75, 21.7), (2.6, 22.0), (1.2, 21.9), (0, 22.05)], 18), ('scheibe', 'bier', 3.75, 0)), henkel(H, .95, .62, 7)]
+    return [(loft(fuss), G), rund([(4.5, 1.5)]+P[2:4]+P[4:16:1][::1]+[(4.42, 22.3), (4.42, 22.8), (4.2, 23), (3.85, 22.9), (3.7, 22.4), (3.45, 20.0), (3.4, 17.0), (4.0, 14.6), (5.2, 11.5), (5.0, 9.5)], 22, G), henkel(H, .95, .62, 7)]
 
 
 def weingeist(fern=False):
@@ -161,22 +159,10 @@ def kraeuterlikoer(fern=False):
 
 
 def koernermahlzeit(fern=False):
-    """Gedrechselte Holzschale 18 cm breit, 8 cm hoch, mit Körnerbrei und Holzlöffel."""
-    P = profil('schale', 18); n = 10 if fern else 28; G = ('gefaess', 'schale', 'schale', 0); q = random.Random(4)
-    L = [(3.2, .8, 6.4), (5.0, 1.4, 8.4), (6.6, 1.9, 10.2), (8.2, 2.4, 12.0)]
-    if fern: return [rund([(P[0][0], 0), P[2], P[4], P[6], (9, 8), (8.2, 8), (7.8, 6)], n, G), (dreh([(0, 5.8), (7.9, 5.8), (7.9, 6.4), (0, 7.1)], n), ('brei',)), (bahn(kreis(.5, 4), [L[0], (9.25, 2.73, 13.2)]), ('stange', 'holz', [L[0], (9.25, 2.73, 13.2)], None))]
-    t = [(dreh([(0, 0), (P[0][0]-.15, 0)]+P[:7]+[(9, 7.7), (8.85, 8), (8.45, 8), (8.25, 7.7), (7.9, 6.4), (7.3, 5.2), (0, 5.0)], n), G)]
-    m = 26; w = [2*pi*i/m for i in range(m)]; t.append((loft([(z+dz, [(r*(1+q.uniform(-.035, .035))*cos(a), r*(1+q.uniform(-.035, .035))*sin(a)) for a in w]) for z, dz, r in ((5.3, 0, 7.2), (6.2, 0, 7.85), (6.55, 0, 7.0), (6.8, 0, 5.4), (6.95, 0, 3.4), (7.0, 0, 1.2))]), ('brei',)))
-    for i in range(16):       # einzelne Körner obenauf
-        a, r = q.uniform(0, 2*pi), 7*math.sqrt(q.random()); x, y = r*cos(a), r*sin(a)
-        if x > 1 and y > -1.5 and r < 5.5: continue
-        t.append((f'sphere(1,segs=6,rings=4) | scale(.75,.38,.3) | rot({q.uniform(-15, 15):.0f},{q.uniform(-15, 15):.0f},{q.uniform(0, 180):.0f}) | move({x:.3f},{y:.3f},{7.05-.09*r if r < 6 else 6.55:.3f})', ('brei',)))
-    t.append((bahn(oval(0, 0, .52, .42, 7), [(1.6, .3, 6.2)]+L, ende=1.1), ('stange', 'holz', [(1.6, .3, 6.2)]+L, None)))
-    t.append((f'sphere(1,segs=12,rings=8) | scale(1.9,1.25,.62) | cut(sphere(1,segs=12,rings=8) | scale(1.6,1.0,.6),at=(0,0,.35)) | rot(0,-38,17) | move(1.6,.35,6.75)', ('kasten', 'holz', 4)))
-    d = [L[3][i]-L[2][i] for i in range(3)]; l = math.hypot(*d); d = [v/l for v in d]; e = lambda h: tuple(L[3][i]+d[i]*h for i in range(3))
-    t.append((bahn(kreis(.74, 8), [e(-.45), e(-.1)]), ('kasten', 'holz', 4)))
-    t.append((f'sphere(1,segs=7,rings=5) | scale(.95,.6,1.05) | rot(0,38,17) | move({e(.75)[0]:.3f},{e(.75)[1]:.3f},{e(.75)[2]:.3f})', ('kasten', 'knauf', 2.4)))
-    return t
+    """Gedrechselte Holzschale 18 cm breit, 8 cm hoch, leer; gegessen wird aus dem Kessel neben dem Stand."""
+    P = profil('schale', 18); n = 10 if fern else 28; G = ('gefaess', 'schale', 'schale', 0)
+    if fern: return [rund([(P[0][0], 0), P[2], P[4], P[6], (9, 8), (8.2, 8), (7, 4), (4.4, 1.8)], n, G)]
+    return [(dreh([(0, 0), (P[0][0]-.15, 0)]+P[:7]+[(9, 7.7), (8.85, 8), (8.45, 8), (8.25, 7.6), (7.8, 6.2), (6.8, 4.2), (5.4, 2.7), (3.6, 1.9), (0, 1.6)], n), G)]
 
 
 def schaedelbrand(fern=False):
@@ -222,7 +208,6 @@ def zuordnen(P, N, C, a, LAGE, np):
         w = winkel(x, y, C[:, 0], C[:, 1])*6; i = np.floor(winkel(C[:, 0], C[:, 1], C[:, 0], C[:, 1])*6); g = i % 2 > .5
         for m, s in ((g, 'daube'), (~g, 'daube2')): setze(m, s, 1-z/18, np.clip(w-i, 0, 1))
         m = np.abs(N[:, 2]) > .8; setze(m, 'daube', tri(np.arctan2(y, x)*1.2), tri(np.hypot(x, y)/3))
-    elif art == 'brei': setze(alle, 'brei', tri(x/7+.15), tri(.5-y/12.6))
     elif art == 'dolde': setze(alle, 'dolde', tri(np.arctan2(x-a[1], -(y-a[2]))/pi*1.5+.5), .5-(z-a[3])/3.9)
     elif art == 'stopfen': setze(alle, 'rolle', tri(np.arctan2(x, -y)/pi*1.5+.5), np.clip((17-z)/1.8, 0, 1)); m = N[:, 2] > .6; setze(m, 'spirale', x/a[1]/2+.5, .5-y/a[1]/2)
     elif art == 'blatt':

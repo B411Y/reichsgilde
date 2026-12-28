@@ -46,11 +46,12 @@ def knoten(x, y, z, r): return (f'sphere({r},segs=6,rings=4) | move({x},{y},{z})
 
 # ---------------------------------------------------------------- die Waren
 def farbe(fern=False):
-    """Offener Tontopf 14 cm hoch, 15 cm breit, mit gedämpftem Blau."""
-    n = 9 if fern else 28; P = profil('farbe', 15); A = ('gefaess', 'topf', 'farbe', 0)
-    if fern: return [rund([P[0], P[2], P[4], P[5], (5.9, 12.2), (6.5, 13.4), (6.1, 14), (5.6, 12.6)], n, A), (dreh([(0, 12), (5.7, 12), (5.7, 12.7), (0, 12.7)], n), ('scheibe', 'blau', 5.8, 0))]
-    P = [(P[0][0]-.3, 0), (P[0][0], .3)]+P[1:-1]+[(6.05, 11.2), (5.85, 12.0), (6.1, 12.7), (6.5, 13.1), (6.62, 13.5), (6.45, 13.9), (6.1, 14), (5.75, 13.75), (5.5, 13.1), (5.45, 12.2)]
-    return [rund(P, n, A), (dreh([(0, 11.9), (5.6, 11.9), (5.62, 12.45), (4.9, 12.6), (4.2, 12.5), (3.2, 12.66), (2.4, 12.54), (1.2, 12.7), (0, 12.62)], 24), ('scheibe', 'blau', 5.75, 0))]
+    """Tontopf 15 cm hoch, 15 cm breit, mit Leinen zugebunden; ein blauer Klecks zeigt den Inhalt."""
+    n = 9 if fern else 28; P = profil('farbe', 15); A = ('gefaess', 'topf', 'farbe', 0); K = [(6.05, 11.2), (5.85, 12.0), (6.1, 12.7), (6.5, 13.1), (6.5, 13.6)]
+    klecks = (an(um_y(dreh([(0, -.5), (1.45, -.5), (1.25, .22), (.6, .42), (0, .45)], 6 if fern else 12))+' | scale(1,1,.9)', -1.3, -6.55 if fern else -6.75, 12.2), ('kasten', 'blau', 5))
+    if fern: return [rund([P[0], P[2], P[4], P[5], (5.9, 12.2), (6.3, 13.4)], n, A), haube('farbe', .0438, 0, 0, True), klecks]
+    return [rund([(P[0][0]-.3, 0), (P[0][0], .3)]+P[1:-1]+K, n, A), haube('farbe', .0438, 9, .05, False), ring(6.6, 12.25, .3, n=18), knoten(1.4, -6.75, 12.3, .6), klecks,
+            *[faden(F, .22, 5) for F in ([(1.4, -6.9, 12.2), (1.7, -7.9, 11.2), (1.8, -8.35, 9.8)], [(1.6, -6.9, 12.2), (2.4, -7.75, 11.3), (2.8, -8.0, 10.3)])]]
 
 
 ZWEIG = [(808, 212), (800, 262), (776, 282), (782, 292), (800, 285), (806, 300), (770, 310), (758, 335), (770, 345), (764, 372), (785, 360), (800, 340), (812, 350), (806, 380), (818, 390), (808, 425), (822, 430), (830, 448), (846, 425), (858, 440), (868, 470), (880, 482), (892, 494), (893, 450), (905, 440), (922, 437), (905, 412), (915, 405), (900, 388), (878, 372), (876, 342), (878, 336), (864, 313), (845, 300), (828, 296), (822, 262), (820, 214)]
@@ -87,16 +88,6 @@ def heilsalbe(fern=False):
     if fern: return [rund(Q, n, A), (dreh([(0, 5.4), (4.15, 5.4), (4.05, 6.15), (0, 6.25)], n), D), (dreh([(0, 6.1), (.6, 6.3), (.5, 7), (0, 7)], 5), ('kasten', 'holz', 8))]
     return [rund(Q, n, A), (dreh([(0, 5.36), (4.0, 5.36), (4.14, 5.5), (4.14, 5.95), (4.0, 6.12), (3.65, 6.16), (3.52, 6.11), (3.38, 6.18), (0, 6.26)], n), D),
             (dreh([(0, 6.2), (.5, 6.2), (.42, 6.38), (.62, 6.55), (.64, 6.75), (.45, 6.95), (0, 7)], 9), ('kasten', 'holz', 8))]
-
-
-def heilsalbe_offen(fern=False):
-    """Dieselbe Dose offen, mit graugrüner Salbe; der Deckel lehnt rechts."""
-    P, n, A, Q = dosenleib(fern); Q = Q[:-1]+[(4.2, 5.35), (4.1, 5.42), (3.8, 5.42), (3.7, 5.3), (3.7, 4.6)] if not fern else Q+[(3.75, 5.4), (3.75, 4.7)]
-    t = [rund(Q, n, A), (dreh([(0, 4.4), (3.78, 4.4), (3.78, 4.85), (0, 4.95)], n) if fern else dreh([(0, 4.4), (3.78, 4.4), (3.78, 4.8), (3.0, 4.95), (2.2, 4.87), (1.2, 5.05), (0, 5.1)], 20), ('scheibe', 'salbe', 3.85, 0))]
-    w = 66; lage = f' | rot(0,{w},0) | move(4.97,-.7,{4.15*sin(w*pi/180):.4f})'      # Deckel steht auf der Kante und lehnt am Dosenrand
-    if fern: return t+[(dreh([(0, -.1), (4.1, -.1), (4.1, .6), (0, .7)], n)+lage, ('deckel_lage', w))]
-    return t+[(dreh([(0, -.1), (4.0, -.1), (4.14, .05), (4.14, .5), (4.0, .67), (3.65, .71), (3.52, .66), (3.38, .73), (0, .81)], n)+lage, ('deckel_lage', w)),
-              (dreh([(0, .75), (.5, .75), (.42, .93), (.62, 1.1), (.64, 1.3), (.45, 1.5), (0, 1.55)], 9)+lage, ('kasten', 'holz', 8))]
 
 
 def rosenwasser(fern=False):
@@ -142,19 +133,22 @@ def theriak(fern=False):
 
 
 def zinnober(fern=False):
-    """Flache Holzschale 14 cm breit, 5 cm hoch, mit rotem Pulver und einem Brocken."""
-    P = profil('schale', 13.9); n = 10 if fern else 30; A = ('gefaess', 'schale', 'schale', 0); t = []
-    if fern: return [rund([(P[0][0], 0), P[1], P[3], (7, 5), (6.4, 5), (5.4, 3.1)], n, A), (dreh([(0, 2.95), (5.4, 2.95), (5.6, 3.35), (0, 4.0)], n), ('scheibe', 'pulver', 5.6, 1)), ('icosphere(1,subdiv=0) | scale(1.4,1.2,.8) | move(.2,.3,4.2)', ('kasten', 'brocken', 4))]
-    q = random.Random(6); t = [rund([(P[0][0]-.2, 0), (P[0][0], .2), P[1], (P[1][0]-.05, .85), P[2], (5.15, 2.2), P[3], (6.65, 4.0), (6.95, 4.65), (6.98, 4.85), (6.85, 5), (6.6, 5), (6.45, 4.85), (6.0, 3.9), (5.45, 3.1)], n, A)]
-    W = [2*pi*i/22 for i in range(22)]; t.append((loft([(z, [(r*(1+q.uniform(-.02, .02))*cos(a), r*(1+q.uniform(-.02, .02))*sin(a)) for a in W]) for z, r in ((2.95, 5.2), (3.3, 5.55), (3.55, 4.4), (3.78, 3.0), (3.95, 1.6))]), ('scheibe', 'pulver', 5.6, 1)))
-    B = [(3.5, .95), (3.75, 1.45), (4.25, 1.35), (4.7, .95), (5.0, .45)]; t.append((loft([(z, [((r*(1+q.uniform(-.13, .13)))*1.1*cos(a)+.25, (r*(1+q.uniform(-.13, .13)))*sin(a)+.35) for a in [2*pi*i/7+.2*k for i in range(7)]]) for k, (z, r) in enumerate(B)]), ('kasten', 'brocken', 4)))
-    return t
+    """Flache Holzdose 14 cm breit, 6 cm hoch, geschlossen, mit rotem Band verschnürt."""
+    n = 10 if fern else 30; A = ('gefaess', 'dose', 'dose', 1.6); D = ('scheibe', 'deckel', 7.15, 1); q = [(-.62, -.09), (.62, -.09), (.62, .09), (-.62, .09)]
+    t = [rund([(6.5, 0), (6.75, .3), (6.9, 2), (6.85, 4)], n, A), (dreh([(0, 3.5), (7.15, 3.5), (7.15, 5.6), (6.95, 5.95), (0, 6.1)] if not fern else [(0, 3.5), (7.15, 3.5), (7.1, 5.9), (0, 6.1)], n), D)]
+    W = [(-6.9, .12), (-7.24, 3.4), (-7.26, 5.65), (-6.95, 6.08), (0, 6.2), (6.95, 6.08), (7.26, 5.65), (7.24, 3.4), (6.9, .12)]
+    if fern: W = [W[0], W[2], W[3], W[5], W[6], W[8]]
+    for k, p in (([(x, 0, z) for x, z in W], q), ([(0, x, z+.03) for x, z in W], [(b, -a) for a, b in q])): t.append((bahn(p, k), ('kasten', 'band', 12)))
+    if fern: return t+[(an(um_y(dreh([(0, -.8), (2.6, -.6), (2.6, .6), (0, .8)], 5))+' | scale(1,1,.35)', 0, 0, 6.6), ('kasten', 'band', 12))]
+    for s in (-1, 1):       # Schleife: zwei Ösen, zwei Enden
+        t += [(bahn(oval(0, 0, .5, .13, 6), [(0, 0, 6.5), (s*1.5, s*.75, 7.15), (s*2.9, s*.75, 7.3), (s*3.3, 0, 6.95), (s*2.7, -s*.55, 6.62), (s*1.3, -s*.4, 6.5)], True), ('kasten', 'band', 12)),
+              (bahn(oval(0, 0, .45, .11, 6), [(0, 0, 6.5), (s*1.3, -1.5, 6.42), (s*2.0, -3.1, 6.36)]), ('kasten', 'band', 12))]
+    return t+[('sphere(1,segs=8,rings=5) | scale(.75,.6,.42) | move(0,0,6.6)', ('kasten', 'band', 12))]
 
 
 # ---------------------------------------------------------------- alle Knoten
 def alle():
     W = {w: [(n, f(), None), (n+'_Fern', f(True), None)] for w, n, f in (('farbe', 'Farbe', farbe), ('kraeuterschnaps', 'Kraeuterschnaps', kraeuterschnaps), ('heilsalbe', 'Heilsalbe', heilsalbe), ('rosenwasser', 'Rosenwasser', rosenwasser), ('gegengift', 'Gegengift', gegengift), ('theriak', 'Theriak', theriak), ('zinnober', 'Zinnober', zinnober))}
-    W['heilsalbe'] += [('Heilsalbe_Offen', heilsalbe_offen(), None), ('Heilsalbe_Offen_Fern', heilsalbe_offen(True), None)]
     return W
 
 
@@ -177,15 +171,12 @@ def zuordnen(P, N, C, a, LAGE, np):
         uu = np.interp(z, [p[0] for p in Z], [q/L[-1] for q in L]); vv = quer(); vv = np.where(C[:, 2] > a[3], (.5-np.abs(vv-.5))*(a[4] if len(a) > 4 else 1), vv) if a[3] or a[1] == 'haube' else vv
         setze(alle, a[1], uu, vv)
         m = np.abs(N[:, 2]) > .97; setze(m, a[1], tri(x/9+.45)*.5+.2, tri(y/9+.4)*.5+.2)      # Boden und ebene Deckel
-        if a[1] == 'haube': m = (N[:, 2] > .6) & (C[:, 2] > Z[3][0]); setze(m, 'haube', .82-.1*np.hypot(x, y)/3, .3+y/24)
+        if a[1] == 'haube': m = (N[:, 2] > .6) & (C[:, 2] > Z[3][0]); setze(m, *(('leinen', .5+x/14.5, .5+y/14.5) if 'leinen' in LAGE else ('haube', .82-.1*np.hypot(x, y)/3, .3+y/24)))
     elif art == 'scheibe':
         w = np.arctan2(y, x); w0 = np.arctan2(C[:, 1], C[:, 0]); w = np.where(np.hypot(x, y) < 1e-6, w0, w); w = w0+(w-w0+pi) % (2*pi)-pi
         if a[3]: setze(alle, a[1], tri(w/pi), np.hypot(x, y)/a[2])
         else: setze(alle, a[1], .5+x/a[2]/2, .5-y/a[2]/2)
         if a[1] == 'deckel': setze((np.abs(N[:, 2]) < .6), 'holz', tri(np.arctan2(y, x)*4.1/8), tri(z/2.2)); setze(alle & (N[:, 2] < -.8), 'holz', tri(x/8), tri(y/2.2))
-    elif art == 'deckel_lage':
-        w = math.radians(a[1]); G = lambda Q, d: np.c_[(Q[:, 0]-d*4.97)*cos(w)-(Q[:, 2]-d*4.15*sin(w))*sin(w), Q[:, 1]+d*.7, (Q[:, 0]-d*4.97)*sin(w)+(Q[:, 2]-d*4.15*sin(w))*cos(w)]
-        return zuordnen(G(P, 1), G(N, 0), G(C, 1), ('scheibe', 'deckel', 3.87, 1), LAGE, np)
     elif art == 'scheibe_v': setze(alle, a[1], (x-a[2])/a[4]/2+.5, .5-(z-a[3])/a[4]/2)
     elif art == 'zweig':
         w = math.radians(a[4]); c, s = cos(math.radians(14)), sin(math.radians(14)); X, Y, Zz = x-a[1], y-a[2], z-a[3]; X, Y = X*c+Y*s, Y*c-X*s; h = Zz*cos(w)+Y*sin(w)

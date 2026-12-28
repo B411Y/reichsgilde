@@ -29,27 +29,27 @@ Vorgabe: In der Stadtansicht die Ketten immer in der vorhandenen Fernform zeigen
 | 30 bis 32 m, dazu 4 Hämmer und 3 Zangen | 1.851 | 4 |
 | mit der ganzen Ware (Bild auf der Tafel) | 5.919 | 13 |
 
-Ohne Tritt (44) und Plane (28), ohne Schatten, gleiche Stücke zusammen gezeichnet. Die Meterangaben folgen `sicht_m`, gerechnet als Abstand einer perspektivischen Kamera. Als `VisibilityRange` taugen sie in der Stadtansicht nicht, weil deren Kamera immer 150 m entfernt steht: beim Einbau in Bildhöhe umrechnen (Abstand × 1,155 bei 60°) und die Grenzen im Spiel festlegen.
+Ohne Tritt (44) und Plane (28), ohne Schatten, gleiche Stücke zusammen gezeichnet. Die Meterangaben folgen `sicht_m`, gerechnet als Abstand einer perspektivischen Kamera. Als `VisibilityRange` taugen sie in der Stadtansicht nicht, weil deren Kamera immer 150 m entfernt steht: beim Einbau in Bildhöhe umrechnen (Abstand × 1,155 bei 60°) und die Grenzen im Spiel festlegen. Diese und die nahen Zahlen sind ohne das Lager gerechnet (28.12.2026 dazugekommen: Fässer, Truhe, Kiste, vier Werkzeuge im Stroh). Mit Lager: nah 85.612 und 18, fern 7.543 und 17.
 
-**Holzwaren und ihr Stand** (`requisiten/holzwaren/*.glb`, Bauquellen [tools/modelle/holzwaren](../../tools/modelle/holzwaren/); `requisiten/marktstand/holz.glb`): sechs Waren und der zweite leichte Stand, noch nicht eingebaut. Aufbau, Knotennamen, Stoff und Metadaten wie beim Schmiedestand, nur mit Giebeldach (First längs, Sparren an beiden Seiten) und 14 Warenpunkten: 12 auf und neben dem Tisch, 2 an der Stange (`Ware_Haken_Armbrust_1` und `_2`). Schrank, Truhe und ein Schemel stehen am Boden. Möbel haben den Ursprung unten in der Mitte, Gehstock und Armbrust in der Griffmitte. Die Punkte `Ware_Holzzapfen_1` bis `_3` zeigen auf das vorhandene `innen/props/holzzapfen`; dieses Modell hat keine Fernform und bleibt fern unverändert.
+**Holzwaren und ihr Stand** (`requisiten/holzwaren/*.glb`, Bauquellen [tools/modelle/holzwaren](../../tools/modelle/holzwaren/); `requisiten/marktstand/holz.glb`): sechs Waren und der zweite leichte Stand, noch nicht eingebaut. Aufbau, Knotennamen, Stoff und Metadaten wie beim Schmiedestand, nur mit Giebeldach (First längs, Sparren an beiden Seiten) und 21 Warenpunkten: 12 auf und neben dem Tisch, 7 im Lager (eine Truhe auf dem Karren, vier Gehstöcke im Fass, zwei Bund Holzzapfen im Korb), 2 an der Stange (`Ware_Haken_Armbrust_1` und `_2`). Schrank, Truhe und ein Schemel stehen am Boden. Möbel haben den Ursprung unten in der Mitte, Gehstock und Armbrust in der Griffmitte. Die Punkte `Ware_Holzzapfen_1` bis `_5` zeigen auf das vorhandene `innen/props/holzzapfen`; dieses Modell hat keine Fernform und bleibt fern unverändert.
 
 | Holzwarenstand | Dreiecke | Zeichenaufrufe |
 |---|---|---|
 | nah, Gestell und Tisch | 20.685 | 2 |
-| nah, mit der ganzen Ware | 48.823 | 9 |
+| nah, mit Ware und Lager | 63.586 | 12 |
 | fern, Gestell und Tisch (`Stand_Fern`) | 785 | 1 |
-| fern, mit der ganzen Ware | 5.325 | 8 |
+| fern, mit Ware und Lager | 8.137 | 11 |
 
 Ohne Tritt (300, fern 44), ohne Plane (2.008, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 
-**Steinwaren und ihr Stand** (`requisiten/steinwaren/*.glb`, Bauquellen [tools/modelle/steinwaren](../../tools/modelle/steinwaren/); `requisiten/marktstand/stein.glb`): sieben Waren und der dritte leichte Stand, noch nicht eingebaut. Aufbau, Stoff und Metadaten wie beim Schmiedestand, mit diesen Unterschieden: kein Tisch und kein Tritt. Der Knoten `Tisch` enthält vier Balken, zwei niedrige Böcke und die Bohle, an der die Grabsteine lehnen; `Tritt` fehlt. Der Punkt `Platz_Verkaeufer_Tritt` liegt am Boden an derselben Stelle wie `Platz_Verkaeufer`, der Ausgang führt nach hinten. `Plane` deckt nur die beiden Böcke. 12 Warenpunkte, nichts hängt. Alle Waren haben den Ursprung unten in der Mitte.
+**Steinwaren und ihr Stand** (`requisiten/steinwaren/*.glb`, Bauquellen [tools/modelle/steinwaren](../../tools/modelle/steinwaren/); `requisiten/marktstand/stein.glb`): sieben Waren und der dritte leichte Stand, noch nicht eingebaut. Aufbau, Stoff und Metadaten wie beim Schmiedestand, mit diesen Unterschieden: kein Tisch und kein Tritt. Der Knoten `Tisch` enthält zwei niedrige Böcke und die Bohle, an der die Grabsteine lehnen; `Tritt` fehlt. Der Punkt `Platz_Verkaeufer_Tritt` liegt am Boden an derselben Stelle wie `Platz_Verkaeufer`, der Ausgang führt nach hinten. `Plane` deckt nur die beiden Böcke. 8 Warenpunkte, nichts hängt. Säule, Taufbecken, Mühlstein und Grabmal liegen nicht aus, bleiben aber kaufbar; ihre Modelle bleiben erhalten. Alle Waren haben den Ursprung unten in der Mitte.
 
 | Steinwarenstand | Dreiecke | Zeichenaufrufe |
 |---|---|---|
 | nah, Gestell und Unterlagen | 12.584 | 2 |
-| nah, mit der ganzen Ware | 45.044 | 9 |
+| nah, mit Ware und Lager | 32.283 | 8 |
 | fern, Gestell und Unterlagen (`Stand_Fern`) | 694 | 1 |
-| fern, mit der ganzen Ware | 2.434 | 8 |
+| fern, mit Ware und Lager | 2.350 | 7 |
 
 Der Löwe (`steinfigur.glb`) hat als einzige dieser Waren ein Reliefbild (2048 × 2560, nah und fern in einem Blatt).
 
@@ -60,9 +60,9 @@ Ohne Planen (1.720, fern 56), ohne Schatten, gleiche Stücke zusammen gezeichnet
 | Stand Arzneien | Dreiecke | Zeichenaufrufe |
 |---|---|---|
 | nah, Gestell, Tisch und Tritt | 17.240 | 3 |
-| nah, mit der ganzen Ware | 57.056 | 11 |
+| nah, mit Ware und Lager | 60.118 | 11 |
 | fern, `Stand_Fern` und Tritt | 704 | 2 |
-| fern, mit der ganzen Ware | 5.928 | 10 |
+| fern, mit Ware und Lager | 6.184 | 10 |
 
 Ohne Plane (1.904, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 
@@ -71,9 +71,9 @@ Ohne Plane (1.904, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 | Stand Speis und Trank | Dreiecke | Zeichenaufrufe |
 |---|---|---|
 | nah, Gestell, Tisch und Tritt | 23.752 | 3 |
-| nah, mit der ganzen Ware | 83.936 | 10 |
+| nah, mit Ware und Lager | 96.623 | 14 |
 | fern, `Stand_Fern` und Tritt | 918 | 2 |
-| fern, mit der ganzen Ware | 7.408 | 9 |
+| fern, mit Ware und Lager | 8.705 | 13 |
 
 Ohne Plane (2.580, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 
@@ -82,33 +82,47 @@ Ohne Plane (2.580, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 | Stand Kirchenbedarf | Dreiecke | Zeichenaufrufe |
 |---|---|---|
 | nah, Gestell, Tisch und Tritt | 17.690 | 3 |
-| nah, mit der ganzen Ware | 46.829 | 13 |
+| nah, mit Ware und Lager | 51.103 | 14 |
 | fern, `Stand_Fern` und Tritt | 616 | 2 |
-| fern, mit der ganzen Ware | 2.860 | 12 |
+| fern, mit Ware und Lager | 2.976 | 13 |
 
 Ohne Plane (1.904, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 
-**Duftwaren und ihr Stand** (`requisiten/duftwaren/*.glb`, Bauquellen [tools/modelle/duftwaren](../../tools/modelle/duftwaren/); `requisiten/marktstand/duft.glb`): sieben Waren und der siebte leichte Stand, noch nicht eingebaut. Aufbau, Stoff und Metadaten wie beim Schmiedestand. Bogendach wie beim Arzneistand, Stangen 7 cm dick. 21 Warenpunkte, nichts hängt. Kein durchsichtiger Stoff.
+**Duftwaren und ihr Stand** (`requisiten/duftwaren/*.glb`, Bauquellen [tools/modelle/duftwaren](../../tools/modelle/duftwaren/); `requisiten/marktstand/duft.glb`): sieben Waren und der siebte leichte Stand, noch nicht eingebaut. Aufbau, Stoff und Metadaten wie beim Schmiedestand. Bogendach wie beim Arzneistand, Stangen 7 cm dick. 22 Punkte `Ware_*` (21 Stück Ware und der Lappen neben der Politur), nichts hängt. Kein durchsichtiger Stoff.
 
 | Stand Duftwaren | Dreiecke | Zeichenaufrufe |
 |---|---|---|
 | nah, Gestell, Tisch und Tritt | 17.604 | 3 |
-| nah, mit der ganzen Ware | 64.543 | 10 |
+| nah, mit Ware und Lager | 68.741 | 12 |
 | fern, `Stand_Fern` und Tritt | 704 | 2 |
-| fern, mit der ganzen Ware | 7.137 | 9 |
+| fern, mit Ware und Lager | 7.261 | 11 |
 
 Ohne Plane (1.852, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 
-**Rohstoffe und ihr Stand** (`requisiten/rohstoffwaren/*.glb`, Bauquellen [tools/modelle/rohstoffwaren](../../tools/modelle/rohstoffwaren/); `requisiten/marktstand/rohstoff.glb`): dreizehn Waren und der achte leichte Stand, noch nicht eingebaut. Aufbau, Stoff und Metadaten wie beim Schmiedestand. Giebeldach wie beim Stand für Kirchenbedarf, mit sechs Stangen. Holz, Steine, Garben und Eisen stehen am Boden; die zwei Lagerhölzer gehören zum Gestell und bleiben ausverkauft liegen. Holz und Eisen liegen aufeinander: beim Abverkauf immer das Stück mit der höchsten Nummer zuerst wegnehmen, die Kästen erst nach Silber und Gold. Kein durchsichtiger Stoff.
+**Rohstoffe und ihr Stand** (`requisiten/rohstoffwaren/*.glb`, Bauquellen [tools/modelle/rohstoffwaren](../../tools/modelle/rohstoffwaren/); `requisiten/marktstand/rohstoff.glb`): dreizehn Waren und der achte leichte Stand, noch nicht eingebaut. Aufbau, Stoff und Metadaten wie beim Schmiedestand. Giebeldach wie beim Stand für Kirchenbedarf, mit sechs Stangen. Das Holz liegt am Boden, Steine und Eisen liegen auf dem Karren, Getreide steht in Säcken; die zwei Lagerhölzer gehören zum Gestell und bleiben ausverkauft liegen. Das Holz liegt aufeinander: beim Abverkauf immer das Stück mit der höchsten Nummer zuerst wegnehmen. Silber und Gold liegen in der Kassette; ohne beide zeigt sie den Knoten `Kassette_Zu`. Kein durchsichtiger Stoff.
 
 | Stand Rohstoffe | Dreiecke | Zeichenaufrufe |
 |---|---|---|
 | nah, Gestell, Tisch und Tritt | 20.824 | 3 |
-| nah, mit der ganzen Ware | 86.480 | 18 |
+| nah, mit Ware und Lager | 78.470 | 23 |
 | fern, `Stand_Fern` und Tritt | 818 | 2 |
-| fern, mit der ganzen Ware | 7.406 | 17 |
+| fern, mit Ware und Lager | 7.337 | 22 |
 
 Ohne Plane (1.956, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
+
+**Lager der Marktstände** (`requisiten/lagerwaren/lager.glb`, Bauquellen [tools/modelle/lagerwaren](../../tools/modelle/lagerwaren/)): gemeinsame Behälter aller acht Stände in einer Datei mit einem Stoff und einem Farbbild, noch nicht eingebaut. Jeder Stand hat dafür neben den `Ware_*`-Punkten eigene Punkte `Lager_*`. Deren Metadaten: `modell`, `knoten` (Zustand mit Ware), `knoten_leer` (Zustand ausverkauft; leer = Teil verschwindet), `sicht_m`, dazu bei manchen `ware` (die Ware, zu der der Behälter gehört). Fernform ist `<Knoten>_Fern`. Der Maßstab steckt im Punkt: die kleine Kiste ist `Kiste` mit 0,71. Lager ist nicht anklickbar. `Platz_Feuer` am Stand für Speis und Trank ist die Stelle der Flamme unter dem Kessel; ist der Stand ausverkauft, steht dort `Kessel_Leer`, und das Feuer ist aus.
+
+| Stand | Lager nah | ausverkauft |
+|---|---|---|
+| Schmied | offenes Fass mit Werkzeug im Stroh, Fass, Truhe, Kiste | beide Fässer zu |
+| Holz | Karren mit Truhe, Fass mit Gehstöcken, Korb mit Holzzapfen | Karren und Korb leer, Fass zu |
+| Stein | Karren mit Grabstein im Stroh, Kiste | Karren leer |
+| Arzneien, Duft | kleine Kiste unter dem Tisch, kleine Kiste dahinter | gleich |
+| Speis und Trank | Kessel über der Feuerstelle, zwei Fässer auf dem Bock, Kiste, Karren mit Fass | Kessel leer, Karren leer |
+| Kirche | Kiste unter dem Tisch, kleine Kiste dahinter | gleich |
+| Rohstoffe | vier Säcke zu, zwei offen (Gerste, Roggen), Fass, Kiste, Korb, Kassette, Karren mit Steinen und Eisen | Säcke weg, Kassette zu, Karren und Korb leer |
+
+Alle acht Stände zusammen: nah 536.536 Dreiecke und 112 Zeichenaufrufe, fern 50.493 und 104 (vorher 503.976 und 94, fern 44.417 und 86). Gezählt wie in den Tabellen oben, Schmied und Holz ohne Tritt. Gegenmittel beim Einbau: Behälter aller Stände gemeinsam zeichnen, sie teilen sich einen Stoff.
 
 **Raumlaterne** (`innen/props/laterne.glb`, Bauquellen und Knoten [tools/modelle/laterne](../../tools/modelle/laterne/)): allgemeiner Gegenstand, 1.503 Dreiecke, keine Fernstufe; Bügel, Ring und Haken sind eigene Knoten für die Stellungen hängt, steht und getragen (`Raumlaternen.Winkel`). Die Raummodelle enthalten weiter ihre alten Laternen (Eisenrahmen und vier Scheiben „Glut“). Beim Laden nimmt `KegelflammenErsetzen` die Scheiben und `Raumlaternen.RahmenEntfernen` den Rahmen heraus, die Stange zur Decke bleibt; `Aufstellen` hängt das Modell an ihr Ende (ohne Stange auf die Höhe des alten Stummels, in einem Knoten `Bedienung_*` steht es). Reicht die Stange nicht bis oben, hängt `StangenVerlaengern` das fehlende Stück an die Eisenfläche des Raums an (Höhen in `Raumlaternen.Verlaengerungen`; ändert sich eine Decke oder ein Laternenplatz, nennt der Test die neue Höhe). Fehlt die Datei, bleibt die alte Laterne mit Horn. Die Innenseiten der Hornscheiben zeichnet das Spiel vor der Flamme (`RenderPriority` −1), die Außenseiten danach (+1); das Raumlicht `Licht_<n>` ist unverändert.
 

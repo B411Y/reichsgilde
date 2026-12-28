@@ -222,7 +222,7 @@ def netz(o, angabe):
     uv = m.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv', np.c_[l[:, 0]+u*l[:, 2], 1-(l[:, 1]+v*l[:, 3])].ravel())
     m.polygons.foreach_set('use_smooth', np.ones(len(m.polygons), bool))
     weich = 'ring_seil' in angabe[1:2] or angabe[0] == 'stange' and (angabe[3] is None or angabe[1] == 'kette_fern')
-    if not weich: m.set_sharp_from_angle(angle=math.radians(38))
+    if not weich: m.set_sharp_from_angle(angle=math.radians(62 if set(angabe[:2]) & set(getattr(form, 'WEICH', ())) else 38))
     return m
 
 

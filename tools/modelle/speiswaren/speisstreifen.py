@@ -21,7 +21,7 @@ RAND['starkbier'][-3:] = [(z, y, a, b) for (z, *_), (y, a, b) in zip(RAND['stark
 
 def gefaess(n, w, h, ein=.035, **z): return ('schienen', w, h, *lauf(RAND[n], ein), z)
 HOLZ, WEIDE, TON, GLAS, TUCH, SEIL = dict(rau=.72, metall=0), dict(rau=.7, metall=0), dict(rau=.6, metall=0), dict(rau=.16, metall=0), dict(rau=.92, metall=0), dict(rau=.9, metall=0)
-BIER, BLATT = dict(rau=.3, metall=0, rund=1), dict(rau=.8, metall=0)
+BLATT = dict(rau=.8, metall=0)
 
 STREIFEN = {
 'festbier': {
@@ -42,12 +42,10 @@ STREIFEN = {
     'daube2': ('schienen', 376, 184, [(772, 384), (786, 825)], [(912, 352), (975, 770)], HOLZ),
     'weide': ('schienen', 248, 32, [(785, 837), (850, 825), (950, 783), (1000, 752)], [(785, 857), (850, 841), (950, 800), (1000, 771)], WEIDE),
     'henkel': ('schienen', 376, 64, [(955, 140), (1040, 118), (1095, 143), (1122, 205), (1122, 300), (1100, 420), (1055, 520), (1015, 620)], [(960, 182), (1040, 152), (1072, 165), (1085, 205), (1084, 300), (1066, 400), (1035, 482), (1000, 560)], HOLZ),
-    'bier': ('schienen', 248, 248, *V((532, 158), (900, 158), (900, 262), (532, 262)), BIER),
 },
 'starkbier': {
     'krug': gefaess('starkbier', 632, 440, **TON),
     'henkel': ('schienen', 376, 64, [(912, 142), (965, 112), (1025, 110), (1072, 142), (1098, 200), (1102, 260), (1088, 330), (1048, 418), (1022, 480)], [(912, 200), (940, 192), (978, 184), (1012, 200), (1030, 250), (1028, 310), (1004, 370), (984, 398), (980, 450)], TON),
-    'bier': ('schienen', 248, 248, *V((612, 60), (862, 60), (862, 148), (612, 148)), BIER),
 },
 'weingeist': {
     'glas': gefaess('weingeist', 504, 376, **GLAS),
@@ -66,9 +64,6 @@ STREIFEN = {
 },
 'koernermahlzeit': {
     'schale': ('schienen', 376, 440, [(655, 922), (640, 872), (612, 800), (590, 700), (580, 602)], [(825, 922), (840, 872), (868, 800), (890, 700), (900, 602)], HOLZ),
-    'brei': ('schienen', 248, 248, *V((455, 340), (795, 300), (795, 548), (500, 522)), dict(rau=.5, metall=0)),
-    'holz': ('schienen', 184, 48, [(1034, 170), (948, 315)], [(1078, 190), (986, 330)], HOLZ),
-    'knauf': ('schienen', 64, 64, *V((1050, 58), (1132, 58), (1126, 124), (1048, 118)), HOLZ),
 },
 'schaedelbrand': {
     'krug': gefaess('schaedelbrand', 632, 440, **dict(TON, rau=.42)),

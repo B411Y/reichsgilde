@@ -4,7 +4,8 @@ RAND wie in ../arzneiwaren/arzneistreifen.py: (Höhe in cm, y, x links, x rechts
 """
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'arzneiwaren'))
-from arzneistreifen import V, lauf, umriss  # noqa: E402
+from arzneistreifen import STREIFEN as ARZNEISTREIFEN, V, lauf, umriss  # noqa: E402
+ARZNEI = ARZNEISTREIFEN['heilsalbe']      # Holz des Deckels wie bei der Salbendose
 
 VORLAGE = {w: 'ware_'+w for w in ('politur', 'fechterduft', 'blume', 'moschusduft', 'heiligenduft', 'giftdolch', 'schattendolch')}
 RAND = {
@@ -30,8 +31,8 @@ SILBER, GOLD, EISEN, GRUEN = dict(rau=.4, metall=.55, hell=1.1), dict(rau=.4, me
 STREIFEN = {
 'politur': {
     'napf': gefaess('napf', 312, 376, 0, **HOLZ),
-    'wachs': ('schienen', 376, 376, *V((322, 154), (1158, 154), (1158, 514), (322, 514)), dict(rau=.4, metall=0, rund=1)),
-    'lappen': ('schienen', 248, 248, *V((985, 432), (1192, 348), (1256, 705), (1040, 800)), TUCH),
+    'deckel': (*ARZNEI['deckel'][:-1], dict(ARZNEI['deckel'][-1], bild='ware_heilsalbe')), 'holz': (*ARZNEI['holz'][:-1], dict(ARZNEI['holz'][-1], bild='ware_heilsalbe')),
+    'lappen': ('schienen', 248, 248, *V((1120, 400), (1215, 385), (1255, 680), (1075, 725)), TUCH),
 },
 'fechterduft': {
     'glas': ('schienen', 504, 184, [(705, 925), (680, 860), (668, 780), (665, 680), (672, 580), (690, 480), (706, 410)], [(778, 925), (785, 860), (787, 780), (786, 680), (783, 580), (777, 480), (770, 385)], GLAS),
