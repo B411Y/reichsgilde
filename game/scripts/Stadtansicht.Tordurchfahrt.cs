@@ -7,7 +7,7 @@ namespace Reichsgilde;
 
 /// <summary>
 /// Karren in den Stadttoren (Teil der <c>partial class Stadtansicht</c>): liest die freie Breite jeder Torburg aus ihrem Modell (<see cref="Torlaibung"/>) und gibt jedem Weg seine
-/// <see cref="Torspur"/>; Gegenverkehr wartet vor dem Tor nach derselben Regel wie am Marktplatz (<see cref="Platzvorfahrt{T}"/>). Gerechnet wird dort, ohne Godot und mit Tests.
+/// <see cref="Torspur"/>; Gegenverkehr wartet vor dem Tor nach derselben Regel wie am Marktplatz (<see cref="Torvorfahrt{T}"/>). Gerechnet wird dort, ohne Godot und mit Tests.
 /// </summary>
 public partial class Stadtansicht
 {
@@ -15,7 +15,7 @@ public partial class Stadtansicht
     private readonly Dictionary<Mesh, List<(float Von, float Bis, float Links, float Rechts)>> _torprofile = new();
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Vector3[], Dictionary<float, Dictionary<string, Torspur>>> _torspuren = new();
     private readonly Torspur.Merker _torBoegen = new();
-    private readonly Platzvorfahrt<Karren> _torvorfahrt = new();
+    private readonly Torvorfahrt<Karren> _torvorfahrt = new();
     private (int Stand, List<Marktflaeche.Rechteck> Flaechen)? _torUmgebung;
 
     /// <summary>Merkt eine Torburg für die Karren, mit ihrem Netz und ihren Feuerkörben.</summary>
@@ -45,13 +45,14 @@ public partial class Stadtansicht
 
     private (Vector3[] Weg, float Spur, IEnumerator<Dictionary<string, Torspur>?> Schritte)? _torArbeit;
 
-    /// <summary>Rechnet die Torspuren eines fertigen Weges im Voraus (<see cref="KarrenwegeVorrechnen"/>): Beim ersten Fahren wäre es ein kleiner Ruck.</summary>
+    /// <summary>Rechnet die Torspuren eines fertigen Weges im Voraus (<see cref="KarrenwegeVorrechnen"/>): Beim ersten Fahren wäre es ein Ruck, bis rund 0,3 s.
+    /// Sonderwege, die erst bei der Abfahrt zusammengesetzt werden, rechnet <see cref="TorspurVon"/> dort in einem Zug.</summary>
     private void TorspurVorrechnen(Vector3[] weg, float spur)
     {
         if (_stadttore.Count > 0 && _begehbar is not null && weg.Length >= 2) _torArbeit = (weg, spur, TorspurSchritte(weg, WegLaenge(weg), spur).GetEnumerator());
     }
 
-    // Ein kurzer Schritt; falsch, wenn keine Torspur in Arbeit ist
+    // Ein Schritt (Torspur.FuerSchritte), er kann länger dauern als WegMsJeBild; falsch, wenn keine Torspur in Arbeit ist
     private bool TorSchritt()
     {
         if (_torArbeit is not var (weg, spur, schritte)) return false;
@@ -64,10 +65,11 @@ public partial class Stadtansicht
         return true;
     }
 
-    /// <summary>So weit (Meter) um ein Tor zählt, was sonst im Weg steht.</summary>
-    private const float TorUmkreis = 80f;
+    /// <summary>So weit (Meter) um ein Tor zählt, was sonst im Weg steht: so weit reicht die Rechnung (<see cref="Torspur"/>) und etwas mehr.</summary>
+    private const float TorUmkreis = 130f;
 
-    /// <summary>Bis zu welcher Stelle (gefahrene Meter) darf dieser Wagen, ohne im Stadttor dem Gegenverkehr zu begegnen? <c>float.MaxValue</c>: Kein Tor hält ihn auf.</summary>
-    private float TorGrenze(Karren karren, Vector3[] weg, float laenge, float spur, bool hin, float gefahren, float wunsch, bool sichtbar, float sekunden) =>
-        TorspurVon(weg, laenge, karren.Typ, spur)?.Vorfahrt is { } tor ? _torvorfahrt.Grenze(karren, tor, hin, gefahren, wunsch, sichtbar, sekunden) : float.MaxValue;
+    /// <summary>Bis zu welcher Stelle (gefahrene Meter) darf dieser Wagen, ohne im Stadttor dem Gegenverkehr zu begegnen oder davor auf einen Wartenden aufzufahren? <c>float.MaxValue</c>: Kein Tor hält ihn auf.</summary>
+    /// <param name="unbeobachtet">Keiner sieht hin: Er wird gleich bei <paramref name="wunsch"/> aufgestellt.</param>
+    private float TorGrenze(Karren karren, Vector3[] weg, float laenge, float spur, bool hin, float gefahren, float wunsch, bool sichtbar, bool unbeobachtet, float sekunden) =>
+        TorspurVon(weg, laenge, karren.Typ, spur) is { DurchTor: true } tor ? _torvorfahrt.Grenze(karren, tor, hin, gefahren, wunsch, sichtbar, unbeobachtet, sekunden) : float.MaxValue;
 }

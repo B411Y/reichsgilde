@@ -870,7 +870,7 @@ public partial class Stadtansicht
                 if (an is not null && k.ZumMarkt) bereich.Bis = Math.Min(bereich.Bis, MarktGrenze(karren, an, weg, k.Meter, true, laenge, deichsel));
                 // Auch vor dem Stadttor: Kommt dort jemand entgegen, blendet er davor aus; ist er schon darin, warten die anderen auf ihn
                 var gefahren = k.ZumMarkt ? k.Meter : laenge - k.Meter;
-                if (TorGrenze(karren, weg, laenge, k.Spur, k.ZumMarkt, gefahren, gefahren, true, 0f) is var tor && tor < float.MaxValue)
+                if (TorGrenze(karren, weg, laenge, k.Spur, k.ZumMarkt, gefahren, gefahren, true, false, 0f) is var tor && tor < float.MaxValue)
                     bereich = k.ZumMarkt ? (bereich.Von, Math.Min(bereich.Bis, tor)) : (Math.Max(bereich.Von, laenge - tor), bereich.Bis);
                 var (meter, weiter) = k.Deckkraft < 1f ? (k.Meter, false) : Karrenblende.Abschied(k.Meter, karren.Typ, k.ZumMarkt, bereich, KarrenWeg2D(weg), laenge, deichsel, k.Spur,
                     pause ? 0f : (float)delta * Math.Max(k.Tempo, 1f), _abschiedReihe, KlappbrueckeOffenheit > 0f ? KlappbrueckeHaltGemerkt(weg, k.ZumMarkt, karren.Typ) : null);
@@ -1019,7 +1019,7 @@ public partial class Stadtansicht
         var linie = KarrenWeg2D(weg);
         (System.Numerics.Vector2 Zug, System.Numerics.Vector2 Kurs) OhneTor(float m) => platz?.Gilt(m, hin, deichsel) == true ? platz.Zugpunkt(m, hin, deichsel) : an?.Zugpunkt(m, hin, deichsel) ?? ab?.Zugpunkt(laenge - m, false, deichsel)
             ?? Karrenblende.Zugpunkt(linie, laenge, m, hin, deichsel, spur);
-        return TorspurVon(weg, laenge, typ, spur) is { Vorfahrt: not null } tor ? m => tor.Zugpunkt(m, hin, OhneTor) : OhneTor;
+        return TorspurVon(weg, laenge, typ, spur) is { DurchTor: true } tor ? m => tor.Zugpunkt(m, hin, OhneTor) : OhneTor;
     }
 
     /// <summary>

@@ -55,7 +55,9 @@ public partial class Stadtansicht
             else if (_kolonne.Aufstellen(ich, andere) is var platz && platz < ich.Gefahren) grenze = platz;
         if (!setzen && PlatzspurVon(weg, laenge, karren.Typ, spur) is { } s && s.Plaetze(hin).Count > 0)
             grenze = Math.Min(grenze, _platzvorfahrt.Grenze(karren, s, hin, gefahren, naechste, k.Deckkraft > 0f, sekunden));
-        if (!setzen) grenze = Math.Min(grenze, TorGrenze(karren, weg, laenge, spur, hin, gefahren, naechste, k.Deckkraft > 0f, sekunden)); // Gegenverkehr im Stadttor
+        // Gegenverkehr und Schlange am Stadttor, auch für den, den keiner sieht: Sonst käme er mitten im Tor ins Bild
+        if (!setzen || ich.Gefahren > start) // wer noch am Anfang seiner Fahrt steht, versperrt nichts
+            grenze = Math.Min(grenze, TorGrenze(karren, weg, laenge, spur, hin, gefahren, setzen ? ich.Gefahren : naechste, setzen || k.Deckkraft > 0f, setzen, sekunden));
         return grenze == float.MaxValue ? null : hin ? grenze : laenge - grenze;
     }
 
