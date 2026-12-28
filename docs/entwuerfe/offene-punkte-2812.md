@@ -20,7 +20,7 @@ In der Liste vom 27.12. ([offene-punkte-2712.md](offene-punkte-2712.md)) waren 3
 - **Ungeprüft:** D305 und D308 brauchen eine Rechnung in Blender, K87 einen Lauf des Kerns. Beides gibt es hier nicht.
 - **Nicht in dieser Liste:** Seit dem 27.12. sind in den Bereichsdateien 38 Zeilen neu oder neu gefasst. Sie sind nicht bewertet.
 - **In Arbeit** (andere Branches, nicht gestrichen): K105 und der Anfang des Mehrspielers (K2, K3, K22, K25, K97, K102).
-- **Nachtrag 28.12. (PR #…):** Nach der Prüfung erledigt, am Code belegt: D404, D443, D279, D433, K107, O11, O40, O52, O53, O56, M17, M31. Teilweise erledigt: K111 (Stückzahlen teils noch ohne `Zahlenformat`) und D317 (Blätter im Vorladen, Ladezeit nicht gemessen). D394 bleibt offen. Die Zahlen oben gelten für `main` 2af19b2f.
+- **Nachtrag 28.12. (PR #…):** Nach der Prüfung erledigt, am Code belegt: D404, D443, D279, D433, K107, O11, O40, O52, O53, O56, M17, M31. Teilweise erledigt: K111 (Stückzahlen teils noch ohne `Zahlenformat`, `Karren.AuftragAnnehmen` lädt in Auftragsreihenfolge) und D317 (Blätter im Vorladen, Ladezeit nicht gemessen). D394 bleibt offen. Die Zahlen oben gelten für `main` 2af19b2f.
 
 ## Die 20 wichtigsten offenen Punkte
 
@@ -59,7 +59,7 @@ Die Auswahl beruht auf der Liste vom 27.12. und ist mit den Ergebnissen vom 28.1
 | K40 | Beim Ändern einer berechneten Bauzone das Merkmal „berechnet“ löschen (Empfehlung im Eintrag) | kern |
 | L20 | Deutzer Nordtor: Weg und Tor um 5 cm zusammenlegen, beim nächsten Neubau der Karte | leveldesign |
 
-Am 28.12. erledigt (PR #…): D404, D443, D279, K107, O40, O53, O56, O11, O52, M31, M17; von K111 bleibt nur das `Zahlenformat`. D394 ist offen und größer als gedacht (siehe `docs/bereiche/darstellung.md`).
+Am 28.12. erledigt (PR #…): D404, D443, D279, K107, O40, O53, O56, O11, O52, M31, M17; von K111 bleiben das `Zahlenformat` der Stückzahlen und die Ladereihenfolge in `Karren.AuftragAnnehmen` (folgt noch dem Auftrag, siehe `docs/bereiche/kern.md`). D394 ist offen und größer als gedacht (siehe `docs/bereiche/darstellung.md`).
 
 ## Fragen an den Nutzer
 
@@ -681,7 +681,7 @@ Stand und Beleg wie in [offene-punkte-2712.md](offene-punkte-2712.md). „Fundst
 | K105 | offen, neu · in Arbeit | einzeln | (Balancing, 24.12.2026) Nach „Balancing 5“ (Datenversion 113, unten) noch außerhalb der Ziele: Geldleiher +15 % (wagemutig … |
 | K107 | erledigt (28.12.) | einzeln | (von Leveldesign, 25.12.2026) Mauerplan: Steht ein Tor auf einer Ecke der Mauer, kürzt er nur die Strecke, auf der das Tor … |
 | K109 | wartet auf den Nutzer, neu | einzeln | (Karrenfenster, 26.12.2026) Frage an den Nutzer: Was tut ein automatisch fahrender Karren mit dem Rest, der nicht ins Lager … |
-| K111 | teilweise erledigt, `Zahlenformat` offen | einzeln | (Karrenfenster, Prüfung 26.12.2026) HandelsauftragVerboten und HandelsauftragStarten: Sind mehrere Posten falsch, hängt der … |
+| K111 | teilweise erledigt, `Zahlenformat` und Ladereihenfolge offen | einzeln | (Karrenfenster, Prüfung 26.12.2026) HandelsauftragVerboten und HandelsauftragStarten: Sind mehrere Posten falsch, hängt der … |
 | K112 | offen, neu | einzeln | (Karrenfenster, 26.12.2026) Beim Einmergen in kern/heumarkt-halte: Dort gibt es Karren.Karrennummer (für die Halteplätze, … |
 | O1 | offen, im Spiel prüfen | Fundstelle | Charaktereditor, Oberfläche (Branch phase5/charaktereditor-gesamt, 03.12.2026): Kern, Fenster und Kopf z_m1 (v2, Dateien … |
 | O2 | offen | Fundstelle | Charaktereditor, Ohren (Branch phase5/editor-ohren, 03.12.2026): Elben- und Orkohren färben jetzt mit (Klicktest, 11 von 18 … |
