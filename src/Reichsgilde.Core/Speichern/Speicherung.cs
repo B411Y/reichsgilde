@@ -87,7 +87,8 @@ public static class Speicherung
     /// Kennungen, gilt nur sie – ohne passenden Eintrag kommt kein Konto zurück statt eines fremden.</param>
     /// <returns>Die Simulation und das Konto des Menschen an diesem Rechner: nach der <paramref name="kennung"/>, sonst das beim Speichern genannte. Null,
     /// wenn das nicht feststeht: keine passende Kennung, oder mehrere Menschen und keiner mit Kennung (sonst bekäme jeder Rechner das Haus dessen, der
-    /// gespeichert hat). Dann wählt der Aufrufer aus <see cref="Simulation.Menschen"/>.</returns>
+    /// gespeichert hat). Dann wählt der Aufrufer aus <see cref="Simulation.Menschen"/>. Mit <paramref name="kennung"/> zählt dafür jedes Haus ohne KI, auch
+    /// wenn die Liste fehlt; das Einzelspiel hat immer genau eines.</returns>
     /// <exception cref="SpielstandFehler">Wenn die Datei nicht passt – mit verständlicher Begründung.</exception>
     public static (Simulation Simulation, Konto? Spieler) Laden(string json, Bauen.Stadtkarte? karte = null, string? kennung = null)
     {
@@ -132,8 +133,8 @@ public static class Speicherung
                 var mitKennung = simulation.Menschen.Any(m => m.Kennung is not null);
                 if (kennung is not null && mitKennung)
                     spieler = simulation.Menschen.FirstOrDefault(m => m.Kennung == kennung)?.Konto;
-                else if (simulation.Menschen.Count <= 1 || mitKennung) // mehrere Menschen, keiner mit Kennung: Wer hier sitzt, weiß niemand – nicht raten
-                    spieler = gespeichertVon;
+                else if (mitKennung || simulation.Menschen.Count <= 1 && (kennung is null || w.Konten.Count(k => !FuehrtKi(w, k)) <= 1))
+                    spieler = gespeichertVon; // sonst: mehrere Menschen (auch wenn die Liste fehlt oder nicht alle nennt), keiner mit Kennung – nicht raten
                 if (stand.Menschen is null && spieler is not null) simulation.Menschen = new[] { new Partie.Mitspieler(spieler) };
             }
             if (simulation.Wirtschaft is null && stand.Warteschlange is { Count: > 0 })
@@ -155,7 +156,7 @@ public static class Speicherung
         {
             if (m is null || m.Konto < 0 || m.Konto >= konten.Count) throw Fehlerhaft("Ein Spieler im Spielstand hat kein Haus.");
             if (liste.Any(x => x.Konto == konten[m.Konto])) throw Fehlerhaft($"{konten[m.Konto].Inhaber} gehört im Spielstand zwei Spielern.");
-            if (!w.IstMenschenhaus(konten[m.Konto])) throw Fehlerhaft($"{konten[m.Konto].Inhaber} steht in der Liste der Spieler, wird aber von der KI geführt.");
+            if (FuehrtKi(w, konten[m.Konto])) throw Fehlerhaft($"{konten[m.Konto].Inhaber} steht in der Liste der Spieler, wird aber von der KI geführt.");
             if (m.Kennung is not null && liste.Any(x => x.Kennung == m.Kennung)) throw Fehlerhaft("Zwei Spieler im Spielstand haben dieselbe Kennung.");
             liste.Add(new Partie.Mitspieler(konten[m.Konto], m.Spielername, m.Kennung));
         }
@@ -173,9 +174,15 @@ public static class Speicherung
 
     /// <summary>Warum dieses Haus nicht das des Spielers sein kann (null: es kann) – beim Speichern und beim Laden dieselbe Regel.</summary>
     private static string? SpielerkontoFehler(Stadtwirtschaft w, Konto konto, IReadOnlyList<Partie.Mitspieler>? menschen) =>
-        !w.IstMenschenhaus(konto) ? $"{konto.Inhaber} soll das Haus des Spielers sein, wird aber von der KI geführt."
+        FuehrtKi(w, konto) ? $"{konto.Inhaber} soll das Haus des Spielers sein, wird aber von der KI geführt."
         : menschen is not null && menschen.All(m => m.Konto != konto) ? $"{konto.Inhaber} soll das Haus des Spielers sein, fehlt aber in der Liste der Spieler."
         : null;
+
+    /// <summary>
+    /// Führt die KI dieses Haus? Beides zählt: Beim Würfeln und Setzen der Startplätze fragt <see cref="Stadtwirtschaft.IstMenschenhaus"/> nur die Startreihenfolge,
+    /// denn angemeldet ist dann noch keine KI. Ein Spielstand, der trotzdem eine nennt, widerspricht sich.
+    /// </summary>
+    private static bool FuehrtKi(Stadtwirtschaft w, Konto konto) => w.IstKiHaus(konto) || !w.IstMenschenhaus(konto);
 
     private static SpielstandFehler Fehlerhaft(string grund) => new($"Der Spielstand ist fehlerhaft: {grund}");
 

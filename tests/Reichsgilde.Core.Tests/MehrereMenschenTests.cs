@@ -369,7 +369,10 @@ static class MehrereMenschenTests
                          (k => k["Menschen"]![1]!["Konto"] = 0, "gehört im Spielstand zwei Spielern"), (k => k["Menschen"]![1]!["Kennung"] = "rechner-1", "dieselbe Kennung"),
                      })
                 Pruefe.WirftMitMeldung(() => Speicherung.Laden(Mit(aendern)), teil);
-            var (ohne, spieler) = Speicherung.Laden(Mit(k => k.AsObject().Remove("Menschen")), kennung: "rechner-1");
+            Pruefe.WirftMitMeldung(() => Speicherung.Laden(Mit(k => k["Menschen"]![0]!.AsObject().Remove("Konto"))), "hat kein Haus"); // nicht still Haus 0
+            var ohneListe = Mit(k => k.AsObject().Remove("Menschen"));
+            Pruefe.Gleich(null, Speicherung.Laden(ohneListe, kennung: "rechner-1").Spieler); // zwei Häuser ohne KI: Welches das eigene ist, steht nirgends
+            var (ohne, spieler) = Speicherung.Laden(ohneListe);
             Pruefe.Gleich(spieler, ohne.Menschen.Single().Konto);
             Pruefe.Gleich("Haus Kranich", spieler!.Inhaber);
             // Einzelspiel: ein Mensch ohne Namen und Kennung; eine Kennung des Rechners stört nicht
@@ -448,6 +451,50 @@ static class MehrereMenschenTests
                 var stand = Speicherung.Speichern(allein, allein.Wirtschaft!.Konten[0]);
                 foreach (var kennung in new[] { null, "rechner-1" }) Pruefe.Gleich("Haus Hammerschmid", Speicherung.Laden(stand, kennung: kennung).Spieler!.Inhaber);
             }
+        }),
+
+        ("Mehrere Menschen: Fehlt die Liste der Menschen oder nennt sie nicht alle, bekommt ein Rechner mit Kennung kein fremdes Haus", () =>
+        {
+            foreach (var mitKennung in new[] { true, false })
+                foreach (var wuerfeln in new[] { false, true })
+                {
+                    var sim = Partie("messstadt", Haeuser(3).Select(h => mitKennung ? h : h with { Kennung = null }).ToList(), 2, wuerfeln: wuerfeln);
+                    var json = Speicherung.Speichern(sim, sim.Wirtschaft!.Konten[1]);
+                    var (ohne, gekuerzt) = (JsonNode.Parse(json)!.AsObject(), JsonNode.Parse(json)!.AsObject());
+                    ohne.Remove("Menschen");
+                    gekuerzt["Menschen"] = new JsonArray(gekuerzt["Menschen"]![1]!.DeepClone());
+                    foreach (var stand in new[] { ohne, gekuerzt }) Pruefe.Gleich(null, Speicherung.Laden(stand.ToJsonString(), kennung: "rechner-1").Spieler);
+                }
+            // Gegenprobe Einzelspiel: ein Haus ohne KI – die Kennung des Rechners stört nicht, auch beim Würfeln
+            foreach (var wuerfeln in new[] { false, true })
+            {
+                var sim = Partie("messstadt", new[] { new Spielerhaus("Hammerschmid") }, 3, wuerfeln: wuerfeln);
+                Pruefe.Gleich("Haus Hammerschmid", Speicherung.Laden(Speicherung.Speichern(sim, sim.Wirtschaft!.Konten[0]), kennung: "rechner-1").Spieler!.Inhaber);
+            }
+        }),
+
+        ("Mehrere Menschen: Beim Würfeln um die Startplätze kann ein Haus nicht zugleich einem Menschen und einem angemeldeten Rivalen gehören", () =>
+        {
+            var rivale = JsonNode.Parse(Speicherung.Speichern(Partie("messstadt", Haeuser(2), 2)))!["Wirtschaft"]!["Rivalen"]!.AsArray().First(r => (int)r!["Konto"]! == 2)!;
+            var sim = Partie("messstadt", Haeuser(2), 2, wuerfeln: true);
+            var json = Speicherung.Speichern(sim, sim.Wirtschaft!.Konten[0]);
+            string Mit(bool liste, bool konto)
+            {
+                var k = JsonNode.Parse(json)!;
+                k["Wirtschaft"]!["Rivalen"]!.AsArray().Add(rivale.DeepClone());
+                k["Wirtschaft"]!["Startreihenfolge"]!["Teilnehmer"]!.AsArray().First(t => (int)t!["Konto"]! == 2)!["Profil"] = null;
+                if (liste) k["Menschen"]![0]!["Konto"] = 2; else k.AsObject().Remove("Menschen");
+                if (konto) k["Spielerkonto"] = 2;
+                return k.ToJsonString();
+            }
+            var name = sim.Wirtschaft.Konten[2].Inhaber;
+            Pruefe.WirftMitMeldung(() => Speicherung.Laden(Mit(true, true), kennung: "rechner-1"), $"{name} steht in der Liste der Spieler, wird aber von der KI geführt");
+            Pruefe.WirftMitMeldung(() => Speicherung.Laden(Mit(false, true)), $"{name} soll das Haus des Spielers sein, wird aber von der KI geführt");
+            // Gegenprobe: Gültige Stände laden in jeder Lage bis zum Ende des Setzens
+            StartreihenfolgeTests.Auswuerfeln(sim.Wirtschaft);
+            Pruefe.Gleich("Haus Kranich", Speicherung.Laden(Speicherung.Speichern(sim, sim.Wirtschaft.Konten[0]), kennung: "rechner-2").Spieler!.Inhaber);
+            StartreihenfolgeTests.Aussetzen(sim.Wirtschaft, orte => orte[orte.Count / 2]);
+            Pruefe.Gleich("Haus Kranich", Speicherung.Laden(Speicherung.Speichern(sim, sim.Wirtschaft.Konten[0]), kennung: "rechner-2").Spieler!.Inhaber);
         }),
 
         ("Mehrere Menschen: Die Prüfsumme merkt, wenn nur ein Rechner die Regel „endet ohne Menschen“ eingeschaltet hat – sonst bleibt sie, wie sie war", () =>

@@ -101,7 +101,7 @@ public sealed record Speicherstand
 /// <summary>Ein Mensch der Partie (siehe <see cref="Mitspieler"/>): Kontonummer, Name und Kennung seines Rechners. Leere Felder fehlen in der Datei.</summary>
 public sealed record MitspielerStand
 {
-    public int Konto { get; init; }
+    public int Konto { get; init; } = -1; // fehlt das Feld, ist es kein Haus (sonst wäre es still das erste)
 
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? Spielername { get; init; }
