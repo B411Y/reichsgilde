@@ -222,7 +222,9 @@ def netz(o, angabe):
     co = np.empty(len(m.vertices)*3); m.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
     N = np.empty((nl, 3)); C = np.empty((nl, 3))
     for p in m.polygons: N[p.loop_start:p.loop_start+p.loop_total] = p.normal; C[p.loop_start:p.loop_start+p.loop_total] = p.center
-    n, u, v = zuordnen(co[vi], N, C, angabe)
+    p = co[vi]
+    while angabe[0] == 'lage': p, N, C, angabe = form.zurueck(p, N, C, angabe, np)      # Teil wurde als Ganzes verschoben: im ursprünglichen Ort zuordnen
+    n, u, v = zuordnen(p, N, C, angabe)
     u = np.clip(u, .004, .996); v = np.clip(v, .01, .99); l = np.array([LAGE[q][:4] for q in n])
     uv = m.uv_layers.new(name='UVMap'); uv.data.foreach_set('uv', np.c_[l[:, 0]+u*l[:, 2], 1-(l[:, 1]+v*l[:, 3])].ravel())
     m.polygons.foreach_set('use_smooth', np.ones(len(m.polygons), bool))
@@ -326,9 +328,9 @@ for ware, knoten in form.alle().items():
     bpy.context.view_layer.update()
     for o in fertig:
         if o.name.endswith('_Fern'):
-            if ware in getattr(form, 'SCHATTEN_FERN', {}): verschatten(o, form.WEITE[ware], (), form.SCHATTEN_FERN[ware])
+            if ware in getattr(form, 'SCHATTEN_FERN', {}): verschatten(o, form.WEITE[ware], [q for q in fertig if q.name in getattr(form, 'PARTNER', {}).get(o.name, ())], form.SCHATTEN_FERN[ware])
             continue
-        partner = [q for q in fertig if ware == 'silberringe' and not q.name.endswith('_Fern')]
+        partner = [q for q in fertig if ware == 'silberringe' and not q.name.endswith('_Fern') or q.name in getattr(form, 'PARTNER', {}).get(o.name, ())]      # PARTNER: Teile, die am selben Ort stehen und mit verschatten
         verschatten(o, getattr(form, 'WEITE', {}).get(ware, .012 if 'kette' in ware else .03), partner, getattr(form, 'SCHATTEN', {}).get(ware, (.38, .70)))
     for o in fertig:
         if ware in getattr(form, 'VERDECKT', ()): innen_weg(o, getattr(form, 'RAND_INNEN', {}).get(ware, 2e-4))

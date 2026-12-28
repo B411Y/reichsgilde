@@ -711,7 +711,7 @@ AUSLAGE_KIRCHE = [
     *reihe('Reliquiar', 'reliquiar', 'Reliquiar', [(3, -28, 0)], _k),
     *[(f'Hetzschrift_{i+1}', 'requisiten/kirchenwaren/hetzschrift', ['Hetzschrift'], (x, y), (0, 0, w), .24*i) for i, (x, y, w) in enumerate(((34, -31.5, 16), (35, -30.5, 7), (37, -30, -4)))],
 ]
-LAGER_KIRCHE = [vorrat('Kiste', 'Kiste', 'Kiste', (-37.5, -50, 0)), vorrat('Kiste_Hinten', 'Kiste', 'Kiste', (124, 129, 0), -4, maß=.71),
+LAGER_KIRCHE = [vorrat('Kiste', 'Kiste', 'Kiste', (-37.5, -50, 0)), vorrat('Kiste_Hinten', 'Kiste', 'Kiste', (127, 137, 0), -4, maß=.71),
                 vorrat('Karren', 'Karren', 'Karren', (*KARREN['kirche'][:2], 0), KARREN['kirche'][2]), vorrat('Karrenplane', 'Karrenplane', 'Karrenplane', (*auf_karren('kirche', 0), LADE), KARREN['kirche'][2])]
 SICHT.update(papier=32, kerze=30, lehrschrift=26, hetzschrift=20, psalter=26, stundenbuch=22, reliquiar=34)
 PUNKTE_KIRCHE = {

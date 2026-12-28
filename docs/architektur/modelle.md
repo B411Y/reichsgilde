@@ -124,6 +124,22 @@ Ohne Plane (1.956, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 
 Beschlag, Holzzapfen und Eisenbündel kommen aus `innen/` und haben selbst keine Fernform. Ihre Punkte tragen deshalb zusätzlich `modell_fern` und `knoten_fern`: fern den Knoten aus der Lagerdatei zeigen (`Beschlag_Fern`, `Holzzapfen_Fern`, `Eisenbuendel_Fern`; gleicher Ursprung, Drehung und Maßstab). `Lager_Kassette` und die beiden Schatullen tragen `hebung_plane_m`: Liegt die Plane auf dem Tisch, den Behälter um diesen Betrag anheben. Jede Schatulle trägt `ware` (`goldkette`, `silberkette`): Ist nur diese Kette ausverkauft, nur diese Schatulle zu zeigen.
 
+**Verkaufswagen für Arzneien und Duftwaren** (`requisiten/verkaufswagen/wagen.glb`, Bauquellen [tools/modelle/wagenwaren](../../tools/modelle/wagenwaren/)): ein gemeinsames Modell mit einem Stoff und einem Farbbild, zwei Fassungen, noch nicht eingebaut. `requisiten/marktstand/arzneiwagen.glb` und `duftwagen.glb` enthalten nur Punkte. Die Metadaten sind dieselben wie bei den Lagerpunkten. Offen ist `knoten`, geschlossen (nachts und ausverkauft) `knoten_leer`; ein leeres `knoten_leer` heißt, das Teil verschwindet.
+
+| Punkt | offen | geschlossen |
+|---|---|---|
+| `Teil_Wagen` | Kasten, Räder mit Keilen, Regal, Deichsel | gleich |
+| `Teil_Dach` | Schindeln gelb und naturweiß oder violett und altrosa | gleich |
+| `Teil_Klappen` | Laden, obere Klappe mit Stützen, Leine, Leiter, Kundentritt | beide Klappen mit Riegel |
+| `Teil_Buendel` | Kräuter oder Lavendel | leer |
+| `Teil_Tritt` (`nur_tritt`) | nur, wenn ein Zwerg oder Halbling verkauft; er steht dann auf `Platz_Verkaeufer_Tritt` | leer |
+| `Ware_*` | alle Waren wie am Tischstand, dazu Vorrat auf dem Regal | nicht zeigen (kein `knoten_leer`) |
+| `Lager_Kiste` | kleine Kiste im Wagen | gleich |
+
+Maße: Platz 3,4 × 1,9 m, Kasten 3,0 × 1,5 m, First 3,26 m, Traufe 2,44 m, Laden 1,15 m, Luke fast über die ganze Seite (2,86 m breit, bis 2,28 m hoch), Regal 1,52 m, Standboden des Verkäufers 0,30 m, übriger Wagenboden 0,55 m. Leiter, Laden und Kundentritt stehen offen über den Platz hinaus. Kunden: `Platz_Kunde_1` und `_2` am Boden, `Platz_Kunde_Zwerg` auf der Stufe von 22 cm, `Platz_Kunde_Halbling` auf der von 44 cm. Der Verkäufer geht über `Platz_Eingang_Aussen` und `Platz_Eingang_Innen` hinein. Für das Schließen gibt es keine Bewegung, nur den Wechsel der Knoten. Der Laden ragt aufgeklappt 0,39 m vor den Platz in den Kundenstreifen.
+
+Dreiecke: Wagen offen rund 18.600 nah und 1.400 fern, mit allen Waren 72.000 bis 73.500 nah und 8.500 bis 9.200 fern; geschlossen 16.400 nah und 1.300 fern. Ein Farbbild von 1024 × 1024 für beide Fassungen.
+
 Ohne Platz an einem Stand, aber erhalten: `requisiten/rohstoffwaren/garbe.glb` und `eisen.glb`, Gold- und Silberkasten in `edelmetall.glb`, die hängenden Formen in `goldkette.glb` und `silberkette.glb` und die vier Steinmodelle Säule, Taufbecken, Mühlstein, Grabmal.
 
 Alle acht Stände zusammen: nah 520.630 Dreiecke und 117 Zeichenaufrufe, fern 45.167 und 109 (vorher 503.976 und 94, fern 44.417 und 86). Gezählt wie in den Tabellen oben, Schmied und Holz ohne Tritt. Gegenmittel beim Einbau: Behälter aller Stände gemeinsam zeichnen, sie teilen sich einen Stoff.
