@@ -275,7 +275,24 @@ def karrenstroh(fern=False):
 
 def karrenbretter(fern=False):
     """Zwei Trennbretter: drei Fächer für Bruchstein, Granit und Eisen."""
-    return [diele(x-1.3, x+1.3, -35.1, 35.1, 0, 17.5, 1, 'karre2', fern, 62) for x in (-15.0, 28.5)]
+    b = .6 if fern else 1.3      # fern dünner, damit die groben Steine sie nicht schneiden
+    return [diele(x-b, x+b, -35.1, 35.1, 0, 17.5, 1, 'karre2', fern, 62) for x in (-15.0, 28.5)]
+
+
+# ---------------------------------------------------------------- Fernformen vorhandener Modelle aus innen/, die selbst keine haben (gleicher Ursprung, gleiches Maß)
+def beschlag_fern():
+    P = [(16, 0), (12.6, 2.3), (10.6, 1.6), (10, 4.9), (7.8, 4.6), (8, 1.9), (0, .95)]; Q = P+[(-x, y) for x, y in P[-2::-1]]; Q += [(x, -y) for x, y in Q[-2:0:-1]]
+    return [(loft([(0, Q), (.6, Q)]), ('kasten', 'eisen', 10))]
+
+
+def holzzapfen_fern():
+    R = [(-5.15-(5.3 if i % 2 else 4.6)*sin(2*pi*i/12+pi/12)*.97, (5.8 if i % 2 else 5.0)*cos(2*pi*i/12+pi/12)) for i in range(12)][::-1]      # Punkte als (-z, y)
+    return [(um_x(loft([(-17, R), (17, R)])), ('kasten', 'weide', 14))]
+
+
+def eisenbuendel_fern():
+    t = [diele(-39+(i % 2), 39-(i % 2)*1.4, y-3.5, y+3.5, 2, 16.6-(i % 3)*.3, 0, 'band', True, 80) for i, y in enumerate((-11.6, -4.2, 3.2, 10.6))]
+    return t+[diele(x-3, x+3, -14, 13, 0, 2.1, 1, 'karre2', True, 62) for x in (-26, 26)]+[diele(x-1.8, x+1.8, -15.6, 14.4, 1.8, 17.6, 1, 'seil', True, 30) for x in (-22, 22)]
 
 
 # ---------------------------------------------------------------- Kessel über der Feuerstelle
@@ -328,7 +345,7 @@ def kessel(voll=True, fern=False):
 def alle():
     _n[0] = 0; T = [('Kiste', kiste, ()), ('Fass_Zu', fass_zu, ()), ('Fass_Offen', fass_offen, ()), ('Fass_Liegend', fass_liegend, ()), ('Sack_Zu', sack_zu, ()), ('Sack_Gerste', sack_offen, ('gerste',)), ('Sack_Roggen', sack_offen, ('roggen',)),
          ('Korb', korb, ()), ('Kassette', kassette, (True,)), ('Kassette_Zu', kassette, (False,)), ('Karren', karren, ()), ('Karrenstroh', karrenstroh, ()), ('Karrenbretter', karrenbretter, ()), ('Kessel', kessel, (True,)), ('Kessel_Leer', kessel, (False,))]
-    return {'lager': [(n+e, f(*a, fern=q), None) for n, f, a in T for e, q in (('', False), ('_Fern', True))]}
+    return {'lager': [(n+e, f(*a, fern=q), None) for n, f, a in T for e, q in (('', False), ('_Fern', True))]+[('Beschlag_Fern', beschlag_fern(), None), ('Holzzapfen_Fern', holzzapfen_fern(), None), ('Eisenbuendel_Fern', eisenbuendel_fern(), None)]}
 
 
 def szenen(): return {w: [f'k{ki}_t{ti} = {t[0]}' for ki, k in enumerate(K) for ti, t in enumerate(k[1])] for w, K in alle().items()}

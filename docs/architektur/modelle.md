@@ -10,7 +10,7 @@ Teil der Architektur-Doku (Übersicht: [ARCHITEKTUR.md](../ARCHITEKTUR.md)). Ble
 
 **Schmiedewaren** (`requisiten/schmiedewaren/*.glb`, Bauquellen [tools/modelle/schmiedewaren](../../tools/modelle/schmiedewaren/)): acht einzelne Waren, noch nicht eingebaut. Je Datei ein Netz nah und eines mit `_Fern`; Farbe, Rauheit und Metall sind eingebettet, die Verschattung steckt in der Eckfarbe (beim Einbau `VertexColorUseAsAlbedo` einschalten). Beim Einbau genau eine Form und Stufe zeigen. Griffware hat den Ursprung in der Griffmitte (Löffelbohrer: zwischen den Griffstellen bei X ±6,8 cm), Ketten gibt es als `_Liegend` und `_Haengend`, der Deckel des Ringkästchens ist ein eigener Knoten. `Dolch` und `Dolchscheide` teilen den Ursprung: beide zeigen heißt eingesteckt.
 
-**Marktstand** (`requisiten/marktstand/schmied.glb`, Bauquellen [tools/modelle/marktstand](../../tools/modelle/marktstand/)): leichter Schmiedestand, noch nicht eingebaut. Netze: `Gestell` (Stangen, Seile, Tuch, Warenstange), `Tisch`, `Tritt` (nur bei Zwerg und Halbling zeigen), `Plane` (nur wenn ausverkauft, immer allein ohne Ware); fern ersetzt `Stand_Fern` Gestell und Tisch, dazu `Tritt_Fern` und `Plane_Fern`. `Stand_Fern` enthält vereinfachte Aufhänger, die Ware an der Stange darf also länger sichtbar bleiben als das Gestell. Ein Stoff für alles, Streifenfarbe und Verschattung stecken in der Eckfarbe: `VertexColorUseAsAlbedo` einschalten, sonst ist das Tuch weiß. Leere Knoten: `Platz_Verkaeufer`, `Platz_Verkaeufer_Tritt`, `Platz_Ausgang_Innen`, `Platz_Ausgang_Aussen`, `Platz_Kunde_1` bis `_3` (Figuren schauen ohne Drehung nach +Z in Godot, zur Kundenseite) und 23 mal `Ware_…` (17 auf dem Tisch, 6 an der Stange), zusammen 30. Jeder Warenpunkt trägt in den Metadaten `extras`: `modell` (Pfad unter `assets/modelle` ohne Endung), `knoten` (welche Netze zeigen) und `sicht_m` (Vorschlag, ab wann ausblenden). Die Ware wird ohne eigene Verschiebung unter den Punkt gehängt. Punkte mit gleichem `modell` und `knoten` zeigen dasselbe Netz: je Netz ein `MultiMeshInstance3D` (auch über mehrere Stände), dann kostet die volle Ware 12 statt 24 Zeichenaufrufe. Die Bauteile sind für die übrigen sieben Stände gedacht. Alle leichten Stände teilen ein Farbbild: `assets/texturen/marktstand/marktstand_farbe.png` (1024 × 1024), die `.glb` verweisen relativ darauf und bleiben deshalb in ihrem Ordner.
+**Marktstand** (`requisiten/marktstand/schmied.glb`, Bauquellen [tools/modelle/marktstand](../../tools/modelle/marktstand/)): leichter Schmiedestand, noch nicht eingebaut. Netze: `Gestell` (Stangen, Seile, Tuch, Warenstange), `Tisch`, `Tritt` (nur bei Zwerg und Halbling zeigen), `Plane` (nur wenn ausverkauft, immer allein ohne Ware); fern ersetzt `Stand_Fern` Gestell und Tisch, dazu `Tritt_Fern` und `Plane_Fern`. `Stand_Fern` enthält vereinfachte Aufhänger, die Ware an der Stange darf also länger sichtbar bleiben als das Gestell. Ein Stoff für alles, Streifenfarbe und Verschattung stecken in der Eckfarbe: `VertexColorUseAsAlbedo` einschalten, sonst ist das Tuch weiß. Leere Knoten: `Platz_Verkaeufer`, `Platz_Verkaeufer_Tritt`, `Platz_Ausgang_Innen`, `Platz_Ausgang_Aussen`, `Platz_Kunde_1` bis `_3` (Figuren schauen ohne Drehung nach +Z in Godot, zur Kundenseite) 27 mal `Ware_…` (17 auf dem Tisch, 4 im offenen Fass, 6 an der Stange) und 4 mal `Lager_…`, zusammen 38. Jeder Warenpunkt trägt in den Metadaten `extras`: `modell` (Pfad unter `assets/modelle` ohne Endung), `knoten` (welche Netze zeigen) und `sicht_m` (Vorschlag, ab wann ausblenden). Die Ware wird ohne eigene Verschiebung unter den Punkt gehängt. Punkte mit gleichem `modell` und `knoten` zeigen dasselbe Netz: je Netz ein `MultiMeshInstance3D` (auch über mehrere Stände), dann kostet die volle Ware 12 statt 24 Zeichenaufrufe. Die Bauteile sind für die übrigen sieben Stände gedacht. Alle leichten Stände teilen ein Farbbild: `assets/texturen/marktstand/marktstand_farbe.png` (1024 × 1024), die `.glb` verweisen relativ darauf und bleiben deshalb in ihrem Ordner.
 
 Stufen des Schmiedestands beim Einbau. Die Stadtkamera ist orthogonal und steht immer 150 m vor dem Blickpunkt, maßgeblich ist deshalb die Bildhöhe (`Camera3D.Size`, im Spiel 25 bis 140 m), nicht der Abstand. Ein Bildpunkt ist Bildhöhe geteilt durch Zeilenzahl; eine Einzelheit löst sich nicht mehr auf, wenn ihr Teilmaß kleiner ist. In der freien Kamera (perspektivisch, 60°) gilt der Abstand.
 
@@ -20,25 +20,25 @@ Stufen des Schmiedestands beim Einbau. Die Stadtkamera ist orthogonal und steht 
 | Goldkette | 1,18 cm je Glied | 12,7 / 17,0 / 25,5 m | 11,0 / 14,7 / 22,1 m |
 | Ringkästchen mit Deckel | 1,5 cm von Ring zu Ring | 16,2 / 21,6 / 32,4 m | 14,0 / 18,7 / 28,1 m |
 
-Vorgabe: In der Stadtansicht die Ketten immer in der vorhandenen Fernform zeigen (selbst ganz nah ist ein Glied höchstens etwa einen Bildpunkt groß), danach das Ringkästchen nach der Tabelle. Das spart nah 33.334 und weitere 4.468 Dreiecke: 71.265 → 37.931 → 33.463. Ob der Wechsel sichtbar springt, wird beim Einbau im Spiel geprüft.
+Vorgabe: In der Stadtansicht die Ketten immer in der vorhandenen Fernform zeigen (selbst ganz nah ist ein Glied höchstens etwa einen Bildpunkt groß), danach das Ringkästchen nach der Tabelle. Das spart nah 8.306 und weitere 4.468 Dreiecke: 46.237 → 37.931 → 33.463 (seit den vereinfachten Ketten vom 28.12.2026, ohne Lager). Ob der Wechsel sichtbar springt, wird beim Einbau im Spiel geprüft.
 
 | Fernstufe, Ware ebenfalls fern | Dreiecke | Zeichenaufrufe |
 |---|---|---|
 | Gestell und Tisch allein (`Stand_Fern`), ab 35 m | 777 | 1 |
 | 32 bis 35 m, dazu das Prunkschwert | 973 | 2 |
 | 30 bis 32 m, dazu 4 Hämmer und 3 Zangen | 1.851 | 4 |
-| mit der ganzen Ware (Bild auf der Tafel) | 5.919 | 13 |
+| mit der ganzen Ware (Bild auf der Tafel) | 3.519 | 13 |
 
-Ohne Tritt (44) und Plane (28), ohne Schatten, gleiche Stücke zusammen gezeichnet. Die Meterangaben folgen `sicht_m`, gerechnet als Abstand einer perspektivischen Kamera. Als `VisibilityRange` taugen sie in der Stadtansicht nicht, weil deren Kamera immer 150 m entfernt steht: beim Einbau in Bildhöhe umrechnen (Abstand × 1,155 bei 60°) und die Grenzen im Spiel festlegen. Diese und die nahen Zahlen sind ohne das Lager gerechnet (28.12.2026 dazugekommen: Fässer, Truhe, Kiste, vier Werkzeuge im Stroh). Mit Lager: nah 85.612 und 18, fern 7.543 und 17.
+Ohne Tritt (44) und Plane (28), ohne Schatten, gleiche Stücke zusammen gezeichnet. Die Meterangaben folgen `sicht_m`, gerechnet als Abstand einer perspektivischen Kamera. Als `VisibilityRange` taugen sie in der Stadtansicht nicht, weil deren Kamera immer 150 m entfernt steht: beim Einbau in Bildhöhe umrechnen (Abstand × 1,155 bei 60°) und die Grenzen im Spiel festlegen. Diese und die nahen Zahlen sind ohne das Lager gerechnet (28.12.2026 dazugekommen: Fässer, Truhe, Kiste, vier Werkzeuge im Stroh). Mit Lager: nah 60.584 und 18, fern 5.127 und 17.
 
-**Holzwaren und ihr Stand** (`requisiten/holzwaren/*.glb`, Bauquellen [tools/modelle/holzwaren](../../tools/modelle/holzwaren/); `requisiten/marktstand/holz.glb`): sechs Waren und der zweite leichte Stand, noch nicht eingebaut. Aufbau, Knotennamen, Stoff und Metadaten wie beim Schmiedestand, nur mit Giebeldach (First längs, Sparren an beiden Seiten) und 21 Warenpunkten: 12 auf und neben dem Tisch, 7 im Lager (eine Truhe auf dem Karren, vier Gehstöcke im Fass, zwei Bund Holzzapfen im Korb), 2 an der Stange (`Ware_Haken_Armbrust_1` und `_2`). Schrank, Truhe und ein Schemel stehen am Boden. Möbel haben den Ursprung unten in der Mitte, Gehstock und Armbrust in der Griffmitte. Die Punkte `Ware_Holzzapfen_1` bis `_5` zeigen auf das vorhandene `innen/props/holzzapfen`; dieses Modell hat keine Fernform und bleibt fern unverändert.
+**Holzwaren und ihr Stand** (`requisiten/holzwaren/*.glb`, Bauquellen [tools/modelle/holzwaren](../../tools/modelle/holzwaren/); `requisiten/marktstand/holz.glb`): sechs Waren und der zweite leichte Stand, noch nicht eingebaut. Aufbau, Knotennamen, Stoff und Metadaten wie beim Schmiedestand, nur mit Giebeldach (First längs, Sparren an beiden Seiten) und 21 Warenpunkten: 12 auf und neben dem Tisch, 7 im Lager (eine Truhe auf dem Karren, vier Gehstöcke im Fass, zwei Bund Holzzapfen im Korb), 2 an der Stange (`Ware_Haken_Armbrust_1` und `_2`). Schrank, Truhe und ein Schemel stehen am Boden. Möbel haben den Ursprung unten in der Mitte, Gehstock und Armbrust in der Griffmitte. Die Punkte `Ware_Holzzapfen_1` bis `_5` zeigen auf das vorhandene `innen/props/holzzapfen`; seine Fernform `Holzzapfen_Fern` liegt in der Lagerdatei (`modell_fern`, siehe Lager der Marktstände).
 
 | Holzwarenstand | Dreiecke | Zeichenaufrufe |
 |---|---|---|
 | nah, Gestell und Tisch | 20.685 | 2 |
 | nah, mit Ware und Lager | 63.586 | 12 |
 | fern, Gestell und Tisch (`Stand_Fern`) | 785 | 1 |
-| fern, mit Ware und Lager | 8.137 | 11 |
+| fern, mit Ware und Lager | 5.377 | 11 |
 
 Ohne Tritt (300, fern 44), ohne Plane (2.008, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 
@@ -46,9 +46,9 @@ Ohne Tritt (300, fern 44), ohne Plane (2.008, fern 28), ohne Schatten, gleiche S
 
 | Steinwarenstand | Dreiecke | Zeichenaufrufe |
 |---|---|---|
-| nah, Gestell und Unterlagen | 12.584 | 2 |
+| nah, Gestell und Unterlagen | 12.184 | 2 |
 | nah, mit Ware und Lager | 32.283 | 8 |
-| fern, Gestell und Unterlagen (`Stand_Fern`) | 694 | 1 |
+| fern, Gestell und Unterlagen (`Stand_Fern`) | 654 | 1 |
 | fern, mit Ware und Lager | 2.350 | 7 |
 
 Der Löwe (`steinfigur.glb`) hat als einzige dieser Waren ein Reliefbild (2048 × 2560, nah und fern in einem Blatt).
@@ -70,9 +70,9 @@ Ohne Plane (1.904, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 
 | Stand Speis und Trank | Dreiecke | Zeichenaufrufe |
 |---|---|---|
-| nah, Gestell, Tisch und Tritt | 23.752 | 3 |
+| nah, Gestell, Tisch und Tritt | 24.132 | 3 |
 | nah, mit Ware und Lager | 96.623 | 14 |
-| fern, `Stand_Fern` und Tritt | 918 | 2 |
+| fern, `Stand_Fern` und Tritt | 994 | 2 |
 | fern, mit Ware und Lager | 8.705 | 13 |
 
 Ohne Plane (2.580, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
@@ -106,7 +106,7 @@ Ohne Plane (1.852, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 | nah, Gestell, Tisch und Tritt | 20.824 | 3 |
 | nah, mit Ware und Lager | 78.470 | 23 |
 | fern, `Stand_Fern` und Tritt | 818 | 2 |
-| fern, mit Ware und Lager | 7.337 | 22 |
+| fern, mit Ware und Lager | 6.255 | 22 |
 
 Ohne Plane (1.956, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 
@@ -122,7 +122,11 @@ Ohne Plane (1.956, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 | Kirche | Kiste unter dem Tisch, kleine Kiste dahinter | gleich |
 | Rohstoffe | vier Säcke zu, zwei offen (Gerste, Roggen), Fass, Kiste, Korb, Kassette, Karren mit Steinen und Eisen | Säcke weg, Kassette zu, Karren und Korb leer |
 
-Alle acht Stände zusammen: nah 536.536 Dreiecke und 112 Zeichenaufrufe, fern 50.493 und 104 (vorher 503.976 und 94, fern 44.417 und 86). Gezählt wie in den Tabellen oben, Schmied und Holz ohne Tritt. Gegenmittel beim Einbau: Behälter aller Stände gemeinsam zeichnen, sie teilen sich einen Stoff.
+Beschlag, Holzzapfen und Eisenbündel kommen aus `innen/` und haben selbst keine Fernform. Ihre Punkte tragen deshalb zusätzlich `modell_fern` und `knoten_fern`: fern den Knoten aus der Lagerdatei zeigen (`Beschlag_Fern`, `Holzzapfen_Fern`, `Eisenbuendel_Fern`; gleicher Ursprung, Drehung und Maßstab). `Lager_Kassette` trägt `hebung_plane_m`: Liegt die Plane auf dem Tisch, die Kassette um diesen Betrag anheben.
+
+Ohne Platz an einem Stand, aber erhalten: `requisiten/rohstoffwaren/garbe.glb` und `eisen.glb`, Gold- und Silberkasten in `edelmetall.glb`, die liegende Silberkette in `silberkette.glb` und die vier Steinmodelle Säule, Taufbecken, Mühlstein, Grabmal.
+
+Alle acht Stände zusammen: nah 511.508 Dreiecke und 112 Zeichenaufrufe, fern 44.235 und 104 (vorher 503.976 und 94, fern 44.417 und 86). Gezählt wie in den Tabellen oben, Schmied und Holz ohne Tritt. Gegenmittel beim Einbau: Behälter aller Stände gemeinsam zeichnen, sie teilen sich einen Stoff.
 
 **Raumlaterne** (`innen/props/laterne.glb`, Bauquellen und Knoten [tools/modelle/laterne](../../tools/modelle/laterne/)): allgemeiner Gegenstand, 1.503 Dreiecke, keine Fernstufe; Bügel, Ring und Haken sind eigene Knoten für die Stellungen hängt, steht und getragen (`Raumlaternen.Winkel`). Die Raummodelle enthalten weiter ihre alten Laternen (Eisenrahmen und vier Scheiben „Glut“). Beim Laden nimmt `KegelflammenErsetzen` die Scheiben und `Raumlaternen.RahmenEntfernen` den Rahmen heraus, die Stange zur Decke bleibt; `Aufstellen` hängt das Modell an ihr Ende (ohne Stange auf die Höhe des alten Stummels, in einem Knoten `Bedienung_*` steht es). Reicht die Stange nicht bis oben, hängt `StangenVerlaengern` das fehlende Stück an die Eisenfläche des Raums an (Höhen in `Raumlaternen.Verlaengerungen`; ändert sich eine Decke oder ein Laternenplatz, nennt der Test die neue Höhe). Fehlt die Datei, bleibt die alte Laterne mit Horn. Die Innenseiten der Hornscheiben zeichnet das Spiel vor der Flamme (`RenderPriority` −1), die Außenseiten danach (+1); das Raumlicht `Licht_<n>` ist unverändert.
 

@@ -360,8 +360,7 @@ SILBER = dict(l=.37, b=.20, r=.076, teil=.54)      # teil < 2l-2r: Nachbargliede
 
 
 def silberkette(form, fern=False):
-    P, oben, unten = ring_offen(form, 50.0, 3.0)
-    t = []
+    P, oben, unten = ring_offen(form, 50.0, 3.0); t = []
     if fern:
         Q = gleich(P+[P[0]], 20)
         Q3 = [(x, y, .28) for x, y in Q]
@@ -369,43 +368,23 @@ def silberkette(form, fern=False):
         t.append((bahn(oval(0, 0, .1, .1, 3), [(unten[0], unten[1]-1.0, .28), (unten[0], unten[1], .28)]), ('kasten', 'silber', 3)))
         t.append((an('cyl(.8,.2,segs=8)', unten[0], unten[1]-1.7, .2), ('flach', 'scheibe', 'z', (unten[0]-.8, unten[0]+.8), (unten[1]-2.5, unten[1]-.9), None)))
         return t, []
-    n = round(laenge(P)/SILBER['teil']); n -= (n+1) % 2          # ungerade, damit unten ein flaches Glied liegt
-    l, b, r = SILBER['l'], SILBER['b'], SILBER['r']
-    G = [(l*cos(w)+(.0), b*sin(w), 0) for w in [2*pi*i/10 for i in range(10)]]
-    G = [((abs(x)**.8)*(1 if x > 0 else -1)*l**.2, y, 0) for x, y, _ in G]
-    lagen = []
+    n = round(laenge(P)/SILBER['teil']); n -= (n+1) % 2; l, b, r = SILBER['l'], SILBER['b'], SILBER['r']; flach, hoch = [], []
     for i, (p, d) in enumerate(abstand_kurve(P, n)):
-        lagen.append(((p[0], p[1], .28), math.degrees(math.atan2(d[1], d[0])), 90 if (i-n//2) % 2 else 0))
-    glied = (bahn(kreis(r, 4), G, True), ('stange', 'silber', G+[G[0]], None), lagen)
-    ux, uy = unten
-    # Öse, Scheibe mit eingetiefter Sechsblatt-Rosette
-    E = [(.0, .5*.5*cos(w), .25*sin(w)) for w in [2*pi*i/10 for i in range(10)]]
-    E = [(ux, uy-.45+a*1.5, .28+c) for _, a, c in E]
-    t.append((bahn(kreis(.09, 5), E, True), ('stange', 'silber', E, None)))
-    m = (ux, uy-1.66)
-    t.append((an('cyl(.17,.24,segs=10) | bevel(all,.04)', ux, uy-.87, .24), ('kasten', 'silber', 3)))      # angelöteter Steg: Öse steckt darin, Unterkante in der Scheibe
-    t.append((an('cyl(.8,.18,segs=20) | bevel(all,.03)', m[0], m[1], .2), ('flach', 'scheibe', 'z', (m[0]-.8, m[0]+.8), (m[1]-.8, m[1]+.8), None)))
+        q = (i-n//2) % 2; (hoch if q else flach).append(((p[0], p[1], .28), math.degrees(math.atan2(d[1], d[0])), 90 if q else 0))
+    A = [(l*.98, 0, 0), (l*.52, b, 0), (-l*.52, b, 0), (-l*.98, 0, 0), (-l*.52, -b, 0), (l*.52, -b, 0)]; B = [(l, 0, 0), (0, b*1.05, 0), (-l, 0, 0), (0, -b*1.05, 0)]
+    gl = [(bahn(kreis(r*1.22, 3), G, True), ('stange', 'silber', G+[G[0]], None), L) for G, L in ((A, flach), (B, hoch))]
+    ux, uy = unten; m = (ux, uy-1.66)
+    E = [(ux, uy-.45+.375*cos(w), .28+.25*sin(w)) for w in [2*pi*i/6 for i in range(6)]]; t.append((bahn(kreis(.1, 3), E, True), ('stange', 'silber', E, None)))
+    t.append((an('cyl(.17,.24,segs=6)', ux, uy-.87, .24), ('kasten', 'silber', 3)))
+    fl = ('flach', 'scheibe', 'z', (m[0]-.8, m[0]+.8), (m[1]-.8, m[1]+.8), None); t.append((an('cyl(.8,.18,segs=14)', m[0], m[1], .2), fl))
     for k in range(6):
-        w = pi/2+k*pi/3
-        q = [(.06, 0), (.33, .115), (.62, 0), (.33, -.115)]
-        qq = [(m[0]+x*cos(w)-y*sin(w), m[1]+x*sin(w)+y*cos(w)) for x, y in q]
-        c = (m[0]+.33*cos(w), m[1]+.33*sin(w)); iq = [(c[0]+(x-c[0])*.72, c[1]+(y-c[1])*.72) for x, y in qq]
-        # erhabener Blattrand mit vertiefter Mitte
-        t.append((f'loft([({z(.27)},{liste(qq)}),({z(.325)},{liste(iq)})])', ('flach', 'scheibe', 'z', (m[0]-.8, m[0]+.8), (m[1]-.8, m[1]+.8), None)))
-    t.append((an('icosphere(.06,subdiv=1)', m[0], m[1], .3), ('kasten', 'silber', 3)))
-    # Verschluss: S-Haken und Ring
-    a, c = (P[-1], P[0]) if P[-1][0] < P[0][0] else (P[0], P[-1]); ya = (a[1]+c[1])/2
-    w = c[0]-a[0]
-    if form == 'liegend': S = [(.30, -.32), (.05, -.38), (-.12, -.2), (-.06, .06), (.18, .2), (.5, .12), (.85, -.12), (1.2, -.24), (1.6, -.16), (1.95, .02), (2.12, -.02)]
-    else: S = [(.30, -.30), (.05, -.38), (-.12, -.2), (-.06, .06), (.18, .22), (.5, .2), (.85, .08), (1.2, .02), (1.6, .04), (1.95, .08), (2.12, .0)]
-    f = (w-.55)/2.0
-    # Höhe: über den Draht von Glied und Ring hinein, darunter hinaus
-    S = [(a[0]+x*f, ya+y, .28+h) for (x, y), h in zip(S, (-.17, -.19, -.12, .1, .19, .12, .02, .08, .2, .13, -.14))]
-    S = rund(S)
-    t.append((bahn(kreis(.085, 5), S), ('stange', 'silber', S, None)))
-    O = [(c[0]-.32+.36*cos(q), ya+.36*sin(q), .28) for q in [2*pi*i/12 for i in range(12)]]
-    t.append((bahn(kreis(.085, 5), O, True), ('stange', 'silber', O, None)))
-    return t, [glied]
+        w = pi/2+k*pi/3; qq = [(m[0]+x*cos(w)-y*sin(w), m[1]+x*sin(w)+y*cos(w)) for x, y in ((.06, 0), (.33, .115), (.62, 0), (.33, -.115))]
+        c = (m[0]+.33*cos(w), m[1]+.33*sin(w)); iq = [(c[0]+(x-c[0])*.72, c[1]+(y-c[1])*.72) for x, y in qq]; t.append((f'loft([({z(.27)},{liste(qq)}),({z(.325)},{liste(iq)})])', fl))
+    a, c = (P[-1], P[0]) if P[-1][0] < P[0][0] else (P[0], P[-1]); ya = (a[1]+c[1])/2; f = (c[0]-a[0]-.55)/2.0
+    Sh = [(.30, -.32), (-.02, -.36), (-.1, .02), (.3, .22), (.95, -.08), (1.6, -.1), (2.12, -.02)]
+    S = [(a[0]+x*f, ya+y, .28+h) for (x, y), h in zip(Sh, (-.17, -.17, .02, .17, .04, .18, -.14))]; t.append((bahn(kreis(.1, 3), S), ('stange', 'silber', S, None)))
+    O = [(c[0]-.32+.36*cos(q), ya+.36*sin(q), .28) for q in [2*pi*i/8 for i in range(8)]]; t.append((bahn(kreis(.1, 3), O, True), ('stange', 'silber', O, None)))
+    return t, gl
 
 
 GOLD = dict(A=.90, B=.85, C=.44, k=.50, r=.219, teil=1.18)
@@ -417,8 +396,7 @@ def goldglied(n):
 
 
 def goldkette(form, fern=False):
-    P, oben, unten = ring_offen(form, 60.0, 4.2)
-    t = []; hz = GOLD['C']+GOLD['r']
+    P, oben, unten = ring_offen(form, 60.0, 4.2); t = []; hz = GOLD['C']+GOLD['r']; r = GOLD['r']; lagen = []
     if fern:
         Q = gleich(P+[P[0]], 16)
         Q3 = [(x, y, hz) for x, y in Q]
@@ -427,65 +405,40 @@ def goldkette(form, fern=False):
         t.append((an('cyl(1.5,.25,segs=8)', m[0], m[1], .2), ('flach', 'anhaenger', 'z', (m[0]-1.5, m[0]+1.5), (m[1]-1.5, m[1]+1.5), None)))
         t.append((bahn(oval(0, 0, .12, .12, 3), [(m[0], m[1]+1.4, .3), (unten[0], unten[1], hz)]), ('kasten', 'gold', 4)))
         return t, []
-    r = GOLD['r']
-    lagen = []
     mitte = min(range(len(P)), key=lambda i: math.dist(P[i], unten))
-    for haelfte, kipp in ((P[:mitte+1], 180), (P[mitte:][::-1], 0)):      # von oben zur Mitte, Glieder spiegelbildlich
+    for haelfte, kipp in ((P[:mitte+1], 180), (P[mitte:][::-1], 0)):
         k = len(haelfte)
         while laenge(haelfte[k-1:]) < .9: k -= 1
         H = haelfte[:k]
-        for p, d in abstand_kurve(H, round(laenge(H)/GOLD['teil'])):
-            w = math.degrees(math.atan2(d[1], d[0]))
-            lagen.append(((p[0], p[1], hz), w, kipp))
-    G = goldglied(24)
-    glied = (bahn(oval(0, 0, r*1.13, r*.84, 5, 0), G, True, 360*3), ('stange', 'strang', G+[G[0]], None), lagen)
-    ux, uy = unten
-    # Feinkette und durchbrochener Anhänger
-    zz = hz-.1
-    y = uy-1.05
+        for p, d in abstand_kurve(H, round(laenge(H)/GOLD['teil'])): lagen.append(((p[0], p[1], hz), math.degrees(math.atan2(d[1], d[0])), kipp))
+    G = goldglied(8); glied = (bahn(oval(0, 0, r*1.32, r*1.12, 3, 0), G, True), ('stange', 'strang', G+[G[0]], None), lagen)
+    ux, uy = unten; zz = hz-.1; y = uy-1.05
     for i in range(5):
-        lg, br = .30, .19
-        K = [(ux+(br*sin(w) if i % 2 else 0), y+lg*cos(w), zz+(0 if i % 2 else br*sin(w))) for w in [2*pi*j/8 for j in range(8)]]
-        t.append((bahn(kreis(.065, 4), K, True), ('stange', 'gold', K, None)))
-        y -= .47
-    m = (ux, y-1.28); zz -= .05
-    O = [(m[0]+1.38*cos(w), m[1]+1.38*sin(w), zz) for w in [2*pi*i/24 for i in range(24)]]
-    fl = ('flach', 'anhaenger', 'z', (m[0]-1.5, m[0]+1.5), (m[1]-1.5, m[1]+1.5), None)
-    t.append((bahn(oval(0, 0, .13, .15, 6, 0), O, True), fl))
+        K = [(ux+(.19*sin(w) if i % 2 else 0), y+.30*cos(w), zz+(0 if i % 2 else .19*sin(w))) for w in [2*pi*j/4 for j in range(4)]]
+        t.append((bahn(kreis(.08, 3), K, True), ('stange', 'gold', K, None))); y -= .47
+    m = (ux, y-1.28); zz -= .05; fl = ('flach', 'anhaenger', 'z', (m[0]-1.5, m[0]+1.5), (m[1]-1.5, m[1]+1.5), None)
+    O = [(m[0]+1.38*cos(w), m[1]+1.38*sin(w), zz) for w in [2*pi*i/16 for i in range(16)]]; t.append((bahn(oval(0, 0, .15, .17, 4, 0), O, True), fl))
     def px(x, yy): return (m[0]+(x-762)*.015, m[1]-(yy-871)*.016)
-    c = px(762.5, 853)      # Dreiblatt: drei Tropfenblätter mit erhabenem Rand und Mulde
+    c = px(762.5, 853)
     for wi in (90, 194, -14):
-        cw, sw = cos(math.radians(wi)), sin(math.radians(wi))
-        U = [(-.03, -.05), (.16, -.12), (.34, -.23), (.52, -.255), (.66, -.15), (.70, 0), (.66, .15), (.52, .255), (.34, .23), (.16, .12), (-.03, .05)]
+        cw, sw = cos(math.radians(wi)), sin(math.radians(wi)); U = [(-.03, 0), (.34, -.23), (.6, -.22), (.70, 0), (.6, .22), (.34, .23)]
         def q(f): return [(c[0]+x*cw-y*sw, c[1]+x*sw+y*cw) for x, y in [(.42+(x-.42)*f, y*f) for x, y in U]]
-        t.append((loft([(zz-.09, q(.94)), (zz-.03, q(1)), (zz+.09, q(1)), (zz+.15, q(.9)), (zz+.14, q(.78)), (zz+.07, q(.5))]), fl))
-    def ranke(p, r=.075): return (bahn(kreis(r, 4), [(*px(*q), zz) for q in p], ende=.8), fl)
+        t.append((loft([(zz-.09, q(.97)), (zz+.13, q(.95))]), fl))
+    def ranke(p, r=.09): return (bahn(kreis(r, 3), [(*px(*q), zz) for q in p]), fl)
     def blatt(p0, p1, b):
-        a, c = px(*p0), px(*p1); dx, dy = c[0]-a[0], c[1]-a[1]; l = math.hypot(dx, dy); nx, ny = -dy/l*b, dx/l*b; mm = (a[0]+dx*.45, a[1]+dy*.45)
-        q = [a, (mm[0]-nx, mm[1]-ny), c, (mm[0]+nx, mm[1]+ny)]
-        return (loft([(zz-.07, q), (zz+.05, q), (zz+.13, [(mm[0]+(x-mm[0])*.3, mm[1]+(yy-mm[1])*.3) for x, yy in q])]), fl)
+        a, c = px(*p0), px(*p1); dx, dy = c[0]-a[0], c[1]-a[1]; l = math.hypot(dx, dy); nx, ny = -dy/l*b, dx/l*b; mm = (a[0]+dx*.45, a[1]+dy*.45); q = [a, (mm[0]-nx, mm[1]-ny), c, (mm[0]+nx, mm[1]+ny)]
+        return (loft([(zz-.07, q), (zz+.1, [(mm[0]+(x-mm[0])*.6, mm[1]+(yy-mm[1])*.6) for x, yy in q])]), fl)
     for s in (1, -1):
         m2 = lambda L: [(762+s*(x-762), yy) for x, yy in L]
-        t.append(ranke(m2([(762, 862), (757, 886), (738, 906), (712, 914), (692, 904), (682, 884), (686, 866), (702, 857), (714, 862), (709, 870)])))
-        t.append(ranke(m2([(752, 792), (742, 800), (741, 816)]), .06))
+        t.append(ranke(m2([(762, 862), (752, 896), (712, 914), (684, 892), (690, 860), (712, 864)]))); t.append(ranke(m2([(752, 792), (741, 816)]), .07))
         for a, b, c in (((688, 862), (719, 817), .15), ((686, 856), (690, 829), .09), ((726, 915), (694, 906), .11), ((704, 912), (712, 896), .1), ((760, 954), (736, 916), .12)): t.append(blatt(*m2([a, b]), c))
-    t.append(blatt((762, 958), (762, 902), .13)); t.append(ranke([(762, 778), (762, 800)], .06))
-    # Mittelring unten zwischen den beiden Kettenhälften
-    O = [(ux+.7*cos(w), uy-.2+.66*sin(w), hz+.1) for w in [2*pi*i/14 for i in range(14)]]
-    t.append((bahn(kreis(.13, 6), O, True), ('stange', 'gold', O, None)))
-    # Verschluss: zwei Hülsen, Öse, Haken
-    a, c = (P[-1], P[0]) if P[-1][0] < P[0][0] else (P[0], P[-1]); ya = (a[1]+c[1])/2; w = c[0]-a[0]
-    for x, s in ((a[0]+.1, 1), (c[0]-.1, -1)):
-        t.append((an(um_x(loft([(-.3, fase(0, 0, .42, .62, .3)), (-.2, fase(0, 0, .5, .72, .3)), (.2, fase(0, 0, .5, .72, .3)), (.3, fase(0, 0, .42, .62, .3))])), x, ya, hz), ('flach', 'huelse', 'z', (x-.3, x+.3), (ya-.72, ya+.72), 'gold')))
-    e = a[0]+.62
-    O = [(e+.3*cos(q), ya+.3*sin(q), hz) for q in [2*pi*i/10 for i in range(10)]]
-    t.append((bahn(kreis(.075, 4), O, True), ('stange', 'gold', O, None)))
-    xe = c[0]-.4
-    l = xe-e
-    # Haken von oben durch die Öse, unter ihr zurück
-    H = [(xe, ya-.05, hz), (xe-.1*l, ya+.28, hz), (xe-.25*l, ya+.46, hz), (xe-.42*l, ya+.48, hz+.04), (e+.42*l, ya+.36, hz+.14), (e+.5, ya+.2, hz+.25), (e+.26, ya+.08, hz+.26), (e, ya-.02, hz),
-         (e+.02, ya-.28, hz-.26), (e+.22, ya-.48, hz-.24), (e+.3*l, ya-.54, hz-.08), (e+.42*l, ya-.62, hz)]
-    t.append((bahn(kreis(.14, 6), H), ('stange', 'gold', H, None)))
+    t.append(blatt((762, 958), (762, 902), .13)); t.append(ranke([(762, 778), (762, 800)], .07))
+    O = [(ux+.7*cos(w), uy-.2+.66*sin(w), hz+.1) for w in [2*pi*i/10 for i in range(10)]]; t.append((bahn(kreis(.15, 4), O, True), ('stange', 'gold', O, None)))
+    a, c = (P[-1], P[0]) if P[-1][0] < P[0][0] else (P[0], P[-1]); ya = (a[1]+c[1])/2
+    for x in (a[0]+.1, c[0]-.1): t.append((an(um_x(loft([(-.3, fase(0, 0, .48, .7, .3)), (.3, fase(0, 0, .48, .7, .3))])), x, ya, hz), ('flach', 'huelse', 'z', (x-.3, x+.3), (ya-.72, ya+.72), 'gold')))
+    e = a[0]+.62; O = [(e+.3*cos(q), ya+.3*sin(q), hz) for q in [2*pi*i/6 for i in range(6)]]; t.append((bahn(kreis(.09, 3), O, True), ('stange', 'gold', O, None)))
+    xe = c[0]-.4; l = xe-e
+    H = [(xe, ya-.05, hz), (xe-.25*l, ya+.46, hz), (e+.42*l, ya+.36, hz+.14), (e+.26, ya+.08, hz+.26), (e, ya-.1, hz-.05), (e+.22, ya-.48, hz-.24), (e+.42*l, ya-.62, hz)]; t.append((bahn(kreis(.16, 4), H), ('stange', 'gold', H, None)))
     return t, [glied]
 
 

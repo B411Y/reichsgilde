@@ -140,6 +140,7 @@ def verschatten(o, partner, weite=.4):
 
 def punkt(name, ort, dreh, maß=1, **mehr):
     e = bpy.data.objects.new(name, None); e.scale = (maß,)*3; e.location = Vector(ort)*.01; e.rotation_euler = Euler([math.radians(q) for q in dreh]); e.empty_display_size = .05
+    if mehr.get('modell') in bt.FERN: mehr.update(modell_fern=bt._l, knoten_fern=bt.FERN[mehr['modell']])
     for k, w in mehr.items(): e[k] = w
     bpy.context.collection.objects.link(e); return e
 

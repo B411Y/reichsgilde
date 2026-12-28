@@ -584,10 +584,11 @@ def rohstoff():
 # Lager: Platz, Knoten, Knoten bei ausverkauft ('' = weg), (x, y, z der Unterkante), Drehung um Z, dazu maß (Verkleinerung) und ware (gilt nur für diese Waren).
 # Alle Stände nutzen dieselbe Datei. Kisten, Fässer und Karren sind Kulisse, nicht anklickbar.
 _l = 'requisiten/lagerwaren/lager'
+FERN = {'innen/props/beschlag': 'Beschlag_Fern', 'innen/props/holzzapfen': 'Holzzapfen_Fern', 'innen/eisenbuendel_a': 'Eisenbuendel_Fern'}      # diese Modelle haben selbst keine Fernform, sie liegt in der Lagerdatei
 def vorrat(platz, knoten, leer, ort, dreh=0, datei=_l, **z): return (platz, datei, knoten, leer, ort, dreh, z)
 SICHT_LAGER = dict(Kiste=45, Truhe=60, Fass_Zu=60, Fass_Offen=50, Fass_Liegend=60, Sack_Zu=60, Sack_Gerste=45, Sack_Roggen=45, Korb=35, Kassette=26, Karren=80, Karrenstroh=70, Karrenbretter=60, Kessel=55)
 LADE = 44.4      # Höhe der Ladefläche des kleinen Karrens
-KARREN = dict(holz=(60, 178, 0), stein=(-28, 178, 180), speis=(60, 170, 0), rohstoff=(60, 178, 0))      # Mitte des Kastens und Drehung; 5 bis 8 cm Luft zum Stand
+KARREN = dict(holz=(60, 178, 0), stein=(-46, 178, 180), speis=(60, 170, 0), rohstoff=(60, 178, 0))      # Mitte des Kastens und Drehung. Das Netz ist 2,41 x 1,09 m groß und reicht von -71 bis +170 cm zu den Holmen hin; die Radnabe ragt bei Speis 4, bei Stein 6 cm ins Standrechteck, ohne ein Teil zu berühren
 def auf_karren(stand, x, y=0):
     """Platz auf der Ladefläche: x längs, zu den Holmen hin."""
     a, b, w = KARREN[stand]; s = -1 if w == 180 else 1; return a+s*x, b+s*y
@@ -639,7 +640,7 @@ AUSLAGE_HOLZ = [
     *[(f'Gehstock_{i+1}', _h+'gehstock', ['Gehstock'], (x, y), (90, 0, r)) for i, (x, y, r) in enumerate([(22, -98.3, -90.5), (17.5, -89.8, -89.5), (22, -81.3, -90), (17.5, -72.8, -90.8)])],
     ('Truhe_2', _h+'truhe', ['Truhe'], auf_karren('holz', 0), (0, 0, 0), BODEN+LADE),
     *[(f'Gehstock_{i+5}', _h+'gehstock', ['Gehstock'], (FH[0]+x, FH[1]+y), w, BODEN+12) for i, (x, y, w) in enumerate([(-6, -5, (5, -5, 20)), (7, -4, (4, 5, -35)), (-3, 7, (-5, -3, 80)), (7, 6, (-4, 5, 140))])],
-    *[(f'Holzzapfen_{i+4}', 'innen/props/holzzapfen', ['holzzapfen'], (KH[0]+x, KH[1]+y), w, BODEN+h) for i, (x, y, w, h) in enumerate([(-6.2, 0, (0, 90, 4), 2.2), (6.2, 0, (0, 90, -5), 2.2)])],
+    *[(f'Holzzapfen_{i+4}', 'innen/props/holzzapfen', ['holzzapfen'], (KH[0]+x, KH[1]+y), w, BODEN+h) for i, (x, y, w, h) in enumerate([(-11, 0, (0, 90, 4), 2.2), (1, 0, (0, 90, -5), 2.2)])],
 ]
 LAGER_HOLZ = [vorrat('Fass', 'Fass_Offen', 'Fass_Zu', (*FH, 0), 30), vorrat('Korb', 'Korb', 'Korb', (*KH, 0), 0), vorrat('Karren', 'Karren', 'Karren', (*KARREN['holz'][:2], 0))]
 HAENGT_HOLZ = [(f'Haken_Armbrust_{i+1}', _h+'armbrust', ['Armbrust'], x, 188, 44.44) for i, x in enumerate((-82, 93))]
@@ -766,7 +767,7 @@ AUSLAGE_ROHSTOFF = [
 LAGER_ROHSTOFF = [
     *[vorrat(f'{n}_{i+1}', 'Sack_Zu', '', (x, y, 0), w, ware=n.lower()) for n, S in (('Gerste', [(-217, 86, 8), (-170, 87, -14)]), ('Roggen', [(-122, 86, 20), (-75, 85, -5)])) for i, (x, y, w) in enumerate(S)],
     vorrat('Gerste_3', 'Sack_Gerste', '', (-194, 40, 0), 5, ware='gerste'), vorrat('Roggen_3', 'Sack_Roggen', '', (-146, 41, 0), -6, ware='roggen'),
-    vorrat('Fass', 'Fass_Zu', 'Fass_Zu', (-22, 84, 0), 25), vorrat('Kiste', 'Kiste', 'Kiste', (120, 72, 0), 4), vorrat('Korb', 'Korb', 'Korb', (*KORB, 0)), vorrat('Kassette', 'Kassette', 'Kassette_Zu', (KX, KY, 85.05)),
+    vorrat('Fass', 'Fass_Zu', 'Fass_Zu', (-22, 84, 0), 25), vorrat('Kiste', 'Kiste', 'Kiste', (120, 72, 0), 4), vorrat('Korb', 'Korb', 'Korb', (*KORB, 0)), vorrat('Kassette', 'Kassette', 'Kassette_Zu', (KX, KY, 85.05), hebung_plane_m=.008),
     vorrat('Karren', 'Karren', 'Karren', (*KARREN['rohstoff'][:2], 0), KARREN['rohstoff'][2]), vorrat('Karrenbretter', 'Karrenbretter', 'Karrenbretter', (*KARREN['rohstoff'][:2], LADE), KARREN['rohstoff'][2]),
 ]
 SICHT.update(holz=70, gestein=70, eisenbuendel_a=40, stoff=35, wachs=26, kraut=26, edelmetall=20)
