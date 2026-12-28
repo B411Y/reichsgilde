@@ -441,7 +441,7 @@ Messung: WIRTSCHAFTSMODELL „Balancing 5“, Kurzfassung für den Nutzer [balan
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Tor an der Mauerecke (K107) | Die Kartenprüfung meldet `tor-ecke` als Hinweis, wenn ein Tor näher als 7,6 m an einer Ecke steht und deshalb ein Mauerstück oder Turm in der Durchfahrt steht. Der Abstand allein zählt nicht: Eigelstein- und Severinstor in Köln haben am Hang mit Absicht eine Ecke 3,8 m neben sich und sind frei. Keine Karte des Spiels löst den Hinweis aus (`TorEckeTests`). | 28.12.2026 |
+| Tor an der Mauerecke (K107) | Die Kartenprüfung meldet `tor-ecke` als Hinweis, wenn ein Mauerstück oder Turm derselben Mauer in der Durchfahrt eines Tores steht. Geprüft wird nur die Überdeckung, nicht der Abstand zur Ecke; der Hinweis nennt den nötigen Abstand: 7,6 m, an einer spitzen Ecke (unter etwa 46°) mehr, weil dort die Nachbarstrecke durch das Tor läuft (30°: 12 m, 20°: 18 m). Eigelstein- und Severinstor in Köln haben am Hang mit Absicht eine Ecke 3,8 m neben sich und sind frei. Keine Karte des Spiels löst den Hinweis aus (`TorEckeTests`). | 28.12.2026 |
 | Posten eines Handelsauftrags (K111) | Prüfen, summieren und melden ordinal nach der Ware (`Stadtwirtschaft.Auftragsposten`). Regeln und Werte unverändert. | 28.12.2026 |
 
 ### Mehrspieler: Pause, Jahresende, eilige Fragen (PR #…)
