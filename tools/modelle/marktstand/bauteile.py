@@ -315,7 +315,7 @@ class Dach:
         return t
 
 
-def plane(x0, x1, y0, y1, hoch=85, fern=False, haengt=35, flicken=True, ecke=5, luft=(1.6, 1.2)):
+def plane(x0, x1, y0, y1, hoch=85, fern=False, haengt=35, flicken=True, ecke=5, luft=(1.6, 1.2), schnur=.75):
     """Plane über dem leeren Tisch, 35 cm Überhang, mit Schnur gebunden. Über Böcken kürzer und ohne Flicken.
     ecke = Eckradius, luft = Abstand des Tuchs von den Brettern quer und tief; beide so wählen, dass keine Brettecke durchkommt."""
     b, h = (x1-x0)/2+luft[0], (y1-y0)/2+luft[1]; mx, my = (x0+x1)/2, (y0+y1)/2; n = 12 if fern else 72; c = ecke
@@ -351,7 +351,7 @@ def plane(x0, x1, y0, y1, hoch=85, fern=False, haengt=35, flicken=True, ecke=5, 
       t.append((um_x(loft([(x, [(-z, vorn(x, z)-.5) for z in Z]+[(-z, vorn(x, z)+.1) for z in Z[::-1]]) for x in X])), ('tuch', 0, x0, x1, .8), 'auf'))
       for x, z, ex, ez in [(fx-fb+2*fb*(i+.5)/7, z, 0, k) for i in range(7) for z, k in ((fz0, -1), (fz1, 1))]+[(x, fz0+(fz1-fz0)*(i+.5)/5, k, 0) for i in range(5) for x, k in ((fx-fb, -1), (fx+fb, 1))]:
           t.append(seil(.2, 3, [(x-ex*1.2, vorn(x-ex*1.2, z-ez*1.2)-.45, z-ez*1.2), (x, vorn(x, z)-.8, z), (x+ex*1.1, vorn(x+ex*1.1, z+ez*1.1)+.02, z+ez*1.1)], False, .3, .8)+('auf',))
-    S = rand(0, .75, .1); z = hoch-9
+    S = rand(0, schnur, .1); z = hoch-9
     t.append(seil(SEIL, 5, [(x, y, z+.4*sin(i*.7)) for i, (x, y) in enumerate(S)], True, .2, 1))
     kx = x1-(32 if flicken else 14); ky = y0-2.4
     for s in (-1, 1):          # Knoten mit zwei Enden
@@ -405,14 +405,14 @@ def schmied():
     K = {}
     for fern in (False, True):
         e = '_Fern' if fern else ''; g = []
-        for x in (-X, xm, X): g += pfosten(x, -d.yp, d.v+9, fern)
-        for x in (-X, X): g += pfosten(x, d.yp, d.h+9, fern)
+        for x in (-X, xm, X): g += pfosten(x, -d.yp+1.1*fern, d.v+9, fern)      # fern rücken die eckigen Stangen an die Hölzer
+        for x in (-X, X): g += pfosten(x, d.yp-1.1*fern, d.h+9, fern)
         rq, zq = (RQ+.5, -.7) if fern else (RQ, 0)      # fern fünfeckig: etwas dicker, dafür tiefer, damit es nicht durchs Tuch sticht
         for y, h in ((-d.yq, d.v+zq), (d.yq, d.h+zq)): g += querholz((-d.b/2+1, y, h), (d.b/2-1, y, h), rq, fern)
         g += d.seite(-1, fern)+d.seite(1, fern)
         g += querholz((-X-6, WX, 202), (xm+6, WX, 202), 2.2, fern)
         if fern:
-            for x in (-X, xm): g += wickel_fern(x, -d.yp-4.4, WX+3, 202)
+            for x in (-X, xm): g += wickel_fern(x, -d.yp-3.3, WX+3, 202)
             for n, x, a in HAKEN:
                 for dx in ((-3.2, 3.2) if a == 'bohrer' else (0,)): g += strang_fern(x+dx, WX, 202, dict(zange=184, hammer=187, bohrer=188, kette=190)[a])
         else:
@@ -438,14 +438,14 @@ def holz():
     d = Dach('giebel', 480, 240, 11, 227, 51); T = (-102, 118, -105, -35); X = d.xp; xm = 130; xq = X-R-RQ-.1; K = {}
     for fern in (False, True):
         e = '_Fern' if fern else ''; g = []; rq, zq = (RQ+.5, -.7) if fern else (RQ, 0)
-        for x in (-X, xm, X): g += pfosten(x, -d.yp, d.v+9, fern)
-        for x in (-X, X): g += pfosten(x, d.yp, d.v+9, fern)
+        for x in (-X, xm, X): g += pfosten(x-1.3*fern*(x/X if x != xm else 0), -d.yp+1.1*fern, d.v+9, fern)      # fern rücken die eckigen Stangen an die Hölzer
+        for x in (-X, X): g += pfosten(x-1.3*fern*(x/X), d.yp-1.1*fern, d.v+9, fern)
         for y, h in ((-d.yq, d.v+zq), (d.yq, d.v+zq), (0, d.v+d.h+zq)): g += querholz((-d.b/2+1, y, h), (d.b/2-1, y, h), rq, fern)
         zb = d.v-2*RQ-.2          # Querbalken an den Giebelseiten, unter den Traufhölzern
         for s in (-1, 1): g += querholz((s*xq, -d.yp-7, zb), (s*xq, d.yp+7, zb), RQ, fern)
         g += d.seite(-1, fern)+d.seite(1, fern)+querholz((-X-6, WX, H_HOLZ), (xm+6, WX, H_HOLZ), 2.2, fern)
         if fern:
-            for x in (-X, xm): g += wickel_fern(x, -d.yp-4.4, WX+3, H_HOLZ)
+            for x in (-X, xm): g += wickel_fern(x, -d.yp-3.3, WX+3, H_HOLZ)
             for q in HAENGT_HOLZ: g += strang_fern(q[3], WX, H_HOLZ, q[4])
         else:
             for x in (-X, xm, X): g += bindung(x, -d.yp, -d.yq, d.v)
@@ -456,7 +456,7 @@ def holz():
             for q in HAENGT_HOLZ: g += schlaufe(q[3], WX, H_HOLZ, q[4], .8)
             g += d.flicken(-118, .23, .35, 33, .7)+d.flicken(150, .20, .28, 25, .7)      # Lage nach der Vorderansicht
         g += d.tuch(fern)
-        K['Gestell'+e] = g; K['Tisch'+e] = tisch(*T, fern=fern, rand=24); K['Tritt'+e] = tritt(-100, 20, -2, 30, fern=fern); K['Plane'+e] = plane(*T, fern=fern)
+        K['Gestell'+e] = g; K['Tisch'+e] = tisch(*T, fern=fern, rand=24); K['Tritt'+e] = tritt(-100, 20, -2, 30, fern=fern); K['Plane'+e] = plane(*T, fern=fern, schnur=.55)
     return dict(knoten=K, punkte=PUNKTE_HOLZ, dach=d, auslage=AUSLAGE_HOLZ, gehaengt=HAENGT_HOLZ)
 
 
@@ -464,8 +464,8 @@ def stein():
     """Steinwaren: Blau und Weiß, schräges Dach, 3,8 x 2,6 m. Kein Tisch: vier Balken, zwei niedrige Böcke und eine Bohle zum Anlehnen."""
     d = Dach('schraeg', 380, 243.4, 9, 242, 210); X = d.xp; K = {}; B1, B2 = (48, 113, -102, -70, 45), (114, 172, -10, 35, 50)
     for fern in (False, True):
-        e = '_Fern' if fern else ''; g = []; rq, zq = (RQ+.5, -.7) if fern else (RQ, 0)
-        for x in (-X, X): g += pfosten(x, -d.yp, d.v+9, fern)+pfosten(x, d.yp, d.h+9, fern)
+        e = '_Fern' if fern else ''; g = []; rq, zq = (RQ+.5, -.45) if fern else (RQ, 0)
+        for x in (-X, X): g += pfosten(x, -d.yp+1.1*fern, d.v+9, fern)+pfosten(x, d.yp-1.1*fern, d.h+9, fern)      # fern rücken die eckigen Stangen an die Hölzer
         for y, h in ((-d.yq, d.v+zq), (d.yq, d.h+zq)): g += querholz((-d.b/2+1, y, h), (d.b/2-1, y, h), rq, fern)
         g += d.seite(-1, fern)+d.seite(1, fern)
         if not fern:
