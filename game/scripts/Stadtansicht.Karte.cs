@@ -195,6 +195,7 @@ public partial class Stadtansicht
                 Hoehe = Ladezeit.Zaehlen("LagenLesen: FundamentVon", () => FundamentVon(markt).Hoehe),
                 Halb = Ladezeit.Zaehlen("LagenLesen: GroesseVon", () => Mathf.Min(GroesseVon(markt).X, GroesseVon(markt).Y) / 2),
                 Halbmass = GroesseVon(markt) / 2,
+                Boden = BodenBewegt && karte.FolgtDemBoden(markt) ? BodenHoehe : null,
             };
             _maerkte.Add(platz);
             if (_maerkte.Count > 1) continue;

@@ -643,7 +643,7 @@ public partial class Stadtansicht
         var s = _marktstellen[stelle];
         var (ort, blick) = MarktstelleLage(stelle, minuteGenau);
         // Auf der Bank: die Hüfte auf Sitzhöhe – kleine Völker sitzen höher und lassen die Beine baumeln
-        if (s.Bewegung == "Sitzen") ort.Y = Mathf.Max(s.Platz?.Hoehe ?? _marktY, s.Ort.Y - (figur.Kniehoehe - 0.02f));
+        if (s.Bewegung == "Sitzen") ort.Y = Mathf.Max(s.Platz?.HoeheBei(ort.X, ort.Z) ?? _marktY, s.Ort.Y - (figur.Kniehoehe - 0.02f));
         else if (!MarktV2) ort = AufFuss(ort); // v3: stehend auf dem Boden wie beim Gehen (kein Höhensprung bei Ankunft und Abgang)
         StandStellen(p, s.Bewegung == "Sitzen" ? ort : MarktAbstandHalten(p, ort, stelle));
         if (p.Beiseite.Versatz != p.Beiseite.Ziel) return; // sie tritt gerade beiseite oder zurück: Blick und Bewegung gehören dem Schritt

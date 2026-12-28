@@ -110,7 +110,7 @@ public partial class Stadtansicht
         float mQ = (float)mM;
         Vector3[] zumPunkt;
         Vector3 seite;
-        if (platz is not null && MarktSeite(platz, am, s) is { } frei && Gassennetz.Laenge(WegAuf(platz, am, frei, am.Y)) <= MaxSeitenweg) { seite = frei; zumPunkt = WegAuf(platz, am, frei, am.Y); }
+        if (platz is not null && MarktSeite(platz, am, s) is { } frei && Gassennetz.Laenge(WegAuf(platz, am, frei)) <= MaxSeitenweg) { seite = frei; zumPunkt = WegAuf(platz, am, frei); }
         else if (platz is null && GassenSeite(route, (float)mA, (float)mB, (float)mM, s) is { } gasse) { (seite, zumPunkt, mQ) = gasse; }
         else
         {
@@ -206,7 +206,7 @@ public partial class Stadtansicht
                 var p = am + new Vector3(Mathf.Cos(w), 0, Mathf.Sin(w)) * radius;
                 if (!f.Auf(p.X, p.Z, 0.5f) || f.Frei(p.X, p.Z) < 0.8f) continue;
                 var d = Abstand2D(p, streife);
-                if (d > weit) { weit = d; beste = new Vector3(p.X, platz.Hoehe, p.Z); }
+                if (d > weit) { weit = d; beste = new Vector3(p.X, platz.HoeheBei(p.X, p.Z), p.Z); }
             }
         return beste != null && weit > Abstand2D(am, streife) ? beste : null;
     }

@@ -352,6 +352,7 @@ public partial class Stadtansicht
     {
         var weg = a.Art == Aenderungsart.Geloescht;
         if (a.Objekt is EntwurfGebaeude or EntwurfWeg or EntwurfBauzone) WerkstattKapazitaetZeigen(null); // gälte nicht mehr (Stadtansicht.Kartenwerkstatt.Flaechen.cs)
+        MarktbodenVormerken(a.Objekt); // Stadtansicht.Marktboden.cs
         var hatteBereich = _wsBereiche.Remove(a.Objekt, out var alt);
         if (hatteBereich) NaturBereichVormerken(alt);
         if (!hatteBereich) alt = default;
@@ -451,6 +452,7 @@ public partial class Stadtansicht
         uhr = Pinselmessung.Uhr();
         NacharbeitAbarbeiten(); // was nach einem Strich neu zu bauen ist, verteilt auf mehrere Bilder (ebenda)
         Pinselmessung.Dazu("Nacharbeit nach dem Strich (Budget je Bild)", uhr);
+        MarktbodenNachziehen(); // das Pflaster eines versetzten Marktplatzes (Stadtansicht.Marktboden.cs)
         BodenNachziehen();    // Bilder der Bodentexturen und ihre Deko (Stadtansicht.Kartenwerkstatt.Boden.cs)
         uhr = Pinselmessung.Uhr();
         WasserVoran(); // Stadtansicht.Kartenwerkstatt.Wasser.cs

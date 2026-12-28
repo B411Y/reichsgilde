@@ -12,6 +12,24 @@ public sealed partial class Marktring
         public static Wagenbau Von(Karrenklasse art) => art == Karrenklasse.Pferdekarren ? new(3.94, 0, 1.75, 1.75, 2.2, 1.2) : new(4.265, 2.2, 1.22, 2.9, 2.4, 2.4);
     }
 
+    /// <summary>Alle Rechtecke, die Pferdekarren und große Wagen auf dem Platz einnehmen: hinein zu jedem Halt, vom Halt hinaus und hindurch (für <see cref="Marktmitte"/>).</summary>
+    internal IEnumerable<IReadOnlyList<Kartenort>> Befahren()
+    {
+        foreach (var art in new[] { Karrenklasse.Pferdekarren, Karrenklasse.GrosserWagen })
+            for (var a = 0; a < Anschluesse.Count; a++)
+            {
+                for (var halt = 0; halt < LangeHalte; halt++)
+                {
+                    foreach (var r in Umrisse(Bewegung(art, a, halt, -1))) yield return r;
+                    foreach (var r in Umrisse(Bewegung(art, -1, halt, a))) yield return r;
+                }
+                for (var nach = 0; nach < Anschluesse.Count; nach++)
+                    foreach (var r in Umrisse(Bewegung(art, a, -1, nach))) yield return r;
+            }
+
+        static List<IReadOnlyList<Kartenort>> Umrisse(Ringbewegung b) => Wagenumrisse(b.Ganz, b.Art, 0, b.Ganz.Laenge);
+    }
+
     /// <summary>
     /// Kasten und Zug eines Pferdewagens auf seiner Bahn, je halben Meter von <paramref name="von"/> bis <paramref name="bis"/> (Meter des Zugpunkts). Am Anfang der
     /// Bahn steht er gerade dahinter. <paramref name="nah"/>: nur Stellen, deren Zugpunkt höchstens 20 m davon entfernt ist.

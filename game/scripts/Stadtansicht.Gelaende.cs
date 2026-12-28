@@ -133,7 +133,9 @@ public partial class Stadtansicht
     {
         if (!BodenBewegt) return (0f, 0f);
         if (_entwurf is not null) return FundamentVon(Punkt3(g.Punkt), DrehungVon(g), GroesseVon(g));
-        if (!_fundamentCache.TryGetValue(g, out var f)) _fundamentCache[g] = f = FundamentVon(Punkt3(g.Punkt), DrehungVon(g), GroesseVon(g));
+        if (!_fundamentCache.TryGetValue(g, out var f)) _fundamentCache[g] = f = _karte?.FolgtDemBoden(g) == true
+            ? ((float)_karte.Fundament(g).Hoehe, 0f) // Marktplatz am Hang: die Höhe in seiner Mitte, kein Sockel
+            : FundamentVon(Punkt3(g.Punkt), DrehungVon(g), GroesseVon(g));
         return f;
     }
 
@@ -270,12 +272,13 @@ public partial class Stadtansicht
     private void GebaeudeSockel(Kartengebaeude g)
     {
         var (hoehe, tiefe) = FundamentVon(g);
-        if (hoehe == 0 && tiefe == 0) return;
+        var halb = GroesseVon(g) / 2;
+        if (Gelaendebild.Platte(_karte?.FolgtDemBoden(g) == true, (float)g.Punkt[0], (float)g.Punkt[1], halb.X, halb.Y, DrehungVon(g), hoehe, tiefe) is not { } platte) return;
         var erde = g.Art is Bausteinart.Umlandbetrieb or Bausteinart.Umlandstelle && g.Baustein?.Modell?.StartsWith("wasser/") != true;
         var mitte = new Vector3((float)g.Punkt[0], hoehe, (float)g.Punkt[1]);
         if (erde && !SockelQuader && BoeschungBauen(this, mitte, DrehungVon(g), GroesseVon(g), tiefe,
                 (int)Restflaechenfuellung.Wuerfel(g.Kennung, 5)) is not null) return;
-        FundamentMerken(mitte, DrehungVon(g), GroesseVon(g), hoehe);
+        FundamentMerken(platte);
         SockelBauen(this, mitte, DrehungVon(g), GroesseVon(g), tiefe, erde);
     }
 
@@ -309,9 +312,14 @@ public partial class Stadtansicht
     /// <summary>Merkt die Fläche eines Fundaments (eine neue Fläche an derselben Stelle ersetzt die alte: Häuser werden bei jedem Ausbau neu gebaut).</summary>
     private void FundamentMerken(Vector3 mitte, float drehung, Vector2 groesse, float hoehe)
     {
-        if (groesse == Vector2.Zero) return;
-        var platte = new Trittplatte(mitte.X, mitte.Z, groesse.X / 2, groesse.Y / 2, MathF.Sin(drehung), MathF.Cos(drehung), hoehe);
-        var r = groesse.Length() / 2 + Trittplatte.Schritt;
+        if (groesse != Vector2.Zero) FundamentMerken(new Trittplatte(mitte.X, mitte.Z, groesse.X / 2, groesse.Y / 2, MathF.Sin(drehung), MathF.Cos(drehung), hoehe));
+    }
+
+    private void FundamentMerken(Trittplatte platte)
+    {
+        if (platte.HalbX == 0 && platte.HalbZ == 0) return;
+        var mitte = new Vector3(platte.X, 0, platte.Z);
+        var r = new Vector2(platte.HalbX, platte.HalbZ).Length() + Trittplatte.Schritt;
         for (var j = SockelIndex(mitte.Z - r); j <= SockelIndex(mitte.Z + r); j++)
             for (var i = SockelIndex(mitte.X - r); i <= SockelIndex(mitte.X + r); i++)
             {
@@ -330,11 +338,7 @@ public partial class Stadtansicht
     {
         if (!BodenBewegt) return 0f;
         if (DeckHoehe(x, z) is { } deck) return waten ? deck - WatTiefe(x, z) : deck; // Brücke, Steg, Fähre (Stadtansicht.Wasser.Uebergaenge.cs); in einer Furt waten Figuren
-        var boden = PflanzenHoehe(x, z);
-        var h = boden;
-        if (_fundamente.TryGetValue((SockelIndex(x), SockelIndex(z)), out var platten))
-            foreach (var platte in platten) h = MathF.Max(h, platte.Tritt(x, z, boden));
-        return h;
+        return Gelaendebild.FussHoehe(x, z, PflanzenHoehe(x, z), _fundamente.GetValueOrDefault((SockelIndex(x), SockelIndex(z))));
     }
 
     private float FussHoehe(Vector3 p) => FussHoehe(p.X, p.Z);
