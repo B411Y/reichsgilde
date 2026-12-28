@@ -17,14 +17,15 @@ sys.path[:0] = [HIER, os.path.join(HIER, "..", "koepfe")]
 sys.dont_write_bytecode = True
 
 import numpy as np
-from PIL import Image
 
 import skelett as S
 from glb_bilder import Glb
 
 ZONE = .055     # so weit läuft der Arm auf den Handring zu
 GEWICHT = .035  # so weit teilen sich Unterarm und Hand die Haut, auf beiden Seiten der Naht gleich
-FRAU = .2       # Stärke von Adern, Sehnen, Falten und Relief der Frauenhand; Männer 1
+ANTEIL = dict(z=.132, h=.132)  # Handlänge je Körperhöhe bei Zwergen und Halblingen, sonst .121 (HA-9)
+MANN = .7       # Stärke von Adern, Sehnen, Falten und Relief der Männerhand (HA-8)
+FRAU = .2       # Stärke von Adern, Sehnen, Falten und Relief der Frauenhand
 RELIEF = .035   # so weit vor der Naht läuft das Relief des Arms aus (die Hand beginnt glatt)
 KEGEL = 2.2     # Zunahme des Rings zum Arm hin je Meter
 FINGER = ("hand", "thumb", "index", "middle", "ring", "pinky")
@@ -86,6 +87,23 @@ def setze(g, i, x):
     a.pop("sparse", None)
     a.setdefault("bufferView", 0)
     g.zugriff_neu(i, x)
+
+
+def umfang(p, f, ort, r, y):
+    """Umfang und Maße des Arms im Schnitt senkrecht zur Hand, y Meter vor (minus) dem Handring."""
+    q = (p - ort) @ r
+    nah = np.linalg.norm(q, axis=1) < .4
+    lang, pkt = 0, []
+    for t in f[nah[f].all(1)]:
+        e, s = q[t], []
+        for i in range(3):
+            a, b = e[i], e[(i + 1) % 3]
+            if (a[1] - y) * (b[1] - y) < 0:
+                s.append(a + (b - a) * (a[1] - y) / (a[1] - b[1]))
+        if len(s) == 2:
+            lang += np.linalg.norm(s[0] - s[1])
+            pkt += s
+    return lang * 1000, np.ptp(np.array(pkt), 0)[[0, 2]] * 1000
 
 
 class Haut:
@@ -191,12 +209,14 @@ def orte(p, stufe=2e-5):
     return np.unique(np.round(p / stufe).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
 
 
-def setze_seite(haut, lage, ring, ringnormalen, knochen):
-    """Eine Seite: lage = Handraum im Körper (4x4, Meter, ohne Maßstab), ring = 16 Punkte (x, z) im Handraum, Ebene y = 0.
+def setze_seite(haut, lage, ring, ringnormalen, knochen, unterarm):
+    """Eine Seite: lage = Handraum im Körper (4x4, Meter, ohne Maßstab), ring = 16 Punkte (x, z) im Handraum, Ebene y = 0,
+    unterarm = Länge des Unterarms in Metern.
 
     Rückgabe: Mitte des Rings im Körper, mittlere Hautfarbe-UV je Ringpunkt.
     """
     r, zelle = lage[:3, :3], lage[:3, 3]
+    zone = ZONE * min(1, max(.5, unterarm / .2))  # kurzer Arm: kürzer angleichen, sonst wird er hinter der Naht dünner
     q = (haut.p - zelle) @ r
     nahe = np.linalg.norm(q, axis=1) < .45
 
@@ -210,7 +230,7 @@ def setze_seite(haut, lage, ring, ringnormalen, knochen):
                     s.append(a + (b - a) * (a[1] - y) / (a[1] - b[1]))
         s = np.array(s)
         return (s.min(0) + s.max(0))[[0, 2]] / 2, np.ptp(s, axis=0)[[0, 2]]
-    ys = np.array([-.15, -.13, -.11, -.09, -.07])
+    ys = np.array([-.15, -.13, -.11, -.09, -.07]) * min(1, unterarm / .2)  # kurzer Arm: nicht hinter den Ellbogen greifen
     ab = np.array([schnittmitte(y)[0] for y in ys])
     gerade = np.array([np.polyfit(ys, ab[:, i], 1) for i in (0, 1)])
     linie = lambda y: np.stack([gerade[0, 0] * y + gerade[0, 1], gerade[1, 0] * y + gerade[1, 1]], -1)
@@ -228,7 +248,7 @@ def setze_seite(haut, lage, ring, ringnormalen, knochen):
     mitte = linie(0.0)
     winkel = np.arctan2(ring[:, 1], ring[:, 0])
     ecken = {}
-    for _ in range(3):  # ein Dreieck kann mehrere Ringecken tragen
+    for _ in range(8):  # ein Dreieck kann mehrere Ringecken tragen, je Runde kommt eine dazu
         rand = [(a, b, d) for a, b, d in kanten_rand(haut.f, orte(haut.p)) if nahe[a] and nahe[b] and abs(q[a, 1]) < 1e-5 and abs(q[b, 1]) < 1e-5]
         fertig, weg, dazu = set(), set(), []
         for a, b, d in rand:
@@ -279,7 +299,7 @@ def setze_seite(haut, lage, ring, ringnormalen, knochen):
     m = linie(q[:, 1])
     d = q[:, [0, 2]] - m
     lang = np.maximum(np.linalg.norm(d, axis=1), 1e-9)
-    t = np.where(nahe & (s < ZONE) & (s > -1e-4), 1 - weich(s / ZONE), 0)
+    t = np.where(nahe & (s < zone) & (s > -1e-4), 1 - weich(s / zone), 0)
     i = np.nonzero(t)[0]
     ziel = m[i] + d[i] / lang[i][:, None] * (ringradius(ring, d[i] / lang[i][:, None]) * (1 + KEGEL * s[i]))[:, None]
     q[i] = np.column_stack([q[i, 0] * (1 - t[i]) + ziel[:, 0] * t[i], q[i, 1], q[i, 2] * (1 - t[i]) + ziel[:, 1] * t[i]])
@@ -288,7 +308,7 @@ def setze_seite(haut, lage, ring, ringnormalen, knochen):
     haut.a[None, "POSITION"] = np.where(nahe[:, None], q @ r.T + zelle, haut.p)
     for (z, n), x in haut.a.items():  # Achselformen wirken am Handgelenk nicht
         if z is not None and n in ("POSITION", "NORMAL", "TANGENT"):
-            x *= (1 - np.where(nahe, weich((ZONE * 2 - s) / ZONE), 0))[:, None]
+            x *= (1 - np.where(nahe, weich((zone * 2 - s) / zone), 0))[:, None]
     # flache Dreiecke, die beim Zusammenlegen entstanden sind
     p = haut.p
     ortn = orte(p)
@@ -304,7 +324,7 @@ def setze_seite(haut, lage, ring, ringnormalen, knochen):
     neu = summe[ortn]
     neu /= np.maximum(np.linalg.norm(neu, axis=1), 1e-12)[:, None]
     n = haut.a[None, "NORMAL"]
-    k = np.where(nahe, weich((ZONE + .01 - s) / .03), 0)[:, None]
+    k = np.where(nahe, weich((zone + .01 - s) / .03), 0)[:, None]
     n = n * (1 - k) + neu * k
     band = np.where(nahe & (s < .012), 1 - weich(s / .012), 0)[:, None]
     wi = np.arctan2(q[:, 2] - m[:, 1], q[:, 0] - m[:, 0])
@@ -321,6 +341,11 @@ def setze_seite(haut, lage, ring, ringnormalen, knochen):
     weg = haut.w[:, alte].sum(1) * nahe
     haut.w[np.ix_(nahe, alte)] = 0
     haut.w[:, arm] += weg
+    # Reste fremder Knochen (kleine Völker, unter 1 %) laufen zum Ring hin aus: Die Hand kennt sie nicht, die Naht klaffte sonst gebeugt
+    fremd = np.setdiff1d(np.arange(haut.w.shape[1]), (arm, hand))
+    rest = haut.w[:, fremd] * np.where(nahe & (s > -1e-4), 1 - weich(s / zone), 0)[:, None]
+    haut.w[:, fremd] -= rest
+    haut.w[:, arm] += rest.sum(1)
     ha = np.where(nahe, handanteil(-s), 0)
     haut.w *= (1 - ha)[:, None]
     haut.w[:, hand] += ha
@@ -381,7 +406,9 @@ def naht_malen(haut, seiten, farbe, relief):
 
 
 def main():
-    from ausgeben import breite_gelenke
+    from PIL import Image  # erst hier: das Python von Blender hat kein Pillow
+
+    from ausgeben import breite_gelenke, form_zu
     a = sys.argv[1:]
     schnitt = float(a[4]) if len(a) > 4 else .682
     g = Glb(a[1])
@@ -399,11 +426,34 @@ def main():
     prim = j["meshes"][netz["mesh"]]["primitives"][0]
     haut = Haut(g, prim)
     hoehe, breit = GROESSEN[name]
-    mass = .11 * hoehe / .190  # HA-3
+    mass = ANTEIL.get(name[0], .121) * hoehe / .190
     hm = hand.j["meshes"][0]
-    ov = ov + lese(hand, hm["primitives"][0]["targets"][hm["extras"]["targetNames"].index("breite")]["POSITION"]) * (breit - 1)
+    zusatz = lambda k: lese(hand, hm["primitives"][0]["targets"][hm["extras"]["targetNames"].index(k)]["POSITION"])
+    ov = ov + zusatz(form_zu(breit)) * (breit - 1)
     gelenk = S.stellung()
-    gelenk[:, :3, 3] += breite_gelenke(gelenk) * (breit - 1)
+    gelenk[:, :3, 3] += breite_gelenke(gelenk, form_zu(breit)) * (breit - 1)
+    # Handraum aus dem Handknochen: x Daumenseite, y Finger, z Handrücken (Knochen: x innen, y längs, z Daumen)
+    um = np.array([[0, 0, -1.], [0, 1, 0], [1, 0, 0]])  # Spalten = Handachsen im Knochenraum
+    spiegel = np.diag([-1., 1, 1])
+
+    def seitenlage(seite):
+        """Handraum links oder rechts; Nullpunkt auf der Knochenachse in der Ebene der Bündchenkante."""
+        lage = np.eye(4)
+        lage[:3, :3] = welt[knoten["hand_l"]][:3, :3] @ um
+        lage[:3, :3] /= np.linalg.norm(lage[:3, :3], axis=0)
+        if seite == "r":
+            lage[:3, :3] = spiegel @ lage[:3, :3]  # links gespiegelt, darum mit umgekehrtem Umlaufsinn
+        ort = welt[knoten["hand_" + seite]][:3, 3]
+        lage[:3, 3] = ort + lage[:3, 1] * (schnitt * (1 if seite == "l" else -1) - ort[0]) / lage[0, 1]
+        return lage
+
+    # Handring auf den Umfang bringen, den der Arm dort bisher hatte: Die Hand darf größer werden, das Handgelenk nicht
+    lang = lambda x: np.linalg.norm(x - np.roll(x, 1, 0), axis=1).sum() * mass * 1000
+    arm = np.mean([umfang(haut.p, haut.f, x[:3, 3], x[:3, :3], -.002)[0] for x in map(seitenlage, "lr")])
+    ringe = [lang(np.array([z[k[0]] for k in ringecken])) for z in (ov, ov + zusatz("gelenk"))]
+    weite = round(float(1 + (arm - ringe[0]) / (ringe[1] - ringe[0])), 4)
+    print(name, f"Arm am Bündchen {arm:.0f} mm, Handring ohne Ausgleich {ringe[0]:.0f} mm, Weite {weite}")
+    ov = ov + zusatz("gelenk") * (weite - 1)
     form = np.array([ov[k[0]] for k in ringecken]) * mass
     yr = form[:, 1].mean()
     kreis = form[:, [0, 2]]
@@ -420,28 +470,17 @@ def main():
         x, y = int(uv[0] % 1 * bild.shape[1]), int(uv[1] % 1 * bild.shape[0])
         return np.median(bild[max(y - r, 0):y + r + 1, max(x - r, 0):x + r + 1].reshape(-1, 3), 0)
 
-    # Handraum aus dem Handknochen: x Daumenseite, y Finger, z Handrücken (Knochen: x innen, y längs, z Daumen)
-    um = np.array([[0, 0, -1.], [0, 1, 0], [1, 0, 0]])  # Spalten = Handachsen im Knochenraum
-    spiegel = np.diag([-1., 1, 1])
-    eintrag = dict(massstab=round(mass, 4), breite=breit, staerke=1.0 if name.split("_")[1][0] == "m" else FRAU)
+    eintrag = dict(massstab=round(mass, 4), breite=breit, gelenk=weite, staerke=MANN if name.split("_")[1][0] == "m" else FRAU)
     neu = [m.copy() for m in welt]
     drehung = {}
     for seite in "lr":
-        h = welt[knoten["hand_" + seite]]
-        lage = np.eye(4)
-        ax = h[:3, :3] / np.linalg.norm(h[:3, :3], axis=0)
-        lage[:3, :3] = welt[knoten["hand_l"]][:3, :3] @ um
-        lage[:3, :3] /= np.linalg.norm(lage[:3, :3], axis=0)
-        if seite == "r":
-            lage[:3, :3] = spiegel @ lage[:3, :3]  # links gespiegelt, darum mit umgekehrtem Umlaufsinn
-        ort = h[:3, 3].copy()
-        # Ringebene durch die Bündchenkante, Höhe und Tiefe rückt setze_seite in die Armmitte
-        vz = 1 if seite == "l" else -1
-        ort += lage[:3, 1] * (schnitt * vz - ort[0]) / lage[0, 1]
-        lage[:3, 3] = ort
+        lage = seitenlage(seite)  # Höhe und Tiefe rückt setze_seite in die Armmitte
+        ort = lage[:3, 3].copy()
         nr = [gelenke.index(f"{k}_{seite}") for k in ("lowerarm", "hand")]
         alte = [i for i, x in enumerate(gelenke) if x.endswith("_" + seite) and x.split("_")[0] in FINGER]
-        mitte, uvs, vorher, _ = setze_seite(haut, lage, kreis - versatz, normalen, (*nr, alte))
+        unterarm = np.linalg.norm(welt[knoten["hand_" + seite]][:3, 3] - welt[knoten["lowerarm_" + seite]][:3, 3])
+        print(name, seite, f"Unterarm {unterarm * 1000:.0f} mm")
+        mitte, uvs, vorher, _ = setze_seite(haut, lage, kreis - versatz, normalen, (*nr, alte), unterarm)
         seiten.append((lage[:3, :3], mitte, kreis - versatz, np.array([np.mean([farbe(u) for u in x], 0) for x in uvs])))
         eintrag["ring_" + seite] = [(np.mean([farbe(u) for u in x], 0) / np.mean([farbe(ou[i], ton, 2) for i in k], 0)).round(4).tolist() for x, k in zip(uvs, ringecken)]
         print(name, seite, "Ringmitte rückt um", ((mitte - ort) * 1000).round(1), "mm; Arm vorher Breite x Höhe bei 20/40/60 mm:", vorher)
@@ -541,7 +580,8 @@ def packe(g):
         x["bufferView"] = neu[x["bufferView"]]
 
 
-GROESSEN = dict(m_m1=(1.804, 1.0), e_w1=(1.881, .87))  # Körperhöhe in m und Breitenform, Bauplan a.3
+GROESSEN = dict(m_m1=(1.804, 1.0), m_w1=(1.663, .95), e_m1=(1.980, .91), e_w1=(1.881, .87),
+                z_m1=(1.325, 1.12), z_w1=(1.283, 1.08), h_m1=(1.100, 1.06), h_w1=(1.046, 1.01))  # Körperhöhe in m und Breitenform, Bauplan a.3
 
 if __name__ == "__main__":
     main()

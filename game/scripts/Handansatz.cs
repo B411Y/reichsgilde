@@ -6,13 +6,13 @@ namespace Reichsgilde;
 
 /// <summary>
 /// Setzt die eine Handdatei des Baukastens (figuren/haende/hand.glb, nur links) an einen Körper ohne Hände: links wie sie ist, rechts gespiegelt.
-/// Größe, Breite und Hautfarbe am Handgelenk stehen je Körper in <c>game/daten/haende.json</c> (geschrieben von tools/modelle/haende/ansetzen.py).
+/// Größe, Breite, Weite der Handwurzel und Hautfarbe am Handgelenk stehen je Körper in <c>game/daten/haende.json</c> (geschrieben von tools/modelle/haende/ansetzen.py).
 /// Der Knoten führt die fünf Beugeformen der Haut nach: Ihr Regler hängt nur an der Drehung des Gelenks, darum stimmen auch Übergänge.
 /// </summary>
 public partial class Handansatz : Node
 {
-    private sealed record Werte(float Massstab, float Breite, float Staerke, float[] Ton, float[][] Ring_l, float[][] Ring_r);
-    private sealed record Datei(Dictionary<string, Werte> Koerper, Dictionary<string, float[][]> Haltungen, Dictionary<string, string> Zwischen);
+    private sealed record Werte(float Massstab, float Breite, float Gelenk, float Staerke, float[] Ton, float[][] Ring_l, float[][] Ring_r);
+    private sealed record Datei(Dictionary<string, Werte> Koerper);
     private readonly record struct Regler(MeshInstance3D Netz, int Form, int Knochen, Quaternion Ruhe);
 
     // Reihenfolge der Knochen in hand.glb
@@ -25,13 +25,15 @@ public partial class Handansatz : Node
     private static readonly float Voll = 1f / Mathf.Cos(Mathf.DegToRad(50f)) - 1f;
 
     private static Datei? _datei;
+    private static Handhaltung? _haltungen;
     private static ArrayMesh? _links, _rechts;
 
     private Skeleton3D _skelett = null!;
     private readonly List<Regler> _regler = [];
+    private readonly Handfolge _folge = new(_haltungen ??= Handhaltung.Lies(Text()));
 
-    private static Datei Lies() => _datei ??= JsonSerializer.Deserialize<Datei>(Godot.FileAccess.GetFileAsString("res://daten/haende.json"),
-        new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+    private static string Text() => Godot.FileAccess.GetFileAsString("res://daten/haende.json");
+    private static Datei Lies() => _datei ??= JsonSerializer.Deserialize<Datei>(Text(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
 
     /// <summary>Null, wenn der Körper noch seine alten Hände trägt (kein Eintrag in haende.json).</summary>
     public static Handansatz? Setzen(Skeleton3D sk, string koerper, float rauheitArm)
@@ -59,7 +61,8 @@ public partial class Handansatz : Node
             var teil = new MeshInstance3D { Name = "Hand_" + seite, Mesh = netz, Skin = bindung, MaterialOverride = Stoff(wert, ring, rauheitArm) };
             sk.AddChild(teil);
             teil.Skeleton = teil.GetPathTo(sk);
-            teil.SetBlendShapeValue(teil.FindBlendShapeByName("breite"), wert.Breite - 1f);
+            teil.SetBlendShapeValue(teil.FindBlendShapeByName(wert.Breite < 1f ? "schmal" : "breit"), wert.Breite - 1f);
+            teil.SetBlendShapeValue(teil.FindBlendShapeByName("gelenk"), wert.Gelenk - 1f);
             foreach (var (form, k) in new[] { ("gg_thumb", "thumb_02"), ("mg_index", "index_02"), ("mg_middle", "middle_02"), ("mg_ring", "ring_02"), ("mg_pinky", "pinky_02") })
             {
                 int b = sk.FindBone($"{k}_{seite}");
@@ -85,28 +88,21 @@ public partial class Handansatz : Node
     }
 
     /// <summary>
-    /// Feste Regel für jede Fingerbewegung: Welche Haltungen nacheinander anzufahren sind. In Faust und Zeigen und wieder heraus geht es nur über die
-    /// Zwischenhaltung mit freiem Daumen (HandhaltungTests, messen_wege.py): Direkt in die Faust führe er durch den Zeigefinger.
-    /// Zwischen zwei Einträgen je Gelenk auf dem kürzesten Weg überblenden (Slerp).
+    /// Finger beider Hände in Richtung einer geprüften Haltung (Ruhe, Faust, Zeigen …), der Rest des Arms bleibt. Der Weg dorthin steht fest
+    /// (<see cref="Handhaltung.Weg"/>). <paramref name="stuecke"/>: Wegstücke in diesem Aufruf, für eine Bewegung je Bild ein Bruchteil; ohne Angabe gleich ans Ziel.
     /// </summary>
-    public static string[] Weg(string von, string nach)
+    public void Stellen(string haltung, float stuecke = float.PositiveInfinity)
     {
-        if (von == nach) return [von];
-        var zwischen = Lies().Zwischen;
-        return new[] { von, zwischen.GetValueOrDefault(von), zwischen.GetValueOrDefault(nach), nach }.OfType<string>().ToArray();
-    }
-
-    /// <summary>Finger beider Hände in eine geprüfte Haltung aus haende.json (Ruhe, Faust, Zeigen …), der Rest des Arms bleibt.</summary>
-    public void Stellen(string haltung)
-    {
-        var drehung = Lies().Haltungen[haltung];
+        _folge.Nach(haltung);
+        _folge.Weiter(stuecke);
+        var drehung = _folge.Drehungen();
         foreach (string seite in new[] { "l", "r" })
             for (int i = 0; i < drehung.Length; i++)
             {
                 int b = _skelett.FindBone($"{Knochen[i + 2]}_{seite}");
                 var q = drehung[i];
                 // rechts gespiegelt: gleiche Beugung um x, Spreizen und Drehen umgekehrt
-                var d = seite == "l" ? new Quaternion(q[0], q[1], q[2], q[3]) : new Quaternion(q[0], -q[1], -q[2], q[3]);
+                var d = seite == "l" ? new Quaternion(q.X, q.Y, q.Z, q.W) : new Quaternion(q.X, -q.Y, -q.Z, q.W);
                 _skelett.SetBonePoseRotation(b, _skelett.GetBoneRest(b).Basis.Orthonormalized().GetRotationQuaternion() * d.Normalized());
             }
         Aktualisieren();

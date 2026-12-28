@@ -67,6 +67,8 @@ static class FigurenLadestellenTests
         scripts/Stadtansicht.Begleitschutz.cs | Ordner geleit | 1
         scripts/Stadtansicht.Versehrung.cs | Ordner versehrung | 1
         scripts/KopfVorschau.Versehrung.cs | Ordner versehrung | 1
+        # Eine Handdatei für alle Körper: Ausnahme, Nutzer 28.12.2026, HA-10
+        scripts/Handansatz.cs | Ordner haende | 3
         """;
 
     // ── Suche ────────────────────────────────────────────────────────────────

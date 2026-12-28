@@ -1,11 +1,14 @@
 """Übergänge am tatsächlich verformten Netz der Blender-Datei messen (Bild für Bild, mit Treibern der Korrekturformen).
 
     blender -b --factory-startup -P messen_wege.py -- hand_links.blend haltungen.json [bericht.json]
+    blender -b --factory-startup -P messen_wege.py -- hand_links.blend haltungen.json alle 1 0.87     (alle 21 Wege, je Handbreite)
 
 Je Bild: Selbstschnitte der Haut, Eindringen (Nachbarfinger, Handteller, Daumen, in mm), kleinste Dreiecksfläche, steilste Falte.
 Dazu jede Haltung mit 1 Grad Abweichung je Gelenk und in 24 Zufallsmischungen.
 """
 
+import copy
+import itertools
 import json
 import os
 import sys
@@ -19,7 +22,8 @@ import numpy as np
 import messen as M
 import skelett as S
 from schnitte import Schnitte
-from uebergaenge import wackeln
+from ausgeben import breite_gelenke, breite_haut, form_zu
+from uebergaenge import strecke, wackeln
 
 
 def falten(f):
@@ -30,6 +34,50 @@ def falten(f):
             k.setdefault(frozenset((a, b)), []).append(d)
     e = [(sorted(a), d) for a, d in k.items() if len(d) == 2]
     return np.array([a for a, _ in e]), np.array([d for _, d in e])
+
+
+def breit(fig, wert):
+    """Dieselbe Hand in der Breite eines Körpers, wie Handansatz.cs sie setzt."""
+    m = fig.ruhe
+    form = form_zu(wert)
+    g, haut = breite_gelenke(m, form), breite_haut(fig.n.v, fig.w, m, form)
+    fig.n.v = fig.n.v + haut * (wert - 1)
+    fig.ruhe = np.array(m)
+    fig.ruhe[:, :3, 3] += g * (wert - 1)
+    fig.inv = np.linalg.inv(fig.ruhe)
+    grund = fig.verforme
+
+    def verforme(st, *rest):  # die Gelenke eines Fingers rücken in jeder Haltung gemeinsam, sein Grundgelenk hängt an der ruhenden Hand
+        st = np.array(st)
+        st[:, :3, 3] += g * (wert - 1)
+        return grund(st, *rest)
+    fig.verforme = verforme
+    return fig
+
+
+def alle(n, fig, halt, s, tief, breiten, schritte=12):
+    """Jede Haltung zu jeder anderen auf dem vorgeschriebenen Weg, dazu jede Haltung mit 1 Grad Abweichung."""
+    gut = True
+    for wert in breiten:
+        b = breit(copy.deepcopy(fig), wert)
+        for x, y in itertools.combinations(halt, 2):
+            q = [S.drehungen(h) for h in strecke(halt, x, y)]
+            schlimm, schnitt = (0.0, "", 0), 0
+            for i in range((len(q) - 1) * schritte + 1):
+                k = min(i // schritte, len(q) - 2)
+                v = b.lage(S.blende(q[k], q[k + 1], i / schritte - k))
+                schnitt += len(s.sorten(v)[0])
+                schlimm = max([schlimm] + [(float(t), wo, i) for wo, t in tief(v).items()])
+            ok = not schnitt and schlimm[0] <= 1.5
+            gut &= ok
+            print("ok   " if ok else "NEIN ", f"Breite {wert}: {x} > {y}: Selbstschnitte {schnitt}, steckt höchstens {schlimm[0]:.2f} mm ({schlimm[1]}, Bild {schlimm[2]} von {(len(q) - 1) * schritte})", flush=True)
+        for x, h in halt.items():
+            e = [(name, len(s.sorten(b.haltung(z))[0])) for name, z in wackeln(h)]
+            e = [z for z in e if z[1]]
+            gut &= not e
+            print("NEIN " if e else "ok   ", f"Breite {wert}: {x} mit 1 Grad Abweichung: {len(e)} Stellungen mit Selbstschnitten {e[:4]}", flush=True)
+    print("alles bestanden" if gut else "nicht bestanden")
+    return gut
 
 
 def main():
@@ -63,6 +111,8 @@ def main():
                     teller=max(M.stecktiefe(fl["H"], pv[a]) for a in "ZMRK"),
                     daumen=max(max(M.stecktiefe(fl[a], pv["D"]), M.stecktiefe(fl["D"], p[a])) for a in "ZMRK"))
 
+    if arg[2:3] == ["alle"]:
+        sys.exit(0 if alle(n, fig, halt, s, tief, [float(x) for x in arg[3:]]) else 1)
     szene = bpy.context.scene
     o = bpy.data.objects["hand_links"]
     marken = sorted((m.frame, m.name) for m in szene.timeline_markers)

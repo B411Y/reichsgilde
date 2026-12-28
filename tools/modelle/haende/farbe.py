@@ -260,12 +260,15 @@ def lauf(n, uv, bild, ziel, kante=1024, fach=2):
     bunt = (aus["grund"] - mitte) - n_hell[:, None]
     aus["grund"] = np.where(ngl[:, None] > 0, mitte + n_hell[:, None] + .2 * bunt + (.015, .005, .01), aus["grund"])
     # Kühler Stich der Vorlage: fällt auf dunkler Haut nicht auf, helle wirkt damit bläulich. Nur ein Viertel bleibt
-    g = aus["grund"] - mitte
-    blau = np.maximum(g[:, 2] - g[:, :2].mean(1), 0) * .75
-    aus["grund"] = mitte + g + blau[:, None] * (.2, -.12, -.6)
+    ab = aus["grund"] - mitte
+    blau = np.maximum(ab[:, 2] - ab[:, :2].mean(1), 0) * .75
+    aus["grund"] = mitte + ab + blau[:, None] * (.2, -.12, -.6)
     farbe = np.exp(aus["grund"] - mitte)
     innen = (1 - w) * haut  # Handteller heller, wie in der Natur
     farbe *= (1 + .06 * innen)[:, None]
+    # Am Handring glatter Grundwert, sonst weicht die Farbe zwischen den 16 Ringpunkten vom Arm ab und die Naht ist als feine Linie zu sehen
+    y = (n.v[q, 1] * g).sum(1) - n.v[n.naht][:, 1].mean()
+    farbe = 1 + (farbe - 1) * weich(y, 0, 30)[:, None]
     z = kante * fach
     b = np.zeros((z, z, 3))
     b[voll] = farbe * GRUNDHELL

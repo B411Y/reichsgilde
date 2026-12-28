@@ -1,6 +1,9 @@
 """Hand am Körper messen: Naht, Übergang, Reste der alten Hand (Bauplan P6, P16, P20, P23, P24).
 
-    python3 messen_ansatz.py <hand.glb> <haende.json> <körper ohne Hand.glb> <heutiger Körper.glb>        (numpy, Pillow)
+    python3 messen_ansatz.py <hand.glb> <haende.json> <körper ohne Hand.glb> <heutiger Körper.glb> [netz_<körper>.json]        (numpy, Pillow)
+
+Die letzte Datei schreibt das Spiel (Handprobe.cs mit --netz=1): das bekleidete Netz, das am Körper statt der Haut steht. Dann werden Naht
+und Ärmel auch bekleidet gemessen, beide Hände, gerade, gebeugt, gestreckt, zur Seite und gedreht.
 """
 
 import io
@@ -14,7 +17,8 @@ sys.dont_write_bytecode = True
 import numpy as np
 from PIL import Image
 
-from ansetzen import FINGER, Glb, lagen, lese, srgb_lin
+from ansetzen import FINGER, Glb, lagen, lese, srgb_lin, umfang
+from ausgeben import form_zu
 
 SPIEGEL = np.diag([-1., 1, 1])
 
@@ -41,23 +45,6 @@ def lab(c):
     return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
 
 
-def umfang(p, f, ort, r, y):
-    """Umfang und Maße des Arms im Schnitt senkrecht zur Hand, y Meter vor (minus) dem Handring."""
-    q = (p - ort) @ r
-    nah = np.linalg.norm(q, axis=1) < .4
-    lang, pkt = 0, []
-    for t in f[nah[f].all(1)]:
-        e, s = q[t], []
-        for i in range(3):
-            a, b = e[i], e[(i + 1) % 3]
-            if (a[1] - y) * (b[1] - y) < 0:
-                s.append(a + (b - a) * (a[1] - y) / (a[1] - b[1]))
-        if len(s) == 2:
-            lang += np.linalg.norm(s[0] - s[1])
-            pkt += s
-    return lang * 1000, np.ptp(np.array(pkt), 0)[[0, 2]] * 1000
-
-
 def farbe(b, uv, k=3):
     x, y = int(uv[0] % 1 * b.shape[1]), int(uv[1] % 1 * b.shape[0])
     return np.median(b[max(y - k, 0):y + k + 1, max(x - k, 0):x + k + 1].reshape(-1, 3), 0)
@@ -71,6 +58,37 @@ def gedreht(achse, grad):
     return t
 
 
+def strecken_treffen(v, fa, w, fb):
+    """Wo eine Kante der einen Dreiecke die Fläche der anderen durchstößt, in beiden Richtungen."""
+    punkte = []
+    for p, f, q, g in ((v, fa, w, fb), (w, fb, v, fa)):
+        t = p[f]
+        e1, e2 = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]
+        k = np.unique(np.sort(np.concatenate([g[:, [0, 1]], g[:, [1, 2]], g[:, [2, 0]]]), 1), axis=0)
+        for a, b in q[k]:
+            nah = np.nonzero(((t.min(1) < np.maximum(a, b)) & (t.max(1) > np.minimum(a, b))).all(1))[0]
+            if not len(nah):
+                continue
+            r = b - a
+            h = np.cross(r, e2[nah])
+            det = (e1[nah] * h).sum(1)
+            det = np.where(np.abs(det) < 1e-16, np.nan, det)
+            s = a - t[nah, 0]
+            u = (s * h).sum(1) / det
+            c = np.cross(s, e1[nah])
+            y, z = (c @ r) / det, (c * e2[nah]).sum(1) / det
+            for i in nah[(u > 1e-6) & (y > 1e-6) & (u + y < 1 - 1e-6) & (z > 1e-4) & (z < 1 - 1e-4)]:
+                punkte.append(a + z[np.nonzero(nah == i)[0][0]] * r)
+    return np.array(punkte).reshape(-1, 3)
+
+
+def abstand_zug(x, zug):
+    """Abstand der Punkte x zum geschlossenen Linienzug."""
+    a, r = zug, np.roll(zug, -1, 0) - zug
+    t = np.clip(((x[:, None] - a) * r).sum(2) / (r * r).sum(1), 0, 1)
+    return np.linalg.norm(x[:, None] - a - t[..., None] * r, axis=2).min(1) if len(x) else np.zeros(0)
+
+
 def main():
     hand, werte = Glb(sys.argv[1]), json.load(open(sys.argv[2]))["koerper"]
     name = os.path.basename(sys.argv[3])[:-4]
@@ -78,7 +96,7 @@ def main():
     m = hand.j["meshes"][0]
     p = m["primitives"][0]
     h = {k: lese(hand, i) for k, i in p["attributes"].items()}
-    breit = lese(hand, p["targets"][m["extras"]["targetNames"].index("breite")]["POSITION"]) * (wert["breite"] - 1)
+    breit = sum(lese(hand, p["targets"][m["extras"]["targetNames"].index(k)]["POSITION"]) * (x - 1) for k, x in ((form_zu(wert["breite"]), wert["breite"]), ("gelenk", wert["gelenk"])))
     hv = (h["POSITION"] + breit) * wert["massstab"]
     hw = np.zeros((len(hv), 22))
     np.add.at(hw, (np.arange(len(hv))[:, None], h["JOINTS_0"].astype(int)), h["WEIGHTS_0"])
@@ -87,6 +105,7 @@ def main():
     welt, _ = lagen(g.j)
     nr = {n.get("name"): i for i, n in enumerate(g.j["nodes"])}
     ton = srgb_lin(np.asarray(Image.open(sys.argv[1].replace("hand.glb", "hand_ton.png")).convert("RGB"), float) / 255)
+    kleid = json.load(open(sys.argv[5])) if len(sys.argv) > 5 else None
     ringecken = np.nonzero(h["TEXCOORD_1"][:, 1] == 0)[0]
     zeilen = []
 
@@ -121,6 +140,38 @@ def main():
             lage = lambda x, w: x * w[:, :1] + ((x - o) @ t.T + o) * w[:, 1:]
             offen = max(offen, np.linalg.norm(lage(a["POSITION"][am], w_arm) - lage(ring, hw[ringecken][:, :2])[zu], axis=1).max())
         sag(offen < 1e-4, f"{seite} P6 Naht bei 60 Grad gebeugt, gestreckt, gedreht: offen höchstens {1e6 * offen:.0f} Mikrometer")
+        if kleid:
+            kp, kn, kg, kf = (np.array(kleid[k]) for k in ("punkte", "normalen", "gewichte", "dreiecke"))
+            kf = kf[(kp[kf][:, :, 0] * (1 if seite == "l" else -1) > abs(o[0]) - .12).all(1)]
+            kq = (kp - o) @ r
+            # offener Rand des Ärmels: Kanten, die nach Ort nur einmal vorkommen
+            _, ort = np.unique(np.round(kp * 1e5), axis=0, return_inverse=True)
+            ort = ort.ravel()
+            ka = np.concatenate([kf[:, [0, 1]], kf[:, [1, 2]], kf[:, [2, 0]]])
+            paar, zahl = np.unique(np.sort(ort[ka], 1), axis=0, return_counts=True)
+            rand = np.intersect1d(np.unique(paar[zahl == 1]), ort[np.nonzero((np.abs(kq[:, 1] - yr) < .004) & (np.linalg.norm(kq, axis=1) < .1))[0]])
+            am2 = np.array([np.nonzero(ort == x)[0][0] for x in rand])
+            d = np.linalg.norm(kp[am2][:, None] - ring[None], axis=2)
+            zu2, weit = d.argmin(1), max(d.min(1).max(), d.min(0).max())
+            sag(weit < 1e-4, f"{seite} P6 bekleidet, Naht: {len(am2)} Randpunkte des Ärmels, größter Abstand zum Handring {1000 * weit:.3f} mm")
+            hf = hand.zugriff(p["indices"]).reshape(-1, 3).astype(int)
+            hoch = hv @ r.T + o
+            hf = hf[(hv[hf][:, :, 1] < .06).all(1)]
+            offen, stich = 0, {}
+            for wort, dreh in (("gerade", ()), ("gebeugt 50", ((0, -50),)), ("gestreckt 45", ((0, 45),)), ("zur Seite 25", ((2, 25),)), ("zur Seite -25", ((2, -25),)),
+                               ("gedreht 45", ((1, 45),)), ("gedreht -45", ((1, -45),)), ("gebeugt 40, gedreht 40", ((0, -40), (1, 40)))):
+                t = np.eye(3)
+                for achse, grad in dreh:
+                    t = t @ gedreht(achse, grad)
+                t = r @ t @ r.T
+                lage = lambda x, w: x * (1 - w[:, 1:]) + ((x - o) @ t.T + o) * w[:, 1:]
+                a1, h1 = lage(kp, kg), lage(hoch, hw[:, :2])
+                offen = max(offen, np.linalg.norm(a1[am2] - h1[ringecken][zu2], axis=1).max())
+                # Am gemeinsamen Ring berühren sich beide Netze immer; gezählt wird, was davon weiter weg liegt
+                x, umlauf = strecken_treffen(h1, hf, a1, kf), h1[ringecken][np.argsort(np.arctan2(*(hv[ringecken] - hv[ringecken].mean(0))[:, [2, 0]].T))]
+                stich[wort] = [round(1000 * float(z), 2) for z in abstand_zug(x, umlauf) if z > 1e-4]
+            sag(offen < 1e-4, f"{seite} P6 bekleidet, Naht in acht Stellungen: offen höchstens {1000 * offen:.3f} mm")
+            sag(not any(stich.values()), f"{seite} P6 bekleidet, Haut der Hand durch den Ärmel, Abstand zum Ring in mm: {stich}")
         de = []
         for i, z in zip(am, zu):
             k = int(round(h["TEXCOORD_1"][ringecken[z], 0] * 16)) % 16

@@ -17,6 +17,7 @@ from ablauf import FREI, fuenf
 
 FOLGEN = [("Spitzgriff", "Zeigen")]  # außer Ruhe zu jeder Haltung
 DAUMEN_FREI = ("Faust", "Zeigen")
+UEBER = {("Schlüsselgriff", "Spitzgriff"): "Ruhe"}  # direkt streift der Daumen 2,6 mm tief durch den Zeigefinger; gilt in beiden Richtungen
 
 
 def frei(halt, name):
@@ -26,6 +27,9 @@ def frei(halt, name):
 
 def strecke(halt, a, b):
     """Haltungen, die auf dem Weg von a nach b nacheinander angefahren werden."""
+    mitte = UEBER.get((a, b)) or UEBER.get((b, a))
+    if mitte:
+        return strecke(halt, a, mitte) + strecke(halt, mitte, b)[1:]
     return [halt[a]] + ([frei(halt, a)] if a in DAUMEN_FREI else []) + ([frei(halt, b)] if b in DAUMEN_FREI else []) + [halt[b]]
 
 

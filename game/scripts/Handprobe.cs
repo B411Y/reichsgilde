@@ -5,9 +5,9 @@ namespace Reichsgilde;
 
 /// <summary>
 /// Bilder der Hand am Körper im Tageslicht der Stadt, bekleidet und im Leinenhemd. Kein Teil des Spiels, läuft nur auf Aufruf:
-/// <c>Godot --path game --script res://scripts/Handprobe.cs -- --handprobe=ZIEL --arten=1,11 [--koerper=ORDNER] [--masse=ORDNER] [--stab=x,y,z,dx,dy,dz] [--nur=nah]</c>.
+/// <c>Godot --path game --script res://scripts/Handprobe.cs -- --handprobe=ZIEL --arten=1,11 [--koerper=ORDNER] [--masse=ORDNER] [--stab=x,y,z,dx,dy,dz] [--nur=nah] [--netz=1]</c>.
 /// Mit <c>--koerper</c> kommen Körper ohne Hände aus dem Ordner (tools/modelle/haende/ansetzen.py), die Hand setzt <see cref="Handansatz"/>;
-/// ohne zeigt die Probe den heutigen Stand.
+/// ohne zeigt die Probe den heutigen Stand. Mit <c>--netz=1</c> schreibt sie das bekleidete Netz für die Messung der Naht.
 /// </summary>
 [GlobalClass]
 public partial class Handprobe : SceneTree
@@ -97,6 +97,7 @@ public partial class Handprobe : SceneTree
         var p = _figur = Stadtansicht.KleidprobeBauen(Root, art, 0, _koerper, _masse);
         p.Spieler.Stop();
         (_rockNetz, _rockBindung, _kopfNetz) = (p.Rumpf.Mesh, p.Rumpf.Skin, ((MeshInstance3D)KleiderKragen.Kopf(p.Rumpf)).Mesh);
+        if (Wert("netz", "") == "1") NetzSchreiben(p.Mass.Koerper);
         if (_koerper.Length > 0) _hand = Handansatz.Setzen(p.Skelett, p.Mass.Koerper, (p.Haut.SurfaceGetMaterial(0) as BaseMaterial3D)?.Roughness ?? .9f);
         string stab = Wert("stab", "");
         if (_hand == null || stab.Length == 0) return;
@@ -116,6 +117,31 @@ public partial class Handprobe : SceneTree
         // Handachsen im Raum des Handknochens, siehe Handansatz.Links
         _stab.Transform = new Transform3D(new Basis(new Vector3(0, 0, 1), Vector3.Up, new Vector3(-1, 0, 0)) * Basis.FromScale(Vector3.One * mass), Vector3.Zero)
             * new Transform3D(new Basis(quer, achse, quer.Cross(achse)), ort);
+    }
+
+    /// <summary>Unterarme des bekleideten Netzes in der Bindelage für messen_ansatz.py: Punkte, Normalen, Gewichte an Unterarm und Hand, Dreiecke.</summary>
+    private void NetzSchreiben(string name)
+    {
+        var (punkte, normalen, gewichte, dreiecke) = (new List<float[]>(), new List<float[]>(), new List<float[]>(), new List<int[]>());
+        for (int f = 0; f < _rockNetz.GetSurfaceCount(); f++)
+        {
+            var a = _rockNetz.SurfaceGetArrays(f);
+            var (v, n) = (a[(int)Mesh.ArrayType.Vertex].AsVector3Array(), a[(int)Mesh.ArrayType.Normal].AsVector3Array());
+            var (knochen, w, index) = (a[(int)Mesh.ArrayType.Bones].AsInt32Array(), a[(int)Mesh.ArrayType.Weights].AsFloat32Array(), a[(int)Mesh.ArrayType.Index].AsInt32Array());
+            int je = knochen.Length / v.Length, ab = punkte.Count;
+            for (int i = 0; i < v.Length; i++)
+            {
+                float Anteil(string teil) => Enumerable.Range(i * je, je).Where(k => w[k] > 0 && Name(knochen[k]).StartsWith(teil, StringComparison.Ordinal)).Sum(k => w[k]);
+                punkte.Add([v[i].X, v[i].Y, v[i].Z]);
+                normalen.Add([n[i].X, n[i].Y, n[i].Z]);
+                gewichte.Add([Anteil("lowerarm_"), Anteil("hand_")]);
+            }
+            for (int d = 0; d < index.Length; d += 3)
+                if (Mathf.Abs(v[index[d]].X) > .2f) dreiecke.Add([ab + index[d], ab + index[d + 1], ab + index[d + 2]]);
+        }
+        System.IO.File.WriteAllText(System.IO.Path.Combine(_ziel, $"netz_{name}.json"), System.Text.Json.JsonSerializer.Serialize(new { punkte, normalen, gewichte, dreiecke }));
+
+        string Name(int bindung) => _rockBindung.GetBindName(bindung) is var n && n.ToString().Length > 0 ? n.ToString() : _figur!.Skelett.GetBoneName(_rockBindung.GetBindBone(bindung));
     }
 
     private void Stelle(Bild bild)
@@ -140,6 +166,12 @@ public partial class Handprobe : SceneTree
         if (!bild.Ganz)
         {
             // Unterarm nach vorn, damit die Hand frei vor dem Körper steht
+            if (sk.GetBoneGlobalRest(sk.FindBone("Head")).Origin.Y < 1.3f)
+            {
+                // Kleine Völker: Oberarm abspreizen wie in der Bindelage, sonst steht der Rumpf zwischen Kamera und Hand
+                int ober = sk.FindBone("upperarm_l");
+                sk.SetBonePoseRotation(ober, sk.GetBoneRest(ober).Basis.Orthonormalized().GetRotationQuaternion());
+            }
             int arm = sk.FindBone("lowerarm_l");
             sk.SetBonePoseRotation(arm, sk.GetBoneRest(arm).Basis.Orthonormalized().GetRotationQuaternion());
             int gelenk = sk.FindBone("hand_l");

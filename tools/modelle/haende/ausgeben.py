@@ -4,7 +4,7 @@
 
 Die rechte Hand entsteht im Spiel durch Spiegeln. Knochen wie am Körper: lowerarm_l, hand_l und je Finger _01 bis _04_leaf.
 UV2 sagt dem Shader, wo am Handring ein Punkt liegt (x: 0 bis 16 rund ums Handgelenk) und wie weit er davon weg ist (y: 0 am Ring,
-1 ab 4 cm): so läuft die Hautfarbe des Arms in die Hand aus.
+1 ab 6 cm): so läuft die Hautfarbe des Arms in die Hand aus.
 """
 
 import json
@@ -20,10 +20,11 @@ import numpy as np
 
 import netz
 import skelett as S
-from ansetzen import handanteil
-from uebergaenge import DAUMEN_FREI, frei
+from ansetzen import handanteil, weich
+from uebergaenge import DAUMEN_FREI, UEBER, frei
 
-AUSLAUF = 40.0
+AUSLAUF = 60.0
+GELENK = 30.0   # so weit wirkt die Form „gelenk“ in die Hand hinein
 ORDNUNG = ["lowerarm_l"] + S.KNOCHEN
 
 
@@ -41,23 +42,43 @@ def tangenten(p, uv, nn):
     return np.dstack([t, np.where(w == 0, 1, w)])
 
 
-def breite_gelenke(m):
-    """Verschiebung der Gelenkpunkte je Einheit Breite (Breite 1 = Grundhand): Grundgelenke rücken quer zusammen, Glieder behalten ihre Länge."""
-    d = np.zeros((len(m), 3))
+# Zwei Formen, je nachdem ob die Hand schmaler oder breiter als die Grundhand ist. Beide rechnen linear mit (Breite - 1).
+# Je Form: wie stark Finger, Daumen und Handteller dicker werden, wie stark die Grundgelenke quer rücken (1 = wie der Handteller).
+# schmal: Die Ansätze rücken weniger zusammen, sonst klemmt die Haut zwischen den Fingern der Faust und der Daumen drückt beim Zeigen in den Mittelfinger.
+# breit: Der Handteller wird nur breiter, nicht dicker, sonst stecken die Kuppen der Faust in ihm; dickere Finger und Daumen schnitten sich
+# in ihren Beugefalten selbst (Probe mit messen_wege.py … alle).
+FORMEN = dict(schmal=dict(finger=1, daumen=1, teller=1, ansatz=.8, daumenansatz=.7), breit=dict(finger=.4, daumen=0, teller=0, ansatz=1.1, daumenansatz=1.2))
+
+
+def form_zu(breite):
+    return "schmal" if breite < 1 else "breit"
+
+
+def breite_gelenke(m, form):
+    """Verschiebung der Gelenkpunkte je Einheit Breite: Grundgelenke rücken quer, Glieder behalten ihre Länge."""
+    d, k = np.zeros((len(m), 3)), FORMEN[form]
     for i in range(1, len(m)):
         v = S.eltern(i)
-        d[i] = m[i][:3, 3] * (1, 0, 1) if v == 0 else d[v]
+        d[i] = m[i][:3, 3] * (1, 0, k["teller"]) * k["daumenansatz" if S.KNOCHEN[i].startswith("thumb") else "ansatz"] if v == 0 else d[v]
     return d
 
 
-def breite_haut(v, w, m):
+def breite_haut(v, w, m, form):
     """Dasselbe für die Haut: Handteller quer, jeder Finger rund um seine eigene Achse; an den Gelenken gemischt wie die Gewichte."""
-    g, aus = breite_gelenke(m), np.zeros_like(v)
+    g, k, aus = breite_gelenke(m, form), FORMEN[form], np.zeros_like(v)
     for i in range(len(m)):
         laengs = m[i][:3, 1]
         a = v - m[i][:3, 3]
-        aus += w[:, i:i + 1] * (a - np.outer(a @ laengs, laengs) + g[i])
+        dicke = (1, 0, k["teller"]) if i == 0 else k["daumen" if S.KNOCHEN[i].startswith("thumb") else "finger"]
+        aus += w[:, i:i + 1] * ((a - np.outer(a @ laengs, laengs)) * dicke + g[i])
     return aus
+
+
+def gelenk_haut(n):
+    """Handwurzel je Einheit Weite (1 = Grundhand): quer um die Ringmitte, zu den Fingern hin auslaufend. Bringt den Handring auf den Armumfang des Körpers."""
+    ring = n.v[n.naht]
+    d = (n.v - (ring.min(0) + ring.max(0)) / 2) * (1, 0, 1)
+    return d * (1 - weich((n.v[:, 1] - ring[:, 1].mean()) / GELENK))[:, None]
 
 
 def baue(n=None):
@@ -91,7 +112,9 @@ def baue(n=None):
     ha = handanteil((n.v[:, 1] - y0) / 1000)
     w = np.column_stack([1 - ha, fig.w * ha[:, None]])
     formen = {("gg_thumb" if k == "D" else "mg_" + S.NAMEN[k]): x[q] / 1000 for k, x in fig.k.items()}
-    formen["breite"] = breite_haut(n.v, fig.w, S.stellung())[q] / 1000
+    for k in FORMEN:
+        formen[k] = breite_haut(n.v, fig.w, S.stellung(), k)[q] / 1000
+    formen["gelenk"] = gelenk_haut(n)[q] / 1000
     ruhe = np.array([np.eye(4)] + list(S.stellung()))
     ruhe[:, :3, 3] /= 1000
     return dict(v=n.v[q] / 1000, n=nn.reshape(-1, 3)[erste], t=np.column_stack([t3, np.where(t[:, 3] < 0, -1, 1)]), uv=uv.reshape(-1, 2)[erste],
@@ -149,7 +172,8 @@ def haltungen(pfad):
     d |= {k + " frei": frei(d, k) for k in DAUMEN_FREI}
     alt = json.load(open(pfad)) if os.path.exists(pfad) else {}
     alt["haltungen"] = {k: [[round(float(x), 5) for x in (*q[1:], q[0])] for q in S.drehungen(h)[1:]] for k, h in d.items()}
-    alt["zwischen"] = {k: k + " frei" for k in DAUMEN_FREI}  # feste Regel: hinein und heraus nur über diese Haltung (Handansatz.Weg)
+    alt["ueber"] = {f"{a} > {b}": c for (a, b), c in UEBER.items()}  # in beiden Richtungen
+    alt["zwischen"] = {k: k + " frei" for k in DAUMEN_FREI}  # feste Regel: hinein und heraus nur über diese Haltung (Handhaltung.Weg)
     json.dump(alt, open(pfad, "w"), ensure_ascii=False, indent=1)
 
 

@@ -1,6 +1,6 @@
 // Haut der Hand (figuren/haende/hand.glb). Lizenz: MIT (Code).
 // Ein Bildpaar für alle: hand_ton = Farbflächen ohne Hautton (Handrücken = GRUND), hand_relief = Relief (RG), Zeichnung (B), Rauheit (A).
-// Der Hautton kommt vom Körper: am Handring (UV2.y = 0) genau die Farbe des Arms an 16 Stellen rundum, nach 4 cm der Grundton.
+// Der Hautton kommt vom Körper: am Handring (UV2.y = 0) genau die Farbe des Arms an 16 Stellen rundum, nach 4 cm der Grundton, nach 6 cm volle Zeichnung.
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
@@ -15,8 +15,8 @@ void fragment() {
 	float rund = UV2.x * 16.0;
 	int i = int(floor(rund));
 	vec3 arm = mix(ring[i % 16], ring[(i + 1) % 16], fract(rund));
-	float weg = smoothstep(0.0, 1.0, UV2.y);
-	float fein = staerke * smoothstep(0.0, 0.7, UV2.y);
+	float weg = smoothstep(0.0, 0.67, UV2.y);
+	float fein = staerke * smoothstep(0.0, 1.0, UV2.y);
 	vec4 relief = texture(relief_bild, UV);
 	ALBEDO = texture(ton_bild, UV).rgb * mix(arm, ton, weg) * pow(relief.b * 2.0, fein);
 	vec2 kipp = (relief.rg * 2.0 - 1.0) * fein;
