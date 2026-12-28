@@ -21,6 +21,11 @@ public partial class Ladebildschirm : CanvasLayer
     /// <summary>Der offene Ladebildschirm, oder null.</summary>
     public static Ladebildschirm? Aktuell { get; private set; }
 
+    private static Ladebildschirm? _zuletzt;
+
+    /// <summary>Ist noch ein Ladebildschirm zu sehen, auch während er ausblendet (dann ist <see cref="Aktuell"/> schon null)?</summary>
+    public static bool ZuSehen => _zuletzt is { } letzter && IsInstanceValid(letzter);
+
     private const string TippDatei = "res://daten/ladetipps.json";
     private const double TippSekunden = 7;
     private const string BilderOrdner = "res://assets/oberflaeche/ladebilder/";
@@ -56,7 +61,7 @@ public partial class Ladebildschirm : CanvasLayer
         var lade = new Ladebildschirm { Layer = 120, Name = "Ladebildschirm" };
         lade.BildSetzen(karte);
         baum.Root.CallDeferred(Node.MethodName.AddChild, lade); // die Wurzel kann gerade eine Szene einhängen
-        Aktuell = lade;
+        Aktuell = _zuletzt = lade;
         return lade;
     }
 

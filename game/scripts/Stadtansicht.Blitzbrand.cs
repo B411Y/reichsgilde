@@ -132,8 +132,9 @@ public partial class Stadtansicht
                     }
                 }
             }
-            if (a.Hier && a.Modell is null && e.Ziel.Kennung.StartsWith("zeile:", StringComparison.Ordinal) && a.Zeile is null && _zeilenSperren.Count > 0)
+            if (a.Hier && a.Modell is null && e.Ziel.Kennung.StartsWith("zeile:", StringComparison.Ordinal) && a.Zeile is null && _zeilenSperren.Count > 0 && _wohnhaeuserGebaut)
             {
+                // Erst wenn alle Zeilen stehen (beim Einzug entstehen sie nacheinander), sonst fände der Anker nur einen leeren Rahmen; bis dahin fragt jedes Bild neu.
                 // Ein Haus der Zeilen ist Teil eines Abschnittsnetzes: Das Feuer sitzt an einem leeren Knoten, seine Fenster und Dachstellen kommen aus dem Netz der Zeile bzw. dem Füllhaus (ZeilenAnker)
                 a.Anker = ZeilenAnker(e.Ziel);
                 a.Zeile = new ModellInstanz(new Node3D { Name = "Zeilenbrand_" + e.Ziel.Kennung.Replace(':', '_') }, Array.Empty<StandardMaterial3D>(), 0f, Array.Empty<(MeshInstance3D, int)>());

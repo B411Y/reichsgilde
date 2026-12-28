@@ -2248,9 +2248,17 @@ public partial class Hauptszene : Node
         if (Stadtkarten.Startkarte?.Kartengrenzen is { } grenzen)
             _stadt.KameraSetzen((float)grenzen.Mitte.X, (float)grenzen.Mitte.Z, (float)grenzen.Tiefe * 1.1f);
         var uhr = new Godot.Timer { WaitTime = 6, OneShot = true, Autostart = true };
+        var versuche = 0;
         uhr.Timeout += () =>
         {
-            if (AufbauLaeuft) { uhr.Start(); return; } // die Stadt steht noch nicht: noch einmal so lange warten
+            if (Fenster.WirdBeendet) return;
+            if (AufbauLaeuft || Ladebildschirm.ZuSehen) // die Stadt steht noch nicht oder das Ladebild blendet noch aus: noch einmal so lange warten, höchstens fünf Minuten
+            {
+                if (++versuche < 50) { uhr.Start(); return; }
+                GD.PushError($"Kartenbild {ziel}: Die Stadt ist nach fünf Minuten nicht fertig, kein Bild.");
+                Fenster.Beenden(1);
+                return;
+            }
             var bild = GetViewport().GetTexture().GetImage();
             bild.Resize(480, 270, Image.Interpolation.Lanczos);
             var fehler = bild.SavePng(ziel);
