@@ -254,7 +254,7 @@ public sealed class Befehlsbote
         foreach (var eintrag in wartend)
             if (_rueckrufe.Remove((eintrag.Konto, eintrag.Nummer), out var rueckruf))
                 _simulation.Zuhoerer.Rufen(rueckruf, Befehlsergebnis.Abgelehnt(grund));
-        if (!ImTick) _simulation.Zuhoerer.Werfen(); // im Tick erst, wenn die Minute zu Ende gerechnet ist (Simulation.Tick)
+        if (!ImTick && !_fuehrtAus) _simulation.Zuhoerer.Werfen(); // sonst erst, wenn die Minute (Simulation.Tick) oder der Befehl zu Ende gerechnet ist
     }
 
     private void Einsortieren(EingereihterBefehl eintrag)

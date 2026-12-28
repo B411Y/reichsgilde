@@ -285,6 +285,12 @@ public sealed partial class Stadtwirtschaft
     /// <summary>Ein Konto ist bankrott gegangen (nach der Jahresabrechnung).</summary>
     public event Action<Konto>? Bankrott;
 
+    /// <summary>
+    /// Ruft der Kern direkt auf (kein Ereignis der Oberfläche), gleich nachdem ein Haus bankrott ging oder erlosch: Die <see cref="Simulation"/> prüft,
+    /// ob die Partie damit endet (<see cref="Simulation.EndetOhneMenschen"/>).
+    /// </summary>
+    internal Action<Konto>? Ausgeschieden { get; set; }
+
     /// <summary>Ein Konto hat eine Werkstatt gekauft oder eine Grube gepachtet (Gegenstück: <see cref="BetriebAbgegeben"/>).</summary>
     public event Action<Betrieb>? BetriebErworben;
 
@@ -903,6 +909,7 @@ public sealed partial class Stadtwirtschaft
                 Melden(Meldungsart.Schulden, $"{konto.Inhaber} ist bankrott! Die Betriebe stehen nun zum Verkauf.", haus: konto,
                     wichtigkeit: Meldungswichtigkeit.Dringend);
                 Zuhoerer.Rufen(Bankrott, konto);
+                Ausgeschieden?.Invoke(konto);
             }
             else
             {

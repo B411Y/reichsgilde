@@ -10,7 +10,8 @@ namespace Reichsgilde.Core.Mehrspieler;
 ///
 /// Weggelassen wird, was nicht zum Zustand gehört oder auf jedem Rechner anders ist: Speicherzeit und Titel, Tempo (die Pause steht ohnehin
 /// nicht im Spielstand), das Konto des Menschen an diesem Rechner und die Warteschlange – sie hält Befehle für spätere Ticks, und die
-/// kommen nicht bei allen Rechnern im selben Augenblick an. Was schon gewirkt hat, steht im übrigen Zustand.
+/// kommen nicht bei allen Rechnern im selben Augenblick an. Was schon gewirkt hat, steht im übrigen Zustand. Auch die Regel
+/// <see cref="Simulation.EndetOhneMenschen"/> fehlt: Sie rechnet nichts um, und das Ende selbst steht darin.
 ///
 /// Geschrieben wird kompakt, ohne Einrückung: Eingerücktes JSON schreibt in .NET 8 <c>Environment.NewLine</c>, auf Windows also <c>\r\n</c> –
 /// so ergäben Linux und Windows bei gleichem Zustand verschiedene Prüfsummen. Die eine Prüfsumme des Kerns: Entwicklerfenster und
@@ -30,6 +31,7 @@ public static class Zustandspruefsumme
             Tempo = 1,
             Spielerkonto = null,
             Warteschlange = null,
+            EndetOhneMenschen = false,
         };
         var bytes = JsonSerializer.SerializeToUtf8Bytes(stand, Kompakt);
         return Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();

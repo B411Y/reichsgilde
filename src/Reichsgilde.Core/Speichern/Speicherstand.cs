@@ -78,6 +78,10 @@ public sealed record Speicherstand
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool EntwicklerErlaubt { get; init; }
 
+    /// <summary>Endet die Partie, sobald kein Haus eines Menschen mehr im Spiel ist (<see cref="Simulation.EndetOhneMenschen"/>)? Fehlt das Feld, nein.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool EndetOhneMenschen { get; init; }
+
     /// <summary>
     /// Die letzten Meldungen (<see cref="Stadtwirtschaft.Meldungsverlauf"/>, Benachrichtigungen Stufe 2), die älteste zuerst. Ein eigener Abschnitt
     /// neben „Wirtschaft“: Die Simulation liest ihn nie, sie schreibt nur hinein. Null in Spielständen von davor und solange nichts gemeldet ist –

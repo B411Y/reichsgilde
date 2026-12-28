@@ -1,11 +1,13 @@
 using Reichsgilde.Core;
+using Reichsgilde.Core.Entwickler;
 using Reichsgilde.Core.Partie;
 using Reichsgilde.Core.Speichern;
 using Reichsgilde.Core.Wirtschaft;
+using Reichsgilde.Core.Zeit;
 
 /// <summary>
 /// Mehrere menschliche Spieler im Rechenkern (docs/entwuerfe/mehrspieler-plan-2712.md): eindeutige Hausnamen (0.7),
-/// die Einwohner nach jedem Befehl (0.2).
+/// die Einwohner nach jedem Befehl (0.2), das Spielende je Haus (0.6).
 /// </summary>
 static class MehrereMenschenTests
 {
@@ -19,6 +21,23 @@ static class MehrereMenschenTests
         var (x, y) = (Dauertestregeln.Bytes(Dauertestregeln.Stand(a, true)), Dauertestregeln.Bytes(Dauertestregeln.Stand(b, true)));
         if (!x.AsSpan().SequenceEqual(y)) throw new Exception($"{wann}: {Dauertestregeln.Unterschied(x, y)}");
     }
+
+    static void Ticken(Simulation sim, long minuten)
+    {
+        for (long i = 0; i < minuten; i++) sim.Tick();
+    }
+
+    /// <summary>Ohne Karte: <paramref name="menschen"/> Häuser von Menschen und drei Rivalen, mit Entwicklerbefehlen und der Regel „endet ohne Menschen“.</summary>
+    static Simulation OhneKarte(int menschen, bool endet = true)
+    {
+        var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos }, Daten.Value, new NeuePartie(Rivalen: 3));
+        Dauertest.ZuMenschen(sim, menschen - 1);
+        sim.EntwicklerErlaubt = true;
+        sim.EndetOhneMenschen = endet;
+        return sim;
+    }
+
+    static void Verschulden(Simulation sim, Konto k) => Gelingt(sim.Bote.SofortAusfuehren(k, new EntwicklerGulden(-1_000_000)));
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
@@ -61,6 +80,77 @@ static class MehrereMenschenTests
             Gleich(sim, geladen, "nach dem Handel");
             for (var i = 0; i < 1200; i++) { sim.Tick(); geladen.Tick(); }
             Gleich(sim, geladen, "ein Jahr später");
+        }),
+
+        ("Mehrere Menschen: Geht ein Haus bankrott, spielt das andere weiter; erst mit dem letzten endet die Partie – im Kern, ohne Lücke im Protokoll", () =>
+        {
+            var sim = OhneKarte(2);
+            var w = sim.Wirtschaft!;
+            var (a, b) = (w.Konten[0], w.Konten[1]);
+            sim.Bote.AufzeichnungBeginnen();
+            Gelingt(sim.Bote.SofortAusfuehren(b, new EntwicklerGulden(1_000_000)));
+            sim.Tick(); // das Protokoll ordnet sofortige Befehle derselben Minute nach dem Haus
+            Verschulden(sim, a);
+            Ticken(sim, 3 * Spielzeit.MinutenProTag + 5);
+            Pruefe.Wahr(a.IstBankrott && !b.IstBankrott, "Haus A ist bankrott, Haus B nicht");
+            Pruefe.Gleich(false, sim.IstBeendet);
+            Gelingt(sim.Bote.SofortAusfuehren(b, new HauswaechterSetzen(true))); // B spielt weiter
+            Verschulden(sim, b);
+            Verschulden(sim, b);
+            Ticken(sim, 3 * Spielzeit.MinutenProTag);
+            Pruefe.Gleich(true, sim.IstBeendet);
+            Pruefe.Gleich($"{b.Inhaber} konnte die Schulden nicht begleichen.", sim.Endgrund);
+            var protokoll = sim.Bote.AufzeichnungBeenden();
+            Pruefe.Gleich(null, protokoll.Luecke);
+            var wieder = protokoll.Abspielen();
+            Pruefe.Gleich(sim.Endgrund, wieder.Endgrund);
+            Gleich(sim, wieder, "abgespielt");
+        }),
+
+        ("Mehrere Menschen: Das Einzelspiel endet wie bisher, als die Oberfläche es beendete – bankrott und erloschen, im selben Augenblick, mit demselben Grund", () =>
+        {
+            foreach (var erlischt in new[] { false, true })
+            {
+                var (alt, neu) = (OhneKarte(1, endet: false), OhneKarte(1));
+                // so stand es bis Schritt 0.6 in der Hauptszene
+                var (w, spieler) = (alt.Wirtschaft!, alt.Wirtschaft!.Konten[0]);
+                w.Bankrott += k => { if (k == spieler) alt.Beenden($"{spieler.Inhaber} konnte die Schulden nicht begleichen."); };
+                w.Familien.Erloschen += k => { if (k == spieler) alt.Beenden($"Das Haus {w.Familien.Von(spieler)?.Nachname ?? spieler.Inhaber} ist ohne Erben erloschen."); };
+                foreach (var sim in new[] { alt, neu })
+                {
+                    var haus = sim.Wirtschaft!.Konten[0];
+                    Ticken(sim, 100);
+                    if (erlischt) Gelingt(sim.Bote.SofortAusfuehren(haus, new EntwicklerTod(sim.Wirtschaft.Familien.Von(haus)!.Oberhaupt.Nummer)));
+                    else Verschulden(sim, haus);
+                    Pruefe.Gleich(erlischt, sim.IstBeendet);
+                    Ticken(sim, 3 * Spielzeit.MinutenProTag);
+                    Pruefe.Gleich(true, sim.IstBeendet);
+                }
+                Pruefe.Gleich(alt.Endgrund, neu.Endgrund);
+                Pruefe.Gleich(erlischt ? "Das Haus Hammerschmid ist ohne Erben erloschen." : "Haus Hammerschmid konnte die Schulden nicht begleichen.", neu.Endgrund);
+                Gleich(alt, neu, erlischt ? "erloschen" : "bankrott");
+            }
+        }),
+
+        ("Mehrere Menschen: Ein bankrotter Rivale beendet nichts; ohne die Regel rechnet der Kern auch ohne Menschen weiter; die Regel steht im Spielstand", () =>
+        {
+            var sim = OhneKarte(1);
+            Gelingt(sim.Bote.SofortAusfuehren(sim.Wirtschaft!.Konten[0], new EntwicklerGulden(1_000_000)));
+            Verschulden(sim, sim.Wirtschaft.Konten[1]);
+            Ticken(sim, 3 * Spielzeit.MinutenProTag + 5);
+            Pruefe.Wahr(sim.Wirtschaft.Konten[1].IstBankrott, "der Rivale ist nicht bankrott – der Test prüft nichts");
+            Pruefe.Gleich(false, sim.IstBeendet);
+            var geladen = Speicherung.Laden(Speicherung.Speichern(sim, sim.Wirtschaft.Konten[0])).Simulation;
+            Pruefe.Gleich(true, geladen.EndetOhneMenschen);
+            for (var i = 0; i < 2; i++) Verschulden(geladen, geladen.Wirtschaft!.Konten[0]);
+            Ticken(geladen, 3 * Spielzeit.MinutenProTag);
+            Pruefe.Gleich(true, geladen.IstBeendet);
+
+            var ohne = OhneKarte(1, endet: false);
+            Verschulden(ohne, ohne.Wirtschaft!.Konten[0]);
+            Ticken(ohne, 4 * Spielzeit.MinutenProTag);
+            Pruefe.Wahr(ohne.Wirtschaft.Konten[0].IstBankrott && !ohne.IstBeendet, "ohne die Regel läuft die Partie weiter");
+            Pruefe.Gleich(false, Speicherung.Laden(Speicherung.Speichern(ohne)).Simulation.EndetOhneMenschen);
         }),
     };
 }

@@ -66,6 +66,7 @@ public static class Speicherung
             Warteschlange = simulation.Bote.Warteschlange.Count > 0 && simulation.EndeSteht is null ? simulation.Bote.Warteschlange.ToList() : null,
             MitEntwicklerhilfe = w?.Entwicklerhilfe.Benutzt ?? false,
             EntwicklerErlaubt = w?.Entwicklerhilfe.Erlaubt ?? false,
+            EndetOhneMenschen = simulation.EndetOhneMenschen,
             Meldungen = w?.MeldungenSichern(),
         };
     }
@@ -102,6 +103,7 @@ public static class Speicherung
             simulation.Takt.Tempo = stand.Tempo > 0 ? stand.Tempo : 1;
             simulation.Takt.IstPausiert = true; // nach dem Laden erst einmal anhalten – der Spieler soll sich orientieren
             simulation.EndeWiederherstellen(stand.IstBeendet, stand.Endgrund);
+            simulation.EndetOhneMenschen = stand.EndetOhneMenschen;
 
             Konto? spieler = null;
             if (simulation.Wirtschaft is { } w && stand.Wirtschaft is { } ws)
