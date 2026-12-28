@@ -755,9 +755,13 @@ public sealed class Stadtkarte
         (Klappbruecke, _wasserplan) = (gewaesser, null);
     }
 
-    /// <summary>Das Fundament eines Gebäudes der Karte (ganze Grundfläche mit Vorplatz): Höhe des Bodens im Haus und Tiefe des Sockels.</summary>
-    public Fundament Fundament(Kartengebaeude g) =>
-        Gelaendeform.Fundament(Bauen.Kartengrenzen.GebaeudeEcken(g.Baustein, g.Punkt[0], g.Punkt[1], g.Drehung, g.Massstab));
+    /// <summary>Das Fundament eines Gebäudes der Karte (ganze Grundfläche mit Vorplatz): Höhe des Bodens im Haus und Tiefe des Sockels; ein Marktplatz hat nie einen Sockel.</summary>
+    public Fundament Fundament(Kartengebaeude g) => IstMarkt(g.Katalog) ? Gelaendeform.Platzboden(Ecken(g)) : Gelaendeform.Fundament(Ecken(g));
+
+    /// <summary>Folgt dieser Marktplatz dem Gelände, weil es unter ihm zu stark fällt, um eingeebnet zu werden? Dann hat er keine einheitliche Höhe.</summary>
+    public bool FolgtDemBoden(Kartengebaeude g) => IstMarkt(g.Katalog) && Gelaendeform.Fundament(Ecken(g)).Tiefe > 0;
+
+    private static IReadOnlyList<Kartenort> Ecken(Kartengebaeude g) => Bauen.Kartengrenzen.GebaeudeEcken(g.Baustein, g.Punkt[0], g.Punkt[1], g.Drehung, g.Massstab);
 
     private Kartengrenzen? _grenzen;
 

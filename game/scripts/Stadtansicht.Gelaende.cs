@@ -133,7 +133,9 @@ public partial class Stadtansicht
     {
         if (!BodenBewegt) return (0f, 0f);
         if (_entwurf is not null) return FundamentVon(Punkt3(g.Punkt), DrehungVon(g), GroesseVon(g));
-        if (!_fundamentCache.TryGetValue(g, out var f)) _fundamentCache[g] = f = FundamentVon(Punkt3(g.Punkt), DrehungVon(g), GroesseVon(g));
+        if (!_fundamentCache.TryGetValue(g, out var f)) _fundamentCache[g] = f = _karte?.FolgtDemBoden(g) == true
+            ? ((float)_karte.Fundament(g).Hoehe, 0f) // Marktplatz am Hang: die Höhe in seiner Mitte, kein Sockel
+            : FundamentVon(Punkt3(g.Punkt), DrehungVon(g), GroesseVon(g));
         return f;
     }
 
@@ -269,6 +271,7 @@ public partial class Stadtansicht
     /// <summary>Ein Gebäude der Karte auf seinem Fundament: Sockel unter der Fläche (als Kind der Stadt) und die Fläche für <see cref="FussHoehe"/>.</summary>
     private void GebaeudeSockel(Kartengebaeude g)
     {
+        if (_karte?.FolgtDemBoden(g) == true) return; // ein Marktplatz am Hang: das Pflaster liegt auf dem Gelände, alles darauf folgt ihm
         var (hoehe, tiefe) = FundamentVon(g);
         if (hoehe == 0 && tiefe == 0) return;
         var erde = g.Art is Bausteinart.Umlandbetrieb or Bausteinart.Umlandstelle && g.Baustein?.Modell?.StartsWith("wasser/") != true;

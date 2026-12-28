@@ -746,6 +746,13 @@ public sealed class Gelaendeform
         return new Fundament(hoch, hoch - tief);
     }
 
+    /// <summary>
+    /// Der Boden unter einem Marktplatz: Ein Platz ist kein Haus, er bekommt nie einen Sockel. Ist er eingeebnet, wie <see cref="Fundament"/>, sonst folgt
+    /// er dem Gelände (Tiefe 0, Höhe in seiner Mitte) – das Pflaster ist auf den Boden gemalt und schließt so an jeden Zugang bündig an.
+    /// </summary>
+    public Fundament Platzboden(IReadOnlyList<Kartenort> umriss) =>
+        Fundament(umriss) is { Tiefe: > 0 } ? new Fundament(Hoehe(umriss.Average(p => p.X), umriss.Average(p => p.Z)), 0) : Fundament(umriss);
+
     /// <summary>Die Höhen unter einem Umriss: die Ecken, dazu jeder Rasterpunkt darin (vom Boden oder vom gespeicherten Raster).</summary>
     private IEnumerable<double> Proben(IReadOnlyList<Kartenort> umriss, bool boden)
     {

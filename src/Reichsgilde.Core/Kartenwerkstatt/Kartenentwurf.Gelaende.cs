@@ -213,8 +213,8 @@ public sealed partial class Kartenentwurf
 
     // ── Abfragen für die Darstellung ─────────────────────────────────────────
 
-    /// <summary>Das Fundament eines Gebäudes (ganze Grundfläche mit Vorplatz): Höhe des Bodens im Haus und Tiefe des Sockels.</summary>
-    public Fundament Fundament(EntwurfGebaeude g) => _gelaende.Fundament(g.Ecken());
+    /// <summary>Das Fundament eines Gebäudes (ganze Grundfläche mit Vorplatz): Höhe des Bodens im Haus und Tiefe des Sockels; ein Marktplatz hat nie einen Sockel.</summary>
+    public Fundament Fundament(EntwurfGebaeude g) => Stadtkarte.IstMarkt(g.Katalog) ? _gelaende.Platzboden(g.Ecken()) : _gelaende.Fundament(g.Ecken());
 
     /// <summary>Das Höhenprofil eines Weges an den Punkten seines Verlaufs (<see cref="EntwurfWeg.Verlauf"/>).</summary>
     public double[] Profil(EntwurfWeg w) => _gelaende.Profil(w.Verlauf);
