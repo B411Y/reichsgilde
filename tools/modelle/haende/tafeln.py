@@ -21,7 +21,7 @@ import netz
 import skelett as S
 from form import FINGER, NAMEN, rot, X, Y, Z
 from haltungen import STAB_R, stabachse
-from messen import fuenf, mische, weg
+from ablauf import STABENDEN, bilder, einzeln, fuenf
 
 HOLZ = (.36, .22, .12)
 
@@ -45,7 +45,7 @@ def stab(p, von=-75, bis=70):
 
 def figur():
     n = netz.baue()
-    return n, S.Figur(n, netz.ecknormalen(n)), (*netz.stumpf(n), None, bild.STUMPF)
+    return n, S.Figur(n, netz.ecknormalen(n)), (*netz.stumpf(n), bild.GRAU)
 
 
 def form(aus):
@@ -67,26 +67,8 @@ def haltungen(datei, aus):
             t = [(v, n.f, nn, bild.GRAU), arm]
             if name.startswith("Stab"):
                 t.append(stab(d["stab"]))
-            f.append((name if z == 2 else "", r, t))
+            f.append((name, r, t))
     bild.tafel(aus, f, len(d["haltungen"]), zelle=(150, 235), titel="Haltungen: vom Rücken, von der Daumenseite, von innen", mitte=(0, 72, -14))
-
-
-def einzeln(ruhe):
-    """Jeder Finger allein bis an seine Grenzen, mit den Kopplungen aus Bauplan c.4."""
-    aus = []
-    for f, (g, m, e) in dict(Z=(85, 95, 62), M=(85, 95, 62), R=(82, 95, 62), K=(80, 90, 60)).items():
-        h = dict(ruhe)
-        h[f] = (g, m, e, 0, 0)
-        mit = dict(Z={}, M=dict(R=.45, Z=.2), R=dict(M=.4, K=.45), K=dict(R=.6, M=.2))[f]
-        for a, x in mit.items():
-            h[a] = tuple(np.array(ruhe[a]) + x * (np.array([g, m, e, 0, 0]) - np.array(ruhe[a])))
-        aus.append((dict(Z="Zeige", M="Mittel", R="Ring", K="Klein")[f] + "finger gebeugt", h))
-    strecke = dict(ruhe) | dict(Z=(-20, 0, 0, 0, 0), M=(-20, 0, 0, 0, 0), R=(-18, 0, 0, 0, 0), K=(-22, 0, 0, 0, 0))
-    aus.append(("alle überstreckt", strecke))
-    aus.append(("gespreizt", dict(Z=(0, 2, 0, 14, 0), M=(0, 2, 0, 0, 0), R=(0, 2, 0, -11, 0), K=(0, 2, 0, -22, 0), D=(-26, -4, -6, 0, 0))))
-    aus.append(("Daumen gebeugt", dict(ruhe) | dict(D=(14, 4, 5, 55, 80))))
-    aus.append(("Daumen weit ab", dict(ruhe) | dict(D=(-10, 24, 4, 0, -5))))
-    return aus
 
 
 def grenzen(datei, aus):
@@ -98,70 +80,56 @@ def grenzen(datei, aus):
     for z, (_, r) in enumerate(BLICK):
         for name, h in alle:
             v, nn = fig.haltung(h, normalen=True)
-            f.append((name if z == 2 else "", r, [(v, n.f, nn, bild.GRAU), arm]))
+            f.append((name, r, [(v, n.f, nn, bild.GRAU), arm]))
     f = [x for teil in (slice(0, 6), slice(6, None)) for z in range(3) for x in f[z * len(alle):(z + 1) * len(alle)][teil]
          + [("", np.eye(3), [])] * (6 - len(alle[teil]))]
     bild.tafel(aus, f, 6, zelle=(205, 236), titel="Jeder Finger einzeln und Grenzen: vom Rücken, von der Daumenseite, von innen",
                mitte=(0, 72, -14))
 
 
-def ablauf(d):
-    """Liste (Sekunden, Name, Haltung) für den Film."""
-    h = {k: fuenf(x) for k, x in d["haltungen"].items()}
-    r = h["Ruhe"]
-    teile = [("Ruhe", r, .5)]
-    for name in ("Flach", "Faust"):
-        teile += [(name, h[name], .8), (name, h[name], .5), ("Ruhe", r, .7)]
-    for name, x in einzeln(r)[:4]:
-        teile += [(name, x, .5), (name, x, .2), ("Ruhe", r, .45)]
-    for name in ("Kuppe Zeige", "Kuppe Mittel", "Kuppe Ring", "Kuppe Klein"):
-        if name in d.get("kuppen", {}):
-            x = fuenf(d["kuppen"][name])
-            teile += [("Daumen zur " + name, x, .5), ("Daumen zur " + name, x, .25)]
-    teile += [("Ruhe", r, .6)]
-    for name in ("Zeigen", "Spitzgriff", "Schlüsselgriff", "Stab 40 mm"):
-        teile += [(name, h[name], .7), (name, h[name], .55), ("Ruhe", r, .6)]
-    return teile
+def nah(datei, alt, aus):
+    """Nahansichten vorher und nachher. alt: Punkte und Normalen der früheren Hand als .npz (Grundform und Haltungen)."""
+    d = json.load(open(datei))["haltungen"]
+    n, fig, _ = figur()
+    a = np.load(alt, allow_pickle=True)["hand"].item()
+    vorne = rot(X, 62)  # Blick auf die Knöchel der Faust
+    stellen = [("Kuppen mit Nägeln", "Grundform", rot(X, 25), (2, 170, -14), 1), ("Kuppen seitlich", "Grundform", rot(Y, -62) @ rot(Z, 0), (2, 166, -18), 1),
+               ("Knöchel, Grundform", "Grundform", rot(X, -30) @ rot(Y, -25), (0, 96, 0), 1), ("Knöchel, Faust", "Faust", vorne, (-4, 92, -22), 1),
+               ("Daumenansatz", "Grundform", rot(Y, -110), (26, 58, -16), 1), ("Daumenansatz, Faust", "Faust", rot(Y, -145), (18, 52, -28), 1),
+               ("Daumenansatz, Zeigen", "Zeigen", rot(Y, -145), (18, 52, -28), 1)]
+    f = []
+    for wann in ("vorher", "nachher"):
+        for name, h, r, m, _ in stellen:
+            if wann == "vorher":
+                v, fl, nn = a[h]
+            else:
+                fl = n.f
+                v, nn = (n.v, fig.nn) if h == "Grundform" else fig.haltung(fuenf(d[h]), normalen=True)
+            f.append((f"{name}, {wann}", r, [(v, fl, nn, bild.GRAU)], m))
+    bild.tafel(aus, f, len(stellen), breite=3500, zelle=(90, 105), ausschnitt=True)
 
 
 def film(datei, ordner, von=0, bis=10 ** 6):
     d = json.load(open(datei))
     n, fig, arm = figur()
-    teile = ablauf(d)
-    bilder, vorher, ruhe = [], teile[0], teile[0][1]
-    for t in teile[1:]:
-        k = max(1, round(t[2] * 24))
-        for i in range(1, k + 1):
-            s = i / k
-            s = s * s * (3 - 2 * s)
-            if t[0] in ("Faust", "Zeigen", "Stab 40 mm") and vorher[0] == "Ruhe":
-                h = weg(ruhe, t[1], s, t[0])
-            elif t[0] == "Ruhe" and vorher[0] in ("Faust", "Zeigen", "Stab 40 mm"):
-                h = weg(ruhe, vorher[1], 1 - s, vorher[0])
-            else:
-                h = mische(vorher[1], t[1], s)
-            name = t[0] if t[0] != "Ruhe" else (vorher[0] if s < .5 else "Ruhe")
-            griff = min(1, max(0, (s - .1) / .38)) if t[0].startswith("Stab") and vorher[0] == "Ruhe" else \
-                (1 if t[0].startswith("Stab") else (max(0, 1 - s / .5) if vorher[0].startswith("Stab") else 0))
-            bilder.append((name, h, griff))
-        vorher = t
+    folge = bilder(d)
     os.makedirs(ordner, exist_ok=True)
-    s = bild.szene(1280, 720, 410, 48)
-    bild.text("", 0, -108, 10)
+    s = bild.szene(1280, 720, 470, 48)
+    bild.text("", 0, -124, 10)
     schrift = bpy.context.scene.objects["t"]
     mat = bild.stoff("haut", bild.GRAU)
-    st = bild.stoff("arm", bild.STUMPF)
     holz = bild.stoff("holz", HOLZ)
-    lage = [((-125, 6, 0), BLICK[0][1]), ((0, 6, 0), BLICK[1][1]), ((125, 6, 0), BLICK[2][1])]
+    lage = [((-140, 8, 0), BLICK[0][1]), ((0, 8, 0), BLICK[1][1]), ((140, 8, 0), BLICK[2][1])]
     m = np.array([0, 72, -14.])
     hand, stock = [], []
+    achse = stabachse(d["stab"])[1]
     for ort, r in lage:
         hand.append(bild.netz("h", n.v, n.f, mat))
-        bild.netz("a", (arm[0] - m) @ r.T + ort, arm[1], st)
-        sv, sf, _, _ = stab(d["stab"], -65, 60)
+        bild.netz("a", (arm[0] - m) @ r.T + ort, arm[1], mat, [np.asarray(e) @ r.T for e in arm[2]])
+        sv, sf, _, _ = stab(d["stab"], *STABENDEN)
         stock.append((bild.netz("s", sv, sf, holz), sv))
-    print("Bilder", len(bilder), flush=True)
-    for i, (name, h, griff) in enumerate(bilder):
+    print("Bilder", len(folge), flush=True)
+    for i, (name, h, lage_stab) in enumerate(folge):
         if not von <= i < bis:
             continue
         v, nn = fig.haltung(h, normalen=True)
@@ -169,10 +137,10 @@ def film(datei, ordner, von=0, bis=10 ** 6):
             o.data.vertices.foreach_set("co", ((v - m) @ r.T + ort).ravel())
             o.data.normals_split_custom_set([tuple(r @ e) for q in nn for e in q])
             o.data.update()
-            weit = sv + np.array([0, 90, -110.]) * (1 - griff)
+            weit = sv - achse * (lage_stab or 0)  # gleitet zur Kleinfingerseite heraus
             so.data.vertices.foreach_set("co", ((weit - m) @ r.T + ort).ravel())
             so.data.update()
-            so.hide_render = griff <= 0
+            so.hide_render = lage_stab is None
         schrift.data.body = name
         s.render.filepath = f"{ordner}/b{i:04d}.png"
         bpy.ops.render.render(write_still=True)
@@ -183,4 +151,4 @@ if __name__ == "__main__":
     if a[0] == "film":
         film(a[1], a[2], *(int(x) for x in a[3:]))
     else:
-        dict(form=form, haltungen=haltungen, grenzen=grenzen)[a[0]](*a[1:])
+        dict(form=form, haltungen=haltungen, grenzen=grenzen, nah=nah)[a[0]](*a[1:])

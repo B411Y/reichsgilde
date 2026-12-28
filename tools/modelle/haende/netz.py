@@ -9,6 +9,11 @@ import numpy as np
 from form import FINGER, GG, GLIED, DAUMEN, NAGEL, Hand
 
 WINKEL = [0, 46, 90, 135, 180, 225, 270, 314]  # Seite 0 = Rücken, 2 = Daumenseite, 4 = innen, 6 = Kleinfingerseite
+OBEN = (6, 6.5, 7, 7.5, 0, .5, 1, 1.5, 2)  # Seiten über den Rücken
+KNOECHELRINGE = ("mg-", "mg", "mg+")
+RUND = ("ballen", "beere", "kuppe", "spitze")
+SATTEL = .5  # so weit liegt die Mitte der Schwimmhaut hinter den Fingerseiten (mm)
+HAUTINNEN = dict(Z=15, M=13, R=10.5)  # Schwimmhaut auf der Handtellerseite: mm vor den Grundgelenken
 RANDSPIEL = 2.7                                # die Kuppe steht so weit vor dem freien Nagelrand
 RAND = [0, 1, 2, 3, 4, 3, 2, 1]                # Zuordnung zu (Rücken, Rückenkante, Seite, Innenkante, innen)
 
@@ -78,20 +83,21 @@ def ringorte(f):
         q, l = m + p, m + p + e + 4
         r = [("gg-", (m - 7, m - 7, m - 3, m + 4, m + 9, m + 9, m + 5, m - 5)), ("gg", (m, m, m + 2, m + 7.5, m + 12, m + 12, m + 8.5, m + 1.5)),
              ("gg+", (m + 7, m + 6.5, m + 7, m + 11, m + 15, m + 15, m + 12, m + 8)),
-             ("mitte1", (m + 15.5,) * 3 + (m + 16.5, m + 18.5, m + 18.5, m + 17, m + 15.5)), ("eg-", (q - 6.5, q - 6.5, q - 6, q - 7, q - 7))]
-        eg = [("eg", (q, q, q - .5, q - 2.5, q - 2.5)), ("eg+", (q + 6, q + 5.5, q + 5, q + 2.5, q + 2))]
+             ("mitte1", (m + 15.5,) * 3 + (m + 16.5, m + 18.5, m + 18.5, m + 17, m + 15.5)), ("eg-", (q - 6.5, q - 6.5, q - 7, q - 10, q - 10.5))]
+        eg = [("eg", (q, q, q - 1, q - 4.5, q - 4.5)), ("eg+", (q + 6, q + 5.5, q + 4.5, q + 1, q + .5))]
     else:
         p, g, e = GLIED[f]
         q, l = p + g, p + g + e + 4
-        r = [("netz", (12, 13.5, 20.5, 18.5, 17)), ("mitte1", (.63 * p, .63 * p, .66 * p, .64 * p, .63 * p)),
-             ("mg-", (p - 6.5, p - 6, p - 5, p - 6, p - 6.2)), ("mg", (p, p, p - .5, p - 2.5, p - 2.5)),
-             ("mg+", (p + 6, p + 5.5, p + 4.5, p + 1.5, p + 1.2)),
-             ("mitte2", (p + .53 * g, p + .53 * g, p + .5 * g, p + .36 * g, p + .35 * g)),
+        seite = dict(Z=20.5, M=20.8, R=20.5, K=18.3)[f]  # erster freier Ring bei 45 bis 55 % des Grundglieds
+        r = [("netz", (12, 13.5, seite, seite - (.8 if f == "K" else 2), 17 if f != "K" else 16.5)), ("mitte1", (.63 * p, .63 * p, .66 * p, .64 * p, .63 * p)),
+             ("mg-", (p - 6.5, p - 6.3, p - 6, p - 7.3, p - 7.5)), ("mgv", (p - 3.1, p - 3, p - 3)), ("mg", (p, p, p - .5, p - 2.5, p - 2.5)),
+             ("mgn", (p + 3.1, p + 3, p + 2.5)), ("mg+", (p + 6.2, p + 6, p + 5.5, p + 2.6, p + 2.4)),
+             ("mitte2", (p + .53 * g, p + .53 * g, p + .5 * g, p + (g - 8.9) / 2, p + (g - 8.9) / 2)),
              ("eg-", (q - 5.5, q - 5.5, q - 6, q - 11, q - 11.3))]
         eg = [("eg", (q, q, q - 1.5, q - 7.5, q - 7.5)), ("eg+", (q + 3.8, q + 3.8, q + 3, q - 3, q - 3.5))]
     w = l - RANDSPIEL - NAGEL[f][1]  # Nagelwurzel
-    k = [("wurzel", (w, w + .3, (w + q + 3) / 2 + 1, q + 4, q + 4)), ("ballen", (l - 8, l - 8.5, l - 7, l - 6.5, l - 6.5)),
-         ("kuppe", (l - 3.0, l - 3.0, l - 3.4, l - 3.2, l - 3.0)), ("spitze", (l - .9,) * 5)]
+    k = [("wurzel", (w, w + .3, (w + q + 3) / 2 + 1, q + 4, q + 4)), ("ballen", (l - 8, l - 8.5, l - 8.5, l - 8.8, l - 8.8)),
+         ("beere", (l - 5, l - 5, l - 5.2, l - 5.4, l - 5.4)), ("kuppe", (l - 3.0, l - 3.0, l - 2.7, l - 2.6, l - 2.5)), ("spitze", (l - .8,) * 5)]
     return r + eg + k, l
 
 
@@ -109,10 +115,24 @@ def stapel(n, h, f):
     """Ringe eines Fingers ab dem ersten freien Ring, dazu Nagel und Kappe. Gibt den ersten Ring zurück."""
     rohr = h.rohr[f]
     ringe, l = ringorte(f)
-    vorher = None
+    vorher = davor = rund = letzte = None
+
+    def punkt(name, us, s):
+        """Hautpunkt an Seite s; halbe Zahlen liegen mitten zwischen zwei Seiten."""
+        a, b = int(s), int(np.ceil(s)) % 8
+        u = (us[RAND[a]] + us[RAND[b]]) / 2
+        w = WINKEL[a] if a == b else (WINKEL[a] + (WINKEL[b] or 360)) / 2
+        return n.p(rohr.punkt(u, w), f=f, ring=name, s=s, u=u)
     frei = {s: _frei(h, rohr, s) for s in (3, 4, 5)} if f == "D" else {}
     for nr, (name, us) in enumerate(ringe):
         ids = []
+        if len(us) == 3:  # Zusatzreihe nur über den Rücken und die Seiten
+            reihe = [punkt(name, us, s) for s in OBEN]
+            n.ring[f, name] = reihe
+            n.band([rund[s] for s in OBEN] if rund else [davor[s] for s in OBEN], reihe)
+            davor, rund = rund or davor, None
+            letzte = reihe
+            continue
         for s, phi in enumerate(WINKEL):
             u = us[s] if len(us) == 8 else us[RAND[s]]
             if s in frei:
@@ -128,18 +148,35 @@ def stapel(n, h, f):
                 except ValueError:
                     pass
             ids.append(n.p(q, f=f, ring=name, s=s, u=u))
+        if name in KNOECHELRINGE:  # am Rücken des Mittelgelenks doppelt so viele Seiten: runder Knöchel im Umriss
+            rund = {s: ids[s] if isinstance(s, int) else punkt(name, us, s) for s in OBEN[4:] + (3, 4, 5) + OBEN[:4]}
+            voll = list(rund.values())
+        elif name in RUND:  # an der Kuppe innen doppelt so viele Seiten, damit der Umriss rund ist
+            voll = ids[:2]
+            for s in range(2, 6):
+                voll += [ids[s], punkt(name, us, s + .5)]
+            voll += ids[6:]
+        else:
+            voll = ids
         n.ring[f, name] = ids
         if vorher:
-            if name in ("wurzel", "ballen", "kuppe"):
-                n.band(vorher[2:7], ids[2:7])  # der Rücken gehört dem Nagel
+            innen = lambda r: r[2:-1]  # Seite über innen zur Seite
+            if name in ("wurzel", "ballen", "beere", "kuppe"):
+                n.band(innen(vorher), innen(voll))  # der Rücken gehört dem Nagel
+            elif davor:
+                n.band(letzte, [rund[s] for s in OBEN])
+                n.band([letzte[-1]] + [davor[s] for s in (3, 4, 5)] + [letzte[0]], [rund[s] for s in (2, 3, 4, 5, 6)])
+                n.flaeche(davor[2], davor[3], letzte[-1])
+                n.flaeche(davor[5], davor[6], letzte[0])
+                davor = None
             else:
-                n.band(vorher, ids, zu=True)
+                n.band(vorher, voll, zu=True)
         else:
             erster = ids
-        vorher = ids
+        vorher = voll
     kappe = n.p(rohr.punkt(l - 1e-3, 0), f=f, ring="kappe", s=0, u=l)
-    for s in range(8):
-        n.flaeche(vorher[s], vorher[(s + 1) % 8], kappe)
+    for s in range(len(vorher)):
+        n.flaeche(vorher[s], vorher[(s + 1) % len(vorher)], kappe)
     nagel(n, rohr, f, l)
     return erster
 
@@ -183,16 +220,19 @@ def nagel(n, rohr, f, l):
         dx = np.sign(x) * (.75 * (1 - vorn) - .1 * vorn)
         dt = (-.75 / lang) * max(0, 1 - t / .2) - (.7 / lang) * vorn
         zs = (platte(t, x) + .38) * (1 - vorn) + (platte(t, x) - .75) * vorn
+        if t == .86:  # hier wechselt der Wall von neben zu unter der Platte: etwas mehr Abstand, sonst schneidet die Haut den Nagel
+            dx += np.sign(x) * .30
+            zs -= .30
         wall.append(n.p(ort(t + dt, x + dx, zs), f=f, ring="falz", s=s, u=w + t * lang))
         rand.append(n.p(ort(t, x, platte(t, x) - .12 * (1 - vorn)), f=f, ring="nagel", s=s, u=w + t * lang))
         ti = .5 + (t - .5) * .62
         innen.append(n.p(ort(ti, x * .60, platte(ti, x * .60)), f=f, ring="nagel", s=s, u=w + ti * lang))
     n.nagel[f] = rand + innen
-    eg, wu, ba, ku = (n.ring[f, k] for k in ("eg+", "wurzel", "ballen", "kuppe"))
+    eg, wu, ba, be, ku = (n.ring[f, k] for k in ("eg+", "wurzel", "ballen", "beere", "kuppe"))
     # Haut unter dem freien Rand
     for s, x in ((1, .72 * hb), (0, 0), (7, -.72 * hb)):
         n.v[ku[s]] = ort(1.0 + .5 / lang - (.05 if s else 0), x, platte(1, x) - 1.5)
-    aussen = [eg[0], eg[1], eg[2], wu[2], ba[2], ku[2], ku[1], ku[0], ku[7], ku[6], ba[6], wu[6], eg[6], eg[7]]
+    aussen = [eg[0], eg[1], eg[2], wu[2], ba[2], be[2], ku[2], ku[1], ku[0], ku[7], ku[6], be[6], ba[6], wu[6], eg[6], eg[7]]
     # Die Zählung am Wall: hinten Mitte, drei hinten/seitlich, Seite, vorn
     n.band(aussen, wall, zu=True)
     n.band(wall, rand, zu=True)
@@ -232,10 +272,10 @@ def baue(hand=None):
     for f, g in ("ZM", "MR", "RK"):
         x, y, z = (np.array(GG[f], float) + GG[g]) / 2
         info = dict(paar=f + g, haut="schwimm")
-        mitte[f] = [ob(x, y + 12, z - 5, **info), n.p(h.strahl((x, y + 5, z - 5.5), (0, 1, 0)), **info), un(x, y + 15, z - 6, **info)]
+        mitte[f] = [ob(x, y + 12, z - 5, **info), n.p(h.strahl((x, y + 5, z - 5.5), (0, 1, 0)), **info), un(x, y + HAUTINNEN[f], z - 6, **info)]
 
         # Sattel: Die Vorderkante liegt nie höher als die beiden Fingerseiten, sonst klappt die Haut um
-        n.v[mitte[f][1]][1] = min(n.v[mitte[f][1]][1], (n.v[netz[f][6]][1] + n.v[netz[g][2]][1]) / 2 - .5)
+        n.v[mitte[f][1]][1] = min(n.v[mitte[f][1]][1], (n.v[netz[f][6]][1] + n.v[netz[g][2]][1]) / 2 - SATTEL)
 
     def mit_mitte(r, q):
         return r[:3] + [q[0]] + r[3:6] + [q[1]] + r[6:9] + [q[2]] + r[9:]
@@ -270,6 +310,9 @@ def baue(hand=None):
     aussen = [netz["K"][6]]
     for y, z in ((84, -7), (75.5, -8), (68, -9), (56, -10), (47, -10), (38, -10), (29, -10), (20, -8)):
         aussen.append(n.p(h.strahl((-20, y, z), (-1, 0, -.05)), teil="aussen", y=y))
+    # Zwischenpunkte auf der Rundung des Kleinfingerballens, sonst läuft eine lange Kante flach darüber
+    for r, y in ((7, 28.5), (8, 19.5)):
+        teller[r].append(n.p(h.strahl((-20, y, -8), (-1, 0, -.62)), teil="teller"))
     # Zeigefingerseite bis zur Falte zwischen Daumen und Zeigefinger
     innen = [netz["Z"][2], n.p(h.strahl((15, 97, -3), (1, 0, -.05), nur=("Z",)), teil="innen", y=97)]
     falte = n.p(h.strahl((22, 79, -5), (1, 0, -.12), nur=("Z",)), teil="innen", y=79)
@@ -278,13 +321,17 @@ def baue(hand=None):
     # Rand des Daumenlochs: Rücken, Handgelenk, Handteller
     rand_r = [ob(x, y, -7, loch="r") for x, y in ((31, 70), (28, 60), (26, 50), (24, 41), (22, 32), (20, 23))]
     rand_t = [un(x, y, -9, loch="t") for x, y in ((31, 75), (27, 65), (22, 54), (18, 43), (16, 33), (17, 23))]
-    ecke = n.p(h.strahl((10, 13, -8), (1, 0, 0)), teil="ecke")
+    ecke = n.p(h.strahl((10, 18, -8), (1, 0, 0)), teil="ecke")
+    ecke_m = n.p(h.strahl((12, 18, -8), (1, 0, -.42)), teil="ecke")
+    ecke_t = n.p(h.strahl((12, 19, -8), (1, 0, -1.05)), teil="ecke")
 
     # Nahtring: 16 Punkte in einer Ebene
     ny = 3.0
     w = np.radians(np.arange(16) * 22.5)  # 0 = Daumenseite, dann über den Rücken
     naht = [n.p(h.strahl((0, ny, -4.5), (31 * np.cos(a), 0, 20.5 * np.sin(a))), teil="naht", i=i) for i, a in enumerate(w)]
     n.naht = naht
+    hals = [n.p(h.strahl((0, 10.5, -5), (31 * np.cos(a), 0, 20.5 * np.sin(a))), teil="hals", i=i) for i, a in enumerate(w)]
+    n.band(hals, naht, zu=True)
 
     # Schwimmhäute
     for f, g in ("ZM", "MR", "RK"):
@@ -308,11 +355,11 @@ def baue(hand=None):
                 n.band(a, b)
         for i in range(3, 8):
             n.band([rand[i - 3]] + reihen[i] + [aussen[i]], [rand[i - 2]] + reihen[i + 1] + [aussen[i + 1]])
-    n.band([ecke, rand_r[5]] + ruecken[8] + [aussen[8]], naht[:9])
-    n.band([ecke, rand_t[5]] + teller[8] + [aussen[8]], [naht[0]] + naht[:7:-1])
+    n.band([ecke, rand_r[5]] + ruecken[8] + [aussen[8]], hals[:9])
+    n.band([ecke, ecke_m, ecke_t, rand_t[5]] + teller[8] + [aussen[8]], [hals[0]] + hals[:7:-1])
 
     # Daumenballen: Rand -> Zwischenring -> Ring am Grundgelenk
-    loch = [ecke] + rand_t[::-1] + [falte] + rand_r  # Reihenfolge wie die Seiten des Daumens: 0 außen, 2 Handteller, 4 Falte, 6 Rücken
+    loch = [ecke, ecke_m, ecke_t] + rand_t[::-1] + [falte] + rand_r  # Reihenfolge wie die Seiten des Daumens: 0 außen, 2 Handteller, 4 Falte, 6 Rücken
     zw = []
     for name, x, y in (("seite", 0, 29), ("t", 37, 26), ("t", 32.5, 34), ("t", 30, 49), ("faltet", 0, 0), ("falte", 0, 0),
                        ("r", 36.5, 71), ("r", 32, 58), ("r", 29.5, 43), ("r", 29, 30)):
@@ -328,11 +375,11 @@ def baue(hand=None):
         zw.append(n.p(q, **info))
     # Zwischenreihe in Ballen und Falte
     q = np.array([n.v[i] for i in zw])
-    ziel = np.r_[np.linspace(0, 5, 8), np.linspace(5, 10, 8)[1:-1]]
+    ziel = np.r_[np.linspace(0, 5, 10), np.linspace(5, 10, 8)[1:-1]]
     reihe = [n.p((n.v[k] + q[int(t) % 10] * (1 - t % 1) + q[(int(t) + 1) % 10] * (t % 1)) / 2, teil="ballen") for k, t in zip(loch, ziel)]
     n.band(loch, reihe, zu=True)
-    n.band(reihe[:8], zw[:6])
-    n.band(reihe[7:] + reihe[:1], zw[5:] + zw[:1])
+    n.band(reihe[:10], zw[:6])
+    n.band(reihe[9:] + reihe[:1], zw[5:] + zw[:1])
     d = erste["D"]
     zu = [0, 1, 2, 3, 4, 5, 6, 6, 7, 7]  # welche Daumenseite zu welchem Punkt des Zwischenrings gehört
     for i in range(10):
@@ -476,14 +523,23 @@ def ecknormalen(n, f=None):
 
 
 def stumpf(n):
-    """Kurzes Stück Unterarm nur für die Bilder; beginnt genau am Nahtring."""
-    r = [n.v[i] for i in n.naht]
+    """Stück Unterarm nur für die Bilder: setzt am Nahtring mit gleicher Richtung und gleichen Normalen an, damit keine Kante bleibt."""
+    r = n.v[n.naht]
+    hals = n.v[[i for i, k in enumerate(n.info) if k.get("teil") == "hals"]]
+    richtung = (r - hals) / (hals[:, 1] - r[:, 1])[:, None]  # so läuft die Haut an der Naht, je mm nach hinten
     v, f = list(r), []
-    for k, y in enumerate((-8, -20, -32, -42)):
-        for p in r:
-            m = 1 + .13 * ((1 - y) / 40) ** 1.3
-            v.append(np.array([p[0] * m, y, (p[2] + 4) * m - 4]))
+    tiefen = (3, 7, 12, 19, 28, 37, 46)
+    for k, t in enumerate(tiefen):
+        for p, d in zip(r, richtung):
+            q = p + d * 5 * (1 - np.exp(-t / 5))
+            m = 1 + .13 * (t / 46) ** 1.6
+            v.append(np.array([q[0] * m, p[1] - t, (q[2] + 4) * m - 4]))
         for i in range(16):
             a, b = k * 16 + i, k * 16 + (i + 1) % 16
-            f.append((a, b, b + 16, a + 16))
-    return np.array(v), [q[::-1] for q in f]
+            f += [(b, b + 16, a + 16), (a, b, a + 16)]
+    v = np.array(v)
+    nn = normalen(v, np.array(f))
+    hand = ecknormalen(n)
+    for j, i in enumerate(n.naht):
+        nn[j] = next(e[q.index(i)] for q, e in zip(n.f, hand) if i in q)
+    return v, f, [[nn[i] for i in q] for q in f]

@@ -5,6 +5,7 @@ import sys
 
 import bpy
 import numpy as np
+from mathutils import Vector
 
 from form import rot, X, Y, Z
 
@@ -43,6 +44,19 @@ def netz(name, v, f, mat, norm=None, glatt=True):
     return o
 
 
+def sonnen(nur=None):
+    """Haupt- und Fülllicht. nur: Sammlung, die allein beleuchtet wird und Schatten wirft (sonst fielen Schatten in die Nachbarzelle)."""
+    for name, rich, st, winkel in (("haupt", (-.75, .75, .55), 2.7, 9), ("fuell", (.9, -.2, .7), .45, 40)):
+        l = bpy.data.lights.new(name, "SUN")
+        l.energy, l.angle = st, math.radians(winkel)
+        o = bpy.data.objects.new(name, l)
+        o.rotation_euler = Vector(rich).to_track_quat("Z", "Y").to_euler()
+        bpy.context.scene.collection.objects.link(o)
+        if nur:
+            o.light_linking.receiver_collection = nur
+            o.light_linking.blocker_collection = nur
+
+
 def szene(breite, hoehe, sicht, proben=160):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
@@ -66,13 +80,7 @@ def szene(breite, hoehe, sicht, proben=160):
     w.node_tree.nodes["Background"].inputs[0].default_value = (.93, .92, .90, 1)
     w.node_tree.nodes["Background"].inputs[1].default_value = .42
     s.world = w
-    for name, rich, st, winkel in (("haupt", (-.75, .75, .55), 2.7, 9), ("fuell", (.9, -.2, .7), .45, 40)):
-        l = bpy.data.lights.new(name, "SUN")
-        l.energy, l.angle = st, math.radians(winkel)
-        o = bpy.data.objects.new(name, l)
-        from mathutils import Vector
-        o.rotation_euler = Vector(rich).to_track_quat("Z", "Y").to_euler()
-        s.collection.objects.link(o)
+    sonnen()
     c = bpy.data.cameras.new("k")
     c.type, c.ortho_scale, c.clip_end = "ORTHO", sicht, 5000
     o = bpy.data.objects.new("k", c)
@@ -112,34 +120,84 @@ def text(t, x, y, gr=11, farbe=(.02, .02, .02), mitte=True):
     bpy.context.collection.objects.link(o)
 
 
-def tafel(datei, felder, spalten, breite=2400, zelle=(170, 260), titel=None, proben=160, linien=False, mitte=(0, 75, -8)):
-    """felder: Liste aus (Beschriftung, Drehung 3x3, [(Punkte, Flächen, Normalen, Farbe)…])."""
+def beschnitten(p, f, n, b, h, streifen):
+    """Flächen am Rand der Zelle glatt abschneiden (Sutherland-Hodgman an vier Kanten), Normalen mitführen."""
+    grenzen = ((0, 1, b), (0, -1, b), (1, 1, h - streifen / 2), (1, -1, h - streifen / 2))
+    punkte, flaechen, normalen = [], [], []
+    for k, q in enumerate(f):
+        e = [(p[i], np.asarray(n[k][j]) if n is not None else np.zeros(3)) for j, i in enumerate(q)]
+        for achse, z, w in grenzen:
+            neu = []
+            for (a, na), (c, nc) in zip(e, e[1:] + e[:1]):
+                da, dc = w - z * a[achse], w - z * c[achse]
+                if da >= 0:
+                    neu.append((a, na))
+                if da * dc < 0:
+                    t = da / (da - dc)
+                    neu.append((a + (c - a) * t, na + (nc - na) * t))
+            e = neu
+            if len(e) < 3:
+                break
+        if len(e) > 2:
+            flaechen.append(tuple(range(len(punkte), len(punkte) + len(e))))
+            punkte += [x for x, _ in e]
+            normalen.append([y for _, y in e])
+    return np.array(punkte).reshape(-1, 3), flaechen, normalen if n is not None else None
+
+
+def tafel(datei, felder, spalten, breite=2400, zelle=(170, 260), titel=None, proben=160, linien=False, mitte=(0, 75, -8), rand=7, ausschnitt=False):
+    """felder: Liste aus (Beschriftung, Drehung 3x3, [(Punkte, Flächen, Normalen, Farbe)…], wahlweise eigene Mitte).
+
+    Ohne Ausschnitt ist jede Zelle so groß wie das größte Modell samt Rand; die Beschriftung bekommt immer einen eigenen Streifen
+    darunter. Mit Ausschnitt gilt die Größe aus „zelle“, und alles außerhalb wird abgeschnitten (Nahansichten).
+    """
+    streifen = 15
+    kasten = []
+    for feld in felder:
+        r, teile = feld[1], feld[2]
+        q = np.vstack([np.asarray(v) @ r.T for v, *_ in teile]) if teile else np.zeros((1, 3))
+        kasten.append((q.min(0)[:2], q.max(0)[:2]))
+    if not ausschnitt:
+        gross = max(float((b - a)[0]) for a, b in kasten), max(float((b - a)[1]) for a, b in kasten)
+        zelle = (gross[0] + 2 * rand, gross[1] + 2 * rand + streifen)
     zeilen = math.ceil(len(felder) / spalten)
     kopf = 26 if titel else 0
     gb, gh = zelle[0] * spalten, zelle[1] * zeilen + kopf
     hoehe = round(breite * gh / gb)
     s = szene(breite, hoehe, max(gb, gh), proben)
+    for o in [o for o in bpy.data.objects if o.type == "LIGHT"]:
+        bpy.data.objects.remove(o)
     stoffe = {}
     if titel:
         text(titel, 0, gh / 2 - 19, 13)
-    for i, (name, r, teile) in enumerate(felder):
+    for i, feld in enumerate(felder):
+        name, r, teile = feld[:3]
+        m = np.array(feld[3] if len(feld) > 3 else mitte) @ r.T if ausschnitt else np.array([*(kasten[i][0] + kasten[i][1]) / 2, 0])
         cx = (i % spalten + .5) * zelle[0] - gb / 2
         cy = gh / 2 - kopf - (i // spalten + .5) * zelle[1]
+        zelle_c = bpy.data.collections.new(f"zelle{i}")
+        if teile:
+            sonnen(zelle_c)
         for v, f, n, farbe in teile:
             if farbe not in stoffe:
                 stoffe[farbe] = stoff("s", farbe)
-            p = (np.asarray(v) - np.array(mitte)) @ r.T + np.array([cx, cy + 6, 0])
+            p = np.asarray(v) @ r.T - m
+            if ausschnitt:
+                p, f, n = beschnitten(p, f, n, zelle[0] / 2 - 2, zelle[1] / 2 - 2, streifen)
+                if not f:
+                    continue
+            p = p + np.array([cx, cy + streifen / 2, 0])
             o = netz(name, p, f, stoffe[farbe], None if n is None else [np.asarray(e) @ r.T for e in n])
+            zelle_c.objects.link(o)
             if linien:
                 d = netz(name + "l", p, f, stoffe.setdefault("linie", stoff("l", (.03, .05, .12))))
                 w = d.modifiers.new("w", "WIREFRAME")
                 w.thickness = .35
                 w.offset = 1
-        text(name, cx, cy - zelle[1] / 2 + 7, 9)
+        text(name, cx, cy - zelle[1] / 2 + 5, min(9, zelle[0] / 14 if ausschnitt else 9))
     s.render.filepath = datei
     s.render.image_settings.file_format = "PNG"
     bpy.ops.render.render(write_still=True)
 
 
 GRAU = (.48, .455, .43)
-STUMPF = (.62, .60, .58)

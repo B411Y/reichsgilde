@@ -4,9 +4,13 @@ Knochen: hand_l und je Finger _01, _02, _03, _04_leaf (heutige Namen). Achsen: Y
 Z zum Handteller. Winkel gelten ab dem gestreckten Finger; die Bauhaltung (form.BAU) ist die Ruhelage des Netzes.
 """
 
+import hashlib
+import json
+import os
+
 import numpy as np
 
-from form import BAU, BAU_DAUMEN, FINGER, NAMEN, DAUMENRUHE, kette, fingerkette
+from form import BAU, BAU_DAUMEN, DAUMEN, FINGER, GLIED, NAMEN, DAUMENRUHE, kette, fingerkette
 
 KNOCHEN = ["hand_l"] + [f"{NAMEN[f]}_0{i}{'_leaf' if i == 4 else ''}_l" for f in "DZMRK" for i in (1, 2, 3, 4)]
 NR = {k: i for i, k in enumerate(KNOCHEN)}
@@ -37,6 +41,18 @@ def stellung(haltung=None):
 
 
 # ------------------------------------------------------------------------------------------------------------- Gewichte
+SPITZE = ("ballen", "beere", "kuppe", "spitze", "kappe", "falz", "nagel")
+# Übergang je Gelenk für Rücken, Seiten, Innenseite: (Mitte, halbe Breite) in mm ab dem Gelenk. Innen breit, damit die Haut beim
+# Beugen in eine Falte läuft und nicht durch sich selbst.
+BEUGE = dict(mg=[(0, 6.2), (0, 7), (-.5, 10.5)], eg=[(0, 5), (-1, 6), (-5, 8)], deg=[(0, 6), (-1.5, 7.5), (-4.5, 10)])
+GRUND = dict(netz=(1, .72, .9), innen=(.66, .45, .25), haut=.4)  # Grundgelenk: Fingeransatz (Rücken, Seiten, innen), Handteller, Schwimmhaut
+
+
+def uebergang(d, mitte, breite):
+    t = np.clip((d - mitte) / (2 * breite) + .5, 0, 1)
+    return float(.5 * t + .5 * t * t * (3 - 2 * t))
+
+
 def gewichte(n):
     w = np.zeros((len(n.v), len(KNOCHEN)))
     frei = []
@@ -50,38 +66,33 @@ def gewichte(n):
         f, ring, s = k.get("f"), k.get("ring"), k.get("s")
         if ring and f != "D":
             if ring == "netz":
-                a = .85 if s in (2, 6) else (.93 if s in (3, 5) else 1)
+                a = GRUND["netz"][0 if s in (0, 1, 7) else (1 if s in (2, 6) else 2)]
                 setze(i, hand=1 - a, **{f + "1": a})
-            elif ring in ("mitte1", "mg-"):
-                setze(i, **{f + "1": 1})
-            elif ring == "mg":
-                setze(i, **{f + "1": .5, f + "2": .5})
-            elif ring in ("mg+", "mitte2", "eg-"):
-                setze(i, **{f + "2": 1})
-            elif ring == "eg":
-                setze(i, **{f + "2": .5, f + "3": .5})
             else:
-                setze(i, **{f + "3": 1})
+                p, q = GLIED[f][0], GLIED[f][0] + GLIED[f][1]
+                u, z = k["u"], 0 if s in (0, .5, 1, 7, 7.5) else (1 if s in (1.5, 2, 6, 6.5) else 2)
+                a = uebergang(u - p, *BEUGE["mg"][z])
+                b = 0 if ring in ("mitte1", "mg-") else (1 if ring in SPITZE or u > q + 6 else uebergang(u - q, *BEUGE["eg"][z]))
+                setze(i, **{f + "1": 1 - a, f + "2": a * (1 - b), f + "3": a * b})
         elif ring:  # Daumen; die Innenseite liegt wegen der Falte weiter vorn
             innen = s in (3, 4, 5)
             if ring in ("gg-", "gg", "gg+"):
                 a = {"gg-": (0, .22), "gg": (.5, .5), "gg+": (1, .8)}[ring][innen]
                 b = {"gg-": .12, "gg": .06, "gg+": 0}[ring] if innen else 0
                 setze(i, hand=b, D1=1 - a - b, D2=a)
-            elif ring in ("mitte1", "eg-"):
-                a = .95 if innen and ring == "mitte1" else 1
+            elif ring == "mitte1":
+                a = .95 if innen else 1
                 setze(i, D1=1 - a, D2=a)
-            elif ring == "eg":
-                setze(i, D2=.5, D3=.5)
             else:
-                setze(i, D3=1)
+                b = 1 if ring in SPITZE else uebergang(k["u"] - DAUMEN[0] - DAUMEN[1], *BEUGE["deg"][0 if s in (0, 1, 7) else (1 if s in (2, 6) else 2)])
+                setze(i, D2=1 - b, D3=b)
         elif "paar" in k:
             a, b = k["paar"]
-            x = 1 / 3 if k.get("haut") else (.25 if k["dy"] > 0 else .125)
+            x = GRUND["haut"] if k.get("haut") else (.25 if k["dy"] > 0 else .125)
             setze(i, hand=1 - 2 * x, **{a + "1": x, b + "1": x})
         elif "dy" in k:
             oben = k["teil"] == "ruecken"
-            a = {5: .66, -2: .36, -11: .06}[k["dy"]] if oben else {8: .86, -1: .5, -8.5: .14}[k["dy"]]
+            a = {5: .66, -2: .36, -11: .06}[k["dy"]] if oben else GRUND["innen"][{8: 0, -1: 1, -8.5: 2}[k["dy"]]]
             setze(i, hand=1 - a, **{f + "1": a})
         elif k.get("teil") == "aussen":
             a = {84: .72, 75.5: .38, 68: .1}.get(k["y"], 0)
@@ -203,7 +214,7 @@ def falte_glaetten(n, w, runden=3, weich=30):
 
 # --------------------------------------------------------------------------------------------------------- Korrekturform
 KORREKTUR_BEI = 100.0
-STAERKE = [1.0, .95, .85, .4, .3, .4, .85, .95]  # je Seite; innen weniger, dort drückt sich die Haut zusammen
+STAERKE = [1.0, .95, .6, 0, 0, 0, .6, .95]  # je Seite des Rückens
 
 
 def anteil(grad):
@@ -212,27 +223,87 @@ def anteil(grad):
     return f(grad) / f(KORREKTUR_BEI)
 
 
-def korrekturen(n):
-    """Je Mittelgelenk eine Form, die den Halbwertsring auf seinem Abstand zum Gelenk hält."""
+def korrekturen(n, w):
+    """Je Mittelgelenk eine Form: außen bleibt der Knöchel dick, innen legt sich die Haut an der Beugeebene an.
+
+    Außen hält sie die Reihen um das Gelenk auf ihrem Abstand. Innen darf bei 100 Grad kein Punkt über die Ebene hinaus, die
+    zwischen den beiden Gliedern liegt; was darüber stünde, wird zum Knochen hin gedrückt (wie Fleisch, das sich staucht).
+    """
     aus = {}
-    k = 1 / np.cos(np.radians(KORREKTUR_BEI / 2)) - 1
+    inv = np.linalg.inv(stellung())
     for f in FINGER:
         ps, rs = fingerkette(f, BAU[f])
         x = rs[0][:, 0]
         d = np.zeros_like(n.v)
-        for s, i in enumerate(n.ring[f, "mg"]):
-            r = n.v[i] - ps[1]
-            d[i] = (r - x * (x @ r)) * k * STAERKE[s]
+        h = {g: tuple(BAU[g]) + (0,) for g in FINGER}
+        h[f] = (BAU[f][0], BAU[f][1] + KORREKTUR_BEI, BAU[f][2], BAU[f][3], 0)
+        st = stellung(h)
+        m = np.einsum("ij,jkl->ikl", w, st @ inv)
+        eins, zwei = st[nr(f, 1)], st[nr(f, 2)]
+        halb = eins[:3, 1] + zwei[:3, 1]
+        halb /= np.linalg.norm(halb)
+        for i, k in enumerate(n.info):
+            if k.get("f") != f or k.get("ring") not in ("mitte1", "mg-", "mgv", "mg", "mgn", "mg+", "mitte2", "eg-", "eg"):
+                continue
+            s, lage = k["s"], k["u"] - GLIED[f][0]
+            if k["ring"] in ("mgv", "mg", "mgn", "mg-", "mg+") and (s <= 2 or s >= 6):
+                g = m[i, :3, :3] @ n.v[i] + m[i, :3, 3] - zwei[:3, 3]
+                quer = lambda v: v - eins[:3, 0] * (eins[:3, 0] @ v)
+                soll = np.linalg.norm((n.v[i] - ps[1]) - x * (x @ (n.v[i] - ps[1])))
+                ist = np.linalg.norm(quer(g))
+                d[i] = np.linalg.solve(m[i, :3, :3], quer(g) * (soll / ist - 1) * np.interp(s, range(9), STAERKE + STAERKE[:1]))
+            elif k["ring"] == "mg":  # Grund der Beugefalte
+                tief = -(eins[:3, 2] + zwei[:3, 2])
+                laengs = halb @ (m[i, :3, :3] @ n.v[i] + m[i, :3, 3] - zwei[:3, 3])
+                d[i] = np.linalg.solve(m[i, :3, :3], tief / np.linalg.norm(tief) * (2.2 if s == 4 else 1.6) - halb * laengs)
+            elif s in (2, 3, 4, 5, 6):
+                q = m[i, :3, :3] @ n.v[i] + m[i, :3, 3]
+                seite = 1 if lage > -2.5 else -1
+                knochen = zwei if seite > 0 else eins
+                rand = seite * (halb @ (q - zwei[:3, 3])) - (.35 + .05 * abs(lage + 2.5))
+                if rand < 0:
+                    ein = -knochen[:3, 2]
+                    d[i] = np.linalg.solve(m[i, :3, :3], ein * min(-rand / max(seite * (halb @ ein), .2), 7))
         aus[f] = d
     return aus
+
+
+def regler(f, h):
+    """Wie stark die Korrekturform wirkt: beim Finger nach dem Mittelgelenk, beim Daumen nach seinem mittleren Gelenk (Grundgelenk)."""
+    if f == "D":
+        return max(0.0, anteil((h or {}).get(f, BAU_DAUMEN)[3] - BAU_DAUMEN[3]))
+    return anteil((h or {}).get(f, BAU[f])[1] - BAU[f][1])
+
+
+def kennung(n):
+    """Prüfwert des Netzes: Gehört gewichte.json noch zu dieser Form?"""
+    return hashlib.sha1(np.round(n.v, 2).tobytes() + np.array(n.f, np.int32).tobytes()).hexdigest()[:12]
+
+
+def geladen(n, streng=True):
+    """Gewichte aus gewichte.json (falte.py); passen sie nicht zum Netz, die unbearbeiteten."""
+    ort = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gewichte.json")
+    if os.path.exists(ort):
+        d = json.load(open(ort))
+        if d["kennung"] == kennung(n) or (not streng and len(d["w"]) == len(n.v)):
+            w = np.zeros((len(n.v), len(KNOCHEN)))
+            for i, z in enumerate(d["w"]):
+                for j, x in z.items():
+                    w[i, int(j)] = x
+            n.daumenform = np.zeros_like(n.v)
+            for i, x in d["daumenform"].items():
+                n.daumenform[int(i)] = x
+            return w / w.sum(1, keepdims=True)
+    print("ACHTUNG: gewichte.json passt nicht zum Netz, bitte falte.py laufen lassen")
+    return gewichte(n)
 
 
 class Figur:
     """Netz mit Knochen; haltung() verformt es wie das Spiel (lineare Mischung, Korrekturform vorher)."""
 
-    def __init__(self, n, normalen=None):
-        self.n, self.w = n, gewichte(n)
-        self.k = korrekturen(n)
+    def __init__(self, n, normalen=None, fertig=True):
+        self.n, self.w = n, (geladen(n) if fertig else gewichte(n))
+        self.k = korrekturen(n, self.w) | {"D": getattr(self.n, "daumenform", np.zeros_like(n.v))}
         self.ruhe = stellung()
         self.inv = np.linalg.inv(self.ruhe)
         self.nn = normalen
@@ -241,9 +312,8 @@ class Figur:
         m = stellung(h) @ self.inv
         v = self.n.v.copy()
         if korrigiert:
-            for f in FINGER:
-                w = (h or {}).get(f, BAU[f])
-                v += self.k[f] * anteil(w[1] - BAU[f][1])
+            for f in self.k:
+                v += self.k[f] * regler(f, h)
         mm = np.einsum("ij,jkl->ikl", self.w, m)
         p = np.einsum("ikl,il->ik", mm[:, :3, :3], v) + mm[:, :3, 3]
         if not normalen:

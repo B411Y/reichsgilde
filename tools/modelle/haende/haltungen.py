@@ -17,6 +17,7 @@ from skelett import START, Figur, daumenwinkel
 
 GRENZE = dict(Z=(-10, 10), M=(-10, 10), R=(-15, 5), K=(-25, 5))  # Spreizung
 STAB_R = 20.0
+TISCH = -34.8  # Tischebene der flachen Hand (z), so tief wie die beiden Handballen
 
 
 def suche(f, start, breite, grenzen, runden=26, n=22, saat=1):
@@ -114,7 +115,7 @@ def fingergrenze(f, dreh=6):
 DGRENZE = [(-33, 15), (-20, 38), (-11, 6), (-10, 60), (-15, 85)]
 
 
-def schliessen(k, h, folge, ziel, breite=(8, 8, 10, 4, 6), schon=""):
+def schliessen(k, h, folge, ziel, breite=(8, 8, 10, 4, 6), schon="", nah=True):
     """Finger nacheinander: Ziel erfüllen und am schon gesetzten Nachbarn anliegen."""
     fertig = list(schon)
     for f in folge:
@@ -126,7 +127,7 @@ def schliessen(k, h, folge, ziel, breite=(8, 8, 10, 4, 6), schon=""):
             v = k.haut(h)
             c = ziel(v, f, w)
             for x in nb:
-                c += 1.2 * strafe(k.abstand(v, h, f, x, (1, 2, 3), (1, 2, 3)), -.2, -.9)
+                c += 1.2 * strafe(k.abstand(v, h, f, x, (1, 2, 3), (1, 2, 3)), -.2 if nah else 99, -.9)
             return c + (np.array([.05, .025, .02]) * np.abs(w - start)[:3]).sum() + .06 * np.abs(w[3:]).sum()
         w, c = suche(kosten, start, breite, fingergrenze(f))
         h[f] = tuple(float(round(x, 1)) for x in w)
@@ -194,6 +195,15 @@ def ruhe(n, k, alle, zus):
     print("   Luft", [round(k.abstand(k.haut(h), h, a, b), 1) for a, b in ("ZM", "MR", "RK")])
 
 
+@schritt("Flach")
+def flach(n, k, alle, zus):
+    """Handballen und alle fünf Kuppen liegen auf einem Tisch."""
+    h = alle["Flach"]
+    liegt = lambda v, f: 2 * strafe(k.punkte(v, f, (3,))[:, 2].min() - TISCH, 0, -.4) + 3 * max(0, TISCH - .4 - k.punkte(v, f, (2,) if f == "D" else (1, 2))[:, 2].min())
+    schliessen(k, h, "MZRK", lambda v, f, w: liegt(v, f) + .15 * abs(w[2] - .67 * w[1]), (12, 12, 8, 1, 1), nah=False)
+    daumen(k, h, lambda v, w: liegt(v, "D") + 3 * max(0, TISCH - .4 - k.handpunkte(v)[:, 2].min()), (20, 24, 11, 30, 20))
+
+
 @schritt("Faust")
 def faust(n, k, alle, zus):
     h = alle["Faust"]
@@ -201,22 +211,31 @@ def faust(n, k, alle, zus):
     def an_teller(v, f, w):
         return 1.5 * strafe(k.an_haut(v, h, f), -.2, -.7)
     h["D"] = (4.5, 23.9, -6.7, 48.4, 69.1)
-    schliessen(k, h, "M", an_teller, (7, 6, 20, 3, 7))
+    schliessen(k, h, "M", an_teller, (7, 6, 20, 0, 7))
     schliessen(k, h, "RK", an_teller, (7, 6, 14, 3, 7), "M")
 
     # Zeigefinger und Daumen gemeinsam: Der Daumen legt sich außen auf Zeige- und Mittelfinger, die Kuppe findet darunter Platz.
-    s0 = np.array([80, 96, 58, 0, 3, 5, 26, -6, 46, 66], float)
+    s0 = np.array([78, 96, 58, 0, 3, 5, 26, -6, 46, 66], float)
 
     def beide(w):
         h["Z"], h["D"] = tuple(w[:5]), tuple(w[5:])
         v = k.haut(h)
-        c = 1.5 * strafe(k.an_haut(v, h, "Z"), 0, -.6) + 1.2 * strafe(k.abstand(v, h, "Z", "M"), -.1, -.8)
+        c = 3 * strafe(k.an_haut(v, h, "Z"), 0, -.7) + 1.2 * strafe(k.abstand(v, h, "Z", "M"), -.1, -.8)
         c += strafe(k.abstand(v, h, "D", "M", (3,), (2,)), .2, -.6) + strafe(k.abstand(v, h, "D", "Z", (2, 3), (2,)), .2, -.6)
         for x in "ZMR":
             c += 6 * max(0, -.6 - k.abstand(v, h, "D", x, (2, 3), (1, 2, 3)))
         c += 4 * max(0, -.6 - k.hand.teller(v[k.glied["D", 3]]).min()) + 4 * max(0, daumenwinkel(w[5:]) - 54)
         return c + .015 * np.abs(w - s0).sum()
-    w, c = suche(beide, s0, (14, 14, 22, 5, 6, 18, 14, 12, 35, 35), fingergrenze("Z") + DGRENZE, runden=110, n=48, saat=3)
+    grenze = [(76, 80)] + fingergrenze("Z")[1:] + DGRENZE  # Grundgelenk der Faust in einer Reihe mit den Nachbarn
+    w, c = suche(beide, s0, (2, 14, 22, 5, 6, 18, 14, 12, 35, 35), grenze, runden=110, n=48, saat=3)
+    # Feinschliff: gleiche Suche ganz eng, jetzt ohne Selbstschnitt an der Daumenfalte
+    from schnitte import Schnitte
+    sch = Schnitte(n.f, n.info)
+
+    def sauber(w):
+        c = beide(w)
+        return c + 5 * len(sch.sorten(k.haut(h))[0])
+    w, c = suche(sauber, np.array(w), (1, 2, 3, 1.5, 2, 3, 4, 3, 5, 5), grenze, runden=12, n=20, saat=5)
     h["Z"], h["D"] = tuple(float(round(x, 1)) for x in w[:5]), tuple(float(round(x, 1)) for x in w[5:])
     print("   Z", h["Z"], "D", h["D"], f"Rest {c:.2f} Winkel {daumenwinkel(w[5:]):.0f}", flush=True)
 
@@ -224,8 +243,10 @@ def faust(n, k, alle, zus):
 @schritt("Zeigen")
 def zeigen(n, k, alle, zus):
     h = alle["Zeigen"]
-    for f in "MRK":
-        h[f] = alle["Faust"][f]
+    for f, g in (("M", 0), ("R", 1), ("K", 2)):  # lockerer als in der Faust, zum kleinen Finger hin etwas mehr
+        x = alle["Faust"][f]
+        h[f] = (x[0] - 9 - 2 * g, x[1] - 10 - g, x[2] - 9 - g, 0.0 if f == "M" else x[3], x[4])
+    schliessen(k, h, "MRK", lambda v, f, w: 0, (3, 3, 3, 1, 3))
     schliessen(k, h, "Z", lambda v, f, w: 0, (0, 0, 0, 0, 0))
     daumen(k, h, lambda v, w: strafe(k.abstand(v, h, "D", "M", (3,), (2,))), ab=8)
 
@@ -282,12 +303,11 @@ def spitz(n, k, alle, zus):
 
 @schritt("Kuppen")
 def kuppen(n, k, alle, zus):
-    """Daumen wandert zu allen vier Kuppen (für den Film und als Probe der Gegenstellung)."""
+    """Daumen wandert zu den Kuppen von Zeige-, Mittel- und Ringfinger (für den Film und als Probe der Gegenstellung)."""
     ruhe = {f: tuple(map(float, w)) for f, w in START["Ruhe"].items()}
     zus["kuppen"] = {"Kuppe Zeige": dict(alle["Spitzgriff"])}
     for f, name, d, w, mit in (("M", "Mittel", (13, 27, 5, 25, 10), (66, 48, 22), dict(R=(45, 40, 22))),
-                               ("R", "Ring", (15, 27, 6, 40, 20), (72, 56, 28), dict(M=(50, 40, 22), K=(52, 42, 24))),
-                               ("K", "Klein", (15, 28, 6, 52, 35), (76, 60, 34), dict(R=(60, 46, 26), M=(38, 36, 20)))):
+                               ("R", "Ring", (15, 27, 6, 40, 20), (72, 56, 28), dict(M=(50, 40, 22), K=(52, 42, 24)))):
         h = dict(ruhe) | {x: (*q, 0.0, 0.0) for x, q in mit.items()}
         h["D"], h[f] = tuple(map(float, d)), (*map(float, w), 0.0, 0.0)
         beere_auf_beere(k, h, f, spreiz=5)
@@ -307,6 +327,7 @@ def beere_auf_beere(k, h, f, spreiz=0):
         c += 5 * max(0, -.8 - k.abstand(v, h, "D", f, (2, 3), (1, 2))) + 2 * max(0, daumenwinkel(w[:5]) - 54.5)
         for x in andere:
             c += 5 * max(0, -.8 - k.abstand(v, h, "D", x, (2, 3), (1, 2, 3))) + 5 * max(0, -.8 - k.abstand(v, h, f, x))
+        c += .3 * max(0, w[3] - 50)  # Daumengrundgelenk nicht bis an die Grenze, dort faltet sich die Haut am Ballen
         return c + .01 * np.abs(w - s0).sum()
     w, c = suche(beeren, s0, (14, 22, 10, 30, 35, 14, 20, 25, spreiz, spreiz),
                  DGRENZE + [(-25, 90), (0, 100), (0, 80), GRENZE[f], (-6, 6)], runden=70, n=40)

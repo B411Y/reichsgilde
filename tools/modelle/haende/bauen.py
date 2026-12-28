@@ -3,7 +3,7 @@
     blender -b --factory-startup -P bauen.py -- haltungen.json hand_links.blend
 
 Maße in Metern, Achsen wie in form.py. In der Datei liegen die Haltungen als Bilder 1, 11, 21 … der Aktion „Haltungen“
-(Marken mit Namen). Die Korrekturformen heißen mg_<finger>; ihr Regler ist skelett.anteil(Beugewinkel ab Bauhaltung).
+(Marken mit Namen). Die Korrekturformen heißen mg_<finger> und gg_thumb; ihr Regler ist skelett.regler.
 """
 
 import json
@@ -20,6 +20,8 @@ from mathutils import Matrix
 import netz
 import skelett as S
 from form import BAU, FINGER
+
+FORMEN = {f: f"mg_{S.NAMEN[f]}" for f in FINGER} | {"D": f"gg_{S.NAMEN['D']}"}
 
 
 def baue(json_datei, ziel):
@@ -41,8 +43,8 @@ def baue(json_datei, ziel):
         for p in np.nonzero(fig.w[:, i])[0]:
             g.add([int(p)], float(fig.w[p, i]), "REPLACE")
     o.shape_key_add(name="Basis")
-    for f in FINGER:
-        s = o.shape_key_add(name=f"mg_{S.NAMEN[f]}", from_mix=False)
+    for f in FORMEN:
+        s = o.shape_key_add(name=FORMEN[f], from_mix=False)
         for i in np.nonzero(np.abs(fig.k[f]).sum(1))[0]:
             s.data[int(i)].co = tuple((n.v[i] + fig.k[f][i]) / 1000)
     sauber = lambda k: {a: (float(b) if isinstance(b, (np.floating, float)) else b) for a, b in k.items()}
@@ -82,9 +84,9 @@ def baue(json_datei, ziel):
                 b.rotation_mode = "QUATERNION"
                 b.rotation_quaternion = Matrix(basis.tolist()).to_quaternion()
                 b.keyframe_insert("rotation_quaternion", frame=bild)
-            for f in FINGER:
-                s = me.shape_keys.key_blocks[f"mg_{S.NAMEN[f]}"]
-                s.value = float(S.anteil(h[f][1] - BAU[f][1]))
+            for f in FORMEN:
+                s = me.shape_keys.key_blocks[FORMEN[f]]
+                s.value = float(S.regler(f, h))
                 s.keyframe_insert("value", frame=bild)
         szene.frame_end = 1 + 10 * (len(halt) - 1)
         szene.frame_set(1)

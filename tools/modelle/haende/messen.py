@@ -20,7 +20,9 @@ from mathutils.bvhtree import BVHTree
 
 import skelett as S
 from form import BAU, DICKE, FINGER, GLIED, DAUMEN, NAGEL, ROLLE, DAUMENRUHE, GG, fingerkette, kette, rot
-from haltungen import stabachse, STAB_R
+from ablauf import STABENDEN, bilder, einzeln, fuenf, mische, weg
+from haltungen import stabachse, STAB_R, TISCH
+from schnitte import Schnitte
 
 GLIEDNAME = dict(Z="Zeige", M="Mittel", R="Ring", K="Klein", D="Daumen")
 
@@ -47,6 +49,7 @@ def lade(pfad):
         for g in p.groups:
             f.w[p.index, S.NR[namen[g.group]]] = g.weight
     f.k = {x: np.array([p.co for p in me.shape_keys.key_blocks[f"mg_{S.NAMEN[x]}"].data]) * 1000 - n.v for x in FINGER}
+    f.k["D"] = np.array([p.co for p in me.shape_keys.key_blocks[f"gg_{S.NAMEN['D']}"].data]) * 1000 - n.v
     f.ruhe = []
     for b in S.KNOCHEN:
         m = np.array(a.data.bones[b].matrix_local)
@@ -92,6 +95,13 @@ class Teil:
         return d * z
 
 
+def stecktiefe(t, q):
+    """Wie tief die Punkte höchstens im Teil stecken; geprüft werden nur Punkte in seinem Hüllquader, andere sind sicher draußen."""
+    lo, hi = t.d.min((0, 1)), t.d.max((0, 1))
+    q = q[((q > lo) & (q < hi)).all(1)]
+    return max(0.0, -t.abstand(q).min()) if len(q) else 0.0
+
+
 def teile(n):
     """Dreiecke je Finger (ab dem ersten freien Ring) und Handteller ohne Daumenglieder."""
     t = {f: [] for f in "DZMRKH"}
@@ -122,29 +132,6 @@ def volumen(v, t):
     m = v[[a for a, _ in rand]].mean(0)
     s = sum(np.dot(v[q[0]] - m, np.cross(v[q[1]] - m, v[q[2]] - m)) for q in t)
     return abs(s) / 6
-
-
-def mische(a, b, t):
-    return {f: tuple(np.array(a[f]) * (1 - t) + np.array(b[f]) * t) for f in "DZMRK"}
-
-
-def fuenf(h):
-    return {f: tuple(np.r_[np.array(w, float), np.zeros(5 - len(w))]) for f, w in h.items()}
-
-
-def weg(ruhe, ziel, t, name):
-    """Zwischenbild beim Schließen: Finger zuerst, der Daumen legt sich danach an."""
-    if name in ("Faust", "Zeigen"):
-        tf, td = min(1, t / .7), max(0, (t - .55) / .45)
-        auf = np.array(ruhe["D"]) + np.array([-6, 22, 0, -6, -6.0])  # Daumen gibt erst den Weg frei
-        d = np.array(ruhe["D"]) * (1 - min(1, t / .4)) + auf * min(1, t / .4) if td <= 0 else auf * (1 - td) + np.array(ziel["D"]) * td
-        h = mische(ruhe, ziel, tf)
-        h["D"] = tuple(d)
-        return h
-    if name.startswith("Stab"):  # erst öffnen, dann um den Stab schließen
-        offen = {f: (ziel[f][0], 12, 6, *ziel[f][3:]) for f in FINGER} | {"D": (*ziel["D"][:4], 0)}
-        return mische(ruhe, offen, t / .5) if t < .5 else mische(offen, ziel, (t - .5) / .5)
-    return mische(ruhe, ziel, t)
 
 
 def main():
@@ -237,9 +224,9 @@ def main():
         pa = np.array([vg[i] for i, k in enumerate(info) if k.get("f") == a and k.get("ring") and k["ring"] != "netz"])
         luft.append(Teil(vg, te[b]).abstand(pa).min())
     frei = {f: 100 * max(info[i]["u"] for i in n.ring[f, "netz"]) / GLIED[f][0] for f in FINGER}
-    sag("P8", gemeinsam == 0 and min(luft) > 0 and max(frei.values()) <= 61,
+    sag("P8", gemeinsam == 0 and min(luft) > 0 and min(frei.values()) >= 45 and max(frei.values()) <= 55,
         f"gemeinsame Dreiecke {gemeinsam}, Luft zwischen gestreckten Fingern {'/'.join(f'{x:.1f}' for x in luft)} mm, "
-        f"frei ab {'/'.join(f'{frei[f]:.0f}' for f in FINGER)} % des Grundglieds")
+        f"frei ab {'/'.join(f'{frei[f]:.0f}' for f in FINGER)} % des Grundglieds (Soll 45 bis 55)")
 
     # P9, P10, P21, P22
     ruhe = halt["Ruhe"]
@@ -257,7 +244,7 @@ def main():
         ort = {}
         for z in range(11):
             t = z / 10
-            hh = weg(ruhe, h, t, name)
+            hh, _ = weg(ruhe, h, t, name)
             v = fig.haltung(hh)
             flaeche = {f: Teil(v, te[f]) for f in "DZMRKH"}
             pkt = {f: dicht(v, te[f]) for f in "DZMRK"}
@@ -274,7 +261,7 @@ def main():
                 d = max(-flaeche[a].abstand(dd).min(), -flaeche["D"].abstand(pkt[a]).min())
                 if d < 15 and d > tief["daumen"]:
                     tief["daumen"], ort["daumen"] = d, f"{a} bei {t:.1f}"
-            if name.startswith("Stab") and t >= .5:  # vorher liegt der Stab noch nicht in der Hand
+            if name.startswith("Stab") and t >= .62:  # vorher liegt der Stab noch nicht in der Hand
                 for a in "DZMRKH":
                     d = -sf(pkt[a] if a != "H" else dicht(v, te["H"])).min()
                     if d > tief["stab"]:
@@ -310,13 +297,16 @@ def main():
             x = sf(dicht(v, end("D", 3))).min()
             sag("P21", x <= 2 and x >= -1.5 and d_ein <= 1.5, f"Stab: Daumen {x:+.1f} mm am Stab, steckt {d_ein:.1f} mm im Finger")
         elif name == "Flach":
-            x, y = v[:, 2].min(), dicht(v, te["D"])[:, 2].min()
-            sag("P21", y >= x - .5, f"Flach: tiefster Punkt der Hand {x:.1f}, des Daumens {y:.1f} mm")
-        wi = max(S.daumenwinkel(weg(ruhe, h, z / 10, name)["D"]) for z in range(11))
+            hoch = {GLIEDNAME[f]: dicht(v, end(f, 3))[:, 2].min() - TISCH for f in "DZMRK"}
+            hoch["Handballen"] = dicht(v, te["H"])[:, 2].min() - TISCH
+            tief_t = TISCH - v[:, 2].min()
+            sag("P21", tief_t <= 1 and max(hoch.values()) <= 1, "Flach auf dem Tisch: Abstand " + ", ".join(f"{a} {x:+.1f}" for a, x in hoch.items())
+                + f" mm, tiefster Durchtritt {max(0, tief_t):.1f} mm")
+        wi = max(S.daumenwinkel(weg(ruhe, h, z / 10, name)[0]["D"]) for z in range(11))
         sag("P22", wi <= 55, f"{name}: Daumenwinkel höchstens {wi:.0f} Grad")
 
+    sch = Schnitte(n.f, info)
     # Einzelbewegungen und Daumen zu allen Kuppen: Finger dürfen sich nicht durchdringen
-    from tafeln import einzeln
     proben = [(x, y) for x, y in einzeln(ruhe)] + [("Daumen zur " + x, fuenf(y)) for x, y in daten.get("kuppen", {}).items()]
     for name, h in proben:
         tief, ort = 0, ""
@@ -333,7 +323,51 @@ def main():
             f = dict(Zeige="Z", Mittel="M", Ring="R", Klein="K")[name.split()[-1]]
             x = min(np.abs(fl[f].abstand(dicht(v, end("D", 3)))).min(), np.abs(fl["D"].abstand(dicht(v, end(f, 3)))).min())
             zusatz, gut = f", Kuppen {x:.1f} mm auseinander", x <= 1
-        sag("Einz", tief <= 1.5 and gut, f"{name}: Durchdringung {tief:.1f} mm {ort}{zusatz}")
+        eigen = len(sch.sorten(v)[0])
+        sag("Einz", tief <= 1.5 and gut and not eigen, f"{name}: Durchdringung {tief:.1f} mm {ort}, Selbstschnitte der Haut {eigen}{zusatz}")
+
+    # Selbstschnitte und Durchdringung in Grundform und jedem Filmbild
+    p, fl = sch.paare(n.v), sch.flaechen(n.v)
+    sag("P13", not p and fl.min() > .02, f"Grundform: {len(p)} Selbstschnitte (Nagelfalz eingeschlossen), kleinste Fläche {fl.min():.3f} mm²")
+    folge = bilder(daten)
+    eigen, klein, tief, stabt, dreh, fremd = {}, (9, ""), {}, (0, ""), (0, ""), 0
+    for i, (name, h, lage) in enumerate(folge):
+        v = fig.haltung(h)
+        p, q = sch.sorten(v)
+        fremd += len(q) > 0
+        if p:
+            eigen.setdefault(name, []).append((i, len(p), sch.name(p[0][0]) + " x " + sch.name(p[0][1])))
+        x = sch.flaechen(v).min()
+        klein = min(klein, (x, f"Bild {i} {name}"))
+        dreh = max(dreh, (S.daumenwinkel(h["D"]), f"Bild {i} {name}"))
+        if i and h == folge[i - 1][1] and lage == folge[i - 1][2]:
+            continue
+        flaeche = {f: Teil(v, te[f]) for f in "DZMRKH"}
+        pkt = {f: dicht(v, te[f]) for f in "DZMRK"}
+        for a, b in ("ZM", "MR", "RK", "DZ", "DM", "DR", "DK", "ZH", "MH", "RH", "KH", "DH"):
+            pa = dicht(v, end(a, 3) + end(a, 2)) if a == "D" or b == "H" else pkt[a]
+            if a == "D" and b == "H":
+                pa = dicht(v, end("D", 3))
+            d = stecktiefe(flaeche[b], pa)
+            if b != "H":
+                d = max(d, stecktiefe(flaeche[a], pkt[b]))
+            art = "Handteller" if b == "H" else ("Daumen" if a == "D" else "Nachbarfinger")
+            if d < 15 and d > tief.get(art, (0, ""))[0]:
+                tief[art] = (d, f"{a}{b} Bild {i} {name}")
+        if lage is not None:
+            q = np.vstack([dicht(v, n.f)]) + sd * lage  # Stab verschoben = Hand entgegengesetzt verschoben
+            l = (q - sp) @ sd
+            drin = np.minimum(-sf(q), np.minimum(l - STABENDEN[0], STABENDEN[1] - l)).max()
+            stabt = max(stabt, (drin, f"Bild {i} {name}, Stab {lage:.0f} mm draußen"))
+    zahl = sum(len(x) for x in eigen.values())
+    sag("Film", zahl == 0, f"{len(folge)} Bilder, davon {zahl} mit Selbstschnitten der Haut" + "".join(f"; {k}: Bilder {x[0][0]}-{x[-1][0]} bis {max(y[1] for y in x)} Paare, {x[0][2]}" for k, x in eigen.items()))
+    sag("Film", klein[0] > .02, f"kleinste Dreiecksfläche {klein[0]:.3f} mm² ({klein[1]})")
+    for art, soll in (("Nachbarfinger", 1.5), ("Daumen", 1.5), ("Handteller", 1)):
+        x = tief.get(art, (0, ""))
+        sag("Film", x[0] <= soll, f"{art}: höchstens {x[0]:.2f} mm tief (erlaubt {soll}) {x[1]}")
+    sag("Film", stabt[0] <= 1, f"Stab samt Ein- und Ausfahrt: höchstens {stabt[0]:.2f} mm tief {stabt[1]}")
+    sag("Film", dreh[0] <= 55, f"Daumenwinkel höchstens {dreh[0]:.1f} Grad {dreh[1]}")
+    print(f"       Bilder mit Berührung verschiedener Teile: {fremd}")
 
     # P11, P12
     for f in FINGER:
@@ -374,12 +408,12 @@ def main():
         for e in zip(q, q[1:] + q[:1]):
             nb.setdefault(frozenset(e), []).append(i)
     knick = [(np.degrees(np.arccos(np.clip(nf[p[0]] @ nf[p[1]], -1, 1))), e) for e, p in nb.items() if len(p) == 2]
-    um = [(w, [(info[i].get("f"), info[i].get("ring") or info[i].get("teil")) for i in e]) for w, e in knick if w > 150 and not all((info[i].get("ring") or info[i].get("teil")) in ("falz", "nagel") for i in e)]
+    um = [(w, [(info[i].get("f"), info[i].get("ring") or info[i].get("teil")) for i in e]) for w, e in knick if w > 150]
     falz = np.array([all(info[i].get("ring") in ("falz", "nagel") for i in q) for q in n.f])  # steile Wand am Nagel, gewollt
     gegen = int((((nf[:, None] * n.nn).sum(2).mean(1) <= 0) & ~falz).sum())  # Dreiecke gegen die Hautrichtung
     sag("P13", gegen == 0 and set(offen) == nahtk and max(k.values()) == 2 and fl.min() > .02 and not um,
         f"{len(n.f)} Dreiecke, {len(n.v)} Punkte, offene Kanten {len(offen)} (nur Nahtring {len(nahtk)}), kleinste Fläche {fl.min():.3f} mm², "
-        f"gegen die Hautrichtung {gegen}, Knicke über 150 Grad außerhalb des Nagelfalzes {len(um)} {um[:3] if um else ''}")
+        f"gegen die Hautrichtung {gegen}, Knicke über 150 Grad {len(um)} {um[:3] if um else ''}")
 
     # P14
     for f in FINGER:

@@ -115,8 +115,8 @@ class Rohr:
             self.glieder = DAUMEN
             q = m + p
             zeilen = [(-20, 10, 4, 5), (-6, 20, 8, 10), (0, 23, 10, 13), (.35 * m, 23, 11, 14), (.7 * m, 21.5, 10.5, 13),
-                      (m, 22.3, 11.2, 11.6), (m + .5 * p, 18.8, 8.6, 10.4), (q - 2, 22.2, 9.4, 9.6), (q + 1, 22.3, 9.0, 9.4),
-                      (q + 7, 21.2, 7.4, 10.0), (q + 13, 21.7, 6.8, 10.4), (q + 18, 20.6, 6.0, 9.9)]
+                      (m, 22.3, 11.2, 11.6), (m + .5 * p, 18.4, 8.2, 10.6), (q - 2, 22.2, 9.4, 9.6), (q + 1, 22.3, 9.0, 9.4),
+                      (q + 7, 21.2, 7.4, 10.0), (q + 13, 22.0, 6.8, 11.0), (q + 18, 20.6, 6.0, 9.9)]
             self.tief = -2.6
         else:
             a *= 1.025 if f == "Z" else 1  # das Achteck des Netzes ist etwas dünner als das Rohr
@@ -124,11 +124,11 @@ class Rohr:
             self.glieder = GLIED[f]
             q = p + g
             zeilen = [(-30, .3 * a, .10 * a, .16 * a), (-9, .82 * a, .42 * a, .52 * a), (0, .93 * a, .51 * a, .60 * a), (12, .965 * a, .485 * a, .56 * a),
-                      (.62 * p, .885 * a, .415 * a, .505 * a), (p - 1, .925 * a, .462 * a, .455 * a),
-                      (p + 2, .92 * a, .455 * a, .455 * a),
-                      (p + .52 * g, .935 * b, .425 * b, .53 * b), (q - 1, .995 * b, .425 * b, .43 * b),
+                      (.60 * p, .855 * a, .395 * a, .525 * a), (p - 1, .945 * a, .480 * a, .455 * a),
+                      (p + 2, .94 * a, .472 * a, .455 * a),
+                      (p + .52 * g, .925 * b, .400 * b, .565 * b), (q - 1, .995 * b, .425 * b, .43 * b),
                       (q + 1, .985 * b, .415 * b, .43 * b), (q + 6.5, .945 * b, .36 * b, .475 * b),
-                      (q + 11, .955 * b, .33 * b, .49 * b), (q + 15, .92 * b, .29 * b, .455 * b)]
+                      (q + 11, .965 * b, .33 * b, .515 * b), (q + 15, .92 * b, .29 * b, .455 * b)]
             self.tief = -.1 * b
         self.laenge = sum(self.glieder) + KUPPE
         zeilen = [z for z in zeilen if z[0] < self.laenge - 8]
@@ -249,23 +249,28 @@ def handteller(q):
     gelenk = np.maximum((np.hypot(x / (28.8 * eng * arm), (z + 4) / (18.8 * eng * arm)) - 1) * 20 * eng, y - 34)
     d = smin(d, gelenk, 11)
     # Kleinfingerballen, Daumenballen
-    d = smin(d, ei(q, (-27, 38, -15.5), (17, 32, 15.5), (-.22, 1, 0)), 13)
-    d = smin(d, ei(q, (25, 40, -18), (18.5, 33, 16), (.42, 1, -.06)), 14)
+    d = smin(d, ei(q, (-28, 36, -17), (17.5, 31, 16.5), (-.20, 1, 0)), 14)
+    d = smin(d, ei(q, (26, 38.5, -18.5), (19.5, 31.5, 16.5), (.42, 1, -.06)), 15)
+    # Ansatz beider Ballen: Die Hand wird gleich über dem Handgelenk wieder breit (S-Bogen im Umriss)
+    d = smin(d, kapsel(q, (20.5, 21, -11), (29, 38, -14), 13.5, 14), 9)
+    d = smin(d, kapsel(q, (-20.5, 21, -10), (-28, 38, -12), 12.5, 13), 9)
     # Haut zwischen Daumen und Zeigefinger (Muskel über dem ersten Zwischenraum)
     d = smin(d, kapsel(q, (22, 34, -4), (32, 62, -8), 8, 7), 12)
     d = smin(d, kapsel(q, (27, 66, -8), (41, 56, -14), 6, 6.5), 13)
-    # Mulde
-    d = smax(d, -ei(q, (-5, 43, -40.5), (15, 31, 17), (-.13, 1, 0)), 20)
+    # Mulde: Fleisch zwischen den Ballen, damit sie breit und flach bleibt und vor dem Handgelenk ausläuft
+    d = smin(d, kapsel(q, (-2, 8, -11), (-3, 48, -10.5), 14, 11, .9), 16)
+    # Fleisch unter Mittel- und Ringfinger: In der Faust liegt hier die Mittelfingerkuppe an
+    d = smin(d, kapsel(q, (4, 50, -8.5), (3, 66, -9.5), 8.5, 9), 8)
     return d
 
 
 # Schwimmhäute: weicher Sattel, schräg von hinten oben nach vorn unten
 def schwimmhaut(q, f, g):
     a, b = np.array(GG[f], float), np.array(GG[g], float)
-    return kapsel(q, a + (-4, 12.5, -4.5), b + (4, 12.5, -4.5), 6.2, 6.2)
+    return kapsel(q, a + (-4, 12.5, -4.5), b + (4, 10.5 if g == "K" else 12.5, -4.5), 6.2, 6.2)
 
 
-KNOECHEL = dict(Z=(24, 88, 6.0, 8.2), M=(0, 90, 6.9, 8.6), R=(-22, 84, 4.0, 8.0), K=(-42, 76, -.6, 7.3))
+KNOECHEL = dict(Z=(24, 88, 6.9, 8.2), M=(0, 90, 7.8, 8.6), R=(-22, 84, 4.9, 8.0), K=(-42, 76, .2, 7.3))
 
 
 class Hand:
