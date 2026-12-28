@@ -47,5 +47,13 @@ static class VorladeregelTests
             Pruefe.Gleich(1, Zeilen(vorladen).Count(z => z.Contains("LoadThreadedRequest(")), "Anforderungen in Vorladen.cs");
             Pruefe.Wahr(File.ReadAllText(vorladen).Contains("if (!Vorladeregel.ImHintergrund(pfad))"), "Vorladen.cs fragt die Regel");
         }),
+        ("Vorladen: die Neubau-Texturen der Listen gibt es wirklich (ein Tippfehler fiele sonst still weg)", () =>
+        {
+            var namen = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(Spiel(), "scripts", "Vorladen.cs")), "Neubau \\+ \"([^\"]+)\"")
+                .Select(t => t.Groups[1].Value).ToList();
+            Pruefe.Wahr(namen.Contains("dom_trim_albedo.png") && namen.Contains("dom_innen_ao_atlas.png"), "Blätter des Doms stehen im Vorladen");
+            foreach (var name in namen)
+                Pruefe.Wahr(File.Exists(Path.Combine(Spiel(), "assets", "texturen", "neubau", name)), name);
+        }),
     };
 }

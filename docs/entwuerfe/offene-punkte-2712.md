@@ -43,22 +43,22 @@ Klein und ohne Entscheidung. Alle Stellen sind im Code nachgesehen, außer sie s
 | Nr. | Was zu tun ist | Bereich |
 |---|---|---|
 | D401 | erledigt (27.12.): Knopf „Zum Wohnhaus von …“: den Ort des fremden Hauses beim Kern erfragen | darstellung |
-| D404 | Grenze für den Mauerweg der Streife von 12 auf 13 m setzen | darstellung |
-| D443 | Bei den Passanten die Nummern vergleichen statt nur die Anzahl | darstellung |
-| D279 | Eigene Farbe für „Wohnhaus“ in der Kapazitätsprüfung | darstellung |
-| D317 | Blätter des Doms ins Vorladen eintragen, Ladezeit messen | darstellung |
-| D394 | Schnee auf 14 Gegenständen der Restflächen: dasselbe Merkmal setzen wie bei den Schmieden (nicht einzeln geprüft) | darstellung |
+| D404 | erledigt (28.12.): Grenze für den Mauerweg der Streife von 12 auf 13 m setzen | darstellung |
+| D443 | erledigt (28.12.): Bei den Passanten die Nummern vergleichen statt nur die Anzahl | darstellung |
+| D279 | erledigt (28.12.): Eigene Farbe für „Wohnhaus“ in der Kapazitätsprüfung | darstellung |
+| D317 | Vorladen erledigt (28.12.), Ladezeit noch offen: Blätter des Doms ins Vorladen eintragen, Ladezeit messen | darstellung |
+| D394 | nicht erledigt, größer als gedacht (Stoffe der 14 Modelle sind einseitig, das Merkmal allein wirkt nicht; siehe [darstellung.md](../bereiche/darstellung.md)): Schnee auf 14 Gegenständen der Restflächen: dasselbe Merkmal setzen wie bei den Schmieden (nicht einzeln geprüft) | darstellung |
 | K108 | erledigt (27.12.): Verkaufen und Handelsauftrag nennen „steht am …“ bzw. „lädt am …“ (Markt, Hafen) statt „ist unterwegs“; ebenso die untere Leiste bei einem einzelnen auswärtigen Karren | kern |
-| K107 | Hinweis in der Kartenprüfung, wenn ein Tor zu nah an einer Mauerecke steht | kern |
-| K111 | Posten eines Handelsauftrags in fester Reihenfolge prüfen und summieren | kern |
-| O40 | Hinweis zu „Härte der Zeit“ um die strengen Winter ergänzen | oberflaeche |
-| O53 | Kundschaft des Geldleihers in seiner Verwaltung zeigen | oberflaeche |
+| K107 | erledigt (28.12.): Hinweis in der Kartenprüfung, wenn ein Tor zu nah an einer Mauerecke steht | kern |
+| K111 | erledigt (28.12.): Posten eines Handelsauftrags in fester Reihenfolge prüfen und summieren | kern |
+| O40 | erledigt (28.12.): Hinweis zu „Härte der Zeit“ um die strengen Winter ergänzen | oberflaeche |
+| O53 | erledigt (28.12.): Kundschaft des Geldleihers in seiner Verwaltung zeigen | oberflaeche |
 | O55 | erledigt (27.12.): „Euer Geld reicht.“ nicht zeigen, wenn die Fixkosten fehlen | oberflaeche |
-| O56 | Urteile in der Hauschronik als „Urteil“ benennen statt „Ereignis“ | oberflaeche |
-| O11 | Knopf „Erbgut neu würfeln“ im Entwicklerfenster | oberflaeche |
-| O52 | Ungenutzte Hervorhebung des Sitzes in der Ratssitzung entfernen | oberflaeche |
-| M31 | Alten Pfad im Kommentar von `dreiecke_zaehler.py` berichtigen | modelle |
-| M17 | Überholten Modus `--innen --sonderbau` aus `pruefen.py` nehmen | modelle |
+| O56 | erledigt (28.12.): Urteile in der Hauschronik als „Urteil“ benennen statt „Ereignis“ | oberflaeche |
+| O11 | erledigt (28.12.): Knopf „Erbgut neu würfeln“ im Entwicklerfenster | oberflaeche |
+| O52 | erledigt (28.12.): Ungenutzte Hervorhebung des Sitzes in der Ratssitzung entfernen | oberflaeche |
+| M31 | erledigt (28.12.): Alten Pfad im Kommentar von `dreiecke_zaehler.py` berichtigen | modelle |
+| M17 | erledigt (28.12.): Überholten Modus `--innen --sonderbau` aus `pruefen.py` nehmen | modelle |
 
 ## Fragen an den Nutzer
 
