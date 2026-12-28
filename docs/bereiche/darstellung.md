@@ -449,7 +449,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Charakterbaukasten, 27.12.2026) Schritt 6: Alte Figuren löschen, erst nach dem Ja des Nutzers.
 - (Charakterbaukasten, 27.12.2026) Figurenschau im Entwicklerfenster (CB-5).
 - (Charakterbaukasten, 27.12.2026) Kern und Leder der Zöpfe von Bartzopf und Gabelbart (`*_zopf.glb`) aus einer gemeinsamen Quelle bauen; dann fällt die Ausnahme aus BK-2 in `FigurenDoppelteTests` weg.
-- Wohnstuben mit Deckenlicht (Menschen und Zwerge ab Stufe 2): Nacken und Hauben werden fast weiß, am stärksten Mensch Stufe 5. Ursache ist `Licht_Decke` (Strahler 6,0) zusammen mit dem Grundlicht, nicht der Herd. Vorschlag: Figuren mit der Lichtmaske vom Deckenlicht ausnehmen und alle 20 Stuben gegenprüfen.
 
 ## Entscheidungen
 

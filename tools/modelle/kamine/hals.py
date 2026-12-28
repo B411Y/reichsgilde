@@ -1,9 +1,10 @@
 # Wohnstuben aller vier Völker, Stufe 1: Über der Haube stand noch der alte graue Schornstein, ein Teil von „Raum“
 # (KA-1 Elben und Halblinge, KA-2 Menschen und Zwerge, 28.12.2026).
-# Er wandert unveraendert in seiner Form in den eigenen Knoten „Haubenhals“; dem gibt das Spiel den Stoff der Haube (Stadtansicht.Kamin.cs).
+# Er wandert in den eigenen Knoten „Haubenhals“; dem gibt das Spiel den Stoff der Haube (Stadtansicht.Kamin.cs).
 # Der Umriss des Halses sind die oberen Kanten der Haube selbst (Ort und Normale): an der Naht steht er nirgends vor, an gerundeten Ecken rundet
 # er mit. Nach oben tritt er über VOR_AB um 3 mm heraus: weiter oben liegt der Schornstein des Außenmodells genau in der Ebene der Haube und
-# schien sonst als grauer Stein durch.
+# schien sonst als grauer Stein durch. Sonst bleibt die Form des alten Schornsteins (Hoehe, Tiefe).
+# Ausnahme Elben vorn: dort greift der Hals 12 mm buendig unter die Naht und liest 0,0028 tiefer im Blatt (SCHUB, UEBERGRIFF unten).
 # Er ist eine undurchsichtige Fläche (game/assets/shader/haubenhals.gdshader). UV liest ruhige Stellen desselben Blatts, UV2 die Stelle der Haube
 # an derselben Kante. An der Naht zeigt der Hals dieselbe Stelle wie die Haube und blendet über FAHNE in die ruhige Stelle über: COLOR_0.r ist das
 # Gewicht, COLOR_0.g / 10 der Weg im Blatt von der Kante der Haube abwärts (gespiegelt). So läuft der Stoff der Haube über die Naht, ohne
@@ -192,12 +193,14 @@ def umbauen(pfad):
             punkte = []
             erster = next(iter(abschnitte(seiten[name], hoch - naht)))
             for (k, m, u_haube), t in zip(ecken, anteil):
-                w, lauf = a0 + (a1 - a0) * t, erster[2]
+                w = a0 + (a1 - a0) * t
+                steigung = (erster[3] - erster[2]) / (erster[1] - erster[0])      # UV1 laeuft unter der Naht so weiter wie darueber
                 n = normale(m, 0.0)
                 flach = np.hypot(n[0], n[2])
                 for h in (-tiefe, 0.0):
                     d = (UEBER_VOR + -h * n[1] / flach) / flach          # der Schraege der Haube nach
                     o = ort(k, 0.0) + np.array([n[0] * d, h, n[2] * d])
+                    lauf = erster[2] + steigung * h
                     punkte.append((o if h < 0 else ort(k, 0.0), n, [lauf, w] if gedreht else [w, lauf], u_haube, 1.0, schub + je * -h))
             viereck(punkte, aussen)
         for h0, h1, unten, oben in abschnitte(seiten[name], hoch - naht):

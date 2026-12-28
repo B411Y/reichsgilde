@@ -5,7 +5,9 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // Hals über der Kaminhaube (Stufe 1, tools/modelle/kamine/hals.py): eine undurchsichtige Fläche, damit auch die Umgebungsverdeckung auf ihr liegt.
 // Sie liest eine ruhige Stelle im Blatt der Haube (UV). An der Naht liest sie dieselbe Stelle wie die Haube und blendet von dort nach oben aus:
 // COLOR.r ist das Gewicht, die Stelle ist die Kante der Haube (UV2) um COLOR.g / 10 gespiegelt nach unten. Die Verdeckung (AO) gibt es nur auf
-// den Flächen der Haube, deshalb immer an der Kante (UV2). Übrige Werte wie beim Stoff der Haube.
+// den Flächen der Haube, deshalb immer an der Kante (UV2). Vom Stoff der Haube stammen Farbton,
+// Bilder und Stärken. Anders als an der Haube: Das Relief kommt auch an der Naht aus der ruhigen Stelle (UV), die Rauheit ist fest 0,9 statt aus
+// dem Bild, Metall 0.
 uniform vec4 farbton : source_color = vec4(1.0);
 uniform sampler2D farbe : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normalbild : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;

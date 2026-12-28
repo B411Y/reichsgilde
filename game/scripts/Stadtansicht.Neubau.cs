@@ -469,7 +469,7 @@ public partial class Stadtansicht
                 herd.AddChild(new OmniLight3D { LightColor = new Color(1.0f, 0.62f, 0.30f), LightEnergy = kamin is null ? HerdlichtStaerke : HerdlichtStaerke / 2, OmniRange = 6.5f, ShadowEnabled = true, OmniAttenuation = HerdlichtAbfall });
             if (wurzel.FindChild("Licht_Raum", true, false) is Node3D raum)
                 raum.AddChild(new OmniLight3D { LightColor = new Color(0.95f, 0.88f, 0.76f), LightEnergy = 1.3f, OmniRange = 8f, ShadowEnabled = false });
-            // Deckenlicht (Anker „Licht_Decke“ und „Licht_Decke_Ziel“, Wohnstuben der Menschen und Zwerge Stufe 2/3, Nutzer 21.11.2026): ein
+            // Deckenlicht (Anker „Licht_Decke“ und „Licht_Decke_Ziel“, Wohnstuben der Menschen und Zwerge ab Stufe 2, Nutzer 21.11.2026): ein
             // Strahler ohne Schatten von der Wand auf der Seite des Blickpunkts schräg hinauf zur Deckenmitte – Unterzug und Deckenbalken aus
             // dunklem Holz blieben mit dem Grundlicht allein fast schwarz. Ohne Zielanker leuchtet er senkrecht nach oben.
             if (wurzel.FindChild("Licht_Decke", true, false) is Node3D decke)

@@ -376,6 +376,12 @@ static class KaminTests
             // Fehlt Hals, Haube oder Stoff, meldet das Spiel den Dateinamen, statt still grau zu bleiben
             foreach (var meldung in new[] { "Haubenhals fehlt in der Stube {wurzel.SceneFilePath}", "{plan.KaminDatei}: Haube fehlt", "{plan.KaminDatei}: die Haube hat keinen Stoff" })
                 Pruefe.Wahr(spiel.Contains("GD.PushError($\"[kamin] ") && spiel.Contains(meldung), "Meldung fehlt: " + meldung);
+            // In Stufe 1 ruft das Einsetzen des Kamins das Einkleiden auch auf, erst nachdem der Kamin mit seiner Haube im Halter hängt
+            var ab = spiel.IndexOf("private void KaminEinsetzen(", StringComparison.Ordinal);
+            var einsetzen = ab < 0 ? "" : spiel[ab..spiel.IndexOf("private void KaminBlickPlanen(", ab, StringComparison.Ordinal)];
+            var aufruf = System.Text.RegularExpressions.Regex.Match(einsetzen, @"^[ \t]*if \(plan\.Stufe == 1\) HaubenhalsEinkleiden\(wurzel, halter, plan\);", System.Text.RegularExpressions.RegexOptions.Multiline);
+            var haengt = einsetzen.IndexOf("halter.AddChild(kamin);", StringComparison.Ordinal);
+            Pruefe.Wahr(aufruf.Success && haengt >= 0 && aufruf.Index > haengt, "KaminEinsetzen kleidet den Hals in Stufe 1 nicht (nach dem Einsetzen des Kamins) ein");
             // Neben den Flächen der Haube ist ihre Verdeckung im Blatt schwarz: über UV1 gelesen gäbe das dunkle Keile auf dem Hals
             Pruefe.Wahr(shader.Contains("AO = texture(verdeckung, UV2).r;"), "Der Hals liest die Verdeckung nicht über UV2");
             var zahl = 0;
@@ -439,7 +445,14 @@ static class KaminTests
                         var passend = kanten.Select(k => (k, n: Naechste(k, ort))).Where(x => x.n.Abstand < spiel2)
                             .Any(x => Vector2.Distance(e.Uv2, Vector2.Lerp(x.k.A.Uv, x.k.B.Uv, x.n.T)) < 0.003f);
                         Pruefe.Wahr(passend, $"{name}: UV2 {e.Uv2} liegt nicht an der Kante der Haube bei {ort} (dort {haubenUv})");
-                        Pruefe.Wahr(Erlaubt(plan, kanten, ort, e.Uv), $"{name}: UV {e.Uv} liegt neben dem erlaubten Bereich des Blatts, Ecke {ort}");
+                        // Im Übergriff läuft UV1 unter den Anfang der ruhigen Stelle weiter, in gleicher Richtung und Dichte wie darüber (hals.py)
+                        var uv1 = e.Uv;
+                        if (unter)
+                        {
+                            Pruefe.Wahr(MathF.Abs(e.Uv.Y - (0.380f - 0.187f * (naht - ort.Y))) < 0.0002f, $"{name}: UV1 {e.Uv} läuft unter der Naht nicht mit der Höhe mit, Ecke {ort}");
+                            uv1 = e.Uv with { Y = 0.380f };
+                        }
+                        Pruefe.Wahr(Erlaubt(plan, kanten, ort, uv1), $"{name}: UV {e.Uv} liegt neben dem erlaubten Bereich des Blatts, Ecke {ort}");
                         // an der Naht ganz der Stoff der Haube (COLOR.r = 1, Weg im Blatt 0), darüber von ihrer Kante abwärts und ausgeblendet
                         var h = ort.Y - naht;
                         var fahne = plan.Volk == "zwerg" ? 0.02f : 0.12f;
@@ -471,6 +484,82 @@ static class KaminTests
                         var soll = (hinten + 0.70f) * (oben - naht - 0.6f);
                         Pruefe.Wahr(MathF.Abs(flaeche - soll) < 0.02f * soll, $"{name}: Seite {x} bis zur Wand nicht geschlossen ({flaeche} statt {soll} m²)");
                     }
+            }
+            Pruefe.Gleich(16, zahl);
+        }),
+
+        ("Kamin: Der Hals über der Haube zeigt nach außen, hat kein Loch und kein doppeltes Dreieck, jedes Dreieck hat eine Fläche im Blatt", () =>
+        {
+            const float genau = 0.00002f;    // gröber fängt die lange schräge Kante eines schmalen Vierecks eine Ecke der Nachbarreihe mit ein
+            var zahl = 0;
+            foreach (var (name, plan) in Stuben())
+            {
+                if (plan.Stufe != 1) continue;
+                zahl++;
+                var stube = new Glb(Datei(name));
+                var (feuer, zumRaum, quer) = Richtungen(stube, plan);
+                var (vorn, hinten) = plan.Sonderhaus ? (0.28f, -0.71f) : (0.12f, -0.48f);
+                var naht = Haubenkanten(plan, vorn).Max(k => k.A.Ort.Y);
+                var hals = stube.Flaeche("Haubenhals", 0);
+                // gleiche Stellen zu einer Ecke zusammenfassen
+                var orte = new List<Vector3>();
+                var nummer = hals.Ecken.Select(ecke =>
+                {
+                    var i = orte.FindIndex(o => Vector3.Distance(o, ecke.Ort) < genau);
+                    if (i < 0) { i = orte.Count; orte.Add(ecke.Ort); }
+                    return i;
+                }).ToList();
+                Vector3 Kaminraum(Vector3 p) => new(Vector3.Dot(p - feuer, quer), p.Y - Kaminplan.Boden, Vector3.Dot(p - feuer, zumRaum));
+                var oben = orte.Max(o => Kaminraum(o).Y);
+                var dreiecke = new HashSet<(int, int, int)>();
+                var kanten = new Dictionary<(int, int), int>();
+                foreach (var (a, b, c) in hals.Dreiecke)
+                {
+                    var (pa, pb, pc) = (hals.Ecken[a].Ort, hals.Ecken[b].Ort, hals.Ecken[c].Ort);
+                    var mitte = (pa + pb + pc) / 3;
+                    // Außen ist weg von der senkrechten Achse mitten im Schacht. In der Lage der Stube gerechnet, so stimmt es auch in gespiegelten Stuben;
+                    // vorn ist in der Datei gegen den Uhrzeigersinn (glTF).
+                    var achse = feuer + zumRaum * ((vorn + hinten) / 2);
+                    var weg = new Vector3(mitte.X - achse.X, 0, mitte.Z - achse.Z);
+                    var flaeche = Vector3.Cross(pb - pa, pc - pa);
+                    Pruefe.Wahr(flaeche.Length() > 1e-6f, $"{name}: Dreieck ohne Fläche bei {Kaminraum(mitte)}");
+                    Pruefe.Wahr(Vector3.Dot(flaeche, weg) > 0, $"{name}: Dreieck zeigt nach innen bei {Kaminraum(mitte)}");
+                    var (u, v) = (hals.Ecken[b].Uv - hals.Ecken[a].Uv, hals.Ecken[c].Uv - hals.Ecken[a].Uv);
+                    Pruefe.Wahr(MathF.Abs(u.X * v.Y - u.Y * v.X) > 1e-7f, $"{name}: Dreieck ohne Fläche im Blatt (UV) bei {Kaminraum(mitte)}");
+                    var drei = new[] { nummer[a], nummer[b], nummer[c] };
+                    var sortiert = drei.Order().ToArray();
+                    Pruefe.Wahr(dreiecke.Add((sortiert[0], sortiert[1], sortiert[2])), $"{name}: doppeltes Dreieck bei {Kaminraum(mitte)}");
+                    // Die Seiten sind verschieden in Reihen geteilt: jede Kante an den Ecken zerlegen, die auf ihr liegen, dann zählen
+                    for (var k = 0; k < 3; k++)
+                    {
+                        var (von, bis) = (drei[k], drei[(k + 1) % 3]);
+                        var lauf = orte[bis] - orte[von];
+                        var teile = Enumerable.Range(0, orte.Count)
+                            .Select(i => (i, t: Vector3.Dot(orte[i] - orte[von], lauf) / lauf.LengthSquared()))
+                            .Where(x => x.i == von || x.i == bis || (x.t > 0 && x.t < 1 && Vector3.Distance(orte[x.i], orte[von] + lauf * x.t) < genau))
+                            .OrderBy(x => x.t).Select(x => x.i).ToList();
+                        for (var i = 1; i < teile.Count; i++)
+                        {
+                            var kante = (Math.Min(teile[i - 1], teile[i]), Math.Max(teile[i - 1], teile[i]));
+                            kanten[kante] = kanten.GetValueOrDefault(kante) + 1;
+                        }
+                    }
+                }
+                var uebergriff = plan.Volk == "elb" ? 0.012f : 0f;
+                foreach (var ((von, bis), anzahl) in kanten)
+                {
+                    var (p, q) = (Kaminraum(orte[von]), Kaminraum(orte[bis]));
+                    Pruefe.Wahr(anzahl <= 2, $"{name}: Kante {p} bis {q} liegt in {anzahl} Flächen");
+                    if (anzahl == 2) continue;
+                    bool Beide(Func<Vector3, bool> wo) => wo(p) && wo(q);
+                    var haube = Beide(o => MathF.Abs(o.Y - naht) < 0.001f) || Beide(o => MathF.Abs(o.Y - (naht - uebergriff)) < 0.001f)
+                        || (uebergriff > 0 && Beide(o => o.Y < naht + 0.001f && o.Z > vorn - 0.001f));   // die Enden des Übergriffs liegen auf der Haube
+                    var decke = Beide(o => MathF.Abs(o.Y - oben) < 0.001f);
+                    // hinten: die Seiten enden an der Rückseite der Haube, in den tiefen Stuben darüber bis zur Wand (unten ab 60 cm über der Naht)
+                    var wand = Beide(o => MathF.Abs(o.Z - hinten) < 0.001f) || (BisZurWand(plan)
+                        && (Beide(o => MathF.Abs(o.Z + 0.70f) < 0.001f) || Beide(o => o.Z < hinten + 0.001f && MathF.Abs(o.Y - naht - 0.6f) < 0.001f)));
+                    Pruefe.Wahr(haube || decke || wand, $"{name}: offene Kante (Loch) {p} bis {q}");
+                }
             }
             Pruefe.Gleich(16, zahl);
         }),
