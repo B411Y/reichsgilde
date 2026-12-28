@@ -282,18 +282,18 @@ static class KaminTests
             }
         }),
 
-        ("Kamin: Bei Elben und Halblingen, Stufe 1, setzt der Hals über der Haube sie ohne Sprung fort; vom grauen Schornstein ist nichts übrig", () =>
+        ("Kamin: In Stufe 1 aller Völker setzt der Hals über der Haube sie ohne Sprung fort; vom grauen Schornstein ist nichts übrig", () =>
         {
             var spiel = File.ReadAllText(Path.Combine(Modelle(), "..", "..", "scripts", "Stadtansicht.Kamin.cs"));
             Pruefe.Wahr(spiel.Contains("haubenhals.MaterialOverride = haube.GetActiveMaterial(0);"), "Der Hals bekommt den Stoff der Haube nicht");
             var zahl = 0;
             foreach (var (name, plan) in Stuben())
             {
-                if (plan.Stufe != 1 || plan.Volk is not ("elb" or "halbling")) continue;
+                if (plan.Stufe != 1 || plan.Sonderhaus) continue;
                 zahl++;
                 var stube = new Glb(Datei(name));
                 var (feuer, zumRaum, quer) = Richtungen(stube, plan);
-                var haube = new Glb(Datei(plan.KaminDatei)).Ecken("Haube_Stufe_1").ToList();
+                var haube = new Glb(Datei(plan.KaminDatei)).Ecken(plan.Volk == "mensch" ? "Kamin_Mensch" : "Haube_Stufe_1").ToList();
                 var naht = haube.Max(e => e.Ort.Y);
                 Vector3 Kaminraum(Vector3 p) => new(Vector3.Dot(p - feuer, quer), p.Y - Kaminplan.Boden, Vector3.Dot(p - feuer, zumRaum));
                 foreach (var (a, b, c) in stube.Dreiecke("Raum"))
@@ -313,7 +313,7 @@ static class KaminTests
                         Pruefe.Wahr(daneben.Any(h => Vector2.Distance(h.Uv, e.Uv) < 0.01f), $"{name}: Sprung an der Naht bei {x}/{z}, UV {e.Uv}");
                 }
             }
-            Pruefe.Gleich(8, zahl);
+            Pruefe.Gleich(15, zahl);
         }),
 
         ("Kamin: Jeder Fußpunkt der Zungen beider Flammen steht über der Glut", () =>

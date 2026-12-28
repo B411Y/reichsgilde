@@ -1,8 +1,9 @@
-# Wohnstuben der Elben und Halblinge, Stufe 1: Ueber der hellen Haube stand noch der alte graue Schornstein, ein Teil von „Raum“ (KA-1, 28.12.2026).
+# Wohnstuben aller vier Völker, Stufe 1 (Mensch ohne Grundform 1): Über der Haube stand noch der alte graue Schornstein, ein Teil von „Raum“
+# (KA-1 Elben und Halblinge, KA-2 Menschen und Zwerge, 28.12.2026).
 # Er wandert unveraendert in seiner Form in den eigenen Knoten „Haubenhals“; dem gibt das Spiel den Stoff der Haube (Stadtansicht.Kamin.cs).
 # Die UV setzen die Abwicklung der Haube an ihrer Oberkante fort (an der Naht dieselben Werte) und laufen nach oben gespiegelt hin und her
 # durch ruhige Stellen desselben Blatts. Kein neues Bild, kein neuer Stoff aus einem Bild. Ein zweiter Lauf aendert nichts.  Braucht NumPy.
-#   python hals.py <wohnhaus_{elb,halbling}_s1_g*_innen.glb> [...]
+#   python hals.py <wohnhaus_{elb,halbling,mensch,zwerg}_s1_g*_innen.glb> [...]
 import re, sys
 import numpy as np
 from stuben import Glb
@@ -25,6 +26,19 @@ BLATT = {
         "vorn": ([], (0.3488, 0.5514, 0.0092, 0.190, 0.230)),
         "links": ([], (0.1820, 0.3488, 0.0092, 0.190, 0.230)),
         "rechts": ([], (0.5514, 0.7183, 0.0092, 0.190, 0.230)),
+    }),
+    # Menschen: Die Haube endet in einem Sims; ein Stück davon gespiegelt, darüber die große Putzfläche im gleichen Ton
+    "mensch": (2.15, {
+        "vorn": ([(0.102, (0.7598, 0.9647, 0.8066), (0.7598, 0.9647, 0.8420))], (0.580, 0.785, 0.300, 0.450, 0.290)),
+        "links": ([(0.106, (0.8047, 0.9805, 0.8603), (0.8047, 0.9805, 0.8970))], (0.600, 0.776, 0.300, 0.450, 0.290)),
+        "rechts": ([(0.106, (0.6250, 0.8008, 0.8603), (0.6250, 0.8008, 0.8970))], (0.520, 0.696, 0.300, 0.450, 0.290)),
+    }),
+    # Zwerge: Gestufte Steinhaube. Vorn ist ihr oberster Absatz dunkel und wird nach oben hell; an den Seiten nur ein schmaler Streifen
+    # (darunter läge die helle Kante der nächsten Stufe). Darüber eine ruhige Steinfläche ohne Fugen, Bänder und Nieten.
+    "zwerg": (2.15, {
+        "vorn": ([(0.157, (0.1559, 0.3281, 0.2736), (0.1559, 0.3281, 0.3160))], (0.800, 0.972, 0.465, 0.620, 0.240)),
+        "links": ([(0.027, (0.0798, 0.1956, 0.6637), (0.0798, 0.1956, 0.6750))], (0.800, 0.916, 0.465, 0.620, 0.240)),
+        "rechts": ([(0.040, (0.8601, 0.9758, 0.6476), (0.8601, 0.9758, 0.6620))], (0.856, 0.972, 0.465, 0.620, 0.240)),
     }),
 }
 
@@ -53,9 +67,9 @@ def abschnitte(seite, hoch):
 
 
 def umbauen(pfad):
-    volk, form = re.search(r"wohnhaus_(elb|halbling)_s1_g(\d)_innen\.glb$", pfad.replace("\\", "/")).groups()
+    volk, form = re.search(r"wohnhaus_(elb|halbling|mensch|zwerg)_s1_g(\d)_innen\.glb$", pfad.replace("\\", "/")).groups()
     g = Glb(pfad)
-    if "Haubenhals" in g.knoten:
+    if "Haubenhals" in g.knoten or (volk == "mensch" and form == "1"):   # Menschen, Grundform 1: eigener Kamin
         return 0
     naht, seiten = BLATT[volk]
     feuer, licht = g.lage("Feuer_Herd"), g.lage("Licht_Herd")

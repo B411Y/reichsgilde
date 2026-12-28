@@ -43,10 +43,11 @@ public partial class Stadtansicht
             foreach (var netz in kamin.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
                 netz.CastShadow = GeometryInstance3D.ShadowCastingSetting.DoubleSided;
             halter.AddChild(kamin);
-            // Elben und Halblinge, Stufe 1: Der Hals über der Haube steckt in der Stube (er reicht je Stube bis unters Dach) und bekommt ihren Stoff;
+            // Stufe 1: Der Hals über der Haube steckt in der Stube (er reicht je Stube bis unters Dach) und bekommt ihren Stoff;
             // seine UV setzen ihre Abwicklung fort (tools/modelle/kamine/hals.py)
             if (wurzel.FindChild("Haubenhals", true, false) is MeshInstance3D haubenhals
-                && kamin.FindChild("Haube_Stufe_1", true, false) is MeshInstance3D haube)
+                // Menschen (Grundform 2 bis 4) haben keinen eigenen Haubenknoten: dort ist es der ganze Kamin
+                && (kamin.FindChild("Haube_Stufe_1", true, false) ?? kamin.FindChild("Kamin_Mensch", true, false)) is MeshInstance3D haube)
             {
                 haubenhals.MaterialOverride = haube.GetActiveMaterial(0);
                 haubenhals.CastShadow = GeometryInstance3D.ShadowCastingSetting.DoubleSided;
