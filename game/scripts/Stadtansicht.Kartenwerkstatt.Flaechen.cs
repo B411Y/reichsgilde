@@ -381,6 +381,7 @@ public partial class Stadtansicht
     {
         "fest" => new Color(0.25f, 0.25f, 0.25f),
         "Werkstatt" => new Color(0.9f, 0.15f, 0.12f),
+        "Wohnhaus" => new Color(0.52f, 0.3f, 0.12f), // die Startwohnhäuser
         "Ratsherrenhaus" => new Color(1f, 0.85f, 0.15f),
         "Einwohner-Bürgerhaus" => new Color(0.97f, 0.97f, 0.95f),
         "Einwohner-Wohnhaus" => new Color(0.5f, 0.95f, 0.25f),
