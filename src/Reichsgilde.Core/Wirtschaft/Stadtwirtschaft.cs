@@ -525,8 +525,10 @@ public sealed partial class Stadtwirtschaft
     }
 
     /// <summary>Legt ein Konto an – mit dem Startvermögen aus den Daten oder einem eigenen (z. B. Schwierigkeitsgrad).</summary>
+    /// <exception cref="ArgumentException">Wenn schon ein Haus so heißt: Befehle nennen Häuser beim Namen, bei zweien träfen sie immer das erste.</exception>
     public Konto KontoEroeffnen(string inhaber, int startjahr = Spielzeit.StartJahr, double? startvermoegen = null)
     {
+        if (_konten.Any(k => k.Inhaber == inhaber)) throw new ArgumentException($"„{inhaber}“ heißt schon ein Haus dieser Stadt.");
         var konto = new Konto(inhaber, startvermoegen ?? Daten.Allgemein.Startvermoegen, startjahr) { Stadtkasse = Kasse.Buchen, FeuersteuerAnteil = () => Kasse.FeuersteuerAnteil };
         if (HatAktionspunkte)
             konto.Aktionspunkte.NeueRunde(AktionspunkteJeRunde, hoechstens: Daten.Aktionspunkte!.Hoechstens);
