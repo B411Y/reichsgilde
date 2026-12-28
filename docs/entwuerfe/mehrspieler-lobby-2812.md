@@ -1,6 +1,6 @@
 # Mehrspieler: Lobby und gemeinsamer Beginn (28.12.2026)
 
-Nur ein Bauplan, kein Code. Bereich: kern. Ergänzt den [Mehrspieler-Plan](mehrspieler-plan-2712.md) (Schritte 1.5, 1.7 und 1.8) und die [Gleichheitsprüfung](mehrspieler-gleichheit-2312.md); beide gelten weiter. Schrittnummern wie „1.7“ meinen den Mehrspieler-Plan, „L1“ bis „L9“ diesen hier.
+Nur ein Bauplan, kein Code. Bereich: kern. Ergänzt den [Mehrspieler-Plan](mehrspieler-plan-2712.md) (Schritte 1.5, 1.7 und 1.8) und die [Gleichheitsprüfung](mehrspieler-gleichheit-2312.md); beide gelten weiter. Schrittnummern wie „1.7“ meinen den Mehrspieler-Plan, „L1“ bis „L12“ diesen hier.
 
 **Lobby** heißt der Raum, in dem sich alle vor dem Start treffen. **Gastgeber** ist, wer die Partie eröffnet.
 
@@ -43,22 +43,22 @@ Teile: [1 Kurz](#1-kurz) · [2 Ist-Stand](#2-ist-stand) · [3 Ablauf](#3-ablauf-
 | Daten und Karte reisen mit | Wirtschaftsdaten und Karte stehen im Spielstand | [main] `Core/Speichern/Speicherstand.cs:52`, `:55`; [Kern] `:59`, `:62` |
 | Prüfsumme der ganzen Partie | ohne Namen, Kennungen und Tempo | [main] `Core/Mehrspieler/Zustandspruefsumme.cs:24`; [Kern] `:26` |
 | Befehle mit Absender | Annahme von Befehlen anderer Rechner vorbereitet | [beide] `Core/Mehrspieler/Befehlsbote.cs:105`, `:156` |
-| Würfeln und Setzen | Zeit steht, bis alle Häuser stehen | [beide] `Core/Partie/Startreihenfolge.cs:366–378` |
+| Würfeln und Setzen | Zeit steht, bis alle Häuser stehen | `Core/Simulation.cs:125` [main], `:127` [Kern]; die Befehle dazu `Core/Partie/Startreihenfolge.cs:366–378` [beide] |
 | Haus einstellen | Seiten „Stadt wählen“, „Neue Partie“, „Oberhaupt“ für einen Menschen | [beide] `scripts/Hauptmenue.cs:128–132`, `:615–663` |
 
 ### Was fehlt
 
 | Lücke | Beleg | Folge |
 |---|---|---|
-| **Verbindung** | Eine Suche nach ENet, Sockets und Steamworks in allen Quell- und Projektdateien fand auf beiden Ständen nichts | L1 |
-| **Lobby** | kein Menüpunkt (`scripts/Hauptmenue.cs:251–256` [beide]), keine Klasse | L2, L5, L6 |
-| **Kennung je Rechner** | Der Kern nimmt eine an, niemand erzeugt eine. Die Oberfläche lädt ohne Kennung: `scripts/Spielstaende.cs:139` [beide] | L2, L7 |
-| **Laden ohne Datei** | Das Menü kann der Stadt nur „neue Partie“ oder einen Dateipfad mitgeben: `scripts/Spielstaende.cs:17–35` [beide] | L7 |
-| **Fassung des Spiels** | Eine Suche nach einer Versionsangabe in Projektdateien und Export fand keine. Es gibt nur Datenversion (116, [beide]) und Speicherformat (5, `Core/Speichern/Speicherstand.cs:25` [beide]) | L4 |
-| **Vorschlag je Platz** | `SpielerWuerfeln` würfelt für jeden Menschen aus derselben Quelle, und vergebene Hausfarben kennt es nicht: [Kern] `Core/Partie/Partiebesetzung.cs:221–254`, [main] ab `:212` | L2 |
+| **Verbindung** | Eine Suche nach ENet, Sockets und Steamworks in allen Quell- und Projektdateien fand auf beiden Ständen nichts | L1, L4 |
+| **Lobby** | kein Menüpunkt (`scripts/Hauptmenue.cs:251–256` [beide]), keine Klasse | L2, L3, L7, L8 |
+| **Kennung je Rechner** | Der Kern nimmt eine an, niemand erzeugt eine. Die Oberfläche lädt ohne Kennung: `scripts/Spielstaende.cs:139` [beide] | L5 erzeugt und merkt sie, L9 lädt damit |
+| **Laden ohne Datei** | Das Menü kann der Stadt nur „neue Partie“ oder einen Dateipfad mitgeben: `scripts/Spielstaende.cs:17–35` [beide] | L9 |
+| **Fassung des Spiels** | Eine Suche nach einer Versionsangabe in Projektdateien und Export fand keine. Es gibt nur Datenversion (116, [beide]) und Speicherformat (5, `Core/Speichern/Speicherstand.cs:25` [beide]) | L6 |
+| **Vorschlag je Platz** | `SpielerWuerfeln` würfelt für jeden Menschen aus derselben Quelle, und es meidet vergebene Hausfarben noch nicht: Es ruft `Wappen.Zufall` ohne die vergebenen Farben auf ([Kern] `Core/Partie/Partiebesetzung.cs:251`; Methode dort `:221–254`, [main] ab `:212`), obwohl `Wappen.Zufall` sie annimmt (`Core/Dynastie/Wappen.cs:100` [beide]) | L2 |
 | **Hausfarbe** | Der Kern prüft bei Menschen das Wappen, nicht die Farbe ([Kern] `Partieaufbau.cs:310–324`). Wer kein Wappen nennt, bekommt eine Vorlage; sind deren sechs Farben weg, kommt eine doppelte Farbe (`:300`) | Frage 1; die Lobby schickt immer ein festes Wappen |
-| **Schalter je Rechner** | Der Haken „Entwickler-Optionen“ jedes Rechners setzt eine Regel der Partie: `scripts/Hauptszene.Entwickler.cs:16` [beide] | Prüfsummen wären sofort verschieden; L7 schaltet ihn für die Partie aus |
-| **Gemeinsamer Takt** | Jeder Rechner rechnet nach der eigenen Uhr: `scripts/Hauptszene.cs:1445` [Kern], `:1455` [main] | L8 |
+| **Schalter je Rechner** | Der Haken „Entwickler-Optionen“ jedes Rechners setzt eine Regel der Partie: `scripts/Hauptszene.Entwickler.cs:16` [beide] | Prüfsummen wären sofort verschieden; L9 schaltet ihn für die Partie aus |
+| **Gemeinsamer Takt** | Jeder Rechner rechnet nach der eigenen Uhr: `scripts/Hauptszene.cs:1445` [Kern], `:1455` [main] | L10, L11 |
 | **Startoptionen** | Fast jede Option überspringt das Hauptmenü: `scripts/Hauptmenue.cs:86` [beide] | L1 nimmt die neuen Optionen dort aus |
 
 ### Gezählt: Farben und Wappen
@@ -70,7 +70,7 @@ Alles aus `Core/Dynastie/Wappen.cs` [beide, die Datei ist gleich]:
 - **Zwölf fertige Wappen, aber nur sechs Farben** (`:30–44`): viermal Rot, viermal Blau, je einmal Gold, Purpur, Grün, Schwarz. Ocker und Orange fehlen.
 - **Eigene Wappen:** Farben für Grund und Figur sind im Menü frei wählbar (`scripts/Hauptmenue.cs:500–503` [beide]). Aus zehn Teilungen, neun Farben und sechzehn Figuren ergeben sich 10 × 9 × 8 × 16 = 11.520 Wappen.
 
-Daraus folgt: Acht Häuser können acht verschiedene Farben führen. Der siebte und achte Spieler müssen dafür aber eine Farbe selbst einstellen; mit den Vorlagen allein geht es nicht.
+Daraus folgt: Acht Häuser können acht verschiedene Farben führen. Mit den Vorlagen allein geht es nicht, sie reichen für sechs. Ocker und Orange kommen aus der freien Farbwahl oder vom Knopf „Würfeln“ (`scripts/Hauptmenue.cs:505–508` [beide]), der aus allen Farben zieht. Der Kern kann beim Würfeln schon vergebene Farben meiden (`Core/Dynastie/Wappen.cs:100–110`). Nutzt die Lobby das, bekommt jeder Platz von selbst eine freie Farbe, und niemand muss etwas einstellen.
 
 ### Karten
 
@@ -101,7 +101,7 @@ Beispiel mit Anna (Gastgeberin), Ben und Cora. Vorgaben des Nutzers sind mit **(
 | Im Spiel | Frage 7. In der ersten Fassung endet die Partie mit einer klaren Meldung (Mehrspieler-Plan, MP-9) |
 | Wiederkommen ins Spiel | Der Rechner nennt seine Kennung und bekommt sein eigenes Haus zurück, nie ein fremdes. Gebaut wird das in 2.4 und 2.5 |
 
-Später im Spiel gilt unverändert **(N)**: Pause für jeden unbegrenzt; am Jahresende 60 Sekunden, sobald der Erste fertig ist; schneller nur, wenn alle zustimmen.
+Später im Spiel gilt unverändert **(N)**: Pause für jeden unbegrenzt; am Jahresende 60 Sekunden, sobald der Erste fertig ist; schneller nur, wenn alle zustimmen; solange jemand eine eilige Frage offen hat, läuft das Spiel für alle einfach schnell (27.12.2026, MP-3).
 
 ---
 
@@ -120,7 +120,7 @@ In allen Wegen führt der Gastgeber die Lobby. Darüber liegt dieselbe schmale S
 
 **Ein konkreter Fehlerfall je Weg**
 
-- **A, ENet:** Ben hat einen langsamen Rechner. Beim Aufbau der Stadt steht sein Spiel einige Sekunden. ENet muss auf beiden Seiten regelmäßig bedient werden [Quelle 6]; bleiben Antworten aus, trennt es nach voreingestellten Grenzen von 5 bis 30 Sekunden [Quelle 4, 8]. Ben fliegt also mitten im Laden hinaus, obwohl nichts kaputt ist. *Abhilfe:* Zeitgrenze beim Laden hochsetzen, die Verbindung zwischen den Ladeschritten bedienen, und L7 prüft genau das mit einem künstlich gebremsten Fenster.
+- **A, ENet:** Ben hat einen langsamen Rechner. Beim Aufbau der Stadt steht sein Spiel einige Sekunden. ENet muss auf beiden Seiten regelmäßig bedient werden [Quelle 6]; bleiben Antworten aus, trennt es nach voreingestellten Grenzen von 5 bis 30 Sekunden [Quelle 4, 8]. Ben fliegt also mitten im Laden hinaus, obwohl nichts kaputt ist. *Abhilfe:* Zeitgrenze beim Laden hochsetzen, die Verbindung zwischen den Ladeschritten bedienen, und L9 prüft genau das mit einem künstlich gebremsten Fenster.
 - **B, eigene Verbindung:** TCP liefert einen fortlaufenden Strom; bei größeren Nachrichten muss man in einer Schleife lesen [Quelle 7]. Wo eine Nachricht endet, sagt er nicht. Annas zwei Meldungen „Ben ist Schmied“ und „Cora ist bereit“ können als ein Stück ankommen, oder die Stadt erst nur halb. Liest das Programm falsch, meldet es „beschädigt“. Auf einem Rechner klappt es meist, der Fehler zeigt sich erst im WLAN **[geschätzt]**.
 - **C, Steam:** Verlässt der Besitzer eine Steam-Lobby, macht Steam von selbst einen anderen zum Besitzer [Quelle 10]. Anna stürzt ab, Steam nennt Ben als neuen Besitzer. Die Lobby sieht gesund aus, aber die gewählten Häuser lagen auf Annas Rechner. *Abhilfe:* Unser Gastgeber steht fest in den Daten der Lobby; geht er, schließen alle.
 
@@ -137,9 +137,9 @@ In allen Wegen führt der Gastgeber die Lobby. Darüber liegt dieselbe schmale S
 | Angabe | Woher | Wozu |
 |---|---|---|
 | **Nummer der Lobby-Sprache** | feste Zahl im Programm (neu) | Versteht der andere unsere Nachrichten überhaupt? |
-| **Kennung des Programms** | Commit, beim Export eingebaut (neu, L4 = Schritt 0.5) | Rechnen beide mit denselben Formeln? |
+| **Kennung des Programms** | Commit, beim Export eingebaut (neu, L6 = Schritt 0.5) | Rechnen beide mit denselben Formeln? |
 | **Speicherformat, Datenversion** | `Speicherstand.AktuellesFormat`, `Wirtschaftsdaten.Version` [beide] | schneller Vergleich mit lesbarer Zahl |
-| **Kennung je Mensch** | einmal je Rechner gewürfelte lange Zeichenfolge, im Benutzerordner gemerkt (neu) | das eigene Haus wiederfinden (`Spielerhaus.Kennung` [Kern]) |
+| **Kennung je Mensch** | einmal je Rechner gewürfelte lange Zeichenfolge, im Benutzerordner gemerkt (neu, L5) | das eigene Haus wiederfinden (`Spielerhaus.Kennung` [Kern]) |
 | **Spielername** | selbst eingetippt | nur Anzeige |
 | **Haus je Mensch** | `Spielerhaus` [Kern], Reihenfolge = Plätze der Lobby | Aufstellung der Partie |
 | **Startwert** | Gastgeber würfelt ihn | steckt in `Partieeinstellungen.Zufallsstartwert`, `Core/Partie/Partieeinstellungen.cs:91` [beide] |
@@ -150,10 +150,10 @@ In allen Wegen führt der Gastgeber die Lobby. Darüber liegt dieselbe schmale S
 
 Weil nur der Gastgeber die Partie aufstellt, müssen die anderen Startwert, Daten und Karte nicht selbst zusammensetzen: Alles steht im Spielstand. Eine eigene Prüfsumme nur für Daten oder Karte ist darum unnötig, beide stecken in der Prüfsumme der Partie.
 
-### Worauf L7 achten muss
+### Worauf L5 und L9 achten müssen
 
 - **Erst Regeln, dann speichern.** Die Spielszene schaltet `EndetOhneMenschen` ein (`scripts/Hauptszene.cs:1362` [Kern]), und die zählt in der Prüfsumme mit. Der Gastgeber setzt sie **vor** dem Speichern. Die Entwicklersperre bleibt auf allen Rechnern zu.
-- **Zwei Fenster, eine Kennung.** Auf einem Rechner teilen sich beide Fenster den Benutzerordner, also auch die Kennung. Der Kern lehnt das ab („gehören demselben Spieler“, `Partieaufbau.cs:319–320` [Kern]), und beide schreiben in `automatisch.json` (`scripts/Spielstaende.cs:56` [beide]). Jedes Fenster braucht einen eigenen Ordner; unter Linux geht das mit `XDG_DATA_HOME` (Tipp am Ende von `docs/STARTOPTIONEN.md`), unter Windows ist der Weg noch zu klären.
+- **Zwei Fenster, eine Kennung.** Auf einem Rechner teilen sich beide Fenster den Benutzerordner, also auch die Kennung. Der Kern lehnt das ab („gehören demselben Spieler“, `Partieaufbau.cs:319–320` [Kern]), und beide schreiben in `automatisch.json` (`scripts/Spielstaende.cs:56` [beide]). Jedes Fenster braucht einen eigenen Ordner; unter Linux geht das mit `XDG_DATA_HOME` (Tipp am Ende von `docs/STARTOPTIONEN.md`), unter Windows wird der Weg in L5 geklärt und geprüft.
 - **Die Kennung ist kein Passwort.** Sie steht im Spielstand, den alle bekommen. Unter Freunden genügt das. Der Gastgeber zeigt sie nicht an und lässt dieselbe Kennung nicht zweimal gleichzeitig herein.
 - **Der Gastgeber prüft alles selbst.** Ein Rechner darf nur seinen eigenen Platz ändern. Zu lange Namen, unbekannte Berufe und zu große Nachrichten werden abgelehnt.
 
@@ -173,21 +173,24 @@ Weil nur der Gastgeber die Partie aufstellt, müssen die anderen Startwert, Date
 
 Größe klein / mittel / groß ohne Zeitangabe **[geschätzt]**. Für `scripts/Netz*.cs` ist noch kein Bereich festgelegt. Vorschlag wie im Mehrspieler-Plan: kern schreibt Regeln ohne Godot, oberflaeche den Anschluss an Godot; der Teamleiter entscheidet.
 
-**Voraussetzung ab L2:** Der Kernzweig (ad502655a) ist in `main`. L1 und L4 gehen auch ohne ihn.
+**Voraussetzung ab L2:** Der Kernzweig (ad502655a) ist in `main`. L1, L5 und L6 gehen auch ohne ihn.
 
 | Nr. | Schritt | Bereich | Hängt ab von | Größe | Prüfung |
 |---|---|---|---|---|---|
 | **L1** | **Zwei Fenster finden sich.** Zwei neue Startoptionen: eröffnen und beitreten per Adresse. Eine schlichte Probetafel zeigt die Spielernamen. Verglichen werden Nummer der Lobby-Sprache und Datenversion. Noch kein Haus, keine Partie, kein Menüpunkt | oberflaeche | – | klein | Ein Rechner, zwei Fenster: Beide zeigen beide Namen. Ein Fenster schließen: Das andere meldet es. Mit absichtlich falscher Nummer: Absage mit Grund. Ohne die Optionen startet das Spiel wie bisher |
 | **L2** | **Regeln der Lobby im Kern**, ohne Netz und Godot: Plätze, beitreten, verlassen, Haus ändern, bereit, Einstellungen, beginnen. Jede Absage mit Grund. Eigener Würfelvorschlag je Platz ohne vergebene Namen, Wappen, Farben. Ergebnis ist ein `NeuePartie` mit `Menschen` | kern | Kernzweig, Frage 1, 3 | mittel | Tests: gleicher Beruf → der Zweite wird abgelehnt; Platz frei → Beruf frei; acht Menschen in Köln lassen sich aufstellen; ein Rechner kann fremde Plätze nicht ändern |
 | **L3** | **Nachrichten und Leitung im Kern**: die Lobby spricht nur über die Schnittstelle „Leitung“; dazu eine künstliche Leitung im Speicher. Dieselbe Schnittstelle nutzt später der Takt (1.3) | kern | L2 | klein | Test mit acht Teilnehmern in einem Prozess, verzögert und mit Abbruch: Am Ende zeigen alle dieselbe Lobby. Unlesbares und zu Großes trennt, ohne abzustürzen. Ein `Spielerhaus` mit Gesicht und Bart kommt unverändert an |
-| **L4** | **Kennung des Programms** (= Schritt 0.5) beim Export einbauen und im Hauptmenü zeigen | infra, oberflaeche | – | klein | Export für Windows und Linux zeigt dieselbe Kennung |
-| **L5** | **Entwurf der Lobby-Tafel** im Stil Zunftlade, wenig Text; dem Nutzer vor dem Bau zeigen | oberflaeche | Fragen 1 bis 5 | klein | Nutzer nimmt den Entwurf ab |
-| **L6** | **Lobby-Tafel und Menüpunkt „Mehrspieler“**; vorhandene Hauswahl und Oberhaupt-Seite wiederverwenden | oberflaeche | L1, L3, L4, L5 | mittel | Klicktest mit zwei Fenstern: Vergebenes ist bei beiden gesperrt, „Bereit“ wirkt, Abbruch gibt den Platz frei; Einzelspiel unverändert |
-| **L7** | **Gemeinsam laden**: Gastgeber stellt auf, speichert, schickt; alle laden mit ihrer Kennung und vergleichen die Prüfsumme. Kein `automatisch.json` von zwei Fenstern | oberflaeche, kern | L6 | mittel | Zwei Fenster zeigen dieselbe Stadt und jeder sein eigenes Haus, Prüfsummen gleich; Gegenprobe mit einem absichtlich veränderten Stand; ein gebremstes Fenster fliegt nicht hinaus; Abbruch beim Laden führt zurück in die Lobby |
-| **L8** | **Gemeinsam beginnen**: der gemeinsame Takt und das Würfeln, schon beschrieben als 1.3, 1.4, 1.6 und 1.8 | kern, oberflaeche | L7; 0.1 für 1.3 | groß | wie dort; zwei Fenster spielen vom Würfeln bis zum ersten Jahreswechsel mit gleichen Prüfsummen |
-| **L9** | **Zwei echte Rechner**, einer mit Windows (= 1.9) | integration, Nutzer | L8 | klein | fünf Spieljahre ohne Abweichung |
+| **L4** | **ENet hinter die Leitung**: Der Anschluss aus L1 erfüllt jetzt die Schnittstelle „Leitung“ aus L3, und die Lobby aus L2 läuft darüber. Noch ohne Tafel, über die Startoptionen aus L1 | oberflaeche | L1, L3, L5 (zwei Fenster brauchen zwei Kennungen) | klein | Zwei Fenster auf einem Rechner, gesteuert über Startoptionen: Beitreten, Haus wählen, bereit. Beide schreiben denselben Stand der Lobby ins Protokoll; ein vergebener Beruf wird abgelehnt; Fenster zu → Platz frei |
+| **L5** | **Kennung je Rechner und eigener Ordner je Fenster**: Die Kennung wird beim ersten Mal gewürfelt und im Benutzerordner gemerkt. Für den Test auf einem Rechner bekommt jedes Fenster einen eigenen Ordner | oberflaeche | – | klein | Neustart: dieselbe Kennung. Zwei Fenster mit eigenem Ordner: verschiedene Kennungen, keine Datei gemeinsam. Unter Linux mit `XDG_DATA_HOME`; **unter Windows hier klären und prüfen**, was dort geht |
+| **L6** | **Kennung des Programms** (= Schritt 0.5) beim Export einbauen und im Hauptmenü zeigen | infra, oberflaeche | – | klein | Export für Windows und Linux zeigt dieselbe Kennung |
+| **L7** | **Entwurf der Lobby-Tafel** im Stil Zunftlade, wenig Text; dem Nutzer vor dem Bau zeigen | oberflaeche | Fragen 1 bis 5 | klein | Nutzer nimmt den Entwurf ab |
+| **L8** | **Lobby-Tafel und Menüpunkt „Mehrspieler“**; vorhandene Hauswahl und Oberhaupt-Seite wiederverwenden | oberflaeche | L4, L5, L6, L7; Frage 6 (ohne Antwort vorläufig 20 Jahre, das ist nur die Empfehlung) | mittel | Klicktest mit zwei Fenstern: Vergebenes ist bei beiden gesperrt, „Bereit“ wirkt, Abbruch gibt den Platz frei; Einzelspiel unverändert |
+| **L9** | **Gemeinsam laden**: Gastgeber stellt auf, speichert, schickt; alle laden mit ihrer Kennung und vergleichen die Prüfsumme. Kein `automatisch.json` von zwei Fenstern | oberflaeche, kern | L8 | mittel | Zwei Fenster zeigen dieselbe Stadt und jeder sein eigenes Haus, Prüfsummen gleich; Gegenprobe mit einem absichtlich veränderten Stand; ein gebremstes Fenster fliegt nicht hinaus; Abbruch beim Laden führt zurück in die Lobby |
+| **L10** | **Gemeinsamer Takt, Kern-Teil** (= 0.1, 1.3, 1.4): Züge des Gastgebers, feste Liste Platz → Haus, Prüfstand in einem Prozess | kern; bei 0.1 auch oberflaeche | Kernzweig; L3 für die Leitung. **Nicht** von L9 | mittel | wie dort: zehn Jahre mit zwei Menschen im Prüfstand, gleiche Prüfsummen |
+| **L11** | **Gemeinsam beginnen, Szenen-Teil** (= 1.6, 1.8): Die Stadt folgt den Zügen, alle würfeln und setzen gemeinsam | oberflaeche, kern | L9, L10 | groß | wie dort; zwei Fenster spielen vom Würfeln bis zum ersten Jahreswechsel mit gleichen Prüfsummen |
+| **L12** | **Zwei echte Rechner**, einer mit Windows (= 1.9) | integration, Nutzer | L11 | klein | fünf Spieljahre ohne Abweichung |
 
-**Reihenfolge:** L1 und L4 sofort und gleichzeitig. 0.1, 1.3 und 1.4 können im Kern neben L2 bis L7 laufen. Wiederkommen ins Spiel (2.4, 2.5) und Steam (4.1, 4.2) folgen danach wie im Mehrspieler-Plan.
+**Reihenfolge:** L1, L5 und L6 sofort und gleichzeitig. L10 läuft im Kern neben L4 bis L9. Wiederkommen ins Spiel (2.4, 2.5), Fortsetzen einer gespeicherten Partie, auch mit anderem Gastgeber (2.6), und Steam (4.1, 4.2) folgen später wie im Mehrspieler-Plan.
 
 **Regeln, die überall gelten:** Lobby und Netz verändern nie den laufenden Kern; keine Uhr, kein Faden und kein Netz im Kern. Keine neue Datenversion, kein neues Speicherformat. Neue Startoptionen kommen in `docs/STARTOPTIONEN.md`.
 
@@ -195,22 +198,23 @@ Größe klein / mittel / groß ohne Zeitangabe **[geschätzt]**. Für `scripts/N
 
 | Wahrscheinlich | Was geschah | Gegenmaßnahme |
 |---|---|---|
-| HOCH | Die Lobby ist fertig und schön, aber nach dem Laden kann niemand zusammen spielen, weil der Takt fehlt | L7 ausdrücklich nur als „gemeinsam laden“ melden; 1.3 und 1.4 nebenher bauen |
+| HOCH | Die Lobby ist fertig und schön, aber nach dem Laden kann niemand zusammen spielen, weil der Takt fehlt | L9 ausdrücklich nur als „gemeinsam laden“ melden; L10 nebenher bauen |
 | MITTEL | Auf einem Rechner geht alles, zwischen zwei Rechnern blockt die Firewall | L1 früh auch an zwei echten Rechnern probieren; Hinweis im Fenster „Partie eröffnen“ |
-| MITTEL | Lange Ladezeiten werfen langsame Rechner hinaus | Prüfung mit gebremstem Fenster in L7 |
+| MITTEL | Lange Ladezeiten werfen langsame Rechner hinaus | Prüfung mit gebremstem Fenster in L9 |
 
 ---
 
 ## 7 Fragen an den Nutzer
 
-Acht Fragen. Die Fragen 6 bis 8 stehen schon als MP-5, MP-9 und MP-11 im Mehrspieler-Plan und sind noch offen. L1 und L4 brauchen keine Antwort.
+Acht Fragen. Die Fragen 6 bis 8 stehen schon als MP-5, MP-9 und MP-11 im Mehrspieler-Plan und sind noch offen. L1, L5 und L6 brauchen keine Antwort.
 
 **1. Dürfen zwei Menschen dieselbe Hausfarbe führen?**
 *Beispiel:* Anna nimmt den Hammer auf Rot. Ben möchte das Schwert auf Rot. Beide Häuser hätten rote Fahnen.
-*Empfehlung:* **Nein, solange noch eine Farbe frei ist.** Der Kern lässt es weiter zu, die Lobby sperrt vergebene Farben. Es gibt acht Farben und höchstens acht Häuser, also findet jeder eine. Bei sieben oder acht Spielern stellen die letzten ihre Farbe selbst ein, denn die zwölf Vorlagen haben nur sechs Farben.
+*Empfehlung:* **Nein, solange noch eine Farbe frei ist.** Der Kern lässt es weiter zu, die Lobby sperrt vergebene Farben. Es gibt acht Farben und höchstens acht Häuser, also findet jeder eine. Der gewürfelte Vorschlag nimmt gleich eine freie Farbe. Nur wer eine fertige Vorlage anklickt, hat bloß sechs Farben zur Wahl.
+*Hinweis:* Dieselbe Frage steht im Kernzweig schon in `docs/bereiche/kern.md:110`. Beim Zusammenführen bleibt nur eine von beiden.
 
 **2. Wie findet man die Partie im eigenen Netz?**
-*Beispiel:* Ben tippt „192.168.1.20“ ein, oder er sieht eine Liste mit „Annas Partie in Köln“ und klickt darauf.
+*Beispiel:* Ben tippt „192.0.2.20“ ein, oder er sieht eine Liste mit „Annas Partie in Köln“ und klickt darauf.
 *Empfehlung:* **Zuerst die Adresse eintippen.** Das ist klein und sicher zu prüfen. Die Liste kommt später dazu, falls das Tippen stört.
 
 **3. Was geschieht mit dem „Bereit“, wenn der Gastgeber eine Regel ändert?**
@@ -235,7 +239,7 @@ Acht Fragen. Die Fragen 6 bis 8 stehen schon als MP-5, MP-9 und MP-11 im Mehrspi
 
 **8. Was ist, wenn der Gastgeber im Spiel aufhört?** (MP-11)
 *Beispiel:* Anna muss weg, Ben möchte weiterspielen.
-*Empfehlung:* **Die Partie endet für heute.** Jeder hat den Stand vom letzten Jahreswechsel, und Ben kann damit neu eröffnen.
+*Empfehlung:* **Die Partie endet für heute.** Jeder hat den Stand vom letzten Jahreswechsel, und Ben kann damit später neu eröffnen. Das Fortsetzen einer gespeicherten Partie kommt erst mit Schritt 2.6; bis dahin ist die Partie dann vorbei.
 
 ---
 
@@ -258,7 +262,7 @@ Alle am 28.12.2026 wirklich aufgerufen. Bei Godot die Dateien genau der Fassung 
 
 - Die Seiten docs.godotengine.org, partner.steamgames.com und learn.microsoft.com waren in dieser Sitzung nicht erreichbar. Kosten und Bedingungen von Steam sind darum hier nicht geprüft; der Mehrspieler-Plan nennt sie nur aus Suchauszügen.
 - Ob Steamworks.NET mit Godot 4.7.2 läuft, ist nicht ausprobiert (Schritt 4.1).
-- Ob ein Neuaufbau der Stadt auf einem langsamen Rechner wirklich über die Zeitgrenze von ENet kommt, ist nicht gemessen (L7).
+- Ob ein Neuaufbau der Stadt auf einem langsamen Rechner wirklich über die Zeitgrenze von ENet kommt, ist nicht gemessen (L9).
 - Ob sich ein `Spielerhaus` mit allen Gesichtswerten ohne Verlust als Nachricht verschicken lässt, ist nicht getestet (L3).
-- Wie zwei Fenster unter Windows getrennte Ordner bekommen, ist nicht geprüft (L1).
+- Wie zwei Fenster unter Windows getrennte Ordner bekommen, ist nicht geprüft (L5).
 - Nichts wurde gebaut oder ausgeführt.
