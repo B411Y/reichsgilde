@@ -91,7 +91,7 @@ def ringorte(f):
         eg = [("eg", (q, q, q - 1.5, q - 7.5, q - 7.5)), ("eg+", (q + 3.8, q + 3.8, q + 3, q - 3, q - 3.5))]
     w = l - RANDSPIEL - NAGEL[f][1]  # Nagelwurzel
     k = [("wurzel", (w, w + .3, (w + q + 3) / 2 + 1, q + 4, q + 4)), ("ballen", (l - 8, l - 8.5, l - 7, l - 6.5, l - 6.5)),
-         ("kuppe", (l - 3.0, l - 3.0, l - 2.2, l - 1.9, l - 1.9))]
+         ("kuppe", (l - 3.0, l - 3.0, l - 3.4, l - 3.2, l - 3.0)), ("spitze", (l - .9,) * 5)]
     return r + eg + k, l
 
 
@@ -109,7 +109,6 @@ def stapel(n, h, f):
     """Ringe eines Fingers ab dem ersten freien Ring, dazu Nagel und Kappe. Gibt den ersten Ring zurück."""
     rohr = h.rohr[f]
     ringe, l = ringorte(f)
-    breite = NAGEL[f][0] / 2 + .4
     vorher = None
     frei = {s: _frei(h, rohr, s) for s in (3, 4, 5)} if f == "D" else {}
     for nr, (name, us) in enumerate(ringe):
@@ -118,17 +117,7 @@ def stapel(n, h, f):
             u = us[s] if len(us) == 8 else us[RAND[s]]
             if s in frei:
                 u = max(u, frei[s] - 2 + 3.2 * nr)  # erst dort, wo der Daumen aus der Falte frei wird
-            if s in (1, 7) and name in ("wurzel", "ballen"):  # Punkte am Nagelfalz: feste Breite
-                lo, hi = 10., 85.
-                for _ in range(30):
-                    m = (lo + hi) / 2
-                    a, r = rohr.achse(u)
-                    lo, hi = (m, hi) if (r.T @ (rohr.punkt(u, m) - a))[0] < breite else (lo, m)
-                phi = lo if s == 1 else 360 - lo
             q = rohr.punkt(u, phi)
-            if s in (1, 7) and name == "ballen":
-                a, r = rohr.achse(u)
-                q = q + r[:, 2] * .3
             if name in ("netz", "mitte1", "gg-", "gg", "gg+") and not (f != "D" and s in (2, 3, 5, 6)):
                 a, r = rohr.achse(u)
                 try:
@@ -141,10 +130,8 @@ def stapel(n, h, f):
             ids.append(n.p(q, f=f, ring=name, s=s, u=u))
         n.ring[f, name] = ids
         if vorher:
-            if name == "ballen":
-                n.band(vorher[1:], ids[1:])  # der Rücken gehört dem Nagel
-            elif name == "kuppe":
-                n.band(vorher[1:], ids[1:])
+            if name in ("wurzel", "ballen", "kuppe"):
+                n.band(vorher[2:7], ids[2:7])  # der Rücken gehört dem Nagel
             else:
                 n.band(vorher, ids, zu=True)
         else:
@@ -153,49 +140,66 @@ def stapel(n, h, f):
     kappe = n.p(rohr.punkt(l - 1e-3, 0), f=f, ring="kappe", s=0, u=l)
     for s in range(8):
         n.flaeche(vorher[s], vorher[(s + 1) % 8], kappe)
-    # Nagel: Platte aus neun Punkten, rundum vom Falz umgeben, vorn mit freiem Rand
+    nagel(n, rohr, f, l)
+    return erster
+
+
+# Umriss der Nagelplatte, rechte Hälfte: (Breite, Anteil der Länge); hinten rund, vorn flacher Bogen
+UMRISS = [(.46, .035), (.83, .15), (.985, .36), (1.0, .62), (.94, .86), (.56, .965)]
+
+
+def nagel(n, rohr, f, l):
+    """Gewölbte Platte in einem Falz: Hautwall (14 Punkte), Plattenrand (14), innerer Ring (14)."""
     b, lang = NAGEL[f]
-    w, vorn = l - RANDSPIEL - lang, l - RANDSPIEL
-    a0, r0 = rohr.achse(w + 2)
+    w = l - RANDSPIEL - lang
+    hb = b / 2
 
     def haut(u, x):  # Höhe der Rückenhaut über der Achse
         prof, c = rohr.profil(u)
-        x = min(abs(x) / prof[0], .98)
+        x = min(abs(x) / prof[0], .97)
         return c + prof[1] * (1 - x ** 2.35) ** (1 / 2.35)
 
-    def platte(u, x):
-        """Höhe der Platte: läuft gerade aus dem Falz und folgt vorn der Kuppe mit wenig Abstand."""
-        t = (u - w) / lang
-        z = haut(w, 0) * (1 - t) + haut(w + .7 * lang, 0) * t / .7 * 1 if t < .7 else haut(w + .7 * lang, 0)
-        if t >= .7:
-            z -= .055 * lang * ((t - .7) / .3) ** 1.6
-        else:
-            z = haut(w, 0) + (haut(w + .7 * lang, 0) - haut(w, 0)) * t / .7
-        z += -.35 + .75 * min(max(t * 2.2, 0), 1)
-        um = min(max(u, w), w + .7 * lang)
-        return z - (haut(um, 0) - haut(um, x)) * 1.22
+    z0, z1 = haut(w, 0), haut(w + .62 * lang, 0)
 
-    hb = b / 2
-    mitte = w + .5 * lang
-    plan = [(w + .15, 0), (w + .9, .86 * hb), (mitte, hb), (vorn - .9, .84 * hb), (vorn, 0), (vorn - .9, -.84 * hb),
-            (mitte, -hb), (w + .9, -.86 * hb), (mitte, 0)]
-    # Haut unter dem freien Rand dicht an die Platte legen
-    for s, u, x in ((1, vorn - 1.4, .88 * hb), (0, vorn - .6, 0), (7, vorn - 1.4, -.88 * hb)):
-        a, r = rohr.achse(u)
-        n.v[n.ring[f, "kuppe"][s]] = a + r @ np.array([x, 0, platte(u, x) - .55])
-    ids = []
-    for u, x in plan:
-        a, r = rohr.achse(max(u, w))
-        ids.append(n.p(a + r @ np.array([x, 0, platte(u, x)]), f=f, ring="nagel", s=0 if x == 0 else (1 if x > 0 else 7), u=u))
-    n.nagel[f] = ids
-    wz, ba, ku = (n.ring[f, k] for k in ("wurzel", "ballen", "kuppe"))
-    falz = [wz[0], wz[1], ba[1], ku[1], ku[0], ku[7], ba[7], wz[7]]
-    # der Punkt "ballen" am Rücken wird nicht gebraucht: er liegt unter der Platte
-    for i in range(8):
-        n.flaeche(falz[i], falz[(i + 1) % 8], ids[(i + 1) % 8], ids[i])
-    for i in range(0, 8, 2):
-        n.flaeche(ids[i], ids[i + 1], ids[(i + 2) % 8], ids[8]) if i % 2 == 0 else None
-    return erster
+    def platte(t, x):
+        """Längs fast gerade, vorn leicht fallend; quer als Bogen."""
+        z = z0 + (z1 - z0) * min(t, .62) / .62 - .075 * lang * (max(0, t - .62) / .38) ** 1.7
+        z += -.30 + .75 * min(t * 2.4, 1)
+        q = x / hb
+        return z - .235 * hb * q * q - .10 * hb * q ** 4 * (1 - .3 * t)
+
+    def ort(t, x, z):
+        a, r = rohr.achse(w + t * lang)
+        return a + r @ np.array([x, 0, z])
+
+    halb = [(0, 0)] + UMRISS + [(0, 1.0)]
+    alle = halb + [(-x, t) for x, t in UMRISS[::-1]]
+    wall, rand, innen = [], [], []
+    for x, t in alle:
+        x *= hb
+        s = 0 if x == 0 else (1 if x > 0 else 7)
+        vorn = min(max((t - .80) / .16, 0), 1)
+        # Hautwall: hinten und seitlich etwas über der Platte, vorn darunter
+        dx = np.sign(x) * (.75 * (1 - vorn) - .1 * vorn)
+        dt = (-.75 / lang) * max(0, 1 - t / .2) - (.7 / lang) * vorn
+        zs = (platte(t, x) + .38) * (1 - vorn) + (platte(t, x) - .75) * vorn
+        wall.append(n.p(ort(t + dt, x + dx, zs), f=f, ring="falz", s=s, u=w + t * lang))
+        rand.append(n.p(ort(t, x, platte(t, x) - .12 * (1 - vorn)), f=f, ring="nagel", s=s, u=w + t * lang))
+        ti = .5 + (t - .5) * .62
+        innen.append(n.p(ort(ti, x * .60, platte(ti, x * .60)), f=f, ring="nagel", s=s, u=w + ti * lang))
+    n.nagel[f] = rand + innen
+    eg, wu, ba, ku = (n.ring[f, k] for k in ("eg+", "wurzel", "ballen", "kuppe"))
+    # Haut unter dem freien Rand
+    for s, x in ((1, .72 * hb), (0, 0), (7, -.72 * hb)):
+        n.v[ku[s]] = ort(1.0 + .5 / lang - (.05 if s else 0), x, platte(1, x) - 1.5)
+    aussen = [eg[0], eg[1], eg[2], wu[2], ba[2], ku[2], ku[1], ku[0], ku[7], ku[6], ba[6], wu[6], eg[6], eg[7]]
+    # Die Zählung am Wall: hinten Mitte, drei hinten/seitlich, Seite, vorn
+    n.band(aussen, wall, zu=True)
+    n.band(wall, rand, zu=True)
+    n.band(rand, innen, zu=True)
+    for i in range(7):  # Leiter über die Mitte
+        a, b_, c, d = i, i + 1, 13 - i, (14 - i) % 14
+        n.flaeche(innen[a], innen[b_], innen[c], innen[d])
 
 
 def baue(hand=None):
@@ -246,16 +250,22 @@ def baue(hand=None):
         ruecken.append(r)
     for dy, b in ((8, 6.6), (-1, 6.6), (-8.5, 6.4)):
         teller.append(knoechel(dy, un, b))
-    ruecken.append([ob(x, y, teil2="mh") for x, y in ((21, 64), (14, 65), (7, 66), (-1, 66), (-10, 64), (-19, 61), (-27, 57), (-35, 53))])
-    teller.append([un(x, y, -8) for x, y in ((21, 66), (12, 69), (2, 70), (-8, 69), (-17, 66), (-26, 62), (-35, 57))])
-    ruecken.append([ob(x, y) for x, y in ((16, 42), (9, 43), (1, 43), (-8, 42), (-17, 39), (-26, 36))])
-    teller.append([un(x, y, -8) for x, y in ((9, 48), (2, 49), (-5, 49), (-13, 47), (-22, 44), (-31, 41))])
-    ruecken.append([ob(x, y) for x, y in ((13, 23), (5, 22), (-5, 21), (-15, 20), (-23, 19))])
-    teller.append([un(x, y, -8) for x, y in ((8, 27), (0, 26), (-8, 25), (-17, 24), (-25, 23))])
+    for r in (((21, 65), (14, 66), (7, 67), (-1, 67), (-10, 65), (-19, 62), (-27, 58), (-35, 54)),
+              ((19, 54), (11, 55), (3, 55), (-6, 54), (-15, 52), (-24, 49), (-33, 46)),
+              ((17, 43), (9, 44), (1, 44), (-7, 43), (-16, 41), (-24, 39), (-31, 37)),
+              ((15, 32), (7, 32), (-1, 32), (-10, 31), (-18, 30), (-26, 28)),
+              ((13, 21), (5, 21), (-4, 21), (-13, 20), (-22, 19))):
+        ruecken.append([ob(x, y) for x, y in r])
+    for r in (((22, 68), (13, 70), (3, 71), (-7, 70), (-17, 67), (-26, 63), (-35, 58)),
+              ((17, 58), (9, 60), (0, 60), (-9, 59), (-18, 56), (-27, 53), (-35, 49)),
+              ((12, 47), (4, 48), (-4, 48), (-13, 47), (-22, 45), (-31, 41)),
+              ((9, 37), (2, 37), (-5, 37), (-14, 36), (-22, 35), (-30, 32)),
+              ((9, 25), (1, 25), (-7, 25), (-16, 24), (-24, 23))):
+        teller.append([un(x, y, -8) for x, y in r])
 
     # Außenkante beim kleinen Finger
     aussen = [netz["K"][6]]
-    for y, z in ((84, -7), (75.5, -8), (68, -9), (55, -10), (39, -10), (21, -8)):
+    for y, z in ((84, -7), (75.5, -8), (68, -9), (56, -10), (47, -10), (38, -10), (29, -10), (20, -8)):
         aussen.append(n.p(h.strahl((-20, y, z), (-1, 0, -.05)), teil="aussen", y=y))
     # Zeigefingerseite bis zur Falte zwischen Daumen und Zeigefinger
     innen = [netz["Z"][2], n.p(h.strahl((15, 97, -3), (1, 0, -.05), nur=("Z",)), teil="innen", y=97)]
@@ -263,8 +273,8 @@ def baue(hand=None):
     innen.append(falte)
 
     # Rand des Daumenlochs: Rücken, Handgelenk, Handteller
-    rand_r = [ob(x, y, -7, loch="r") for x, y in ((31, 70), (26, 56), (22, 41), (19, 25))]
-    rand_t = [un(x, y, -9, loch="t") for x, y in ((31, 75), (24, 57), (17, 42), (18, 24))]
+    rand_r = [ob(x, y, -7, loch="r") for x, y in ((31, 70), (28, 60), (26, 50), (24, 41), (22, 32), (20, 23))]
+    rand_t = [un(x, y, -9, loch="t") for x, y in ((31, 75), (27, 65), (22, 54), (18, 43), (16, 33), (17, 23))]
     ecke = n.p(h.strahl((10, 13, -8), (1, 0, 0)), teil="ecke")
 
     # Nahtring: 16 Punkte in einer Ebene
@@ -293,10 +303,10 @@ def baue(hand=None):
             else:
                 b = [rand[0]] + reihen[3] + [aussen[3]]
                 n.band(a, b)
-        for i in range(3, 6):
+        for i in range(3, 8):
             n.band([rand[i - 3]] + reihen[i] + [aussen[i]], [rand[i - 2]] + reihen[i + 1] + [aussen[i + 1]])
-    n.band([ecke, rand_r[3]] + ruecken[6] + [aussen[6]], naht[:9])
-    n.band([ecke, rand_t[3]] + teller[6] + [aussen[6]], [naht[0]] + naht[:7:-1])
+    n.band([ecke, rand_r[5]] + ruecken[8] + [aussen[8]], naht[:9])
+    n.band([ecke, rand_t[5]] + teller[8] + [aussen[8]], [naht[0]] + naht[:7:-1])
 
     # Daumenballen: Rand -> Zwischenring -> Ring am Grundgelenk
     loch = [ecke] + rand_t[::-1] + [falte] + rand_r  # Reihenfolge wie die Seiten des Daumens: 0 außen, 2 Handteller, 4 Falte, 6 Rücken
@@ -313,7 +323,13 @@ def baue(hand=None):
         else:
             q = (oben if name == "r" else unten)(x, y, -11 if name == "t" else -9)
         zw.append(n.p(q, **info))
-    n.band(loch, zw, zu=True)
+    # Zwischenreihe in Ballen und Falte
+    q = np.array([n.v[i] for i in zw])
+    ziel = np.r_[np.linspace(0, 5, 8), np.linspace(5, 10, 8)[1:-1]]
+    reihe = [n.p((n.v[k] + q[int(t) % 10] * (1 - t % 1) + q[(int(t) + 1) % 10] * (t % 1)) / 2, teil="ballen") for k, t in zip(loch, ziel)]
+    n.band(loch, reihe, zu=True)
+    n.band(reihe[:8], zw[:6])
+    n.band(reihe[7:] + reihe[:1], zw[5:] + zw[:1])
     d = erste["D"]
     zu = [0, 1, 2, 3, 4, 5, 6, 6, 7, 7]  # welche Daumenseite zu welchem Punkt des Zwischenrings gehört
     for i in range(10):
@@ -379,8 +395,8 @@ def richten(n, h):
 
 def entspannen(n, runden=24):
     """Punkte an Daumenballen und Falte gleichmäßig verteilen: zum Mittel der Nachbarn, danach zurück auf die Haut."""
-    los = [i for i, k in enumerate(n.info) if k.get("teil") in ("ballen", "ecke") or k.get("loch") or k.get("y") == 79
-           or (k.get("teil") in ("ruecken", "teller") and "dy" not in k and "paar" not in k)
+    los = [i for i, k in enumerate(n.info) if k.get("teil") == "ballen" or k.get("loch") or k.get("y") == 79
+           or (k.get("teil") in ("ruecken", "teller", "aussen") and "dy" not in k and k.get("y", 0) < 60 and "paar" not in k)
            or (k.get("ring") == "gg-" and k["s"] in (3, 4, 5, 6))]
     nb = {i: set() for i in los}
     for f in n.f:
@@ -460,9 +476,10 @@ def stumpf(n):
     """Kurzes Stück Unterarm nur für die Bilder; beginnt genau am Nahtring."""
     r = [n.v[i] for i in n.naht]
     v, f = list(r), []
-    for k, y in enumerate((-20, -42)):
+    for k, y in enumerate((-8, -20, -32, -42)):
         for p in r:
-            v.append(np.array([p[0] * (.97 - .03 * k), y, p[2]]))
+            m = 1 + .13 * ((1 - y) / 40) ** 1.3
+            v.append(np.array([p[0] * m, y, (p[2] + 4) * m - 4]))
         for i in range(16):
             a, b = k * 16 + i, k * 16 + (i + 1) % 16
             f.append((a, b, b + 16, a + 16))

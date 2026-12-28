@@ -65,11 +65,12 @@ def gewichte(n):
         elif ring:  # Daumen; die Innenseite liegt wegen der Falte weiter vorn
             innen = s in (3, 4, 5)
             if ring in ("gg-", "gg", "gg+"):
-                a = {"gg-": (0, .4), "gg": (.5, .68), "gg+": (1, .9)}[ring][innen]
+                a = {"gg-": (0, .22), "gg": (.5, .5), "gg+": (1, .8)}[ring][innen]
                 b = {"gg-": .12, "gg": .06, "gg+": 0}[ring] if innen else 0
                 setze(i, hand=b, D1=1 - a - b, D2=a)
             elif ring in ("mitte1", "eg-"):
-                setze(i, D2=1)
+                a = .95 if innen and ring == "mitte1" else 1
+                setze(i, D1=1 - a, D2=a)
             elif ring == "eg":
                 setze(i, D2=.5, D3=.5)
             else:
@@ -87,7 +88,7 @@ def gewichte(n):
             setze(i, hand=1 - a, K1=a)
         elif k.get("teil") == "innen" and k["y"] == 97:
             setze(i, hand=.3, Z1=.7)
-        elif k.get("teil") in ("ballen", "ecke") or k.get("loch") or k.get("teil") == "innen" or (k.get("teil") == "teller" and n.v[i][0] > -8):
+        elif k.get("teil") in ("ballen", "ecke") or k.get("loch") or k.get("teil") == "innen" or (k.get("teil") in ("teller", "ruecken") and n.v[i][0] > -6 and n.v[i][1] > 28):
             frei.append(i)
         else:
             setze(i, hand=1)
@@ -102,10 +103,11 @@ def gewichte(n):
         w[frei] = np.array([w[sorted(nb[i])].mean(0) for i in frei])
     for i in frei:  # Zeigefinger zieht nicht am Ballen, Daumenglied 2 nicht am Handteller
         w[i, nr("Z", 1)] *= .5 if n.info[i].get("teil") == "innen" else 0
-        w[i, nr("D", 1)] += w[i, nr("D", 2)]
-        w[i, nr("D", 2)] = 0
-        if n.info[i].get("teil") == "ballen":
-            w[i, nr("D", 1)] = min(1, w[i, nr("D", 1)] * 1.25)
+        if n.info[i].get("teil") != "ballen":
+            w[i, nr("D", 1)] += w[i, nr("D", 2)]
+            w[i, nr("D", 2)] = 0
+        elif w[i, nr("D", 1)] > .3:
+            w[i, nr("D", 1)] = min(1 - w[i, nr("D", 2)], w[i, nr("D", 1)] * 1.12)
         w[i, 0] = 0
         w[i, 0] = max(0, 1 - w[i].sum())
     w[w < .02] = 0

@@ -22,7 +22,7 @@ DAUMEN = (46, 31, 23)
 DAUMEN_BASIS = np.array([22.0, 18.0, -8.0])
 NAGEL = dict(D=(15.2, 14.7), Z=(12.3, 13.0), M=(12.6, 13.4), R=(11.7, 12.4), K=(9.8, 10.5))  # Breite, Länge
 
-ROLLE = dict(Z=-3, M=0, R=2, K=4)  # Drehung der Beugeachse um die Fingerlängsachse
+ROLLE = dict(Z=-4, M=0, R=4, K=9)  # Drehung der Beugeachse um die Fingerlängsachse
 # Bauhaltung (leicht locker): Beugung GG, MG, EG und Spreizung (plus = zur Daumenseite)
 BAU = dict(Z=(10, 15, 6, 2.0), M=(12, 17, 7, 0.0), R=(14, 19, 8, -2.0), K=(15, 20, 9, -4.0))
 BAU_DAUMEN = (0, 0, 0, 10, 10)  # Beugen, Abspreizen, Mitdrehen, GG, EG
@@ -37,9 +37,13 @@ def rot(a, w):
 
 
 def fingerkette(f, w):
-    """Gelenkpunkte und Lagen (Spalten: quer, längs, Rücken) eines Fingers; w = GG, MG, EG, Spreizung in Grad."""
+    """Gelenkpunkte und Lagen (Spalten: quer, längs, Rücken) eines Fingers; w = GG, MG, EG, Spreizung, Mitdrehen in Grad.
+
+    Mitdrehen: Das Grundgelenk dreht sich beim Beugen leicht um die Fingerlängsachse mit, dadurch legen sich die Finger in Faust
+    und Griff aneinander (plus = Beugung schwenkt zur Daumenseite).
+    """
     sp = w[3] if len(w) > 3 else 0
-    r = rot(Z, -sp) @ rot(Y, -ROLLE[f])
+    r = rot(Z, -sp) @ rot(Y, -ROLLE[f] - (w[4] if len(w) > 4 else 0))
     p = np.array(GG[f], float)
     ps, rs = [p], []
     for l, b in zip(GLIED[f], w):
@@ -136,7 +140,7 @@ class Rohr:
         u = np.asarray(u, float)
         w = _kurve(self.u, self.t, u)
         s = np.clip((u - self.uk) / (self.laenge - self.uk), 0, 1)
-        k = np.maximum((1 - s ** 2.1) ** (1 / 2.1), 1e-3)
+        k = np.maximum((1 - s ** 2) ** .5, 1e-3)
         return w * k[..., None], self.tief * (1 - k)
 
     def setze(self, w):
@@ -231,25 +235,26 @@ def ei(q, m, r, laengs=(0, 1, 0), oben=(0, 0, 1)):
 def handteller(q):
     x, y, z = q.T
     # Mittelhand: vier flache Strahlen, im Knöchelbogen
-    d = kapsel(q, (10, 14, 0), (24, 86, -2.5), 13, 11.5)
+    d = kapsel(q, (8, 14, 0), (24, 86, -2.5), 13, 11.5)
     for a, b, ra, rb in (((3, 14, 1), (0, 88, -2.5), 14, 12), ((-6, 14, 0), (-22, 82, -4.5), 13.5, 11.2),
-                         ((-18, 14, -4), (-41, 74, -8), 13, 10.2)):
+                         ((-13, 14, -4), (-41, 74, -8), 13, 10.2)):
         d = smin(d, kapsel(q, a, b, ra, rb), 9)
     # Polster unter den Knöcheln
     for a, b, r in (((25, 80, -7), (6, 82, -8), 9), ((6, 82, -8), (-24, 77, -9), 9), ((-24, 77, -9), (-41, 69, -11.5), 8)):
         d = smin(d, kapsel(q, a, b, r, r), 12)
     # Handwurzel und Handgelenk
     eng = 1 - .9 * np.clip((y - 2) / 34, 0, 1) ** 2  # läuft unter dem Handrücken aus
-    gelenk = np.maximum((np.hypot(x / (32 * eng), (z + 4.5) / (20.5 * eng)) - 1) * 22 * eng, y - 34)
-    d = smin(d, gelenk, 14)
+    arm = 1 + .13 * np.clip((1 - y) / 40, 0, 1.2) ** 1.3  # der Unterarm wird zum Ellbogen hin wieder breiter
+    gelenk = np.maximum((np.hypot(x / (28.8 * eng * arm), (z + 4) / (18.8 * eng * arm)) - 1) * 20 * eng, y - 34)
+    d = smin(d, gelenk, 11)
     # Kleinfingerballen, Daumenballen
-    d = smin(d, ei(q, (-29, 37, -13), (15, 34, 14), (-.20, 1, 0)), 10)
-    d = smin(d, ei(q, (25, 40, -17), (15.5, 33, 14.5), (.42, 1, -.12)), 10)
+    d = smin(d, ei(q, (-27, 38, -15.5), (17, 32, 15.5), (-.22, 1, 0)), 13)
+    d = smin(d, ei(q, (25, 40, -18), (18.5, 33, 16), (.42, 1, -.06)), 14)
     # Haut zwischen Daumen und Zeigefinger (Muskel über dem ersten Zwischenraum)
     d = smin(d, kapsel(q, (22, 34, -4), (32, 62, -8), 8, 7), 12)
-    d = smin(d, kapsel(q, (29, 65, -7), (41, 54, -13), 5.5, 6), 9)
+    d = smin(d, kapsel(q, (27, 66, -8), (41, 56, -14), 6, 6.5), 13)
     # Mulde
-    d = smax(d, -ei(q, (-4, 49, -38), (16, 37, 16.5), (-.15, 1, 0)), 18)
+    d = smax(d, -ei(q, (-5, 43, -40.5), (15, 31, 17), (-.13, 1, 0)), 20)
     return d
 
 
@@ -283,7 +288,7 @@ class Hand:
         d = t
         for f, r in self.rohr.items():
             if nur is None or f in nur:
-                d = np.minimum(d, smin(t, r.feld(q), 9 if f == "D" else 6))
+                d = np.minimum(d, smin(t, r.feld(q), 12 if f == "D" else 6))
         return d
 
     def strahl(self, von, richtung, nur=None, weit=60, schritt=1.0):
