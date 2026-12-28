@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Reichsgilde;
 
@@ -24,4 +25,16 @@ public static class Russstand
     /// </summary>
     public static long? GemeinsamesEnde(long endeDesLaufenden, long beginn, long ende) =>
         beginn < endeDesLaufenden ? Math.Max(endeDesLaufenden, ende) : null;
+
+    /// <summary>
+    /// Der erste andere Einschlag, der dasselbe Haus trifft (<paramref name="haus"/> nennt es, null = keines). Ein neuer Einschlag übernimmt von ihm Ruß und Träger,
+    /// damit nie zwei Hüllen übereinander liegen; zum Jahreswechsel bleibt der Ruß, solange es einen gibt.
+    /// </summary>
+    public static T? Anderer<T>(IEnumerable<T> alle, T eigener, Func<T, object?> haus) where T : class
+    {
+        if (haus(eigener) is not { } gesucht) return null;
+        foreach (var t in alle)
+            if (!ReferenceEquals(t, eigener) && gesucht.Equals(haus(t))) return t;
+        return null;
+    }
 }

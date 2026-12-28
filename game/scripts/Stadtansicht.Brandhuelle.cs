@@ -126,8 +126,14 @@ public partial class Stadtansicht
         }
         var koerper = ZeilenKoerperFuer(ziel);
         // Nach einem Neubau nur dasselbe Haus: keinen geschätzten Körper und nicht den Nachbarn
-        if (neubau && (koerper[0].Mass is null || a.Mitte is { } mitte && koerper[0].Lage.Origin.DistanceTo(mitte) > 1f)) return;
-        a.Mitte = koerper[0].Lage.Origin;
+        var ort = koerper[0].Lage.Origin;
+        var soll = a.Mitte ?? new Vector3((float)ziel.X, ort.Y, (float)ziel.Z); // stand hier vorher ein Füllhaus, zählt die Mitte des Ziels
+        if (neubau && (koerper[0].Mass is null || ort.DistanceTo(soll) > 1f))
+        {
+            _brandgrade.Remove(traeger); // das Haus ist weg, ein späterer Bau fängt sauber an
+            return;
+        }
+        a.Mitte = ort;
         a.Abschnitt = ZeilenAbschnittVon(koerper[0].Lage);
         IReadOnlyList<FensterAnker> fenster = a.Anker?.Fenster ?? new List<FensterAnker>();
         var grad = new Brandgrad(dachStand, holzStand);
@@ -170,6 +176,27 @@ public partial class Stadtansicht
             Teil("_Klotz", HuelleNetz(schnitt.KlotzHalb, new ZeilenMass(m.Traufe, schnitt.KlotzFirst, 0f, true), wand, RussSchichtHaus(stroh, grad)), schnitt.Klotz, Huellenstufe.Klotz);
         }
         BrandhuellenStufeSetzen();
+    }
+
+    /// <summary>
+    /// Traf dieses Jahr schon ein anderer Einschlag dasselbe Haus der Zeilen, übernimmt der neue dessen Träger samt Hülle und Rußstand (<see cref="Russstand.Anderer"/>):
+    /// Eine zweite Hülle legte sauberes Stroh über das schwarze. Glimmt das alte Feuer nur noch, macht es dem neuen Platz. Wahr = übernommen.
+    /// </summary>
+    private bool ZeilenrussUebernehmen(Blitzansicht a)
+    {
+        var alter = Russstand.Anderer(_blitze.Values, a, x => ReferenceEquals(x, a) || x.Zeile is { } t && IsInstanceValid(t.Wurzel) ? x.Einschlag.Ziel.Kennung : null);
+        if (alter?.Zeile is not { } zeile) return false;
+        a.Zeile = zeile;
+        // Ohne Stand (Haus inzwischen ersetzt) bringt der Einschlag seinen Ruß selbst an
+        if (alter.Russ && _brandgrade.ContainsKey(zeile.Wurzel.GetInstanceId()))
+            (a.Russ, a.Fuell, a.Abschnitt, a.Mitte) = (true, alter.Fuell, alter.Abschnitt, alter.Mitte);
+        var kennung = "blitz:" + a.Einschlag.Ziel.Kennung;
+        if (_braende.TryGetValue(kennung, out var brand) && Russstand.GemeinsamesEnde(brand.FlammenEnde, a.Einschlag.Minute, a.Einschlag.BrandEnde) is null)
+        {
+            if (IsInstanceValid(brand.Wurzel)) brand.Wurzel.QueueFree();
+            _braende.Remove(kennung);
+        }
+        return true;
     }
 
     /// <summary>Wurde der Abschnitt, an dem der Ruß dieses Hauses hängt, inzwischen entfernt (Neubau in der Zeile)? Dann muss der Ruß erneut angebracht werden.</summary>

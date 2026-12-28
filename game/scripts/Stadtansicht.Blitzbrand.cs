@@ -141,8 +141,11 @@ public partial class Stadtansicht
                 // Ein Haus der Zeilen ist Teil eines Abschnittsnetzes: Das Feuer sitzt an einem leeren Knoten, seine Fenster und Dachstellen kommen aus dem Netz der Zeile bzw. dem Füllhaus (ZeilenAnker)
                 a.Fuell = FuellmodellBei(e.Ziel);
                 a.Anker = ZeilenAnker(e.Ziel);
-                a.Zeile = new ModellInstanz(new Node3D { Name = "Zeilenbrand_" + e.Ziel.Kennung.Replace(':', '_') }, Array.Empty<StandardMaterial3D>(), 0f, Array.Empty<(MeshInstance3D, int)>());
-                AddChild(a.Zeile.Wurzel);
+                if (!ZeilenrussUebernehmen(a)) // hat es dort in diesem Jahr schon gebrannt, hängt alles weiter am selben Träger
+                {
+                    a.Zeile = new ModellInstanz(new Node3D { Name = "Zeilenbrand_" + e.Ziel.Kennung.Replace(':', '_') }, Array.Empty<StandardMaterial3D>(), 0f, Array.Empty<(MeshInstance3D, int)>());
+                    AddChild(a.Zeile.Wurzel);
+                }
             }
             if (a.Hier && a.Zeile is { } zeilenhaus && IsInstanceValid(zeilenhaus.Wurzel))
             {
@@ -199,14 +202,14 @@ public partial class Stadtansicht
         if (_blitze.Count == 0) return;
         var noch = new HashSet<Blitzeinschlag>(einschlaege, ReferenceEqualityComparer.Instance);
         if (_blitze.Count == noch.Count && _blitze.Keys.All(noch.Contains)) return;
+        // Der Ruß eines Hauses bleibt, solange der Kern dort noch ein anderes Feuer kennt (eines vom späten Abend brennt über den Jahreswechsel)
+        var bleiben = _blitze.Where(x => noch.Contains(x.Key)).Select(x => x.Value).ToList();
         foreach (var (e, a) in _blitze.Where(x => !noch.Contains(x.Key)).ToList())
         {
-            if (a.Russ && a.Modell is { } m && IsInstanceValid(m.Wurzel)) BrandschadenSetzen(m, false);
-            // Am Füllhaus bleibt der Ruß, solange der Kern dort noch ein anderes Feuer kennt
-            if (a.Russ && a.Fuell is { } fuell && IsInstanceValid(fuell.Wurzel) && !_blitze.Any(x => noch.Contains(x.Key) && x.Value.Russ && x.Value.Fuell?.Wurzel == fuell.Wurzel))
-                BrandschadenSetzen(fuell, false);
+            if (a.Russ && a.Modell is { } m && IsInstanceValid(m.Wurzel) && Russstand.Anderer(bleiben, a, x => x.Russ ? x.Modell?.Wurzel : null) is null) BrandschadenSetzen(m, false);
+            if (a.Russ && a.Fuell is { } fuell && IsInstanceValid(fuell.Wurzel) && Russstand.Anderer(bleiben, a, x => x.Russ ? x.Fuell?.Wurzel : null) is null) BrandschadenSetzen(fuell, false);
             if (a.Kette is not null) LoeschketteEntfernen(a.Kette);
-            if (a.Zeile is { } z && IsInstanceValid(z.Wurzel))
+            if (a.Zeile is { } z && IsInstanceValid(z.Wurzel) && Russstand.Anderer(bleiben, a, x => x.Zeile?.Wurzel) is null)
             {
                 _braende.Remove("blitz:" + e.Ziel.Kennung);
                 _brandgrade.Remove(z.Wurzel.GetInstanceId());

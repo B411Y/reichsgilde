@@ -926,6 +926,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Straßenseite | Das Obergeschoss kragt zur Straße 40 cm vor und verdeckte die Hülle. Sie folgt jetzt dem Vorsprung ab der Unterkante der Balken (`Zeilenplan.KragAb`), das Dach reicht vorn mit. | 28.12.2026 |
 | Füllhäuser | Auch die Wände rußen, und zwar in allen drei Fassungen: Der Ruß bleibt beim Herauszoomen. | 28.12.2026 |
 | Zwei Ziele in einem Füllhaus | Sie teilen ein Feuer mit einem Satz Flammen und Lichter, das bis zum späteren Ende brennt. Glimmt das erste nur noch, löst das neue es ab. Der Ruß bleibt dabei auf dem erreichten Stand. | 28.12.2026 |
+| Zweimal im selben Jahr | Brennt dasselbe Zeilenhaus wieder, hängt alles weiter am ersten Träger: eine Hülle, der Stand läuft weiter. Zum Jahreswechsel geht der Ruß erst, wenn der Kern an dem Haus kein Feuer mehr kennt. | 28.12.2026 |
 | Neubau im Abschnitt | Wird der Abschnitt neu gebaut, kommt der Ruß im selben Bild mit demselben Stand zurück. Steht das Haus nicht mehr, fällt er weg; vorher blieb die Hülle über dem neuen Bau stehen. | 28.12.2026 |
 | Rußstand allgemein | Solange ein Modell steht, steigt sein Ruß nur (`Russstand.Weiter`). Ein brennendes Wohnhaus beginnt sauber; trug es schon Ruß, geht der Stand auf das neu gebaute Modell über (`_hausruss`). Reparatur, Instandsetzung und Jahreswechsel nehmen ihn wie bisher ab. | 28.12.2026 |
 | Stand | Nie gebaut, die neuen Tests sind nie gelaufen (kein .NET-SDK in der Umgebung), im Spiel nicht gesehen, Bildzeit ungemessen. | 28.12.2026 |

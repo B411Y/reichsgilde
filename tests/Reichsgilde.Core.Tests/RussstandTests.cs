@@ -54,5 +54,23 @@ static class RussstandTests
             Pruefe.Gleich<long?>(null, Russstand.GemeinsamesEnde(200, beginn: 200, ende: 320));
             Pruefe.Gleich<long?>(null, Russstand.GemeinsamesEnde(200, beginn: 230, ende: 320));
         }),
+        ("Rußstand: dasselbe Haus brennt im selben Jahr zweimal, der zweite Einschlag findet die Hülle des ersten", () =>
+        {
+            var erster = new Einschlag("zeile:14");
+            var zweiter = new Einschlag("zeile:14");
+            var fremd = new Einschlag("zeile:15");
+            Pruefe.Wahr(ReferenceEquals(erster, Russstand.Anderer(new[] { fremd, erster, zweiter }, zweiter, e => e.Haus)), "übernimmt vom ersten");
+            Pruefe.Wahr(Russstand.Anderer(new[] { fremd, zweiter }, zweiter, e => e.Haus) is null, "nie sich selbst, nie das Nachbarhaus");
+        }),
+        ("Rußstand: zum Jahreswechsel geht der Ruß erst mit dem letzten Einschlag des Hauses", () =>
+        {
+            var alt = new Einschlag("zeile:14");
+            var spaet = new Einschlag("zeile:14");
+            Pruefe.Wahr(Russstand.Anderer(new[] { spaet }, alt, e => e.Haus) is not null, "eines brennt noch: Ruß bleibt");
+            Pruefe.Wahr(Russstand.Anderer(Array.Empty<Einschlag>(), spaet, e => e.Haus) is null, "keines mehr: Ruß ab");
+            Pruefe.Wahr(Russstand.Anderer(new[] { new Einschlag(null) }, new Einschlag(null), e => e.Haus) is null, "ohne Haus gibt es nichts zu teilen");
+        }),
     };
+
+    sealed class Einschlag(string? haus) { public string? Haus => haus; }
 }
