@@ -19,7 +19,8 @@ In der Liste vom 27.12. ([offene-punkte-2712.md](offene-punkte-2712.md)) waren 3
 - **Belege sind oft schwach:** Bei vielen Einträgen wurde nur eine Fundstelle im Code oder in einer Datei angesehen, die keine Behebung zeigt. Das beweist nicht, dass der Fehler noch auftritt. Messwerte wurden meist nicht nachgemessen, Bilder nicht beurteilt. „Nur im Spiel prüfbar“ heißt, dass erst ein Bild, Ton oder Lauf Klarheit bringt, auch wenn die Datei seither geändert wurde.
 - **Ungeprüft:** D305 und D308 brauchen eine Rechnung in Blender, K87 einen Lauf des Kerns. Beides gibt es hier nicht.
 - **Nicht in dieser Liste:** Seit dem 27.12. sind in den Bereichsdateien 38 Zeilen neu oder neu gefasst. Sie sind nicht bewertet.
-- **In Arbeit** (andere Branches, nicht gestrichen): D404, D443, D279, D317, D394, K107, K111, O40, O53, O56, O11, O52, M31, M17, D433, K105 und der Anfang des Mehrspielers (K2, K3, K22, K25, K97, K102).
+- **In Arbeit** (andere Branches, nicht gestrichen): K105 und der Anfang des Mehrspielers (K2, K3, K22, K25, K97, K102).
+- **Nachtrag 28.12. (PR #…):** Nach der Prüfung erledigt, am Code belegt: D404, D443, D279, D433, K107, O11, O40, O52, O53, O56, M17, M31. Teilweise erledigt: K111 (Stückzahlen teils noch ohne `Zahlenformat`) und D317 (Blätter im Vorladen, Ladezeit nicht gemessen). D394 bleibt offen. Die Zahlen oben gelten für `main` 2af19b2f.
 
 ## Die 20 wichtigsten offenen Punkte
 
@@ -41,7 +42,7 @@ Die Auswahl beruht auf der Liste vom 27.12. und ist mit den Ergebnissen vom 28.1
 | 12 | Zugefrorener Fluss und Schlamm im Bild | mittel | D175 |
 | 13 | Geräusche an Ort und Stelle (Hafen, übrige Werkstätten) | mittel | S2 |
 | 14 | Geldleiher verdient noch zu viel (**in Arbeit**) | mittel | K105 |
-| 15 | Eigene Karten gehen beim Speichern leicht verloren (**in Arbeit**) | mittel | D433 |
+| 15 | Eigene Karten gehen beim Speichern leicht verloren (**erledigt 28.12.**) | mittel | D433 |
 | 16 | Hände greifen Laterne, Fackel und Blasebalg nicht (Zwerge und Halblinge haben seit dem 27.12. getrennte Finger; dass die Hand zugreift, ist nicht belegt) | mittel | D441, D413 |
 | 17 | Ruß nach einem Brand unvollständig | mittel | D402, D403 |
 | 18 | Karren parken nur am Alten Markt | mittel | D446 |
@@ -58,7 +59,7 @@ Die Auswahl beruht auf der Liste vom 27.12. und ist mit den Ergebnissen vom 28.1
 | K40 | Beim Ändern einer berechneten Bauzone das Merkmal „berechnet“ löschen (Empfehlung im Eintrag) | kern |
 | L20 | Deutzer Nordtor: Weg und Tor um 5 cm zusammenlegen, beim nächsten Neubau der Karte | leveldesign |
 
-Schon in Arbeit und ebenfalls klein: D404, D443, D279, D394, K107, K111, O40, O53, O56, O11, O52, M31, M17.
+Am 28.12. erledigt (PR #…): D404, D443, D279, K107, O40, O53, O56, O11, O52, M31, M17; von K111 bleibt nur das `Zahlenformat`. D394 ist offen und größer als gedacht (siehe `docs/bereiche/darstellung.md`).
 
 ## Fragen an den Nutzer
 
@@ -569,7 +570,7 @@ Stand und Beleg wie in [offene-punkte-2712.md](offene-punkte-2712.md). „Fundst
 | D272 | offen | einzeln | (Klappbrücke, von sound) Kettenrasseln, Knarren der Klappen und Zahnradklicken beim Öffnen und Schließen (Animationen … |
 | D277 | erledigt, Rest offen | einzeln | (Klappbrücke Einbau) Die Stoffe der Brücke (Trim, Verdeckung) sind in Stadtansicht.Klappbruecke.cs verdrahtet; im … |
 | D278 | offen, im Spiel prüfen | Fundstelle | (von Kern, 16.11.2026) Köln hat wieder zwei Pferche: Die Karte legt das Thema fest (neues Feld thema der Restfläche, … |
-| D279 | offen · in Arbeit | einzeln | (von Kern, 16.11.2026) Die Kapazitätsprüfung setzt jetzt auch Gebäude der Art „Wohnhaus“ (die Startwohnhäuser); … |
+| D279 | erledigt (28.12.) | einzeln | (von Kern, 16.11.2026) Die Kapazitätsprüfung setzt jetzt auch Gebäude der Art „Wohnhaus“ (die Startwohnhäuser); … |
 | D284 | offen | Fundstelle | (Behang-Stoff) Die Stofftextur liegt im Objektraum, nicht auf dem Tuch: Schwingt der Behang seitlich (wenige Zentimeter), … |
 | D293 | offen | Fundstelle | (Wohnhaus Mensch, Grundform 2) Die Laterne des Hauswächters hängt wie bei den Elben vor dem Türblatt (Straßenwand y −0,13, … |
 | D296 | erledigt, Rest offen | einzeln | (Wohnhaus Elb, Stufe 2/3) Nicht im Spiel gesehen: nur Blender-Rechenvorschau (Pixel-Look nachgebaut) und Godot --headless; … |
@@ -583,7 +584,7 @@ Stand und Beleg wie in [offene-punkte-2712.md](offene-punkte-2712.md). „Fundst
 | D314 | wartet auf den Nutzer | Fundstelle | (Modulares Wohnhaussystem, Modulprüfung nach dem Fix, 21.11.2026) Der Grafik-PC hat die Befunde der ersten Prüfung im … |
 | D315 | offen, im Spiel prüfen | Fundstelle | (Modulares Wohnhaussystem) Nicht gemessen: Zeichenaufrufe und Bildzeit einer Stadt mit Zeilen gegen dieselbe Stadt ohne (das … |
 | D316 | offen | einzeln | (Dom katholisch) Kein Katalogbild für dom_katholisch in der Palette der Kartenwerkstatt … |
-| D317 | offen · in Arbeit | einzeln | (Dom katholisch) Die Blätter des Doms (dom_trim_*, dom_innen_trim_*, AO-Atlanten) sind nicht im Vorladen (Vorladen.cs), … |
+| D317 | teilweise erledigt, Ladezeit offen | einzeln | (Dom katholisch) Die Blätter des Doms (dom_trim_*, dom_innen_trim_*, AO-Atlanten) sind nicht im Vorladen (Vorladen.cs), … |
 | D318 | offen | einzeln | (Dom katholisch) Der Bischof trägt keine Mitra (der Baukasten hat keine; Nutzer: eigener Auftrag). Vorgemerkt vom Nutzer, … |
 | D319 | offen | Fundstelle | (Dom katholisch) Das Glas hat einen Farbton für alle Fenster; Bildfenster mit mehreren Farben wären eine Erweiterung von … |
 | D321 | offen, im Spiel prüfen | Fundstelle | (Dom katholisch) Brand am neuen Dom (--blitzschlag=Dom) nicht angesehen; die Stoffnamen sind die des Rathauses (Schiefer, … |
@@ -623,14 +624,14 @@ Stand und Beleg wie in [offene-punkte-2712.md](offene-punkte-2712.md). „Fundst
 | D389 | offen, neu | einzeln | (Stadttracht G-1) Die Frisuren em03, em07, em09, ew01, ew02, ew06, ew10 und zm05 stecken mit Karten 35 mm und tiefer im Hemd … |
 | D390 | offen, neu | Fundstelle | (S2) Arbeiter auf der Baustelle (S2-17) folgen als eigener Schritt; ihre Plätze stehen schon in BauStellen. Stadtbaustellen … |
 | D392 | offen, neu | einzeln | (Schmied Stufe 3) Feine Inneneinrichtung als eigener Schritt (Nutzer 22.12.2026): Requisiten, Bücher am Lese- und … |
-| D394 | offen, neu · in Arbeit | Fundstelle | (Schnee, Gegenstände) 14 Stadtgegenstände der Restflächen (props/fuellung_stadt_…, zusammen rund 40 m² nach oben, am größten … |
+| D394 | offen, neu | Fundstelle | (Schnee, Gegenstände) 14 Stadtgegenstände der Restflächen (props/fuellung_stadt_…, zusammen rund 40 m² nach oben, am größten … |
 | D395 | offen, neu | einzeln | (Schnee, Schmiede) Die Sandsteinquader (Schmied_Sand, Parallaxe) bekommen keinen Schnee und keine Nässe: Kaminköpfe und … |
 | D398 | offen, im Spiel prüfen, neu | Fundstelle | (Fehlersuche Anzeige, 23.12.2026) 22 Befunde in docs/entwuerfe/fehlersuche-anzeige-2312.md. Offen sind dort noch: Pausen der … |
 | D399 | offen, im Spiel prüfen (gekürzt), neu | einzeln | (Hänger, 23.12.2026) Die Behebungen aus docs/entwuerfe/fehlersuche-anzeige-2312.md (Vögel, Tiere, Strömungsfeld, Gärten, … |
 | D400 | offen, neu | Fundstelle | (von Oberfläche) Lange Bilder beim Setzen der Startplätze, die jedes neue Gebäude betreffen (--ladezeit=dauer, Probestadt, … |
 | D402 | offen, neu | einzeln | (Zeilenbrand) Auf den dicken Strohdächern der Zeilen fehlt nach dem Brand der Ruß, die Wände darunter sind schwarz: Die … |
 | D403 | offen, neu | Fundstelle | (Zeilenbrand) Weitere Lücken beim Ruß, alle schon vorher so: An der Straßenseite der übrigen Häuser wird nur das Erdgeschoss … |
-| D404 | offen, neu · in Arbeit | einzeln | (von Leveldesign, 25.12.2026) Streife: Zum Mauerweg zählen Gassenpunkte bis 12 m von der Mauer (MauerAbstand in … |
+| D404 | erledigt (28.12.) | einzeln | (von Leveldesign, 25.12.2026) Streife: Zum Mauerweg zählen Gassenpunkte bis 12 m von der Mauer (MauerAbstand in … |
 | D405 | offen, neu | einzeln | (von Leveldesign, 25.12.2026) Mauer am Hang: MauerStueckBasis (Stadtansicht.Mauer.cs) dreht jedes Mauerstück in die Neigung … |
 | D406 | offen, neu | einzeln | (von Leveldesign, 25.12.2026) Durchfahrt der Stadttore: Das Spiel hält in jedem Tor eine 5 m breite Gasse frei … |
 | D407 | offen, neu | Fundstelle | (S2, Baugerüst) Ohne Gerüst bleibt an der hinausgerückten Linie (S2-24) nur noch der Stadthof der Elben (S5 g1). Wo am Platz … |
@@ -642,11 +643,11 @@ Stand und Beleg wie in [offene-punkte-2712.md](offene-punkte-2712.md). „Fundst
 | D427 | offen, neu | einzeln | (Räume Weg 2, N2-12) Bisher tragen nur Menschenmann und Menschenfrau in der Wohnstube den Stufe-20-Körper. Es fehlen Kinder, … |
 | D430 | offen, neu | Fundstelle | (Räume, 26.12.2026) Im eigenen Wohnhaus baut das Spiel unsichtbar auch die alte Stube samt Figuren mit auf (schon vor den … |
 | D431 | offen, neu | Fundstelle | (Beenden, 26.12.2026) Nach jedem Godot-Update neu prüfen: Der Hänger beim Beenden steckt in Godot (Meldung … |
-| D433 | offen, neu · in Arbeit | einzeln | (Kartenwerkstatt, 26.12.2026) Karten sicher ersetzen: Die Werkstatt überschreibt Karten und den Felsgruppen-Katalog … |
+| D433 | erledigt (28.12.) | einzeln | (Kartenwerkstatt, 26.12.2026) Karten sicher ersetzen: Die Werkstatt überschreibt Karten und den Felsgruppen-Katalog … |
 | D435 | offen, neu | Fundstelle | (Passanten, 26.12.2026) Reicht die Grenze von 2 s nicht (leerer user://passanten_vat/, langsamer Rechner), stockt das … |
 | D439 | offen, neu | einzeln | (Raumlaterne, 27.12.2026) Handlaterne der Wachen und Passanten ist noch das alte Teil in gebaeude/lichter.glb. Ein Tausch … |
 | D441 | offen, neu | einzeln | (Stadtkleidung, 27.12.2026) Die Finger schließen sich noch nicht um den Bügel der Laterne und den Stiel der Fackel (eigener … |
-| D443 | offen, neu · in Arbeit | einzeln | (Passanten, 27.12.2026) Zieht jemand weg, während im selben Augenblick jemand zuzieht, bleibt die alte Figur stehen, bis die … |
+| D443 | erledigt (28.12.) | einzeln | (Passanten, 27.12.2026) Zieht jemand weg, während im selben Augenblick jemand zuzieht, bleibt die alte Figur stehen, bis die … |
 | D444 | offen, neu | Fundstelle | (Nachtlichter, 27.12.2026) Lichtfleck und echtes Licht folgen einer getragenen Laterne ein Bild später, weil … |
 | D445 | offen, neu | Fundstelle | (Stadtkleidung, 27.12.2026) Der Strumpf steht über den Schuhrand: beim Menschenmann vorn als heller Zipfel (2,7 mm in Ruhe, … |
 | K3 | offen · in Arbeit | einzeln | (Nutzer) Pausenregeln im Multiplayer |
@@ -678,15 +679,15 @@ Stand und Beleg wie in [offene-punkte-2712.md](offene-punkte-2712.md). „Fundst
 | K101 | offen, neu | einzeln | (Dauertest) EntwicklerDiebeshaus öffnet bewusst einen Betrieb ohne Platz auf der Karte; das Laden gibt ihm einen. Nur für … |
 | K103 | offen, neu | Fundstelle | (Karrenweg am Brunnen, 23.12.2026) Beginnt oder endet eine Fahrt zwischen zwei Betrieben oder zum Hafen weniger als 4,5 m … |
 | K105 | offen, neu · in Arbeit | einzeln | (Balancing, 24.12.2026) Nach „Balancing 5“ (Datenversion 113, unten) noch außerhalb der Ziele: Geldleiher +15 % (wagemutig … |
-| K107 | offen, neu · in Arbeit | einzeln | (von Leveldesign, 25.12.2026) Mauerplan: Steht ein Tor auf einer Ecke der Mauer, kürzt er nur die Strecke, auf der das Tor … |
+| K107 | erledigt (28.12.) | einzeln | (von Leveldesign, 25.12.2026) Mauerplan: Steht ein Tor auf einer Ecke der Mauer, kürzt er nur die Strecke, auf der das Tor … |
 | K109 | wartet auf den Nutzer, neu | einzeln | (Karrenfenster, 26.12.2026) Frage an den Nutzer: Was tut ein automatisch fahrender Karren mit dem Rest, der nicht ins Lager … |
-| K111 | offen, neu · in Arbeit | einzeln | (Karrenfenster, Prüfung 26.12.2026) HandelsauftragVerboten und HandelsauftragStarten: Sind mehrere Posten falsch, hängt der … |
+| K111 | teilweise erledigt, `Zahlenformat` offen | einzeln | (Karrenfenster, Prüfung 26.12.2026) HandelsauftragVerboten und HandelsauftragStarten: Sind mehrere Posten falsch, hängt der … |
 | K112 | offen, neu | einzeln | (Karrenfenster, 26.12.2026) Beim Einmergen in kern/heumarkt-halte: Dort gibt es Karren.Karrennummer (für die Halteplätze, … |
 | O1 | offen, im Spiel prüfen | Fundstelle | Charaktereditor, Oberfläche (Branch phase5/charaktereditor-gesamt, 03.12.2026): Kern, Fenster und Kopf z_m1 (v2, Dateien … |
 | O2 | offen | Fundstelle | Charaktereditor, Ohren (Branch phase5/editor-ohren, 03.12.2026): Elben- und Orkohren färben jetzt mit (Klicktest, 11 von 18 … |
 | O3 | offen | Fundstelle | Charaktereditor, Feinschliff (Branch phase5/editor-feinschliff, 03.12.2026): Offen: (1) Elbenohr innen bei freier Hautfarbe … |
 | O5 | offen | einzeln | Umbau auf den Stil „Zunftlade“ (Entscheidung unten „Stil der Oberfläche“): vor dem Umbau Entwürfe zeigen; dann Tafeln, … |
-| O11 | offen · in Arbeit | einzeln | (von kern) Erbgut (Charakter-Editor, Phase 1): Knopf „Erbgut neu würfeln“ im Entwicklerfenster bei der Person (wie … |
+| O11 | erledigt (28.12.) | einzeln | (von kern) Erbgut (Charakter-Editor, Phase 1): Knopf „Erbgut neu würfeln“ im Entwicklerfenster bei der Person (wie … |
 | O12 | wartet auf den Nutzer | einzeln | DirectX 12 im Export: Godot legt D3D12Core.dll und d3d12SDKLayers.dll nur bei, wenn application/export_d3d12 der … |
 | O14 | offen | einzeln | (von Kern) Mehrere Marktplätze je Stadt (Köln: Heumarkt, Alter Markt, Neumarkt; Branch phase5/gehtempo): Ein Stadtmarkt mit … |
 | O15 | offen | Fundstelle | (von Kern) Jahreszeiten mit Folgen (Datenversion 69, Stadtwirtschaft.Jahreszeiten): Die Meldungen kommen schon … |
@@ -699,13 +700,13 @@ Stand und Beleg wie in [offene-punkte-2712.md](offene-punkte-2712.md). „Fundst
 | O25 | offen | Fundstelle | Entscheidungsbrief: Ton meldung_entscheidung (Glockenspiel, vom Nutzer gewählt; die Mahnung hat den eigenen Ton … |
 | O28 | offen | Fundstelle | (3D-Handschuh) Knöchelreihe nicht klar, Rücken weiter weich, Schlaufe unter dem kleinen Finger, Mulde Daumen/Handballen … |
 | O32 | offen (gekürzt) | einzeln | Ratskammer ins Thema umstellen: Der Reiter „Ämter“ (Ratsbaum) und die Kurzübersicht sind im Thema rat_thema.tres. Die … |
-| O40 | offen · in Arbeit | einzeln | (von Kern) „Härte der Zeit“ stellt seit Datenversion 94 auch den strengen Winter (15 / 20 / 30 % der Winter, … |
+| O40 | erledigt (28.12.) | einzeln | (von Kern) „Härte der Zeit“ stellt seit Datenversion 94 auch den strengen Winter (15 / 20 / 30 % der Winter, … |
 | O41 | offen | Fundstelle | (3D-Briefe) Ein Brief, der das Blatt ganz streckt (ab etwa sieben Zeilen-Blöcken), ist bei 1600 × 900 rund 860 Pixel hoch … |
 | O42 | erledigt, Rest offen | einzeln | (Hinterzimmer) Schritt 2: Buchmodell auf dem Kartentisch bzw. vorhandene Buchschau (BuchAblauf); die Zeichen sind die … |
 | O49 | offen | Fundstelle | (Zunftlade, Teil 2) Die alten Tafeln haben ihre festen Farben und Größen weiter im Code (rund 800 Stellen); auf dem … |
-| O52 | offen · in Arbeit | einzeln | (von Kern) Seit der Halt der Ratssitzung entfernt ist (30.11.2026), wird RatssitzungAnzeige.AmZug nur noch mit null … |
-| O53 | offen · in Arbeit | einzeln | (von Kern) Kundschaft des Geldleihers anzeigen (Verwaltung der Wechselstube): Bankwesen.Kundschaft(betrieb) (0–1, Anteil des … |
-| O56 | offen · in Arbeit | einzeln | (von Kern) Hauschronik, Urteile (14.12.2026, Branch phase5/hauschronik): neue Chronikart.Urteil (Schuldspruch des … |
+| O52 | erledigt (28.12.) | einzeln | (von Kern) Seit der Halt der Ratssitzung entfernt ist (30.11.2026), wird RatssitzungAnzeige.AmZug nur noch mit null … |
+| O53 | erledigt (28.12.) | einzeln | (von Kern) Kundschaft des Geldleihers anzeigen (Verwaltung der Wechselstube): Bankwesen.Kundschaft(betrieb) (0–1, Anteil des … |
+| O56 | erledigt (28.12.) | einzeln | (von Kern) Hauschronik, Urteile (14.12.2026, Branch phase5/hauschronik): neue Chronikart.Urteil (Schuldspruch des … |
 | O57 | offen | einzeln | (Texte, 22.12.2026) Bei Ratsfrauen steht in den Meinungsgründen noch „ihn“ („Hat ihn verklagt“, „Stimmte im Rat gegen ihn“). … |
 | O59 | wartet auf den Nutzer, neu | einzeln | (von Kern) Rest aus PR #177, nur ein Vorschlag: neben der Nachfrage auch die Einwohner der Stadt nennen … |
 | O62 | offen, neu | einzeln | (Lagerfenster, LA-5, vom Nutzer mit ja entschieden) Tresor und Waffenkammer mit Bildern zeigen und die Einrichtung dort … |
@@ -715,10 +716,10 @@ Stand und Beleg wie in [offene-punkte-2712.md](offene-punkte-2712.md). „Fundst
 | M6 | unklar | Fundstelle | (von Modelle, an Darstellung) Shader des Geländes (boden*.gdshader*, acker, gras, fernland, bodennebel) und Fels-Farbe in … |
 | M9 | offen | Fundstelle | berg_grube.glb kommt in Godot ohne vertex_color_use_as_albedo an (die Umlandbetriebe mit denselben Importeinstellungen … |
 | M15 | erledigt (gegenstandslos), Rest offen | einzeln | (Karren-Nachtrag, Rest) Köpfe und Mähne der Zugtiere: Pferdekopf nah eckig und glatt (Unterteilung/Glättung), Ochsenrumpf … |
-| M17 | offen · in Arbeit | einzeln | (Neubau Rathaus) tools/modelle/pruefen.py kennt weiter den Modus --innen --sonderbau (früher für rathaus_innen.glb), er hat … |
+| M17 | erledigt (28.12.) | einzeln | (Neubau Rathaus) tools/modelle/pruefen.py kennt weiter den Modus --innen --sonderbau (früher für rathaus_innen.glb), er hat … |
 | M24 | offen, im Spiel prüfen | Fundstelle | (Neubau Stufe 2/3) Nicht geprüft: das Bild im Spiel (kein Klicktest mit Vulkan; nur Blender-Kontrollbilder und --headless), … |
 | M29 | erledigt (gegenstandslos), Rest offen | einzeln | (von Modelle, an Oberfläche) Ork und Oger stehen nicht in Hauptmenue.Spielbare, die Köpfe ork_m1 und oger_m1 sind im Editor … |
-| M31 | offen · in Arbeit | einzeln | (von Infra, Doku-Aufräumen 20.12.2026) darstellung_dreiecke_zwerg_elb_s3.md und darstellung_geometrie_zwerg_elb_s3.md liegen … |
+| M31 | erledigt (28.12.) | einzeln | (von Infra, Doku-Aufräumen 20.12.2026) darstellung_dreiecke_zwerg_elb_s3.md und darstellung_geometrie_zwerg_elb_s3.md liegen … |
 | M32 | offen, im Spiel prüfen | Fundstelle | (von Modelle, Texturkorrektur KF-1/KF-2) Die nachgemalten Köpfe sind im Charaktereditor mit Vulkan geprüft … |
 | M33 | offen | Fundstelle | (von Modelle, Halsübergang) Alle acht Stufe-20-Körper sind übernommen (Runde 2, Tabelle unten). Reste: Unter Bewegung kippen … |
 | M34 | erledigt, Rest offen | einzeln | (von Modelle, Halslänge Runde 3) z_w1 und h_w1 haben einen kürzeren Hals (Runde 5: Kopf 18,5 und 25,6 mm tiefer, Tabelle … |
