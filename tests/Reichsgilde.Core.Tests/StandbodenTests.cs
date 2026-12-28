@@ -47,12 +47,13 @@ static class StandbodenTests
             }
         }),
 
-        ("Marktplatz am Boden: der Heumarkt folgt dem Gelände, der Alte Markt ist eben; ohne die Regel stünde der Heumarkt 1,47 m über dem Boden", () =>
+        ("Marktplatz am Boden: Heumarkt und Alter Markt folgen dem Gelände, der Neumarkt ist eben; ohne die Regel stünde der Heumarkt 1,47 m über dem Boden", () =>
         {
             var k = Karte("koeln");
             var heumarkt = k.Marktplaetze.Single(m => m.Katalog == Stadtkarte.MarktringKatalog);
             Pruefe.Wahr(k.FolgtDemBoden(heumarkt), "Heumarkt folgt dem Boden");
-            Pruefe.Wahr(k.Marktplaetze.Where(m => m != heumarkt).All(m => !k.FolgtDemBoden(m)), "die anderen sind eingeebnet");
+            Pruefe.Wahr(k.FolgtDemBoden(k.Marktplaetze.Single(m => m.Name == "Alter Markt")), "Alter Markt: am Rand bis 13 cm");
+            Pruefe.Wahr(!k.FolgtDemBoden(k.Marktplaetze.Single(m => m.Name == "Neumarkt")), "der Neumarkt ist eben");
             var ecken = Kartengrenzen.GebaeudeEcken(heumarkt.Baustein, heumarkt.Punkt[0], heumarkt.Punkt[1], heumarkt.Drehung, heumarkt.Massstab);
             Pruefe.Ungefaehr(1.47, k.Gelaendeform.Fundament(ecken).Tiefe, 0.02);
             Pruefe.Ungefaehr(k.Gelaendeform.Hoehe(heumarkt.Punkt[0], heumarkt.Punkt[1]), k.Fundament(heumarkt).Hoehe, 1e-9);

@@ -753,6 +753,16 @@ public sealed class Gelaendeform
     public Fundament Platzboden(IReadOnlyList<Kartenort> umriss) =>
         Fundament(umriss) is { Tiefe: > 0 } ? new Fundament(Hoehe(umriss.Average(p => p.X), umriss.Average(p => p.Z)), 0) : Fundament(umriss);
 
+    /// <summary>Um so viel (Meter) schwankt der Boden unter einem Umriss: höchster minus tiefster Punkt nach dem Einebnen (Ecken und Rasterpunkte darin).</summary>
+    public double Unebenheit(IReadOnlyList<Kartenort> umriss)
+    {
+        if (IstFlach || umriss.Count == 0) return 0;
+        double hoch = double.MinValue, tief = double.MaxValue;
+        foreach (var h in Proben(umriss, boden: true))
+            (hoch, tief) = (Math.Max(hoch, h), Math.Min(tief, h));
+        return hoch - tief;
+    }
+
     /// <summary>Die Höhen unter einem Umriss: die Ecken, dazu jeder Rasterpunkt darin (vom Boden oder vom gespeicherten Raster).</summary>
     private IEnumerable<double> Proben(IReadOnlyList<Kartenort> umriss, bool boden)
     {
