@@ -16,7 +16,7 @@ import arzneiform, speisform  # noqa: E402
 from duftstreifen import RAND  # noqa: E402
 
 STOFF = 'Duftware_'
-VERDECKT = ('blume', 'moschusduft', 'heiligenduft', 'giftdolch', 'schattendolch', 'fechterduft',)
+VERDECKT = ('blume', 'moschusduft', 'heiligenduft', 'giftdolch', 'schattendolch', 'fechterduft', 'politur'); RAND_INNEN = dict(politur=1e-5)
 WEITE = dict(politur=.03, fechterduft=.02, blume=.02, moschusduft=.015, heiligenduft=.015, giftdolch=.012, schattendolch=.012)
 arzneiform.LINIEN.update(RAND)
 
@@ -229,7 +229,7 @@ def giftdolch(fern=False):
     kx = X(108); kz = lage(kx); KN = ('flach', 'knauf', 'z', (kx-1.6, kx+1.6), (-1.85, 1.85), 'zwinge'); bl = lambda y: (489-y)/je
     q = [[(502, 440), (486, 385), (482, 340), (497, 296), (524, 276), (549, 284), (557, 300)], [(500, 535), (512, 580), (506, 628), (483, 662), (455, 670), (437, 652), (438, 634)]]; rolle = ((543, 302), (454, 643))
     if fern:
-        t = [(L([H[0], H[3], H[6]]), O('leder', 545, 1362, W)), (L([Ort[0], Ort[3]]), O('ort', 1366, 1486, [(a, b) for a, b, _ in Ort])), (L([(158, 40, .76), Gr[2], Gr[4]]), O('griff', 190, 474, [(a, b) for a, b, _ in Gr]))]
+        t = [(L([H[0], H[3], H[6]]), O('leder', 545, 1362, W)), (L([Ort[0], (1481.6, 7, .14)]), O('ort', 1366, 1486, [(a, b) for a, b, _ in Ort])), (L([(158, 40, .76), Gr[2], Gr[4]]), O('griff', 190, 474, [(a, b) for a, b, _ in Gr]))]
         t.append((f'cyl(1.75,1.3,segs=8) | move({kx:.3f},0,{kz:.3f})', KN)); g = X(498); t.append((f'box(1.6,2.6,1.55) | move({g:.3f},0,{lage(g):.3f})', ('flach', 'block', 'z', (g-.65, g+.65), (-1.3, 1.3), 'zwinge')))
         for Q, r in ((q[0], 1), (q[1], -1)): P = [(X(x), yy(y), lage(X(x))) for x, y in (Q[0], Q[2], Q[4], Q[-1])]; t.append((bahn(kreis(.4, 4), P, ende=.7), ('stange', 'querstange', P, (0, 0, 1))))
         g = X(610); t.append((um_x(loft([(x, schnitt(wert(B, x)+.08, wert(D, x)+.08, lage(x), F)) for x in (X(585), X(635))])), ('kasten', 'band', 3)))
@@ -270,7 +270,7 @@ def schattendolch(fern=False):
     g = X(503); lz = lage(g); PA = ('flach', 'querstange', 'y', None, None, None)
     def kn(n): return (um_x(loft([(X(p), [(-lage(X(p))-d*sin(2*pi*(i+.5)/n), w/je*cos(2*pi*(i+.5)/n)) for i in range(n)][::-1]) for p, w, d in ((50, 26, .5), (92, 72, 1.12), (136, 40, .72))])), ('flach', 'knauf', 'z', (X(50), X(136)), (-1.85, 1.85), 'zwinge'))
     def stab(T): return (um_y(loft([(y, [(g-b, lz-h*.55), (g-b*.55, lz-h), (g+b*.55, lz-h), (g+b, lz-h*.55), (g+b, lz+h*.55), (g+b*.55, lz+h), (g-b*.55, lz+h), (g-b, lz+h*.55)]) for y, b, h in T])), ('stab', g, 4.12, .47))
-    if fern: return [(L([H[0], H[2], H[5]]), O('leder', 545, 1262, W)), (L([Ort[0], Ort[3]]), O('ort', 1262, 1486, [(a, b) for a, b, _ in Ort])), (L([(128, 38, .7), Gr[2], (492, 41, .8)]), O('holz', 156, 462, GW)), kn(6), (f'box(1.1,8.24,1.35) | move({g:.3f},0,{lz:.3f})', ('stab', g, 4.12, .47)),
+    if fern: return [(L([H[0], H[2], H[5]]), O('leder', 545, 1262, W)), (L([Ort[0], (1488, 7, .14)]), O('ort', 1262, 1486, [(a, b) for a, b, _ in Ort])), (L([(128, 38, .7), Gr[2], (492, 41, .8)]), O('holz', 156, 462, GW)), kn(6), (f'box(1.1,8.24,1.35) | move({g:.3f},0,{lz:.3f})', ('stab', g, 4.12, .47)),
                      (um_x(loft([(X(p), schnitt(88/je, .8, lage(X(p)), F)) for p in (520, 552)])), O('mund', 520, 552, [(500, 88), (600, 88)]))]
     t = [(L(H), O('leder', 545, 1262, W)), (L(Ort), O('ort', 1262, 1460, [(a, b) for a, b, _ in Ort])), kugel('zwinge', .34, (X(1471), 0, lage(X(1471))+.04), 7, 4, 2), (L(Gr), O('holz', 156, 462, GW)), kn(8),
          stab([(-4.12, .42, .5), (-4.02, .5, .6), (-3.4, .42, .58), (-1.3, .38, .62), (-.45, .47, .82), (.45, .47, .82), (1.3, .38, .62), (3.4, .42, .58), (4.02, .5, .6), (4.12, .42, .5)])]

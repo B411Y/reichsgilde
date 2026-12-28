@@ -252,8 +252,8 @@ def verschatten(o, weite, partner=(), stufe=(.38, .70)):
     f.data.foreach_set('color', a.ravel())
 
 
-def innen_weg(o):
-    """Flächen weglassen, die ganz in einem anderen geschlossenen Teil liegen (Rand .2 mm); Außenflächen und Normalen bleiben."""
+def innen_weg(o, rand=2e-4):
+    """Flächen weglassen, die ganz in einem anderen geschlossenen Teil liegen (rand in m); Außenflächen und Normalen bleiben."""
     m = o.data; V = [v.co.copy() for v in m.vertices]; P = [tuple(p.vertices) for p in m.polygons]; vater = list(range(len(V))); ort = {}
     def wurzel(i):
         while vater[i] != i: vater[i] = vater[vater[i]]; i = vater[i]
@@ -265,7 +265,7 @@ def innen_weg(o):
     for k, p in enumerate(P): teile.setdefault(wurzel(p[0]), []).append(k)
     baum = {t: BVHTree.FromPolygons(V, [P[k] for k in K]) for t, K in teile.items()}
     def drin(b, p):
-        if b.find_nearest(p)[3] < 2e-4: return False
+        if b.find_nearest(p)[3] < rand: return False
         for r in (Vector((.31, .17, .93)), Vector((-.52, .77, -.36))):
             n, q = 0, p
             while n < 200:
@@ -326,7 +326,7 @@ for ware, knoten in form.alle().items():
         partner = [q for q in fertig if ware == 'silberringe' and not q.name.endswith('_Fern')]
         verschatten(o, getattr(form, 'WEITE', {}).get(ware, .012 if 'kette' in ware else .03), partner, getattr(form, 'SCHATTEN', {}).get(ware, (.38, .70)))
     for o in fertig:
-        if ware in getattr(form, 'VERDECKT', ()): innen_weg(o)
+        if ware in getattr(form, 'VERDECKT', ()): innen_weg(o, getattr(form, 'RAND_INNEN', {}).get(ware, 2e-4))
     bpy.ops.object.select_all(action='DESELECT')
     for o in fertig:
         o.select_set(True); o.data.calc_loop_triangles()

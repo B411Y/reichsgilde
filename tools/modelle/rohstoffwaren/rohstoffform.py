@@ -16,7 +16,7 @@ import arzneiform, speisform  # noqa: E402
 from rohstoffstreifen import BLUETE, JASMIN, KRAUT, LAVENDEL, RAND  # noqa: E402
 
 STOFF = 'Rohstoff_'
-VERDECKT = ('gestein', 'garbe')
+VERDECKT = ('gestein', 'garbe', 'kraut', 'edelmetall', 'stoff'); RAND_INNEN = dict.fromkeys(('kraut', 'edelmetall', 'stoff'), 1e-5)
 SCHATTEN = dict(garbe=(.62, .44))      # Stroh lässt Licht durch: Verschattung (Grundwert, Anteil) weicher als sonst (.38, .70)
 SCHATTEN_FERN = dict(garbe=(.68, .20))      # die Fernform hat keine Fugen, so ist sie im Mittel gleich hell wie die Nahform
 WEITE = dict(holz=.05, gestein=.08, garbe=.05, eisen=.03, stoff=.03, wachs=.04, kraut=.02, edelmetall=.03)
@@ -52,7 +52,7 @@ def scheit(fern=False):
     """Eichenscheit mit Rinde, 60 cm lang, 14 cm dick, liegt längs Y."""
     q = random.Random(3); n = 8 if fern else 20; B = [q.uniform(-.42, 0) for _ in range(n)]; st = []
     for z in ((-30, 30) if fern else (-30, -29.4, -10, 11, 29.4, 30)):
-        e = .22 if abs(z) == 30 and not fern else 0; st.append((z, [(((7.2 if fern else 7.0)+(0 if fern else B[i]+q.uniform(-.16, 0))-e)*cos(2*pi*i/n), ((7.2 if fern else 7.0)+(0 if fern else B[i]+q.uniform(-.16, 0))-e)*sin(2*pi*i/n)) for i in range(n)]))
+        e = .22 if abs(z) == 30 and not fern else 0; st.append((z, [(((6.79 if fern else 7.0)+(0 if fern else B[i]+q.uniform(-.16, 0))-e)*cos(2*pi*i/n), ((6.79 if fern else 7.0)+(0 if fern else B[i]+q.uniform(-.16, 0))-e)*sin(2*pi*i/n)) for i in range(n)]))
     return [(um_y(loft(st))+' | move(0,0,7)', ('scheit', 7.0))]
 
 
@@ -83,18 +83,18 @@ def haufen(B, H, name, saat, fern=False):
 def garbe(art, fern=False):
     """Garbe mit Strohband, oben breit aufgefächert. Gerste: 1,0 m, Ähren hängen über, lange Grannen. Roggen: 1,1 m, Ähren aufrecht, kurze Grannen, einzelne Blätter."""
     g = art == 'gerste'; p = 'g_' if g else 'r_'; q = random.Random(art); zb = 44 if g else 47; H = 100 if g else 110; A = ('garbe', p+'unten', p+'oben', zb, H)
-    K = [(1.6, 13.5), (20, 9.6), (36, 6.9), (zb, 5.9), (54, 7.6), (64, 10.6), (73, 13.2), (79, 11.8), (84, 7), (86, 2)] if g else [(1.6, 14.3), (20, 10.5), (38, 7.4), (zb, 6.3), (58, 8.2), (70, 11.6), (80, 13.4), (86, 11.8), (91, 7), (93, 2)]
+    K = [(1.6, 13.5), (20, 9.6), (36, 6.9), (zb, 5.9), (54, 7.6), (64, 10.6), (71, 13.2), (76, 11.8), (81, 7), (83, 2)] if g else [(1.6, 14.3), (20, 10.5), (38, 7.4), (zb, 6.3), (58, 8.2), (70, 11.6), (78, 13.4), (83, 11.8), (88, 7), (90, 2)]
     def rumpf(z): return next(b+(d-b)*(z-a_)/(c_-a_) for (a_, b), (c_, d) in zip(K, K[1:]) if z <= c_)-1.3      # knapp unter der Oberfläche
     def halm(a, c, dz=0):      # Halm im Winkel a, c = 0 innen bis 1 außen: Weg des Halms, Richtung der Ähre
         u = lambda r, z: (r*cos(a), r*sin(a), z)
-        if g: zt = 101-20*c**2+dz; z = 74-14*c; return [u(min(3+8*c, rumpf(z)), z), u(4+13*c, zt-5), u(6.5+14.5*c, zt)], u(.8, .3-1.0*c)
-        z = 82-12*c; return [u(min(3+8*c, rumpf(z)), z), u(4+15.5*c, 100-20*c**2+dz)], u(.08+.72*c, .95-.2*c)
+        if g: zt = 95.6-18*c**2+dz; z = 72-13*c; return [u(min(3+8*c, rumpf(z)), z), u(4+13*c, zt-5), u(6.5+14.5*c, zt)], u(.8, .3-1.0*c)
+        z = 79-11*c; return [u(min(3+8*c, rumpf(z)), z), u(4+15.5*c, 96-19*c**2+dz)], u(.08+.72*c, .95-.2*c)
     norm = lambda d: tuple(v/math.hypot(*d) for v in d)
     if fern:
-        n = 8; r = lambda z, h: (h, [(z*cos(2*pi*i/n), z*sin(2*pi*i/n)) for i in range(n)]); O = [(0, 16), (zb-2, 6.4), (zb+2, 6.4), (H*.74, 14.4), (H*.83, 5)]
+        n = 8; fdz, fb = (2.5, 1.2) if g else (0, 1.15); r = lambda z, h: (h, [(z*cos(2*pi*i/n), z*sin(2*pi*i/n)) for i in range(n)]); fz = .242 if g else .196; O = [(fz, 16), (zb-2, 6.4), (zb+2, 6.4), (H*.74, 14.4), (H*.83, 5)]
         t = [(loft([r(b, a) for a, b in O[:3]]), A), (loft([r(b, a) for a, b in O[2:]]), A), (loft([r(7.2, zb-2.2), r(7.2, zb+2.2)]), ('kasten', p+'seil', 8))]; N = 18 if g else 15
         for i in range(N):
-            c = max(.2, 1.12*math.sqrt((i+.5)/N)); P, d = halm(i*2.39996, c); d = norm(d); s = P[-1]; E = [tuple(a-b*1.5 for a, b in zip(s, d)), tuple(a+b*(14 if g else 15.5) for a, b in zip(s, d))]; L = math.dist(*E)
+            c = max(.2, 1.12*math.sqrt((i+.5)/N)); P, d = halm(i*2.39996, c, fdz); P = P[:1]+[(x*fb, y*fb, z) for x, y, z in P[1:]]; d = norm(d); s = P[-1]; E = [tuple(a-b*1.5 for a, b in zip(s, d)), tuple(a+b*(14 if g else 15.5) for a, b in zip(s, d))]; L = math.dist(*E)
             t.append((lage(loft([(0, kreis(.7, 4)), (L*.4, kreis(3.3, 4)), (L, kreis(.25, 4))]), E[0], d), ('stange', p+'aehre', E, None))); t.append(strang(p+'halm', [P[0], tuple(a+b*.6 for a, b in zip(s, d))], .6, 3))
         return t
     n = 24; t = [(loft([(z, [((r*(1+.05*(-1)**i)+q.uniform(-.12, .12))*cos(2*pi*i/n), (r*(1+.05*(-1)**i)+q.uniform(-.12, .12))*sin(2*pi*i/n)) for i in range(n)]) for z, r in K]), A)]
@@ -249,7 +249,7 @@ def lavendelbund(fern=False):
         t.append((lage(loft(st+[(L, k_(.1, 0))]), p, d), ('stange', 'dolde', [p, o], (0, 0, 1)))); f = (i-4)/9; t.append(strang('l_stiel', [(b[0]+f*1.1, b[1]-.6, 1.0+.3*(-1)**i), ((b[0]+f*1.4+p[0]*.0)*.55+p[0]*.45, b[1]*.5+p[1]*.5, z*.6+.45), p], .185, 3))
     if not fern:
         for U, o, z, n in LL: t.append(speisform.blatt('laub', LAVENDEL, U, o, k, 0, -90+n, 0, X(o, z), .05)); c = [sum(p[i] for p in U)/len(U) for i in (0, 1)]; t.append(strang('l_stiel', [b, X([(o[i]*.85+c[i]*.15) for i in (0, 1)], z)], .13, 4))
-    return t+bund('l_stiel', x0, y0, k, (214, 603), 0, .24, e, 3, [(216, 616), (252, 735), (283, 700)], fern, (1.1, .95))
+    t += bund('l_stiel', x0, y0, k, (214, 603), 0, .24, e, 3, [(216, 616), (252, 735), (283, 700)], fern, (1.1, .95)); return [(a[0]+' | move(0,0,.06)', *a[1:]) for a in t] if fern else t
 
 
 JST = [([(705, 600), (693, 545), (690, 480), (696, 400), (706, 300), (724, 215), (734, 130), (752, 128), (770, 110)], -.6), ([(700, 600), (676, 530), (640, 450), (608, 372), (565, 315), (528, 272), (508, 235), (490, 200)], .8), ([(745, 600), (758, 520), (785, 440), (825, 385), (870, 340), (925, 290), (975, 255), (1015, 212)], .9),
@@ -264,7 +264,8 @@ JK = [((702, 53), (734, 130), 0), ((772, 20), (745, 128), 0), ((475, 150), (492,
 
 def jasmin(fern=False):
     """Jasminzweige in einem Krug aus rotem Ton, zusammen 40 cm hoch, Krug 17 cm."""
-    k = 1/24.2; X = lambda p, y=0: ((p[0]-737)*k, y, (980-p[1])*k); A = ('gefaess', 'krug', 'krug', .01); P = [((b-a)/2*k, z) for z, _, a, b in RAND['krug']]
+    k = 1/24.007; hz = 1.088 if fern else 1      # fern fehlen die Knospen, dafür sind die Zweige etwas höher
+    X = lambda p, y=0: ((p[0]-737)*k, y, (980-p[1])*k if (980-p[1])*k < 17 else 17+((980-p[1])*k-17)*hz); A = ('gefaess', 'krug', 'krug', .01); P = [((b-a)/2*k, z) for z, _, a, b in RAND['krug']]
     H = [X(p) for p in ((800, 636), (830, 612), (868, 602), (905, 625), (915, 665), (902, 712), (880, 757), (858, 792))]
     tief = lambda j, x: JST[j][1]*2.2*max(0, min(1, (600-x)/420))*(-1 if False else 1)        # je Zweig wächst die Tiefe mit der Höhe
     pf = [[X(p, tief(j, p[1])) for p in S] for j, (S, _) in enumerate(JST)]

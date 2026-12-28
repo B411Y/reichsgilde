@@ -49,9 +49,9 @@ def papier(fern=False):
     """Stapel Hadernpapier 30 x 22 x 10 cm mit unruhigem Rand, Hanfschnur über Kreuz, oben ein aufgebogener Bogen."""
     q = random.Random(7); A = ('quader', 'bogen', 'stapel', (15, 11, 0, 9)); d = .2
     if fern:
-        return [(loft([(0, rechteck(14.9, 10.9)), (9.2, rechteck(14.9, 10.9))]), A),
+        return [(loft([(-.04, rechteck(14.9, 10.9)), (9.2, rechteck(14.9, 10.9))]), A),
                 strang('schnur', [(-15, .3, 9.2), (15, .3, 9.2), (15, .3, .31), (-15, .3, .31)], .3, 3, True), strang('schnur', [(-.6, -11, 9.25), (-.6, 11, 9.25), (-.6, 11, .31), (-.6, -11, .31)], .3, 3, True),
-                (f'icosphere(.55,subdiv=0) | move(-0.6,0.3,9.45)', kasten('schnur', 6))]
+                (f'icosphere(.55,subdiv=0) | scale(1.3,1.3,1.4) | move(-0.6,0.3,10.075)', kasten('schnur', 6))]
     st = [(0, rand(14.5, 10.5, 7, 5, .2, q))]
     for i in range(10): z = i*.9; st += [(z+.42, rand(14.95-.25*(i % 3 == 1), 10.95-.2*(i % 4 == 2), 7, 5, .16, q)), (z+.88, rand(14.55, 10.55, 7, 5, .2, q))]
     X = [-15, -13.2, -10.5, -7.5, -4, -.6, 3, 6.5, 9, 10.8, 12.3, 13.6, 14.7]; U = {x: (q.uniform(-.25, .25), q.uniform(-.25, .25)) for x in X}
@@ -109,6 +109,7 @@ def lehrschrift(fern=False, schleife=True):
     """Pergamentrolle 23 cm lang, 5,5 cm dick, liegt längs Y, mit Lederriemen; oben die Schleife."""
     R = 2.75; r = .16; A = ('mantel', 'pergament', 'y', (0, R+r), 11.5, -11.5, 'spirale'); zm = R+r
     if fern:
+        zm -= .115      # die flache Seite liegt auf
         t = [(um_h(loft([(-11.5, kreis(2.94, 8)), (11.5, kreis(2.94, 8))]))+f' | move(0,0,{zm})', A)]
         t.append((um_h(loft([(-.5, kreis(3.06, 8)), (.5, kreis(3.06, 8))]))+f' | move(0,0,{zm})', kasten('riemen', 9)))
         return t+([(f'icosphere(.8,subdiv=0) | scale(1.6,1.2,0.6) | move(0,0,{2*R+2*r+.2})', kasten('riemen', 9))] if schleife else [])

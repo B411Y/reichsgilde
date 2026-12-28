@@ -24,10 +24,10 @@ Vorgabe: In der Stadtansicht die Ketten immer in der vorhandenen Fernform zeigen
 
 | Fernstufe, Ware ebenfalls fern | Dreiecke | Zeichenaufrufe |
 |---|---|---|
-| Gestell und Tisch allein (`Stand_Fern`), ab 35 m | 755 | 1 |
-| 32 bis 35 m, dazu das Prunkschwert | 951 | 2 |
-| 30 bis 32 m, dazu 4 Hämmer und 3 Zangen | 1.829 | 4 |
-| mit der ganzen Ware (Bild auf der Tafel) | 5.897 | 13 |
+| Gestell und Tisch allein (`Stand_Fern`), ab 35 m | 777 | 1 |
+| 32 bis 35 m, dazu das Prunkschwert | 973 | 2 |
+| 30 bis 32 m, dazu 4 Hämmer und 3 Zangen | 1.851 | 4 |
+| mit der ganzen Ware (Bild auf der Tafel) | 5.919 | 13 |
 
 Ohne Tritt (44) und Plane (28), ohne Schatten, gleiche Stücke zusammen gezeichnet. Die Meterangaben folgen `sicht_m`, gerechnet als Abstand einer perspektivischen Kamera. Als `VisibilityRange` taugen sie in der Stadtansicht nicht, weil deren Kamera immer 150 m entfernt steht: beim Einbau in Bildhöhe umrechnen (Abstand × 1,155 bei 60°) und die Grenzen im Spiel festlegen.
 
@@ -35,10 +35,10 @@ Ohne Tritt (44) und Plane (28), ohne Schatten, gleiche Stücke zusammen gezeichn
 
 | Holzwarenstand | Dreiecke | Zeichenaufrufe |
 |---|---|---|
-| nah, Gestell und Tisch | 20.649 | 2 |
-| nah, mit der ganzen Ware | 48.787 | 9 |
-| fern, Gestell und Tisch (`Stand_Fern`) | 763 | 1 |
-| fern, mit der ganzen Ware | 5.303 | 8 |
+| nah, Gestell und Tisch | 20.685 | 2 |
+| nah, mit der ganzen Ware | 48.823 | 9 |
+| fern, Gestell und Tisch (`Stand_Fern`) | 785 | 1 |
+| fern, mit der ganzen Ware | 5.325 | 8 |
 
 Ohne Tritt (300, fern 44), ohne Plane (2.008, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 
@@ -93,9 +93,9 @@ Ohne Plane (1.904, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 | Stand Duftwaren | Dreiecke | Zeichenaufrufe |
 |---|---|---|
 | nah, Gestell, Tisch und Tritt | 17.604 | 3 |
-| nah, mit der ganzen Ware | 64.753 | 10 |
+| nah, mit der ganzen Ware | 64.543 | 10 |
 | fern, `Stand_Fern` und Tritt | 704 | 2 |
-| fern, mit der ganzen Ware | 7.281 | 9 |
+| fern, mit der ganzen Ware | 7.137 | 9 |
 
 Ohne Plane (1.852, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 
@@ -104,9 +104,9 @@ Ohne Plane (1.852, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 | Stand Rohstoffe | Dreiecke | Zeichenaufrufe |
 |---|---|---|
 | nah, Gestell, Tisch und Tritt | 20.824 | 3 |
-| nah, mit der ganzen Ware | 87.101 | 18 |
+| nah, mit der ganzen Ware | 86.480 | 18 |
 | fern, `Stand_Fern` und Tritt | 818 | 2 |
-| fern, mit der ganzen Ware | 7.456 | 17 |
+| fern, mit der ganzen Ware | 7.406 | 17 |
 
 Ohne Plane (1.956, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 
