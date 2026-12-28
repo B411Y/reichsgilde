@@ -183,7 +183,7 @@ internal sealed partial class Figurbueste : Node3D
     /// <summary>Beide Netze dieses Kopfs liegen mit der heutigen Tönung bereit.</summary>
     internal bool KopfBereit(string kopf) => Fertig.ContainsKey((kopf, Daten.Datei, true)) && Fertig.ContainsKey((kopf, Daten.Datei, false));
 
-    /// <summary>Vergisst alle fertigen Köpfe, sobald der Editor schließt. Jeder hält zwei Netze mit sämtlichen Formen, die Partie braucht keins davon.</summary>
+    /// <summary>Vergisst alle fertigen Köpfe, sobald die letzte Vorschau mit Körper weg ist (Editor, Porträt der Leiste). Jeder hält zwei Netze mit sämtlichen Formen.</summary>
     internal static void VorratLeeren() => Fertig.Clear();
 
     /// <summary>

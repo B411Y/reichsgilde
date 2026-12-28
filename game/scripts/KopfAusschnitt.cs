@@ -21,6 +21,29 @@ internal readonly record struct KopfAusschnitt(float KopfhoeheCm, float StartCm,
         return (hoehe, mitte);
     }
 
+    /// <summary>
+    /// Bildhöhe und Bildmitte mit einem festen Ausschnitt, falls es einen gibt: Die Büste im Porträt bleibt stehen, auch wenn Haar oder Bart wechseln.
+    /// Ohne festen Ausschnitt gilt der Zoom.
+    /// </summary>
+    public (float Hoehe, float Mitte) BildCm((float Hoehe, float Mitte)? fest, float wunschCm, float ueberstandCm, (float Oben, float Unten)? figur = null, float zugabeCm = 0,
+        float haarObenCm = 0, float verdecktOben = 0) =>
+        fest is { } f ? MitHaarplatz(f, haarObenCm, verdecktOben) : ZoomCm(wunschCm, ueberstandCm, figur, zugabeCm);
+
+    /// <summary>Luft über der Frisur im festen Ausschnitt: für Nicken, Neigen und Atmen.</summary>
+    public const float HaarRandCm = .7f;
+
+    /// <summary>
+    /// Reicht der feste Ausschnitt für diese Frisur nicht, wird er nach oben weiter. Die Unterkante bleibt, so bleiben Kragen und Hausfarbe im Bild.
+    /// </summary>
+    /// <param name="haarObenCm">Höchste Strähne über dem Drehpunkt, 0 ohne Haar.</param>
+    /// <param name="verdecktOben">Anteil der Bildhöhe, den der Rahmen oben abdeckt (Steinbogen der Leiste).</param>
+    public static (float Hoehe, float Mitte) MitHaarplatz((float Hoehe, float Mitte) fest, float haarObenCm, float verdecktOben = 0)
+    {
+        var unten = fest.Mitte - fest.Hoehe / 2;
+        var hoehe = (haarObenCm + HaarRandCm - unten) / (1 - verdecktOben);
+        return haarObenCm <= 0 || hoehe <= fest.Hoehe ? fest : (hoehe, unten + hoehe / 2);
+    }
+
     /// <summary>0 in der Kopfansicht (mit ganzem Bart und hoher Frisur, <paramref name="zusatzCm"/>), 1 bei der ganzen Figur.</summary>
     public float AnteilFigur(float hoeheCm, float zusatzCm, (float Oben, float Unten) figur) =>
         Math.Clamp((hoeheCm - StartCm - zusatzCm) / Math.Max(1, FigurhoeheCm(figur) - StartCm - zusatzCm), 0, 1);

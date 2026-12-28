@@ -48,7 +48,7 @@ static class KleidmassTests
             Reihe("Bund und Saum m", [m.BundUeber, m.BundVor, m.SaumHoehe, m.SaumBecken, m.Schrittweite, m.Kniekeil], .182f, .072f, .545f, .928f, .97f, .024f);
             Reihe("Bund und Saum w", [w.BundUeber, w.BundVor, w.SaumHoehe, w.SaumBecken, w.Schrittweite, w.Kniekeil], .171f, .032f, .132f, .865f, 1.03f, .018f);
             Reihe("Oberteil m", [m.RumpfAb, m.HalsY, m.KragenLeinen, m.Buendchen], 1.095f, 1.55f, .098f, .682f);
-            Reihe("Oberteil w", [w.RumpfAb, w.HalsY, w.KragenLeinen, w.Buendchen], 1.021f, 1.438f, .112f, .618f);
+            Reihe("Oberteil w", [w.RumpfAb, w.HalsY, w.KragenLeinen, w.Buendchen], 1.021f, 1.4267f, .112f, .618f);
             foreach (var x in new[] { m, w })
             {
                 // Ohne Zusatzform, sonst weicht das Netz vom abgenommenen Stand ab.

@@ -24,6 +24,7 @@
     <!-- Wertigkeit der Waren für das Marktfenster (ohne Godot) – WarenwertigkeitTests.cs -->
     <Compile Include="..\..\game\scripts\Warenwertigkeit.cs" Link="Ansagen\Warenwertigkeit.cs" />
     <!-- Kisten der Warenstapel im Lager (ohne Godot) – WarenbehaelterTests.cs -->
+    <Compile Include="..\..\game\scripts\Kaminplan.cs" Link="Darstellung\Kaminplan.cs" />
     <Compile Include="..\..\game\scripts\Warenbehaelter.cs" Link="Darstellung\Warenbehaelter.cs" />
     <Compile Include="..\..\game\scripts\Marktrechnung.cs" Link="Ansagen\Marktrechnung.cs" />
     <!-- Wimpel zum Festmarkt: Durchhang und freie Höhe (ohne Godot) – FestwimpelTests.cs -->
@@ -40,11 +41,18 @@
     <Compile Include="..\..\game\scripts\Geleitfolge.cs" Link="Begleitschutz\Geleitfolge.cs" />
     <Compile Include="..\..\game\scripts\EditorWahl.cs" Link="Charaktereditor\EditorWahl.cs" />
     <Compile Include="..\..\game\scripts\Haarpalette.cs" Link="Charaktereditor\Haarpalette.cs" />
+    <Compile Include="..\..\game\scripts\BartHaut.cs" Link="Charaktereditor\BartHaut.cs" />
+    <Compile Include="..\..\game\scripts\BartDichte.cs" Link="Charaktereditor\BartDichte.cs" />
+    <Compile Include="..\..\game\scripts\BartMimik.cs" Link="Charaktereditor\BartMimik.cs" />
     <Compile Include="..\..\game\scripts\HaarAnpassung.cs" Link="Charaktereditor\HaarAnpassung.cs" />
     <Compile Include="..\..\game\scripts\HaarAnsatzSitz.cs" Link="Charaktereditor\HaarAnsatzSitz.cs" />
+    <Compile Include="..\..\game\scripts\Halskuerzung.cs" Link="Charaktereditor\Halskuerzung.cs" />
     <Compile Include="..\..\game\scripts\HaarBartKette.cs" Link="Charaktereditor\HaarBartKette.cs" />
     <Compile Include="..\..\game\scripts\HaarStreifen.cs" Link="Charaktereditor\HaarStreifen.cs" />
+    <Compile Include="..\..\game\scripts\HaarLicht.cs" Link="Charaktereditor\HaarLicht.cs" />
     <Compile Include="..\..\game\scripts\KopfAusschnitt.cs" Link="Charaktereditor\KopfAusschnitt.cs" />
+    <Compile Include="..\..\game\scripts\Personenbild.cs" Link="Charaktereditor\Personenbild.cs" />
+    <Compile Include="..\..\game\scripts\Portraetlicht.cs" Link="Charaktereditor\Portraetlicht.cs" />
     <Compile Include="..\..\game\scripts\KopfIdle.cs" Link="Charaktereditor\KopfIdle.cs" />
     <!-- Winkelregel des schwingenden Nasenschilds (Schmied Stufe 1) – SchildpendelTests.cs -->
     <Compile Include="..\..\game\scripts\Schildpendel.cs" Link="Charaktereditor\Schildpendel.cs" />
@@ -239,5 +247,6 @@
     <Compile Include="..\..\game\scripts\Dunstzeit.cs" Link="Darstellung\Dunstzeit.cs" />
     <Compile Include="..\..\game\scripts\Schwarmzeit.cs" Link="Darstellung\Schwarmzeit.cs" />
     <Compile Include="..\..\game\scripts\Stubenwahl.cs" Link="Darstellung\Stubenwahl.cs" />
+    <Compile Include="..\..\game\scripts\Raumlaternen.cs" Link="Darstellung\Raumlaternen.cs" />
   </ItemGroup>
 </Project>

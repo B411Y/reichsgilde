@@ -893,6 +893,10 @@ public partial class Stadtansicht : Node3D
         Ladezeit.Dazu("im Bild: Fahrweg und Ampeln", uhr);
     }
 
+    /// <summary>Stellt die Uhr des Büstenlichts (<see cref="Portraetlicht"/>), auch vor dem ersten Bild der Stadt: Sonst stünde dort noch die der vorigen Partie.</summary>
+    internal void BuesteUhrStellen(Spielzeit zeit, double bruchteil = 0) =>
+        Portraetlicht.UhrStellen(_lichtUhrVorgabe is { } lichtUhr ? lichtUhr * 60f : zeit.UhrzeitInMinuten + (float)bruchteil, GezeigteJahreszeit(zeit.Jahreszeit));
+
     private void HimmelZeigen(Spielzeit zeit, double bruchteil, double delta)
     {
         Ladezeit.PhaseStart();
@@ -900,6 +904,7 @@ public partial class Stadtansicht : Node3D
         Ladezeit.Phase("im Bild: FensterNacht");
         WetterAktualisieren(zeit.VergangeneMinuten + bruchteil, zeit.Jahreszeit, delta); // vor dem Licht: Wolken dämpfen es (Stadtansicht.Wetter.cs)
         LichtNachUhrzeit(_lichtUhrVorgabe is { } lichtUhr ? lichtUhr * 60f : zeit.UhrzeitInMinuten + (float)bruchteil, delta, GezeigteJahreszeit(zeit.Jahreszeit)); // Stadtansicht.Licht.cs
+        BuesteUhrStellen(zeit, bruchteil); // die Büste der Leiste folgt derselben Uhr
         Ladezeit.Phase("im Bild: Licht nach Uhrzeit");
         NachtlichterAktualisieren(delta); // Stadtansicht.Nachtlichter.cs
         Ladezeit.Phase("im Bild: Nachtlichter");
@@ -1217,13 +1222,18 @@ public partial class Stadtansicht : Node3D
         return true;
     }
 
-    /// <summary>Fährt die Kamera sanft zu einem Gebäude (Betriebsleiste der Oberfläche, PR #197), einem Hafen oder Schiff (PR #199), der Zoom bleibt. False, wenn es die Kennung nicht gibt oder man drinnen ist.</summary>
+    /// <summary>Fährt die Kamera sanft zu einem Gebäude (Betriebsleiste der Oberfläche, PR #197), einem fremden Wohnhaus, Hafen oder Schiff (PR #199), der Zoom bleibt. False, wenn es die Kennung nicht gibt oder man drinnen ist.</summary>
     public bool Hinfahren(string kennung)
     {
-        if (_innen is not null || (AnsichtZu(kennung) is { } a ? StadtortVon(a) : HafenOderSchiffMitte(kennung)) is not { } mitte) return false;
+        if (_innen is not null || (AnsichtZu(kennung) is { } a ? StadtortVon(a) : HafenOderSchiffMitte(kennung) ?? WohnhausMitte(kennung)) is not { } mitte) return false;
         Kamerafahrt(mitte, _kamera.Size);
         return true;
     }
+
+    /// <summary>Wo das Wohnhaus eines Hauses steht (<see cref="WohnhausKennung"/>), laut Kern – für Häuser ohne betretbare Ansicht (Rivalen).</summary>
+    private Vector3? WohnhausMitte(string kennung) =>
+        _simulation?.Wirtschaft is { } w && w.Konten.FirstOrDefault(k => WohnhausKennung(k) == kennung) is { } konto
+        && w.Bauen.Wohnhaus(konto) is { } haus ? Mitte3(haus.Grundriss) : null;
 
     /// <summary>
     /// Wo dieses Gebäude jetzt in der Stadt steht – das Ziel jeder Fahrt der Stadtkamera. Umziehen kann nur das Wohnhaus des Spielers: Seinen Platz sagt
