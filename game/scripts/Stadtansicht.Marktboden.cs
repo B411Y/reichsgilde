@@ -1,5 +1,6 @@
 using Godot;
 using Reichsgilde.Core.Bauen;
+using Reichsgilde.Core.Kartenwerkstatt;
 
 namespace Reichsgilde;
 
@@ -18,6 +19,39 @@ public partial class Stadtansicht
     private Marktmitte? _marktmitte;
     private ImageTexture? _marktmitteBild;
 
+    /// <summary>Kartenwerkstatt: die Plätze des Entwurfs von jetzt (<see cref="Kartenentwurf.Marktkarte"/>); null, solange kein Platz geändert wurde – dann gilt <see cref="_karte"/>.</summary>
+    private Stadtkarte? _wsMarktkarte;
+    private bool _wsMarktNeu;
+
+    /// <summary>
+    /// Kartenwerkstatt: Ein Platz oder eine Straße an seinen Zugängen hat sich geändert – der Boden folgt nach dem Loslassen (rund 0,25 s). Beim Ziehen
+    /// entsteht keine Änderung, dann rechnet auch nichts.
+    /// </summary>
+    private void MarktbodenVormerken(EntwurfTeil teil)
+    {
+        if (teil is EntwurfGebaeude g ? Stadtkarte.IstMarkt(g.Katalog)
+            : teil is EntwurfWeg w && _entwurf!.Gebaeude.Any(m => m.Anschluesse?.Any(a => a.Weg == w.Name) == true)) _wsMarktNeu = true;
+    }
+
+    /// <summary>Am Ende des Bildes (aus <see cref="Nachziehen"/>).</summary>
+    private void MarktbodenNachziehen()
+    {
+        if (!_wsMarktNeu || _entwurf is null || _entwurf.PinselstrichLaeuft || !SchwerDran()) return;
+        _wsMarktNeu = false;
+        if (_entwurf.Marktkarte() is not { } karte) return; // so nicht lesbar: Der Boden bleibt bis zur nächsten Änderung
+        var anfang = Time.GetTicksUsec();
+        _wsMarktkarte = karte;
+        foreach (var ((i, j), eintrag) in _bodenStoffe) MarktbodenSetzen(i, j, eintrag.Stoff);
+        SchwerGezaehlt(anfang);
+    }
+
+    /// <summary>Die Mitte des Platzes; in der Werkstatt können seine Zugänge gerade nicht stimmen, dann bleibt das Pflaster der Gassen.</summary>
+    private static Marktmitte? MarktmitteVon(Stadtkarte? karte)
+    {
+        try { return Marktmitte.Fuer(karte); }
+        catch (KartenFehler) { return null; }
+    }
+
     /// <summary>Gibt dem Stoff einer Bodenkachel die Marktplätze, die auf ihr liegen (höchstens vier), und die Mitte des Platzes mit Ringfahrbahn.</summary>
     private void MarktbodenSetzen(int ti, int tj, ShaderMaterial stoff)
     {
@@ -27,7 +61,8 @@ public partial class Stadtansicht
         var achsen = new Vector4[4];
         var zahl = 0;
         var ring = false;
-        foreach (var platz in _karte?.Marktplaetze ?? Array.Empty<Kartengebaeude>())
+        var karte = _wsMarktkarte ?? _karte;
+        foreach (var platz in karte?.Marktplaetze ?? Array.Empty<Kartengebaeude>())
         {
             var ecken = Kartengrenzen.GebaeudeEcken(platz.Baustein, platz.Punkt[0], platz.Punkt[1], platz.Drehung, platz.Massstab);
             if (ecken.Max(p => p.X) < x0 - 2 || ecken.Min(p => p.X) > x0 + kachel + 2 || ecken.Max(p => p.Z) < z0 - 2 || ecken.Min(p => p.Z) > z0 + kachel + 2) continue;
@@ -44,7 +79,7 @@ public partial class Stadtansicht
         if (zahl == 0) return;
         stoff.SetShaderParameter("maerkte", lage);
         stoff.SetShaderParameter("maerkte_achsen", achsen);
-        if (!ring || Marktmitte.Fuer(_karte) is not { } mitte) return;
+        if (!ring || MarktmitteVon(karte) is not { } mitte) return;
         if (!ResourceLoader.Exists(MarktsteinFarbe) || Vorladen.Laden<TextureLayered>(MarktsteinFarbe) is not { } farbe) return; // ohne die Texturen bleibt das Pflaster der Gassen
         if (_marktmitteBild is null || !ReferenceEquals(mitte, _marktmitte)) (_marktmitte, _marktmitteBild) = (mitte, MarktmitteBild(mitte));
         stoff.SetShaderParameter("markt_mitte", _marktmitteBild);

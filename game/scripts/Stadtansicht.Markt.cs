@@ -189,9 +189,39 @@ public partial class Stadtansicht
         // Klickfläche (das Pflaster ohne Rand) und Name: Die Kennung „Marktplatz“ (bei weiteren Plätzen „Marktplatz:<Name>“) öffnet die Preistafel (Hauptszene)
         var mitte = new Node3D { Name = "Markt_" + markt.Kennung, Transform = new Transform3D(ansicht.Lage.Basis.Orthonormalized(), ansicht.Mitte + new Vector3(0, ansicht.Hoehe, 0)) };
         AddChild(mitte);
-        var tief = ansicht.Boden is null ? 0f : 1f; // am Hang reicht sie bis unter den tiefsten Rand
-        Klickflaeche(ansicht.Kennung, new Vector3(0, 1 - tief / 2, 0), new Vector3(2 * ansicht.Halbmass.X - 2, 2 + tief, 2 * ansicht.Halbmass.Y - 2), mitte).GetParent().SetMeta("ego_frei", true); // der Platz ist begehbar (Ego-Perspektive)
+        var (flaeche, dick) = (mitte, 2f);
+        if (ansicht.Boden is { } boden)
+        {
+            // am Hang liegt sie schräg auf dem Boden, gleich wie steil er ist
+            var quer = ansicht.Lage.Basis.Orthonormalized().X;
+            var ebene = Standboden.Ebene(ansicht.Mitte.X, ansicht.Mitte.Z, quer.X, quer.Z, ansicht.Halbmass.X, ansicht.Halbmass.Y, boden);
+            flaeche = new Node3D { Name = "Hang", Transform = new Transform3D(Hangbasis(ebene.Laengs, ebene.Quer), new Vector3(0, ebene.Mitte - ansicht.Hoehe, 0)) };
+            mitte.AddChild(flaeche);
+            dick += 2 * ebene.Abweichung;
+        }
+        Klickflaeche(ansicht.Kennung, new Vector3(0, 1, 0), new Vector3(2 * ansicht.Halbmass.X - 2, dick, 2 * ansicht.Halbmass.Y - 2), flaeche).GetParent().SetMeta("ego_frei", true); // der Platz ist begehbar (Ego-Perspektive)
         Beschriftung(markt.Name, new Vector3(0, 6, 0), 56, mitte, ansicht.Kennung);
+    }
+
+    /// <summary>Die Lage einer Fläche, die am Hang schräg liegt: Steigung je Meter in x und z (<see cref="Standboden.Ebene"/>).</summary>
+    private static Basis Hangbasis(float steigungX, float steigungZ)
+    {
+        var x = new Vector3(1, steigungX, 0).Normalized();
+        var oben = new Vector3(-steigungX, 1, -steigungZ).Normalized();
+        return new Basis(x, oben, x.Cross(oben));
+    }
+
+    /// <summary>Legt das Stroh unter einem Stand schräg auf den Hang; gerade reichte es am Talrand nicht bis zum Boden.</summary>
+    private static void StrohAufHang(Node3D stand, Func<float, float, float> boden)
+    {
+        foreach (var fleck in stand.GetChildren().OfType<Decal>().Where(f => f.Name.ToString().StartsWith("Bodenfleck")))
+        {
+            var ort = stand.Transform * fleck.Position;
+            var achse = stand.Basis.Orthonormalized().X;
+            var ebene = Standboden.Ebene(ort.X, ort.Z, achse.X, achse.Z, fleck.Size.X / 2, fleck.Size.Z / 2, boden);
+            fleck.Transform = new Transform3D(Hangbasis(ebene.Laengs, ebene.Quer), fleck.Position with { Y = ebene.Mitte - stand.Position.Y + 0.02f });
+            fleck.Size = fleck.Size with { Y = fleck.Size.Y + 2 * ebene.Abweichung };
+        }
     }
 
     /// <summary>Blickrichtung eines Ankers als Drehung einer Figur: Anker blicken nach −Z, Figuren nach +Z.</summary>
@@ -274,6 +304,7 @@ public partial class Stadtansicht
             modell.Wurzel.Position = lage.Origin;
         }
         modell.Wurzel.Basis = lage.Basis;
+        if (platz.Boden is { } hang) StrohAufHang(modell.Wurzel, hang);
         var stand = new StandAnsicht { Wurzel = modell.Wurzel, Platz = platz };
         // Hindernis: Tisch 2,8 × 1,4 m samt Pfosten und Plane als drei Kreise längs des Tisches; der Handkarren hat hinten eine Deichsel
         foreach (var dx in new[] { -1f, 0f, 1f })

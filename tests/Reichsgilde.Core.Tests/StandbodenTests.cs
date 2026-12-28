@@ -137,5 +137,55 @@ static class StandbodenTests
             for (var i = 0; i < 6; i++) Pruefe.Wahr(Math.Abs(ecken[i].Item2 - 0.17 - neu[i]) < 1e-5, $"Kiste, Ecke {i}: {neu[i]}");
             for (var i = 6; i < 9; i++) Pruefe.Gleich(ecken[i].Item2, neu[i], $"Krug, Ecke {i}");
         }),
+
+        ("Marktplatz am Boden: Leute und Karren stehen nach der Regel des Spiels (FussHoehe) auf jedem Platz am Boden, nie auf einer Platte", () =>
+        {
+            foreach (var name in new[] { "koeln", "greybox", "probestadt", "messstadt" })
+            {
+                var k = Karte(name);
+                foreach (var platz in k.Marktplaetze)
+                {
+                    var (halbX, halbZ) = (platz.Baustein!.Groesse![0] / 2, platz.Baustein.Groesse[1] / 2);
+                    var f = k.Fundament(platz);
+                    Gelaendebild.Fundament? Platte(bool folgt) => Gelaendebild.Platte(folgt, (float)platz.Punkt[0], (float)platz.Punkt[1],
+                        (float)halbX, (float)halbZ, (float)(platz.Drehung * Math.PI / 180), (float)f.Hoehe, (float)f.Tiefe);
+                    double Groesste(Gelaendebild.Fundament? platte)
+                    {
+                        var platten = platte is { } p ? new List<Gelaendebild.Fundament> { p } : null;
+                        var groesste = 0.0;
+                        for (var x = -halbX - 1; x <= halbX + 1; x += 0.5)
+                            for (var z = -halbZ - 1; z <= halbZ + 1; z += 0.5)
+                            {
+                                var (wx, wz) = (platz.Punkt[0] + x, platz.Punkt[1] + z);
+                                var boden = (float)k.Gelaendeform.Hoehe(wx, wz);
+                                groesste = Math.Max(groesste, Math.Abs(Gelaendebild.FussHoehe((float)wx, (float)wz, boden, platten) - boden));
+                            }
+                        return groesste;
+                    }
+                    var d = Groesste(Platte(k.FolgtDemBoden(platz)));
+                    Pruefe.Wahr(d <= 0.05, $"{name}, {platz.Name}: {d:0.000} m über dem Boden");
+                    if (platz.Name == "Heumarkt") Pruefe.Wahr(Groesste(Platte(false)) > 0.5, "Gegenprobe: mit der alten Platte schwebten sie");
+                }
+            }
+        }),
+
+        ("Standboden: Die schräge Ebene trifft den Boden bis zur erlaubten Steigung von 15 %, in jeder Richtung und auch auf einer Kuppe", () =>
+        {
+            for (var grad = 0; grad < 360; grad += 30)
+            {
+                var (ux, uz) = (MathF.Cos(grad * MathF.PI / 180), MathF.Sin(grad * MathF.PI / 180));
+                float Hang(float x, float z) => 0.9f - 0.15f * x + 0.02f * z;
+                var e = Standboden.Ebene(3, 4, ux, uz, 18, 19, Hang);
+                foreach (var u in new[] { -18f, 0f, 18f })
+                    foreach (var v in new[] { -19f, 0f, 19f })
+                        Pruefe.Wahr(Math.Abs(e.Mitte + e.Laengs * u + e.Quer * v - Hang(3 + ux * u - uz * v, 4 + uz * u + ux * v)) < 1e-3, $"Ecke {u}/{v} bei {grad} Grad");
+                Pruefe.Wahr(e.Abweichung < 1e-3, "ein ebener Hang hat keinen Rest");
+            }
+            float Kuppe(float x, float z) => 0.05f * x - 0.002f * z * z;
+            var k = Standboden.Ebene(0, 0, 1, 0, 5, 5, Kuppe);
+            for (var x = -5; x <= 5; x++)
+                for (var z = -5; z <= 5; z++)
+                    Pruefe.Wahr(Math.Abs(k.Mitte + k.Laengs * x + k.Quer * z - Kuppe(x, z)) <= k.Abweichung + 1e-4f, $"{x}/{z} liegt im Rest");
+        }),
     };
 }

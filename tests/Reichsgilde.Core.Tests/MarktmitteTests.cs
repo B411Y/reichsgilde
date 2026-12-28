@@ -58,5 +58,22 @@ static class MarktmitteTests
             var (a, b) = (Marktmitte.Fuer(Karte("koeln"))!, Marktmitte.Fuer(Karte("koeln"))!);
             Pruefe.Wahr(!ReferenceEquals(a, b) && a.Abstand.SequenceEqual(b.Abstand) && a.Lauf.SequenceEqual(b.Lauf), "zweimal gerechnet, zweimal gleich");
         }),
+
+        ("Marktmitte: In der Kartenwerkstatt wandert sie mit dem versetzten Platz, Rückgängig bringt sie zurück", () =>
+        {
+            var e = Reichsgilde.Core.Kartenwerkstatt.Kartenentwurf.AusJson(File.ReadAllText(Datenpfad.Karte("koeln")), Katalog.Value);
+            var platz = e.Gebaeude.First(g => g.Katalog == Stadtkarte.MarktringKatalog);
+            var (x, z) = (platz.X, platz.Z);
+            var vorher = Marktmitte.Fuer(e.Marktkarte())!;
+            var echt = Marktmitte.Fuer(Karte("koeln"))!;
+            Pruefe.Wahr(vorher.Abstand.SequenceEqual(echt.Abstand), "die kleine Karte rechnet dieselbe Mitte wie die ganze");
+            Pruefe.Gleich(3, e.Marktkarte()!.Marktplaetze.Count(), "alle Plätze sind dabei");
+            e.Versetzen(platz.Kennung, x + 12, z - 6, platz.Drehung);
+            var neu = Marktmitte.Fuer(e.Marktkarte())!;
+            Pruefe.Wahr(neu.AbstandBei(x + 12, z - 6) > 5 && neu.Flaeche > 250, $"Fläche {neu.Flaeche:0} m²");
+            Pruefe.Wahr(Math.Abs(neu.X0 - vorher.X0 - 12) < 2 && Math.Abs(neu.Z0 - vorher.Z0 + 6) < 2, $"um {neu.X0 - vorher.X0:0.0}/{neu.Z0 - vorher.Z0:0.0} m gewandert");
+            e.Rueckgaengig();
+            Pruefe.Wahr(Marktmitte.Fuer(e.Marktkarte())!.Abstand.SequenceEqual(vorher.Abstand), "Rückgängig");
+        }),
     };
 }

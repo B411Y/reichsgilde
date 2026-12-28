@@ -55,4 +55,25 @@ public static class Standboden
             if (ecken[i].Y <= Fussrand) runter[Wurzel(i)] = MathF.Min(runter.GetValueOrDefault(Wurzel(i)), Tiefer(ecken[i].X, ecken[i].Z, hoehe, boden));
         return ecken.Select((e, i) => e.Y + runter.GetValueOrDefault(Wurzel(i))).ToArray();
     }
+
+    /// <summary>
+    /// Die schräge Ebene durch den Boden unter einer Grundfläche: Höhe in der Mitte, Steigung je Meter längs und quer (Achsen wie in <see cref="Hoehe"/>)
+    /// und wie weit der Boden höchstens davon abweicht. Für Flächen, die dem Hang folgen (Klickfläche des Platzes, Stroh unter den Ständen).
+    /// </summary>
+    public static (float Mitte, float Laengs, float Quer, float Abweichung) Ebene(float x, float z, float achseX, float achseZ, float halbU, float halbV, Func<float, float, float> boden)
+    {
+        int nu = Math.Max(1, (int)MathF.Ceiling(halbU)), nv = Math.Max(1, (int)MathF.Ceiling(halbV));
+        var punkte = new List<(float U, float V, float H)>();
+        for (var i = -nu; i <= nu; i++)
+            for (var j = -nv; j <= nv; j++)
+            {
+                var (u, v) = (halbU * i / nu, halbV * j / nv);
+                punkte.Add((u, v, boden(x + achseX * u - achseZ * v, z + achseZ * u + achseX * v)));
+            }
+        // kleinste Quadrate; das Raster liegt gleichmäßig um die Mitte, die drei Werte hängen darum nicht voneinander ab
+        var mitte = punkte.Average(p => p.H);
+        var laengs = punkte.Sum(p => p.U * p.H) / punkte.Sum(p => p.U * p.U);
+        var quer = punkte.Sum(p => p.V * p.H) / punkte.Sum(p => p.V * p.V);
+        return (mitte, laengs, quer, punkte.Max(p => MathF.Abs(p.H - mitte - laengs * p.U - quer * p.V)));
+    }
 }
