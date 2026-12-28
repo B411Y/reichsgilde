@@ -239,6 +239,10 @@ static class KaminTests
                          ("Stadtansicht.Neubau.cs", ".SetMeta(StubenflammeMeta, true)"), ("Stadtansicht.Neubau.cs", "KesselSchwenken(wurzel, kamin, KesselschwenkStart)"),
                      })
                 Pruefe.Wahr(File.ReadAllText(Path.Combine(Modelle(), "..", "..", "scripts", datei)).Contains(stelle), $"{datei}: \"{stelle}\" fehlt");
+            // Erst die Flammen aufbauen, dann stauchen: andersherum fände KesselSchwenken keine und das volle Feuer stünde im Kessel
+            var aufbau = File.ReadAllText(Path.Combine(Modelle(), "..", "..", "scripts", "Stadtansicht.Neubau.cs"));
+            var beleben = aufbau.IndexOf("NeubauInnenBeleben(wurzel, kamin);", StringComparison.Ordinal);
+            Pruefe.Wahr(beleben >= 0 && beleben < aufbau.IndexOf("KesselSchwenken(wurzel, kamin, KesselschwenkStart)", StringComparison.Ordinal), "KesselSchwenken läuft vor NeubauInnenBeleben");
             var bild = JsonDocument.Parse(File.ReadAllText(Path.Combine(Modelle(), "..", "texturen", "feuer", "flamme_ruhig.json"))).RootElement;
             var gipfel = (1f - bild.GetProperty("fuss").GetSingle()) / bild.GetProperty("flamme_hoehe").GetSingle();
             Pruefe.Wahr(gipfel <= Kaminplan.Flammengipfel + 0.005f, $"Das Flammenbild reicht {gipfel} Zungenhöhen hoch");
@@ -257,7 +261,7 @@ static class KaminTests
                     var weg = 2 * arm_ * MathF.Sin(plan.Schwenkwinkel * a * MathF.PI / 360);
                     // Kessel 19 cm Halbmesser; Flammen bis 3 cm quer + 9 cm Streuung + 8 cm halbe Zungenbreite um die Feuermitte
                     var oben = Kaminplan.Flammenhoehe * Kaminplan.Flammenfaktor * gipfel * plan.Flammenstauchung(a);
-                    Pruefe.Wahr(weg > 0.385f || oben <= plan.FreieHoehe, $"{volk}: bei Schwenk {a} reichen die Flammen {oben} m hoch, Platz {plan.FreieHoehe} m");
+                    Pruefe.Wahr(weg > 0.39f || oben <= plan.FreieHoehe, $"{volk}: bei Schwenk {a} reichen die Flammen {oben} m hoch, Platz {plan.FreieHoehe} m");
                 }
                 Pruefe.Wahr(plan.FreieHoehe > 0.1f && plan.Flammenstauchung(0) > 0.2f && plan.Flammenstauchung(1) == 1f, $"{volk}: Feuer unter dem Kessel oder herangezogen falsch");
             }

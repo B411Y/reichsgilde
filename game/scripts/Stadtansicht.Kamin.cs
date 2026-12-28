@@ -102,7 +102,12 @@ public partial class Stadtansicht
         if (wurzel.FindChild(plan.Drehteil, true, false) is Node3D drehteil)
             drehteil.Rotation = new Vector3(0, Mathf.DegToRad(plan.Schwenkwinkel) * anteil, 0);
         // Hängt der Kessel über dem Feuer, bleiben Flammen und Funken darunter (nur die Höhe: Breite und Ort der Zungen bleiben)
-        foreach (var flamme in wurzel.GetChildren().OfType<Node3D>())
-            if (flamme.HasMeta(StubenflammeMeta)) flamme.Scale = new Vector3(1, plan.Flammenstauchung(anteil), 1);
+        var gestellt = 0;
+        foreach (var flamme in wurzel.GetChildren().OfType<Node3D>().Where(f => f.HasMeta(StubenflammeMeta)))
+        {
+            flamme.Scale = new Vector3(1, plan.Flammenstauchung(anteil), 1);
+            gestellt++;
+        }
+        if (gestellt == 0) GD.PushError($"[kamin] {plan}: keine Flammen gefunden, das Feuer stünde im Kessel");
     }
 }
