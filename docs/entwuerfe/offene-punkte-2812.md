@@ -20,7 +20,7 @@ In der Liste vom 27.12. ([offene-punkte-2712.md](offene-punkte-2712.md)) waren 3
 - **Ungeprüft:** D305 und D308 brauchen eine Rechnung in Blender, K87 einen Lauf des Kerns. Beides gibt es hier nicht.
 - **Nicht in dieser Liste:** Seit dem 27.12. sind in den Bereichsdateien 38 Zeilen neu oder neu gefasst. Sie sind nicht bewertet.
 - **In Arbeit** (anderer Branch, nicht gestrichen): K105. Der Anfang des Mehrspielers ist Teil desselben Pakets wie der Nachtrag unten (K2, K22, K25, K61, K94, K97, K102); die Pausenregeln (K3) sind darin nicht gebaut.
-- **Nachtrag 28.12. (PR #…):** Nach der Prüfung erledigt, am Code belegt: D404, D443, D279, D433, D434, D46, K40, K107, O11, O40, O52, O53, O56, M17, M31. Teilweise erledigt: K111 (Stückzahlen teils noch ohne `Zahlenformat`, `Karren.AuftragAnnehmen` lädt in Auftragsreihenfolge), D317 (Blätter im Vorladen, Ladezeit nicht gemessen) und D113 (`materialarten.json` ergänzt; im Bild erst nach Neuexport von `alchimist_innen.glb`, `parfumeur_innen.glb`, `wirt_innen.glb` und `prediger_innen.glb`). Aus dem Mehrspieler-Anfang: K94 erledigt; K2, K22, K25, K61, K97 und K102 nur teilweise (Stand in den Zeilen unten). D394 bleibt offen. Die Zahlen oben gelten für `main` 2af19b2f.
+- **Nachtrag 28.12. (PR #…):** Nach der Prüfung erledigt, am Code belegt: D404, D443, D279, D433, D434, D46, K40, K107, O11, O40, O52, O53, O56, M17, M31. Dazu D402, D403 und D432, am 28.12. gebaut und im Klicktest gesehen. Teilweise erledigt: K111 (Stückzahlen teils noch ohne `Zahlenformat`, `Karren.AuftragAnnehmen` lädt in Auftragsreihenfolge), D317 (Blätter im Vorladen, Ladezeit nicht gemessen) und D113 (`materialarten.json` ergänzt; im Bild erst nach Neuexport von `alchimist_innen.glb`, `parfumeur_innen.glb`, `wirt_innen.glb` und `prediger_innen.glb`). Aus dem Mehrspieler-Anfang: K94 erledigt; K2, K22, K25, K61, K97 und K102 nur teilweise (Stand in den Zeilen unten). D394 bleibt offen. Die Zahlen oben gelten für `main` 2af19b2f.
 
 ## Die 20 wichtigsten offenen Punkte
 
@@ -36,7 +36,7 @@ Die Auswahl beruht auf der Liste vom 27.12. und ist mit den Ergebnissen vom 28.1
 | 6 | Hauben und Gugeln für alle Völker | mittel | D359, D360, D364 |
 | 7 | Neues Barett | mittel | D366 |
 | 8 | Stocken nach Laden und Einzug | mittel | D358, D400, D426, D435 |
-| 9 | Alle Häuser entstehen beim Einzug auf einmal | mittel | D432 |
+| 9 | erledigt (28.12.): Alle Häuser entstehen beim Einzug auf einmal | mittel | D432 |
 | 10 | Prüfung der letzten Behebungen am PC | mittel | D375 |
 | 11 | Hinken auf der Straße sichtbar machen | mittel | D369, D368 |
 | 12 | Zugefrorener Fluss und Schlamm im Bild | mittel | D175 |
@@ -44,7 +44,7 @@ Die Auswahl beruht auf der Liste vom 27.12. und ist mit den Ergebnissen vom 28.1
 | 14 | Geldleiher verdient noch zu viel (**in Arbeit**) | mittel | K105 |
 | 15 | Eigene Karten gehen beim Speichern leicht verloren (**erledigt 28.12.**) | mittel | D433 |
 | 16 | Hände greifen Laterne, Fackel und Blasebalg nicht (Zwerge und Halblinge haben seit dem 27.12. getrennte Finger; dass die Hand zugreift, ist nicht belegt) | mittel | D441, D413 |
-| 17 | Ruß nach einem Brand unvollständig | mittel | D402, D403 |
+| 17 | erledigt (28.12.): Ruß nach einem Brand unvollständig | mittel | D402, D403 |
 | 18 | Karren parken nur am Alten Markt | mittel | D446 |
 | 19 | Großer Pferdekarren streift das Stadttor | klein | D406 |
 | 20 | Klappbrücke und Würfeltisch ohne Ton (Aufnahmen fehlen) | klein | D272, S29 |
@@ -301,7 +301,7 @@ Spalte „Gestrichen“: „ganz“ heißt aus `docs/bereiche/<bereich>.md` unte
 | D426 | nur im Spiel prüfbar | nein | (Vorwärmen, 26.12.2026) Nur beim ersten Start mit leerem Speicher: Beim Setzen der Häuser und wenige Sekunden nach dem … | Pipelines beim ersten Start nur im Lauf messbar; eine Untersuchung der Modelle ist nicht vermerkt |
 | D428 | nur im Spiel prüfbar | nein | (Räume Weg 2, Menschenfrau, 26.12.2026) Unter der Haube stehen an der Schläfe zwei dunkle, spitze Haarzipfel hervor (gesehen … | Haaransatz und Kopf der Menschenfrau am 27.12. geändert (8692bd4b4, f4ccfcb75); nur im Bild zu beurteilen |
 | D429 | nur im Spiel prüfbar | nein | (Räume Weg 2, Menschenfrau, 26.12.2026) Im Sitzen liegt über dem Gürtel ein dunkler Schatten auf dem Bauch. | Körper m_w1 am 27.12. geändert (f4ccfcb75); Schatten nur im Bild zu beurteilen |
-| D432 | weiter offen | nein | (Beenden, 26.12.2026) Beim Einzug baut das Spiel alle Wohnhäuser in einem einzigen Bild (NAS 35 bis 97 s). Wer davor … | game/scripts/Hauptszene.Einzug.cs:11 baut unter dem Ladebildschirm; Verteilen auf mehrere Bilder nicht belegt |
+| D432 | erledigt (28.12.) | nein | (Beenden, 26.12.2026) Beim Einzug baut das Spiel alle Wohnhäuser in einem einzigen Bild (NAS 35 bis 97 s). Wer davor … | über viele Bilder verteilt (game/scripts/Wohnbauregel.cs) |
 | D434 | erledigt (28.12.) | nein | (Wimpel zum Festmarkt, bekannte Schwäche) Die sieben Stangen am Alten Markt sind kein Hindernis für die Wege: Selten geht … | game/scripts/Stadtansicht.Festmarkt.cs:67-75 Stangen als Hindernis, solange sie stehen (WimpelImWeg) |
 | D436 | nur im Spiel prüfbar | nein | (Warenkisten) Ladezeit des ersten Raums mit Kisten messen. | Ladezeit messen (game/scripts/Stadtansicht.Warenkisten.cs:6) |
 | D437 | nur im Spiel prüfbar | nein | (Warenkisten) Im Pixel-Look sind die Brandzeichen aus einigen Blicken (Schmied, Blick 0 und R1) nur als dunkler Fleck zu … | seit dem Eintrag Zeichen auf allen vier Seiten (Commit 815437dee); Lesbarkeit nur im Pixel-Look zu sehen |
@@ -629,8 +629,8 @@ Stand und Beleg wie in [offene-punkte-2712.md](offene-punkte-2712.md). „Fundst
 | D398 | offen, im Spiel prüfen, neu | Fundstelle | (Fehlersuche Anzeige, 23.12.2026) 22 Befunde in docs/entwuerfe/fehlersuche-anzeige-2312.md. Offen sind dort noch: Pausen der … |
 | D399 | offen, im Spiel prüfen (gekürzt), neu | einzeln | (Hänger, 23.12.2026) Die Behebungen aus docs/entwuerfe/fehlersuche-anzeige-2312.md (Vögel, Tiere, Strömungsfeld, Gärten, … |
 | D400 | offen, neu | Fundstelle | (von Oberfläche) Lange Bilder beim Setzen der Startplätze, die jedes neue Gebäude betreffen (--ladezeit=dauer, Probestadt, … |
-| D402 | offen, neu | einzeln | (Zeilenbrand) Auf den dicken Strohdächern der Zeilen fehlt nach dem Brand der Ruß, die Wände darunter sind schwarz: Die … |
-| D403 | offen, neu | Fundstelle | (Zeilenbrand) Weitere Lücken beim Ruß, alle schon vorher so: An der Straßenseite der übrigen Häuser wird nur das Erdgeschoss … |
+| D402 | erledigt (28.12.) | einzeln | (Zeilenbrand) Auf den dicken Strohdächern der Zeilen fehlt nach dem Brand der Ruß, die Wände darunter sind schwarz: Die … |
+| D403 | erledigt (28.12.) | Fundstelle | (Zeilenbrand) Weitere Lücken beim Ruß, alle schon vorher so: An der Straßenseite der übrigen Häuser wird nur das Erdgeschoss … |
 | D404 | erledigt (28.12.) | einzeln | (von Leveldesign, 25.12.2026) Streife: Zum Mauerweg zählen Gassenpunkte bis 12 m von der Mauer (MauerAbstand in … |
 | D405 | offen, neu | einzeln | (von Leveldesign, 25.12.2026) Mauer am Hang: MauerStueckBasis (Stadtansicht.Mauer.cs) dreht jedes Mauerstück in die Neigung … |
 | D406 | offen, neu | einzeln | (von Leveldesign, 25.12.2026) Durchfahrt der Stadttore: Das Spiel hält in jedem Tor eine 5 m breite Gasse frei … |
