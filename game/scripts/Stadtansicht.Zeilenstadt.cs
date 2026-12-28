@@ -68,13 +68,15 @@ public partial class Stadtansicht
     private sealed record ZeilenQuelle(Stadtfronten Fronten, List<Zeilenbelegung.Stueck> Stuecke, List<KernRechteck> Grundstuecke,
         List<(string Volk, double Gewicht)> Gewichte, Frontvorgaben Vorgaben, Fuellhausplan Fuell);
 
-    /// <summary>Aus Wohnhäuser bauen: Gibt es Häuserzeilen, stehen die Häuser in ihnen (true), sonst bleibt es bei den Plätzen der Karte.</summary>
-    private bool ZeilenStadtBauen()
+    /// <summary>
+    /// Aus Wohnhäuser bauen: Gibt es Häuserzeilen, stehen die Häuser in ihnen (true, dann folgt <see cref="ZeilenStadtSchritte"/>), sonst bleibt es bei den
+    /// Plätzen der Karte. Ab hier merkt sich die Stadt jede Meldung des Kerns, auch solange die Zeilen noch entstehen.
+    /// </summary>
+    private bool ZeilenStadtBeginnen()
     {
         if (_karte is null || ZeilenQuelleLesen() is null) return false;
         _zeilenStadt = true;
         if (_simulation?.Wirtschaft is { } w) w.Bauen.ZeilenGeaendert += () => _zeilenNeu = true;
-        ZeilenStadtAktualisieren();
         return true;
     }
 
@@ -82,7 +84,7 @@ public partial class Stadtansicht
     private void ZeilenStadtPruefen()
     {
         if (!_zeilenStadt) return;
-        if (_zeilenNeu)
+        if (_zeilenNeu && !WohnhaeuserImBau) // der erste Bau folgt noch dem Plan von seinem Anfang
         {
             _zeilenNeu = false;
             ZeilenStadtAktualisieren();
@@ -208,10 +210,19 @@ public partial class Stadtansicht
         return new KernRechteck(f.X - rx * f.Breite / 2 - tx * f.Tiefe / 2, f.Z - rz * f.Breite / 2 - tz * f.Tiefe / 2, rx, rz, tx, tz, f.Breite, f.Tiefe);
     }
 
-    /// <summary>Plant alle Zeilen neu und baut die Abschnitte, deren Häuser sich geändert haben (beim ersten Mal alle).</summary>
+    /// <summary>Plant alle Zeilen neu und baut die Abschnitte, deren Häuser sich geändert haben, in einem Zug.</summary>
     private void ZeilenStadtAktualisieren()
     {
-        if (ZeilenQuelleLesen() is not { } q) return;
+        foreach (var _ in ZeilenStadtSchritte(verteilt: false)) { }
+    }
+
+    /// <summary>
+    /// <see cref="ZeilenStadtAktualisieren"/> in Teilen, beim ersten Mal entstehen alle Abschnitte. Geplant wird nach dem Stand des Kerns am Anfang. Hinter dem
+    /// Ladebild gilt die Reihenfolge des Plans; ohne Ladebild entstehen die Abschnitte nächst der Kamera zuerst.
+    /// </summary>
+    private IEnumerable<int> ZeilenStadtSchritte(bool verteilt)
+    {
+        if (ZeilenQuelleLesen() is not { } q) yield break;
         var uhr = System.Diagnostics.Stopwatch.StartNew();
         var wege = _karte!.Wege;
         // Die Völkermischung einmal je Partie (sonst wechselten Kulissen ihr Volk, wenn anderswo gebaut wird)
@@ -219,12 +230,22 @@ public partial class Stadtansicht
             Zeilenbelegung.Planen(q.Fronten, q.Stuecke, q.Grundstuecke, wege, new Zeilenbelegung.Mischung(q.Gewichte, 0), q.Vorgaben, FuellMitplanen(q.Fuell)));
         var plan = Zeilenbelegung.Planen(q.Fronten, q.Stuecke, q.Grundstuecke, wege, _zeilenMischung, q.Vorgaben, FuellMitplanen(q.Fuell));
         var planMs = uhr.Elapsed.TotalMilliseconds;
+        yield return Wohnbauregel.Getan;
+        // Die Bilder der Häuser entpackt der Hintergrund seit dem Programmstart (Vorladen.cs): warten, ohne das Fenster anzuhalten
+        if (verteilt)
+            foreach (var bild in ZeilenBilder)
+                while (!Vorladen.Fertig(NeubauTexturen + bild)) yield return Wohnbauregel.Wartet;
 
         var neu = new List<(string Abschnitt, List<Zeilenbelegung.Haus> Haeuser)>();
         foreach (var h in plan)
         {
             if (neu.Count == 0 || neu[^1].Abschnitt != h.Abschnitt) neu.Add((h.Abschnitt, new List<Zeilenbelegung.Haus>()));
             neu[^1].Haeuser.Add(h);
+        }
+        if (verteilt && Ladebildschirm.Aktuell is null)
+        {
+            var blick = _kameraDrehung.Position;
+            neu = neu.OrderBy(a => a.Haeuser.Min(h => blick.DistanceSquaredTo(new Vector3((float)h.Mitte.X, blick.Y, (float)h.Mitte.Z)))).ToList();
         }
         var gebaut = 0;
         var bleiben = new HashSet<string>();
@@ -234,7 +255,7 @@ public partial class Stadtansicht
             var zeichen = string.Join(";", haeuser);
             if (_zeilenAbschnitte.TryGetValue(abschnitt, out var alt) && alt.Zeichen == zeichen) continue;
             ZeilenAbschnittEntfernen(abschnitt);
-            _zeilenAbschnitte[abschnitt] = (ZeilenAbschnittBauen(abschnitt, haeuser), zeichen);
+            foreach (var teil in ZeilenAbschnittBauen(abschnitt, haeuser, zeichen)) yield return teil;
             gebaut++;
         }
         foreach (var abschnitt in _zeilenAbschnitte.Keys.Where(k => !bleiben.Contains(k)).ToList())
@@ -256,6 +277,9 @@ public partial class Stadtansicht
                  + $"Halblinge am Zeilenende {_zeilenMischung.HalblingAmEnde:0.00}), {gebaut} Abschnitte gebaut, {uhr.Elapsed.TotalMilliseconds:0} ms (Planung {planMs:0} ms)");
     }
 
+    /// <summary>Die Bilder der Stoffe aus <see cref="ZeilenStoff"/>.</summary>
+    private static readonly string[] ZeilenBilder = { "haeuser_ebenen_albedo.png", "haeuser_ebenen_normal.png", "haeuser_ebenen_orm.png", "zeilen_ao_ebenen.png" };
+
     private void ZeilenAbschnittEntfernen(string abschnitt)
     {
         if (!_zeilenAbschnitte.TryGetValue(abschnitt, out var alt)) return;
@@ -273,9 +297,27 @@ public partial class Stadtansicht
         return r.Grow(8);
     }
 
-    /// <summary>Baut einen Abschnitt: ein Netz aller Module, das Klotznetz der Fernstufe, Türen der Einwohnerhäuser, Sperrflächen.</summary>
-    private Node3D ZeilenAbschnittBauen(string abschnitt, List<Zeilenbelegung.Haus> haeuser)
+    /// <summary>
+    /// Baut einen Abschnitt: ein Netz aller Module, das Klotznetz der Fernstufe, Türen der Einwohnerhäuser, Sperrflächen. In Teilen (ein Modell laden, ein Haus,
+    /// ein Netz); in <see cref="_zeilenAbschnitte"/> steht er erst, wenn er fertig ist.
+    /// </summary>
+    private IEnumerable<int> ZeilenAbschnittBauen(string abschnitt, List<Zeilenbelegung.Haus> haeuser, string zeichen)
     {
+        // Was die Häuser zum ersten Mal brauchen, jedes Modell für sich laden (auf dem Hauptfaden, Vorladeregel.cs)
+        foreach (var satz in haeuser.Select(h => h.Satz).Distinct())
+        {
+            if (_zeilenSaetze.ContainsKey(satz)) continue;
+            ZeilenModule(satz);
+            yield return Wohnbauregel.Getan;
+        }
+        foreach (var art in haeuser.Select(h => Fuellhaeuser.Ist(h.Modul) ? Fuellhaeuser.Von(h.Modul) : null).Distinct())
+            for (var stufe = 0; art is not null && stufe <= 2; stufe++)
+            {
+                var datei = $"{FuellOrdner}{art.Datei}_lod{stufe}";
+                if (_modellSzenen.ContainsKey(datei)) continue;
+                Modell(datei);
+                yield return Wohnbauregel.Getan;
+            }
         var knoten = new Node3D { Name = ("Zeile_" + abschnitt).ValidateNodeName() };
         if (_zeilenWurzel is null) AddChild(_zeilenWurzel = new Node3D { Name = "Haeuserzeilen" }); // alle Zeilen unter einem Knoten (Zeichenanalyse: eine Gruppe)
         _zeilenWurzel.AddChild(knoten);
@@ -305,6 +347,7 @@ public partial class Stadtansicht
                 // Füllhaus: eigenes Objekt mit eigenem Modell, nicht im Netz des Abschnitts und ohne Klotz (Stadtansicht.Fuellhaeuser.cs)
                 var (fx, fz) = h.Mitte;
                 FuellhausSetzen(knoten, abschnitt, h, i, BodenHoehe((float)fx, (float)fz), sperren, koerperListe);
+                yield return Wohnbauregel.Getan;
                 continue;
             }
             if (ZeilenModule(h.Satz) is not { } module) continue;
@@ -351,6 +394,7 @@ public partial class Stadtansicht
                 sperren.Add((new Vector2((float)mx, (float)mz), Mathf.Atan2(-(float)h.Tx, -(float)h.Tz), new Vector2(l.Breite / 2f, Zeilenplan.Tiefe / 2f)));
             }
             ZeilenKlotz(klotz, ref reet, h, y, putz);
+            yield return Wohnbauregel.Getan;
         }
         var netz = new ArrayMesh { ResourceName = "Zeile_" + abschnitt };
         foreach (var (art, s) in sammler)
@@ -359,10 +403,12 @@ public partial class Stadtansicht
             var flaeche = netz.GetSurfaceCount();
             s.Anhaengen(netz, art == "fenster");
             netz.SurfaceSetMaterial(flaeche, art switch { "kante" => ZeilenStoff(true), "fenster" => FensterStoff(Fenstergruppe.Wohnen), _ => ZeilenStoff(false) });
+            yield return Wohnbauregel.Getan;
         }
         var nah = new MeshInstance3D { Name = "Netz", Mesh = netz };
         knoten.AddChild(nah);
         ZeilenDachKnoten(knoten, abschnitt, dachNah, dachFern);
+        yield return Wohnbauregel.Getan;
         {
             klotz.SetMaterial(ZeilenKlotzStoff());
             var fernnetz = klotz.Commit();
@@ -383,7 +429,8 @@ public partial class Stadtansicht
             _zeilenKoerper[abschnitt] = koerperListe;
             GrasBereichNeu(SperrRahmen(sperren));
         }
-        return knoten;
+        _zeilenAbschnitte[abschnitt] = (knoten, zeichen);
+        yield return Wohnbauregel.Getan;
     }
 
     /// <summary>Die Haustür eines Einwohnerhauses: Anker (für Passanten und Diebe) und Knoten im Gassennetz vor der Tür.</summary>

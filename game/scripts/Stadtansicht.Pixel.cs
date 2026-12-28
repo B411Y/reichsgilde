@@ -58,6 +58,9 @@ public partial class Stadtansicht
     private CanvasLayer? _pxNamenEbene;
     private readonly List<Label> _pxNamen = new();
     private bool _weltGesperrt;
+
+    /// <summary>Ist das 3D-Bild gerade gesperrt (<see cref="Welt3DSperren"/>)?</summary>
+    public bool Welt3DGesperrt => _weltGesperrt;
     private Func<float>? _pxZeitFunktion;
     private double _pxMessSekunden, _pxMessLauf; // _pxMessSekunden: 0 = noch nicht geprüft, −1 = keine Messung
     private readonly List<(double Fenster, double Welt, double Licht, double Glueh, double Cpu)> _pxMessung = new();

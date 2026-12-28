@@ -334,7 +334,7 @@ public partial class Hauptszene : Node
         _simulation = SimulationAufbauen(optionen);
         EinzugVorbereiten(); // die Einwohnerhäuser baut die Stadt erst, wenn der Kern sie vergeben hat – unter dem Ladebildschirm (Hauptszene.Einzug.cs)
         await lade.Durchlaufen(_stadt.Aufbauen(), 0.106f, 0.725f, () => Verlassen);
-        if (Verlassen) return;
+        if (Verlassen || HausbauAufgegeben(lade)) return; // beendet, während die Wohnhäuser eines Spielstands entstanden (Hauptszene.Einzug.cs)
         lade.Fortschritt(0.73f, "Die Zunftglocke wird geläutet …");
         await Ladebildschirm.Bild(GetTree());
         if (Verlassen) return;
@@ -354,7 +354,7 @@ public partial class Hauptszene : Node
         if (EinzugOffen && !PlatzwahlLaeuft) // ohne Platzwahl: der erste Takt vergibt die Häuser, der Ladebildschirm wartet auf sie (Hauptszene.Einzug.cs)
         {
             await EinzugAbwarten(lade, 0.99f);
-            if (Verlassen) return;
+            if (Verlassen || HausbauAufgegeben(lade)) return;
             Ladezeit.Marke("Einzug der Bürger (Häuser vergeben und gebaut)");
             _einzugHaelt = false;
         }
@@ -2238,8 +2238,17 @@ public partial class Hauptszene : Node
         if (Stadtkarten.Startkarte?.Kartengrenzen is { } grenzen)
             _stadt.KameraSetzen((float)grenzen.Mitte.X, (float)grenzen.Mitte.Z, (float)grenzen.Tiefe * 1.1f);
         var uhr = new Godot.Timer { WaitTime = 6, OneShot = true, Autostart = true };
+        var versuche = 0;
         uhr.Timeout += () =>
         {
+            if (Fenster.WirdBeendet) return;
+            if (AufbauLaeuft || Ladebildschirm.ZuSehen) // die Stadt steht noch nicht oder das Ladebild blendet noch aus: noch einmal so lange warten, höchstens fünf Minuten
+            {
+                if (++versuche < 50) { uhr.Start(); return; }
+                GD.PushError($"Kartenbild {ziel}: Die Stadt ist nach fünf Minuten nicht fertig, kein Bild.");
+                Fenster.Beenden(1);
+                return;
+            }
             var bild = GetViewport().GetTexture().GetImage();
             bild.Resize(480, 270, Image.Interpolation.Lanczos);
             var fehler = bild.SavePng(ziel);

@@ -16,6 +16,7 @@ namespace Reichsgilde;
 ///     bis der Kern die Häuser vergeben hat und die Stadt sie gebaut hat.
 ///   • Mit Platzwahl: Sobald die Werkstatt steht, kommt der Ladebildschirm noch einmal, bis die Häuser stehen.
 ///
+/// Die Stadt baut die Häuser über viele Bilder verteilt (<see cref="Wohnbauregel"/>): Das Fenster bleibt bedienbar und lässt sich dabei schließen.
 /// Die Zeit läuft dabei nur bis zum ersten Takt, der die Einwohner vergibt; danach hält sie (Haltegrund <see cref="HaltegrundEinzug"/>, nur im
 /// Einzelspiel, abgeglichen in <c>ZeitHalteAbgleichen</c>) und läuft erst weiter, wenn alles steht. Die Hauptszene verändert den Kern nicht,
 /// sie wartet nur auf seine Antwort (<c>Einwohnerschaft.Wohnhaeuser</c>).
@@ -25,7 +26,7 @@ public partial class Hauptszene
     /// <summary>Der Haltegrund des Takts, solange die Stadt ihre Einwohnerhäuser baut (nur Einzelspiel).</summary>
     private const string HaltegrundEinzug = "der Einzug der Bürger";
 
-    /// <summary>Längste Wartezeit (Sekunden) auf den Kern bzw. den Bau der Häuser; danach geht das Spiel auch ohne sie weiter.</summary>
+    /// <summary>Längste Wartezeit (Sekunden) auf den Kern bzw. den Beginn des Baus; danach geht das Spiel auch ohne die Häuser weiter. Ein begonnener Bau wird immer abgewartet, außer beim Beenden.</summary>
     private const double EinzugHoechstSekunden = 25;
 
     private bool _einzugHaelt;
@@ -61,16 +62,31 @@ public partial class Hauptszene
         finally { _aufbauten--; }
     }
 
+    /// <summary>
+    /// Will der Spieler beenden, solange noch Wohnhäuser fehlen, endet der Aufbau hier: Die Stadt baut nicht weiter (<c>WohnhaeuserWeiter</c>), das Ladebild
+    /// bleibt nur noch als Bild stehen, und nach dem Aufrufer ist auch <see cref="AufbauLaeuft"/> vorbei. Der Bau läuft ganz auf dem Hauptfaden; auf Arbeit im
+    /// Hintergrund und angefangenes Nachbacken wartet Fenster.Beenden.cs weiter. Nach <c>true</c> darf niemand so weitermachen, als stünden die Häuser.
+    /// </summary>
+    private bool HausbauAufgegeben(Ladebildschirm lade)
+    {
+        if (!Wohnbauregel.Aufgeben(Fenster.WirdBeendet, _stadt.WohnhaeuserOffen)) return false;
+        lade.Stehenlassen();
+        return true;
+    }
+
     private async Task EinzugMitLadebild()
     {
         SetProcessUnhandledInput(false);
         var lade = Ladebildschirm.Zeigen(GetTree(), Stadtkarten.StartKennung);
         lade.Fortschritt(0.05f, "Die Bürger ziehen ein …");
         _stadt.Welt3DSperren(true);
+        _stadt.Ruhen(true); // keine Tasten für die Kamera hinter dem Schirm …
+        _stadt.SetProcess(true); // … aber rechnen
+        GetViewport().GuiReleaseFocus(); // und keine für einen Knopf dahinter
         await Ladebildschirm.Bild(GetTree());
         if (Verlassen) return;
         await EinzugAbwarten(lade, 0.05f);
-        if (Verlassen) return;
+        if (Verlassen || HausbauAufgegeben(lade)) return;
         Ladezeit.Marke("Einzug nach der Platzwahl");
         _stadt.Welt3DSperren(false);
         for (var i = 0; i < 2; i++) // die neuen Häuser einmal zeichnen, ehe der Schirm geht (Shader)
@@ -80,6 +96,7 @@ public partial class Hauptszene
         }
         _einzugHaelt = false;
         SetProcessUnhandledInput(true);
+        _stadt.Ruhen(false);
         lade.Schliessen();
         _einzugLaeuft = false;
     }
@@ -120,7 +137,9 @@ public partial class Hauptszene
 
     /// <summary>
     /// Wartet unter dem Ladebildschirm, bis der Kern die Häuser vergeben und die Stadt sie gebaut hat. Die Zeit läuft bis zum ersten Takt mit
-    /// Häusern, danach hält sie. Eine Pause des Spielers ruht bis zu diesem Takt und gilt dann wieder. <paramref name="von"/> ist der Stand des Balkens am Anfang.
+    /// Häusern, danach hält sie. Gebaut wird in jedem Bild ein Stück (<c>Stadtansicht.WohnhaeuserWeiter</c>); solange ruht das übrige Rechnen der Stadt je Bild
+    /// (Gras, Füllung, Kamera), und die 3D-Welt wird nicht gezeichnet, sonst bliebe auf langsamen Rechnern kaum Zeit für den Bau.
+    /// Eine Pause des Spielers ruht bis zum ersten Takt mit Häusern und gilt dann wieder. <paramref name="von"/> ist der Stand des Balkens am Anfang.
     /// </summary>
     private async Task EinzugAbwarten(Ladebildschirm lade, float von)
     {
@@ -138,7 +157,19 @@ public partial class Hauptszene
         _stadt.WohnhaeuserSperre = false;
         lade.Fortschritt(von + (1f - von) * 0.5f, "Die Bürger ziehen ein …"); // der Balken geht nie zurück
         var bild = 0;
-        while (!_stadt.WohnhaeuserStehen && Zeit()) { await Ladebildschirm.Bild(GetTree()); if (Verlassen) return; bild++; }
+        var frei = Time.GetTicksMsec();
+        var gesperrt = _stadt.Welt3DGesperrt;
+        _stadt.Welt3DSperren(true);
+        _stadt.SetProcess(false);
+        while (Wohnbauregel.Warten(_stadt.WohnhaeuserStehen, _stadt.WohnhaeuserImBau, EinwohnerHaeuserVergeben, (Time.GetTicksMsec() - frei) / 1000.0, EinzugHoechstSekunden))
+        {
+            if (HausbauAufgegeben(lade)) return;
+            await Ladebildschirm.Bild(GetTree());
+            if (Verlassen) return;
+            bild++;
+        }
+        _stadt.SetProcess(true);
+        _stadt.Welt3DSperren(gesperrt);
         // Dazu im selben Bild gebaute Grundstücke und die ersten Passanten brauchen noch ein paar Bilder
         for (var i = 0; i < 3; i++)
         {

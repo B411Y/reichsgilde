@@ -136,6 +136,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\klicktest\lauf.ps1 C:\
 
 - `-Treiber d3d12` nimmt DirectX 12 statt Vulkan; `-Daten <ordner>` lenkt `user://` um (Standard `%LOCALAPPDATA%\Reichsgilde\klicktest-daten`, damit Einstellungen und Spielstände des Spielers unberührt bleiben).
 - Godot kommt aus `$env:GODOT`, sonst aus dem winget-Ordner; genommen wird die `_console.exe`, das Log steht in `<ausgabeordner>\godot.log`.
+- Bildschirmfotos und Bildfolgen warten, bis kein Aufbau mehr läuft und das Ladebild weg ist, je Lauf zusammen höchstens 90 s. `lauf.sh` unter Linux kann das nicht: Es nimmt von außen auf und wartet nur die angegebenen Sekunden, auf langsamen Rechnern also großzügig wählen.
 - Vorher fragt `reichsgilde-frage` (Außenstelle, `tools/aussenstelle/`), ob der PC frei ist; während des Laufs prüft `reichsgilde-pruefen` den Notschalter.
 - Vor dem ersten Lauf einmal `dotnet build game\Reichsgilde.csproj` und `Godot --headless --path game --import`.
 - Das Spielfenster ist sichtbar; die Maus in der Zeit vom Fenster lassen, denn Hover und Tooltips folgen der echten Maus.
