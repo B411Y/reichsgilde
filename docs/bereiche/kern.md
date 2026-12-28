@@ -46,7 +46,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Designfrage) Soll auch der Verwalter des Spielers im späten Herbst Wintervorrat anlegen (heute nur die KI)? Empfehlung: nein, das bleibt Handel von Hand; der Spieler erfährt es aus der Meldung zum Herbst.
 - (Hafen ruht) Schmied in der Greybox −9 % gegenüber Schiffshandel (Köln im Ziel); ggf. Landhandel-Nachfrage der Schmiedewaren nachstellen.
 - (Raster-Bauzonen, an Oberfläche/Darstellung) Kartenwerkstatt: Knopf „Bauzonen berechnen“ (`Kartenentwurf.BauzonenAusRaster()`, ein Schritt mit Rückgängig), Werkzeug für die Lage-Gebiete (`LagenSetzen`) und Anzeige der Restflächen; heute rechnet nur das Kartenskript (`bauzonen <karte>`).
-- (Raster-Bauzonen) Wird eine berechnete Zone in der Werkstatt von Hand verändert, bleibt sie „berechnet“ und fällt bei der nächsten Rechnung weg. Empfehlung: Beim Bearbeiten einer Ecke `Berechnet` löschen (dann ist sie eine Hand-Zone und geht vor).
 - (Raster-Bauzonen) Die Messstadt hat ihre vier Vorstadt-Zonen noch von Hand (Messkarte, bewusst); Kern und Mauerring kommen seit 16.11.2026 aus dem Raster.
 - (Raster-Bauzonen, Designfrage) Restflächen „klein“ unter 24 Feldern, in die ein Gebäude passt (z. B. 20 Felder = 4 × 5 Wohnhaus): Bleiben sie Garten oder wird die Mindestgröße einer Zone 20 bzw. „passt ein Wohnhaus“? Empfehlung: so lassen (24 wie bisher in Köln), erst nach der Darstellung der Gärten entscheiden.
 - (Testzeit) `Pruefe.Wahr`/`Pruefe.Gleich` mit Meldung als Funktion (Überladung in `Program.cs`), damit Meldungen in Schleifen erst im Fehlerfall gebaut werden – `Program.cs` bleibt nach CLAUDE.md unberührt, darum Vorschlag an den Teamleiter.
@@ -451,3 +450,10 @@ Messung: WIRTSCHAFTSMODELL „Balancing 5“, Kurzfassung für den Nutzer [balan
 | Jahresende (MP-2) | Hält für alle an. Nutzer: „sobald ein Spieler komplett durchgeklickt hat, haben die restlichen dann noch 60 Sekunden Zeit“, dann beginnt das nächste Jahr. | 27.12.2026 |
 | Eilige Fragen (MP-3) | Solange jemand eine eilige Frage offen hat, läuft das Spiel für alle einfach schnell. | 27.12.2026 |
 | Tempo | Schneller nur, wenn alle zustimmen (ältere Entscheidung). Die Empfehlung „das Tempo wählt der Gastgeber“ gilt nicht. | 27.12.2026 |
+
+### Bauzonen: von Hand geänderte Zone ist nicht mehr „berechnet“ (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Merkmal `berechnet` | Jede Änderung von Hand löscht es (Ecke ziehen, einfügen, löschen; Zone verschieben; Lage, Kennung, „nur Werkstätten“), auch die reinen Eigenschaften, denn auch sie gingen sonst bei der nächsten Rechnung verloren. Rückgängig stellt es wieder her. | 28.12.2026 |
+| Gelöschte Zone | Unverändert: Wer eine berechnete Zone löscht, bekommt sie bei der nächsten Rechnung wieder; dauerhaft frei hält ein Lage-Gebiet „keine“. | 28.12.2026 |
