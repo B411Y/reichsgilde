@@ -53,6 +53,10 @@ public partial class Stadtansicht
         public ModellInstanz? Zeile { get; set; }
         /// <summary>Haus der Zeilen, das ein Füllhaus (eigenes Modell) ist: sein Brandschaden (<see cref="ZeilenBrandschadenSetzen"/>), den der Jahreswechsel wieder abnimmt.</summary>
         public ModellInstanz? Fuell { get; set; }
+        /// <summary>Haus der Zeilen: der Knoten des Abschnitts, an dem der Ruß zuletzt angebracht wurde; ist er weg, wurde neu gebaut (<see cref="ZeilenAbschnittWeg"/>).</summary>
+        public Node3D? Abschnitt { get; set; }
+        /// <summary>Haus der Zeilen ohne eigenes Modell: Mitte des berußten Körpers, damit nach einem Neubau kein Nachbar den Ruß bekommt.</summary>
+        public Vector3? Mitte { get; set; }
         public (List<FensterAnker> Fenster, List<DachAnker> Dach)? Anker { get; set; }
     }
 
@@ -135,6 +139,7 @@ public partial class Stadtansicht
             if (a.Hier && a.Modell is null && e.Ziel.Kennung.StartsWith("zeile:", StringComparison.Ordinal) && a.Zeile is null && _zeilenSperren.Count > 0)
             {
                 // Ein Haus der Zeilen ist Teil eines Abschnittsnetzes: Das Feuer sitzt an einem leeren Knoten, seine Fenster und Dachstellen kommen aus dem Netz der Zeile bzw. dem Füllhaus (ZeilenAnker)
+                a.Fuell = FuellmodellBei(e.Ziel);
                 a.Anker = ZeilenAnker(e.Ziel);
                 a.Zeile = new ModellInstanz(new Node3D { Name = "Zeilenbrand_" + e.Ziel.Kennung.Replace(':', '_') }, Array.Empty<StandardMaterial3D>(), 0f, Array.Empty<(MeshInstance3D, int)>());
                 AddChild(a.Zeile.Wurzel);
@@ -142,12 +147,12 @@ public partial class Stadtansicht
             if (a.Hier && a.Zeile is { } zeilenhaus && IsInstanceValid(zeilenhaus.Wurzel))
             {
                 var kennung = "blitz:" + e.Ziel.Kennung;
-                if (!_braende.ContainsKey(kennung) && e.BrenntUm(jetzt))
+                if (!_braende.ContainsKey(kennung) && e.BrenntUm(jetzt) && !FuellbrandTeilen(a, kennung))
                     BrandAnbringen(kennung, zeilenhaus, e.Minute, a.Anker);
-                if (!a.Russ && jetzt >= e.Minute)
+                if (a.Russ ? ZeilenAbschnittWeg(a) : jetzt >= e.Minute)
                 {
                     a.Russ = true;
-                    a.Fuell = ZeilenBrandschadenSetzen(zeilenhaus, e.Ziel, a.Anker?.Fenster ?? new List<FensterAnker>()); // Rußhülle bzw. Füllhaus-Schichten über dem Haus (Stadtansicht.Brandhuelle.cs)
+                    ZeilenBrandschadenSetzen(a, zeilenhaus); // Rußhülle bzw. Füllhaus-Schichten über dem Haus, nach einem Neubau des Abschnitts erneut (Stadtansicht.Brandhuelle.cs)
                 }
             }
             if (a.Hier && a.Modell is { } modell && IsInstanceValid(modell.Wurzel))
@@ -197,7 +202,9 @@ public partial class Stadtansicht
         foreach (var (e, a) in _blitze.Where(x => !noch.Contains(x.Key)).ToList())
         {
             if (a.Russ && a.Modell is { } m && IsInstanceValid(m.Wurzel)) BrandschadenSetzen(m, false);
-            if (a.Fuell is { } fuell && IsInstanceValid(fuell.Wurzel)) BrandschadenSetzen(fuell, false);
+            // Am Füllhaus bleibt der Ruß, solange der Kern dort noch ein anderes Feuer kennt
+            if (a.Russ && a.Fuell is { } fuell && IsInstanceValid(fuell.Wurzel) && !_blitze.Any(x => noch.Contains(x.Key) && x.Value.Russ && x.Value.Fuell?.Wurzel == fuell.Wurzel))
+                BrandschadenSetzen(fuell, false);
             if (a.Kette is not null) LoeschketteEntfernen(a.Kette);
             if (a.Zeile is { } z && IsInstanceValid(z.Wurzel))
             {

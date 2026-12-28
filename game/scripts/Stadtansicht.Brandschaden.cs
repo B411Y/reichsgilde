@@ -41,13 +41,13 @@ public partial class Stadtansicht
         public readonly List<ShaderMaterial> Neubau = new();
         public float DachWert, HolzWert;
 
-        public Brandgrad(float anfang) => (DachWert, HolzWert) = (anfang, anfang);
+        public Brandgrad(float dach, float holz) => (DachWert, HolzWert) = (dach, holz);
 
-        /// <summary>Stellt die Kopien auf den Stand; nur bei merklicher Änderung (jedes Bild darf es aufrufen).</summary>
+        /// <summary>Stellt die Kopien auf den Stand; nur bei merklicher Änderung (jedes Bild darf es aufrufen). Der Ruß wird nie weniger (<see cref="Russstand.Weiter"/>).</summary>
         public void Setzen(float dach, float holz)
         {
-            dach = Mathf.Clamp(dach, 0f, 1f);
-            holz = Mathf.Clamp(holz, 0f, 1f);
+            dach = Russstand.Weiter(DachWert, Mathf.Clamp(dach, 0f, 1f));
+            holz = Russstand.Weiter(HolzWert, Mathf.Clamp(holz, 0f, 1f));
             if (dach != DachWert && (Mathf.Abs(dach - DachWert) > 0.004f || dach is 0f or 1f)) { DachWert = dach; foreach (var a in Dach) a(dach); }
             if (holz != HolzWert && (Mathf.Abs(holz - HolzWert) > 0.004f || holz is 0f or 1f)) { HolzWert = holz; foreach (var a in Holz) a(holz); }
         }
@@ -88,6 +88,23 @@ public partial class Stadtansicht
             GrowAmount = 0.012f, // 1 cm vor der Fläche (gegen Tiefenstreit mit dem Dach)
             RenderPriority = 1,
         };
+    }
+
+    /// <summary>So beginnt der Name des Wandstoffs der Füllhäuser (ein Sammelbild für Wand, Holz und Stein, <c>Fuellhaus_&lt;modul&gt;</c>).</summary>
+    private const string FuellWand = "Fuellhaus_";
+
+    /// <summary>Alle Netze, die der Brandschaden eines Modells trifft: beim Füllhaus (<paramref name="wurzel"/> = seine Stufe 0) auch die der beiden Fernfassungen.</summary>
+    private IEnumerable<MeshInstance3D> BrandTeile(Node3D wurzel)
+    {
+        var fassungen = new List<Node3D> { wurzel };
+        if (_fuellhaeuser.Values.SelectMany(l => l).FirstOrDefault(f => f.Stufe0 == wurzel) is { } haus)
+        {
+            if (haus.Stufe1 is { } mittel) fassungen.Add(mittel);
+            if (haus.Stufe2 is { } fern) fassungen.Add(fern);
+        }
+        foreach (var fassung in fassungen)
+            foreach (var teil in fassung.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+                yield return teil;
     }
 
     private const float RussKachel = 13.2f; // Meter je Kachel des Rußmusters (vier große Zellen zu je 3,3 m)
@@ -169,7 +186,7 @@ public partial class Stadtansicht
         var ergebnis = new List<FensterAnker>();
         void Sammeln(MeshInstance3D teil, int flaeche, float mindestHoehe)
         {
-            if (!teil.IsVisibleInTree() || teil.Mesh is not { } netz) return;
+            if (!ImModellSichtbar(modell.Wurzel, teil) || teil.Mesh is not { } netz) return; // das ganze Modell darf aus sein (Füllhaus aus der Ferne)
             foreach (var b in Bauteile(netz, flaeche, LageUnter(modell.Wurzel, teil)))
             {
                 var n = new Vector3(b.Normale.X, 0, b.Normale.Z);
@@ -225,15 +242,16 @@ public partial class Stadtansicht
     /// <summary>
     /// Brandschaden an einem Modell anbringen (<paramref name="an"/>) oder abnehmen (Reparatur, Jahreswechsel). Wiederholtes Anbringen ist harmlos.
     /// Steht das Modell noch nicht im Baum (frisch eingesetzt), läuft es im nächsten Bild, denn die Öffnungen brauchen die Weltlage.
+    /// Mit <paramref name="anfang"/> beginnt der Schaden bei diesem Stand, sonst entscheidet, ob am Modell gerade ein Feuer brennt. Ein Füllhaus rußt in allen Fassungen.
     /// </summary>
-    private void BrandschadenSetzen(ModellInstanz modell, bool an)
+    private void BrandschadenSetzen(ModellInstanz modell, bool an, (float Dach, float Holz)? anfang = null)
     {
         if (!IsInstanceValid(modell.Wurzel)) return;
         const string merke = "rg_brandschaden";
         if (an == modell.Wurzel.HasMeta(merke)) return;
         if (an && !modell.Wurzel.IsInsideTree())
         {
-            Callable.From(() => BrandschadenSetzen(modell, true)).CallDeferred();
+            Callable.From(() => BrandschadenSetzen(modell, true, anfang)).CallDeferred();
             return;
         }
         if (OS.GetEnvironment("RG_DACHSTOFF") == "1") DachStoffLogen(modell, an ? "vor dem Ruß" : "vor dem Abnehmen des Ruß");
@@ -246,7 +264,8 @@ public partial class Stadtansicht
             var textur = OeffnungenTextur(oeffnungen, modell.Wurzel.Name + "@" + modell.Wurzel.GlobalPosition);
             // Brennt das Haus gerade, wächst der Schaden während des Brandes ein (BraendeAktualisieren), sonst steht er ganz
             var brennt = _braende.Values.Any(b => IsInstanceValid(b.Wurzel) && b.Wurzel.GetParent() == modell.Wurzel);
-            grad = new Brandgrad(brennt ? 0f : 1f);
+            var (dachStand, holzStand) = Russstand.Anfang(anfang, brennt);
+            grad = new Brandgrad(dachStand, holzStand);
             _brandgrade[modell.Wurzel.GetInstanceId()] = grad;
             wand = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/brand_wand.gdshader"), RenderPriority = 1 };
             wand.SetShaderParameter("oeffnungen", textur);
@@ -271,7 +290,7 @@ public partial class Stadtansicht
         }
         var waende = new Dictionary<Material, Material>(); // je Ausgangsmaterial eine Kopie mit Wandschicht (je Haus)
         var hoelzer = new Dictionary<Material, Material>(); // dasselbe mit der Kohleschicht für das Holz
-        foreach (var teil in modell.Wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+        foreach (var teil in BrandTeile(modell.Wurzel))
         {
             if (teil.Mesh is not { } netz) continue;
             var geaendert = false;
@@ -308,7 +327,7 @@ public partial class Stadtansicht
                     }
                     neu = kopie;
                 }
-                else if (Wandstoffe.Contains(name) && (aktuell ?? stoff) is BaseMaterial3D or ShaderMaterial)
+                else if ((Wandstoffe.Contains(name) || name.StartsWith(FuellWand, StringComparison.Ordinal)) && (aktuell ?? stoff) is BaseMaterial3D or ShaderMaterial)
                 {
                     // Neubau-Häuser tragen den Trim-Shader als Override (Stadtansicht.Neubau.cs): auch er bekommt die Wandschicht als zweiten Durchgang
                     var grund = aktuell ?? stoff;

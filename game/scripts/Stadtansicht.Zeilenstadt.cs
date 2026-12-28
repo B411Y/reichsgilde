@@ -55,6 +55,10 @@ public partial class Stadtansicht
     {
         /// <summary>Wo das Haus in den Netzen seines Abschnitts steckt; null bei Füllhäusern und geschätzten Maßen.</summary>
         public Hausschnitt? Schnitt { get; init; }
+
+        /// <summary>So weit kragt das Giebelhaus zur Straße (+Z) vor und ab welcher Höhe; 0 = gerade Wand (<see cref="Zeilenplan.KragAb"/>).</summary>
+        public float Krag { get; init; }
+        public float KragAb { get; init; }
     }
 
     /// <summary>
@@ -273,7 +277,7 @@ public partial class Stadtansicht
         KnotenEntfernen(alt.Knoten);
         EgoMauerTeileEntfernen($"Zeile {abschnitt} ");
         _zeilenKoerper.Remove(abschnitt);
-        _fuellhaeuser.Remove(abschnitt);
+        if (_fuellhaeuser.Remove(abschnitt, out var fuell)) foreach (var f in fuell) FuellbrandVergessen(f); // die Modelle leben noch bis zum Ende des Bildes
         if (_zeilenSperren.Remove(abschnitt, out var sperren)) GrasBereichNeu(SperrRahmen(sperren));
     }
 
@@ -351,7 +355,8 @@ public partial class Stadtansicht
                 if (Zeilenplan.SatzVon(l.Satz) is { } masse)
                 {
                     var giebel = Zeilenplan.StellungVon(l.Modul) == Zeilenplan.Stellung.Giebel;
-                    mass = new ZeilenMass(masse.Traufhoehe, giebel ? masse.Traufhoehe + l.Breite / 2f * masse.NeigungGiebel : Zeilenplan.Firsthoehe(masse), giebel ? Zeilenplan.Ein : 0.3f, giebel, modul.Dach is null ? 0f : 0.6f);
+                    mass = new ZeilenMass(masse.Traufhoehe, giebel ? masse.Traufhoehe + l.Breite / 2f * masse.NeigungGiebel : Zeilenplan.Firsthoehe(masse), giebel ? Zeilenplan.Ein : 0.3f, giebel, modul.Dach is null ? 0f : 0.6f)
+                        { Krag = giebel ? masse.Krag * lage.Basis.Z.Length() : 0f, KragAb = Zeilenplan.KragAb(masse) };
                 }
                 koerperListe.Add((new Transform3D(gerade.Basis, mitte), new Vector2(halb.X, halb.Z), mass));
                 if (h.Einwohnerhaus > 0)
