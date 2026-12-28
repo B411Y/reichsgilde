@@ -12,11 +12,11 @@ public static class Russstand
     public static float Weiter(float bisher, float neu) => Math.Max(bisher, neu);
 
     /// <summary>
-    /// Womit der Ruß an einem Haus beginnt: nach einem Neubau des Abschnitts mit dem Stand davor (<paramref name="vorher"/>), sonst bei null, wenn es
-    /// gerade brennt, und ganz schwarz, wenn das Feuer schon aus ist (nach dem Laden).
+    /// Womit der Ruß an einem neu gesetzten Haus beginnt. Brennt es gerade: mit dem Stand, den es schon trug (<paramref name="vorher"/>; Neubau des Modells oder des
+    /// Abschnitts, zweites Feuer), sonst bei null; den Rest holt der laufende Brand im nächsten Bild auf, auch nach dem Laden. Ist das Feuer aus: ganz schwarz.
     /// </summary>
     public static (float Dach, float Holz) Anfang((float Dach, float Holz)? vorher, bool brennt) =>
-        vorher ?? (brennt ? (0f, 0f) : (1f, 1f));
+        brennt ? vorher ?? (0f, 0f) : (1f, 1f);
 
     /// <summary>
     /// Fängt ein zweites Ziel desselben Hauses Feuer, solange dort noch Flammen schlagen, brennt das vorhandene Feuer weiter, bis das letzte aus ist: dieses Ende

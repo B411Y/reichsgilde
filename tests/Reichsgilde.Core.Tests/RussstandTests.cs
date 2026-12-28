@@ -13,8 +13,28 @@ static class RussstandTests
         ("Rußstand: ein Neubau des Abschnitts behält den Stand, im Brand wie danach", () =>
         {
             Pruefe.Gleich((0.6f, 0.3f), Russstand.Anfang((0.6f, 0.3f), brennt: true));
-            Pruefe.Gleich((0.6f, 0.3f), Russstand.Anfang((0.6f, 0.3f), brennt: false));
-            Pruefe.Gleich((0f, 0f), Russstand.Anfang((0f, 0f), brennt: false)); // eben erst entzündet: nicht plötzlich schwarz
+            Pruefe.Gleich((1f, 1f), Russstand.Anfang((1f, 1f), brennt: false));
+        }),
+        ("Rußstand: ein brennendes Wohnhaus schwärzt nach und nach, auch wenn der Ruß vor dem Feuer ans Modell kommt", () =>
+        {
+            // Der Ablauf eines Bildes: Modell mit Ruß einsetzen, dann der Stand des Brandes
+            var (dach, holz) = Russstand.Anfang(null, brennt: true);
+            Pruefe.Gleich(0.05f, Russstand.Weiter(dach, 0.05f));
+            Pruefe.Gleich(0.02f, Russstand.Weiter(holz, 0.02f));
+            // Mitten im Brand geladen oder neu gebaut: gleich auf dem Stand des Brandes
+            Pruefe.Gleich(0.7f, Russstand.Weiter(Russstand.Anfang(null, brennt: true).Dach, 0.7f));
+            Pruefe.Gleich(0.7f, Russstand.Weiter(Russstand.Anfang((0.6f, 0.3f), brennt: true).Dach, 0.7f));
+        }),
+        ("Rußstand: brennt ein schon verrußtes Wohnhaus wieder, bleibt es schwarz", () =>
+        {
+            var (dach, holz) = Russstand.Anfang((1f, 1f), brennt: true);
+            Pruefe.Gleich((1f, 1f), (Russstand.Weiter(dach, 0f), Russstand.Weiter(holz, 0f)));
+        }),
+        ("Rußstand: das Spielhaus gibt dem Modell den Anfang mit, bevor das Feuer daran hängt", () =>
+        {
+            string Text(string datei) => File.ReadAllText(Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft()))!, "scripts", datei));
+            Pruefe.Wahr(Text("Stadtansicht.Spielhaeuser.cs").Contains("Russstand.Anfang(bisher, brennt is not null)") && Text("Stadtansicht.Spielhaeuser.cs").Contains("Russ: russ)"), "Anfang aus dem Brand");
+            Pruefe.Wahr(Text("Stadtansicht.Modelle.cs").Contains("BrandschadenSetzen(instanz, true, zustand.Russ)"), "ModellEinsetzen reicht ihn weiter");
         }),
         ("Rußstand: das zweite Feuer im selben Haus lässt den Ruß nicht von vorn beginnen", () =>
         {

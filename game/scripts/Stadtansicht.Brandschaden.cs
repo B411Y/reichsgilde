@@ -264,7 +264,7 @@ public partial class Stadtansicht
             var textur = OeffnungenTextur(oeffnungen, modell.Wurzel.Name + "@" + modell.Wurzel.GlobalPosition);
             // Brennt das Haus gerade, wächst der Schaden während des Brandes ein (BraendeAktualisieren), sonst steht er ganz
             var brennt = _braende.Values.Any(b => IsInstanceValid(b.Wurzel) && b.Wurzel.GetParent() == modell.Wurzel);
-            var (dachStand, holzStand) = Russstand.Anfang(anfang, brennt);
+            var (dachStand, holzStand) = anfang ?? Russstand.Anfang(null, brennt);
             grad = new Brandgrad(dachStand, holzStand);
             _brandgrade[modell.Wurzel.GetInstanceId()] = grad;
             wand = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/brand_wand.gdshader"), RenderPriority = 1 };
