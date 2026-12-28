@@ -51,7 +51,21 @@ public partial class Stadtansicht
     /// (Giebelhaus: die halbe Traufgasse), ob der First in die Tiefe läuft (Giebel zur Gasse) oder entlang der Breite (Traufhaus)
     /// und wie hoch das dicke Strohdach über dieser Dachebene liegt (gemessen 0,3 bis 0,9 m, am First 0,4 m).
     /// </summary>
-    private readonly record struct ZeilenMass(float Traufe, float First, float Ueberstand, bool Giebel, float Stroh = 0f);
+    private readonly record struct ZeilenMass(float Traufe, float First, float Ueberstand, bool Giebel, float Stroh = 0f)
+    {
+        /// <summary>Wo das Haus in den Netzen seines Abschnitts steckt; null bei Füllhäusern und geschätzten Maßen.</summary>
+        public Hausschnitt? Schnitt { get; init; }
+
+        /// <summary>So weit kragt das Giebelhaus zur Straße (+Z) vor und ab welcher Höhe; 0 = gerade Wand (<see cref="Zeilenplan.KragAb"/>).</summary>
+        public float Krag { get; init; }
+        public float KragAb { get; init; }
+    }
+
+    /// <summary>
+    /// Ein Haus in den Netzen seines Abschnitts (für den Ruß, <c>Stadtansicht.Brandhuelle.cs</c>): sein Stroh in „Dach“ und „DachFern“ (Zahl 0 = kein dickes Stroh)
+    /// und sein Klotz der Fernstufe (Mitte am Boden, halbe Breite und Tiefe, Firsthöhe; er füllt den ganzen Platz und ist darum größer als das Haus).
+    /// </summary>
+    private sealed record Hausschnitt(Brandausschnitt.Band StrohNah, Brandausschnitt.Band StrohFern, Transform3D Klotz, Vector2 KlotzHalb, float KlotzFirst);
     private readonly Dictionary<string, (Node3D Knoten, string Zeichen)> _zeilenAbschnitte = new();
     private readonly HashSet<int> _zeilenEinwohner = new();
     private Zeilenbelegung.Mischung? _zeilenMischung;
@@ -145,6 +159,7 @@ public partial class Stadtansicht
                     dach.VisibilityRangeEndMargin = modus == 2 ? ZeilenFernSpiel : 0f;
                 }
         }
+        BrandhuellenStufeSetzen(); // Stadtansicht.Brandhuelle.cs
     }
 
     private ZeilenQuelle? ZeilenQuelleLesen()
@@ -286,7 +301,7 @@ public partial class Stadtansicht
         KnotenEntfernen(alt.Knoten);
         EgoMauerTeileEntfernen($"Zeile {abschnitt} ");
         _zeilenKoerper.Remove(abschnitt);
-        _fuellhaeuser.Remove(abschnitt);
+        if (_fuellhaeuser.Remove(abschnitt, out var fuell)) foreach (var f in fuell) FuellbrandVergessen(f); // die Modelle leben noch bis zum Ende des Bildes
         if (_zeilenSperren.Remove(abschnitt, out var sperren)) GrasBereichNeu(SperrRahmen(sperren));
     }
 
@@ -358,6 +373,7 @@ public partial class Stadtansicht
             var aoEbene = Zeilenplan.AoEbene(h.Satz);
             var (mx, mz) = h.Mitte;
             var y = BodenHoehe((float)mx, (float)mz);
+            var (ersterKoerper, strohNah, strohFern) = (koerperListe.Count, dachNah.Laenge, dachFern.Laenge);
             foreach (var l in Zeilenplan.Glied(h.Satz, h.Modul, (float)h.Ox, (float)h.Oz, (float)h.Ex, (float)h.Ez, (float)h.Tx, (float)h.Tz, i, h.NachbarLinks, h.NachbarRechts))
             {
                 var koerper = Zeilenplan.Breite(l.Modul) > 0;
@@ -382,7 +398,8 @@ public partial class Stadtansicht
                 if (Zeilenplan.SatzVon(l.Satz) is { } masse)
                 {
                     var giebel = Zeilenplan.StellungVon(l.Modul) == Zeilenplan.Stellung.Giebel;
-                    mass = new ZeilenMass(masse.Traufhoehe, giebel ? masse.Traufhoehe + l.Breite / 2f * masse.NeigungGiebel : Zeilenplan.Firsthoehe(masse), giebel ? Zeilenplan.Ein : 0.3f, giebel, modul.Dach is null ? 0f : 0.6f);
+                    mass = new ZeilenMass(masse.Traufhoehe, giebel ? masse.Traufhoehe + l.Breite / 2f * masse.NeigungGiebel : Zeilenplan.Firsthoehe(masse), giebel ? Zeilenplan.Ein : 0.3f, giebel, modul.Dach is null ? 0f : 0.6f)
+                        { Krag = giebel ? masse.Krag * lage.Basis.Z.Length() : 0f, KragAb = Zeilenplan.KragAb(masse) };
                 }
                 koerperListe.Add((new Transform3D(gerade.Basis, mitte), new Vector2(halb.X, halb.Z), mass));
                 if (h.Einwohnerhaus > 0)
@@ -392,6 +409,17 @@ public partial class Stadtansicht
                     Klickflaeche("einwohner:" + h.Einwohnerhaus, mitteKlick, new Vector3(halb.X * 2f, 8f, halb.Z * 2f), knoten, gerade.Basis.GetEuler().Y).GetParent().SetMeta("ego_frei", true);
                 }
                 sperren.Add((new Vector2((float)mx, (float)mz), Mathf.Atan2(-(float)h.Tx, -(float)h.Tz), new Vector2(l.Breite / 2f, Zeilenplan.Tiefe / 2f)));
+            }
+            // Dem Körper mitgeben, wo sein Stroh und sein Klotz liegen: Brennt das Haus, schneidet die Rußhülle es dort aus
+            if (Zeilenplan.SatzVon(h.Satz) is { } klotzSatz)
+            {
+                var klotzHalb = new Vector2((float)h.Breite / 2f, Zeilenplan.Tiefe / 2f);
+                var platz = ZeilenLage(new Zeilenplan.Lage(h.Satz, h.Modul, (float)h.Ox, (float)h.Oz, (float)h.Ex, (float)h.Ez, (float)h.Tx, (float)h.Tz, (float)h.Breite, false, i), y);
+                var schnitt = new Hausschnitt(new Brandausschnitt.Band(strohNah, dachNah.Laenge - strohNah), new Brandausschnitt.Band(strohFern, dachFern.Laenge - strohFern),
+                    platz * new Transform3D(Basis.Identity, new Vector3(klotzHalb.X, 0, -klotzHalb.Y)), klotzHalb, klotzSatz.Traufhoehe + klotzHalb.X * klotzSatz.NeigungGiebel);
+                for (var k = ersterKoerper; k < koerperListe.Count; k++)
+                    if (koerperListe[k] is var (koerperLage, koerperHalb, koerperMass) && koerperMass is { } gemessen)
+                        koerperListe[k] = (koerperLage, koerperHalb, gemessen with { Schnitt = schnitt });
             }
             ZeilenKlotz(klotz, ref reet, h, y, putz);
             yield return Wohnbauregel.Getan;
