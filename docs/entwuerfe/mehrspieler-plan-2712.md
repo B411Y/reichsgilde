@@ -164,7 +164,7 @@ Größe: klein / mittel / groß, ohne Zeitangabe **[geschätzt]**. `Netz*.cs` si
 
 **Reihenfolge:** Stufe 0 und die Kernschritte 1.1 bis 1.4 gehen neben der Arbeit an den Inhalten. Sie ändern am Einzelspiel nichts Sichtbares, und ab 1.4 prüft jede Änderung den Mehrspieler mit. 1.5 bis 1.9 ergeben die erste spielbare Fassung, Stufe 2 macht sie alltagstauglich. Stufe 3 und 4 lohnen erst nach den Inhalten.
 
-**Stand 28.12.2026 (Zweig `kern/mehrere-menschen-cloud`):** fertig sind 0.2, 0.7, 0.8, 1.1 und 1.2, dazu der Kernteil von 0.6 samt der einen Stelle in der Hauptszene. Als Nächstes im Kern: 0.1 mit 1.3, dann 1.4. Die Teile 4 bis 6 beschreiben den Stand vom 27.12.
+**Stand 28.12.2026 (Zweig `kern/mehrere-menschen-2-cloud`):** fertig sind 0.2, 0.7, 0.8, 1.1 und 1.2, dazu der Kernteil von 0.6 samt der einen Stelle in der Hauptszene. Als Nächstes im Kern: 0.1 mit 1.3, dann 1.4. Die Teile 4 bis 6 beschreiben den Stand vom 27.12.
 
 ### Stufe 0: sofort nebenbei
 
@@ -239,7 +239,7 @@ Der Zweig `kern/mehrspieler-gleichheit-cloud` ist mit PR #700 auf `main`. Stand 
 | 2 | In der eigenen Pause wirken Befehle sofort | **offen** | `Core/Mehrspieler/Befehlsbote.cs:68`, `:85`; `scripts/Hauptszene.cs:434`, `:1310`, `:1656` | 1.3, 1.6 |
 | 3 | Jeder Rechner hat seine eigene Uhr | **offen** | `scripts/Hauptszene.cs:1449`; `Core/Zeit/Taktgeber.cs:121–141` | 1.3, 1.6 |
 | 4 | Ein Befehl vom Netz darf für jedes Haus handeln | **offen** | `Core/Mehrspieler/Befehlsbote.cs:156–166` | 1.3 |
-| 5 | Partie und Spielstand kennen genau einen Menschen | **offen**, Würfeln und Setzen sind vorbereitet | `Core/Partie/Partieaufbau.cs:51`, `:129`; `Core/Speichern/Speicherstand.cs:45` | 1.1, 1.2 |
+| 5 | Partie und Spielstand kennen genau einen Menschen | überholt: **behoben** 28.12. (1.1, 1.2); Stand 27.12.: offen | `Core/Partie/Partieaufbau.cs:51`, `:129`; `Core/Speichern/Speicherstand.cs:45` | 1.1, 1.2 |
 | 6 | Ein Fehler in einer Tafel bricht die Minute ab | **behoben** (PR #700) | `Core/Mehrspieler/Zuhoererfehler.cs:22`; `scripts/Hauptszene.Stoerung.cs:21–27` | – |
 
 **Die übrigen Punkte**

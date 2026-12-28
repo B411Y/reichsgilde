@@ -19,8 +19,8 @@ In der Liste vom 27.12. ([offene-punkte-2712.md](offene-punkte-2712.md)) waren 3
 - **Belege sind oft schwach:** Bei vielen Einträgen wurde nur eine Fundstelle im Code oder in einer Datei angesehen, die keine Behebung zeigt. Das beweist nicht, dass der Fehler noch auftritt. Messwerte wurden meist nicht nachgemessen, Bilder nicht beurteilt. „Nur im Spiel prüfbar“ heißt, dass erst ein Bild, Ton oder Lauf Klarheit bringt, auch wenn die Datei seither geändert wurde.
 - **Ungeprüft:** D305 und D308 brauchen eine Rechnung in Blender, K87 einen Lauf des Kerns. Beides gibt es hier nicht.
 - **Nicht in dieser Liste:** Seit dem 27.12. sind in den Bereichsdateien 38 Zeilen neu oder neu gefasst. Sie sind nicht bewertet.
-- **In Arbeit** (andere Branches, nicht gestrichen): K105 und der Anfang des Mehrspielers (K2, K3, K22, K25, K97, K102).
-- **Nachtrag 28.12. (PR #…):** Nach der Prüfung erledigt, am Code belegt: D404, D443, D279, D433, D434, D46, K40, K107, O11, O40, O52, O53, O56, M17, M31. Teilweise erledigt: K111 (Stückzahlen teils noch ohne `Zahlenformat`, `Karren.AuftragAnnehmen` lädt in Auftragsreihenfolge), D317 (Blätter im Vorladen, Ladezeit nicht gemessen) und D113 (`materialarten.json` ergänzt; im Bild erst nach Neuexport von `alchimist_innen.glb`, `parfumeur_innen.glb`, `wirt_innen.glb` und `prediger_innen.glb`). D394 bleibt offen. Die Zahlen oben gelten für `main` 2af19b2f.
+- **In Arbeit** (anderer Branch, nicht gestrichen): K105. Der Anfang des Mehrspielers ist Teil desselben Pakets wie der Nachtrag unten (K2, K22, K25, K61, K94, K97, K102); die Pausenregeln (K3) sind darin nicht gebaut.
+- **Nachtrag 28.12. (PR #…):** Nach der Prüfung erledigt, am Code belegt: D404, D443, D279, D433, D434, D46, K40, K107, O11, O40, O52, O53, O56, M17, M31. Teilweise erledigt: K111 (Stückzahlen teils noch ohne `Zahlenformat`, `Karren.AuftragAnnehmen` lädt in Auftragsreihenfolge), D317 (Blätter im Vorladen, Ladezeit nicht gemessen) und D113 (`materialarten.json` ergänzt; im Bild erst nach Neuexport von `alchimist_innen.glb`, `parfumeur_innen.glb`, `wirt_innen.glb` und `prediger_innen.glb`). Aus dem Mehrspieler-Anfang: K94 erledigt; K2, K22, K25, K61, K97 und K102 nur teilweise (Stand in den Zeilen unten). D394 bleibt offen. Die Zahlen oben gelten für `main` 2af19b2f.
 
 ## Die 20 wichtigsten offenen Punkte
 
@@ -29,7 +29,7 @@ Die Auswahl beruht auf der Liste vom 27.12. und ist mit den Ergebnissen vom 28.1
 | Nr. | Punkt | Größe | Einträge |
 |---:|---|---|---|
 | 1 | Ein Baukasten für alle Figuren (drinnen und bei der Arbeit noch alte Figuren) | groß | D427, D365 |
-| 2 | Partie für mehrere Menschen (**in Arbeit**) | groß | K22, K25, K97, K102, K3 |
+| 2 | Partie für mehrere Menschen (**Anfang gebaut 28.12.**; offen: Takt, Verbindung, Lobby) | groß | K22, K25, K97, K102, K3 |
 | 3 | Oberfläche „Zunftlade“: Hauptmenü, Ladebild, viele Tafeln noch alt | groß | O5, O49, O51 |
 | 4 | Gespräche der Passanten (wartet auf deine Antworten) | groß | S20 |
 | 5 | Möbel für die übrigen Stuben | groß | M1 |
@@ -53,13 +53,13 @@ Die Auswahl beruht auf der Liste vom 27.12. und ist mit den Ergebnissen vom 28.1
 
 | Nr. | Was zu tun ist | Bereich |
 |---|---|---|
-| D46 | Grund für gesperrte Lohnstufe und Prämie als Zeile zeigen (`PersonalAnzeige.cs`, Zeile 128 bis 140) | oberflaeche |
-| D113 | „Ziegelmauer“ in `materialarten.json` eintragen, damit die Öfen Mauerstruktur bekommen | darstellung |
-| D434 | Die sieben Wimpelstangen den Wegen als Hindernis geben | darstellung |
-| K40 | Beim Ändern einer berechneten Bauzone das Merkmal „berechnet“ löschen (Empfehlung im Eintrag) | kern |
+| D46 | erledigt (28.12.): Grund für gesperrte Lohnstufe und Prämie als Zeile zeigen (`PersonalAnzeige.cs`, Zeile 128 bis 140) | oberflaeche |
+| D113 | teilweise erledigt (28.12.): „Ziegelmauer“ in `materialarten.json` eintragen, damit die Öfen Mauerstruktur bekommen; offen: Neuexport der vier Innenraum-Modelle | darstellung |
+| D434 | erledigt (28.12.): Die sieben Wimpelstangen den Wegen als Hindernis geben | darstellung |
+| K40 | erledigt (28.12.): Beim Ändern einer berechneten Bauzone das Merkmal „berechnet“ löschen (Empfehlung im Eintrag) | kern |
 | L20 | Deutzer Nordtor: Weg und Tor um 5 cm zusammenlegen, beim nächsten Neubau der Karte | leveldesign |
 
-Am 28.12. erledigt (PR #…): D46, D434, K40, D404, D443, D279, K107, O40, O53, O56, O11, O52, M31, M17; von K111 bleiben das `Zahlenformat` der Stückzahlen und die Ladereihenfolge in `Karren.AuftragAnnehmen` (folgt noch dem Auftrag, siehe `docs/bereiche/kern.md`). D113 ist nur teilweise erledigt: wirkt erst nach dem Neuexport von `alchimist_innen.glb`, `parfumeur_innen.glb`, `wirt_innen.glb` und `prediger_innen.glb` (siehe `docs/bereiche/modelle.md`). D394 ist offen und größer als gedacht (siehe `docs/bereiche/darstellung.md`).
+Am 28.12. erledigt (PR #…): D46, D434, K40, K94, D404, D443, D279, K107, O40, O53, O56, O11, O52, M31, M17; von K111 bleiben das `Zahlenformat` der Stückzahlen und die Ladereihenfolge in `Karren.AuftragAnnehmen` (folgt noch dem Auftrag, siehe `docs/bereiche/kern.md`). D113 ist nur teilweise erledigt: wirkt erst nach dem Neuexport von `alchimist_innen.glb`, `parfumeur_innen.glb`, `wirt_innen.glb` und `prediger_innen.glb` (siehe `docs/bereiche/modelle.md`). Vom Mehrspieler sind K2, K22, K25, K61, K97 und K102 nur teilweise erledigt. D394 ist offen und größer als gedacht (siehe `docs/bereiche/darstellung.md`).
 
 ## Fragen an den Nutzer
 
@@ -122,7 +122,7 @@ Spalte „Gestrichen“: „ganz“ heißt aus `docs/bereiche/<bereich>.md` unte
 | D35 | weiter offen | nein | Figuren wechseln die Bewegung ohne Überblenden (Gehen → Stehen springt); bei Bedarf kurzes Überblenden über eine zweite … | game/scripts/Stadtansicht.Figuren.cs:255 Play ohne Überblenden |
 | D41 | weiter offen | nein | Im Wald verdecken die hohen Tannen die Arbeitenden (Blick nach Nordosten fast ganz): Tannen in Kameranähe durchscheinend … | kein Ausblenden naher Bäume im Code (DistanceFade/VisibilityRange nicht in Stadtansicht.Natur.cs, .Modelle.cs); Lage der Arbeitsplätze im Bild nicht geprüft |
 | D42 | nur im Spiel prüfbar | nein | Winter (Rest der früheren Frage zu Schnee auf Boden, Dächern und Ästen): Äste, Tannen, Ginster, Wacholder und Gras bei der … | Winterbild ansehen (game/scripts/Stadtansicht.Natur.cs:15) |
-| D46 | erledigt (28.12.) | nein | Der Tooltip der gesperrten Knöpfe erscheint erst nach Godots Verzögerung; die Gründe stehen deshalb bei Beförderung, … | game/scripts/PersonalAnzeige.cs:128-140 Grund für Lohnstufe und Prämie nur am Knopf |
+| D46 | erledigt (28.12.) | nein | Der Tooltip der gesperrten Knöpfe erscheint erst nach Godots Verzögerung; die Gründe stehen deshalb bei Beförderung, … | game/scripts/PersonalAnzeige.cs:139 und :145 Sperrgrund als Zeile (Lohnstufe, Prämie an alle) |
 | D47 | weiter offen | nein | Blickpunkte nach oben und unten (_O1, _U1) sind im Gerüst fertig, das Schmiedemodell hat keine: Beim ersten Modell mit ihnen … | kein Modell in tools/modelle mit Blickpunkt _O1 oder _U1 |
 | D49 | weiter offen | nein | Späne zählen die Arbeit des Tages nur aus Uhrzeit und Betrieb.StillstandMinuten (kein eigener Zähler im Kern): Während eines … | game/scripts/Stadtansicht.Innenmodell.cs:930 aus Uhrzeit und StillstandMinuten |
 | D51 | weiter offen | nein | Sägehalle des Tischlers: Im Blick „Blick_Saege_0“ steht der Arbeiter an der Gattersäge links unter der Infotafel der … | Blickpunkt Säge, keine Änderung belegt; tools/modelle/tischler_innen.py |
@@ -159,7 +159,7 @@ Spalte „Gestrichen“: „ganz“ heißt aus `docs/bereiche/<bereich>.md` unte
 | D110 | weiter offen | nein | Grasteppich (Schritt 5i): Das Bild je Kachel ist RGBA-Float (130², 270 KB, Greybox und Probestadt 64 Kacheln ≈ 17 MB); bei … | Bildformat je Kachel, keine Änderung belegt; game/scripts/Stadtansicht.Gras.cs |
 | D111 | weiter offen | nein | Wege und Stadtboden (Schritt 5j): Die Wegeschicht rechnet mehr (4 m Rand je Kachel für den Abstand zur Erde, die Spurlinien … | Ladezeit der Wegeschicht; game/scripts/Stadtansicht.Wegeschicht.cs:431, nicht neu gemessen |
 | D112 | weiter offen | nein | Wege und Stadtboden (Schritt 5j): Die Bögen der Spurrillen gehen von der Richtung der Arme an der Kreuzung aus (gerade … | game/scripts/Stadtansicht.Spurrillen.cs:168 kein Bogen ab 125° |
-| D113 | teilweise erledigt, Neuexport offen | nein | Materialname „Ziegelmauer“ (Öfen bei Alchimist, Parfumeur, Wirt) hat laut materialarten.json die Art „keine“ (das Teilwort … | game/daten/materialarten.json:18 nur „Mauer“ groß, „Ziegelmauer“ fällt durch (tools/modelle/bausteine.py:1155) |
+| D113 | teilweise erledigt, Neuexport offen | nein | Materialname „Ziegelmauer“ (Öfen bei Alchimist, Parfumeur, Wirt) hat laut materialarten.json die Art „keine“ (das Teilwort … | game/daten/materialarten.json:13 „Ziegelmauer“ = mauer; Modelle noch nicht neu exportiert (docs/bereiche/modelle.md) |
 | D114 | weiter offen | nein | Wetter (PR #195): Pfützen spiegeln nur die Farbe des Himmels (als Leuchten), keine Häuser; echte Spiegelungen (SSR) wären … | Pfützen ohne Spiegelung der Häuser; game/assets/shader/wetter.gdshaderinc |
 | D115 | weiter offen | gekürzt | Wetter (PR #195): Schnee legt sich auf alles, was nach oben zeigt – auch auf Marktstände, Karren und Fässer (Figuren bleiben … | Teil gegenstandslos: Gewässer frieren zu (game/scripts/Stadtansicht.Wasser.cs:25); Rest: Schnee auf Gegenständen, keine Fahrspuren |
 | D117 | weiter offen | nein | Modell-Texturen, Gruppe 3: Die Vorschaubilder in docs/modelle/ der neu erzeugten Umland- und Wassermodelle zeigen noch die … | docs/modelle/: alle Umlandbilder vom 18.10., also vor dem Neuexport vom 25.10. (Commit 9241cd685); Wasserbilder nur teils neuer |
@@ -302,7 +302,7 @@ Spalte „Gestrichen“: „ganz“ heißt aus `docs/bereiche/<bereich>.md` unte
 | D428 | nur im Spiel prüfbar | nein | (Räume Weg 2, Menschenfrau, 26.12.2026) Unter der Haube stehen an der Schläfe zwei dunkle, spitze Haarzipfel hervor (gesehen … | Haaransatz und Kopf der Menschenfrau am 27.12. geändert (8692bd4b4, f4ccfcb75); nur im Bild zu beurteilen |
 | D429 | nur im Spiel prüfbar | nein | (Räume Weg 2, Menschenfrau, 26.12.2026) Im Sitzen liegt über dem Gürtel ein dunkler Schatten auf dem Bauch. | Körper m_w1 am 27.12. geändert (f4ccfcb75); Schatten nur im Bild zu beurteilen |
 | D432 | weiter offen | nein | (Beenden, 26.12.2026) Beim Einzug baut das Spiel alle Wohnhäuser in einem einzigen Bild (NAS 35 bis 97 s). Wer davor … | game/scripts/Hauptszene.Einzug.cs:11 baut unter dem Ladebildschirm; Verteilen auf mehrere Bilder nicht belegt |
-| D434 | erledigt (28.12.) | nein | (Wimpel zum Festmarkt, bekannte Schwäche) Die sieben Stangen am Alten Markt sind kein Hindernis für die Wege: Selten geht … | game/scripts/Stadtansicht.Festmarkt.cs:58 Stangen ohne Eintrag ins Gassennetz |
+| D434 | erledigt (28.12.) | nein | (Wimpel zum Festmarkt, bekannte Schwäche) Die sieben Stangen am Alten Markt sind kein Hindernis für die Wege: Selten geht … | game/scripts/Stadtansicht.Festmarkt.cs:67-75 Stangen als Hindernis, solange sie stehen (WimpelImWeg) |
 | D436 | nur im Spiel prüfbar | nein | (Warenkisten) Ladezeit des ersten Raums mit Kisten messen. | Ladezeit messen (game/scripts/Stadtansicht.Warenkisten.cs:6) |
 | D437 | nur im Spiel prüfbar | nein | (Warenkisten) Im Pixel-Look sind die Brandzeichen aus einigen Blicken (Schmied, Blick 0 und R1) nur als dunkler Fleck zu … | seit dem Eintrag Zeichen auf allen vier Seiten (Commit 815437dee); Lesbarkeit nur im Pixel-Look zu sehen |
 | D438 | weiter offen | nein | (Warenkisten) Bei vollem Lager steckt der rechte Blick des Predigers in einem Stapel (schon früher mit den Quadern). Die … | tools/modelle/prediger_innen.py:182 Blickpunkte unverändert |
@@ -314,7 +314,7 @@ Spalte „Gestrichen“: „ganz“ heißt aus `docs/bereiche/<bereich>.md` unte
 | Nr. | Ergebnis | Gestrichen | Eintrag (Anfang) | Beleg bzw. heutige Stelle |
 |---|---|---|---|---|
 | K1 | weiter offen | gekürzt | (5) Bauen im Umland (Höfe und Gärten an Vorkommen) und in Köln (die Kölner Karte hat noch keine Wohnhausplätze); Verfall von … | Teil erledigt (Köln hat Bauzonen, docs/bereiche/leveldesign.md:131); Rest: Vorkommen nur Kartengröße (Stadtkarte.cs:518), Sanierung fester Anteil (Baudaten.cs:46) |
-| K2 | weiter offen · in Arbeit | nein | (6) Multiplayer, Zuschauer-Modus | Zuschauer-Modus fehlt, Partie kennt einen Menschen (docs/entwuerfe/mehrspieler-gleichheit-2312.md Befunde 1, 5) |
+| K2 | weiter offen | nein | (6) Multiplayer, Zuschauer-Modus | Zuschauer-Modus fehlt; die Partie kennt seit 28.12. mehrere Menschen (docs/entwuerfe/mehrspieler-gleichheit-2312.md Befunde 1, 5 behoben) |
 | K7 | weiter offen | nein | (–) Unfälle und Laune im Umland (Grube, Steinbruch …) und in Betrieben ohne Ware – bisher nur in Werkstätten mit Ware (PR … | src/Reichsgilde.Core/Wirtschaft/Werkstattwesen.cs:126 nur Betriebe mit Werkstattregeln |
 | K10 | wartet auf den Nutzer | nein | (Nutzer, Balancing) Z6 (Statut C +15–25 %) ist verfehlt, schon vor PR #177 (+2 %, jetzt 0 %): Bei den Warenwerten bleibt der … | Ziel anpassen oder Statut C stärken |
 | K12 | weiter offen | nein | (Balancing) Einrichtung über 5 Jahren, nicht Teil der Entscheidung zu PR #177: Rechenbretter 8 J., Lederhandschuhe von Wirt … | game/daten/wirtschaft.json:1238, :1276 Stücke unverändert vorhanden; Amortisation nicht neu gemessen |
@@ -337,7 +337,7 @@ Spalte „Gestrichen“: „ganz“ heißt aus `docs/bereiche/<bereich>.md` unte
 | K36 | weiter offen | nein | (Designfrage, aus der Prüfung des Schiffsverkehrs) Mit dem Schiffsverkehr bekommt das erste Haus in der festen Reihenfolge … | src/Reichsgilde.Core/Ki/KiRivale.Schiffe.cs:35 feste Reihenfolge |
 | K37 | wartet auf den Nutzer | nein | (Designfrage) Soll auch der Verwalter des Spielers im späten Herbst Wintervorrat anlegen (heute nur die KI)? Empfehlung: … | Wintervorrat: nur KI (KiRivale.Jahreszeiten.cs:30) |
 | K38 | weiter offen | nein | (Hafen ruht) Schmied in der Greybox −9 % gegenüber Schiffshandel (Köln im Ziel); ggf. Landhandel-Nachfrage der Schmiedewaren … | game/daten/wirtschaft.json:2342 Abschnitt landhandel; Nachstellen nicht belegt |
-| K40 | erledigt (28.12.) | nein | (Raster-Bauzonen) Wird eine berechnete Zone in der Werkstatt von Hand verändert, bleibt sie „berechnet“ und fällt bei der … | src/Reichsgilde.Core/Kartenwerkstatt/Kartenentwurf.Raster.cs:131 nur hier Berechnet gesetzt, nirgends beim Bearbeiten gelöscht |
+| K40 | erledigt (28.12.) | nein | (Raster-Bauzonen) Wird eine berechnete Zone in der Werkstatt von Hand verändert, bleibt sie „berechnet“ und fällt bei der … | src/Reichsgilde.Core/Kartenwerkstatt/Kartenentwurf.cs:1119 jede Änderung von Hand löscht Berechnet |
 | K41 | weiter offen | nein | (Raster-Bauzonen) Die Messstadt hat ihre vier Vorstadt-Zonen noch von Hand (Messkarte, bewusst); Kern und Mauerring kommen … | game/karten/messstadt.json: Zonen VON, VOS, VWN, VWS ohne „berechnet“ |
 | K42 | wartet auf den Nutzer | nein | (Raster-Bauzonen, Designfrage) Restflächen „klein“ unter 24 Feldern, in die ein Gebäude passt (z. B. 20 Felder = 4 × 5 … | Mindestgröße der Restflächen |
 | K43 | weiter offen | nein | (Testzeit) Pruefe.Wahr/Pruefe.Gleich mit Meldung als Funktion (Überladung in Program.cs), damit Meldungen in Schleifen erst … | tests/Reichsgilde.Core.Tests/Program.cs:293 keine Meldung als Funktion |
@@ -370,7 +370,7 @@ Spalte „Gestrichen“: „ganz“ heißt aus `docs/bereiche/<bereich>.md` unte
 | K89 | weiter offen | nein | (Häuserzeilen, Startfairness) Das Maß „Startweg gegen das Mittel desselben Hauses“ im Balancing-Bericht vergleicht KI-Häuser … | tests/Reichsgilde.Core.Tests/Balancingbericht.Teile.cs:46 vergleicht über den Hausnamen |
 | K92 | wartet auf den Nutzer | nein | (Füllhäuser, 05.12.2026) Die Greybox fasst auch mit jedem vierten Füllhaus (36 Hausplätze) nicht jeHaus × Häuser und bleibt … | Füllhäuser in der Greybox |
 | K100 | weiter offen | nein | (Dauertest) Spielstände aus Köln, die schon mit zwei gleichnamigen Gruben begonnen haben, lädt der Kern weiter nicht („steht … | Start verhindert Doppelnamen (Commit 8710b33bc), alte Stände: Stadtkarte.cs:1020 meldet weiter den Fehler |
-| K102 | weiter offen · in Arbeit | nein | (Mehrspieler, Prüfung 23.12.2026) Offene Befunde mit Vorschlag in … | docs/entwuerfe/mehrspieler-gleichheit-2312.md Befunde 1, 2, 4, 7, 9, 10, 15 stehen auf „offen“ |
+| K102 | weiter offen | nein | (Mehrspieler, Prüfung 23.12.2026) Offene Befunde mit Vorschlag in … | docs/entwuerfe/mehrspieler-gleichheit-2312.md Befunde 1 und 9 seit 28.12. behoben; 2, 4, 7, 10, 15 stehen auf „offen“ |
 | K106 | wartet auf den Nutzer | nein | (Balancing, 23.12.2026) Die Messung kennt keinen nachlässigen Spieler, nur drei KI-Charaktere. Empfehlung: eigener … | eigener Messspieler |
 | K110 | weiter offen | nein | (Karrenfenster, 27.12.2026) Einkaufsbegrenzung, zurückgestellt: Der Verwalter könnte Zutaten nur kaufen, soweit sie mit der … | Commit 2b004aa5e wurde mit c858b0c01 zurückgenommen; die Begrenzung fehlt weiter (src/Reichsgilde.Core/Wirtschaft/Karren.cs) |
 
@@ -655,14 +655,14 @@ Stand und Beleg wie in [offene-punkte-2712.md](offene-punkte-2712.md). „Fundst
 | K8 | offen | Fundstelle | (Nutzer) Ohne Karte (messen 30 20, Köln) baut die KI nicht, und seit Datenversion 40 gibt es dort keine Werkstatt mehr zu … |
 | K16 | erledigt, Rest offen | einzeln | (Plan des Nutzers, 27.10.2026; später mit Designfragen und Messung) Dom als Amt, Kirchen begrenzt: Der Stadt-Dom wird die … |
 | K18 | offen | einzeln | Dolch statt Rapier (PR #232): Der Parfumeur liegt die ersten Jahre unter dem alten Stand (nach 5 Jahren 4.013 statt 5.840 … |
-| K22 | offen · in Arbeit | einzeln | (Mehrspieler) Partieaufbau für mehrere Menschen: NeuePartie kennt genau einen Menschen, der Spielstand merkt sich ein … |
-| K25 | offen · in Arbeit | einzeln | (Mehrspieler M3) Was heute außer Befehlen den Zustand ändert, muss zu Befehlen im Zugtakt werden, sonst bleibt das … |
+| K22 | teilweise erledigt (28.12.): Aufbau und Spielstand fertig, offen nur der erweiterte Gleichheitstest (Schritt 1.4) | einzeln | (Mehrspieler) Partieaufbau für mehrere Menschen: NeuePartie kennt genau einen Menschen, der Spielstand merkt sich ein … |
+| K25 | teilweise erledigt (28.12.): Spielende rechnet der Kern, Rest offen | einzeln | (Mehrspieler M3) Was heute außer Befehlen den Zustand ändert, muss zu Befehlen im Zugtakt werden, sonst bleibt das … |
 | K29 | offen | Fundstelle | (–) Die Ersparnis eines Wegausbaus (Stadtwirtschaft.GesparteMinuten) rechnet wie das Spiel in ganzen Minuten; bei kleinen … |
 | K39 | offen | einzeln | (Raster-Bauzonen, an Oberfläche/Darstellung) Kartenwerkstatt: Knopf „Bauzonen berechnen“ (Kartenentwurf.BauzonenAusRaster(), … |
 | K57 | erledigt, Rest offen | einzeln | (Versehrungen, an Darstellung) Porträt-Ebenen (Narbe, Brandmal, Augenklappe), Leinenverband und Baukasten (Zusatzpose, … |
 | K58 | offen | Fundstelle | (Entscheidungen) messen meldungen zählt die Entscheidungen noch nicht (Plan N11, Abschnitt 5). |
 | K60 | offen, im Spiel prüfen | Fundstelle | (Neue Partie) Messung der KI-Stärke Leicht und Schwer (kiStaerke, Datenversion 85) mit messen bericht – die Werte sind … |
-| K61 | offen | Fundstelle | (Neue Partie) Mehrspieler: ZugWurf und SpielerWuerfeln gelten für den einen Menschen (Hof 1); für mehrere Menschen braucht … |
+| K61 | teilweise erledigt (28.12.): Züge je Platz, `SpielerWuerfeln` offen | Fundstelle | (Neue Partie) Mehrspieler: ZugWurf und SpielerWuerfeln gelten für den einen Menschen (Hof 1); für mehrere Menschen braucht … |
 | K62 | offen | Fundstelle | (Klappbrücke) Läuft der Schiffshandel wieder (schiffshandel.aktiv), kommt kein Zierschiff, und die Klappbrücke bleibt zu – … |
 | K67 | offen | Fundstelle | (Nur noch Bauzonen, alte Spielstände) Für Spielstände von vor dem 16.11.2026 bleiben im Kern: … |
 | K73 | offen | einzeln | (Hausfarbe aus dem Wappen, an Oberfläche/Darstellung) Die Musterhäuser im Hauptmenü (SpielhaeuserMuster) nehmen jetzt die … |
@@ -674,8 +674,8 @@ Stand und Beleg wie in [offene-punkte-2712.md](offene-punkte-2712.md). „Fundst
 | K88 | offen | einzeln | (Häuserzeilen, 03.12.2026) Spielstände mit Datenversion 103, in denen nach einem Abriss schon eine Kulisse in ein anderes … |
 | K90 | offen | Fundstelle | (Häuserzeilen, 03.12.2026) zeilenhaus:greybox ist ein Sonderweg im Schlüsseltext von fussGewicht; eigene Karten bekommen … |
 | K93 | offen | Fundstelle | Kapazitätsprüfung, Startorte an den Fronten (11.12.2026): In Köln sind zwei der vier Häppchen (Fronten, Stellen) gröber als … |
-| K94 | offen | einzeln | (Mehrspieler, 22.12.2026) Ändert ein Befehl die Zahl der wirtschaftenden Häuser (letzten Arbeiter entlassen, ersten … |
-| K97 | offen, neu · in Arbeit | Fundstelle | (Startwürfeln, Mehrspieler) Der Kern würfelt und setzt mit mehreren Menschen (Startreihenfolge.Eroeffnen), der Partieaufbau … |
+| K94 | erledigt (28.12.) | einzeln | (Mehrspieler, 22.12.2026) Ändert ein Befehl die Zahl der wirtschaftenden Häuser (letzten Arbeiter entlassen, ersten … |
+| K97 | teilweise erledigt (28.12.): Aufbau mit mehreren Menschen fertig, Zugtakt offen | Fundstelle | (Startwürfeln, Mehrspieler) Der Kern würfelt und setzt mit mehreren Menschen (Startreihenfolge.Eroeffnen), der Partieaufbau … |
 | K101 | offen, neu | einzeln | (Dauertest) EntwicklerDiebeshaus öffnet bewusst einen Betrieb ohne Platz auf der Karte; das Laden gibt ihm einen. Nur für … |
 | K103 | offen, neu | Fundstelle | (Karrenweg am Brunnen, 23.12.2026) Beginnt oder endet eine Fahrt zwischen zwei Betrieben oder zum Hafen weniger als 4,5 m … |
 | K105 | offen, neu · in Arbeit | einzeln | (Balancing, 24.12.2026) Nach „Balancing 5“ (Datenversion 113, unten) noch außerhalb der Ziele: Geldleiher +15 % (wagemutig … |

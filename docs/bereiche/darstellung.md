@@ -912,6 +912,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Behebung | Nur die Standhaltung: Fuß um `SchuhNeigung` zurückgedreht, Becken um `SchuhHub` gesenkt. Körperdateien und Kleidmaße bleiben. Gebackene Stadtkleidung entsteht einmal neu (`KleiderAblage.Fassung` 2). | 28.12.2026 |
 | Größe im Stand | Elbin 5,8 cm, Elb 4,3 cm, Zwergin 1,7 cm und Halblingin 1,4 cm niedriger, etwa wie im Gang. Der Höhensprung zwischen Stehen und Gehen entfällt. | 28.12.2026 |
 | Barfüßige Elbin | Teamleiter: Die Körperdatei bleibt hier unberührt. Ihre im Netz rund gebogene Sohle formt später „modelle“ (Offen in `modelle.md`); der Netztest führt sie bis dahin als benannte Ausnahme. | 28.12.2026 |
+
 ### Karten und Felsgruppen sicher ersetzen (PR #…)
 
 | Thema | Entscheidung | Datum |
