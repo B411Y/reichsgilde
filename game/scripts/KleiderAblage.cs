@@ -18,7 +18,7 @@ public static class KleiderAblage
     /// Fassung von Rechnung und Dateiform. Erhöhen, sobald sich am Ergebnis etwas ändert, das nicht aus einer Datei des Schlüssels kommt (Schnitt, Gang,
     /// Standhaltung, 30 Bilder je Sekunde, Achselkorrektur, Schichten, Fernnetz). Ein Test meldet geänderten Rechencode (KleiderAblageTests.cs).
     /// </summary>
-    public const int Fassung = 1;
+    public const int Fassung = 2;
     /// <summary>So viele Bytes liest, schreibt und prüft ein Schritt.</summary>
     public const int Stueck = 256 * 1024;
     /// <summary>Größer ist kein Satz (heute höchstens 4,5 MB). Schützt vor kaputten Längen, ehe Speicher angelegt wird.</summary>
