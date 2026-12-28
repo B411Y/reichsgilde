@@ -279,14 +279,15 @@ def main():
     sp, sd = stabachse(stab)
     sf = lambda q: np.linalg.norm((q - sp) - np.outer((q - sp) @ sd, sd), axis=1) - STAB_R
     end = lambda f, g: [q for q in te[f] if all(glied(info[i], f) == g for i in q)]
-    if teil == "film":
-        film(fig, te, Schnitte(n.f, info), daten, end, (sp, sd, sf), sag)
-        print(f"\n{sum(z[1] for z in zeilen)} von {len(zeilen)} bestanden")
-        return
 
     def glied(k, f):
         fuge = np.cumsum(GLIED[f] if f != "D" else DAUMEN)
         return 1 + int(k["u"] > fuge[0]) + int(k["u"] > fuge[1])
+
+    if teil == "film":
+        film(fig, te, Schnitte(n.f, info), daten, end, (sp, sd, sf), sag)
+        print(f"\n{sum(z[1] for z in zeilen)} von {len(zeilen)} bestanden")
+        return
 
     for name, h in halt.items():
         tief = dict(finger=0, teller=0, stab=0, daumen=0)

@@ -178,9 +178,9 @@ def tafel(datei, felder, spalten, breite=2400, zelle=(170, 260), titel=None, pro
         zelle_c = bpy.data.collections.new(f"zelle{i}")
         if teile:
             sonnen(zelle_c)
-        for v, f, n, farbe in teile:
+        for v, f, n, farbe, *uv in teile:  # farbe: Farbwert oder eine Funktion, die den Stoff baut; uv: je Ecke, für Bilder
             if farbe not in stoffe:
-                stoffe[farbe] = stoff("s", farbe)
+                stoffe[farbe] = farbe() if callable(farbe) else stoff("s", farbe)
             p = np.asarray(v) @ r.T - m
             if ausschnitt:
                 p, f, n = beschnitten(p, f, n, zelle[0] / 2 - 2, zelle[1] / 2 - 2, streifen)
@@ -189,6 +189,8 @@ def tafel(datei, felder, spalten, breite=2400, zelle=(170, 260), titel=None, pro
             p = p + np.array([cx, cy + streifen / 2, 0])
             o = netz(name, p, f, stoffe[farbe], None if n is None else [np.asarray(e) @ r.T for e in n])
             zelle_c.objects.link(o)
+            if uv:
+                o.data.uv_layers.new().data.foreach_set("uv", np.asarray(uv[0], float).ravel())
             if linien:
                 d = netz(name + "l", p, f, stoffe.setdefault("linie", stoff("l", (.03, .05, .12))))
                 w = d.modifiers.new("w", "WIREFRAME")
@@ -198,6 +200,54 @@ def tafel(datei, felder, spalten, breite=2400, zelle=(170, 260), titel=None, pro
     s.render.filepath = datei
     s.render.image_settings.file_format = "PNG"
     bpy.ops.render.render(write_still=True)
+
+
+def bemalt(ordner, ton, staerke, grundhell):
+    """Stoff mit den Handbildern: Grundton der Figur mal Handbild, Relief und Zeichnung je nach Stärke (Männer 1, Frauen weniger)."""
+    def baue():
+        m = stoff("haut", ton)
+        t, l, b = m.node_tree.nodes, m.node_tree.links, m.node_tree.nodes["Principled BSDF"]
+        x = t.new("ShaderNodeTexImage")
+        x.image = bpy.data.images.load(f"{ordner}/hand_ton.png", check_existing=True)
+        r = t.new("ShaderNodeTexImage")
+        r.image = bpy.data.images.load(f"{ordner}/hand_relief.png", check_existing=True)
+        r.image.colorspace_settings.name = "Non-Color"
+        r.image.alpha_mode = "CHANNEL_PACKED"
+        te = t.new("ShaderNodeSeparateColor")
+        l.new(r.outputs[0], te.inputs[0])
+
+        def rechne(art, *w):
+            k = t.new("ShaderNodeMath")
+            k.operation = art
+            for i, y in enumerate(w):
+                if hasattr(y, "links"):
+                    l.new(y, k.inputs[i])
+                else:
+                    k.inputs[i].default_value = y
+            return k.outputs[0]
+        fein = rechne("POWER", rechne("MULTIPLY", te.outputs[2], 2.0), staerke)
+        f = t.new("ShaderNodeVectorMath")
+        f.operation = "MULTIPLY"
+        l.new(x.outputs[0], f.inputs[0])
+        f.inputs[1].default_value = [y / grundhell for y in ton]
+        g = t.new("ShaderNodeVectorMath")
+        g.operation = "SCALE"
+        l.new(f.outputs[0], g.inputs[0])
+        l.new(fein, g.inputs["Scale"])
+        l.new(g.outputs[0], b.inputs["Base Color"])
+        l.new(r.outputs[1], b.inputs["Roughness"])
+        nk = t.new("ShaderNodeNormalMap")
+        nk.inputs[0].default_value = staerke
+        co = t.new("ShaderNodeCombineColor")
+        l.new(te.outputs[0], co.inputs[0])
+        l.new(te.outputs[1], co.inputs[1])
+        nx, ny = (rechne("SUBTRACT", rechne("MULTIPLY", te.outputs[i], 2.0), 1.0) for i in (0, 1))
+        nz = rechne("SQRT", rechne("MAXIMUM", rechne("SUBTRACT", 1.0, rechne("ADD", rechne("MULTIPLY", nx, nx), rechne("MULTIPLY", ny, ny))), .01))
+        l.new(rechne("ADD", rechne("MULTIPLY", nz, .5), .5), co.inputs[2])
+        l.new(co.outputs[0], nk.inputs[1])
+        l.new(nk.outputs[0], b.inputs["Normal"])
+        return m
+    return baue
 
 
 GRAU = (.48, .455, .43)

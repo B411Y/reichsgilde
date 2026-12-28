@@ -109,6 +109,25 @@ def nah(datei, alt, aus):
     bild.tafel(aus, f, len(stellen), breite=3500, zelle=(90, 105), ausschnitt=True)
 
 
+TOENE = [("Mann", (.468, .231, .159), 1.0), ("Frau", (.621, .429, .335), .2)]  # Haut am Unterarm von m_m1 und e_w1
+
+
+def bemalung(datei, ordner, aus, namen="Flach,Faust,Ruhe"):
+    """Bemalte Hand in beiden Fassungen: Ordner mit hand_ton.png und hand_relief.png."""
+    d = json.load(open(datei))["haltungen"]
+    n, fig, arm = figur()
+    u = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "uv.json")))
+    assert u["kennung"] == S.kennung(n), "uv.json passt nicht zum Netz"
+    f = []
+    for wer, ton, stark in TOENE:
+        haut = bild.bemalt(ordner, ton, stark, .55)
+        blick = BLICK[:2] + [("von innen", rot(Y, 180))]
+        for h, (wo, r) in [(h, b) for h in namen.split(",") for b in blick]:
+            v, nn = fig.haltung(fuenf(d[h]), normalen=True)
+            f.append((f"{wer}, {h}, {wo}", r, [(v, n.f, nn, haut, u["uv"])]))
+    bild.tafel(aus, f, len(f) // 2, breite=2800, titel="Bemalte Hand: oben Mann, unten Frau (gleiche Bilder)", mitte=(0, 72, -14), rand=4)
+
+
 def film(datei, ordner, von=0, bis=10 ** 6):
     d = json.load(open(datei))
     n, fig, arm = figur()
@@ -151,4 +170,4 @@ if __name__ == "__main__":
     if a[0] == "film":
         film(a[1], a[2], *(int(x) for x in a[3:]))
     else:
-        dict(form=form, haltungen=haltungen, grenzen=grenzen, nah=nah)[a[0]](*a[1:])
+        dict(form=form, haltungen=haltungen, grenzen=grenzen, nah=nah, bemalung=bemalung)[a[0]](*a[1:])

@@ -1,0 +1,27 @@
+// Haut der Hand (figuren/haende/hand.glb). Lizenz: MIT (Code).
+// Ein Bildpaar für alle: hand_ton = Farbflächen ohne Hautton (Handrücken = GRUND), hand_relief = Relief (RG), Zeichnung (B), Rauheit (A).
+// Der Hautton kommt vom Körper: am Handring (UV2.y = 0) genau die Farbe des Arms an 16 Stellen rundum, nach 4 cm der Grundton.
+shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
+
+uniform sampler2D ton_bild : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D relief_bild : hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform vec3 ring[16];
+uniform vec3 ton = vec3(1.0);
+uniform float staerke : hint_range(0.0, 1.5) = 1.0; // Falten, Adern, Relief: Männer 1, Frauen weniger
+uniform float rauheit_arm : hint_range(0.0, 1.0) = 0.9;
+
+void fragment() {
+	float rund = UV2.x * 16.0;
+	int i = int(floor(rund));
+	vec3 arm = mix(ring[i % 16], ring[(i + 1) % 16], fract(rund));
+	float weg = smoothstep(0.0, 1.0, UV2.y);
+	float fein = staerke * smoothstep(0.0, 0.7, UV2.y);
+	vec4 relief = texture(relief_bild, UV);
+	ALBEDO = texture(ton_bild, UV).rgb * mix(arm, ton, weg) * pow(relief.b * 2.0, fein);
+	vec2 kipp = (relief.rg * 2.0 - 1.0) * fein;
+	NORMAL_MAP = vec3(kipp * 0.5 + 0.5, 1.0);
+	NORMAL_MAP_DEPTH = 1.0;
+	ROUGHNESS = mix(rauheit_arm, relief.a, weg);
+	SPECULAR = 0.5;
+}

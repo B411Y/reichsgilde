@@ -251,6 +251,7 @@ Zwischenstufen unter `tools/`; das Spiel liefert sie nicht aus.
 
 | Inhalt | Anzahl | Art | Werkzeug | Bemerkung |
 |---|---|---|---|---|
+| `game/assets/modelle/figuren/haende/hand_{ton,relief}.png` | 2 | Textur | Eigener Code (tools/modelle/haende/farbe.py) nach Vorlagebild aus OpenAI image_gen (Codex) | Dieselben zwei Bilder für Männer und Frauen, der Shader regelt nur die Stärke |
 | `tools/icons/quellen/hintergrund/*.png` | 8 | Bild | Google Gemini: Antigravity (Bild-Subagent) und bezahlte Gemini-API, Zuordnung je Datei nicht festgehalten | Hintergründe der Waren- und Einrichtungs-Knöpfe |
 | `tools/icons/quellen/motiv/*.png` | 62 | Bild | Google Gemini: Antigravity (Bild-Subagent) und bezahlte Gemini-API, Zuordnung je Datei nicht festgehalten | Motive der Waren-Knöpfe; ohne einrichtung_* (eigene Zeile) |
 | `tools/icons/quellen/motiv/dolch.png` | 1 | Bild | ComfyUI auf dem Grafik-PC des Nutzers (Qwen-Image-Edit), Bearbeitung der Rapier-Vorlage (Gemini, #210) | Motiv des Waren-Knopfs Dolch; Vorlage rapier.png (Gemini) |

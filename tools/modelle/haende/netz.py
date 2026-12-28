@@ -394,6 +394,8 @@ def baue(hand=None):
     n.hand = h
     entspannen(n)
     n.f = teilen(n)
+    # Ring etwas weiter als die Haut dort: verteilt die Weitung zur Hand auf zwei Reihen, sonst knickt der Umriss an der Naht
+    n.v[n.naht] = n.v[n.naht] * (1.07, 1, 1.03) + (0, 0, .13)
     return n
 
 
