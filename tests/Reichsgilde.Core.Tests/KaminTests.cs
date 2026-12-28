@@ -53,6 +53,12 @@ static class KaminTests
         return MathF.Abs(flaeche) > 1e-9f && ((u >= 0 && v >= 0 && w >= 0) || (u <= 0 && v <= 0 && w <= 0));
     }
 
+    static float Abstand(Vector2 p, Vector2 a, Vector2 b)
+    {
+        var t = Vector2.Distance(a, b) < 1e-6f ? 0f : Math.Clamp(Vector2.Dot(p - a, b - a) / Vector2.DistanceSquared(a, b), 0f, 1f);
+        return Vector2.Distance(p, Vector2.Lerp(a, b, t));
+    }
+
     sealed class Glb
     {
         readonly byte[] _b;
@@ -99,6 +105,17 @@ static class KaminTests
                 var zahl = J.GetProperty("accessors")[attribute.GetProperty("POSITION").GetInt32()].GetProperty("count").GetInt32();
                 for (var i = 0; i < zahl; i++)
                     yield return (new Vector3(ort(i, 0), ort(i, 1), ort(i, 2)) + lage, new Vector2(uv(i, 0), uv(i, 1)));
+            }
+        }
+
+        public IEnumerable<Vector2> Stellen(string knoten, string art)
+        {
+            foreach (var flaeche in J.GetProperty("meshes")[Knoten[knoten].GetProperty("mesh").GetInt32()].GetProperty("primitives").EnumerateArray())
+            {
+                var nummer = flaeche.GetProperty("attributes").GetProperty(art).GetInt32();
+                var uv = Werte(nummer, 2);
+                var zahl = J.GetProperty("accessors")[nummer].GetProperty("count").GetInt32();
+                for (var i = 0; i < zahl; i++) yield return new Vector2(uv(i, 0), uv(i, 1));
             }
         }
 
@@ -151,6 +168,8 @@ static class KaminTests
         var amArm = Vector3.Transform(arme.Lage("Kessel_" + mehrzahl), arm);
         return arme.Lage(plan.Drehteil) + Vector3.Transform(amArm, Quaternion.CreateFromAxisAngle(Vector3.UnitY, grad * MathF.PI / 180f));
     }
+
+    private const float Fremdschwelle = 30f;
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
@@ -285,26 +304,35 @@ static class KaminTests
         ("Kamin: In Stufe 1 aller Völker setzt der Hals über der Haube sie ohne Sprung fort; vom grauen Schornstein ist nichts übrig", () =>
         {
             var spiel = File.ReadAllText(Path.Combine(Modelle(), "..", "..", "scripts", "Stadtansicht.Kamin.cs"));
-            Pruefe.Wahr(spiel.Contains("haubenhals.MaterialOverride = haube.GetActiveMaterial(0);"), "Der Hals bekommt den Stoff der Haube nicht");
+            Pruefe.Wahr(spiel.Contains("var halsstoff = (BaseMaterial3D)haubenstoff.Duplicate();") && spiel.Contains("haubenhals.MaterialOverride = halsstoff;"), "Der Hals bekommt den Stoff der Haube nicht");
+            // Neben den Flächen der Haube ist ihre Verdeckung im Blatt schwarz: über UV1 gelesen gäbe das dunkle Keile auf dem Hals
+            Pruefe.Wahr(spiel.Contains("halsstoff.AOOnUV2 = true;"), "Der Hals liest die Verdeckung nicht über UV2");
             var zahl = 0;
             foreach (var (name, plan) in Stuben())
             {
-                if (plan.Stufe != 1 || plan.Sonderhaus) continue;
+                if (plan.Stufe != 1) continue;
                 zahl++;
                 var stube = new Glb(Datei(name));
                 var (feuer, zumRaum, quer) = Richtungen(stube, plan);
-                var haube = new Glb(Datei(plan.KaminDatei)).Ecken(plan.Volk == "mensch" ? "Kamin_Mensch" : "Haube_Stufe_1").ToList();
+                var haube = new Glb(Datei(plan.KaminDatei)).Ecken(plan.Sonderhaus ? "Kamin_Mensch_S1_G1" : plan.Volk == "mensch" ? "Kamin_Mensch" : "Haube_Stufe_1").ToList();
+                // Menschen, Grundform 1: eigener Kamin, dessen Oberkante weiter nach vorn und hinten reicht
+                var (vorn, hinten) = plan.Sonderhaus ? (0.28f, -0.71f) : (0.12f, -0.48f);
                 var naht = haube.Max(e => e.Ort.Y);
+                // UV2 (dort liest das Spiel die Verdeckung) liegt an der Oberkante der Haube, also auf ihrer eigenen Fläche
+                var kante = new Glb(Datei(plan.KaminDatei)).Ecken(plan.Sonderhaus ? "Kamin_Mensch_S1_G1" : plan.Volk == "mensch" ? "Kamin_Mensch" : "Haube_Stufe_1")
+                    .Where(e => e.Ort.Y > naht - 0.001f).Select(e => e.Uv).ToList();
+                foreach (var p in stube.Stellen("Haubenhals", "TEXCOORD_1"))
+                    Pruefe.Wahr(kante.Any(a => kante.Any(b => Abstand(p, a, b) < 0.012f)), $"{name}: UV2 {p} liegt nicht an der Oberkante der Haube");
                 Vector3 Kaminraum(Vector3 p) => new(Vector3.Dot(p - feuer, quer), p.Y - Kaminplan.Boden, Vector3.Dot(p - feuer, zumRaum));
                 foreach (var (a, b, c) in stube.Dreiecke("Raum"))
                 {
                     var (min, max) = Kasten(new[] { (Kaminraum(a), Kaminraum(b), Kaminraum(c)) });
-                    Pruefe.Wahr(!(min.Y > naht - 0.01f && min.X > -0.36f && max.X < 0.36f && min.Z > -0.49f && max.Z < 0.13f), name + ": Schornstein noch in „Raum“");
+                    Pruefe.Wahr(!(min.Y > naht - 0.01f && min.X > -0.36f && max.X < 0.36f && min.Z > hinten - 0.01f && max.Z < vorn + 0.01f), name + ": Schornstein noch in „Raum“");
                 }
                 var hals = stube.Ecken("Haubenhals").Select(e => (Ort: Kaminraum(e.Ort), e.Uv)).ToList();
                 Pruefe.Wahr(MathF.Abs(hals.Min(e => e.Ort.Y) - (naht - 0.02f)) < 0.002f && hals.Max(e => e.Ort.Y) > naht + 1.5f, name + ": Hals sitzt nicht auf der Haube");
                 // an den vier Ecken der Naht (2 cm übergreifend): dieselbe Stelle im Blatt wie die Haube (höchstens 2,5 cm und 20 Bildpunkte daneben)
-                foreach (var (x, z) in new[] { (-0.35f, 0.12f), (0.35f, 0.12f), (-0.35f, -0.48f), (0.35f, -0.48f) })
+                foreach (var (x, z) in new[] { (-0.35f, vorn), (0.35f, vorn), (-0.35f, hinten), (0.35f, hinten) })
                 {
                     var unten = hals.Where(e => Vector3.Distance(e.Ort, new Vector3(x, naht - 0.02f, z)) < 0.006f).ToList();
                     Pruefe.Wahr(unten.Count > 0, $"{name}: Ecke {x}/{z} fehlt am Hals");
@@ -313,7 +341,40 @@ static class KaminTests
                         Pruefe.Wahr(daneben.Any(h => Vector2.Distance(h.Uv, e.Uv) < 0.01f), $"{name}: Sprung an der Naht bei {x}/{z}, UV {e.Uv}");
                 }
             }
-            Pruefe.Gleich(15, zahl);
+            Pruefe.Gleich(16, zahl);
+        }),
+
+        ("Kamin: Der Hals über der Haube zeigt an jeder Stelle den Stoff der Haube, keine dunklen oder fremden Flecken aus dem Blatt", () =>
+        {
+            var blaetter = new Dictionary<string, Hautbild>();
+            var zahl = 0;
+            foreach (var (name, plan) in Stuben())
+            {
+                if (plan.Stufe != 1) continue;
+                zahl++;
+                var bild = plan.KaminDatei + "_farbe.png";
+                if (!blaetter.TryGetValue(bild, out var blatt)) blaetter[bild] = blatt = Hautbild.Lesen(File.ReadAllBytes(Path.Combine(Modelle(), bild)));
+                var uv = new Glb(Datei(name)).Ecken("Haubenhals").Select(e => e.Uv).ToList();
+                // je Viereck die Fläche zwischen seinen Ecken an 8 x 8 Stellen: mittlere Helligkeit und dunkelster/hellster Ausreißer
+                var mittel = new List<float>();
+                // hals.py legt je Lage acht Ecken an: vier Stellen quer, je unten und oben, also drei Vierecke
+                Pruefe.Gleich(0, uv.Count % 8);
+                foreach (var i in Enumerable.Range(0, uv.Count / 8 * 3).Select(n => n / 3 * 8 + n % 3 * 2))
+                {
+                    var summe = 0f;
+                    for (var a = 0; a < 8; a++)
+                        for (var b = 0; b < 8; b++)
+                        {
+                            var p = Vector2.Lerp(Vector2.Lerp(uv[i], uv[i + 2], (a + 0.5f) / 8), Vector2.Lerp(uv[i + 1], uv[i + 3], (a + 0.5f) / 8), (b + 0.5f) / 8);
+                            summe += blatt.Hell[(int)(p.Y * blatt.Hoehe) * blatt.Breite + (int)(p.X * blatt.Breite)];
+                        }
+                    mittel.Add(summe / 64);
+                }
+                var mitte = mittel.Order().ElementAt(mittel.Count / 2);
+                var fremd = mittel.Count(m => MathF.Abs(m - mitte) > Fremdschwelle);
+                Pruefe.Wahr(fremd == 0, $"{name}: {fremd} Flächen des Halses liegen neben dem Stoff (Helligkeit {mittel.Min():0} bis {mittel.Max():0}, üblich {mitte:0})");
+            }
+            Pruefe.Gleich(16, zahl);
         }),
 
         ("Kamin: Jeder Fußpunkt der Zungen beider Flammen steht über der Glut", () =>

@@ -44,12 +44,19 @@ public partial class Stadtansicht
                 netz.CastShadow = GeometryInstance3D.ShadowCastingSetting.DoubleSided;
             halter.AddChild(kamin);
             // Stufe 1: Der Hals über der Haube steckt in der Stube (er reicht je Stube bis unters Dach) und bekommt ihren Stoff;
-            // seine UV setzen ihre Abwicklung fort (tools/modelle/kamine/hals.py)
+            // seine UV setzen ihre Abwicklung fort (tools/modelle/kamine/hals.py). Die Verdeckung (AO) gibt es nur auf den Flächen der Haube selbst,
+            // daneben ist sie im Blatt schwarz (dunkle Keile): Der Hals liest sie über UV2 an der Oberkante der Haube, Rauheit fest.
             if (wurzel.FindChild("Haubenhals", true, false) is MeshInstance3D haubenhals
-                // Menschen (Grundform 2 bis 4) haben keinen eigenen Haubenknoten: dort ist es der ganze Kamin
-                && (kamin.FindChild("Haube_Stufe_1", true, false) ?? kamin.FindChild("Kamin_Mensch", true, false)) is MeshInstance3D haube)
+                // Menschen haben keinen eigenen Haubenknoten: dort ist es der ganze Kamin
+                && (kamin.FindChild("Haube_Stufe_1", true, false) ?? kamin.FindChild("Kamin_Mensch", true, false)
+                    ?? kamin.FindChild("Kamin_Mensch_S1_G1", true, false)) is MeshInstance3D haube
+                && haube.GetActiveMaterial(0) is BaseMaterial3D haubenstoff)
             {
-                haubenhals.MaterialOverride = haube.GetActiveMaterial(0);
+                var halsstoff = (BaseMaterial3D)haubenstoff.Duplicate();
+                halsstoff.AOOnUV2 = true;
+                (halsstoff.RoughnessTexture, halsstoff.Roughness) = (null, 0.9f);
+                (halsstoff.MetallicTexture, halsstoff.Metallic) = (null, 0f);
+                haubenhals.MaterialOverride = halsstoff;
                 haubenhals.CastShadow = GeometryInstance3D.ShadowCastingSetting.DoubleSided;
             }
         }
