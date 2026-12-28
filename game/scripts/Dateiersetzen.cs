@@ -5,10 +5,10 @@ using System.Text;
 namespace Reichsgilde;
 
 /// <summary>
-/// Schreibt eine Datei so, dass bei jedem Fehler die bisherige erhalten bleibt: erst eine eigene, neu angelegte Nebendatei im selben Ordner
-/// (<c>&lt;name&gt;.&lt;zufall&gt;.neu</c>), auf die Platte bringen, ihre Länge prüfen (bei voller Platte kann ein Teil fehlen), zuletzt in einem
+/// Schreibt eine Datei so, dass bei jedem Fehler die bisherige erhalten bleibt: erst eine Nebendatei im selben Ordner
+/// (<c>&lt;name&gt;.neu</c>), auf die Platte bringen, ihre Länge prüfen (bei voller Platte kann ein Teil fehlen), zuletzt in einem
 /// Schritt über das Ziel schieben. Eine schreibgeschützte Datei bleibt geschützt, unter Linux behält sie ihre Rechte, bei einer Verknüpfung wird
-/// die Datei dahinter ersetzt. Bricht das Programm ab, kann die Nebendatei liegen bleiben; sie endet nicht auf <c>.json</c> und wird nie geladen.
+/// die Datei dahinter ersetzt. Bricht das Programm ab, kann die Nebendatei liegen bleiben; sie wird nie geladen, und das nächste Speichern überschreibt sie (es bleibt höchstens eine je Datei).
 /// Ohne Godot, damit die Tests es prüfen. Für Spielstände, Karten und den Felsgruppen-Katalog.
 /// </summary>
 public static class Dateiersetzen
@@ -19,7 +19,7 @@ public static class Dateiersetzen
     /// <returns>null, wenn alles geschrieben ist, sonst der Fehler.</returns>
     public static Exception? Schreiben(string pfad, Func<string> inhalt, Action<string, string>? schreiben = null)
     {
-        string? neu = null; // erst gesetzt, wenn diese Nebendatei von uns angelegt ist: nur sie darf gelöscht werden
+        string? neu = null; // erst gesetzt, wenn die Nebendatei offen ist
         try
         {
             var text = inhalt();
@@ -28,8 +28,8 @@ public static class Dateiersetzen
             var ziel = new FileInfo(pfad).LinkTarget is null ? pfad : File.ResolveLinkTarget(pfad, returnFinalTarget: true)!.FullName;
             var vorhanden = File.Exists(ziel);
             if (vorhanden) SchreibschutzPruefen(ziel);
-            var name = $"{ziel}.{Path.GetRandomFileName()}.neu";
-            using (var datei = new FileStream(name, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            var name = ziel + ".neu"; // fester Name: der Rest eines Absturzes wird überschrieben, Reste sammeln sich nicht an
+            using (var datei = new FileStream(name, FileMode.Create, FileAccess.Write, FileShare.None))
             {
                 neu = name;
                 if (schreiben is null)

@@ -913,6 +913,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Weg | Karten und Felsgruppen-Katalog schreibt die Werkstatt über `Dateiersetzen.cs`, denselben Weg wie die Spielstände. Scheitert es, bleibt die alte Datei und unten steht die bisherige Meldung mit dem Grund. | 28.12.2026 |
-| Nebendatei | Je Speichern eine eigene, neu angelegte `<name>.<zufall>.neu` im selben Ordner, vor dem Tausch auf die Platte gebracht. Fremde `.neu`-Dateien werden nie angefasst; nach einem Absturz liegen gebliebene stören nicht und werden nicht aufgeräumt. | 28.12.2026 |
+| Nebendatei | Fester Name `<name>.neu` im selben Ordner, vor dem Tausch auf die Platte gebracht. Nach einem Absturz liegen gebliebene wird nie geladen und beim nächsten Speichern überschrieben, so sammeln sich keine Reste an. | 28.12.2026 |
 | Schutz und Verknüpfung | Eine schreibgeschützte Datei wird nicht ersetzt. Unter Linux bleiben die Dateirechte. Bei einer Verknüpfung wird die Datei dahinter ersetzt, die Verknüpfung bleibt. Besitzer, Gruppe, Zugriffslisten und harte Verknüpfungen wandern nicht mit. | 28.12.2026 |
 | Nicht umgestellt | Katalogbilder (`--katalogbilder`) und der Bericht der Pinselmessung: jederzeit neu erzeugbar. | 28.12.2026 |

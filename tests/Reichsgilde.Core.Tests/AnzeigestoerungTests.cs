@@ -27,16 +27,11 @@ static class AnzeigestoerungTests
             Pruefe(Path.GetDirectoryName(nebendatei) == Path.GetDirectoryName(pfad) && !nebendatei.EndsWith(".json"), "Nebendatei: falscher Ort oder Name");
             Pruefe(Directory.GetFiles(Path.GetDirectoryName(pfad)!).Length == 1, "Nebendatei blieb liegen");
         })),
-        ("Dateiersetzen: alte Nebendateien stören nicht und bleiben unberührt", () => MitStand(pfad =>
+        ("Dateiersetzen: der Rest eines Absturzes verhindert das Speichern nicht und bleibt nicht liegen", () => MitStand(pfad =>
         {
-            File.WriteAllText(pfad + ".neu", "fremd");
-            File.WriteAllText(pfad + ".abc.neu", "Rest eines Absturzes");
+            File.WriteAllText(pfad + ".neu", "Rest eines Absturzes, länger als der neue Stand");
             Pruefe(Dateiersetzen.Schreiben(pfad, () => "neu") is null && File.ReadAllText(pfad) == "neu", "nicht ersetzt");
-            Bleiben();
-            Pruefe(Dateiersetzen.Schreiben(pfad, () => "x", (_, _) => throw new IOException("Abbruch")) is not null, "Fehler erwartet");
-            Bleiben();
-            void Bleiben() => Pruefe(File.ReadAllText(pfad + ".neu") == "fremd" && File.ReadAllText(pfad + ".abc.neu") == "Rest eines Absturzes"
-                                     && Directory.GetFiles(Path.GetDirectoryName(pfad)!).Length == 3, "fremde Nebendatei angefasst");
+            Pruefe(Directory.GetFiles(Path.GetDirectoryName(pfad)!).Length == 1, "Rest blieb liegen");
         })),
         ("Dateiersetzen: legt eine neue Datei an", () => MitStand(pfad =>
         {
