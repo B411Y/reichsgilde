@@ -406,7 +406,8 @@ def schmied():
     for fern in (False, True):
         e = '_Fern' if fern else ''; g = []; kn = 1.55 if fern else 1.22      # so weit biegt sich die Mittelstange nach vorn, bis sie am Behang nur anliegt
         for x in (-X, xm, X): g += pfosten(x, -d.yp+1.1*fern, d.v+9, fern, knick=(206, 224, -kn-1.1*fern) if x == xm else None)      # fern rücken die eckigen Stangen an die Hölzer, die Mittelstange biegt sich um den Behang
-        if fern: g += brett(xm-2.4, xm+2.4, -d.yp-kn+2.2, -d.yq+1, d.v-4.6, d.v-1.6, 1, True)      # hält die Mittelstange am Traufholz
+        if fern:      # ein schräges Holz hinter dem Behang hält die Mittelstange am Traufholz
+            P = [(xm, -d.yq-4.2, 208), (xm, -d.yq+.5, d.v-2.4)]; g.append((bahn(kreis(1.1, 4), P), ('rund', 'stange', tuple(P), .3, 1)))
         for x in (-X, X): g += pfosten(x, d.yp-1.1*fern, d.h+9, fern)
         rq, zq = (RQ+.5, -.7) if fern else (RQ, 0)      # fern fünfeckig: etwas dicker, dafür tiefer, damit es nicht durchs Tuch sticht
         for y, h in ((-d.yq, d.v+zq), (d.yq, d.h+zq)): g += querholz((-d.b/2+1, y, h), (d.b/2-1, y, h), rq, fern)
@@ -419,7 +420,7 @@ def schmied():
         else:
             for x in (-X, xm, X): g += bindung(x, -d.yp-kn*(x == xm), -d.yq, d.v)
             for x in (-X, X): g += bindung(x, d.yp, d.yq, d.h)
-            for x in (-X, xm): g += bindung(x, -d.yp, WX, 202, R, 2.2)
+            for x in (-X, xm): g += bindung(x, -d.yp, WX-(.9 if x == xm else .4), 202, R, 2.2)      # enger, damit das Seil auch an der Warenstange liegt
             for n, x, a in HAKEN:
                 if a == 'zange': g += schlaufe(x, WX, 202, 184, .8)
                 if a == 'hammer': g += kragenschlaufe(x, WX, 202, 187, 1.35, 1.65)
@@ -454,7 +455,7 @@ def holz():
             for x in (-X, X): g += bindung(x, d.yp, d.yq, d.v)
             for s in (-1, 1):
                 for y in (-d.yp, d.yp): g += eckbindung(s*X, y, zb-1.2, RQ, -s)
-            for x in (-X, xm): g += bindung(x, -d.yp, WX, H_HOLZ, R, 2.2)
+            for x in (-X, xm): g += bindung(x, -d.yp, WX-(.9 if x == xm else .4), H_HOLZ, R, 2.2)      # enger, damit das Seil auch an der Warenstange liegt
             for q in HAENGT_HOLZ: g += schlaufe(q[3], WX, H_HOLZ, q[4], .8)
             g += d.flicken(-118, .23, .35, 33, .7)+d.flicken(150, .20, .28, 25, .7)      # Lage nach der Vorderansicht
         g += d.tuch(fern)
