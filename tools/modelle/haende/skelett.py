@@ -114,6 +114,90 @@ def gewichte(n):
     for i in range(len(w)):
         if (w[i] > 0).sum() > 4:
             w[i, np.argsort(w[i])[:-4]] = 0
+    return falte_glaetten(n, w / w.sum(1, keepdims=True))
+
+
+UEBUNG = [  # Daumenstellungen, für die Falte und Ballen glatt bleiben sollen: Beugen, Abspreizen, Mitdrehen, GG, EG
+    (0, 0, 0, 12, 12), (3, 23, -8, 50, 65), (-2, 5, -6, 52, 20), (4, 30, 6, 25, 35), (15, 3, 5, 11, 0), (14, 24, 5, 25, 0),
+    (0, -16, 0, 0, 0), (-28, 0, -4, 0, 0), (14, 4, 5, 55, 30), (0, 34, 4, 0, 0)]
+
+
+def rahmen(v, f):
+    """Je Punkt eine Lage aus Normale und einer Kante (für das Glätten mit erhaltenen Einzelheiten)."""
+    nn = np.zeros_like(v)
+    a = v[f]
+    k = np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0])
+    for i in range(3):
+        np.add.at(nn, f[:, i], k)
+    nn /= np.linalg.norm(nn, axis=1)[:, None] + 1e-12
+    kante = np.zeros(len(v), int)
+    for q in f:
+        kante[q] = np.roll(q, 1)
+    t = v[kante] - v
+    t -= nn * (t * nn).sum(1)[:, None]
+    t /= np.linalg.norm(t, axis=1)[:, None] + 1e-12
+    return np.stack([t, np.cross(nn, t), nn], 2)
+
+
+def falte_glaetten(n, w, runden=3, weich=30):
+    """Gewichte an Daumenfalte und Ballen aus geglätteten Zielstellungen zurückrechnen.
+
+    Je Übungsstellung wird das verformte Netz geglättet und die Einzelheit der Ruheform wieder aufgesetzt; dann sucht jeder Punkt
+    die Mischung aus Hand, Daumenglied 1, Daumenglied 2 und Zeigefinger, die diese Ziele am besten trifft.
+    """
+    f = np.array(n.f)
+    zahl = len(n.v)
+    nb = np.zeros((zahl, zahl), bool)
+    for a, b in ((0, 1), (1, 2), (2, 0)):
+        nb[f[:, a], f[:, b]] = nb[f[:, b], f[:, a]] = True
+    m = nb / np.maximum(nb.sum(1), 1)[:, None]
+    los = np.array([i for i, k in enumerate(n.info) if k.get("teil") in ("ballen", "ecke") or k.get("loch") or k.get("y") == 79
+                    or (k.get("f") == "D" and k.get("ring") in ("gg-", "gg", "gg+"))
+                    or (k.get("f") == "D" and k.get("ring") == "mitte1" and k["s"] in (3, 4, 5, 6))
+                    or (k.get("teil") in ("ruecken", "teller") and "dy" not in k and "paar" not in k and n.v[i][0] > -6 and n.v[i][1] > 20)])
+    glatt = np.linalg.matrix_power(.5 * np.eye(zahl) + .5 * m, weich)
+    v0 = glatt @ n.v
+    einzel = np.einsum("ikl,ik->il", rahmen(v0, f), n.v - v0)
+    inv = np.linalg.inv(stellung())
+    ms = [stellung(dict(D=d)) @ inv for d in UEBUNG]
+    kn = [0, nr("D", 1), nr("D", 2)]
+    for _ in range(runden):
+        ziel = []
+        for t in ms:
+            mm = np.einsum("ij,jkl->ikl", w, t)
+            p = np.einsum("ikl,il->ik", mm[:, :3, :3], n.v) + mm[:, :3, 3]
+            g = glatt @ p
+            ziel.append(g + np.einsum("ikl,il->ik", rahmen(g, f), einzel))
+        neu = w.copy()
+        for i in los:
+            rest = w[i, [j for j in range(w.shape[1]) if j not in kn]].sum()
+            fest = w[i].copy()
+            fest[kn] = 0
+            orte = np.array([[t[b, :3, :3] @ n.v[i] + t[b, :3, 3] for b in kn] for t in ms])  # Stellung x Knochen x 3
+            z = np.array([q[i] for q in ziel]) - np.array([sum((fest[b] * (t[b, :3, :3] @ n.v[i] + t[b, :3, 3]) for b in np.nonzero(fest)[0]),
+                                                               np.zeros(3)) for t in ms])
+            best = None
+            for menge in ((0,), (1,), (2,), (0, 1), (0, 2), (1, 2), (0, 1, 2)):
+                o = orte[:, menge].transpose(0, 2, 1).reshape(-1, len(menge))
+                b = z.reshape(-1)
+                a = np.zeros((len(menge) + 1,) * 2)
+                a[:-1, :-1] = o.T @ o + 1e-6 * np.eye(len(menge))
+                a[-1, :-1] = a[:-1, -1] = 1
+                x = np.linalg.solve(a, np.r_[o.T @ b, 1 - rest])[:-1]
+                if x.min() < -1e-9:
+                    continue
+                e = ((o @ x - b) ** 2).sum()
+                if best is None or e < best[0] - 1e-9:
+                    best = (e, menge, x)
+            neu[i] = fest
+            for j, x in zip(best[1], best[2]):
+                neu[i, kn[j]] = x
+        w = neu
+    for i in los:  # zum Handgelenk hin läuft der Daumen weich aus
+        w[i, 1:4] *= np.clip((n.v[i][1] - 6) / 34, 0, 1)
+        w[i, 0] = 0
+        w[i, 0] = 1 - w[i].sum()
+    w[w < .02] = 0
     return w / w.sum(1, keepdims=True)
 
 
@@ -183,7 +267,7 @@ START = {
     "Ruhe": dict(Z=(18, 25, 14, 2), M=(22, 30, 18, 0), R=(26, 34, 21, -1), K=(30, 36, 22, -2), D=(0, 0, 0, 12, 12)),
     "Faust": dict(Z=(80, 100, 60, 0), M=(85, 100, 65, 0), R=(85, 100, 65, 0), K=(85, 95, 62, 0), D=(3, 27, -10, 50, 65)),
     "Stab 40 mm": dict(Z=(49, 66, 40, 0), M=(56, 66, 44, 0), R=(51, 68, 37, 0), K=(45, 50, 41, 0), D=(4, 33, 6, 30, 18)),
-    "Schlüsselgriff": dict(Z=(45, 70, 35, 0), M=(49, 73, 36, 0), R=(52, 75, 38, 0), K=(54, 76, 38, 0), D=(15, 5, 5, 11, 0)),
+    "Schlüsselgriff": dict(Z=(55, 62, 32, 0), M=(58, 66, 36, 0), R=(61, 68, 38, 0), K=(63, 70, 38, 0), D=(13, 9, 5, 11, 0)),
     "Spitzgriff": dict(Z=(62, 48, 10, 0), M=(46, 35, 20, 0), R=(39, 28, 17, 0), K=(23, 17, 11, 0), D=(15, 25, 5, 16, 0)),
     "Zeigen": dict(Z=(5, 8, 4, 0), M=(65, 88, 55, 0), R=(72, 92, 58, 0), K=(72, 88, 55, 0), D=(-2, 4, -3, 52, 20)),
     "Flach": dict(Z=(2, 4, 2, 4), M=(2, 4, 2, 0), R=(3, 5, 3, -4), K=(3, 6, 3, -7), D=(0, -16, 0, 0, 0)),

@@ -37,6 +37,8 @@ def netz(name, v, f, mat, norm=None, glatt=True):
         me.normals_split_custom_set([tuple(e) for q in norm for e in q])
     me.materials.append(mat)
     o = bpy.data.objects.new(name, me)
+    o.cycles.shadow_terminator_geometry_offset = .35  # sonst zackige Schatten an groben Dreiecken
+    o.cycles.shadow_terminator_offset = .15
     bpy.context.collection.objects.link(o)
     return o
 

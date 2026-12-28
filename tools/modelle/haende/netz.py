@@ -234,6 +234,9 @@ def baue(hand=None):
         info = dict(paar=f + g, haut="schwimm")
         mitte[f] = [ob(x, y + 12, z - 5, **info), n.p(h.strahl((x, y + 5, z - 5.5), (0, 1, 0)), **info), un(x, y + 15, z - 6, **info)]
 
+        # Sattel: Die Vorderkante liegt nie höher als die beiden Fingerseiten, sonst klappt die Haut um
+        n.v[mitte[f][1]][1] = min(n.v[mitte[f][1]][1], (n.v[netz[f][6]][1] + n.v[netz[g][2]][1]) / 2 - .5)
+
     def mit_mitte(r, q):
         return r[:3] + [q[0]] + r[3:6] + [q[1]] + r[6:9] + [q[2]] + r[9:]
 
@@ -397,7 +400,7 @@ def entspannen(n, runden=24):
     """Punkte an Daumenballen und Falte gleichmäßig verteilen: zum Mittel der Nachbarn, danach zurück auf die Haut."""
     los = [i for i, k in enumerate(n.info) if k.get("teil") == "ballen" or k.get("loch") or k.get("y") == 79
            or (k.get("teil") in ("ruecken", "teller", "aussen") and "dy" not in k and k.get("y", 0) < 60 and "paar" not in k)
-           or (k.get("ring") == "gg-" and k["s"] in (3, 4, 5, 6))]
+           or (k.get("f") == "D" and k.get("ring") in ("gg-", "gg", "gg+") and k["s"] in (3, 4, 5, 6))]
     nb = {i: set() for i in los}
     for f in n.f:
         for a, b in zip(f, f[1:] + f[:1]):

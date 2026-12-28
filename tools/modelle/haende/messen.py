@@ -33,6 +33,7 @@ def lade(pfad):
     n = type("Netz", (), {})()
     n.v = np.array([p.co for p in me.shape_keys.key_blocks["Basis"].data]) * 1000
     n.f = [tuple(p.vertices) for p in me.polygons]
+    n.nn = np.array([c.vector for c in me.corner_normals]).reshape(-1, 3, 3)
     beschreibung = json.loads(me["punkte"])
     n.info = beschreibung["info"]
     n.ring = {tuple(k.split("/")): r for k, r in beschreibung["ring"].items()}
@@ -57,18 +58,38 @@ def lade(pfad):
 
 
 class Teil:
-    """Oberfläche eines Netzteils mit Vorzeichen (negativ = innen)."""
+    """Oberfläche eines Netzteils mit Vorzeichen (negativ = innen).
+
+    Innen oder außen entscheidet der Raumwinkel; offene Ränder werden dafür mit einem Deckel geschlossen.
+    """
 
     def __init__(self, v, t):
         self.b = BVHTree.FromPolygons([tuple(p) for p in v], [tuple(x) for x in t])
+        kanten = {(a, b) for q in t for a, b in zip(q, q[1:] + q[:1])}
+        weiter = {b: a for a, b in kanten if (b, a) not in kanten}
+        d = [v[list(q)] for q in t]
+        while weiter:
+            k = [next(iter(weiter))]
+            while k[-1] in weiter:
+                k.append(weiter.pop(k[-1]))
+            m = v[k[:-1]].mean(0)
+            d += [np.array([v[x], v[y], m]) for x, y in zip(k, k[1:])]
+        self.d = np.array(d)
+
+    def innen(self, q):
+        a, b, c = (self.d[None, :, i] - q[:, None] for i in range(3))
+        la, lb, lc = (np.linalg.norm(x, axis=2) for x in (a, b, c))
+        o = np.einsum("ijk,ijk->ij", a, np.cross(b, c))
+        u = la * lb * lc + (a * b).sum(2) * lc + (b * c).sum(2) * la + (c * a).sum(2) * lb
+        return np.abs(np.arctan2(o, u).sum(1)) > np.pi
 
     def abstand(self, q):
-        aus = []
-        for p in q:
-            ort, nn, _, d = self.b.find_nearest(Vector(p))
-            r = Vector(p) - ort
-            aus.append(d if r.dot(nn) >= 0 else -d)
-        return np.array(aus)
+        d = np.array([self.b.find_nearest(Vector(p))[3] for p in q])
+        nah = d < 16
+        z = np.ones(len(q))
+        if nah.any():
+            z[nah] = np.where(self.innen(np.asarray(q)[nah]), -1, 1)
+        return d * z
 
 
 def teile(n):
@@ -120,6 +141,9 @@ def weg(ruhe, ziel, t, name):
         h = mische(ruhe, ziel, tf)
         h["D"] = tuple(d)
         return h
+    if name.startswith("Stab"):  # erst öffnen, dann um den Stab schließen
+        offen = {f: (ziel[f][0], 12, 6, *ziel[f][3:]) for f in FINGER} | {"D": (*ziel["D"][:3], 0, 0)}
+        return mische(ruhe, offen, t / .5) if t < .5 else mische(offen, ziel, (t - .5) / .5)
     return mische(ruhe, ziel, t)
 
 
@@ -250,11 +274,14 @@ def main():
                 d = max(-flaeche[a].abstand(dd).min(), -flaeche["D"].abstand(pkt[a]).min())
                 if d < 15 and d > tief["daumen"]:
                     tief["daumen"], ort["daumen"] = d, f"{a} bei {t:.1f}"
-        if name.startswith("Stab"):
-            tief["stab"] = max(0, -min(sf(dicht(v, te[f])).min() for f in "DZMRK"), -sf(dicht(v, te["H"])).min())
-        sag("P9", tief["finger"] <= 1.5 and tief["teller"] <= 1 and tief["stab"] <= 1,
+            if name.startswith("Stab") and t >= .5:  # vorher liegt der Stab noch nicht in der Hand
+                for a in "DZMRKH":
+                    d = -sf(pkt[a] if a != "H" else dicht(v, te["H"])).min()
+                    if d > tief["stab"]:
+                        tief["stab"], ort["stab"] = d, f"{a} bei {t:.1f}"
+        sag("P9", tief["finger"] <= 1.5 and tief["teller"] <= 1 and tief["stab"] <= 1 and tief["daumen"] <= 1.5,
             f"{name}: Nachbarfinger {tief['finger']:.1f} {ort.get('finger', '')}, Handteller {tief['teller']:.1f} {ort.get('teller', '')}"
-            + (f", Stab {tief['stab']:.1f}" if name.startswith("Stab") else "") + " mm tief (mit 10 Zwischenbildern)")
+            + (f", Stab {tief['stab']:.1f} {ort.get('stab', '')}" if name.startswith("Stab") else "") + f", Daumen {tief['daumen']:.1f} {ort.get('daumen', '')}" + " mm tief (mit 10 Zwischenbildern)")
         # Endhaltung
         def a2(f, g, f2, g2):
             x, y = end(f, g), end(f2, g2)
@@ -287,6 +314,26 @@ def main():
             sag("P21", y >= x - .5, f"Flach: tiefster Punkt der Hand {x:.1f}, des Daumens {y:.1f} mm")
         wi = max(S.daumenwinkel(weg(ruhe, h, z / 10, name)["D"]) for z in range(11))
         sag("P22", wi <= 55, f"{name}: Daumenwinkel höchstens {wi:.0f} Grad")
+
+    # Einzelbewegungen und Daumen zu allen Kuppen: Finger dürfen sich nicht durchdringen
+    from tafeln import einzeln
+    proben = [(x, y) for x, y in einzeln(ruhe)] + [("Daumen zur " + x, fuenf(y)) for x, y in daten.get("kuppen", {}).items()]
+    for name, h in proben:
+        tief, ort = 0, ""
+        for z in range(1, 6):
+            v = fig.haltung(mische(ruhe, h, z / 5))
+            fl = {f: Teil(v, te[f]) for f in "DZMRK"}
+            for a, b in ("ZM", "MR", "RK", "DZ", "DM", "DR", "DK"):
+                pa = dicht(v, end("D", 3) + end("D", 2)) if a == "D" else dicht(v, te[a])
+                d = max(-fl[b].abstand(pa).min(), -fl[a].abstand(dicht(v, te[b])).min())
+                if tief < d < 15:
+                    tief, ort = d, f"{a}{b} bei {z / 5:.1f}"
+        zusatz, gut = "", True
+        if name.startswith("Daumen zur"):
+            f = dict(Zeige="Z", Mittel="M", Ring="R", Klein="K")[name.split()[-1]]
+            x = min(np.abs(fl[f].abstand(dicht(v, end("D", 3)))).min(), np.abs(fl["D"].abstand(dicht(v, end(f, 3)))).min())
+            zusatz, gut = f", Kuppen {x:.1f} mm auseinander", x <= 1
+        sag("Einz", tief <= 1.5 and gut, f"{name}: Durchdringung {tief:.1f} mm {ort}{zusatz}")
 
     # P11, P12
     for f in FINGER:
@@ -327,10 +374,12 @@ def main():
         for e in zip(q, q[1:] + q[:1]):
             nb.setdefault(frozenset(e), []).append(i)
     knick = [(np.degrees(np.arccos(np.clip(nf[p[0]] @ nf[p[1]], -1, 1))), e) for e, p in nb.items() if len(p) == 2]
-    um = [(w, [(info[i].get("f"), info[i].get("ring") or info[i].get("teil")) for i in e]) for w, e in knick if w > 120]
-    sag("P13", set(offen) == nahtk and max(k.values()) == 2 and fl.min() > .02 and not um,
+    um = [(w, [(info[i].get("f"), info[i].get("ring") or info[i].get("teil")) for i in e]) for w, e in knick if w > 150 and not all((info[i].get("ring") or info[i].get("teil")) in ("falz", "nagel") for i in e)]
+    falz = np.array([all(info[i].get("ring") in ("falz", "nagel") for i in q) for q in n.f])  # steile Wand am Nagel, gewollt
+    gegen = int((((nf[:, None] * n.nn).sum(2).mean(1) <= 0) & ~falz).sum())  # Dreiecke gegen die Hautrichtung
+    sag("P13", gegen == 0 and set(offen) == nahtk and max(k.values()) == 2 and fl.min() > .02 and not um,
         f"{len(n.f)} Dreiecke, {len(n.v)} Punkte, offene Kanten {len(offen)} (nur Nahtring {len(nahtk)}), kleinste Fläche {fl.min():.3f} mm², "
-        f"umgeklappt {len(um)} {um[:3]}")
+        f"gegen die Hautrichtung {gegen}, Knicke über 150 Grad außerhalb des Nagelfalzes {len(um)} {um[:3] if um else ''}")
 
     # P14
     for f in FINGER:

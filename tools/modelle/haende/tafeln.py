@@ -99,7 +99,7 @@ def grenzen(datei, aus):
         for name, h in alle:
             v, nn = fig.haltung(h, normalen=True)
             f.append((name if z == 2 else "", r, [(v, n.f, nn, bild.GRAU), arm]))
-    bild.tafel(aus, f, len(alle), zelle=(150, 235), titel="Jeder Finger einzeln und Grenzen: vom Rücken, von der Daumenseite, von innen",
+    bild.tafel(aus, f, len(alle), zelle=(172, 240), titel="Jeder Finger einzeln und Grenzen: vom Rücken, von der Daumenseite, von innen",
                mitte=(0, 72, -14))
 
 
@@ -132,14 +132,14 @@ def film(datei, ordner, von=0, bis=10 ** 6):
         for i in range(1, k + 1):
             s = i / k
             s = s * s * (3 - 2 * s)
-            if t[0] in ("Faust", "Zeigen") and vorher[0] == "Ruhe":
+            if t[0] in ("Faust", "Zeigen", "Stab 40 mm") and vorher[0] == "Ruhe":
                 h = weg(ruhe, t[1], s, t[0])
-            elif t[0] == "Ruhe" and vorher[0] in ("Faust", "Zeigen"):
+            elif t[0] == "Ruhe" and vorher[0] in ("Faust", "Zeigen", "Stab 40 mm"):
                 h = weg(ruhe, vorher[1], 1 - s, vorher[0])
             else:
                 h = mische(vorher[1], t[1], s)
             name = t[0] if t[0] != "Ruhe" else (vorher[0] if s < .5 else "Ruhe")
-            griff = min(1, max(0, (s - .1) / .6)) if t[0].startswith("Stab") and vorher[0] == "Ruhe" else \
+            griff = min(1, max(0, (s - .1) / .38)) if t[0].startswith("Stab") and vorher[0] == "Ruhe" else \
                 (1 if t[0].startswith("Stab") else (max(0, 1 - s / .5) if vorher[0].startswith("Stab") else 0))
             bilder.append((name, h, griff))
         vorher = t
