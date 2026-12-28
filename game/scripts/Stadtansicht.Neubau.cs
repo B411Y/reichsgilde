@@ -49,7 +49,7 @@ public partial class Stadtansicht
     private static readonly Color[] NeubauPutz = { new(1.0f, 0.98f, 0.94f), new(0.95f, 0.88f, 0.72f), new(0.88f, 0.86f, 0.82f), new(0.92f, 0.80f, 0.75f) };
     // Zwerge: im Putzband liegt dunkler Quader statt Putz – nur vier graue Töne, keine Putzfarben
     private static readonly Color[] NeubauStein = { new(1.0f, 1.0f, 1.0f), new(0.90f, 0.92f, 0.95f), new(0.95f, 0.91f, 0.86f), new(0.86f, 0.86f, 0.84f) };
-    private const float NeubauDeckenlicht = 6.0f; // Stärke des Deckenlichts (Licht_Decke)
+    private const float NeubauDeckenlicht = 2.5f; // Stärke des Deckenlichts (Licht_Decke)
     private static readonly Color[] NeubauAkzent = { new(0.22f, 0.35f, 0.55f), new(0.25f, 0.42f, 0.28f), new(0.55f, 0.22f, 0.20f), new(0.45f, 0.36f, 0.28f) };
     private readonly Dictionary<string, ShaderMaterial> _neubauStoffe = new();   // außen eines für alle Häuser („haeuser“), innen eines je Gruppe
     private readonly Dictionary<string, StandardMaterial3D> _neubauGrund = new(); // benannte Grundmaterialien fürs Netz
@@ -310,6 +310,8 @@ public partial class Stadtansicht
                         break; // Wappen und Fahne: die Farbe des Besitzers setzt ModellEinsetzen wie bei den bisherigen Häusern
                     case "Behang" or "Behangsaum":
                         break; // Wandbehang der Stube: eigener Stoff, Farbe aus der Hausfarbe (NeubauInnenBeleben, Behangfarbe.cs)
+                    case "Haubenhals":
+                        break; // Hals über der Kaminhaube: den Stoff der Haube gibt ihm KaminEinsetzen
                     case var tripo when tripo.StartsWith(MoebelTripoName, StringComparison.Ordinal):
                         // Tripo-Möbel der Stube: eigene Farbtextur behalten statt Trim-Sheet, Verdeckung auf UV2 aus dem AO-Array (moebel_tripo.gdshader).
                         // Das Material liegt im Netz selbst (bei neu angelegtem Netz); ein zweites Haus liest es dort wieder
@@ -467,7 +469,7 @@ public partial class Stadtansicht
                 herd.AddChild(new OmniLight3D { LightColor = new Color(1.0f, 0.62f, 0.30f), LightEnergy = kamin is null ? HerdlichtStaerke : HerdlichtStaerke / 2, OmniRange = 6.5f, ShadowEnabled = true, OmniAttenuation = HerdlichtAbfall });
             if (wurzel.FindChild("Licht_Raum", true, false) is Node3D raum)
                 raum.AddChild(new OmniLight3D { LightColor = new Color(0.95f, 0.88f, 0.76f), LightEnergy = 1.3f, OmniRange = 8f, ShadowEnabled = false });
-            // Deckenlicht (Anker „Licht_Decke“ und „Licht_Decke_Ziel“, Wohnstuben der Menschen und Zwerge Stufe 2/3, Nutzer 21.11.2026): ein
+            // Deckenlicht (Anker „Licht_Decke“ und „Licht_Decke_Ziel“, Wohnstuben der Menschen und Zwerge ab Stufe 2, Nutzer 21.11.2026): ein
             // Strahler ohne Schatten von der Wand auf der Seite des Blickpunkts schräg hinauf zur Deckenmitte – Unterzug und Deckenbalken aus
             // dunklem Holz blieben mit dem Grundlicht allein fast schwarz. Ohne Zielanker leuchtet er senkrecht nach oben.
             if (wurzel.FindChild("Licht_Decke", true, false) is Node3D decke)
