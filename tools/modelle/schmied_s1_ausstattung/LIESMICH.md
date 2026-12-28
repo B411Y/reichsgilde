@@ -16,10 +16,25 @@ python bau.py <teile.json> <neuer Ordner>    # Python 3 mit NumPy und Pillow
 |---|---|
 | `Esse`, `Rauchfang`, `Glutbett` | ihr Netz kommt in den gleichnamigen Knoten des Raums |
 | `Ausstattung_{Amboss,Werkbank,Stabeisen,Kohle,Trog,Trog_Wasser,Zangen}` | unter `Raum_Werk` |
-| `Blasebalg_{Gestell,Hebel,Zug,Koerper,Griff,Riemen}` | unter `Raum_Werk`; `Hebel`, `Zug`, `Koerper` und `Riemen` haben ihren Ursprung im Drehpunkt, bewegen sich aber noch nicht |
-| `<Teil>_40`, `<Teil>_15` | Fernstufen (Dreiecke in Prozent) als Kinder ihres Teils, mit demselben Stoff und denselben Bildern; Glut, Rauchfang und Wasser haben keine |
+| `Blasebalg_{Gestell,Koerper,Oberbrett,Falten,Hebel,Zug,Griff,Riemen}` | unter `Raum_Werk`, stehen noch still; siehe unten |
+| `<Teil>_40`, `<Teil>_15` | Fernstufen (mittel und grob; die Zahlen sind nur Namen, beim Amboss sind es 16 und 4 % der Dreiecke) als Kinder ihres Teils, mit demselben Stoff und denselben Bildern; Glut, Rauchfang und Wasser haben keine |
 
 Alle Netze stehen im Maß des Raums (X Ost, Y hoch, Z zur Straße, Boden 0,314).
+
+## Blasebalg
+
+`balg.py` teilt den Körper, ohne einen Punkt der Ruhestellung zu verschieben. Die Ruhestellung ist der offene Balg.
+
+| Knoten | Bewegung |
+|---|---|
+| `Koerper` | fest: Unterbrett auf der Auflage, Düse, Manschette, untere Naht |
+| `Oberbrett` | mit oberer Naht und Nägeln; schließt mit −10° um seinen Ursprung, Achse (−sin 13°, 0, cos 13°) |
+| `Falten` | zweite Form `geschlossen` (Blendshape, auch in den Fernstufen); Anteil gleich Winkel des Oberbretts geteilt durch −10° |
+| `Hebel` | dreht um die Raumachse Z durch seinen Ursprung (den Bolzen); geschlossen −13,4° |
+| `Zug` | Seile und Querbolzen; Ursprung an der Aufhängung am Hebel, das untere Ende folgt dem Oberbrett |
+| `Riemen`, `Griff` | hängen am linken Ende des Hebels; geschlossen 54 mm höher |
+
+Über den ganzen Hub gerechnet: Leder bleibt an jeder Stelle gleich lang, geht durch kein Brett, nicht durch sich selbst, Gestell, Seile oder Esse; seine Oberkante rutscht unter dem Brett höchstens 2,6 mm. In den Fernstufen richtet `bau.py` verdrehte Ecknormalen; die gröbste bekommt die Bolzen der mittleren und ein ebenes Oberbrett (die Mitte war eingesunken).
 
 ## Bildgrößen
 

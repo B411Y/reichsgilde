@@ -84,6 +84,9 @@ public static class Vorladen
     public static bool Fertig(string pfad) =>
         !_offen.Contains(pfad) || ResourceLoader.LoadThreadedGetStatus(pfad) != ResourceLoader.ThreadLoadStatus.InProgress;
 
+    /// <summary>Ist diese Datei angefordert und noch nicht abgeholt?</summary>
+    public static bool Angefordert(string pfad) => _offen.Contains(pfad);
+
     /// <summary>So viele Dateien sind angefordert und noch nicht abgeholt.</summary>
     public static int Offen => _offen.Count;
 

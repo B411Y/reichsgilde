@@ -10,14 +10,45 @@ namespace Reichsgilde;
 /// </summary>
 public partial class Stadtansicht
 {
+    /// <summary>Angeforderte Bilder, die noch abzuholen sind, und die abgeholten, bis das Modell sie selbst hält.</summary>
+    private static readonly List<string> _schmiedEinsOffen = new();
+    private static readonly List<Texture2D?> _schmiedEinsBilder = new();
+    private static string? _schmiedEinsHaus;
+
+    private static bool SchmiedEinsDa => ResourceLoader.Exists($"res://assets/modelle/{Schmiedmodell.AusstattungEins}.glb");
+
     /// <summary>
-    /// Fordert die Bilder der Einrichtung im Hintergrund an (<see cref="Vorladen"/>, nur Bilder): sobald die Maus auf einer Schmiede der Stufe 1 steht,
-    /// deren Raum noch nicht gebaut ist, sonst beim Bau des Raums. Beim zweiten Mal ist nichts mehr zu tun.
+    /// Jedes Bild, mit dem Haus unter der Maus: Steht sie neu auf einer Schmiede der Stufe 1, deren Raum noch nicht gebaut ist, laden die Bilder der
+    /// Einrichtung im Hintergrund (<see cref="Vorladen"/>, nur Bilder). Das geschieht einmal, denn fertige Bilder holt diese Stelle gleich ab (eines je
+    /// Bild) und hält sie bis zum Bau des Raums. So bleibt auch dann keine Anfrage offen, wenn niemand das Haus betritt.
     /// </summary>
-    private static void SchmiedEinsBilderAnfordern()
+    private void SchmiedEinsSchweben(string? kennung)
     {
-        if (_modellSzenen.ContainsKey(Schmiedmodell.AusstattungEins)) return; // das Modell ist geladen und hält seine Bilder
-        Vorladen.Anfordern(Schmiedmodell.AusstattungEinsBilder.Select(b => Schmiedmodell.AusstattungEinsOrdner + b));
+        if (_schmiedEinsOffen.Count > 0 && Vorladen.Fertig(_schmiedEinsOffen[^1]))
+        {
+            _schmiedEinsBilder.Add(Vorladen.Laden<Texture2D>(_schmiedEinsOffen[^1]));
+            _schmiedEinsOffen.RemoveAt(_schmiedEinsOffen.Count - 1);
+        }
+        if (kennung == _schmiedEinsHaus) return;
+        _schmiedEinsHaus = kennung;
+        if (kennung is null || _innen is not null || _schmiedEinsOffen.Count + _schmiedEinsBilder.Count > 0 || _modellSzenen.ContainsKey(Schmiedmodell.AusstattungEins)) return;
+        if (AnsichtZu(kennung) is not BetriebsAnsicht { InnenBauer: not null } haus
+            || InnenModellDatei(StilVon(haus.Betrieb.Artdaten.Beruf), haus.Betrieb.Stufe) != Schmiedmodell.Eins || !SchmiedEinsDa) return;
+        var pfade = Schmiedmodell.AusstattungEinsBilder.Select(b => Schmiedmodell.AusstattungEinsOrdner + b).ToList();
+        Vorladen.Anfordern(pfade);
+        _schmiedEinsOffen.AddRange(pfade.Where(Vorladen.Angefordert)); // ohne Fenster und mit --vorladen=0 keine
+    }
+
+    /// <summary>Beim Bau des Raums: alle Bilder der Einrichtung, die schon geladenen und der Rest (gemeinsam im Hintergrund angefordert), damit das Modell nicht eines nach dem anderen lädt.</summary>
+    private static List<Texture2D?> SchmiedEinsBilderHolen()
+    {
+        if (_modellSzenen.ContainsKey(Schmiedmodell.AusstattungEins)) return new(); // das Modell hält seine Bilder
+        var pfade = Schmiedmodell.AusstattungEinsBilder.Select(b => Schmiedmodell.AusstattungEinsOrdner + b).ToList();
+        Vorladen.Anfordern(pfade);
+        var bilder = pfade.Select(Vorladen.Laden<Texture2D>).Concat(_schmiedEinsBilder).ToList();
+        _schmiedEinsOffen.Clear();
+        _schmiedEinsBilder.Clear();
+        return bilder;
     }
 
     /// <summary>
@@ -26,12 +57,8 @@ public partial class Stadtansicht
     /// </summary>
     private Mesh? SchmiedEinsEinhaengen(Node3D wurzel, string datei)
     {
-        if (datei != Schmiedmodell.Eins || wurzel.FindChild("Raum_Werk", true, false) is not Node3D werk
-            || !ResourceLoader.Exists($"res://assets/modelle/{Schmiedmodell.AusstattungEins}.glb")) return null;
-        SchmiedEinsBilderAnfordern();
-        // Die Bilder abholen, bevor das Modell sie braucht: Es findet sie dann im Speicher und hält sie selbst
-        var bilder = _modellSzenen.ContainsKey(Schmiedmodell.AusstattungEins) ? new List<Texture2D?>()
-            : Schmiedmodell.AusstattungEinsBilder.Select(b => Vorladen.Laden<Texture2D>(Schmiedmodell.AusstattungEinsOrdner + b)).ToList();
+        if (datei != Schmiedmodell.Eins || wurzel.FindChild("Raum_Werk", true, false) is not Node3D werk || !SchmiedEinsDa) return null;
+        var bilder = SchmiedEinsBilderHolen(); // bevor das Modell sie braucht: Es findet sie dann im Speicher und hält sie selbst
         if (Modell(Schmiedmodell.AusstattungEins) is not { } szene) return null;
         GC.KeepAlive(bilder);
 
@@ -67,7 +94,7 @@ public partial class Stadtansicht
     }
 
     /// <summary>
-    /// Die Fernstufen eines Teils sind seine Kinder <c>…_40</c> und <c>…_15</c> (Dreiecke in Prozent) mit demselben Stoff und denselben Bildern: Genau eine
+    /// Die Fernstufen eines Teils sind seine Kinder <c>…_40</c> und <c>…_15</c> (mittel und grob) mit demselben Stoff und denselben Bildern: Genau eine
     /// Stufe ist zu sehen, je nach Abstand der Kamera. So bewegen sie sich mit dem Teil.
     /// </summary>
     private static void SchmiedEinsFernstufen(MeshInstance3D teil)

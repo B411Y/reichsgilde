@@ -1,6 +1,6 @@
 # Einrichtung der Schmiede Stufe 1 (26. bis 28.12.2026)
 
-Bildvorlagen mit OpenAI image_gen (eingebautes Bildwerkzeug von Codex, Modell unbekannt), 26.12.2026, jeweils die erste Ausgabe, ohne Bildvorlage. Netze, Abwicklung, Relief und
+Bildvorlagen mit OpenAI image_gen (eingebautes Bildwerkzeug von Codex, Modell unbekannt), 26.12.2026, jeweils die erste Ausgabe, ohne Bildvorlage; nur das Leder entstand als eigenes Bild mit der Vorlage Blasebalg (letzter Abschnitt). Netze, Abwicklung, Relief und
 Farbkarten baut eigener Code (Python, NumPy, OpenCV, SciPy; Export mit Blender) in den Arbeitsordnern der Außenstelle (`Austausch/n4/schmied_s1_splat_2` und
 `Austausch/n4/schmied_s1_teile`, nicht im Repository); die Farben kommen aus den Vorlagen. Zusammengefasst und verkleinert mit `tools/modelle/schmied_s1_ausstattung/bau.py`.
 Die Farbe der Glut kommt aus der Vorlage Holzkohle, die des Rauchfangs aus der Menschenvorlage der Kamine ([kamine.md](kamine.md)). Das Wasser im Trog hat kein Bild.

@@ -124,7 +124,7 @@ static class SchmiedAusstattungTests
     }
 
     /// <summary>Berühren sich zwei Dreiecksmengen (Schnitt oder Abstand höchstens <see cref="Spiel"/>)?</summary>
-    static bool Beruehrt(Vector3[] a, Vector3[] b)
+    internal static bool Beruehrt(Vector3[] a, Vector3[] b)
     {
         var kb = Kasten(b);
         for (var i = 0; i + 2 < a.Length; i += 3)

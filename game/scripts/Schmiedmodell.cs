@@ -43,7 +43,7 @@ public static class Schmiedmodell
     public static readonly (string Anker, Vector3 Ort, float Grad)[] AusstattungEinsAnker =
         [("Arbeit_1_Haemmern", new(-3.515f, 0.314f, 1.454f), -30f), ("Werkstueck_1", new(-2.98f, 1.169f, 0.935f), 0f)];
 
-    /// <summary>Ab diesem Abstand (Meter, Kamera zur Mitte des Teils) stehen die Fernstufen mit 40 und 15 % der Dreiecke. Von den Blickpunkten aus bleibt fast alles nah.</summary>
+    /// <summary>Ab diesem Abstand (Meter, Kamera zur Mitte des Teils) stehen die Fernstufen <c>_40</c> (mittel) und <c>_15</c> (grob). Von den Blickpunkten aus bleibt fast alles nah.</summary>
     public const float AusstattungEinsMittel = 7f, AusstattungEinsGrob = 14f;
 
     /// <summary>Alle Bilder der Einrichtung der Stufe 1 (die Datei verweist auf sie): Sie laden im Hintergrund, bevor das Modell sie braucht.</summary>

@@ -1,18 +1,21 @@
 # Fasst die fertigen Teile der Schmiede Stufe 1 (je eine Nah- und eine Ferndatei) zu schmied_s1_ausstattung.glb zusammen (28.12.2026).
 #   python bau.py <teile.json> <zielordner>
 # teile.json nennt je Teil die Quelldateien (siehe LIESMICH.md); die Quellen liegen im Arbeitsordner der Außenstelle, nicht im Repository.
-# Form, UV und Tangenten bleiben unverändert. Es ändert sich nur: gleiche Ecken zusammengelegt, Bilder ausgelagert und verkleinert, einfarbige
-# Metallbilder durch Zahlen ersetzt, Fernstufen als Kinder der Nahfassung mit demselben Stoff, Hebel und Zug vom Gestell des Blasebalgs getrennt.
+# Form, UV und Tangenten der Nahfassung bleiben unverändert. Es ändert sich nur: gleiche Ecken zusammengelegt, Bilder ausgelagert und verkleinert,
+# einfarbige Metallbilder durch Zahlen ersetzt, Fernstufen als Kinder der Nahfassung mit demselben Stoff, der Blasebalg in bewegliche Teile zerlegt
+# (balg.py). In den Fernstufen dazu: verdrehte Ecknormalen gerichtet, der gröbsten fehlten am Blasebalg die Bolzen.
 import io, json, os, struct, sys
 import numpy as np
 from PIL import Image
+
+from balg import SCHARNIER, koerper_teilen
 
 # Größte Bildbreite je Teil (Farbe, Normalen, Metall/Rauheit): nach dem nächsten Blickpunkt des Raums, siehe LIESMICH.md
 BREITE = {"esse": (2048, 2048, 0), "glut": (512, 512, 0), "rauchfang": (1024, 1024, 0), "amboss": (2048, 1024, 512), "werkbank": (1536, 1024, 0),
           "stabeisen": (1536, 1024, 512), "kohle": (1536, 1024, 512), "trog": (2048, 1024, 0), "zangen": (768, 512, 256), "blasebalg": (2048, 1024, 1024)}
 QUALITAET = 95
-# Ursprünge der beweglichen Teile des Blasebalgs: Bolzen des Hebels, Aufhängung der Seile am Hebel, Ansatz der Düse
-DREHPUNKT = {"Blasebalg_Hebel": (-1.455, 1.945, -0.53), "Blasebalg_Zug": (-1.001, 1.878, -0.518), "Blasebalg_Koerper": (-1.57, 1.19, -0.66)}
+# Ursprünge der beweglichen Teile des Blasebalgs: Bolzen des Hebels, Aufhängung der Seile am Hebel, Scharnier des Oberbretts an der Düse
+DREHPUNKT = {"Blasebalg_Hebel": (-1.455, 1.945, -0.53), "Blasebalg_Zug": (-1.001, 1.878, -0.518), "Blasebalg_Oberbrett": tuple(SCHARNIER.round(6).tolist())}
 
 # Unter den alten Namen würde das Spiel (SchmiedBalgGriffStellen, Stufe 2) Griff und Riemen gleich zur Hand drehen
 UMBENANNT = {"Ausstattung_Griff": "Blasebalg_Griff", "Ausstattung_Riemen": "Blasebalg_Riemen"}
@@ -69,17 +72,24 @@ def stuecke(dreiecke):
     return np.array([finde(a) for a in nr[:, 0]])
 
 
-def gestell_teilen(d):
-    """Hebel und Zugseile sind eigene, unverbundene Stücke im Gestell: herauslösen, damit sie sich später drehen lassen."""
+def gestell_teilen(d, bolzen=None):
+    """
+    Hebel und Zugseile sind eigene, unverbundene Stücke im Gestell: herauslösen, damit sie sich später drehen lassen. Der gröbsten Fernstufe fehlen die
+    Bolzen am Hebel und am Oberbrett, sie bekommt die der Stufe davor (<bolzen>), sonst schwebten Hebel und Zug.
+    """
     nr = stuecke(d)
     wohin = np.full(len(d), "Blasebalg_Gestell", object)
     for n in np.unique(nr):
         p = d[nr == n][:, :, :3].reshape(-1, 3)
         lo, hi = p.min(0), p.max(0)
+        if bolzen is not None and lo[0] > -1.48 and hi[0] < -1.43 and lo[1] > 1.9:
+            bolzen["Blasebalg_Gestell"].append(d[nr == n])  # Achse des Hebels
         if lo[0] < -1.7 and lo[1] > 1.8:
             wohin[nr == n] = "Blasebalg_Hebel"
         elif lo[0] > -1.03 and hi[0] < -0.97 and lo[1] > 1.4:
             wohin[nr == n] = "Blasebalg_Zug"
+            if bolzen is not None and hi[1] < 1.5:
+                bolzen["Blasebalg_Zug"].append(d[nr == n])  # Querbolzen am Oberbrett
     aus = {name: d[wohin == name] for name in ("Blasebalg_Gestell", "Blasebalg_Hebel", "Blasebalg_Zug")}
     assert all(len(x) for x in aus.values())
     return aus
@@ -104,15 +114,19 @@ class Datei:
         return len(self.j["accessors"]) - 1
 
     def knoten(self, name, dreiecke, ort, stoff, tangenten, eltern=None):
-        d = dreiecke.reshape(-1, 12)
-        roh = np.ascontiguousarray(d).view(np.dtype((np.void, 48))).ravel()
+        d = dreiecke.reshape(-1, dreiecke.shape[2])  # 12 Werte je Ecke, mit zweiter Form 18
+        roh = np.ascontiguousarray(d).view(np.dtype((np.void, 4 * d.shape[1]))).ravel()
         _, erst, index = np.unique(roh, return_index=True, return_inverse=True)
         d = d[erst]
         index = index.ravel().astype("<u2" if len(d) < 65535 else "<u4")
         attribute = {"POSITION": self.feld(d[:, :3], "VEC3", 34962, True), "NORMAL": self.feld(d[:, 3:6], "VEC3", 34962), "TEXCOORD_0": self.feld(d[:, 6:8], "VEC2", 34962)}
         if tangenten:
-            attribute["TANGENT"] = self.feld(d[:, 8:], "VEC4", 34962)
-        self.j["meshes"].append({"name": name, "primitives": [{"attributes": attribute, "indices": self.feld(index, "SCALAR", 34963), "material": stoff}]})
+            attribute["TANGENT"] = self.feld(d[:, 8:12], "VEC4", 34962)
+        netz = {"name": name, "primitives": [{"attributes": attribute, "indices": self.feld(index, "SCALAR", 34963), "material": stoff}]}
+        if d.shape[1] > 12:
+            netz["primitives"][0]["targets"] = [{"POSITION": self.feld(d[:, 12:15], "VEC3", 34962, True), "NORMAL": self.feld(d[:, 15:], "VEC3", 34962)}]
+            netz["weights"], netz["extras"] = [0], {"targetNames": ["geschlossen"]}
+        self.j["meshes"].append(netz)
         k = {"name": name, "mesh": len(self.j["meshes"]) - 1}
         if any(ort):
             k["translation"] = [round(float(x), 6) for x in ort]
@@ -181,16 +195,44 @@ def stoff_bauen(aus, teil, pfad, ziel):
 
 
 def aufteilen(teile, endung):
-    """Netze einer Datei ohne Endung im Namen, das Gestell des Blasebalgs in seine drei Teile zerlegt."""
+    """Netze einer Stufe ohne Endung im Namen, der Blasebalg in seine beweglichen Teile zerlegt."""
     aus = {}
     for name, (d, ort, tangenten) in teile.items():
-        if not name.endswith(endung):
-            continue
-        stamm = name[:len(name) - len(endung)] if endung else name
-        stamm = UMBENANNT.get(stamm, stamm)
-        for n, x in (gestell_teilen(d) if stamm == "Blasebalg_Gestell" else {stamm: d}).items():
-            aus[n] = (x, ort, tangenten)
+        if name.endswith(endung) if endung else True:
+            stamm = name[:len(name) - len(endung)] if endung else name
+            stamm = UMBENANNT.get(stamm, stamm)
+            stuecke_ = {stamm: normalen_richten(d) if endung else d}
+            if stamm == "Blasebalg_Koerper":
+                stuecke_ = koerper_teilen(stuecke_[stamm], endung)
+            elif stamm == "Blasebalg_Gestell":
+                stuecke_ = gestell_teilen(stuecke_[stamm])
+                if endung == "_15":
+                    bolzen = {"Blasebalg_Gestell": [], "Blasebalg_Zug": []}
+                    gestell_teilen(normalen_richten(teile["Blasebalg_Gestell_40"][0]), bolzen)
+                    assert all(bolzen.values())
+                    for n, b in bolzen.items():
+                        stuecke_[n] = np.concatenate([stuecke_[n], *b])
+            for n, x in stuecke_.items():
+                aus[n] = (x, ort, tangenten)
     return aus
+
+
+def normalen_richten(d):
+    """Ecknormalen, die von der Fläche wegzeigen (beim Vereinfachen der Fernstufen entstanden), durch die Flächennormale ersetzen."""
+    flaeche = np.cross(d[:, 1, :3] - d[:, 0, :3], d[:, 2, :3] - d[:, 0, :3])
+    flaeche /= np.maximum(np.linalg.norm(flaeche, axis=1, keepdims=True), 1e-12)
+    falsch = (d[..., 3:6] * flaeche[:, None]).sum(-1) < 0
+    if not falsch.any():
+        return d
+    print(f"  Ecknormalen gerichtet: {falsch.sum()} in {falsch.any(1).sum()} Dreiecken")
+    d = d.copy()
+    n = np.broadcast_to(flaeche[:, None], d[..., 3:6].shape)[falsch]
+    d[falsch, 3:6] = n
+    t = d[falsch, 8:11]
+    t = t - n * (t * n).sum(1, keepdims=True)
+    lang = np.linalg.norm(t, axis=1, keepdims=True)
+    d[falsch, 8:11] = np.where(lang > 1e-4, t / np.maximum(lang, 1e-12), d[falsch, 8:11])
+    return d
 
 
 def main():
