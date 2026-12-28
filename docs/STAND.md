@@ -18,7 +18,7 @@ Kürzel wie HM-1 sind Nummern der Fragen und Aufträge. „Dein Ja“ heißt: Du
 | Vier schnelle Punkte (CL-29) | `integration/schnelle-punkte-2812-cloud` | Klicktest mit Bildern, dein Ja; für gemauerte Öfen auch der Neuexport von vier Raummodellen |
 | Mehrere Menschen in einer Partie, nur der Rechenkern (CL-22, CL-27) | `kern/mehrere-menschen-2-cloud` | Klicktest mit Bildern, dein Ja |
 
-Die letzten drei führt CL-31 gerade in `integration/cloud-paket-2-2812` zusammen.
+Die letzten drei führt CL-31 gerade in `integration/cloud-paket-2-2812` zusammen; dieser Zweig ist auf GitHub noch nicht vorhanden.
 
 ## In Arbeit
 
@@ -52,7 +52,7 @@ Die letzten drei führt CL-31 gerade in `integration/cloud-paket-2-2812` zusamme
 |---|---|
 | Dürfen zwei Menschen in einer Partie dieselbe Hausfarbe haben? | Der Kern erlaubt es, die Lobby sperrt vergebene Farben, solange noch welche frei sind |
 | Vier Raummodelle neu exportieren, damit die Öfen gemauert aussehen? | Ja |
-| Darf der Rhein im strengen Winter für einige Stunden ganz zufrieren? | Ja, nur für diese Stunden |
+| Darf der Rhein im strengen Winter für einige Stunden ganz zufrieren? | Ja, nur für diese Stunden; das wäre eine Ausnahme von deiner Regel vom 30.10. „nie eine Decke“ |
 | Wie derb und wie viel sollen die Passanten reden? | Wie in [gespraeche-stil.md](ton/gespraeche-stil.md), Abschnitt 10 |
 | Wann hörst du Klänge und Musik im Spiel an? | Ein Durchgang, dann eine Liste der Störenden |
 | Was tut ein automatischer Karren mit Ware, die nicht ins Lager passt? | So lassen: abladen, sobald Platz ist, sonst verkaufen |
