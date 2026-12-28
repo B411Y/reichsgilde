@@ -46,7 +46,7 @@ public sealed record Speicherstand
 
     /// <summary>
     /// Alle Menschen der Partie (<see cref="Simulation.Menschen"/>): So findet jeder Rechner im Spielstand eines anderen sein eigenes Haus. Steht im Kopf
-    /// (<see cref="Speicherung.Kopf"/>). Fehlt die Liste, gilt allein <see cref="Spielerkonto"/>.
+    /// (<see cref="Speicherung.Kopf"/>). Im Einzelspiel (ein Mensch ohne Name und Kennung) fehlt sie, dann gilt allein <see cref="Spielerkonto"/>.
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<MitspielerStand>? Menschen { get; init; }

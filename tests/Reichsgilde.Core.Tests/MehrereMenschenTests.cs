@@ -369,11 +369,13 @@ static class MehrereMenschenTests
                      })
                 Pruefe.WirftMitMeldung(() => Speicherung.Laden(Mit(aendern)), teil);
             var (ohne, spieler) = Speicherung.Laden(Mit(k => k.AsObject().Remove("Menschen")), kennung: "rechner-1");
-            Pruefe.Gleich(0, ohne.Menschen.Count);
+            Pruefe.Gleich(spieler, ohne.Menschen.Single().Konto);
             Pruefe.Gleich("Haus Kranich", spieler!.Inhaber);
             // Einzelspiel: ein Mensch ohne Namen und Kennung; eine Kennung des Rechners stört nicht
             var (einzel, konto) = Partieaufbau.Erstellen(Partieeinstellungen.Standard, Daten.Value, new NeuePartie(Rivalen: 1));
-            var (wieder, ich) = Speicherung.Laden(Speicherung.Speichern(einzel, konto), kennung: "rechner-1");
+            var text = Speicherung.Speichern(einzel, konto);
+            Pruefe.Wahr(!text.Contains("\"Menschen\"") && !text.Contains("EndetOhneMenschen"), "das Einzelspiel schreibt denselben Spielstand wie zuvor");
+            var (wieder, ich) = Speicherung.Laden(text, kennung: "rechner-1");
             Pruefe.Gleich(konto.Inhaber, ich!.Inhaber);
             Pruefe.Gleich(ich, wieder.Menschen.Single().Konto);
         }),

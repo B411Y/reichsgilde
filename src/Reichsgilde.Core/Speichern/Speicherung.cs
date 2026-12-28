@@ -61,7 +61,8 @@ public static class Speicherung
             IstBeendet = simulation.IstBeendet || simulation.EndeSteht is not null,
             Endgrund = simulation.Endgrund ?? simulation.EndeSteht,
             Spielerkonto = spieler is null || w is null ? null : IndexOder(w.Konten, spieler),
-            Menschen = w is null || simulation.Menschen.Count == 0 ? null : simulation.Menschen
+            // im Einzelspiel genügt das Spielerkonto
+            Menschen = w is null || simulation.Menschen.Count <= 1 && simulation.Menschen.All(m => m is { Spielername: null, Kennung: null }) ? null : simulation.Menschen
                 .Select(m => new MitspielerStand { Konto = IndexOder(w.Konten, m.Konto) ?? -1, Spielername = m.Spielername, Kennung = m.Kennung }).ToList(),
             Daten = w?.Daten,
             Karte = w?.Karte,
@@ -127,6 +128,7 @@ public static class Speicherung
                     spieler = simulation.Menschen.FirstOrDefault(m => m.Kennung == kennung)?.Konto;
                 else if (stand.Spielerkonto is int nummer && nummer >= 0 && nummer < w.Konten.Count)
                     spieler = w.Konten[nummer];
+                if (stand.Menschen is null && spieler is not null) simulation.Menschen = new[] { new Partie.Mitspieler(spieler) };
             }
             if (simulation.Wirtschaft is null && stand.Warteschlange is { Count: > 0 })
                 throw new InvalidDataException("Der Spielstand hat eingereihte Befehle, aber keine Wirtschaft.");
