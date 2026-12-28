@@ -8,7 +8,7 @@ In `docs/bereiche/` ist nichts gestrichen. Die Gruppe „Vorschlag streichen“ 
 
 | Bereich | jetzt machen | später machen | nur im Spiel prüfen | wartet auf den Nutzer | Vorschlag streichen | zusammen |
 |---|---:|---:|---:|---:|---:|---:|
-| Darstellung | 34 | 155 | 111 | 8 | 109 | 417 |
+| Darstellung | 35 | 155 | 111 | 8 | 108 | 417 |
 | Kern | 0 | 42 | 4 | 11 | 34 | 91 |
 | Oberfläche | 7 | 20 | 13 | 3 | 7 | 50 |
 | Modelle | 2 | 12 | 8 | 2 | 5 | 29 |
@@ -16,7 +16,7 @@ In `docs/bereiche/` ist nichts gestrichen. Die Gruppe „Vorschlag streichen“ 
 | Leveldesign | 0 | 8 | 3 | 1 | 6 | 18 |
 | Infra | 0 | 1 | 1 | 0 | 0 | 2 |
 | Spiel-KI | 1 | 5 | 0 | 3 | 1 | 10 |
-| **zusammen** | **45** | **252** | **141** | **37** | **170** | **645** |
+| **zusammen** | **46** | **252** | **141** | **37** | **169** | **645** |
 
 - **Woher die 645 kommen:** 560 Einträge stehen unverändert oder gekürzt unter „Offen“ und tragen ihre alte Nummer. 31 sind neu gefasste Reste älterer Einträge, ebenfalls mit alter Nummer. 29 stehen in den Bereichsdateien außerhalb von „Offen“. 25 sind neu und haben hier eine Nummer bekommen.
 - **Neue Nummern:** D471 (darstellung.md:409), D472 (darstellung.md:410), D473 (darstellung.md:415), D474 (darstellung.md:416), D475 (darstellung.md:417), D476 (darstellung.md:418), D477 (darstellung.md:436), D478 (darstellung.md:437), D479 (darstellung.md:438), D480 (darstellung.md:439), D481 (darstellung.md:440), D482 (darstellung.md:441), D483 (darstellung.md:442), D484 (darstellung.md:443), D485 (darstellung.md:444), D486 (darstellung.md:445), D487 (darstellung.md:446), D488 (darstellung.md:447), D489 (darstellung.md:448), O65 (oberflaeche.md:67), O66 (oberflaeche.md:80), M36 (modelle.md:62), M37 (modelle.md:63), M38 (modelle.md:64), M39 (modelle.md, nur auf main). M13 ist derselbe Punkt wie M14 und zählt nicht mit.
@@ -28,7 +28,7 @@ In `docs/bereiche/` ist nichts gestrichen. Die Gruppe „Vorschlag streichen“ 
 
 ## Die 15 lohnendsten „jetzt machen“
 
-Von 45 Punkten der Gruppe laufen 11 schon. Aus den übrigen 34 sind diese hier am lohnendsten. „In der Cloud“ heißt: ohne Godot und ohne Bild machbar. Bei allen, die man sieht, fehlt danach noch der Klicktest am PC.
+Von 46 Punkten der Gruppe laufen 11 schon. Aus den übrigen 35 sind diese hier am lohnendsten. „In der Cloud“ heißt: ohne Godot und ohne Bild machbar. Bei allen, die man sieht, fehlt danach noch der Klicktest am PC.
 
 | | Nr. | Was du davon hast | Größe | In der Cloud möglich? |
 |---:|---|---|---|---|
@@ -45,7 +45,7 @@ Von 45 Punkten der Gruppe laufen 11 schon. Aus den übrigen 34 sind diese hier a
 | 11 | D452 | Bei Tempo 4 läuft niemand mehr bis zu 8 Sekunden auf der Stelle | mittel | teilweise |
 | 12 | D405 | Keine Lücken mehr in der Stadtmauer am Hang | klein | ja, Rechnung und Test |
 | 13 | D430 | Die alte Wohnstube wird nicht mehr unsichtbar mitgebaut: weniger Speicher und Wartezeit | klein | ja, Raumwechsel am PC prüfen |
-| 14 | D167 | In Köln verteilen sich Vögel, Wachen und Stadtbauten statt sich am Heumarkt zu drängen | mittel | ja |
+| 14 | D473 | Das Spiel bleibt beim Schließen nicht mehr bei „Wird beendet …“ hängen (Fehler in Godot, wir setzen eine Notgrenze) | klein | teilweise, das Hängen zeigt sich nur mit Godot |
 | 15 | S2 | Hafen und übrige Werkstätten bekommen Geräusche | mittel | nur der Einbau; Aufnahmen fehlen und du musst sie hören |
 
 ## Fragen an dich
@@ -78,9 +78,9 @@ Schon Entschiedenes ist weggelassen. Wo es eine ältere Regel von dir gibt, steh
 | 22 | Liest du die Lexikontexte und den Absatz zum Kölner Dom einmal durch? | Lexikon im Spiel; `docs/WELT.md`, „Im Innern“ | Ja, in einem Durchgang; danach gelten sie als freigegeben | O10, D351 |
 | 23 | Halblingsgiebel hinten glatt und altes Nebentor der Schmiede so lassen? | Der Stufengiebel ist nur vorn, das Nebentor bleibt schlichtes Holz | Ja, beides so lassen | D300, D397 |
 | 24 | Säulenkerzen auch in den anderen Domen? | Katholischer Dom ohne die Kerzen, die du dir für die Ahtnen gewünscht hast | Erst die Bildrate messen | D387 |
-| 25 | Dürfen die 170 Punkte der letzten Gruppe gestrichen werden? | „Flügelspitzen der Tauben tauchen kurz ins Dach“ | Ja; nenne nur die Nummern, die bleiben sollen | Gruppe „Vorschlag streichen“ |
+| 25 | Dürfen die 169 Punkte der letzten Gruppe gestrichen werden? | „Flügelspitzen der Tauben tauchen kurz ins Dach“ | Ja; nenne nur die Nummern, die bleiben sollen | Gruppe „Vorschlag streichen“ |
 
-## Jetzt machen (45)
+## Jetzt machen (46)
 
 Spieler merken es, der Aufwand ist klein bis mittel.
 
@@ -120,6 +120,7 @@ Spieler merken es, der Aufwand ist klein bis mittel.
 | D452 | Bei Tempo 4 laufen Ankommende bis zu 8 Sekunden auf der Stelle | Darstellung | mittel |  |
 | D457 | Parken auf weiteren Märkten braucht eigene Maße je Wagen und Zufahrt (unsicher) | Darstellung | mittel | läuft (HM) |
 | D472 | Die zweite Partie in derselben Sitzung belegt rund 1 GB mehr Grafikspeicher | Darstellung | mittel |  |
+| D473 | Nach einem kalten Start kann „Wird beendet …“ hängen bleiben; eine Notgrenze von etwa 10 Sekunden würde helfen | Darstellung | klein |  |
 | O8 | Tafeln von Wohnhaus und Bericht springen beim Seitenwechsel | Oberfläche | klein |  |
 | O14 | Fenster nennen nicht, zu welchem Marktplatz ein Karren fährt | Oberfläche | klein |  |
 | O15 | Zeichen für Eis und Festmarkt im Zeitstrahl, Wirkung der Jahreszeit in den Tafeln | Oberfläche | mittel |  |
@@ -196,6 +197,7 @@ Sinnvoll, aber groß, ohne Eile oder erst nach anderer Arbeit möglich.
 | D166 | Die Vorschau der Kartenwerkstatt zeigt keine Stände und Passanten | Darstellung | mittel |  |
 | D170 | Zur vollen Stunde stockt Köln kurz, wenn viele Leute losgehen | Darstellung | mittel |  |
 | D171 | Auf dem Markt gehen Leute noch teils ineinander, vor allem vor der Messe | Darstellung | mittel |  |
+| D174 | Passanten kommen fast immer zu spät, und am Markt springt manchmal eine Figur bei der Ankunft (unsicher) | Darstellung | mittel |  |
 | D186 | Hahn kräht auch, wenn kein Hühnerhof im Bild ist; Katzen sind stumm | Darstellung | klein |  |
 | D188 | Die Kartenwerkstatt zeigt die Gärten auf Restflächen nicht | Darstellung | mittel |  |
 | D190 | Häuser mit weniger Zeichenaufrufen darstellen; bringt Bildrate | Darstellung | groß |  |
@@ -279,7 +281,6 @@ Sinnvoll, aber groß, ohne Eile oder erst nach anderer Arbeit möglich.
 | D465 | Im Umland fahren entgegenkommende Karren durcheinander | Darstellung | mittel |  |
 | D469 | Offenes Haar dringt an Brust und Schultern in den Stoff | Darstellung | mittel |  |
 | D470 | Bei dunkler Haut passt der Farbton des Körpers nicht genau | Darstellung | mittel |  |
-| D473 | Nach einem kalten Start kann „Wird beendet …“ hängen bleiben (Fehler in Godot) | Darstellung | mittel |  |
 | D476 | Beim Beenden bleiben zwei Texturen im Speicher zurück | Darstellung | klein |  |
 | D477 | Drei Menschenkamine zu einem Modell mit Wechselteilen zusammenlegen | Darstellung | mittel |  |
 | D478 | Jemand soll am Kessel über dem Feuer rühren | Darstellung | mittel |  |
@@ -484,7 +485,7 @@ Gebaut; es fehlt nur der Blick, das Hören oder die Messung im Spiel.
 | D363 | Kleine Fehler an der neuen Stadtkleidung ansehen | Darstellung | klein |  |
 | D367 | Haaransatz der Elbinnen aus der Nähe ansehen | Darstellung | klein |  |
 | D370 | Verletzte Oberhäupter auf der Bank der Ratssitzung ansehen | Darstellung | klein |  |
-| D373 | Haarsitz und Höhe von Zwergin und Halblingin nach dem kürzeren Hals prüfen | Darstellung | klein |  |
+| D373 | Haarsitz der Zwergin und Halblingin prüfen, dazu Figuren mit Haube, die im Test zwei Köpfe übereinander zeigten | Darstellung | klein |  |
 | D375 | Große Klickliste am PC abarbeiten: Laden, Markt, Hafen, Spielmenü, Mahnung | Darstellung | mittel |  |
 | D380 | Eichentür bei Dieb, Wirt und Schmied ansehen | Darstellung | klein |  |
 | D383 | Ansehen, ob in Häusern auf Kachelgrenzen und in Köln Gras wächst | Darstellung | klein |  |
@@ -583,7 +584,7 @@ Ohne deine Antwort geht es nicht weiter. Die Fragen stehen oben.
 | KI10 | Rivalen schätzen den Nutzen weiterer Karren zu hoch | Spiel-KI | klein |
 | KI13 | Warenwahl der Rivalen kennt ihre Einrichtung nicht | Spiel-KI | klein |
 
-## Vorschlag streichen (170)
+## Vorschlag streichen (169)
 
 Überholt, reine Notiz oder ohne Nutzen für Spieler. Gestrichen wird erst nach deinem Ja.
 
@@ -641,7 +642,6 @@ Ohne deine Antwort geht es nicht weiter. Die Fragen stehen oben.
 | D169 | Passant springt am Ende sehr kurzer Wege ein Stück | Darstellung | klein | laut Eintrag nur ein Sonderfall |
 | D172 | Marktbesuche sind meist kurz, darum bummeln wenige | Darstellung | klein | Beschreibung, kein Fehler |
 | D173 | Beim Umschauen dreht sich der ganze Körper | Darstellung | klein | ohne neue Bewegungen nicht zu ändern |
-| D174 | Reste der Prüfung des Gehtempos vom 1.11. (unsicher) | Darstellung | mittel | Bericht über Behobenes; einzelne Reste stehen eigens in dieser Liste |
 | D176 | Felsen nah kosten auf Hoch 2,5 ms | Darstellung | klein | nur mit der freien Kamera; im normalen Spiel im Ziel |
 | D178 | Kleine Felsen wirken leicht „hingestellt“ | Darstellung | klein | die großen Stücke, die das lösen, sind gebaut |
 | D179 | Eine Felswand hat 30 statt 38 Grad Neigung | Darstellung | klein | ist so eingebaut; Empfehlung: behalten |
