@@ -449,6 +449,10 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Charakterbaukasten, 27.12.2026) Schritt 6: Alte Figuren löschen, erst nach dem Ja des Nutzers.
 - (Charakterbaukasten, 27.12.2026) Figurenschau im Entwicklerfenster (CB-5).
 - (Charakterbaukasten, 27.12.2026) Kern und Leder der Zöpfe von Bartzopf und Gabelbart (`*_zopf.glb`) aus einer gemeinsamen Quelle bauen; dann fällt die Ausnahme aus BK-2 in `FigurenDoppelteTests` weg.
+- (Schmiede Stufe 1, Einrichtung) Noch kein Bild und keine Bildzeit aus dem Spiel; danach Helligkeit der Glut und Höhe der Funken (entstehen auf der alten Höhe 1,18 m, die neuen Kohlen reichen bis 1,28 m) beurteilen.
+- (Schmiede Stufe 1, Einrichtung) Blasebalg: `Blasebalg_Hebel`, `_Zug`, `_Koerper` und `_Riemen` sind eigene Knoten, stehen aber still; Griff und Riemen hängen senkrecht, die Hand zieht daneben. Kopplung zusammen mit Stufe 2 (eigener Auftrag).
+- (Schmiede Stufe 1, Einrichtung) Schlag am Amboss: alte Bewegung, linke Hand leer, der Hammer endet je nach Figur zu tief oder zu hoch; das Werkstück schwebt 4 cm über der Bahn (sein Anker liegt in der Mitte des alten Stücks).
+- (Schmiede Stufe 1, Einrichtung) Glut und Rauchfang haben keine Fernstufe (1.344 und 1.034 Dreiecke).
 
 ## Entscheidungen
 
@@ -919,3 +923,13 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Behebung | Nur die Standhaltung: Fuß um `SchuhNeigung` zurückgedreht, Becken um `SchuhHub` gesenkt. Körperdateien und Kleidmaße bleiben. Gebackene Stadtkleidung entsteht einmal neu (`KleiderAblage.Fassung` 2). | 28.12.2026 |
 | Größe im Stand | Elbin 5,8 cm, Elb 4,3 cm, Zwergin 1,7 cm und Halblingin 1,4 cm niedriger, etwa wie im Gang. Der Höhensprung zwischen Stehen und Gehen entfällt. | 28.12.2026 |
 | Barfüßige Elbin | Teamleiter: Die Körperdatei bleibt hier unberührt. Ihre im Netz rund gebogene Sohle formt später „modelle“ (Offen in `modelle.md`); der Netztest führt sie bis dahin als benannte Ausnahme. | 28.12.2026 |
+
+### Einrichtung der Schmiede Stufe 1 (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Umfang | Teamleiter: neue Esse, Glut und Rauchfang statt der alten, dazu Amboss, Werkbank, Stabeisen, Kohlenkorb, Löschtrog, Zangen und Blasebalg, je mit Fernstufe, soweit geliefert. Nur im Raum der Stufe 1; das Hausmodell bleibt bytegleich. | 28.12.2026 |
+| Arbeitsplatz | Der erste Schmied steht am Amboss (−3,515 / 1,454, −30°), das Werkstück liegt über dessen Bahn (−2,98 / 0,935). Der Code versetzt die beiden Anker nur in der Rauminstanz; Schlagbewegung bleibt vorerst. | 28.12.2026 |
+| Blasebalg | Hebel, Zug, Balg und Riemen sind eigene Knoten mit Ursprung im Drehpunkt, noch ohne Kopplung an die Hand. Griff und Riemen heißen darum nicht wie in Stufe 2 (`Ausstattung_…`), sonst drehte `SchmiedBalgGriffStellen` sie zur Hand. | 28.12.2026 |
+| Größe | Bilder nach dem nächsten Blickpunkt verkleinert, Farbe als JPEG 95, einfarbige Metallbilder als Zahlen, Fernstufen teilen die Bilder: 42 auf 20 MB. | 28.12.2026 |
+| Laden | Bilder über `Vorladen` (Maus auf dem Haus oder Bau des Raums), das Modell im Hauptfaden wie alle Modelle. | 28.12.2026 |

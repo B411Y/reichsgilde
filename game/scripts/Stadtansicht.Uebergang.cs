@@ -59,6 +59,8 @@ public partial class Stadtansicht
     /// <summary>Hover: die Maus steht über dem betretbaren Gebäude <paramref name="kennung"/> (null = über nichts Betretbarem). Der Raum wird einmal vorbereitet, bevor der Doppelklick kommt.</summary>
     public void InnenSchweben(string? kennung)
     {
+        if (kennung is not null && _innen is null && AnsichtZu(kennung) is BetriebsAnsicht { InnenBauer: not null } haus
+            && InnenModellDatei(StilVon(haus.Betrieb.Artdaten.Beruf), haus.Betrieb.Stufe) == Schmiedmodell.Eins) SchmiedEinsBilderAnfordern(); // nur Bilder, im Hintergrund (Stadtansicht.SchmiedAusstattungEins.cs)
         if (!Uebergangsblende.Aktiv || _innen is not null || !_innenWarm) return;
         var blende = Blende();
         blende.Ablauf.Schweben(kennung);

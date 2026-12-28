@@ -1,0 +1,228 @@
+# Fasst die fertigen Teile der Schmiede Stufe 1 (je eine Nah- und eine Ferndatei) zu schmied_s1_ausstattung.glb zusammen (28.12.2026).
+#   python bau.py <teile.json> <zielordner>
+# teile.json nennt je Teil die Quelldateien (siehe LIESMICH.md); die Quellen liegen im Arbeitsordner der Außenstelle, nicht im Repository.
+# Form, UV und Tangenten bleiben unverändert. Es ändert sich nur: gleiche Ecken zusammengelegt, Bilder ausgelagert und verkleinert, einfarbige
+# Metallbilder durch Zahlen ersetzt, Fernstufen als Kinder der Nahfassung mit demselben Stoff, Hebel und Zug vom Gestell des Blasebalgs getrennt.
+import io, json, os, struct, sys
+import numpy as np
+from PIL import Image
+
+# Größte Bildbreite je Teil (Farbe, Normalen, Metall/Rauheit): nach dem nächsten Blickpunkt des Raums, siehe LIESMICH.md
+BREITE = {"esse": (2048, 2048, 0), "glut": (512, 512, 0), "rauchfang": (1024, 1024, 0), "amboss": (2048, 1024, 512), "werkbank": (1536, 1024, 0),
+          "stabeisen": (1536, 1024, 512), "kohle": (1536, 1024, 512), "trog": (2048, 1024, 0), "zangen": (768, 512, 256), "blasebalg": (2048, 1024, 1024)}
+QUALITAET = 95
+# Ursprünge der beweglichen Teile des Blasebalgs: Bolzen des Hebels, Aufhängung der Seile am Hebel, Ansatz der Düse
+DREHPUNKT = {"Blasebalg_Hebel": (-1.455, 1.945, -0.53), "Blasebalg_Zug": (-1.001, 1.878, -0.518), "Blasebalg_Koerper": (-1.57, 1.19, -0.66)}
+
+# Unter den alten Namen würde das Spiel (SchmiedBalgGriffStellen, Stufe 2) Griff und Riemen gleich zur Hand drehen
+UMBENANNT = {"Ausstattung_Griff": "Blasebalg_Griff", "Ausstattung_Riemen": "Blasebalg_Riemen"}
+
+
+def lesen(pfad):
+    b = open(pfad, "rb").read()
+    n = struct.unpack("<I", b[12:16])[0]
+    j, d = json.loads(b[20:20 + n]), b[28 + n:]
+
+    def feld(i):
+        a = j["accessors"][i]
+        v = j["bufferViews"][a["bufferView"]]
+        typ = {5126: "<f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}[a["componentType"]]
+        breite = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]]
+        assert v.get("byteStride", 0) in (0, breite * np.dtype(typ).itemsize)
+        return np.frombuffer(d, typ, a["count"] * breite, v.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, breite)
+
+    def bild(nr):
+        im = j["images"][j["textures"][nr]["source"]]
+        v = j["bufferViews"][im["bufferView"]]
+        o = v.get("byteOffset", 0)
+        return Image.open(io.BytesIO(d[o:o + v["byteLength"]])).convert("RGB")
+    return j, feld, bild
+
+
+def netze(pfad):
+    """Knotenname -> (Ecken je Dreieck als (n, 3, 12): Ort, Normale, UV, Tangente; Ursprung)."""
+    j, feld, _ = lesen(pfad)
+    aus = {}
+    for k in j["nodes"]:
+        assert not {"rotation", "scale", "matrix"} & k.keys(), k
+        p, = j["meshes"][k["mesh"]]["primitives"]
+        teile = [feld(p["attributes"][a]) for a in ("POSITION", "NORMAL", "TEXCOORD_0")]
+        teile.append(feld(p["attributes"]["TANGENT"]) if "TANGENT" in p["attributes"] else np.zeros((len(teile[0]), 4), "f4"))
+        aus[k["name"]] = (np.hstack(teile).astype("<f4")[feld(p["indices"]).ravel()].reshape(-1, 3, 12), tuple(k.get("translation", (0, 0, 0))), "TANGENT" in p["attributes"])
+    return aus
+
+
+def stuecke(dreiecke):
+    """Nummer des zusammenhängenden Netzstücks je Dreieck."""
+    _, nr = np.unique(np.round(dreiecke[:, :, :3].reshape(-1, 3) * 1e5).astype(int), axis=0, return_inverse=True)
+    nr = nr.reshape(-1, 3)
+    wurzel = np.arange(nr.max() + 1)
+
+    def finde(x):
+        while wurzel[x] != x:
+            wurzel[x] = wurzel[wurzel[x]]
+            x = wurzel[x]
+        return x
+    for a, b, c in nr:
+        wurzel[finde(b)] = finde(a)
+        wurzel[finde(c)] = finde(a)
+    return np.array([finde(a) for a in nr[:, 0]])
+
+
+def gestell_teilen(d):
+    """Hebel und Zugseile sind eigene, unverbundene Stücke im Gestell: herauslösen, damit sie sich später drehen lassen."""
+    nr = stuecke(d)
+    wohin = np.full(len(d), "Blasebalg_Gestell", object)
+    for n in np.unique(nr):
+        p = d[nr == n][:, :, :3].reshape(-1, 3)
+        lo, hi = p.min(0), p.max(0)
+        if lo[0] < -1.7 and lo[1] > 1.8:
+            wohin[nr == n] = "Blasebalg_Hebel"
+        elif lo[0] > -1.03 and hi[0] < -0.97 and lo[1] > 1.4:
+            wohin[nr == n] = "Blasebalg_Zug"
+    aus = {name: d[wohin == name] for name in ("Blasebalg_Gestell", "Blasebalg_Hebel", "Blasebalg_Zug")}
+    assert all(len(x) for x in aus.values())
+    return aus
+
+
+class Datei:
+    def __init__(self):
+        self.j = {"asset": {"version": "2.0", "generator": "tools/modelle/schmied_s1_ausstattung/bau.py"}, "scene": 0, "scenes": [{"name": "Schmiede_Stufe_1", "nodes": []}],
+                  "nodes": [], "meshes": [], "materials": [], "textures": [], "images": [], "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}],
+                  "accessors": [], "bufferViews": [], "buffers": [], "extensionsUsed": ["KHR_materials_emissive_strength"]}
+        self.puffer = bytearray()
+
+    def feld(self, werte, typ, ziel, grenzen=False):
+        self.puffer += b"\0" * (-len(self.puffer) % 4)
+        roh = werte.tobytes()
+        self.j["bufferViews"].append({"buffer": 0, "byteOffset": len(self.puffer), "byteLength": len(roh), "target": ziel})
+        self.puffer += roh
+        a = {"bufferView": len(self.j["bufferViews"]) - 1, "componentType": {"<f4": 5126, "<u2": 5123, "<u4": 5125}[werte.dtype.str], "count": len(werte), "type": typ}
+        if grenzen:
+            a["min"], a["max"] = [float(x) for x in werte.min(0)], [float(x) for x in werte.max(0)]
+        self.j["accessors"].append(a)
+        return len(self.j["accessors"]) - 1
+
+    def knoten(self, name, dreiecke, ort, stoff, tangenten, eltern=None):
+        d = dreiecke.reshape(-1, 12)
+        roh = np.ascontiguousarray(d).view(np.dtype((np.void, 48))).ravel()
+        _, erst, index = np.unique(roh, return_index=True, return_inverse=True)
+        d = d[erst]
+        index = index.ravel().astype("<u2" if len(d) < 65535 else "<u4")
+        attribute = {"POSITION": self.feld(d[:, :3], "VEC3", 34962, True), "NORMAL": self.feld(d[:, 3:6], "VEC3", 34962), "TEXCOORD_0": self.feld(d[:, 6:8], "VEC2", 34962)}
+        if tangenten:
+            attribute["TANGENT"] = self.feld(d[:, 8:], "VEC4", 34962)
+        self.j["meshes"].append({"name": name, "primitives": [{"attributes": attribute, "indices": self.feld(index, "SCALAR", 34963), "material": stoff}]})
+        k = {"name": name, "mesh": len(self.j["meshes"]) - 1}
+        if any(ort):
+            k["translation"] = [round(float(x), 6) for x in ort]
+        self.j["nodes"].append(k)
+        nr = len(self.j["nodes"]) - 1
+        (self.j["scenes"][0]["nodes"] if eltern is None else self.j["nodes"][eltern].setdefault("children", [])).append(nr)
+        print(f"  {name}: {len(dreiecke)} Dreiecke, {len(d)} Ecken")
+        return nr
+
+    def bild(self, datei):
+        self.j["images"].append({"name": os.path.splitext(datei)[0], "uri": datei})
+        self.j["textures"].append({"sampler": 0, "source": len(self.j["images"]) - 1})
+        return {"index": len(self.j["textures"]) - 1}
+
+    def speichern(self, pfad):
+        self.puffer += b"\0" * (-len(self.puffer) % 4)
+        self.j["buffers"] = [{"byteLength": len(self.puffer)}]
+        text = json.dumps(self.j, separators=(",", ":"), ensure_ascii=False).encode()
+        text += b" " * (-len(text) % 4)
+        open(pfad, "wb").write(struct.pack("<III", 0x46546C67, 2, 28 + len(text) + len(self.puffer)) + struct.pack("<II", len(text), 0x4E4F534A) + text
+                               + struct.pack("<II", len(self.puffer), 0x004E4942) + self.puffer)
+
+
+def kleiner(bild, breite, normale=False):
+    if bild.width <= breite:
+        return bild
+    mass = (breite, bild.height * breite // bild.width)
+    if not normale:
+        return bild.resize(mass, Image.Resampling.LANCZOS)
+    n = np.asarray(bild).astype("f4") / 127.5 - 1  # Richtungen mitteln und wieder auf Länge 1 bringen
+    n = np.stack([np.asarray(Image.fromarray(n[..., i], "F").resize(mass, Image.Resampling.BOX)) for i in range(3)], -1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    return Image.fromarray(np.clip(np.round((n + 1) * 127.5), 0, 255).astype("u1"), "RGB")
+
+
+def stoff_bauen(aus, teil, pfad, ziel):
+    j, _, bild = lesen(pfad)
+    alt, = j["materials"]
+    pbr = alt["pbrMetallicRoughness"]
+    farbe, normale, orm = BREITE[teil]
+    neu = {"name": alt["name"], "doubleSided": True, "pbrMetallicRoughness": {k: v for k, v in pbr.items() if k in ("baseColorFactor", "metallicFactor", "roughnessFactor")}}
+    stamm = f"schmied_s1_{teil}_"
+
+    def ablegen(b, name, **wie):
+        b.save(os.path.join(ziel, name), **wie)
+        print(f"  {name}: {b.width} x {b.height}, {os.path.getsize(os.path.join(ziel, name)) // 1024} KiB")
+        return aus.bild(name)
+    jpg = dict(format="JPEG", quality=QUALITAET, subsampling=0, optimize=True)
+    if "baseColorTexture" in pbr:
+        neu["pbrMetallicRoughness"]["baseColorTexture"] = ablegen(kleiner(bild(pbr["baseColorTexture"]["index"]), farbe), stamm + "farbe.jpg", **jpg)
+    if "normalTexture" in alt:
+        neu["normalTexture"] = ablegen(kleiner(bild(alt["normalTexture"]["index"]), normale, True), stamm + "normal.png", format="PNG", optimize=True)
+    if "metallicRoughnessTexture" in pbr:
+        b = bild(pbr["metallicRoughnessTexture"]["index"])
+        werte = np.unique(np.asarray(b).reshape(-1, 3), axis=0)
+        if len(werte) == 1:  # überall gleich: Zahlen statt Bild
+            neu["pbrMetallicRoughness"].update(roughnessFactor=round(int(werte[0][1]) / 255, 4), metallicFactor=round(int(werte[0][2]) / 255, 4))
+        else:
+            neu["pbrMetallicRoughness"]["metallicRoughnessTexture"] = ablegen(kleiner(b, orm), stamm + "orm.png", format="PNG", optimize=True)
+    if "emissiveTexture" in alt:
+        neu["emissiveFactor"] = alt["emissiveFactor"]
+        neu["emissiveTexture"] = ablegen(kleiner(bild(alt["emissiveTexture"]["index"]), farbe), stamm + "leuchten.jpg", **jpg)
+        neu["extensions"] = {"KHR_materials_emissive_strength": alt["extensions"]["KHR_materials_emissive_strength"]}
+    aus.j["materials"].append(neu)
+    return len(aus.j["materials"]) - 1
+
+
+def aufteilen(teile, endung):
+    """Netze einer Datei ohne Endung im Namen, das Gestell des Blasebalgs in seine drei Teile zerlegt."""
+    aus = {}
+    for name, (d, ort, tangenten) in teile.items():
+        if not name.endswith(endung):
+            continue
+        stamm = name[:len(name) - len(endung)] if endung else name
+        stamm = UMBENANNT.get(stamm, stamm)
+        for n, x in (gestell_teilen(d) if stamm == "Blasebalg_Gestell" else {stamm: d}).items():
+            aus[n] = (x, ort, tangenten)
+    return aus
+
+
+def main():
+    teile, ziel = json.load(open(sys.argv[1], encoding="utf-8")), sys.argv[2]
+    os.makedirs(ziel, exist_ok=True)
+    aus = Datei()
+    for teil, dateien in teile.items():
+        print(teil)
+        stoff = stoff_bauen(aus, teil, dateien["nah"], ziel) if teil in BREITE else stoff_ohne_bild(aus, dateien["nah"])
+        nummern = {}
+        for endung in ("", "_40", "_15"):
+            if endung and "fern" not in dateien:
+                continue
+            for name, (d, ort, tangenten) in aufteilen(netze(dateien["fern"] if endung else dateien["nah"]), endung).items():
+                punkt = DREHPUNKT.get(name)
+                if punkt:
+                    d = d.copy()
+                    d[:, :, :3] -= np.array(punkt, "f4")
+                    ort = punkt
+                if endung:
+                    aus.knoten(name + endung, d, (0, 0, 0), stoff, tangenten, nummern[name])  # Kind der Nahfassung: bewegt sich mit ihr
+                else:
+                    nummern[name] = aus.knoten(name, d, ort, stoff, tangenten)
+    aus.speichern(os.path.join(ziel, "schmied_s1_ausstattung.glb"))
+    print("Summe", sum(os.path.getsize(os.path.join(ziel, f)) for f in os.listdir(ziel)) // 1024, "KiB")
+
+
+def stoff_ohne_bild(aus, pfad):
+    alt, = lesen(pfad)[0]["materials"]
+    aus.j["materials"].append({"name": alt["name"], "doubleSided": True, "pbrMetallicRoughness": alt["pbrMetallicRoughness"]})
+    return len(aus.j["materials"]) - 1
+
+
+if __name__ == "__main__":
+    main()

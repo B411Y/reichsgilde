@@ -16,7 +16,7 @@ Wortlaut der Regel vor der Angabe an der Quelle prüfen; die Zusammenfassung sta
 
 ## Ausgeliefert und für Spieler sichtbar (Pre-Generated)
 
-Zusammen: 168 × Audio, 1906 × Bild, 155 × Modell, 55 × Textur.
+Zusammen: 168 × Audio, 1906 × Bild, 156 × Modell, 81 × Textur.
 
 | Inhalt | Anzahl | Art | Werkzeug | Modell | Bemerkung |
 |---|---|---|---|---|---|
@@ -185,6 +185,11 @@ Zusammen: 168 × Audio, 1906 × Bild, 155 × Modell, 55 × Textur.
 | `game/assets/modelle/innen/props/wurzelschrank.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Alchimist – wurzelschrank (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/zeichenpult.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Steinmetz – zeichenpult (Innenraum, LOD0) |
 | `game/assets/modelle/innen/props/zieheisen.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) | Nexus-v2.0-20260801 | Schmied – zieheisen (Innenraum, LOD0) |
+| `game/assets/modelle/innen/schmied_s1_ausstattung.glb` | 1 | Modell | Eigener Code (Python, Blender) nach Vorlagebildern aus OpenAI image_gen (Codex) | unbekannt | Einrichtung der Schmiede Stufe 1: Esse, Glut, Rauchfang, Amboss, Werkbank, Stabeisen, Kohlenkorb, Trog, Zangen, Blasebalg; Fernstufen in derselben Datei |
+| `game/assets/modelle/innen/schmied_s1_glut_leuchten.jpg` | 1 | Textur | Eigener Code (Python, Blender) nach Vorlagebildern aus OpenAI image_gen (Codex) | unbekannt | Leuchtbild der Glut in der Esse der Schmiede Stufe 1 |
+| `game/assets/modelle/innen/schmied_s1_{amboss,blasebalg,esse,glut,kohle,rauchfang,stabeisen,trog,werkbank,zangen}_farbe.jpg` | 10 | Textur | Eigener Code (Python, Blender) nach Vorlagebildern aus OpenAI image_gen (Codex) | unbekannt | Farbkarten der Einrichtung der Schmiede Stufe 1 |
+| `game/assets/modelle/innen/schmied_s1_{amboss,blasebalg,esse,glut,kohle,rauchfang,stabeisen,trog,werkbank,zangen}_normal.png` | 10 | Textur | Eigener Code (Python, Blender) nach Vorlagebildern aus OpenAI image_gen (Codex) | unbekannt | Normalkarten der Einrichtung der Schmiede Stufe 1 |
+| `game/assets/modelle/innen/schmied_s1_{amboss,blasebalg,kohle,stabeisen,zangen}_orm.png` | 5 | Textur | Eigener Code (Python, Blender) nach Vorlagebildern aus OpenAI image_gen (Codex) | unbekannt | Rauheit und Metall der Einrichtung der Schmiede Stufe 1 |
 | `game/assets/modelle/innen/schmied_s2_ausstattung.glb` | 1 | Modell | Sculta 0.4.7 und Blender 5.2 (tools/modelle/schmied_s2_ausstattung/), darin Netze und Bilder aus Tripo Smart Mesh P2.0 | Nexus-v2.0-20260801 | Schmiede Ausbaustufe 2, nur Innenraum: Kohle, Trog, Zangen, Stabeisen, Klingen, Nägel, Werkzeuge, Laternen, Blasebalg mit Gestell und Zuggriff, Lederschürzen |
 | `game/assets/modelle/innen/{nagelkiste,reisekiste}_*.glb` | 4 | Modell | Vorlagebild: image_gen (OpenAI, über Codex); Netz und Texturen: tools/modelle/warenkisten/ (Python 3, NumPy, OpenCV; Export Blender 5.2.5) | unbekannt | Holzkisten der Warenstapel im Lager: Reisekiste (schlichte Waren), Nagelkiste (gute Waren), Zeichenfelder auf allen vier Seiten auf der zweiten UV-Lage (27.12.2026 rundum ergänzt, Bilder unverändert) |
 | `game/assets/modelle/props/fuellung_stadt_anbindebalken.glb` | 1 | Modell | Tripo Smart Mesh P2.0 + Blender (Astra) + Python/NumPy | Nexus-v2.0-20260801 | Köln, Anbindebalken mit Sattel |

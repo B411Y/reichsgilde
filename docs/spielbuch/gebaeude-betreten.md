@@ -38,7 +38,7 @@
 
 | Werkstatt | Einrichtung (Stufe 2 / Stufe 3) | Zustand aus der Simulation |
 |---|---|---|
-| Gießerei | Esse, Amboss, Werkbank, Wassertrog (Schleifbock / Feinwerktisch) | Glut der Esse, Schleifstein läuft |
+| Gießerei | Esse mit Rauchfang, Amboss auf dem Holzklotz, Blasebalg, Werkbank, Stabeisen, Kohlenkorb, Löschtrog, Zangen (Schleifbock / Feinwerktisch) | Glut der Esse, Schleifstein läuft |
 | Tischlerei | Sägebock, Hobelbank, Holzlager (Drechselbank / Sägegatter) | Werkstück in der Farbe der Ware, Drechselbank und Gatter laufen |
 | Maurerei | Werkblock, Schleifstein mit Tritt, Quaderlager (Steinsäge mit Dreibein und Flaschenzug / Bauhütte mit Steinfigur) | Werkstück in Granitton, Schleifstein, Steinsäge und Flaschenzug laufen |
 | Tinkturei | Kessel über dem Feuer, Mörser und Kräutertisch, Kräuterbündel im Dachboden (Destille und Laden mit Tiegelregalen / Laborturm mit Athanor) | Flüssigkeit in der Farbe der Ware, Dampf, Feuer, Waren in den Regalen des Ladens |

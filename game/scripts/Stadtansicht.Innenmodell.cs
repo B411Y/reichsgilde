@@ -318,6 +318,7 @@ public partial class Stadtansicht
         }
         EichentuerEinsetzen(wurzel, aussen: false); // die Verstärkte Eichentür an die Stelle der alten Eisentür (Stadtansicht.Eichentuer.cs); vor dem Durchlauf, damit auch Stufe 1 des Schmieds den Knoten hat
         var ausstattung = SchmiedAusstattungEinhaengen(wurzel, datei); // die feine Einrichtung der Stufe 2 (Stadtansicht.SchmiedAusstattung.cs), vor Flammen und Stoffen
+        var glutbett = SchmiedEinsEinhaengen(wurzel, datei); // die Einrichtung der Stufe 1 (Stadtansicht.SchmiedAusstattungEins.cs), ebenso
         var md = new ModellRaumDaten { Wurzel = wurzel };
         a.Modellraum = md;
 
@@ -387,6 +388,7 @@ public partial class Stadtansicht
         GiFensterGewichten(md.Lichter.Where(l => l.Art == LichtArt.Fenster).Select(l => l.Licht)); // viele Fenster in einem Raum: jedes trägt weniger zu SDFGI bei (Stadtansicht.GlobaleBeleuchtung.cs)
         if (md.Lagerplaetze.Count > 0) WarenkistenVorbereiten(); // jetzt laden, nicht erst, wenn die Ware ins Lager kommt (Stadtansicht.Warenkisten.cs)
         md.Auslageplaetze.Sort((x, y) => NummerImNamen(x).CompareTo(NummerImNamen(y)));
+        if (glutbett is not null) SchmiedEinsGlutEinsetzen(md, wurzel, glutbett); // nach den Flammen: sie richten sich nach dem alten Glutbett
         if (!schmiedNeu) FestePropsAnlegen(md, a.Betrieb.Artdaten.Beruf);
         RaumEbeneUebernehmen(wurzel); // alles, was bis hier im Modell steht, auch Lichter, Werkstücke, Dampf und Flammen
         if (!schmiedNeu || ausstattung is not null) InnenBuecherAnlegen(a, md, wurzel, datei); // Lesepult mit Personalbuch, Schreibpult mit Kontorbuch (Stadtansicht.Innenbuecher.cs)

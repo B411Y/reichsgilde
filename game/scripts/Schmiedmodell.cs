@@ -29,6 +29,35 @@ public static class Schmiedmodell
     public static readonly (string Raum, string Ersatz)[] AusstattungsTausch =
         [("Grundausstattung", "Blasebalg_Klein"), ("Einrichtung_Blasebalg", "Blasebalg_Gross"), ("Einrichtung_Schuerzen", "Schuerzen")];
 
+    /// <summary>Die Einrichtung im Raum der Stufe 1 (Stadtansicht.SchmiedAusstattungEins.cs) und der Ordner ihrer Bilder.</summary>
+    public const string AusstattungEins = "innen/schmied_s1_ausstattung", AusstattungEinsOrdner = "res://assets/modelle/innen/";
+
+    /// <summary>Diese Knoten des Raums der Stufe 1 bekommen das Netz des gleichnamigen Knotens der Einrichtung; das Glutbett erst nach dem Aufbau der Flammen.</summary>
+    public static readonly string[] AusstattungEinsTausch = ["Esse", "Rauchfang"];
+    public const string AusstattungEinsGlut = "Glutbett";
+
+    /// <summary>
+    /// Der erste Arbeitsplatz der Stufe 1 steht mit der Einrichtung am Amboss (Ort im Raum, Drehung um die Hochachse in Grad; gemessen an 22
+    /// aufgezeichneten Figuren, 26.12.2026). Das Werkstück liegt mit seiner Mitte 4 cm über der Bahn des Ambosses.
+    /// </summary>
+    public static readonly (string Anker, Vector3 Ort, float Grad)[] AusstattungEinsAnker =
+        [("Arbeit_1_Haemmern", new(-3.515f, 0.314f, 1.454f), -30f), ("Werkstueck_1", new(-2.98f, 1.169f, 0.935f), 0f)];
+
+    /// <summary>Ab diesem Abstand (Meter, Kamera zur Mitte des Teils) stehen die Fernstufen mit 40 und 15 % der Dreiecke. Von den Blickpunkten aus bleibt fast alles nah.</summary>
+    public const float AusstattungEinsMittel = 7f, AusstattungEinsGrob = 14f;
+
+    /// <summary>Alle Bilder der Einrichtung der Stufe 1 (die Datei verweist auf sie): Sie laden im Hintergrund, bevor das Modell sie braucht.</summary>
+    public static readonly string[] AusstattungEinsBilder =
+    [
+        "schmied_s1_amboss_farbe.jpg", "schmied_s1_amboss_normal.png", "schmied_s1_amboss_orm.png", "schmied_s1_blasebalg_farbe.jpg",
+        "schmied_s1_blasebalg_normal.png", "schmied_s1_blasebalg_orm.png", "schmied_s1_esse_farbe.jpg", "schmied_s1_esse_normal.png",
+        "schmied_s1_glut_farbe.jpg", "schmied_s1_glut_leuchten.jpg", "schmied_s1_glut_normal.png", "schmied_s1_kohle_farbe.jpg",
+        "schmied_s1_kohle_normal.png", "schmied_s1_kohle_orm.png", "schmied_s1_rauchfang_farbe.jpg", "schmied_s1_rauchfang_normal.png",
+        "schmied_s1_stabeisen_farbe.jpg", "schmied_s1_stabeisen_normal.png", "schmied_s1_stabeisen_orm.png", "schmied_s1_trog_farbe.jpg",
+        "schmied_s1_trog_normal.png", "schmied_s1_werkbank_farbe.jpg", "schmied_s1_werkbank_normal.png", "schmied_s1_zangen_farbe.jpg",
+        "schmied_s1_zangen_normal.png", "schmied_s1_zangen_orm.png",
+    ];
+
     /// <summary>
     /// Wohin die rechte Hand am Zuggriff des Blasebalgs greift (Raum der Stufe 2): nur wer zieht (Bewegung „Blasebalg“), sonst null – dann hängt
     /// der Griff senkrecht, wie er gebaut ist. X und Z sind der Versatz neben der Aufhängung des Riemens am Hebel, Y die Höhe im Raum (Meter), je
