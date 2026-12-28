@@ -18,7 +18,7 @@ internal sealed class KleiderTraeger
     private readonly int[] _arme;
     private readonly Vector3[] _ziel = new Vector3[KleiderFeder.Anzahl];
     private Vector3[][] _grund = [];
-    private readonly Vector3[] _stand;
+    private Vector3[] _stand; // Rockhülle in der Standhaltung, ohne sie (Raumfigur) in der Ruhelage
     private readonly Node3D _modell;
     internal KleiderVat Vat { get; private set; } = null!;
     private readonly Raumsitz? _sitz;
@@ -34,6 +34,7 @@ internal sealed class KleiderTraeger
     {
         // raum: Figur im Haus ohne Gangbahn und ohne Fernfassung (RaumStellen), mit freiem Kopf oder Haube. sitz: Saumlage im Sitzen, sonst folgt er den Beinen.
         _sitz = sitz;
+        if (stand.Length > 0) _stand = Standform(stand);
         Anziehen(rumpf, satz, barett, nurNah || raum, haube).Durchlaufen();
         if (raum)
         {
@@ -72,6 +73,16 @@ internal sealed class KleiderTraeger
         _stand = Ruhe = KleiderFeder.Form(sk, Lang, mass, true);
     }
 
+    // Im Stand liegt das Becken bei gestreckt gebundenen Füßen tiefer als in der Ruhelage (Standfuss.cs), der Rock geht mit.
+    private Vector3[] Standform(Transform3D[] stand)
+    {
+        Transform3D Lage(int knochen) => Sk.GetBoneParent(knochen) is >= 0 and var eltern ? Lage(eltern) * stand[knochen] : stand[knochen];
+        var o = System.Array.ConvertAll(KleiderFeder.Beinknochen(Sk), k => Lage(k).Origin);
+        var form = new Vector3[KleiderFeder.Anzahl];
+        KleiderFeder.Form(form, _mass, o[0], o[1], o[2], o[3], o[4], o[5], o[6]);
+        return form;
+    }
+
     internal IEnumerable<string> Anziehen(MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, bool barett, bool nurNah, bool haube = false)
     {
         var (sk, mass) = (Sk, _mass);
@@ -108,6 +119,7 @@ internal sealed class KleiderTraeger
     /// <summary>Backt die Fernfassung. Danach fehlt nur noch das Hochladen (<see cref="KleiderVat.Hochladen"/>).</summary>
     internal IEnumerable<string> Backen(AnimationPlayer spieler, double dauer, Transform3D[] stand, FigurenLod.Gewandsatz satz)
     {
+        _stand = Standform(stand);
         var sk = Sk;
         int n=(int)Math.Round(dauer*30); // auch diese Rate geht in die Ablage ein: bei Änderung KleiderAblage.Fassung erhöhen
         _grund = new Vector3[n][];
