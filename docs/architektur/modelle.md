@@ -93,11 +93,22 @@ Ohne Plane (1.904, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 | Stand Duftwaren | Dreiecke | Zeichenaufrufe |
 |---|---|---|
 | nah, Gestell, Tisch und Tritt | 17.604 | 3 |
-| nah, mit der ganzen Ware | 99.791 | 10 |
+| nah, mit der ganzen Ware | 64.753 | 10 |
 | fern, `Stand_Fern` und Tritt | 704 | 2 |
-| fern, mit der ganzen Ware | 8.336 | 9 |
+| fern, mit der ganzen Ware | 7.281 | 9 |
 
 Ohne Plane (1.852, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
+
+**Rohstoffe und ihr Stand** (`requisiten/rohstoffwaren/*.glb`, Bauquellen [tools/modelle/rohstoffwaren](../../tools/modelle/rohstoffwaren/); `requisiten/marktstand/rohstoff.glb`): dreizehn Waren und der achte leichte Stand, noch nicht eingebaut. Aufbau, Stoff und Metadaten wie beim Schmiedestand. Giebeldach wie beim Stand für Kirchenbedarf, mit sechs Stangen. Holz, Steine, Garben und Eisen stehen am Boden; die zwei Lagerhölzer gehören zum Gestell und bleiben ausverkauft liegen. Holz und Eisen liegen aufeinander: beim Abverkauf immer das Stück mit der höchsten Nummer zuerst wegnehmen, die Kästen erst nach Silber und Gold. Kein durchsichtiger Stoff.
+
+| Stand Rohstoffe | Dreiecke | Zeichenaufrufe |
+|---|---|---|
+| nah, Gestell, Tisch und Tritt | 20.824 | 3 |
+| nah, mit der ganzen Ware | 79.235 | 18 |
+| fern, `Stand_Fern` und Tritt | 818 | 2 |
+| fern, mit der ganzen Ware | 6.463 | 17 |
+
+Ohne Plane (1.956, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 
 **Feine Einrichtung der Schmiede Stufe 2** (`innen/schmied_s2_ausstattung.glb`, Bauquellen [tools/modelle/schmied_s2_ausstattung](../../tools/modelle/schmied_s2_ausstattung/)): Das Hausmodell bleibt unverändert, `Stadtansicht.SchmiedAusstattung.cs` setzt die Datei nur im Raum ein. Die Netze `Ausstattung_Halle` und `Ausstattung_Fluegel` und die Lichter `Licht_9` und `Licht_10` (Laternen) kommen unter `Raum_Werk`, ebenso `Ausstattung_Griff` und `Ausstattung_Riemen` (Zuggriff am Blasebalg: solange jemand zieht, dreht `SchmiedBalgGriffStellen` beide als einen geraden Zug zur Hand, je Volk und Geschlecht nach `Schmiedmodell.BalgGriffHand`; sonst hängen sie senkrecht); `Blasebalg_Klein`, `Blasebalg_Gross` und `Schuerzen` ersetzen die Netze von `Grundausstattung`, `Einrichtung_Blasebalg` und `Einrichtung_Schuerzen` (`Schmiedmodell.AusstattungsTausch`, Klickflächen bleiben). Gleichnamige Stoffe kommen aus dem Raum, Asche und Ruß sind Decals. Fehlt die Datei, sieht der Raum aus wie ohne sie.
 
