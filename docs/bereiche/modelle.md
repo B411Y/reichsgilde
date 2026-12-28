@@ -31,7 +31,6 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 - (Neubau-Probe) **Relief/Parallax:** Die neuen Häuser tragen eigene Texturen; `Oberflaechendetails.cs` überspringt sie. Nässe, Schnee und Pixel-Look hat `building_trim.gdshader` jetzt selbst, Relief mit Parallax (Grafikstufe Hoch/Ultra) nicht – das Trim-Sheet hat nur Normale, keine Höhenkarte. Empfehlung: so lassen (die Häuser wirken nah auch ohne Parallax plastisch) oder eine Höhe in den Alpha-Kanal der ORM-Karte legen. Entscheidung Nutzer.
 
-- (Neubau Rathaus) `tools/modelle/pruefen.py` kennt weiter den Modus `--innen --sonderbau` (früher für `rathaus_innen.glb`), er hat jetzt keine Datei mehr. Das Katalogbild `oberflaeche/katalog/rathaus.png` zeigt seit 15.11.2026 den Neubau (NAS, Vulkan)
 
 
 
