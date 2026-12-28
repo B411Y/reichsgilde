@@ -301,6 +301,10 @@ public partial class Stadtansicht
                 dach.OrderBy(d => Streu(saat + 1, (int)(d.Punkt.X * 10), (int)(d.Punkt.Z * 10))).Take(10).ToList());
     }
 
+    /// <summary>Der Knoten des Abschnitts, zu dem der Körper mit dieser Lage gehört (<see cref="_zeilenKoerper"/>); sonst null.</summary>
+    private Node3D? ZeilenAbschnittVon(Transform3D lage) =>
+        _zeilenKoerper.FirstOrDefault(a => a.Value.Any(k => k.Lage == lage)).Key is { } abschnitt && _zeilenAbschnitte.TryGetValue(abschnitt, out var bau) ? bau.Knoten : null;
+
     /// <summary>
     /// Die Fenster eines Hauses der Zeilen (Stadt-Koordinaten): die Scheiben im Netz seines Abschnitts, die an seinem Körper sitzen und aus ihm hinausschauen. Vorn und hinten reicht der Rand weiter
     /// (das Obergeschoss kragt aus), an den Seiten nur knapp (dort steht der Nachbar).
@@ -308,8 +312,7 @@ public partial class Stadtansicht
     private List<FensterAnker> ZeilenFenster(Transform3D lage, Vector2 halb)
     {
         var fenster = new List<FensterAnker>();
-        var abschnitt = _zeilenKoerper.FirstOrDefault(a => a.Value.Any(k => k.Lage == lage)).Key;
-        if (abschnitt is null || !_zeilenAbschnitte.TryGetValue(abschnitt, out var bau) || bau.Knoten.GetNodeOrNull<MeshInstance3D>("Netz")?.Mesh is not { } netz) return fenster;
+        if (ZeilenAbschnittVon(lage)?.GetNodeOrNull<MeshInstance3D>("Netz")?.Mesh is not { } netz) return fenster;
         for (var i = 0; i < netz.GetSurfaceCount(); i++)
         {
             if (netz.SurfaceGetMaterial(i)?.ResourceName != "Fenster") continue;

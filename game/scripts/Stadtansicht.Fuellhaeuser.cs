@@ -356,15 +356,17 @@ public partial class Stadtansicht
         return stoff;
     }
 
-    /// <summary>Brandschaden am Dach eines Füllhauses: Kopie des Füllhaus-Materials mit <c>russ_tint</c> und der Rußschicht, je Haus und Vorlage einmal; Farbe und Schicht wachsen mit dem Brandgrad (wie <see cref="NeubauRussStoff"/>).</summary>
-    private ShaderMaterial FuellRussStoff(ShaderMaterial vorlage, string name, Brandgrad grad)
+    /// <summary>Brandschaden am Dach eines Füllhauses: Kopie des Füllhaus-Materials mit <c>russ_tint</c> und der Rußschicht, je Haus und Vorlage einmal; Farbe und Schicht wachsen mit dem Brandgrad (wie <see cref="NeubauRussStoff"/>). Ohne <paramref name="mitSchicht"/> nur die Farbe (Stroh der Zeilen: dort liegt die Schicht auf einer eigenen Fläche ohne Fransen).</summary>
+    private ShaderMaterial FuellRussStoff(ShaderMaterial vorlage, string name, Brandgrad grad, bool mitSchicht = true)
     {
         var stroh = Strohstoffe.Contains(name);
-        var schluessel = (vorlage.GetInstanceId(), 8 + (stroh ? 2 : 0));
+        var schluessel = (vorlage.GetInstanceId(), 8 + (stroh ? 2 : 0) + (mitSchicht ? 0 : 4));
         if (grad.Kopien.TryGetValue(schluessel, out var fertig)) return (ShaderMaterial)fertig;
         var kopie = (ShaderMaterial)vorlage.Duplicate();
         var anteil = NeubauBrand.RussAnteil(false, stroh);
-        var rauheit = (float)vorlage.GetShaderParameter("rauheit");
+        // Das Stroh der Zeilen setzt seine Rauheit nicht, dann gilt der Wert aus strohdach.gdshader
+        var gesetzt = vorlage.GetShaderParameter("rauheit");
+        var rauheit = gesetzt.VariantType == Variant.Type.Nil ? 0.95f : gesetzt.AsSingle();
         var rauheitRuss = NeubauBrand.Rauheit(rauheit);
         void Farbe(float g)
         {
@@ -373,7 +375,7 @@ public partial class Stadtansicht
         }
         Farbe(grad.DachWert);
         grad.Dach.Add(Farbe);
-        kopie.NextPass = RussSchichtHaus(stroh, grad);
+        if (mitSchicht) kopie.NextPass = RussSchichtHaus(stroh, grad);
         return (ShaderMaterial)(grad.Kopien[schluessel] = kopie);
     }
 
