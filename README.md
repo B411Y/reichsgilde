@@ -67,6 +67,7 @@ Alle Tasten, Fenster und Tooltips: [Steuerung im Spielbuch](docs/spielbuch/steue
 
 | | |
 |---|---|
+| [Stand der Arbeit](docs/STAND.md) | Was gerade läuft, was fertig ist und was auf eine Entscheidung wartet |
 | [Spielbuch](docs/spielbuch/README.md) | Alles, was das Spiel kann, ein Kapitel je Thema |
 | [Welt](docs/WELT.md) | Weltgeschichte, Völker, Glaube, Städte |
 | [Architektur](docs/ARCHITEKTUR.md) | Wie der Code aufgebaut ist und warum |
