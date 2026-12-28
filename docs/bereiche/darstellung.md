@@ -423,7 +423,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Räume Weg 2, Menschenfrau, 26.12.2026) Im Sitzen liegt über dem Gürtel ein dunkler Schatten auf dem Bauch.
 - (Räume, 26.12.2026) Im eigenen Wohnhaus baut das Spiel unsichtbar auch die alte Stube samt Figuren mit auf (schon vor den neuen Körpern): `Stadtansicht.Wohnhaus.cs` meldet sie an, `NeubauInnenAn` blendet sie aus und ergänzt die neue, danach laufen beide Raumzustände. Kostet Aufbauzeit und Speicher für bis zu sechs Figuren. Vorschlag: die Figuren der Stube in `Stadtansicht.Raeume.cs` überspringen, solange ihr Innenraum ausgeblendet ist; Rückfall auf die alte Stube und Raumwechsel vorher prüfen.
 - (Beenden, 26.12.2026) **Nach jedem Godot-Update neu prüfen:** Der Hänger beim Beenden steckt in Godot (Meldung godotengine/godot#126038, offen, in 4.8 und auf `master` am 26.12.2026 derselbe Code; Behebung dort als Pull Request 126674 vorgeschlagen, nicht eingebaut). Wir umgehen ihn in `Fenster.Beenden.cs` und `Schlangenende.cs`. Ist er in Godot behoben, können beide Stellen weg.
-- (Beenden, 26.12.2026) Beim Einzug baut das Spiel alle Wohnhäuser in einem einzigen Bild (NAS 35 bis 97 s). Wer davor beendet, wartet so lange, die Grenze von 15 s greift erst beim nächsten Bild. Abhilfe wäre, den Bau auf mehrere Bilder zu verteilen oder nach dem Wunsch auszulassen.
 - (Kartenwerkstatt, 26.12.2026) **Karten sicher ersetzen:** Die Werkstatt überschreibt Karten und den Felsgruppen-Katalog (`Kartenwerkstatt.Felskatalog.cs`) direkt; bricht das Schreiben ab, ist die bisherige Datei verloren. `Dateiersetzen.cs` passt dafür noch nicht: Je Speichern braucht es eine eigene, neu angelegte Nebendatei im Zielordner, und nur diese darf verschoben oder gelöscht werden (sonst trifft es eine fremde Datei `….json.neu`). Schreibschutz und Dateirechte müssen erhalten bleiben, denn Verschieben umgeht unter Linux den Schreibschutz der Zieldatei. Für Verknüpfungen braucht es eine Regel.
 - (Wimpel zum Festmarkt, bekannte Schwäche) Die sieben Stangen am Alten Markt sind kein Hindernis für die Wege: Selten geht jemand durch eine dünne Stange (im Prüflauf 1 von 20 Leuten auf dem Platz).
 - (Passanten, 26.12.2026) Reicht die Grenze von 2 s nicht (leerer `user://passanten_vat/`, langsamer Rechner), stockt das laufende Spiel wie früher: Der erste Schritt einer Art (Modell, Knochenhaltungen, Zwischenspeicher mit 34 bis 66 MB in einem Zug) dauert auf der belasteten NAS mit gefülltem Zwischenspeicher bis etwa 0,8 s; ohne ihn dauern einzelne Schritte dort 1 bis 7,4 s, auch hinter dem Ladebildschirm über die 2 s hinaus. Die Fassung mit Grenze ist nicht im Spiel gemessen.
@@ -450,6 +449,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Charakterbaukasten, 27.12.2026) Figurenschau im Entwicklerfenster (CB-5).
 - (Charakterbaukasten, 27.12.2026) Kern und Leder der Zöpfe von Bartzopf und Gabelbart (`*_zopf.glb`) aus einer gemeinsamen Quelle bauen; dann fällt die Ausnahme aus BK-2 in `FigurenDoppelteTests` weg.
 - Wohnstuben mit Deckenlicht (Menschen und Zwerge ab Stufe 2): Nacken und Hauben werden fast weiß, am stärksten Mensch Stufe 5. Ursache ist `Licht_Decke` (Strahler 6,0) zusammen mit dem Grundlicht, nicht der Herd. Vorschlag: Figuren mit der Lichtmaske vom Deckenlicht ausnehmen und alle 20 Stuben gegenprüfen.
+- (Einzug, 28.12.2026) Der verteilte Bau der Wohnhäuser ist ohne Compiler geschrieben: **nicht gebaut, Tests nicht gelaufen**, im Spiel nicht gemessen und nicht angesehen. Zu prüfen: Build und alle Tests; längstes Bild und Dauer des Einzugs (`[wohnbau]`, `--ladezeit=1`) auf der NAS und am PC gegen main; Beenden mitten im Einzug; Bildvergleich der fertigen Stadt mit und ohne Häuserzeilen.
 
 ## Entscheidungen
 
@@ -918,3 +918,15 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Behebung | Nur die Standhaltung: Fuß um `SchuhNeigung` zurückgedreht, Becken um `SchuhHub` gesenkt. Körperdateien und Kleidmaße bleiben. Gebackene Stadtkleidung entsteht einmal neu (`KleiderAblage.Fassung` 2). | 28.12.2026 |
 | Größe im Stand | Elbin 5,8 cm, Elb 4,3 cm, Zwergin 1,7 cm und Halblingin 1,4 cm niedriger, etwa wie im Gang. Der Höhensprung zwischen Stehen und Gehen entfällt. | 28.12.2026 |
 | Barfüßige Elbin | Teamleiter: Die Körperdatei bleibt hier unberührt. Ihre im Netz rund gebogene Sohle formt später „modelle“ (Offen in `modelle.md`); der Netztest führt sie bis dahin als benannte Ausnahme. | 28.12.2026 |
+
+### Einzug: Wohnhäuser über viele Bilder (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ursache | `ZeilenStadtAktualisieren` baute alle Abschnitte der Häuserzeilen in einer Schleife (Köln 98 Abschnitte, 230 Häuser), dazu im selben Bild das erste Laden der Modelle, die Netze der Höfe und das Warten auf die großen Bilder aus dem Hintergrund. NAS: 35 bis 97 s ohne ein neues Bild. | 28.12.2026 |
+| Verteilt | Der Bau läuft in Teilen, hinter dem Ladebild beginnt je Bild nach 100 ms kein weiterer, ohne Ladebild nach 8 ms (`Wohnbauregel.cs`). Es bleibt auf dem Hauptfaden; Modelle laden weiter dort, jedes für sich. 100 ms statt weniger, damit die Bilder dazwischen den Einzug kaum verlängern. | 28.12.2026 |
+| Ladebild | Es bleibt stehen, bis alle Häuser stehen, auch über 25 s hinaus. Vorher galt die Grenze auch für den Bau, sie griff aber nie, weil er ein einziges Bild war. | 28.12.2026 |
+| Gleiches Ergebnis | Reihenfolge der Abschnitte, Knoten und Türen wie vorher; Grundstücke und Passanten beginnen erst danach. Änderungen des Kerns während des Baus holt ein Abgleich am Ende nach. | 28.12.2026 |
+| Beenden | Wie bei jedem Laden: Das Spiel wartet höchstens 15 s auf den Aufbau (`Beendenregel`), dann hört der Bau am nächsten Bild auf. | 28.12.2026 |
+| Fotos im Klicktest | Das Kartenbild und die Fotos von `KlicktestTreiber` warten, wenn der Einzug noch baut, bis das Ladebild weg ist. | 28.12.2026 |
+| Stand | Ohne Compiler geschrieben: nicht gebaut, Tests nicht gelaufen, im Spiel nicht gemessen. | 28.12.2026 |

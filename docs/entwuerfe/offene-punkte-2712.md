@@ -15,7 +15,7 @@ In Klammern steht die Größe der Arbeit, am Ende die Nummer in der Tabelle.
 3. **Neues Barett (mittel).** Ratsherren, Bürgersöhne und Oberhäupter gehen ohne Hut, bis eines mit eigener Bemalung da ist. (D366)
 4. **Oberfläche im Stil „Zunftlade“ (groß).** Markt, Lager, Werkstatt und Karren haben den neuen Stil. Hauptmenü, Ladebild und viele Tafeln sehen noch alt aus. (O5, O49, O51)
 5. **Stocken nach dem Laden und beim Einzug (mittel).** Das lange Standbild ist weg. Beim Setzen der Häuser und kurz nach dem Einzug kann das Bild aber weiter stehen bleiben, vor allem beim allerersten Start. Am PC ist es noch nicht neu gemessen. (D358, D400, D426, D435)
-6. **Alle Häuser entstehen beim Einzug auf einmal (mittel).** Auf einem langsamen Rechner steht das Bild dabei lange, und wer das Spiel in diesem Moment schließt, wartet mit. (D432)
+6. Umgesetzt, noch nicht gebaut und nicht gemessen (28.12.): **Alle Häuser entstehen beim Einzug auf einmal (mittel).** Auf einem langsamen Rechner steht das Bild dabei lange, und wer das Spiel in diesem Moment schließt, wartet mit. (D432)
 7. **Prüfung der letzten Behebungen am PC (mittel).** Laden, Markt, Hafen und Spielmenü sind geändert und getestet, aber die Klicktestliste ist noch nicht abgearbeitet. (D375)
 8. **Hinken auf der Straße (mittel).** Der hinkende Gang ist fertig, aber im normalen Spiel noch nirgends zu sehen. (D369, D368)
 9. **Zugefrorener Fluss und Schlamm im Bild (mittel).** Das Spiel meldet, der Rhein sei zugefroren, zu sehen ist das nicht. Auch matschige Wege im Frühling sehen aus wie immer. Die Wimpel zum Festmarkt gibt es schon. (D175)
