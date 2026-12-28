@@ -23,9 +23,8 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 - Modell-Texturen: Bleiglas für Glas und Fenster (Dom, Kirche): beide bleiben ohne Bibliothek, weil das Spiel das Licht der Fenster am Ausgangsmaterial schaltet (Emission) – dafür bräuchte der Oberflächen-Shader eigenes Leuchten (Gruppe 2, PR #196).
 
-- Modell-Texturen: Schicht je Fläche (`bs.BIBLIOTHEK_JE_FLAECHE = True`) in den Innenräumen einschalten, mit ihrer Gruppe, dann neu exportieren (Gruppe 2: Wachturm, Gruppe 3: Umland und Wasser).
 
-- Modell-Texturen: Schicht je Fläche (`bs.BIBLIOTHEK_JE_FLAECHE = True`) in den übrigen Modellen mit „Farben“ einschalten – Umland, Innenräume, Wasser – jeweils mit ihrer Gruppe, dann neu exportieren (Gruppe 2: nur der Wachturm).
+- Modell-Texturen: Schicht je Fläche (`bs.BIBLIOTHEK_JE_FLAECHE = True`) in den Innenräumen einschalten, dann neu exportieren.
 
 - (Karren-Nachtrag, Rest) Bekannt: ein heimkehrender Pferdekarren fährt am Markt noch durch einen dort wartenden Karren (Rechtsspur 0,9 m reicht für 2,2 m Gespannbreite nicht)
 
