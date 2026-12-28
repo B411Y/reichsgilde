@@ -101,15 +101,15 @@ public partial class Stadtansicht
     /// mit der Wandschicht <c>brand_wand.gdshader</c> (Fahnen über den Fenstern, Schleier) und der Rußschicht auf dem Dach; beide wachsen mit dem Brandgrad, den
     /// <see cref="BraendeAktualisieren"/> über den Träger findet. Die Hülle hängt am Träger und geht mit ihm. Ein Füllhaus (eigenes Modell) bekommt statt der Hülle die Schichten
     /// der Einzelhäuser; <see cref="Blitzansicht.Fuell"/> merkt es sich, damit der Schaden zum Jahreswechsel abgenommen werden kann.
-    /// Ein erneuter Aufruf (Abschnitt neu gebaut, <see cref="ZeilenAbschnittWeg"/>) ersetzt den Ruß und behält seinen Stand; steht das Haus nicht mehr, fällt er weg.
+    /// Ein erneuter Aufruf (<paramref name="erneut"/>: Abschnitt neu gebaut, <see cref="ZeilenAbschnittWeg"/>) ersetzt den Ruß und behält seinen Stand; steht das Haus nicht mehr, fällt er weg.
     /// </summary>
-    private void ZeilenBrandschadenSetzen(Blitzansicht a, ModellInstanz zeile)
+    private void ZeilenBrandschadenSetzen(Blitzansicht a, ModellInstanz zeile, bool erneut)
     {
         var wurzel = zeile.Wurzel;
         if (!IsInstanceValid(wurzel)) return;
         var ziel = a.Einschlag.Ziel;
         var traeger = wurzel.GetInstanceId();
-        var neubau = _brandgrade.TryGetValue(traeger, out var vorher);
+        _brandgrade.TryGetValue(traeger, out var vorher);
         foreach (var (teil, _) in _brandhuellen)
             if (IsInstanceValid(teil) && teil.GetParent() == wurzel) teil.QueueFree();
         (float Dach, float Holz)? bisher = vorher is null ? null : (vorher.DachWert, vorher.HolzWert);
@@ -126,14 +126,14 @@ public partial class Stadtansicht
         }
         var koerper = ZeilenKoerperFuer(ziel);
         // Nach einem Neubau nur dasselbe Haus: keinen geschätzten Körper und nicht den Nachbarn
-        var ort = koerper[0].Lage.Origin;
-        var soll = a.Mitte ?? new Vector3((float)ziel.X, ort.Y, (float)ziel.Z); // stand hier vorher ein Füllhaus, zählt die Mitte des Ziels
-        if (neubau && (koerper[0].Mass is null || ort.DistanceTo(soll) > 1f))
+        var fuss = koerper[0].Lage.Origin;
+        var soll = a.Mitte ?? new Vector3((float)ziel.X, fuss.Y, (float)ziel.Z); // stand hier vorher ein Füllhaus, zählt die Mitte des Ziels
+        if (erneut && (koerper[0].Mass is null || fuss.DistanceTo(soll) > 1f))
         {
             _brandgrade.Remove(traeger); // das Haus ist weg, ein späterer Bau fängt sauber an
             return;
         }
-        a.Mitte = ort;
+        a.Mitte = fuss;
         a.Abschnitt = ZeilenAbschnittVon(koerper[0].Lage);
         IReadOnlyList<FensterAnker> fenster = a.Anker?.Fenster ?? new List<FensterAnker>();
         var grad = new Brandgrad(dachStand, holzStand);
@@ -150,9 +150,17 @@ public partial class Stadtansicht
         {
             var name = "Brandhuelle" + n++;
             var m = mass ?? new ZeilenMass(hoehe * 0.62f, hoehe - 0.3f, 0.2f, true);
+            var abschnitt = ZeilenAbschnittVon(lage);
             void Teil(string zusatz, Mesh netz, Transform3D ort, Huellenstufe stufe)
             {
                 var teil = new MeshInstance3D { Name = name + zusatz, Mesh = netz, Transform = ort, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+                // Godot misst die Sichtweite zur Mitte des Umrisses. Mit dem Umriss des Abschnittsnetzes, zu dem das Teil gehört, wechseln beide im selben Augenblick;
+                // sortiert wird die durchsichtige Schicht weiter nach dem Haus (Ursprung des Teils)
+                if (Zeilennetz(stufe) is { } vorbild && abschnitt?.GetNodeOrNull<MeshInstance3D>(vorbild) is { } netzteil)
+                {
+                    teil.CustomAabb = ort.AffineInverse() * (netzteil.Transform * netzteil.GetAabb());
+                    teil.SortingUseAabbCenter = false;
+                }
                 wurzel.AddChild(teil);
                 _brandhuellen.Add((teil, stufe));
             }
@@ -162,14 +170,15 @@ public partial class Stadtansicht
                 continue;
             }
             // Dickes Stroh steht über der gerechneten Dachebene: Dort trägt ein Ausschnitt des Strohnetzes den Ruß, je einer für die Nah- und die Fernfassung
-            var abschnitt = ZeilenAbschnittVon(lage);
-            var nah = StrohRussNetz(abschnitt?.GetNodeOrNull<MeshInstance3D>("Dach"), schnitt.StrohNah, grad);
-            var fern = StrohRussNetz(abschnitt?.GetNodeOrNull<MeshInstance3D>("DachFern"), schnitt.StrohFern, grad);
+            // Die Höhe bleibt die der Stadt: strohdach.gdshader rechnet mit ihr
+            var unterHaus = new Vector3(lage.Origin.X, 0f, lage.Origin.Z);
+            var nah = StrohRussNetz(abschnitt?.GetNodeOrNull<MeshInstance3D>("Dach"), schnitt.StrohNah, unterHaus, grad);
+            var fern = StrohRussNetz(abschnitt?.GetNodeOrNull<MeshInstance3D>("DachFern"), schnitt.StrohFern, unterHaus, grad);
             var stroh = nah is not null && fern is not null;
             if (stroh)
             {
-                Teil("_Stroh", nah!, Transform3D.Identity, Huellenstufe.StrohNah);
-                Teil("_StrohFern", fern!, Transform3D.Identity, Huellenstufe.StrohFern);
+                Teil("_Stroh", nah!, new Transform3D(Basis.Identity, unterHaus), Huellenstufe.StrohNah);
+                Teil("_StrohFern", fern!, new Transform3D(Basis.Identity, unterHaus), Huellenstufe.StrohFern);
             }
             Teil("", HuelleNetz(halb, m, wand, stroh ? null : RussSchichtHaus(false, grad)), lage, Huellenstufe.Haus);
             // Das Klotznetz (freie und Ego-Kamera aus der Ferne) hat eigene Maße und ein ebenes Dach
@@ -238,10 +247,20 @@ public partial class Stadtansicht
     /// <summary>Welcher Fassung der Zeilen ein Teil der Rußhülle folgt (<see cref="BrandhuellenStufeSetzen"/>).</summary>
     private enum Huellenstufe { Immer, Haus, StrohNah, StrohFern, Klotz }
 
+    /// <summary>Der Name des Abschnittsnetzes, über dem ein Teil der Hülle liegt (<see cref="ZeilenAbschnittBauen"/>).</summary>
+    private static string? Zeilennetz(Huellenstufe stufe) => stufe switch
+    {
+        Huellenstufe.Haus => "Netz",
+        Huellenstufe.StrohNah => "Dach",
+        Huellenstufe.StrohFern => "DachFern",
+        Huellenstufe.Klotz => "Klotz",
+        _ => null,
+    };
+
     private readonly List<(MeshInstance3D Teil, Huellenstufe Stufe)> _brandhuellen = new();
 
     /// <summary>
-    /// Zeigt von jeder Rußhülle die Teile der Fassung, die gerade steht: mit denselben Regeln wie die Netze der Zeilen (<see cref="ZeilenFernstufePruefen"/>,
+    /// Zeigt von jeder Rußhülle die Teile der Fassung, die gerade steht: mit denselben Regeln und Sichtweiten wie die Netze der Zeilen (<see cref="ZeilenFernstufePruefen"/>,
     /// <see cref="ZeilenDaecherAktualisieren"/>). Läuft nur beim Wechsel der Fassung und bei einer neuen Hülle, nicht jedes Bild.
     /// </summary>
     private void BrandhuellenStufeSetzen()
@@ -267,9 +286,9 @@ public partial class Stadtansicht
     /// <summary>
     /// Das Stroh eines Hauses aus dem Dachnetz seines Abschnitts, 1,5 cm angehoben, in zwei Flächen: 0 das Stroh mit der Rußfarbe (deckt das saubere darunter, Schnee und Nässe
     /// bleiben), 1 die Rußschicht (<see cref="RussSchicht"/>) ohne die Fransen am Saum, deren Lücken sie sonst als dunkle Streifen füllte. Null, wenn dort kein Stroh liegt.
-    /// Die Ecken stehen wie im Abschnitt in Stadtkoordinaten.
+    /// Die Ecken zählen ab <paramref name="ursprung"/> (Stadtkoordinaten, Höhe 0).
     /// </summary>
-    private ArrayMesh? StrohRussNetz(MeshInstance3D? dach, Brandausschnitt.Band band, Brandgrad grad)
+    private ArrayMesh? StrohRussNetz(MeshInstance3D? dach, Brandausschnitt.Band band, Vector3 ursprung, Brandgrad grad)
     {
         const float hebt = 0.015f;
         if (band.Zahl == 0 || dach?.Mesh is not ArrayMesh quellnetz || quellnetz.GetSurfaceCount() == 0) return null;
@@ -288,7 +307,7 @@ public partial class Stadtansicht
         {
             var aus = new Godot.Collections.Array();
             aus.Resize((int)Mesh.ArrayType.Max);
-            aus[(int)Mesh.ArrayType.Vertex] = Array.ConvertAll(woher, i => ecken[i] + normalen[i] * hebt);
+            aus[(int)Mesh.ArrayType.Vertex] = Array.ConvertAll(woher, i => ecken[i] + normalen[i] * hebt - ursprung);
             aus[(int)Mesh.ArrayType.Normal] = Array.ConvertAll(woher, i => normalen[i]);
             aus[(int)Mesh.ArrayType.Index] = dreiecke;
             return aus;

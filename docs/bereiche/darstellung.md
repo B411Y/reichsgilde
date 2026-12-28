@@ -448,6 +448,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Charakterbaukasten, 27.12.2026) Figurenschau im Entwicklerfenster (CB-5).
 - (Charakterbaukasten, 27.12.2026) Kern und Leder der Zöpfe von Bartzopf und Gabelbart (`*_zopf.glb`) aus einer gemeinsamen Quelle bauen; dann fällt die Ausnahme aus BK-2 in `FigurenDoppelteTests` weg.
 - Wohnstuben mit Deckenlicht (Menschen und Zwerge ab Stufe 2): Nacken und Hauben werden fast weiß, am stärksten Mensch Stufe 5. Ursache ist `Licht_Decke` (Strahler 6,0) zusammen mit dem Grundlicht, nicht der Herd. Vorschlag: Figuren mit der Lichtmaske vom Deckenlicht ausnehmen und alle 20 Stuben gegenprüfen.
+- (Ruß an Wohnhäusern, am Code gelesen, im Spiel ungesehen) `ModellEinsetzen` bringt den Brandschaden an und misst dabei die Fenster in Weltlage; erst danach setzt `SpielhausModell` das Modell auf seinen Platz (`ModellImPlatz`). Wo diese Lage vom Ursprung abweicht (Versatz, zwei Grundformen um 90° gedreht), sitzen die Rußfahnen vermutlich neben den Fenstern. Das war schon vorher so. Vorschlag: den Brandschaden erst nach dem Einpassen anbringen.
 
 ## Entscheidungen
 
@@ -922,7 +923,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Dicke Strohdächer | Das Stroh des Hauses wird aus dem Dachnetz seines Abschnitts ausgeschnitten und 1,5 cm angehoben mit Rußfarbe und Rußschicht darüber gezeichnet, je ein Ausschnitt für das nahe und das vereinfachte Dach. Jedes Haus merkt sich beim Bauen des Abschnitts seine Stelle im Netz, Nachbarn bleiben darum sauber. Die Rußschicht spart die Fransen am Saum aus. | 28.12.2026 |
-| Klotznetz | Freie und Ego-Kamera zeigen Zeilen ab 140 m als Klötze mit eigenen Maßen: Sie bekommen eine eigene, passende Hülle. | 28.12.2026 |
+| Klotznetz | Freie und Ego-Kamera zeigen Zeilen ab 140 m als Klötze mit eigenen Maßen: Sie bekommen eine eigene, passende Hülle. Alle Hüllenteile tragen den Umriss ihres Abschnittsnetzes, damit Ruß und Haus bei 140 m im selben Augenblick wechseln. | 28.12.2026 |
 | Straßenseite | Das Obergeschoss kragt zur Straße 40 cm vor und verdeckte die Hülle. Sie folgt jetzt dem Vorsprung ab der Unterkante der Balken (`Zeilenplan.KragAb`), das Dach reicht vorn mit. | 28.12.2026 |
 | Füllhäuser | Auch die Wände rußen, und zwar in allen drei Fassungen: Der Ruß bleibt beim Herauszoomen. | 28.12.2026 |
 | Zwei Ziele in einem Füllhaus | Sie teilen ein Feuer mit einem Satz Flammen und Lichter, das bis zum späteren Ende brennt. Glimmt das erste nur noch, löst das neue es ab. Der Ruß bleibt dabei auf dem erreichten Stand. | 28.12.2026 |

@@ -154,8 +154,9 @@ public partial class Stadtansicht
                     BrandAnbringen(kennung, zeilenhaus, e.Minute, a.Anker);
                 if (a.Russ ? ZeilenAbschnittWeg(a) : jetzt >= e.Minute)
                 {
+                    var erneut = a.Russ;
                     a.Russ = true;
-                    ZeilenBrandschadenSetzen(a, zeilenhaus); // Rußhülle bzw. Füllhaus-Schichten über dem Haus, nach einem Neubau des Abschnitts erneut (Stadtansicht.Brandhuelle.cs)
+                    ZeilenBrandschadenSetzen(a, zeilenhaus, erneut); // Rußhülle bzw. Füllhaus-Schichten über dem Haus, nach einem Neubau des Abschnitts erneut (Stadtansicht.Brandhuelle.cs)
                 }
             }
             if (a.Hier && a.Modell is { } modell && IsInstanceValid(modell.Wurzel))
