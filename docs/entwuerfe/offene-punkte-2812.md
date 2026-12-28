@@ -20,7 +20,7 @@ In der Liste vom 27.12. ([offene-punkte-2712.md](offene-punkte-2712.md)) waren 3
 - **Ungeprüft:** D305 und D308 brauchen eine Rechnung in Blender, K87 einen Lauf des Kerns. Beides gibt es hier nicht.
 - **Nicht in dieser Liste:** Seit dem 27.12. sind in den Bereichsdateien 38 Zeilen neu oder neu gefasst. Sie sind nicht bewertet.
 - **In Arbeit** (andere Branches, nicht gestrichen): K105 und der Anfang des Mehrspielers (K2, K3, K22, K25, K97, K102).
-- **Nachtrag 28.12. (PR #…):** Nach der Prüfung erledigt, am Code belegt: D404, D443, D279, D433, D434, D46, K40, K107, O11, O40, O52, O53, O56, M17, M31. Teilweise erledigt: K111 (Stückzahlen teils noch ohne `Zahlenformat`, `Karren.AuftragAnnehmen` lädt in Auftragsreihenfolge) D317 (Blätter im Vorladen, Ladezeit nicht gemessen) und D113 (`materialarten.json` ergänzt; im Bild erst nach Neuexport von `alchimist_innen.glb`, `parfumeur_innen.glb`, `wirt_innen.glb` und `prediger_innen.glb`). D394 bleibt offen. Die Zahlen oben gelten für `main` 2af19b2f.
+- **Nachtrag 28.12. (PR #…):** Nach der Prüfung erledigt, am Code belegt: D404, D443, D279, D433, D434, D46, K40, K107, O11, O40, O52, O53, O56, M17, M31. Teilweise erledigt: K111 (Stückzahlen teils noch ohne `Zahlenformat`, `Karren.AuftragAnnehmen` lädt in Auftragsreihenfolge), D317 (Blätter im Vorladen, Ladezeit nicht gemessen) und D113 (`materialarten.json` ergänzt; im Bild erst nach Neuexport von `alchimist_innen.glb`, `parfumeur_innen.glb`, `wirt_innen.glb` und `prediger_innen.glb`). D394 bleibt offen. Die Zahlen oben gelten für `main` 2af19b2f.
 
 ## Die 20 wichtigsten offenen Punkte
 
