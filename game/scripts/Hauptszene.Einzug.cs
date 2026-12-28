@@ -26,7 +26,7 @@ public partial class Hauptszene
     /// <summary>Der Haltegrund des Takts, solange die Stadt ihre Einwohnerhäuser baut (nur Einzelspiel).</summary>
     private const string HaltegrundEinzug = "der Einzug der Bürger";
 
-    /// <summary>Längste Wartezeit (Sekunden) auf den Kern bzw. den Beginn des Baus; danach geht das Spiel auch ohne die Häuser weiter. Ein begonnener Bau wird immer abgewartet.</summary>
+    /// <summary>Längste Wartezeit (Sekunden) auf den Kern bzw. den Beginn des Baus; danach geht das Spiel auch ohne die Häuser weiter. Ein begonnener Bau wird immer abgewartet, außer beim Beenden.</summary>
     private const double EinzugHoechstSekunden = 25;
 
     private bool _einzugHaelt;
