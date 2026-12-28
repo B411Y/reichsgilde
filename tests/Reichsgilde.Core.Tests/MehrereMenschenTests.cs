@@ -12,7 +12,8 @@ using Reichsgilde.Core.Zeit;
 /// <summary>
 /// Mehrere menschliche Spieler im Rechenkern (docs/entwuerfe/mehrspieler-plan-2712.md): eindeutige Hausnamen (0.7),
 /// die Einwohner nach jedem Befehl (0.2), das Spielende je Haus (0.6), die Aufstellung mit mehreren
-/// Menschen (1.1), der Spielstand mit mehreren Menschen (1.2).
+/// Menschen (1.1), der Spielstand mit mehreren Menschen (1.2); dazu: von
+/// außen ändert nur ein Befehl den Zustand (0.8).
 /// </summary>
 static class MehrereMenschenTests
 {
@@ -375,6 +376,18 @@ static class MehrereMenschenTests
             var (wieder, ich) = Speicherung.Laden(Speicherung.Speichern(einzel, konto), kennung: "rechner-1");
             Pruefe.Gleich(konto.Inhaber, ich!.Inhaber);
             Pruefe.Gleich(ich, wieder.Menschen.Single().Konto);
+        }),
+
+        ("Mehrspieler: Von außen lässt sich an Häusern, Betrieben, Karren, Arbeitern und Uhr nichts setzen – das geht nur mit Befehlen", () =>
+        {
+            const System.Reflection.BindingFlags alle = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly;
+            var offen = new[] { typeof(Stadtwirtschaft), typeof(Konto), typeof(Betrieb), typeof(Karren), typeof(Arbeiter), typeof(Markt), typeof(Marktstand), typeof(Spielzeit) }.SelectMany(t =>
+                t.GetProperties(alle).Where(e => e.SetMethod is { IsPublic: true } set && !set.ReturnParameter.GetRequiredCustomModifiers().Any(m => m.Name == "IsExternalInit")).Select(e => $"{t.Name}.{e.Name}")
+                    .Concat(t.GetMethods(alle).Where(m => m.ReturnType == typeof(void) && !m.IsSpecialName).Select(m => $"{t.Name}.{m.Name}()")));
+            // KarteSetzen geht nur einmal, gleich nach dem Erzeugen (auch tools/Kartenbau baut so eine leere Stadt)
+            Pruefe.Gleich("Stadtwirtschaft.KarteSetzen()", string.Join(", ", offen));
+            foreach (var (typ, name) in new[] { (typeof(Stadtwirtschaft), "KiAnmelden"), (typeof(Stadtwirtschaft), "BetriebEroeffnen"), (typeof(Betrieb), "KarrenKaufen") })
+                Pruefe.Gleich(null, typ.GetMethod(name, alle), $"{typ.Name}.{name} ist öffentlich");
         }),
     };
 }

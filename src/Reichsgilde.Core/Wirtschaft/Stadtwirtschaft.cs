@@ -555,7 +555,7 @@ public sealed partial class Stadtwirtschaft
     public bool HatAktionspunkte => Daten.Aktionspunkte is not null;
 
     /// <summary>Neue AP je Runde (= je Spieljahr) – aus den Partie-Einstellungen, von der Simulation gesetzt.</summary>
-    public int AktionspunkteJeRunde { get; set; } = 4;
+    public int AktionspunkteJeRunde { get; internal set; } = 4;
 
     /// <summary>Was ein Befehl an Aktionspunkten kostet (0 = frei) – ohne Ansehen des Hauses.</summary>
     public int ApKosten(Befehl befehl) =>
@@ -656,7 +656,7 @@ public sealed partial class Stadtwirtschaft
     /// eine Mine einen Pferdekarren (mit einem Handkarren käme sie mit dem Abtransport nicht nach).
     /// </summary>
     /// <param name="startkarren">Anderer Karrentyp als Startausstattung oder "" für keinen.</param>
-    public Betrieb BetriebEroeffnen(string name, Betriebsart art, Konto konto, string? startkarren = null)
+    internal Betrieb BetriebEroeffnen(string name, Betriebsart art, Konto konto, string? startkarren = null)
     {
         if (!_konten.Contains(konto))
             throw new ArgumentException("Das Konto gehört nicht zu dieser Stadtwirtschaft.", nameof(konto));
@@ -685,7 +685,7 @@ public sealed partial class Stadtwirtschaft
     /// Übergibt ein Konto samt seinen Betrieben an die KI. Sie trifft sofort erste Entscheidungen
     /// und danach jede volle Stunde sowie zum Jahresende.
     /// </summary>
-    public KiRivale KiAnmelden(Konto konto, KiProfil? profil = null)
+    internal KiRivale KiAnmelden(Konto konto, KiProfil? profil = null)
     {
         if (!_konten.Contains(konto))
             throw new ArgumentException("Das Konto gehört nicht zu dieser Stadtwirtschaft.", nameof(konto));
@@ -936,7 +936,7 @@ public sealed partial class Stadtwirtschaft
     /// Der Stadtrat ändert das Fron- und Sklavenstatut. Arbeitskräfte, die nun verboten sind,
     /// werden sofort entlassen (später: Verstoß → Anklage vor Gericht).
     /// </summary>
-    public void StatutAendern(Fronstatut neu)
+    internal void StatutAendern(Fronstatut neu)
     {
         if (neu == Statut) return;
         Statut = neu;
@@ -947,7 +947,7 @@ public sealed partial class Stadtwirtschaft
     }
 
     /// <summary>Hilfsfunktion: Einstellen unter dem aktuell geltenden Statut.</summary>
-    public void Einstellen(Betrieb betrieb, string arbeitskraft, int anzahl) =>
+    internal void Einstellen(Betrieb betrieb, string arbeitskraft, int anzahl) =>
         betrieb.Einstellen(arbeitskraft, anzahl, Statut);
 
     // ═════════════════════════════════════════════════════════════════════════

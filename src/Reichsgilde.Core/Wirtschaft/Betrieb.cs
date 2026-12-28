@@ -320,7 +320,7 @@ public sealed class Betrieb
     public string Produkt
     {
         get => _produkt;
-        set
+        internal set
         {
             if (!IstWerkstatt)
                 throw new InvalidOperationException($"Eine {_art.Name} stellt nichts her, sie fördert.");
@@ -567,7 +567,7 @@ public sealed class Betrieb
     public double Silberanteil
     {
         get => _silberanteil;
-        set => _silberanteil = Math.Clamp(value, 0, 1);
+        internal set => _silberanteil = Math.Clamp(value, 0, 1);
     }
 
     /// <summary>
@@ -691,7 +691,7 @@ public sealed class Betrieb
     /// Prüft dabei das geltende Fronstatut und die Zahl der Arbeitsplätze.
     /// </summary>
     /// <exception cref="InvalidOperationException">Wenn die Belegung nicht erlaubt ist – mit verständlicher Begründung.</exception>
-    public void Einstellen(string arbeitskraft, int anzahl, Fronstatut statut)
+    internal void Einstellen(string arbeitskraft, int anzahl, Fronstatut statut)
     {
         if (!_daten.Arbeitskraefte.TryGetValue(arbeitskraft, out var kraft))
             throw new ArgumentException($"Die Arbeitskraft „{arbeitskraft}“ gibt es nicht.");
@@ -798,7 +798,7 @@ public sealed class Betrieb
     internal void KarrenEntfernen(Karren karren) => _karren.Remove(karren);
 
     /// <summary>Kauft einen neuen Karren. Der Preis wird als Investition verbucht.</summary>
-    public Karren KarrenKaufen(string typ)
+    internal Karren KarrenKaufen(string typ)
     {
         var karren = KarrenHinzufuegen(typ);
         Konto.Investition(karren.Daten.Preis);
