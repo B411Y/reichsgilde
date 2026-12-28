@@ -37,7 +37,7 @@ public partial class Stadtansicht
         spieler.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
         spieler.GetAnimation(daten.Gang).LoopMode = Animation.LoopModeEnum.Linear;
         spieler.Play(daten.Gang);
-        var stand = Standpose(sk, spieler, spieler.GetAnimation(daten.Gang).Length);
+        var stand = Standpose(sk, spieler, spieler.GetAnimation(daten.Gang).Length, mass);
         var name = new PassantenGangBau().Einrichten(sk, spieler, art, gang);
         spieler.Play(name);
         var dauer = spieler.GetAnimation(name).Length;

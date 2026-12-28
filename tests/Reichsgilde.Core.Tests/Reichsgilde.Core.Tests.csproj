@@ -74,6 +74,7 @@
     <!-- Detailstufen der Figuren mit Fingerknochen (Nah/Mittel/Fern, Hysterese, Überblendung, ohne Godot) – FigurenLodTests.cs -->
     <Compile Include="..\..\game\scripts\GugelFeder.cs" Link="Arbeitertracht\GugelFeder.cs" />
     <Compile Include="..\..\game\scripts\FigurenLod.cs" Link="Arbeitertracht\FigurenLod.cs" />
+    <Compile Include="..\..\game\scripts\Standfuss.cs" Link="Arbeitertracht\Standfuss.cs" />
     <Compile Include="..\..\game\scripts\PassantenGang.cs" Link="Arbeitertracht\PassantenGang.cs" />
     <!-- Zuschnitt der Stadtkleidung je Körper (game/daten/kleidmass_*.json, ohne Godot) – KleidmassTests.cs -->
     <Compile Include="..\..\game\scripts\Kleidmass.cs" Link="Arbeitertracht\Kleidmass.cs" />

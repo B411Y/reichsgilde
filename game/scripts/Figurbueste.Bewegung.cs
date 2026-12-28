@@ -15,7 +15,7 @@ internal sealed partial class Figurbueste
         float mass = Transform.Basis.Scale.Y * 100;
         return ausschnitt switch
         {
-            Bildausschnitt.Portraet => (Daten.Portraet.Y * mass, unten + Daten.Portraet.X * mass),
+            Bildausschnitt.Portraet => (Daten.Portraet.Y * mass, unten + (Daten.Portraet.X + _figur.Mass.SchuhHub) * mass),
             Bildausschnitt.Figur => (KopfAusschnitt.FigurhoeheCm((oben, unten)), (oben + unten) / 2),
             _ => (EditorStil.Mass("zoom_start"), 0), // der Kopf steht mit seiner Mitte im Ursprung
         };

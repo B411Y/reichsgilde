@@ -94,6 +94,8 @@ internal sealed partial class Figurbueste : Node3D
     // Kopfraum der v6-Köpfe in den Binderaum des Körpers, und die Scheitelhöhe in Metern.
     private readonly Transform3D _kopfraum;
     private readonly float _hoehe;
+    // Um so viel steht der Körper tiefer als in seiner Ruhelage (Standfuss.cs). Der Kopf bleibt im Bild, die Füße rücken höher.
+    private Transform3D Senkung => new(Basis.Identity, new Vector3(0, _figur.Mass.SchuhHub, 0));
 
     // Der Körper trägt seinen eigenen Editor-Kopf, nur verkleinert und verschoben. Beides steht in den gemeinsamen UV-Punkten über dem Kiefer.
     // Gemessen statt gespeichert, damit eine neue Körperdatei gleichen Namens ohne Nacharbeit passt.
@@ -426,7 +428,7 @@ internal sealed partial class Figurbueste : Node3D
         if (bewegt) _figur.Kleid.Bewegen(dt);
         else _figur.Kleid.Stehen(dt);
         var raum = Transform * _figur.Modell.Transform * Skelettlage();
-        return raum * _sk.GetBoneGlobalPose(_kopfKnochen) * _kopfRuhe.AffineInverse() * raum.AffineInverse();
+        return raum * _sk.GetBoneGlobalPose(_kopfKnochen) * (Senkung * _kopfRuhe).AffineInverse() * raum.AffineInverse();
     }
 
     private Transform3D Skelettlage()
@@ -437,8 +439,8 @@ internal sealed partial class Figurbueste : Node3D
     }
 
     /// <summary>Stellt den Körper so auf, dass sein Kopf dort liegt, wo <paramref name="kopf"/> (Lage des Editor-Kopfs) ist.</summary>
-    internal void Aufstellen(Transform3D kopf) => Transform = kopf * (_figur.Modell.Transform * Skelettlage() * _kopfraum).AffineInverse();
+    internal void Aufstellen(Transform3D kopf) => Transform = kopf * (_figur.Modell.Transform * Skelettlage() * Senkung * _kopfraum).AffineInverse();
 
     /// <summary>Scheitel und Sohle in cm im Raum des Elternknotens.</summary>
-    internal (float Oben, float Unten) GrenzenCm => ((Transform * new Vector3(0, _hoehe, 0)).Y * 100, Transform.Origin.Y * 100);
+    internal (float Oben, float Unten) GrenzenCm => ((Transform * new Vector3(0, _hoehe + _figur.Mass.SchuhHub, 0)).Y * 100, Transform.Origin.Y * 100);
 }

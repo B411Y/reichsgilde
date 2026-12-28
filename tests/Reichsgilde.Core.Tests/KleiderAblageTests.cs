@@ -238,12 +238,12 @@ public static class KleiderAblageTests
         {
             // Alles, was am gebackenen Satz rechnet. Kommentare und Leerraum zählen nicht.
             string[] dateien = ["Achselsteuerung.cs", "GugelFeder.cs", "GugelKette.cs", "Hinkgang.cs", "KleiderAchsel.cs", "KleiderDatei.cs", "KleiderFeder.cs", "KleiderGlaettung.cs", "KleiderKopfbindung.cs", "KleiderKragen.cs",
-                "KleiderKragenbindung.cs", "KleiderKragenplan.cs", "KleiderNetz.cs", "KleiderStrumpf.cs", "KleiderTraeger.cs", "KleiderVat.cs", "KleiderZubehoer.cs", "PassantenGang.cs", "PassantenGangBau.cs", "PassantenGangBau.Hinken.cs"];
+                "KleiderKragenbindung.cs", "KleiderKragenplan.cs", "KleiderNetz.cs", "KleiderStrumpf.cs", "KleiderTraeger.cs", "KleiderVat.cs", "KleiderZubehoer.cs", "PassantenGang.cs", "PassantenGangBau.cs", "PassantenGangBau.Hinken.cs", "Standfuss.cs"];
             var texte = dateien.Select(UmzugKameraTests.Skript).Append(UmzugKameraTests.Methode(UmzugKameraTests.Skript("Stadtansicht.Koerper.cs"), "private static Transform3D[] Standpose("))
                 .Append(UmzugKameraTests.Methode(UmzugKameraTests.Skript("Stadtansicht.Einkleiden.cs"), "private IEnumerable<string> GangSchritte("));
             var code = string.Concat(texte.SelectMany(t => t.Split('\n')).Select(z => z.Trim()).Where(z => !z.StartsWith("//", StringComparison.Ordinal)).SelectMany(z => z.Where(c => !char.IsWhiteSpace(c))));
             var summe = Convert.ToHexString(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(code)))[..12];
-            Pruefe.Gleich("1 A31C289B99F7", $"{KleiderAblage.Fassung} {summe}",
+            Pruefe.Gleich("2 DA0D772AC62F", $"{KleiderAblage.Fassung} {summe}",
                 "Rechencode der Stadtkleidung geändert. Ändert sich das Ergebnis, KleiderAblage.Fassung erhöhen (sonst zeigt das Spiel alte Dateien). Danach hier Fassung und Summe eintragen");
         });
 
