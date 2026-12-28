@@ -17,6 +17,8 @@ from rohstoffstreifen import BLUETE, JASMIN, KRAUT, LAVENDEL, RAND  # noqa: E402
 
 STOFF = 'Rohstoff_'
 VERDECKT = ('gestein', 'garbe')
+SCHATTEN = dict(garbe=(.62, .44))      # Stroh lässt Licht durch: Verschattung (Grundwert, Anteil) weicher als sonst (.38, .70)
+SCHATTEN_FERN = dict(garbe=(.68, .20))      # die Fernform hat keine Fugen, so ist sie im Mittel gleich hell wie die Nahform
 WEITE = dict(holz=.05, gestein=.08, garbe=.05, eisen=.03, stoff=.03, wachs=.04, kraut=.02, edelmetall=.03)
 arzneiform.LINIEN.update(RAND)
 
@@ -79,33 +81,36 @@ def haufen(B, H, name, saat, fern=False):
 
 
 def garbe(art, fern=False):
-    """Garbe mit Strohband. Gerste: 1,0 m, Ähren hängen über, lange Grannen. Roggen: 1,1 m, Ähren aufrecht, kurze Grannen."""
+    """Garbe mit Strohband, oben breit aufgefächert. Gerste: 1,0 m, Ähren hängen über, lange Grannen. Roggen: 1,1 m, Ähren aufrecht, kurze Grannen, einzelne Blätter."""
     g = art == 'gerste'; p = 'g_' if g else 'r_'; q = random.Random(art); zb = 44 if g else 47; H = 100 if g else 110; A = ('garbe', p+'unten', p+'oben', zb, H)
-    K = [(1.6, 12.5), (20, 9.2), (36, 6.7), (zb, 5.9), (54, 6.7), (62, 8.0), (69, 7.4), (74, 4.6), (76, 1.2)] if g else [(1.6, 13.5), (20, 10), (38, 7.2), (zb, 6.3), (57, 7), (66, 8.0), (75, 7.4), (80, 4.6), (82, 1.2)]
+    K = [(1.6, 13.5), (20, 9.6), (36, 6.9), (zb, 5.9), (54, 7.6), (64, 10.6), (73, 13.2), (79, 11.8), (84, 7), (86, 2)] if g else [(1.6, 14.3), (20, 10.5), (38, 7.4), (zb, 6.3), (58, 8.2), (70, 11.6), (80, 13.4), (86, 11.8), (91, 7), (93, 2)]
+    def rumpf(z): return next(b+(d-b)*(z-a_)/(c_-a_) for (a_, b), (c_, d) in zip(K, K[1:]) if z <= c_)-1.3      # knapp unter der Oberfläche
+    def halm(a, c, dz=0):      # Halm im Winkel a, c = 0 innen bis 1 außen: Weg des Halms, Richtung der Ähre
+        u = lambda r, z: (r*cos(a), r*sin(a), z)
+        if g: zt = 101-20*c**2+dz; z = 74-14*c; return [u(min(3+8*c, rumpf(z)), z), u(4+13*c, zt-5), u(6.5+14.5*c, zt)], u(.8, .3-1.0*c)
+        z = 82-12*c; return [u(min(3+8*c, rumpf(z)), z), u(4+15.5*c, 100-20*c**2+dz)], u(.08+.72*c, .95-.2*c)
+    norm = lambda d: tuple(v/math.hypot(*d) for v in d)
     if fern:
-        n = 8; r = lambda z, h: (h, [(z*cos(2*pi*i/n), z*sin(2*pi*i/n)) for i in range(n)]); O = [(0, 15), (zb-2, 6.4), (zb+2, 6.4), (H*.76, 9), (H*.84, 3)]
-        t = [(loft([r(b, a) for a, b in O[:3]]), A), (loft([r(b, a) for a, b in O[2:]]), A), (loft([r(7.2, zb-2.2), r(7.2, zb+2.2)]), ('kasten', p+'seil', 8))]
-        for i in range(12):
-            a = i*2.39996; f = i % 3; ri = (4, 6.5, 8)[f]; d = (cos(a)*(.75, .85, .85)[f], sin(a)*(.75, .85, .85)[f], (-.15, -.4, -.7)[f]) if g else (cos(a)*(.12, .4, .65)[f], sin(a)*(.12, .4, .65)[f], 1); s = (ri*.75*cos(a), ri*.75*sin(a), H*((.95, .93, .86) if g else (.8, .78, .72))[f]); u = (ri*.4*cos(a), ri*.4*sin(a), H*.7)
-            L = 17/math.hypot(*d); E = [s, tuple(u_+v*L for u_, v in zip(s, d))]; t.append((lage(loft([(0, kreis(.7, 4)), (6, kreis(1.9, 4)), (17, kreis(.25, 4))]), s, d), ('stange', p+'aehre', E, None)))
-            t.append(strang(p+'halm', [u, tuple(u_+v*.6 for u_, v in zip(s, d))], .5, 3))
+        n = 8; r = lambda z, h: (h, [(z*cos(2*pi*i/n), z*sin(2*pi*i/n)) for i in range(n)]); O = [(0, 16), (zb-2, 6.4), (zb+2, 6.4), (H*.74, 14.4), (H*.83, 5)]
+        t = [(loft([r(b, a) for a, b in O[:3]]), A), (loft([r(b, a) for a, b in O[2:]]), A), (loft([r(7.2, zb-2.2), r(7.2, zb+2.2)]), ('kasten', p+'seil', 8))]; N = 18 if g else 15
+        for i in range(N):
+            c = max(.2, 1.12*math.sqrt((i+.5)/N)); P, d = halm(i*2.39996, c); d = norm(d); s = P[-1]; E = [tuple(a-b*1.5 for a, b in zip(s, d)), tuple(a+b*(14 if g else 15.5) for a, b in zip(s, d))]; L = math.dist(*E)
+            t.append((lage(loft([(0, kreis(.7, 4)), (L*.4, kreis(3.3, 4)), (L, kreis(.25, 4))]), E[0], d), ('stange', p+'aehre', E, None))); t.append(strang(p+'halm', [P[0], tuple(a+b*.6 for a, b in zip(s, d))], .6, 3))
         return t
-    del K[4]; n = 24; t = [(loft([(z, [((r*(1+.05*(-1)**i)+q.uniform(-.12, .12))*cos(2*pi*i/n), (r*(1+.05*(-1)**i)+q.uniform(-.12, .12))*sin(2*pi*i/n)) for i in range(n)]) for z, r in K]), A)]
-    for i in range(24):      # Halme unten, stehen auf dem Boden
-        a = 2*pi*(i+q.uniform(-.3, .3))/24; r = (15.2 if g else 17)*q.uniform(.8, 1.0); v = q.uniform(-.12, .12); P = [((5.4)*cos(a-v), 5.4*sin(a-v), zb), (.62*r*cos(a-v*.4), .62*r*sin(a-v*.4), 20), (r*cos(a+v*.3), r*sin(a+v*.3), .45)]; t.append(strang(p+'halm', P, .72 if g else .86, 3))
-    N = 32 if g else 33
+    n = 24; t = [(loft([(z, [((r*(1+.05*(-1)**i)+q.uniform(-.12, .12))*cos(2*pi*i/n), (r*(1+.05*(-1)**i)+q.uniform(-.12, .12))*sin(2*pi*i/n)) for i in range(n)]) for z, r in K]), A)]
+    for i in range(22):      # Halme unten, stehen auf dem Boden
+        a = 2*pi*(i+q.uniform(-.3, .3))/22; r = (16.2 if g else 17.4)*q.uniform(.82, 1.0); v = q.uniform(-.12, .12); P = [((5.4)*cos(a-v), 5.4*sin(a-v), zb), (.64*r*cos(a-v*.4), .64*r*sin(a-v*.4), 20), (r*cos(a+v*.3), r*sin(a+v*.3), .45)]; t.append(strang(p+'halm', P, .74 if g else .84, 3))
+    N = 53 if g else 54
     for i in range(N):
-        f = (i+.5)/N; a = i*2.39996+q.uniform(-.2, .2); c = max(.45, math.sqrt(f)); u = lambda r, z: (r*cos(a), r*sin(a), z)
-        if g:
-            zt = 104-24*c+q.uniform(-4, 2); r1 = 3+7.5*c; r2 = 5+12*c; P = [u(3+4*c, 58), u(r1, zt-9), u((r1+r2)/2, zt), u(r2, zt-1.5)]; P = P if c > .72 else P[:2]+P[3:]; d = u(.75, -.35-.75*c); L = 10.5
-        else:
-            zt = 103-21*c+q.uniform(-3, 4); r1 = 3+6*c; r2 = 3.5+10*c; P = [u(3+4*c, 60), u(r1, zt-10), u(r2, zt)]; d = u(.15+.62*c, .95); L = 13
-        t.append(strang(p+'halm', P, .5, 3)); l = math.hypot(*d); d = tuple(v/l for v in d); s = P[-1]; o = tuple(b-e*.6 for b, e in zip(s, d)); E = [o, tuple(b+e*L for b, e in zip(o, d))]
-        k = lambda r, w: [(r*(1.15 if j % 2 else .8)*cos(2*pi*j/6+w), r*.8*(1.15 if j % 2 else .8)*sin(2*pi*j/6+w)) for j in range(6)]
-        t.append((lage(loft([(0, k(.5, 0))]+[(L*b, k(r*(1.34 if g else 1.42), w)) for b, r, w in ((.2, 1.22, 0), (.5, 1.22, .22), (.78, .98, 0))]+[(L, k(.14, 0))]), o, d), ('stange', p+'aehre', E, None)))
-        for j in range(3 if c > .6 else 1):      # Grannen
-            w = 2*pi*j/3+i; m = tuple(o[m_]+d[m_]*L*(.45+.1*j) for m_ in range(3)); s_ = (cos(w)*.35, sin(w)*.35, 0); x = 9 if g else 4.5
-            e = [m, tuple(m[m_]+(d[m_]+s_[m_])*x-(0, 0, 1.6 if g else 0)[m_] for m_ in range(3))]; t.append(strang(p+'halm', e, .1, 3, ende=.25))
+        c = max(.12, 1.15*math.sqrt((i+.5)/N)); P, d = halm(i*2.39996+q.uniform(-.2, .2), c, q.uniform(-5, 3)); L = 12 if g else 13.5
+        t.append(strang(p+'halm', P, .6, 3)); d = norm(d); s = P[-1]; o = tuple(b-e*.6 for b, e in zip(s, d)); E = [o, tuple(b+e*L for b, e in zip(o, d))]
+        k = lambda r, w: [(r*(1.15 if j % 2 else .8)*cos(2*pi*j/5+w), r*.8*(1.15 if j % 2 else .8)*sin(2*pi*j/5+w)) for j in range(5)]
+        t.append((lage(loft([(0, k(.5, 0))]+[(L*b, k(r*1.3, w)) for b, r, w in ((.2, 1.22, 0), (.5, 1.22, .22), (.78, .98, 0))]+[(L, k(.14, 0))]), o, d), ('stange', p+'aehre', E, None)))
+        for j in range(3 if c > .66 else 1):      # Grannen
+            w = 2*pi*j/3+i; m = tuple(o[m_]+d[m_]*L*(.45+.1*j) for m_ in range(3)); s_ = (cos(w)*.35, sin(w)*.35, 0); x = 14 if g else 7
+            t.append(strang(p+'halm', [m, tuple(m[m_]+(d[m_]+s_[m_])*x-(0, 0, 1.6 if g else 0)[m_] for m_ in range(3))], .15, 3, ende=.25))
+    for i in range(0 if g else 9):      # Blätter, biegen sich nach außen
+        a = 2*pi*(i+q.uniform(-.25, .25))/9; z = q.uniform(66, 76); u = lambda r, h: (r*cos(a), r*sin(a), h); P = [u(11, z), u(18, z+9), u(22, z+8), u(24.5, z+3)]; t.append((bahn(oval(0, 0, .14, .75, 4), P, ende=.15), ('stange', p+'halm', P, None)))
     R = lambda r, z, s: [(r*cos(2*pi*i/14), r*sin(2*pi*i/14), z+s*sin(2*pi*i/14)) for i in range(14)]
     for z, s in ((zb-1.7, .3), (zb, -.35), (zb+1.7, .25)): t.append(strang(p+'seil', R(7.0 if g else 7.5, z, s), .97, 4, True))
     v = 8.2 if g else 8.7; t.append((f'sphere(1.75,segs=7,rings=4) | scale(1.2,.8,1) | move(1.5,{-v},{zb})', ('kasten', p+'seil', 6)))

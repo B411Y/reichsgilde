@@ -104,9 +104,9 @@ Ohne Plane (1.852, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 | Stand Rohstoffe | Dreiecke | Zeichenaufrufe |
 |---|---|---|
 | nah, Gestell, Tisch und Tritt | 20.824 | 3 |
-| nah, mit der ganzen Ware | 79.235 | 18 |
+| nah, mit der ganzen Ware | 87.101 | 18 |
 | fern, `Stand_Fern` und Tritt | 818 | 2 |
-| fern, mit der ganzen Ware | 6.463 | 17 |
+| fern, mit der ganzen Ware | 7.456 | 17 |
 
 Ohne Plane (1.956, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
 

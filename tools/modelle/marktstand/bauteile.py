@@ -429,7 +429,7 @@ def schmied():
         K['Gestell'+e] = g
         K['Tisch'+e] = tisch(*T, fern=fern)+([] if fern else unterlage(82, -71, 40, 37, 85))
         K['Tritt'+e] = tritt(*S, fern=fern)
-        K['Plane'+e] = plane(*T, fern=fern)
+        K['Plane'+e] = plane(*T, fern=fern, ecke=3 if fern else 5, luft=(2.8, 2.3))
     return dict(knoten=K, punkte=PUNKTE, dach=d, auslage=AUSLAGE, gehaengt=GEHAENGT)
 
 
@@ -456,7 +456,7 @@ def holz():
             for q in HAENGT_HOLZ: g += schlaufe(q[3], WX, H_HOLZ, q[4], .8)
             g += d.flicken(-118, .23, .35, 33, .7)+d.flicken(150, .20, .28, 25, .7)      # Lage nach der Vorderansicht
         g += d.tuch(fern)
-        K['Gestell'+e] = g; K['Tisch'+e] = tisch(*T, fern=fern, rand=24); K['Tritt'+e] = tritt(-100, 20, -2, 30, fern=fern); K['Plane'+e] = plane(*T, fern=fern, schnur=.55)
+        K['Gestell'+e] = g; K['Tisch'+e] = tisch(*T, fern=fern, rand=24); K['Tritt'+e] = tritt(-100, 20, -2, 30, fern=fern); K['Plane'+e] = plane(*T, fern=fern, ecke=3 if fern else 5, luft=(2.8, 2.3), schnur=.55)
     return dict(knoten=K, punkte=PUNKTE_HOLZ, dach=d, auslage=AUSLAGE_HOLZ, gehaengt=HAENGT_HOLZ)
 
 
@@ -717,7 +717,7 @@ STAPEL = [(-236.01, -77.03, 160), (-222.74, -77.03, 225), (-209.39, -77.03, 335)
 AUSLAGE_ROHSTOFF = [
     *[(f'Holz_{i+1}', f'requisiten/{_r}/holz', ['Scheit'], (x-7*sin(math.radians(w)), -78), (0, w, 0), h) for i, (x, h, w) in enumerate(STAPEL)],
     *reihe('Bruchstein', 'gestein', 'Bruchstein', [(-126, -86, 0)], _r, BODEN), *reihe('Granit', 'gestein', 'Granit', [(-66, -80, 0)], _r, BODEN),
-    *reihe('Gerste', 'garbe', 'Gerste', [(-222, 84, 0), (-194, 48, 130), (-162, 84, 250)], _r, BODEN), *reihe('Roggen', 'garbe', 'Roggen', [(-131, 48, 0), (-100, 84, 130), (-70, 48, 250)], _r, BODEN),
+    *reihe('Gerste', 'garbe', 'Gerste', [(-214, 82.5, 216), (-187.8, 30.5, 258), (-151.8, 90, 296)], _r, BODEN), *reihe('Roggen', 'garbe', 'Roggen', [(-125.9, 34.1, 39), (-95.1, 87.4, 273), (-67.5, 33, 0)], _r, BODEN),
     *reihe('Eisen', 'eisen', 'Barren', [(9, -50, .8), (17.5, -52, -.8), (26, -49, .5), (34.5, -51, 0)], _r, BODEN),
     *[(f'Eisen_{i+5}', f'requisiten/{_r}/eisen', ['Barren'], (x, y), (0, 0, w), BODEN+3.52) for i, (x, y, w) in enumerate([(13.2, -50, .8), (21.8, -51.5, -.8), (30.3, -49.5, .6)])],
     *reihe('Stoff', 'stoff', 'Stoff', [(-20.5, -34.5, 0)], _r), *reihe('Wachs', 'wachs', 'Wachs', [(16, -31, 0), (43, -30, 140)], _r),

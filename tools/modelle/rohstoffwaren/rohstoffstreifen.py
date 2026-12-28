@@ -15,7 +15,8 @@ def feld(r): x0, y0, x1, y1 = r; return V((x0, y0), (x1, y0), (x1, y1), (x0, y1)
 
 STEIN, HOLZ, TUCH, HALM, SEIL, GRUEN = dict(rau=.9, metall=0), dict(rau=.8, metall=0), dict(rau=.95, metall=0), dict(rau=.8, metall=0), dict(rau=.9, metall=0), dict(rau=.8, metall=0)
 def granit(**z): return dict(STEIN, rau=.75, bild='ware_granit', **z)
-def roggen(**z): return dict(HALM, bild='ware_roggen', **z)
+def gerste(**z): return dict(HALM, heben=(1.75, 1.6, 1.4), **z)      # heller als im Einzelbild: am Stand stehen die Garben im Schatten des Dachs
+def roggen(**z): return dict(HALM, bild='ware_roggen', heben=(2.35, 2.15, 1.9), **z)
 def lavendel(**z): return dict(GRUEN, bild='ware_lavendel', **z)
 def jasmin(**z): return dict(GRUEN, bild='ware_jasmin', **z)
 
@@ -34,11 +35,11 @@ STREIFEN = {
     'granit3': ('schienen', 312, 184, *V((562, 470), (700, 420), (690, 540), (592, 562)), granit()),
 },
 'garbe': {
-    'g_unten': ('schienen', 376, 184, [(686, 590), (655, 760), (612, 925)], [(806, 590), (840, 760), (878, 925)], HALM),
-    'g_oben': ('schienen', 248, 184, [(694, 520), (694, 420), (690, 330)], [(796, 520), (804, 420), (808, 330)], HALM),
-    'g_halm': ('mitte', 248, 16, [(742, 610), (735, 760), (727, 930)], 6, HALM),
-    'g_aehre': ('mitte', 184, 48, [(905, 205), (938, 232), (962, 262), (978, 296)], 15, HALM),
-    'g_seil': ('schienen', 128, 32, *V((680, 536), (745, 540), (745, 556), (680, 552)), SEIL),
+    'g_unten': ('schienen', 376, 184, [(686, 590), (655, 760), (612, 925)], [(806, 590), (840, 760), (878, 925)], gerste()),
+    'g_oben': ('schienen', 248, 184, [(694, 520), (694, 420), (690, 330)], [(796, 520), (804, 420), (808, 330)], gerste()),
+    'g_halm': ('mitte', 248, 16, [(742, 610), (735, 760), (727, 930)], 6, gerste()),
+    'g_aehre': ('mitte', 184, 48, [(905, 205), (938, 232), (962, 262), (978, 296)], 15, gerste()),
+    'g_seil': ('schienen', 128, 32, *V((680, 536), (745, 540), (745, 556), (680, 552)), gerste()),
     'r_unten': ('schienen', 376, 184, [(686, 590), (640, 760), (590, 915)], [(806, 590), (850, 760), (892, 915)], roggen()),
     'r_oben': ('schienen', 248, 184, [(712, 510), (700, 420), (690, 340)], [(796, 510), (808, 420), (815, 340)], roggen()),
     'r_halm': ('mitte', 248, 16, [(748, 620), (733, 760), (716, 915)], 7, roggen()),

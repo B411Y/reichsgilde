@@ -91,7 +91,7 @@ def streifen(b, d):
         a = a*((L/q)**z['maserung'])[..., None]
     a = a+(a.mean(2, keepdims=True)-a)*z.get('grau', 0)
     if z.get('spiegel'): a = np.vstack([a, a[::-1]])
-    return np.clip(a*z.get('hell', 1), 0, 1)
+    a = np.clip(a*z.get('hell', 1), 0, 1); return 1-(1-a)**np.array(z['heben']) if 'heben' in z else a      # heben: Dunkles anheben, ohne dass Helles ausreißt
 
 
 def farbbild(ware):
@@ -238,7 +238,7 @@ def zusammen(name, netze, stoff):
     return o
 
 
-def verschatten(o, weite, partner=()):
+def verschatten(o, weite, partner=(), stufe=(.38, .70)):
     s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.samples = 48; s.cycles.device = 'CPU'; s.render.threads_mode = 'FIXED'; s.render.threads = 4
     s.world = s.world or bpy.data.worlds.new('w'); s.world.light_settings.distance = weite
     f = o.data.color_attributes.new('Schatten', 'BYTE_COLOR', 'CORNER'); o.data.color_attributes.active_color = f
@@ -248,7 +248,7 @@ def verschatten(o, weite, partner=()):
     bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
     for q in versteckt: q.hide_render = False
     a = np.empty(len(f.data)*4, np.float32); f.data.foreach_get('color', a); a = a.reshape(-1, 4)
-    a[:, :3] = np.clip(.38+.70*a[:, :1], 0, 1)*np.array([[1, .985, .965]]); a[:, 3] = 1      # weich, Schatten leicht warm
+    a[:, :3] = np.clip(stufe[0]+stufe[1]*a[:, :1], 0, 1)*np.array([[1, .985, .965]]); a[:, 3] = 1      # weich, Schatten leicht warm
     f.data.foreach_set('color', a.ravel())
 
 
@@ -320,9 +320,11 @@ for ware, knoten in form.alle().items():
     for o in roh.values(): bpy.data.objects.remove(o)
     bpy.context.view_layer.update()
     for o in fertig:
-        if o.name.endswith('_Fern'): continue
+        if o.name.endswith('_Fern'):
+            if ware in getattr(form, 'SCHATTEN_FERN', {}): verschatten(o, form.WEITE[ware], (), form.SCHATTEN_FERN[ware])
+            continue
         partner = [q for q in fertig if ware == 'silberringe' and not q.name.endswith('_Fern')]
-        verschatten(o, getattr(form, 'WEITE', {}).get(ware, .012 if 'kette' in ware else .03), partner)
+        verschatten(o, getattr(form, 'WEITE', {}).get(ware, .012 if 'kette' in ware else .03), partner, getattr(form, 'SCHATTEN', {}).get(ware, (.38, .70)))
     for o in fertig:
         if ware in getattr(form, 'VERDECKT', ()): innen_weg(o)
     bpy.ops.object.select_all(action='DESELECT')
