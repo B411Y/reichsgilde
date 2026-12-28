@@ -40,7 +40,8 @@ public static class Speicherung
         simulation.Ratssitzung is not null ? "Während der Ratssitzung kann nicht gespeichert werden – danach wieder." : null;
 
     /// <summary>Erstellt den Spielstand als JSON-Text.</summary>
-    /// <param name="spieler">Das Konto des menschlichen Spielers (damit die Oberfläche es nach dem Laden wiederfindet).</param>
+    /// <param name="spieler">Das Konto des Menschen an diesem Rechner (damit die Oberfläche es nach dem Laden wiederfindet); alle Menschen der Partie
+    /// stehen ohnehin im Spielstand (<see cref="Simulation.Menschen"/>).</param>
     /// <exception cref="InvalidOperationException">Während einer laufenden Ratssitzung (<see cref="SpeichernVerboten"/>).</exception>
     public static string Speichern(Simulation simulation, Konto? spieler = null, DateTime? zeitpunkt = null) =>
         JsonSerializer.Serialize(Erstellen(simulation, spieler, zeitpunkt), Optionen);
@@ -60,6 +61,8 @@ public static class Speicherung
             IstBeendet = simulation.IstBeendet || simulation.EndeSteht is not null,
             Endgrund = simulation.Endgrund ?? simulation.EndeSteht,
             Spielerkonto = spieler is null || w is null ? null : IndexOder(w.Konten, spieler),
+            Menschen = w is null || simulation.Menschen.Count == 0 ? null : simulation.Menschen
+                .Select(m => new MitspielerStand { Konto = IndexOder(w.Konten, m.Konto) ?? -1, Spielername = m.Spielername, Kennung = m.Kennung }).ToList(),
             Daten = w?.Daten,
             Karte = w?.Karte,
             Wirtschaft = w?.Sichern(),
@@ -77,9 +80,11 @@ public static class Speicherung
     /// <summary>Stellt eine Partie aus einem Spielstand wieder her.</summary>
     /// <param name="karte">Die Karte der Stadt für Spielstände, die noch keine mitgespeichert haben oder eine in Format 1 (dann muss die
     /// Kennung passen); sonst gilt die gespeicherte. Werkstätten, für die die Karte keinen Platz hat, bekommen beim Laden einen.</param>
-    /// <returns>Die Simulation und das Konto des menschlichen Spielers (falls gespeichert).</returns>
+    /// <param name="kennung">Mehrspieler: die Kennung des Menschen an diesem Rechner (<see cref="Partie.Mitspieler.Kennung"/>). Nennt der Spielstand
+    /// Kennungen, gilt nur sie – ohne passenden Eintrag kommt kein Konto zurück statt eines fremden.</param>
+    /// <returns>Die Simulation und das Konto des Menschen an diesem Rechner: nach der <paramref name="kennung"/>, sonst das beim Speichern genannte.</returns>
     /// <exception cref="SpielstandFehler">Wenn die Datei nicht passt – mit verständlicher Begründung.</exception>
-    public static (Simulation Simulation, Konto? Spieler) Laden(string json, Bauen.Stadtkarte? karte = null)
+    public static (Simulation Simulation, Konto? Spieler) Laden(string json, Bauen.Stadtkarte? karte = null, string? kennung = null)
     {
         var stand = Lesen(json);
         stand.Daten?.Wohnen?.Raeume?.AltenFestsaalUmstellen(); // Datenversion 87: Festsaal nicht mehr im Wohnhaus (erst mit der Stadtvilla)
@@ -117,7 +122,10 @@ public static class Speicherung
                 w.MeldungenWiederherstellen(stand.Meldungen); // Verlauf der Meldungen (fehlt in alten Spielständen: leer)
                 w.ChronikNachDemLaden(); // Spielstände von vor der Hauschronik: aus dem Verlauf ergänzen
                 w.Wohnen.RaeumeNachDemLaden(w.Konten); // nach den Meldungen: Festsaal im Wohnhaus zurückbauen und erstatten (Datenversion 87)
-                if (stand.Spielerkonto is int nummer && nummer >= 0 && nummer < w.Konten.Count)
+                simulation.Menschen = MenschenLesen(stand.Menschen, w.Konten);
+                if (kennung is not null && simulation.Menschen.Any(m => m.Kennung is not null))
+                    spieler = simulation.Menschen.FirstOrDefault(m => m.Kennung == kennung)?.Konto;
+                else if (stand.Spielerkonto is int nummer && nummer >= 0 && nummer < w.Konten.Count)
                     spieler = w.Konten[nummer];
             }
             if (simulation.Wirtschaft is null && stand.Warteschlange is { Count: > 0 })
@@ -128,6 +136,20 @@ public static class Speicherung
         {
             throw new SpielstandFehler($"Der Spielstand passt nicht zu dieser Programmversion: {ex.Message}", ex);
         }
+    }
+
+    /// <summary>Die Liste der Menschen (fehlt sie: leer). Jeder Eintrag nennt ein eigenes Konto und, wenn überhaupt, eine eigene Kennung – sonst passt der Spielstand nicht.</summary>
+    private static IReadOnlyList<Partie.Mitspieler> MenschenLesen(List<MitspielerStand>? menschen, IReadOnlyList<Konto> konten)
+    {
+        var liste = new List<Partie.Mitspieler>();
+        foreach (var m in menschen ?? new List<MitspielerStand>())
+        {
+            if (m is null || m.Konto < 0 || m.Konto >= konten.Count) throw new InvalidDataException("Ein Spieler im Spielstand hat kein Haus.");
+            if (liste.Any(x => x.Konto == konten[m.Konto])) throw new InvalidDataException($"{konten[m.Konto].Inhaber} gehört im Spielstand zwei Spielern.");
+            if (m.Kennung is not null && liste.Any(x => x.Kennung == m.Kennung)) throw new InvalidDataException("Zwei Spieler im Spielstand haben dieselbe Kennung.");
+            liste.Add(new Partie.Mitspieler(konten[m.Konto], m.Spielername, m.Kennung));
+        }
+        return liste;
     }
 
     private static Speicherstand Lesen(string json)

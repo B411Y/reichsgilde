@@ -41,8 +41,15 @@ public sealed record Speicherstand
     public bool IstBeendet { get; init; }
     public string? Endgrund { get; init; }
 
-    /// <summary>Welches Konto der Mensch spielt (Nummer in <see cref="WirtschaftStand.Konten"/>).</summary>
+    /// <summary>Welches Konto der Mensch an dem Rechner spielt, der gespeichert hat (Nummer in <see cref="WirtschaftStand.Konten"/>). Alle Menschen: <see cref="Menschen"/>.</summary>
     public int? Spielerkonto { get; init; }
+
+    /// <summary>
+    /// Alle Menschen der Partie (<see cref="Simulation.Menschen"/>): So findet jeder Rechner im Spielstand eines anderen sein eigenes Haus. Steht im Kopf
+    /// (<see cref="Speicherung.Kopf"/>). Fehlt die Liste, gilt allein <see cref="Spielerkonto"/>.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<MitspielerStand>? Menschen { get; init; }
 
     /// <summary>
     /// Die Wirtschaftsdaten, mit denen gespielt wird – im Spielstand mitgespeichert.
@@ -89,6 +96,18 @@ public sealed record Speicherstand
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<MeldungStand>? Meldungen { get; init; }
+}
+
+/// <summary>Ein Mensch der Partie (siehe <see cref="Mitspieler"/>): Kontonummer, Name und Kennung seines Rechners. Leere Felder fehlen in der Datei.</summary>
+public sealed record MitspielerStand
+{
+    public int Konto { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Spielername { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Kennung { get; init; }
 }
 
 /// <summary>Eine Meldung (siehe <see cref="Meldung"/>): Art, Text, Spielminute; Haus als Kontonummer, Person als Personennummer. Leere Felder fehlen in der Datei.</summary>

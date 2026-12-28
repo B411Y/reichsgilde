@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Dynastie;
@@ -11,7 +12,7 @@ using Reichsgilde.Core.Zeit;
 /// <summary>
 /// Mehrere menschliche Spieler im Rechenkern (docs/entwuerfe/mehrspieler-plan-2712.md): eindeutige Hausnamen (0.7),
 /// die Einwohner nach jedem Befehl (0.2), das Spielende je Haus (0.6), die Aufstellung mit mehreren
-/// Menschen (1.1).
+/// Menschen (1.1), der Spielstand mit mehreren Menschen (1.2).
 /// </summary>
 static class MehrereMenschenTests
 {
@@ -278,6 +279,102 @@ static class MehrereMenschenTests
 
             var wahl = Partie("messstadt", Haeuser(3), 2, startwahl: true).Wirtschaft!;
             Pruefe.Gleich("1,1,1,0,0", string.Join(",", wahl.Konten.Select(k => wahl.Bauen.StartwahlOffen(k) ? 1 : 0)));
+        }),
+
+        ("Mehrere Menschen: Speichern und Laden – jeder Rechner findet im selben Spielstand sein Haus, die Liste steht auch im Kopf und bleibt erhalten", () =>
+        {
+            var sim = Partie("messstadt", Haeuser(3), 2);
+            var w = sim.Wirtschaft!;
+            var json = Speicherung.Speichern(sim, w.Konten[1]); // Spieler 2 ist der Gastgeber
+            for (var i = 0; i < 3; i++)
+            {
+                var (geladen, ich) = Speicherung.Laden(json, kennung: $"rechner-{i + 1}");
+                Pruefe.Gleich(w.Konten[i].Inhaber, ich!.Inhaber);
+                Pruefe.Gleich(geladen.Wirtschaft!.Konten[i], ich);
+                Pruefe.Gleich("Spieler 1/rechner-1,Spieler 2/rechner-2,Spieler 3/rechner-3", string.Join(",", geladen.Menschen.Select(m => $"{m.Spielername}/{m.Kennung}")));
+                Pruefe.Wahr(geladen.Menschen.Select(m => m.Konto).SequenceEqual(geladen.Wirtschaft.Konten.Take(3)), "die Konten der geladenen Partie");
+                Pruefe.Gleich(Zustandspruefsumme.Berechnen(sim), Zustandspruefsumme.Berechnen(geladen), "gleiche Prüfsumme auf allen Rechnern");
+            }
+            Pruefe.Gleich(null, Speicherung.Laden(json, kennung: "fremder Rechner").Spieler); // lieber keins als ein fremdes Haus
+            Pruefe.Gleich(w.Konten[1].Inhaber, Speicherung.Laden(json).Spieler!.Inhaber); // ohne Kennung: wer gespeichert hat
+            Pruefe.Gleich("0,1,2", string.Join(",", Speicherung.Kopf(json).Menschen!.Select(m => m.Konto)));
+            Gleich(sim, Speicherung.Laden(Speicherung.Speichern(Speicherung.Laden(json).Simulation)).Simulation, "zweimal geladen");
+        }),
+
+        ("Mehrere Menschen: Ein Jahr mit zwei Menschen läuft mit Speichern und Laden bitgleich – beim Würfeln, beim Setzen, bei wartenden Befehlen, über den Jahreswechsel", () =>
+        {
+            var (a, b) = (Partie("messstadt", Haeuser(2), 3, startwert: 11, wuerfeln: true), Partie("messstadt", Haeuser(2), 3, startwert: 11, wuerfeln: true));
+            var (geladen, mitWartenden) = (0, 0);
+            void Laden(string wann)
+            {
+                if (b.Bote.Warteschlange.Count == 2) mitWartenden++;
+                b = Speicherung.Laden(Speicherung.Speichern(b, b.Wirtschaft!.Konten[geladen++ % 2])).Simulation; // abwechselnd von beiden Rechnern
+                b.Takt.IstPausiert = false; // nach dem Laden steht die Zeit – dann wirkten Befehle sofort statt am Ziel-Tick
+                Gleich(a, b, wann);
+            }
+            void Beide(int haus, Befehl befehl, bool gelingt = true)
+            {
+                var (x, y) = (a.Bote.SofortAusfuehren(a.Wirtschaft!.Konten[haus], befehl), b.Bote.SofortAusfuehren(b.Wirtschaft!.Konten[haus], befehl));
+                Pruefe.Gleich(x, y);
+                if (gelingt) Gelingt(x);
+            }
+            Laden("vor dem Würfeln");
+            var reihe = a.Wirtschaft!.Startreihenfolge!;
+            while (reihe.Phase == Startphase.Wuerfeln)
+            {
+                Beide(reihe.MussWerfen(a.Wirtschaft.Konten[1]) ? 1 : 0, new StartWerfen());
+                Laden("beim Würfeln");
+            }
+            while (reihe.AmZug is { } k)
+            {
+                if (reihe.WirdGesetzt) Beide(0, new RivalSetzen());
+                else Beide(a.Wirtschaft.Konten.ToList().IndexOf(k), a.Wirtschaft.Bauen.Startorte(k)[7]);
+                Laden("beim Setzen");
+            }
+            for (var t = 0; t < Spielzeit.MinutenProTag + 200; t++)
+            {
+                if (t % 90 == 10)
+                    for (var haus = 0; haus < 2; haus++)
+                        foreach (var sim in new[] { a, b })
+                        {
+                            sim.Bote.Verzoegerung = 2;
+                            sim.Bote.Einreihen(sim.Wirtschaft!.Konten[haus], new HauswaechterSetzen((t / 90 + haus) % 2 == 0));
+                            sim.Bote.Verzoegerung = 0;
+                        }
+                if (t % 90 == 11 || t is Spielzeit.MinutenProTag - 1 or Spielzeit.MinutenProTag) Laden($"Minute {t}, {b.Bote.Warteschlange.Count} Befehle warten");
+                a.Tick();
+                b.Tick();
+            }
+            Gleich(a, b, "am Ende");
+            Pruefe.Gleich(2, b.Menschen.Count);
+            Pruefe.Wahr(!b.Wirtschaft!.IstKiHaus(b.Menschen[1].Konto), "Haus 2 führt weiter ein Mensch");
+            Pruefe.Wahr(geladen > 25 && mitWartenden > 10, $"nur {geladen}-mal geladen, {mitWartenden}-mal mit wartenden Befehlen");
+        }),
+
+        ("Mehrere Menschen: Ein Spielstand mit falscher Liste (Haus ohne Konto, zwei Spieler an einem Haus, gleiche Kennung) wird abgelehnt; ohne Liste gilt das Spielerkonto", () =>
+        {
+            var sim = Partie(null, Haeuser(2), 1);
+            var json = Speicherung.Speichern(sim, sim.Wirtschaft!.Konten[1]);
+            string Mit(Action<JsonNode> aendern)
+            {
+                var knoten = JsonNode.Parse(json)!;
+                aendern(knoten);
+                return knoten.ToJsonString();
+            }
+            foreach (var (aendern, teil) in new (Action<JsonNode>, string)[]
+                     {
+                         (k => k["Menschen"]![1]!["Konto"] = 9, "hat kein Haus"), (k => k["Menschen"]![1]!["Konto"] = -1, "hat kein Haus"), (k => k["Menschen"]![1] = null, "hat kein Haus"),
+                         (k => k["Menschen"]![1]!["Konto"] = 0, "gehört im Spielstand zwei Spielern"), (k => k["Menschen"]![1]!["Kennung"] = "rechner-1", "dieselbe Kennung"),
+                     })
+                Pruefe.WirftMitMeldung(() => Speicherung.Laden(Mit(aendern)), teil);
+            var (ohne, spieler) = Speicherung.Laden(Mit(k => k.AsObject().Remove("Menschen")), kennung: "rechner-1");
+            Pruefe.Gleich(0, ohne.Menschen.Count);
+            Pruefe.Gleich("Haus Kranich", spieler!.Inhaber);
+            // Einzelspiel: ein Mensch ohne Namen und Kennung; eine Kennung des Rechners stört nicht
+            var (einzel, konto) = Partieaufbau.Erstellen(Partieeinstellungen.Standard, Daten.Value, new NeuePartie(Rivalen: 1));
+            var (wieder, ich) = Speicherung.Laden(Speicherung.Speichern(einzel, konto), kennung: "rechner-1");
+            Pruefe.Gleich(konto.Inhaber, ich!.Inhaber);
+            Pruefe.Gleich(ich, wieder.Menschen.Single().Konto);
         }),
     };
 }
