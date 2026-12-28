@@ -3519,5 +3519,20 @@ Gemessen auf main 55f424f1d + dieser PR: Köln, fünf Höfe, ein bis drei Wagen 
 | Großer Pferdekarren | 2 | +2,2 (1,4 %) | +2,2 (0,6 %) | 9 |
 | Großer Pferdekarren | 3 | +3,9 (2,4 %) | +2,5 (0,7 %) | 9 |
 
+**Verschiedene Karrenarten.** Gemessen auf main 374ea8a33 + dieser PR: zwei Karren desselben Betriebs, sonst wie oben. Hinter einem kleineren Karren darf der Abstand den zweiten höchstens 15 Minuten aufhalten, hinter einem größeren gilt er ohne Grenze; Vergleich ist die Buchung ohne Abstand zwischen verschiedenen Arten. Zeiten in Spielminuten, Ankunft und Heimkehr im Mittel über beide Karren. Überdeckung im Grundriss, der schnellere Wagen alle 5 cm geprüft.
+
+| Karrenarten (der erste, der zweite) | Ankunft | Heimkehr | längste Verspätung des zweiten | größte Überdeckung | längste Dauer je Rundfahrt | an Höfen |
+|---|---|---|---|---|---|---|
+| Handkarren, Pferdekarren | +1,2 (0,6 %) | +1,2 (0,3 %) | 6 | 2,0 m | 9 | 3 von 5 |
+| Handkarren, Großer Pferdekarren | +5,6 (3,8 %) | +5,6 (1,9 %) | 15 | 0,9 m | 7 | 2 von 5 |
+| Pferdekarren, Handkarren | +8,9 (4,6 %) | +7,3 (1,9 %) | 57 | keine | – | 0 von 5 |
+| Pferdekarren, Großer Pferdekarren | −1,0 (−0,4 %) | +1,1 (0,2 %) | 11 | 2,4 m | 38 | 4 von 5 |
+| Großer Pferdekarren, Handkarren | +2,1 (1,6 %) | +2,1 (0,8 %) | 8 | keine | – | 0 von 5 |
+| Großer Pferdekarren, Pferdekarren | +3,2 (1,4 %) | +4,6 (1,0 %) | 37 | keine | – | 0 von 5 |
+
+- **Ohne die Grenze von 15 Minuten** käme der Große hinter dem Pferdekarren im Mittel 120 / 135 Minuten später an / heim (höchstens 216), dann ohne Überdeckung. Fährt der Handkarren zuerst, reicht der gerechnete Bereich an den Ecken auch ohne Grenze nicht ganz.
+- **Vergleich mit main:** An denselben fünf Hoflagen überdeckt sich auf main (374ea8a33, alter Platz) nur eine Paarung: Pferdekarren und Großer im Norden im Gegenverkehr kurz vor dem Platz, 0,5 m tief, rund 6 Minuten. Dort hält das Bild den hinteren Wagen zurück, auch wenn er im Kern schon weiter ist; am neuen Platz folgt das Bild der Buchung. Für die drei Paarungen hinter einem kleineren Karren ist der neue Stand damit schlechter als main, für die übrigen gleich (null). Gerechnet ohne Godot mit den Fahrregeln des Bildes (`Karrenspiel`), ohne die Manöver am Stellplatz und auf den dort kürzeren Wegen (21 bis 99 m).
+- **Geprüft ist** nur diese Lage (`HofabstandTests`): zwei Karren, zugleich beauftragt, 20 Minuten Halt, fünf Höfe in Köln. Der Test hält Tiefe und Dauer als Obergrenze fest.
+- **Rechenzeit je Suche** (NAS, Hof Schänke, drei Karren derselben Art vom selben Hof schon unterwegs): Handkarren 4,4 → 1,2 ms, Pferdekarren 4,5 → 1,9 ms, Großer 5,8 → 1,8 ms, seit zeitlich getrennte Fahrten zuerst aussortiert werden. Die Buchungen blieben in allen neun Messfällen gleich. Mit einem Karren anderer Art 0,4 bis 8,2 ms; hinter einem kleineren läuft die Suche zweimal.
 - **Warum der Handkarren am meisten wartet:** Der zweite durfte genau dann in die Zufahrt, wenn der erste herauskam. An der Ecke passen beide nicht aneinander vorbei, und bei 0,87 m je Minute dauert es rund 13 Minuten, bis der erste durch ist.
 - **Nicht gemessen:** die Wirkung auf Vermögen und Tagesablauf in einer ganzen Partie.

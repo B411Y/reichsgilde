@@ -360,6 +360,10 @@ static class MarktbuchungFaelleTests
                 for (var j = 0; j < i; j++)
                     if (Steht(w, stehen[i]) is var p && Steht(w, stehen[j]) is var q)
                         Pruefe.Wahr(Math.Abs(p.X - q.X) + Math.Abs(p.Z - q.Z) > 2, $"{sim.Zeit.DatumText}: {stehen[i].Nummer} und {stehen[j].Nummer} stehen beide bei {p.X:0.0}/{p.Z:0.0}");
+            // eine gebuchte Abfahrt, auch eine verschobene, bleibt nie überfällig liegen
+            foreach (var b in alle)
+                if (!b.Erledigt && !b.Losgefahren && b.Karren is { } wer && w.KarrenGibtEs(wer) && ReferenceEquals(w.BuchungVon(wer), b))
+                    Pruefe.Wahr(jetzt <= b.Abfahrt + 1, $"{sim.Zeit.DatumText}: {wer.Heimat.Name} wartet seit {jetzt - b.Abfahrt} Minuten über seine Abfahrt hinaus ({Zeiten(b)})");
             _offen.AddRange(alle.Where(b => !_offen.Contains(b) && !b.Erledigt && b.Losgefahren));
             foreach (var b in _offen.ToList())
             {

@@ -60,6 +60,7 @@ static class LangsameTests
         ("HeumarktPruefzielTests", "Jedes Stück jeder Fahrt", 1),                           // 7,4 s (27.12.2026), alle Fahrten des Kerns mit Gegenproben
         ("HeumarktPruefzielTests", "Ein, zwei und drei Wagen", 1),                          // 12 s (27.12.2026), jede Karrenart von fünf Höfen, alle 5 cm ein Bild
         ("HofabstandTests", "nach dem Laden sucht der nächste Wagen", 1),                   // 4,1 s (28.12.2026), jede Karrenart speichern und laden
+        ("HofabstandTests", "zwei Karren vom selben Betrieb, ganze Fahrt", 1),               // 6,6 s (28.12.2026), neun Paarungen, fünf Höfe, alle 5 cm ein Bild
         ("MarktbuchungFaelleTests", "20 Jahre", 4),                                       // rund 4 × 40 s, jede Buchung gegen alle anderen
         ("MarktbuchungFaelleTests", "Speichern und Laden mitten in einer Partie", 1),     // 12,6 s, drei Tage doppelt mit Prüfsummen
         ("MarktbuchungLadenTests", "Köln, drei Jahre", 1),                                // 8,3 s, Laden in jedem Abschnitt der Fahrten und an jedem Jahreswechsel

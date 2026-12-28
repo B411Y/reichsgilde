@@ -43,8 +43,8 @@ public sealed partial class Stadtwirtschaft
         var hinein = (vomHalt || b.Halt is null) && b.Ziel.Art == Fahrzielart.Betrieb;
         if (!hinaus && !hinein || WegDerBuchung(b, vomHalt) is not { } f) yield break;
         var (bis, minute) = Zeitplan(b, f, vomHalt);
-        if (hinaus) yield return Hofabstand.Zeiten(f, true, bis, minute, b.Klasse);
-        if (hinein) yield return Hofabstand.Zeiten(f, false, bis, minute, b.Klasse);
+        if (hinaus) yield return new Hofabstand.Hoffahrt(f, true, bis, minute, b.Klasse);
+        if (hinein) yield return new Hofabstand.Hoffahrt(f, false, bis, minute, b.Klasse);
     }
 
     /// <summary>Die gerechneten Minuten an jedem Punkt und dazu die Spielminute (kommt an oder fährt weiter).</summary>
