@@ -33,7 +33,7 @@ In Klammern steht die Größe der Arbeit, am Ende die Nummer in der Tabelle.
 21. **Ruß nach einem Brand unvollständig (mittel).** Auf dicken Strohdächern fehlt der Ruß, und manche abgebrannten Häuser sehen von weitem wieder sauber aus. (D402, D403)
 22. **Tresor und Waffenkammer mit Bildern (mittel).** Geldleiher und Wache sehen dort bisher nur Angaben. Bilder und den Kauf der Einrichtung hast du schon mit Ja entschieden. (O62)
 23. **Geldleiher verdient noch zu viel (mittel).** Er liegt nach 20 Jahren etwa 15 % über dem Mittel aller Berufe, wagemutig geführt 24 %. (K105)
-24. **Eigene Karten gehen beim Speichern leicht verloren (mittel).** Bricht das Speichern in der Kartenwerkstatt ab, ist auch die alte Datei weg. (D433)
+24. **Eigene Karten gehen beim Speichern leicht verloren (mittel).** Bricht das Speichern in der Kartenwerkstatt ab, ist auch die alte Datei weg. (D433, erledigt am 28.12.)
 25. **Letzte Reiter der Ratskammer (klein).** Anträge, Stadtglaube und Domprediger haben noch das alte Aussehen, die Kasse schon das neue. (O32)
 
 ## Schnell zu erledigen
@@ -43,22 +43,22 @@ Klein und ohne Entscheidung. Alle Stellen sind im Code nachgesehen, außer sie s
 | Nr. | Was zu tun ist | Bereich |
 |---|---|---|
 | D401 | erledigt (27.12.): Knopf „Zum Wohnhaus von …“: den Ort des fremden Hauses beim Kern erfragen | darstellung |
-| D404 | Grenze für den Mauerweg der Streife von 12 auf 13 m setzen | darstellung |
-| D443 | Bei den Passanten die Nummern vergleichen statt nur die Anzahl | darstellung |
-| D279 | Eigene Farbe für „Wohnhaus“ in der Kapazitätsprüfung | darstellung |
-| D317 | Blätter des Doms ins Vorladen eintragen, Ladezeit messen | darstellung |
-| D394 | Schnee auf 14 Gegenständen der Restflächen: dasselbe Merkmal setzen wie bei den Schmieden (nicht einzeln geprüft) | darstellung |
+| D404 | erledigt (28.12.): Grenze für den Mauerweg der Streife von 12 auf 13 m setzen | darstellung |
+| D443 | erledigt (28.12.): Bei den Passanten die Nummern vergleichen statt nur die Anzahl | darstellung |
+| D279 | erledigt (28.12.): Eigene Farbe für „Wohnhaus“ in der Kapazitätsprüfung | darstellung |
+| D317 | Vorladen erledigt (28.12.), Ladezeit noch offen: Blätter des Doms ins Vorladen eintragen, Ladezeit messen | darstellung |
+| D394 | nicht erledigt, größer als gedacht (Stoffe der 14 Modelle sind einseitig, das Merkmal allein wirkt nicht; siehe [darstellung.md](../bereiche/darstellung.md)): Schnee auf 14 Gegenständen der Restflächen: dasselbe Merkmal setzen wie bei den Schmieden (nicht einzeln geprüft) | darstellung |
 | K108 | erledigt (27.12.): Verkaufen und Handelsauftrag nennen „steht am …“ bzw. „lädt am …“ (Markt, Hafen) statt „ist unterwegs“; ebenso die untere Leiste bei einem einzelnen auswärtigen Karren | kern |
-| K107 | Hinweis in der Kartenprüfung, wenn ein Tor zu nah an einer Mauerecke steht | kern |
-| K111 | Posten eines Handelsauftrags in fester Reihenfolge prüfen und summieren | kern |
-| O40 | Hinweis zu „Härte der Zeit“ um die strengen Winter ergänzen | oberflaeche |
-| O53 | Kundschaft des Geldleihers in seiner Verwaltung zeigen | oberflaeche |
+| K107 | erledigt (28.12.): Hinweis in der Kartenprüfung, wenn ein Tor zu nah an einer Mauerecke steht | kern |
+| K111 | teilweise erledigt (28.12.): Posten eines Handelsauftrags werden in fester Reihenfolge geprüft und summiert; offen: `Zahlenformat` der Stückzahlen und die Ladereihenfolge in `Karren.AuftragAnnehmen` | kern |
+| O40 | erledigt (28.12.): Hinweis zu „Härte der Zeit“ um die strengen Winter ergänzen | oberflaeche |
+| O53 | erledigt (28.12.): Kundschaft des Geldleihers in seiner Verwaltung zeigen | oberflaeche |
 | O55 | erledigt (27.12.): „Euer Geld reicht.“ nicht zeigen, wenn die Fixkosten fehlen | oberflaeche |
-| O56 | Urteile in der Hauschronik als „Urteil“ benennen statt „Ereignis“ | oberflaeche |
-| O11 | Knopf „Erbgut neu würfeln“ im Entwicklerfenster | oberflaeche |
-| O52 | Ungenutzte Hervorhebung des Sitzes in der Ratssitzung entfernen | oberflaeche |
-| M31 | Alten Pfad im Kommentar von `dreiecke_zaehler.py` berichtigen | modelle |
-| M17 | Überholten Modus `--innen --sonderbau` aus `pruefen.py` nehmen | modelle |
+| O56 | erledigt (28.12.): Urteile in der Hauschronik als „Urteil“ benennen statt „Ereignis“ | oberflaeche |
+| O11 | erledigt (28.12.): Knopf „Erbgut neu würfeln“ im Entwicklerfenster | oberflaeche |
+| O52 | erledigt (28.12.): Ungenutzte Hervorhebung des Sitzes in der Ratssitzung entfernen | oberflaeche |
+| M31 | erledigt (28.12.): Alten Pfad im Kommentar von `dreiecke_zaehler.py` berichtigen | modelle |
+| M17 | erledigt (28.12.): Überholten Modus `--innen --sonderbau` aus `pruefen.py` nehmen | modelle |
 
 ## Fragen an den Nutzer
 
@@ -694,7 +694,7 @@ Diese 17 Einträge der alten Liste standen am 27.12. nicht mehr in den Bereichsd
 | D430 | 478 | offen, neu | Fundstelle | (Räume, 26.12.2026) Im eigenen Wohnhaus baut das Spiel unsichtbar auch die alte Stube samt Figuren mit auf (schon vor den … | `NeubauInnenAn` steht in game/scripts/Stadtansicht.Neubau.cs:448 |
 | D431 | 479 | offen, neu | Fundstelle | (Beenden, 26.12.2026) Nach jedem Godot-Update neu prüfen: Der Hänger beim Beenden steckt in Godot (Meldung … | `Schlangenende` steht in game/scripts/Fenster.Beenden.cs:67 |
 | D432 | 480 | offen, neu | nein | (Beenden, 26.12.2026) Beim Einzug baut das Spiel alle Wohnhäuser in einem einzigen Bild (NAS 35 bis 97 s). Wer davor … | – |
-| D433 | 481 | offen, neu | einzeln | (Kartenwerkstatt, 26.12.2026) Karten sicher ersetzen: Die Werkstatt überschreibt Karten und den Felsgruppen-Katalog … | Felskatalog wird direkt überschrieben: game/scripts/Kartenwerkstatt.Felskatalog.cs:41 |
+| D433 | 481 | erledigt (28.12.) | einzeln | (Kartenwerkstatt, 26.12.2026) Karten sicher ersetzen: Die Werkstatt überschreibt Karten und den Felsgruppen-Katalog … | Felskatalog wird direkt überschrieben: game/scripts/Kartenwerkstatt.Felskatalog.cs:41 |
 | D434 | 482 | offen, neu | nein | (Wimpel zum Festmarkt, bekannte Schwäche) Die sieben Stangen am Alten Markt sind kein Hindernis für die Wege: Selten geht … | – |
 | D435 | 483 | offen, neu | Fundstelle | (Passanten, 26.12.2026) Reicht die Grenze von 2 s nicht (leerer user://passanten_vat/, langsamer Rechner), stockt das … | `passanten_vat` steht in game/scripts/Stadtansicht.Passantencache.cs:32 |
 | D436 | 484 | offen, im Spiel prüfen, neu | nein | (Warenkisten) Ladezeit des ersten Raums mit Kisten messen. | – |
@@ -821,7 +821,7 @@ Diese 17 Einträge der alten Liste standen am 27.12. nicht mehr in den Bereichsd
 | K108 | 124 | offen, neu | erledigt (27.12.) | (von Oberfläche) Tooltip am gesperrten „Verkaufen“ im Karrenhof: Steht der Karren am Markt, heißt es trotzdem „ist unterwegs … | Nur `AmBetrieb` wird unterschieden: src/Reichsgilde.Core/Wirtschaft/Stadtwirtschaft.cs:349 |
 | K109 | 125 | wartet auf den Nutzer, neu | einzeln | (Karrenfenster, 26.12.2026) Frage an den Nutzer: Was tut ein automatisch fahrender Karren mit dem Rest, der nicht ins Lager … | Gebaut und als Nutzerfrage vermerkt: docs/bereiche/kern.md:453 |
 | K110 | 126 | offen, neu | nein | (Karrenfenster, 27.12.2026) Einkaufsbegrenzung, zurückgestellt: Der Verwalter könnte Zutaten nur kaufen, soweit sie mit der … | – |
-| K111 | 127 | offen, neu | einzeln | (Karrenfenster, Prüfung 26.12.2026) HandelsauftragVerboten und HandelsauftragStarten: Sind mehrere Posten falsch, hängt der … | src/Reichsgilde.Core/Wirtschaft/Stadtwirtschaft.cs:360 |
+| K111 | 127 | teilweise erledigt (28.12.) | einzeln | (Karrenfenster, Prüfung 26.12.2026) HandelsauftragVerboten und HandelsauftragStarten: Sind mehrere Posten falsch, hängt der … | src/Reichsgilde.Core/Wirtschaft/Stadtwirtschaft.cs:360 |
 | K112 | 128 | offen, neu | einzeln | (Karrenfenster, 26.12.2026) Beim Einmergen in kern/heumarkt-halte: Dort gibt es Karren.Karrennummer (für die Halteplätze, … | Branch `kern/heumarkt-halte` ist nicht auf main |
 
 ### Oberfläche

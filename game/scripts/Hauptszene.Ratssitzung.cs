@@ -48,7 +48,6 @@ public partial class Hauptszene
         GetNode<CanvasLayer>("Oberflaeche").AddChild(_sitzungsTafel);
         _sitzungsTafel.PunktGezeigt += punkt => _stadt.RatssitzungPunkt(punkt);
         _sitzungsTafel.RedeBeendet += _stadt.RatssitzungRednerFort;
-        _sitzungsTafel.AmZug += amt => _stadt.RatssitzungAmZug(amt);
         _sitzungsTafel.StimmeGezeigt += stimme => _stadt.RatssitzungStimme(stimme);
         _sitzungsTafel.Gezaehlt += (stimme, nummer, stand) => _stadt.RatssitzungGezaehlt(stimme, nummer, stand);
         _sitzungsTafel.ErgebnisGezeigt += punkt =>

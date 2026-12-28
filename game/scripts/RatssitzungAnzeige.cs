@@ -85,8 +85,6 @@ public partial class RatssitzungAnzeige : Control
     public event Action<Sitzungspunkt>? PunktGezeigt;
     /// <summary>Der Antragsteller ist fertig, die Abstimmung beginnt.</summary>
     public event Action? RedeBeendet;
-    /// <summary>Dieser Sitz ist am Zug (null: keiner) – nur, solange der Spieler an seinem Sitz stimmt.</summary>
-    public event Action<Amt?>? AmZug;
     /// <summary>Eine Stimme wird gezeigt (Hände-Runde: alle gleichzeitig; auch erneut, wenn das Los entschieden hat).</summary>
     public event Action<Sitzungsstimme>? StimmeGezeigt;
     /// <summary>Der Schreiber hat diese Hand gezählt: laufende Nummer in der Zeile des Ratsbuchs und der Stand aller Zeilen als Text.</summary>
@@ -215,7 +213,6 @@ public partial class RatssitzungAnzeige : Control
         Hide();
         _punkt = null;
         _wiederholung = null;
-        AmZug?.Invoke(null);
         Beendet?.Invoke(wiederholung);
     }
 
