@@ -54,7 +54,7 @@ class Kontakt:
         for (f, g), ids in self.glied.items():
             m = set(ids)
             self.haut_je[f, g] = np.array([q for q in n.f if sum(i in m for i in q) >= 2 and all(info[i].get("f") == f for i in q)])
-        flach = [q for q in n.f if all(info[i].get("teil") in ("teller", "ballen") for i in q)]
+        flach = [q for q in n.f if all(info[i].get("teil") in ("teller", "ballen", "innen", "ecke") for i in q)]
         self.innenhand = np.array(flach)
         self.rohr = {f: Rohr(f) for f in FINGER + "D"}
         self.hand = n.hand
@@ -78,10 +78,14 @@ class Kontakt:
     def teller(self, v, f, g=(2, 3)):
         return self.hand.teller(v[[i for k in g for i in self.glied[f, k]]])
 
+    def handpunkte(self, v):
+        """Punkte auf Handteller, Ballen und Daumenhaut (Ecken, Kantenmitten, Flächenmitten)."""
+        t = v[self.innenhand]
+        return np.concatenate([t.mean(1), t.reshape(-1, 3), (t + np.roll(t, 1, 1)).reshape(-1, 3) / 2])
+
     def an_haut(self, v, h, f):
         """Endglied gegen den Handteller, auch gegen den vom Daumen mitbewegten Ballen."""
-        t = v[self.innenhand]
-        q = np.concatenate([t.mean(1), t.reshape(-1, 3), (t + np.roll(t, 1, 1)).reshape(-1, 3) / 2])
+        q = self.handpunkte(v)
         return min(self.teller(v, f, (3,)).min(), teilfeld(self.rohr[f].setze(h[f]), q, (3,)).min())
 
 
@@ -229,26 +233,23 @@ def zeigen(n, k, alle, zus):
 @schritt("Stab 40 mm")
 def stab(n, k, alle, zus):
     h = alle["Stab 40 mm"]
-    ri = [i for i, x in enumerate(n.info) if x.get("teil") == "teller"]
     beste = None
-    for y0, a0 in ((78, 8), (82, 10)):
+    for y0, a0 in ((78, 8), (80, 10), (84, 10)):
         h = {f: tuple(map(float, w)) for f, w in START["Stab 40 mm"].items()}
+        h["D"] = (6.0, 32.0, 6.0, 20.0, 20.0)
         v = k.haut(h)
         # Stab liegt im Handteller an: nur Höhe und Neigung suchen
-        lage = lambda s: strafe(stabfeld(v[ri], (y0, s[0], a0, s[1])).min(), -.2, -.6) - .02 * s[0] * 0 + .02 * abs(s[1])
+        lage = lambda s: strafe(stabfeld(k.handpunkte(v), (y0, s[0], a0, s[1])).min(), 0, -.5) + .02 * abs(s[1])
         (z0, b0), _ = suche(lage, (-42, 0), (16, 8), [(-60, -28), (-8, 8)], runden=20)
         st = (y0, z0, a0, b0)
-        rest = {}
 
         def an_stab(v, f, w):
-            c = sum(strafe(stabfeld(k.punkte(v, f, (g,)), st).min(), .2, -.6) for g in (1, 2, 3))
-            rest[f] = c
-            return c
+            return sum(strafe(stabfeld(k.punkte(v, f, (g,)), st).min(), .2, -.6) for g in (1, 2, 3))
         schliessen(k, h, "MZRK", an_stab, (14, 16, 18, 4, 6))
-        d = [0]
 
         def dstab(v, w):
-            return 2 * strafe(stabfeld(v[k.glied["D", 3]], st).min(), 0, -.6) + strafe(stabfeld(v[k.glied["D", 2]], st).min(), 1.5, -.6)
+            return 2 * strafe(stabfeld(k.punkte(v, "D", (3,)), st).min(), 0, -.6) \
+                + strafe(stabfeld(k.punkte(v, "D", (2,)), st).min(), 1.5, -.6) + 5 * max(0, -.6 - stabfeld(k.handpunkte(v), st).min())
         daumen(k, h, dstab)
         v = k.haut(h)
         note = sum(an_stab(v, f, h[f]) for f in FINGER) + dstab(v, h["D"]) + .03 * sum(

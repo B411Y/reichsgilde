@@ -94,12 +94,14 @@ def grenzen(datei, aus):
     ruhe = fuenf(d["haltungen"]["Ruhe"])
     n, fig, arm = figur()
     f = []
-    alle = einzeln(ruhe)
+    alle = einzeln(ruhe) + [("Daumen zur " + x, fuenf(h)) for x, h in d.get("kuppen", {}).items() if x != "Kuppe Zeige"]
     for z, (_, r) in enumerate(BLICK):
         for name, h in alle:
             v, nn = fig.haltung(h, normalen=True)
             f.append((name if z == 2 else "", r, [(v, n.f, nn, bild.GRAU), arm]))
-    bild.tafel(aus, f, len(alle), zelle=(172, 240), titel="Jeder Finger einzeln und Grenzen: vom Rücken, von der Daumenseite, von innen",
+    f = [x for teil in (slice(0, 6), slice(6, None)) for z in range(3) for x in f[z * len(alle):(z + 1) * len(alle)][teil]
+         + [("", np.eye(3), [])] * (6 - len(alle[teil]))]
+    bild.tafel(aus, f, 6, zelle=(205, 236), titel="Jeder Finger einzeln und Grenzen: vom Rücken, von der Daumenseite, von innen",
                mitte=(0, 72, -14))
 
 
@@ -144,13 +146,13 @@ def film(datei, ordner, von=0, bis=10 ** 6):
             bilder.append((name, h, griff))
         vorher = t
     os.makedirs(ordner, exist_ok=True)
-    s = bild.szene(1280, 720, 330, 36)
-    bild.text("", 0, -84, 9)
+    s = bild.szene(1280, 720, 410, 48)
+    bild.text("", 0, -108, 10)
     schrift = bpy.context.scene.objects["t"]
     mat = bild.stoff("haut", bild.GRAU)
     st = bild.stoff("arm", bild.STUMPF)
     holz = bild.stoff("holz", HOLZ)
-    lage = [((-100, 0, 0), BLICK[0][1]), ((0, 0, 0), BLICK[1][1]), ((100, 0, 0), BLICK[2][1])]
+    lage = [((-125, 6, 0), BLICK[0][1]), ((0, 6, 0), BLICK[1][1]), ((125, 6, 0), BLICK[2][1])]
     m = np.array([0, 72, -14.])
     hand, stock = [], []
     for ort, r in lage:

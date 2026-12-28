@@ -142,7 +142,7 @@ def weg(ruhe, ziel, t, name):
         h["D"] = tuple(d)
         return h
     if name.startswith("Stab"):  # erst öffnen, dann um den Stab schließen
-        offen = {f: (ziel[f][0], 12, 6, *ziel[f][3:]) for f in FINGER} | {"D": (*ziel["D"][:3], 0, 0)}
+        offen = {f: (ziel[f][0], 12, 6, *ziel[f][3:]) for f in FINGER} | {"D": (*ziel["D"][:4], 0)}
         return mische(ruhe, offen, t / .5) if t < .5 else mische(offen, ziel, (t - .5) / .5)
     return mische(ruhe, ziel, t)
 

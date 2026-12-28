@@ -62,6 +62,8 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 - (von Modelle, Halslänge Runde 3) Ein Bart an einer Zwergin auf dem gesenkten Kopf ist im Spiel noch nicht gesehen. Die Brust von `e_w1` ist an der Stelle des Flecks jetzt sehr glatt (kein gemaltes Schlüsselbein). Alte Punkte, die der Prüfer an `z_w1` und `h_w1` sah und die bleiben: heller senkrechter Fleck vorn am Hals von `h_w1`, dunkle Striche an Halsseite und Nacken, gezackte Kerbe am rechten Träger.
 - (von Leveldesign, 25.12.2026) Torburgen am Hang: Die Torburg steht waagrecht auf der Höhe der Tormitte. In Köln fällt der Boden am Eigelstein- und Severinstor auf der Talseite um rund 0,3 m ab, dort hängt der Fuß der Torburg in der Luft. Unter dem Mauerstumpf schließt seit dem 25.12.2026 die Mauer den Spalt (`Koeln.TorstreckenAnlegen`), unter dem Torbau selbst bleibt er. In eigenen Karten mit Hügeln trifft es jedes Tor am Hang. Empfehlung: `Tor` und `Tor_*` in `stadtmauer.glb` und `stadtmauer_koeln.glb` 0,5 m unter den Boden verlängern. Dazu: Die Mauerstücke haben keine Stirnflächen; an der allgemeinen Torburg bleibt auf der Stadtseite eine Fuge von 11 cm zur Mauer, durch die man hinausschaut (so am Ehrentor bis 25.12.2026, an Kunibert- und Bayentor, in Deutz und auf den anderen Karten rechnerisch weiter). Empfehlung: Stirnflächen am `Mauerstueck`.
 
+- (von Modelle, neue linke Hand) Fertig sind Form, Knochen, Gewichte und Haltungen in Grau; es fehlen Bemalung, rechte Hand, Fernstufen, die Größen je Volk und der Anschluss an die Körper. Der Daumen erreicht die Kuppe des kleinen Fingers nicht ganz (rund 5 mm Luft), weil es keine Mittelhandknochen für Ring- und Kleinfinger gibt. Bei stark gebeugtem, angelegtem Daumen bleibt an der Daumenfalte ein kleiner dunkler Knick.
+
 ## Entscheidungen
 
 ### Tripo-Möbel in der Stube Mensch S1 (Branch phase5/moebel-tripo-s1)
@@ -187,3 +189,14 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 | Bewegungen | Gang und Stand: Ortsspuren der Finger mitgezogen. Raumhaltungen: Mann „Sitzen“ und Frau „Stehen“ nur Fingerdrehungen; der sitzende Mann hält die Hände als lockere Faust auf den Schenkeln und endet wie früher vor der Tischkante (26,7 cm nach vorn, Kante bei 28,9); Mann „Stehen“: Finger bis 13 und Handgelenke bis 9 Grad gedreht, damit die Hände nirgends tiefer im Rock stecken als früher. Frau „Sitzen“: gefaltete Hände bei festem Handgelenk um 3,5 und 4,1 Grad gedreht, sonst steckten die Finger ineinander. `raumhaltung_frau.py` und `raumbewegungen.py` kennen diese Nachrechnung nicht | 27.12.2026 |
 | Laterne und Fackel | Hingen am mittleren Knochen des Mittelfingers. Der liegt jetzt im Finger, damit stach der Fackelstiel durch die Finger bis in den Rock. `Handbahn.cs` rechnet die Stelle nun vom Handknochen aus: außen an der Hand, so weit vorn wie der Mittelfinger, bei Zwergen und Halblingen etwas weiter vorn. Über alle Gangarten und den Stand kommt der Stiel dem Rock bei keinem der acht Körper näher als vorher | 27.12.2026 |
 | Regel | `FingerknochenTests.cs`: Bei allen acht Körpern liegt kein Fingerknochen mehr als 5 mm außerhalb der Haut, und jeder Finger hängt an seinen eigenen Knochen | 27.12.2026 |
+
+### Neue linke Hand von Grund auf (Branch modelle/neue-hand)
+
+| Was | Entscheidung / Stand | Datum |
+|---|---|---|
+| Weg | Ganz neu gebaut, kein altes Handnetz als Ausgangsform. Quelldatei `tools/modelle/haende/hand_links.blend`, gebaut von `bauen.py`; alle Maße in `form.py`, Haltungen in `haltungen.json` | 28.12.2026 |
+| Warum eigenes Skript statt Sculta | Die Kantenringe müssen genau an den Gelenken und Beugefalten liegen, jeder Ring braucht seinen Bezug zum Knochen, und die Naht hat genau 16 Punkte. Das lässt sich nur mit einem handgebauten Netz festlegen | 28.12.2026 |
+| Netz | Bis 2.000 Dreiecke je Hand erlaubt (Teamleiter), gebraucht 1.788. Grundhand 190 x 90 mm, Naht 3 mm vor der Handgelenkfalte | 28.12.2026 |
+| Gewichte | An Daumenfalte und Ballen aus geglätteten Zielstellungen zurückgerechnet (`skelett.falte_glaetten`), sonst fest je Ring. Je Mittelgelenk eine Korrekturform, Regler `skelett.anteil` | 28.12.2026 |
+| Haltungen | Winkel aus dem Bauplan, danach gesucht, bis die Haut berührt (`haltungen.py`): Kontakt geht vor Zahl, die Gelenkgrenzen bleiben. Beim Zeigen und beim Schlüsselgriff spreizt der Daumen mindestens 8 Grad ab, sonst faltet sich die Daumenhaut ein | 28.12.2026 |
+| Prüfung | `messen.py` misst die fertige Datei, auch in den Zwischenbildern der Bewegung | 28.12.2026 |
