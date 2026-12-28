@@ -70,6 +70,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Würfeln um die Startplätze) Mehrspieler: `StartplatzVerfallen` mit den Fristen zählt die Oberfläche noch nicht. Würfelcontroller nur nach Code geprüft.
 - (Bautafel) Bei 200 % auf 1280 × 800 rollt die Tafel „Euer Platz in der Stadt“ stark (alter Stil, nicht Teil des Würfelns).
 - (Fenster Personal, Familie, Rat) P-1 bis P-3 sind am 27.12.2026 entschieden (unter „Entscheidungen“), noch zu bauen nach `docs/entwuerfe/fenster-2712/`.
+- (Personalbuch) Befördern, Einstellen und die Prämie je Arbeiter nennen ihren Sperrgrund nur im Tooltip des Knopfs (Lohnstufe und Prämie an alle haben eine Zeile). Empfehlung: die Zeile ebenso unter den Knopf setzen.
 
 ## Entscheidungen
 
