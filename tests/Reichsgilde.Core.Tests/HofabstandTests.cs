@@ -13,7 +13,7 @@ static class HofabstandTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Hofabstand: drei Wagen vom selben Hof verletzen keine Regel; ein Wagen allein und einer vom Nachbarhof fahren wie bisher", () =>
+        ("Hofabstand: drei Wagen vom selben Hof verletzen keine Regel, der erste fährt sofort los", () =>
         {
             foreach (var typ in BuchungsfahrtTests.Arten)
                 foreach (var (hof, ort) in BuchungsfahrtTests.Hoefe)
