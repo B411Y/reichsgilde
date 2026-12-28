@@ -862,14 +862,23 @@ public partial class Stadtansicht
         return _herdfeuer;
     }
 
-    /// <summary>Das Herdfeuer der Tripo-Feuerstelle: ohne Funken. Bei Größe 1,8 stiegen sie als einzelne Flammenpunkte frei in die Luft vor der Steinwand; die Flammen sollen nur am Feuerboden brennen.</summary>
-    private static FeuerArt? _herdfeuerOhneFunken;
-    private static FeuerArt HerdfeuerOhneFunken()
+    /// <summary>
+    /// Das Feuer im Kamin der Wohnstube: die Zungen bleiben über der Glut (<see cref="Kaminplan.Flammenstreuung"/>), die übrigen Herde und Essen streuen weiter.
+    /// Ohne Funken im Sonderhaus (<see cref="Kaminplan.Sonderhaus"/>): sie stiegen als einzelne Flammenpunkte frei in die Luft.
+    /// </summary>
+    private static FeuerArt? _stubenfeuer, _stubenfeuerOhneFunken;
+    private static FeuerArt Stubenfeuer(bool ohneFunken)
     {
-        if (_herdfeuerOhneFunken is not null) return _herdfeuerOhneFunken;
-        _herdfeuerOhneFunken = (FeuerArt)Herdfeuer().Duplicate();
-        _herdfeuerOhneFunken.Funken = 0;
-        return _herdfeuerOhneFunken;
+        if (_stubenfeuer is null)
+        {
+            _stubenfeuer = (FeuerArt)Herdfeuer().Duplicate();
+            _stubenfeuer.Zungen = Kaminplan.Flammenzungen;
+            _stubenfeuer.Radius = Kaminplan.Flammenradius;
+            _stubenfeuer.Hoehe = Kaminplan.Flammenhoehe;
+            _stubenfeuerOhneFunken = (FeuerArt)_stubenfeuer.Duplicate();
+            _stubenfeuerOhneFunken.Funken = 0;
+        }
+        return ohneFunken ? _stubenfeuerOhneFunken! : _stubenfeuer;
     }
 
     /// <summary>
