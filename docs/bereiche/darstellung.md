@@ -908,3 +908,13 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | CB-5 | Figurenschau im Entwicklerfenster: eine Person nebeneinander in Editor, Porträt, Raum, Stadt nah und fern. | 27.12.2026 |
 | Sperre | Drei Tests verhindern neue Ladestellen, abweichende Kopfhaut am Stadtkörper und doppelte Figurendateien. Ihre Listen dürfen nur kürzer werden. | 27.12.2026 |
 | Ausnahmen für die Bärte (BK-2) | Nutzer: Ja zu zwei Ausnahmen in den Sperren: Ladestellen in `HaarBartKopf.Ruhe.cs` 7 statt 3 (vorhandener Bauweg der Bärte), Kern und Leder der Zopfteile (gleiche Dreiecke, andere Form). | 27.12.2026 |
+
+### Flache Füße im Stand (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Anlass | Nutzer: „Warum steht die Elben auf Zehn Spitzen? Das soll nicht so sein.“ | 28.12.2026 |
+| Ursache | Die Körper sind mit gestrecktem Fuß gebunden, und die Standhaltung nahm Beine und Becken aus dieser Ruhelage. Ferse über dem Boden: Elb 5,4 cm, Elbin 4,4 cm, Zwergin 1,9 cm, Halblingin 1,6 cm; Zwerg und Halbling 0,3 cm, Menschen 0. Der Gang war nicht betroffen. | 28.12.2026 |
+| Behebung | Nur die Standhaltung: Fuß um `SchuhNeigung` zurückgedreht, Becken um `SchuhHub` gesenkt. Körperdateien und Kleidmaße bleiben. Gebackene Stadtkleidung entsteht einmal neu (`KleiderAblage.Fassung` 2). | 28.12.2026 |
+| Größe im Stand | Elbin 5,8 cm, Elb 4,3 cm, Zwergin 1,7 cm und Halblingin 1,4 cm niedriger, etwa wie im Gang. Der Höhensprung zwischen Stehen und Gehen entfällt. | 28.12.2026 |
+| Barfüßige Elbin | Teamleiter: Die Körperdatei bleibt hier unberührt. Ihre im Netz rund gebogene Sohle formt später „modelle“ (Offen in `modelle.md`); der Netztest führt sie bis dahin als benannte Ausnahme. | 28.12.2026 |

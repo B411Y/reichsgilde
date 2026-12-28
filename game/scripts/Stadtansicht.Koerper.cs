@@ -381,7 +381,7 @@ public partial class Stadtansicht
 
     // Geprüfte Standpose der Stufe 20. Gegenüberliegende Gangphasen mitteln, Arme etwas vom Becken lösen.
     // Geht in die Ablage der Kleidung ein: bei Änderung KleiderAblage.Fassung erhöhen.
-    private static Transform3D[] Standpose(Skeleton3D sk, AnimationPlayer spieler, double dauer)
+    private static Transform3D[] Standpose(Skeleton3D sk, AnimationPlayer spieler, double dauer, Kleidmass mass)
     {
         var pose = new Transform3D[sk.GetBoneCount()];
         var viertel = Math.Floor(dauer * 30 / 4 + 0.001) / 30;
@@ -395,6 +395,16 @@ public partial class Stadtansicht
             pose[i] = name is "clavicle" or "upperarm" or "lowerarm" or "hand" or "thumb" or "middle" or "pinky" or "ring" or "index"
                 ? pose[i].InterpolateWith(sk.GetBonePose(i), 0.5f) : ruhe;
             if (name == "upperarm") pose[i] = pose[i].InterpolateWith(ruhe, 0.038f);
+        }
+        // Die Beine stehen in der Ruhelage. Ist der Fuß dort gestreckt, stellt ihn erst das hier flach (Standfuss.cs).
+        if (mass.SchuhNeigung == 0) return pose;
+        var becken = sk.FindBone("pelvis");
+        pose[becken].Origin += sk.GetBoneGlobalRest(sk.GetBoneParent(becken)).Basis.Inverse() * new Vector3(0, mass.SchuhHub, 0);
+        foreach (var fuss in new[] { sk.FindBone("foot_l"), sk.FindBone("foot_r") })
+        {
+            static System.Numerics.Quaternion Lage(Transform3D t) => t.Basis.GetRotationQuaternion() is var q ? new(q.X, q.Y, q.Z, q.W) : default;
+            var flach = Standfuss.Flach(Lage(sk.GetBoneGlobalRest(sk.GetBoneParent(fuss))), Lage(sk.GetBoneGlobalRest(fuss)), mass.SchuhNeigung);
+            pose[fuss].Basis = new Basis(new Quaternion(flach.X, flach.Y, flach.Z, flach.W)).Scaled(pose[fuss].Basis.Scale);
         }
         return pose;
     }

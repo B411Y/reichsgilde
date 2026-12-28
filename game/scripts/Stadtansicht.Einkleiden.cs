@@ -158,7 +158,7 @@ public partial class Stadtansicht
         var gesund = spieler.GetAnimation(art.Gang);
         gesund.LoopMode = Animation.LoopModeEnum.Linear;
         spieler.Play(art.Gang);
-        var stand = _standposen.GetValueOrDefault(art.Datei) ?? Standpose(skelett, spieler, gesund.Length);
+        var stand = _standposen.GetValueOrDefault(art.Datei) ?? Standpose(skelett, spieler, gesund.Length, KleidmassFuer(art.Datei));
         yield return "Standhaltung";
         var name = new Ergebnis<string>();
         foreach (var schritt in hinkt is { } bein
