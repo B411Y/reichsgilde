@@ -5,8 +5,11 @@ using System.Text;
 namespace Reichsgilde;
 
 /// <summary>
-/// Schreibt eine Datei so, dass bei jedem Fehler die bisherige erhalten bleibt: erst eine Nebendatei (<c>.neu</c>), dann ihre Länge prüfen
-/// (bei voller Platte kann ein Teil fehlen), zuletzt in einem Schritt über das Ziel schieben. Ohne Godot, damit die Tests es prüfen.
+/// Schreibt eine Datei so, dass bei jedem Fehler die bisherige erhalten bleibt: erst eine eigene, neu angelegte Nebendatei im selben Ordner
+/// (<c>&lt;name&gt;.&lt;zufall&gt;.neu</c>), auf die Platte bringen, ihre Länge prüfen (bei voller Platte kann ein Teil fehlen), zuletzt in einem
+/// Schritt über das Ziel schieben. Eine schreibgeschützte Datei bleibt geschützt, unter Linux behält sie ihre Rechte, bei einer Verknüpfung wird
+/// die Datei dahinter ersetzt. Bricht das Programm ab, kann die Nebendatei liegen bleiben; sie endet nicht auf <c>.json</c> und wird nie geladen.
+/// Ohne Godot, damit die Tests es prüfen. Für Spielstände, Karten und den Felsgruppen-Katalog.
 /// </summary>
 public static class Dateiersetzen
 {
@@ -16,23 +19,46 @@ public static class Dateiersetzen
     /// <returns>null, wenn alles geschrieben ist, sonst der Fehler.</returns>
     public static Exception? Schreiben(string pfad, Func<string> inhalt, Action<string, string>? schreiben = null)
     {
-        var neu = pfad + ".neu";
+        string? neu = null; // erst gesetzt, wenn diese Nebendatei von uns angelegt ist: nur sie darf gelöscht werden
         try
         {
             var text = inhalt();
-            if (schreiben is null) File.WriteAllText(neu, text); // UTF-8 ohne Vorspann
-            else schreiben(neu, text);
-            var (ist, soll) = (new FileInfo(neu).Length, Encoding.UTF8.GetByteCount(text));
-            if (ist != soll) throw new IOException($"Datei unvollständig: {ist} von {soll} Bytes", PlatteVoll);
-            File.Move(neu, pfad, overwrite: true); // auch unter Windows ohne vorheriges Löschen des Ziels
+            var bytes = Encoding.UTF8.GetBytes(text); // UTF-8 ohne Vorspann
+            // Verschieben ersetzte sonst die Verknüpfung selbst durch eine gewöhnliche Datei.
+            var ziel = new FileInfo(pfad).LinkTarget is null ? pfad : File.ResolveLinkTarget(pfad, returnFinalTarget: true)!.FullName;
+            var vorhanden = File.Exists(ziel);
+            if (vorhanden) SchreibschutzPruefen(ziel);
+            var name = $"{ziel}.{Path.GetRandomFileName()}.neu";
+            using (var datei = new FileStream(name, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                neu = name;
+                if (schreiben is null)
+                {
+                    datei.Write(bytes);
+                    datei.Flush(flushToDisk: true); // vor dem Tausch auf der Platte, sonst wäre nach Stromausfall die neue Datei leer
+                }
+            }
+            schreiben?.Invoke(neu, text);
+            var ist = new FileInfo(neu).Length;
+            if (ist != bytes.Length) throw new IOException($"Datei unvollständig: {ist} von {bytes.Length} Bytes", PlatteVoll);
+            if (vorhanden && !OperatingSystem.IsWindows()) File.SetUnixFileMode(neu, File.GetUnixFileMode(ziel));
+            File.Move(neu, ziel, overwrite: true); // auch unter Windows ohne vorheriges Löschen des Ziels
             return null;
         }
         catch (Exception fehler)
         {
-            try { File.Delete(neu); }
+            try { if (neu is not null) File.Delete(neu); }
             catch (Exception) { /* die halbe Nebendatei bleibt liegen; die Liste zeigt sie nicht, gemeldet wird der erste Fehler */ }
             return fehler;
         }
+    }
+
+    /// <summary>Verschieben umgeht unter Linux den Schreibschutz der Zieldatei (es zählt nur der Ordner), deshalb vorher selbst prüfen.</summary>
+    private static void SchreibschutzPruefen(string ziel)
+    {
+        if (new FileInfo(ziel).IsReadOnly) throw new UnauthorizedAccessException($"Schreibgeschützt: {ziel}");
+        // Öffnen ohne zu kürzen: fängt fehlende Rechte, die das Merkmal nicht zeigt (etwa Zugriffslisten unter Windows).
+        using var probe = new FileStream(ziel, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
     }
 
     private const int PlatteVoll = unchecked((int)0x80070070);
