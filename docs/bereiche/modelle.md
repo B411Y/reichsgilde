@@ -64,6 +64,9 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 - (von Modelle, Frisuren) Die Haarkarten der Stadt unterscheiden im Zwischenspeicher nicht nach Körperart. Wichtig, sobald mehrere Völker dieselbe Frisur-ID teilen.
 - (von Darstellung) Fuß der Elbin in `figuren/koerper/e_w1.glb` gerade formen: Die Sohle ist im Netz rund gebogen. Im flachen Stand liegen barfuß der Ballen 0,7 cm, die Ferse 1,6 cm und die Zehen 2,7 cm über dem Boden (gemessen am 28.12.2026); Knochendrehung gleicht das nicht aus. Mit Schuhen steht sie flach, barfuß zeigt das Spiel sie heute nirgends, erst mit Körper im Editor (Leinenwäsche). Schuh- und Strumpfmaße hängen am Fuß (`kleidmass_e_w1.json`: `Schuh`, `SchuhNeigung`, `SchuhHub`, `StrumpfTief`; Werkzeug `g1_kleidmass.py`) und die Standhaltung an `SchuhNeigung` und `SchuhHub` (`Standfuss.cs`), alles zusammen neu messen. Danach die Ausnahme `ElbinHoch`/`ElbinSchief` in `StandfussTests.cs` streichen. Erst nach der neuen Hand, sie ändert dieselben Körperdateien.
 - (von darstellung) Öfen bei Alchimist, Parfumeur, Wirt und Prediger (Wachsherd): „Ziegelmauer“ steht jetzt in `materialarten.json` (Mauer), im Spiel wirkt das erst nach dem Neuexport von `alchimist_innen.glb`, `parfumeur_innen.glb`, `wirt_innen.glb` und `prediger_innen.glb` (Blender; die Materialart ist je Fläche in UV.y eingebacken, die Ofenflächen tragen dort noch 0).
+- (von Darstellung, Kaminhals der Wohnstuben) Elben, Stufe 1, Grundform 1 bis 4: Aus der Nähe bleibt an der Naht zwischen Haube und Hals eine feine bräunliche Linie mit gespiegeltem Muster.
+- (von Darstellung, Kaminhals der Wohnstuben) Menschen, Stufe 1, Grundform 2: Im Pixel-Look sind aus der Nähe zwei dünne Linien knapp über der Haube zu sehen.
+- (von Darstellung, Kaminhals der Wohnstuben) Zwerge, Stufe 1: Aus der Nähe bleibt über der Haube ein dunkler Kragen, der Hals darüber ist etwas heller.
 
 ## Entscheidungen
 

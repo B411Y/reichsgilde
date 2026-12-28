@@ -14,6 +14,46 @@ public partial class Stadtansicht
     private static float KesselschwenkStart =>
         float.TryParse(NeubauOption("--kesselschwenk"), System.Globalization.CultureInfo.InvariantCulture, out var anteil) ? Mathf.Clamp(anteil, 0f, 1f) : 0f;
 
+    /// <summary>
+    /// Stufe 1: Der Hals über der Haube steckt in der Stube (er reicht je Stube bis unters Dach, tools/modelle/kamine/hals.py) und bekommt den
+    /// Stoff der Haube (haubenhals.gdshader: an der Naht wie die Haube, nach oben in eine ruhige Stelle des Blatts übergeblendet).
+    /// </summary>
+    private static void HaubenhalsEinkleiden(Node3D wurzel, Node3D halter, Kaminplan plan)
+    {
+        if (wurzel.FindChild("Haubenhals", true, false) is not MeshInstance3D hals)
+        {
+            GD.PushError($"[kamin] {plan}: Haubenhals fehlt in der Stube {wurzel.SceneFilePath}");
+            return;
+        }
+        // Menschen haben keinen eigenen Haubenknoten: dort ist es der ganze Kamin
+        if ((halter.FindChild("Haube_Stufe_1", true, false) ?? halter.FindChild("Kamin_Mensch", true, false)
+                ?? halter.FindChild("Kamin_Mensch_S1_G1", true, false)) is not MeshInstance3D haube)
+        {
+            GD.PushError($"[kamin] {plan.KaminDatei}: Haube fehlt, der Hals von {plan} bliebe ohne Stoff");
+            return;
+        }
+        if (haube.GetActiveMaterial(0) is not BaseMaterial3D haubenstoff)
+        {
+            GD.PushError($"[kamin] {plan.KaminDatei}: die Haube hat keinen Stoff für den Hals von {plan}");
+            return;
+        }
+        const string Datei = "res://assets/shader/haubenhals.gdshader";
+        if (GD.Load<Shader>(Datei) is not { } shader)
+        {
+            GD.PushError($"[kamin] {Datei} fehlt, der Hals von {plan} bliebe ohne Stoff");
+            return;
+        }
+        var stoff = new ShaderMaterial { Shader = shader };
+        stoff.SetShaderParameter("farbton", haubenstoff.AlbedoColor);
+        stoff.SetShaderParameter("farbe", haubenstoff.AlbedoTexture);
+        stoff.SetShaderParameter("normalbild", haubenstoff.NormalEnabled ? haubenstoff.NormalTexture : null);
+        stoff.SetShaderParameter("relief", haubenstoff.NormalScale);
+        stoff.SetShaderParameter("verdeckung", haubenstoff.AOEnabled ? haubenstoff.AOTexture : null);
+        stoff.SetShaderParameter("verdeckung_licht", haubenstoff.AOLightAffect);
+        hals.MaterialOverride = stoff;
+        hals.CastShadow = GeometryInstance3D.ShadowCastingSetting.DoubleSided;
+    }
+
     /// <summary>Stellt Kamin, Arm und Glut in die Stube. Nach <see cref="NeubauEinkleiden"/> aufrufen: Die Modelle behalten ihre eigenen Stoffe.</summary>
     private void KaminEinsetzen(Node3D wurzel, Kaminplan plan)
     {
@@ -44,6 +84,7 @@ public partial class Stadtansicht
                 netz.CastShadow = GeometryInstance3D.ShadowCastingSetting.DoubleSided;
             halter.AddChild(kamin);
         }
+        if (plan.Stufe == 1) HaubenhalsEinkleiden(wurzel, halter, plan);
         // Die Armdatei trägt alle vier Völker und die Fernnetze: nur der Zweig dieses Volks bleibt
         if (KaminTeil(Kaminplan.ArmDatei) is { } arme)
         {
