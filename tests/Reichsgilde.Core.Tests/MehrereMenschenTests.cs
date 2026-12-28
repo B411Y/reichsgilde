@@ -146,6 +146,7 @@ static class MehrereMenschenTests
                 }
                 Pruefe.Gleich(alt.Endgrund, neu.Endgrund);
                 Pruefe.Gleich(erlischt ? "Das Haus Hammerschmid ist ohne Erben erloschen." : "Haus Hammerschmid konnte die Schulden nicht begleichen.", neu.Endgrund);
+                alt.EndetOhneMenschen = true; // die Regel selbst zählt zum Zustand, alles andere muss auch ohne sie gleich sein
                 Gleich(alt, neu, erlischt ? "erloschen" : "bankrott");
             }
         }),
@@ -374,10 +375,93 @@ static class MehrereMenschenTests
             // Einzelspiel: ein Mensch ohne Namen und Kennung; eine Kennung des Rechners stört nicht
             var (einzel, konto) = Partieaufbau.Erstellen(Partieeinstellungen.Standard, Daten.Value, new NeuePartie(Rivalen: 1));
             var text = Speicherung.Speichern(einzel, konto);
-            Pruefe.Wahr(!text.Contains("\"Menschen\"") && !text.Contains("EndetOhneMenschen"), "das Einzelspiel schreibt denselben Spielstand wie zuvor");
+            Pruefe.Wahr(!text.Contains("\"Menschen\"") && !text.Contains("EndetOhneMenschen"), "ohne die Regel schreibt das Einzelspiel denselben Spielstand wie zuvor");
+            // so schreibt ihn das Spiel: Die Hauptszene schaltet die Regel ein, sonst kommt nichts dazu
+            einzel.EndetOhneMenschen = true;
+            var (mitRegel, ohneRegel) = (JsonNode.Parse(Speicherung.Speichern(einzel, konto, DateTime.UnixEpoch))!.AsObject(), JsonNode.Parse(text)!.AsObject());
+            Pruefe.Gleich("EndetOhneMenschen", string.Join(",", mitRegel.Select(f => f.Key).Except(ohneRegel.Select(f => f.Key))));
+            Pruefe.Gleich(true, (bool)mitRegel["EndetOhneMenschen"]!);
+            mitRegel.Remove("EndetOhneMenschen");
+            mitRegel["Gespeichert"] = ohneRegel["Gespeichert"]!.DeepClone();
+            Pruefe.Wahr(JsonNode.DeepEquals(mitRegel, ohneRegel), "die Regel ändert am übrigen Spielstand nichts");
             var (wieder, ich) = Speicherung.Laden(text, kennung: "rechner-1");
             Pruefe.Gleich(konto.Inhaber, ich!.Inhaber);
             Pruefe.Gleich(ich, wieder.Menschen.Single().Konto);
+        }),
+
+        ("Mehrere Menschen: Ein Spielstand, der ein KI-Haus als Haus eines Menschen ausgibt, wird abgelehnt – über die Liste, über das Spielerkonto und beim Würfeln um die Startplätze", () =>
+        {
+            string Mit(string json, Action<JsonNode> aendern)
+            {
+                var knoten = JsonNode.Parse(json)!;
+                aendern(knoten);
+                return knoten.ToJsonString();
+            }
+            foreach (var (karte, wuerfeln) in new[] { ((string?)null, false), ("messstadt", true) }) // beim Würfeln ist die KI noch nicht angemeldet
+            {
+                var sim = Partie(karte, Haeuser(2), 2, wuerfeln: wuerfeln);
+                var konten = sim.Wirtschaft!.Konten;
+                var json = Speicherung.Speichern(sim, konten[1]);
+                Pruefe.Gleich(konten[1].Inhaber, Speicherung.Laden(json).Spieler!.Inhaber); // Gegenprobe: unverändert lädt er
+                Pruefe.WirftMitMeldung(() => Speicherung.Laden(Mit(json, k => k["Menschen"]![1]!["Konto"] = 2), kennung: "rechner-2"), $"{konten[2].Inhaber} steht in der Liste der Spieler, wird aber von der KI geführt");
+                Pruefe.WirftMitMeldung(() => Speicherung.Laden(Mit(json, k => k["Menschen"]!.AsArray().Add(new JsonObject { ["Konto"] = 3, ["Kennung"] = "fremd" }))), $"{konten[3].Inhaber} steht in der Liste");
+                foreach (var kennung in new[] { null, "rechner-1" }) // auch wer sein eigenes Haus über die Kennung fände
+                {
+                    Pruefe.WirftMitMeldung(() => Speicherung.Laden(Mit(json, k => k["Spielerkonto"] = 2), kennung: kennung), $"{konten[2].Inhaber} soll das Haus des Spielers sein, wird aber von der KI geführt");
+                    Pruefe.WirftMitMeldung(() => Speicherung.Laden(Mit(json, k => k["Spielerkonto"] = 9), kennung: kennung), "Nr. 9");
+                    Pruefe.WirftMitMeldung(() => Speicherung.Laden(Mit(json, k => k["Spielerkonto"] = -1), kennung: kennung), "Nr. -1");
+                }
+                Pruefe.WirftMitMeldung(() => Speicherung.Laden(Mit(json, k => k["Menschen"]!.AsArray().RemoveAt(1))), $"{konten[1].Inhaber} soll das Haus des Spielers sein, fehlt aber in der Liste");
+                Pruefe.WirftMitMeldung(() => Speicherung.Speichern(sim, konten[2]), "wird aber von der KI geführt"); // so ein Spielstand entsteht gar nicht erst
+
+                // Einzelspiel: keine Liste, nur das Spielerkonto
+                var einzeln = Partie(karte, new[] { new Spielerhaus("Hammerschmid") }, 2, wuerfeln: wuerfeln);
+                var text = Speicherung.Speichern(einzeln, einzeln.Wirtschaft!.Konten[0]);
+                Pruefe.Wahr(!text.Contains("\"Menschen\""), "das Einzelspiel schreibt keine Liste");
+                Pruefe.Gleich("Haus Hammerschmid", Speicherung.Laden(text).Spieler!.Inhaber);
+                Pruefe.WirftMitMeldung(() => Speicherung.Laden(Mit(text, k => k["Spielerkonto"] = 1)), "wird aber von der KI geführt");
+            }
+        }),
+
+        ("Mehrere Menschen: Hat keiner von mehreren eine Kennung, bekommt kein Rechner still das Haus dessen, der gespeichert hat; im Einzelspiel bleibt es dabei", () =>
+        {
+            var ohneKennung = Haeuser(3).Select(h => h with { Kennung = null }).ToList();
+            var sim = Partie(null, ohneKennung, 1);
+            var json = Speicherung.Speichern(sim, sim.Wirtschaft!.Konten[1]);
+            foreach (var kennung in new[] { null, "rechner-1", "rechner-2" })
+            {
+                var (geladen, spieler) = Speicherung.Laden(json, kennung: kennung);
+                Pruefe.Gleich(null, spieler);
+                Pruefe.Gleich("Haus Hammerschmid,Haus Kranich,Haus Falkner", string.Join(",", geladen.Menschen.Select(m => m.Konto.Inhaber))); // daraus lässt sich wählen
+                Pruefe.Gleich(Zustandspruefsumme.Berechnen(sim), Zustandspruefsumme.Berechnen(geladen));
+            }
+            Pruefe.Gleich(1, Speicherung.Kopf(json).Spielerkonto); // wer gespeichert hat, steht weiter im Kopf
+            // hat auch nur einer eine Kennung, gilt sie; die anderen bekommen kein fremdes Haus
+            var eine = Partie(null, new[] { ohneKennung[0], ohneKennung[1] with { Kennung = "rechner-2" } }, 1);
+            var text = Speicherung.Speichern(eine, eine.Wirtschaft!.Konten[0]);
+            Pruefe.Gleich("Haus Kranich", Speicherung.Laden(text, kennung: "rechner-2").Spieler!.Inhaber);
+            Pruefe.Gleich(null, Speicherung.Laden(text, kennung: "rechner-1").Spieler);
+            // ein Mensch ohne Kennung, mit und ohne Spielernamen: überall sein Haus
+            foreach (var haus in new[] { ohneKennung[0], ohneKennung[0] with { Spielername = null } })
+            {
+                var allein = Partie(null, new[] { haus }, 1);
+                var stand = Speicherung.Speichern(allein, allein.Wirtschaft!.Konten[0]);
+                foreach (var kennung in new[] { null, "rechner-1" }) Pruefe.Gleich("Haus Hammerschmid", Speicherung.Laden(stand, kennung: kennung).Spieler!.Inhaber);
+            }
+        }),
+
+        ("Mehrere Menschen: Die Prüfsumme merkt, wenn nur ein Rechner die Regel „endet ohne Menschen“ eingeschaltet hat – sonst bleibt sie, wie sie war", () =>
+        {
+            var (a, b) = (OhneKarte(2, endet: false), OhneKarte(2, endet: false));
+            var vorher = Zustandspruefsumme.Berechnen(a);
+            Pruefe.Gleich(vorher, Zustandspruefsumme.Berechnen(b));
+            b.EndetOhneMenschen = true;
+            Pruefe.Wahr(Zustandspruefsumme.Berechnen(b) != vorher, "die Regel fehlt in der Prüfsumme");
+            Pruefe.Gleich(Zustandspruefsumme.Berechnen(b), Zustandspruefsumme.Berechnen(Speicherung.Laden(Speicherung.Speichern(b)).Simulation));
+            a.EndetOhneMenschen = true;
+            Pruefe.Gleich(Zustandspruefsumme.Berechnen(a), Zustandspruefsumme.Berechnen(b));
+            a.EndetOhneMenschen = false;
+            Pruefe.Gleich(vorher, Zustandspruefsumme.Berechnen(a));
         }),
 
         ("Mehrspieler: Von außen lässt sich an Häusern, Betrieben, Karren, Arbeitern und Uhr nichts setzen – das geht nur mit Befehlen", () =>

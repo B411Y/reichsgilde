@@ -15,7 +15,7 @@ static class Dauertestregeln
     /// <summary>Der Zustand ohne das, was auch die Prüfsumme des Kerns weglässt (<see cref="Reichsgilde.Core.Mehrspieler.Zustandspruefsumme"/>).</summary>
     public static Speicherstand Stand(Simulation sim, bool ganz) => Speicherung.Erstellen(sim, null, DateTime.UnixEpoch) with
     {
-        Titel = "", Tempo = 1, Spielerkonto = null, Warteschlange = null, EndetOhneMenschen = false,
+        Titel = "", Tempo = 1, Spielerkonto = null, Warteschlange = null,
         // Daten und Karte ändern sich in der Partie nicht (Bauwesen: „Die Karte wird einmal gesetzt und in der Partie nicht verändert“) – für den
         // Vergleich nach jedem Befehl wären sie nur Ballast; beim Laden und am Ende zählen sie mit.
         Daten = ganz ? sim.Wirtschaft!.Daten : null, Karte = ganz ? sim.Wirtschaft!.Karte : null,
