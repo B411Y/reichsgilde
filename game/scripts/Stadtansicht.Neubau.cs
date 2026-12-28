@@ -310,6 +310,8 @@ public partial class Stadtansicht
                         break; // Wappen und Fahne: die Farbe des Besitzers setzt ModellEinsetzen wie bei den bisherigen Häusern
                     case "Behang" or "Behangsaum":
                         break; // Wandbehang der Stube: eigener Stoff, Farbe aus der Hausfarbe (NeubauInnenBeleben, Behangfarbe.cs)
+                    case "Haubenhals":
+                        break; // Hals über der Kaminhaube: den Stoff der Haube gibt ihm KaminEinsetzen
                     case var tripo when tripo.StartsWith(MoebelTripoName, StringComparison.Ordinal):
                         // Tripo-Möbel der Stube: eigene Farbtextur behalten statt Trim-Sheet, Verdeckung auf UV2 aus dem AO-Array (moebel_tripo.gdshader).
                         // Das Material liegt im Netz selbst (bei neu angelegtem Netz); ein zweites Haus liest es dort wieder

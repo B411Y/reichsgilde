@@ -43,6 +43,14 @@ public partial class Stadtansicht
             foreach (var netz in kamin.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
                 netz.CastShadow = GeometryInstance3D.ShadowCastingSetting.DoubleSided;
             halter.AddChild(kamin);
+            // Elben und Halblinge, Stufe 1: Der Hals über der Haube steckt in der Stube (er reicht je Stube bis unters Dach) und bekommt ihren Stoff;
+            // seine UV setzen ihre Abwicklung fort (tools/modelle/kamine/hals.py)
+            if (wurzel.FindChild("Haubenhals", true, false) is MeshInstance3D haubenhals
+                && kamin.FindChild("Haube_Stufe_1", true, false) is MeshInstance3D haube)
+            {
+                haubenhals.MaterialOverride = haube.GetActiveMaterial(0);
+                haubenhals.CastShadow = GeometryInstance3D.ShadowCastingSetting.DoubleSided;
+            }
         }
         // Die Armdatei trägt alle vier Völker und die Fernnetze: nur der Zweig dieses Volks bleibt
         if (KaminTeil(Kaminplan.ArmDatei) is { } arme)

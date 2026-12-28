@@ -439,6 +439,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Stadtkleidung, 27.12.2026) Der Strumpf steht über den Schuhrand: beim Menschenmann vorn als heller Zipfel (2,7 mm in Ruhe, bis 7,5 mm im Gang), bei Zwergin und Halblingsfrau hinten an der Ferse (im Gang gerechnet bis 20 und 15 mm). Ursache sind die Schuh- und Strumpfmaße in `kleidmass_<id>.json`; zuerst die vorhandene Anpassung `StrumpfTief` (bisher nur Elbin) auch dort probieren. Elbin nicht gemessen.
 - (Kamine, 27.12.2026) Ein gemeinsames Menschenkamin-Modell mit Wechselteilen statt drei Modellen (eigene Texturen; Stufe 1, Grundform 1 ist hinten 71 statt 48 cm tief). Nicht begonnen.
 - (Kamine, 27.12.2026) Rühren am Kessel samt Stand und Blick der Figur: eigener Auftrag.
+- (Kamine, 28.12.2026) Auch bei Menschen (Grundform 2 bis 4) und Zwergen (alle Grundformen) der Stufe 1 steht über der Haube der graue Schornstein mit Kante. Nicht angefasst (KA-1 galt Elben und Halblingen); ob er dort auch die Farbe der Haube bekommt, entscheidet der Nutzer.
 - (Porträt, 27.12.2026) em08 und em10 zeigen von schräg oben einen schmalen hellen Scheitel.
 - (Porträt, 27.12.2026) Kurzbart 9, 41d, Bartzopf und Gabelbart: In sehr großer Ansicht endet das Haar unten vor der Oberlippe noch leicht gezackt, dazwischen sieht man einen schmalen hellen Hautstreifen.
 - (Charakterbaukasten, 27.12.2026) Schritt 2: Der Stadtkörper nimmt den Kopf aus `koepfe/`. Probe mit der Menschenfrau, erst nach Hals, Fingern und Gesichtshaut. Alle Schritte in `docs/CHARAKTERBAUKASTEN.md`.
@@ -889,6 +890,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Schatten | Kessel und Arm werfen keinen Schatten (dunkler Kreis mitten im Feuer, Streifen an der Wand). Die Kaminschale wirft ihren Schatten mit beiden Seiten, sonst schien das Herdlicht durch ihre Rückseiten als heller Streifen an die Wand. | 28.12.2026 |
 | Gespiegelt | Stufe 1, Grundform 2 und 3: dasselbe Modell mit x-Maßstab −1 am gemeinsamen Elternknoten. | 27.12.2026 |
 | Platz schaffen | Regal der Stufen 4 und 5 26 cm, Vorratsbrett der Zwerge (Stufe 1) 15 cm vom Kamin weg; im ersten Menschenhaus steht der Eimer nicht mehr am Kochplatz. Bei den Halblingen ab Stufe 2 hängt das Hauswappen jetzt auf der anderen Seite des Kaminhalses, neben dem Hals verdeckte er es zur Hälfte. | 27.12.2026 |
+| Hals der Haube (KA-1) | Nutzer: Ja. Bei Elben und Halblingen, Stufe 1 (alle vier Grundformen), bekommt der alte graue Schornstein über der Haube ihre helle Farbe, ohne harte Kante. Die Form bleibt; er ist aus „Raum“ in den Knoten `Haubenhals` gewandert, trägt im Spiel den Stoff der Haube, und seine UV setzen ihre Abwicklung fort (`tools/modelle/kamine/hals.py`). Keine neue Textur. | 28.12.2026 |
 | Rühren | Nicht Teil dieses Schritts; der Arm lässt sich über `KesselSchwenken` stellen (Prüfoption `--kesselschwenk`). | 27.12.2026 |
 ### Leere Sammelknoten der Passanten (PR #…)
 

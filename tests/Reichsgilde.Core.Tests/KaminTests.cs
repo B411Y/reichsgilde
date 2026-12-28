@@ -87,6 +87,21 @@ static class KaminTests
             }
         }
 
+        /// <summary>Alle Eckpunkte eines Netzknotens mit ihrer Stelle im Blatt.</summary>
+        public IEnumerable<(Vector3 Ort, Vector2 Uv)> Ecken(string knoten)
+        {
+            var lage = Lage(knoten);
+            foreach (var flaeche in J.GetProperty("meshes")[Knoten[knoten].GetProperty("mesh").GetInt32()].GetProperty("primitives").EnumerateArray())
+            {
+                var attribute = flaeche.GetProperty("attributes");
+                var ort = Werte(attribute.GetProperty("POSITION").GetInt32(), 3);
+                var uv = Werte(attribute.GetProperty("TEXCOORD_0").GetInt32(), 2);
+                var zahl = J.GetProperty("accessors")[attribute.GetProperty("POSITION").GetInt32()].GetProperty("count").GetInt32();
+                for (var i = 0; i < zahl; i++)
+                    yield return (new Vector3(ort(i, 0), ort(i, 1), ort(i, 2)) + lage, new Vector2(uv(i, 0), uv(i, 1)));
+            }
+        }
+
         public IEnumerable<string> Netze => Knoten.Where(k => k.Value.TryGetProperty("mesh", out _)).Select(k => k.Key);
 
         Func<int, int, float> Werte(int nummer, int felder)
@@ -267,6 +282,40 @@ static class KaminTests
             }
         }),
 
+        ("Kamin: Bei Elben und Halblingen, Stufe 1, setzt der Hals über der Haube sie ohne Sprung fort; vom grauen Schornstein ist nichts übrig", () =>
+        {
+            var spiel = File.ReadAllText(Path.Combine(Modelle(), "..", "..", "scripts", "Stadtansicht.Kamin.cs"));
+            Pruefe.Wahr(spiel.Contains("haubenhals.MaterialOverride = haube.GetActiveMaterial(0);"), "Der Hals bekommt den Stoff der Haube nicht");
+            var zahl = 0;
+            foreach (var (name, plan) in Stuben())
+            {
+                if (plan.Stufe != 1 || plan.Volk is not ("elb" or "halbling")) continue;
+                zahl++;
+                var stube = new Glb(Datei(name));
+                var (feuer, zumRaum, quer) = Richtungen(stube, plan);
+                var haube = new Glb(Datei(plan.KaminDatei)).Ecken("Haube_Stufe_1").ToList();
+                var naht = haube.Max(e => e.Ort.Y);
+                Vector3 Kaminraum(Vector3 p) => new(Vector3.Dot(p - feuer, quer), p.Y - Kaminplan.Boden, Vector3.Dot(p - feuer, zumRaum));
+                foreach (var (a, b, c) in stube.Dreiecke("Raum"))
+                {
+                    var (min, max) = Kasten(new[] { (Kaminraum(a), Kaminraum(b), Kaminraum(c)) });
+                    Pruefe.Wahr(!(min.Y > naht - 0.01f && min.X > -0.36f && max.X < 0.36f && min.Z > -0.49f && max.Z < 0.13f), name + ": Schornstein noch in „Raum“");
+                }
+                var hals = stube.Ecken("Haubenhals").Select(e => (Ort: Kaminraum(e.Ort), e.Uv)).ToList();
+                Pruefe.Wahr(MathF.Abs(hals.Min(e => e.Ort.Y) - (naht - 0.02f)) < 0.002f && hals.Max(e => e.Ort.Y) > naht + 1.5f, name + ": Hals sitzt nicht auf der Haube");
+                // an den vier Ecken der Naht (2 cm übergreifend): dieselbe Stelle im Blatt wie die Haube (höchstens 2,5 cm und 20 Bildpunkte daneben)
+                foreach (var (x, z) in new[] { (-0.35f, 0.12f), (0.35f, 0.12f), (-0.35f, -0.48f), (0.35f, -0.48f) })
+                {
+                    var unten = hals.Where(e => Vector3.Distance(e.Ort, new Vector3(x, naht - 0.02f, z)) < 0.006f).ToList();
+                    Pruefe.Wahr(unten.Count > 0, $"{name}: Ecke {x}/{z} fehlt am Hals");
+                    var daneben = haube.Where(e => Vector3.Distance(e.Ort, new Vector3(x, naht, z)) < 0.025f).ToList();
+                    foreach (var e in unten)
+                        Pruefe.Wahr(daneben.Any(h => Vector2.Distance(h.Uv, e.Uv) < 0.01f), $"{name}: Sprung an der Naht bei {x}/{z}, UV {e.Uv}");
+                }
+            }
+            Pruefe.Gleich(8, zahl);
+        }),
+
         ("Kamin: Jeder Fußpunkt der Zungen beider Flammen steht über der Glut", () =>
         {
             // Die Zahlen kommen aus Kaminplan, wie beim Spiel; dass das Spiel sie auch einsetzt, prüft der Blick in seine Quellen
@@ -324,7 +373,7 @@ static class KaminTests
                 }
                 foreach (var netz in stube.Netze)
                 {
-                    if (netz is "Raum" or "Decke" or "Glas" or "Fensterseiten" or "Herd_Set") continue;
+                    if (netz is "Raum" or "Decke" or "Glas" or "Fensterseiten" or "Herd_Set" or "Haubenhals") continue; // der Hals sitzt auf der Haube
                     foreach (var (a, b, c) in stube.Dreiecke(netz))
                     {
                         Vector3 Kaminraum(Vector3 p) => new(Vector3.Dot(p - feuer, quer), p.Y - Kaminplan.Boden, Vector3.Dot(p - feuer, zumRaum));
