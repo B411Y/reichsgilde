@@ -8,17 +8,19 @@
 
 - **Fast alle anderen pachten als Bürger, etwa im 8. oder 9. Jahr, eine Grube, einen Wald oder einen Hof** zu ihrem Handwerk. Das kostet keinen Kaufpreis und bringt bald rund 1.500 Gulden im Jahr. Zum Geldleiher gehört nichts dergleichen.
 - **Ein zweites Handwerk dürfen Computer-Häuser erst als Patrizier lernen.** So wurde es am 14.10.2026 festgelegt. Patrizier wird er aber erst im 18. Jahr, die anderen im 14. Er ist also arm, weil er warten muss, und muss warten, weil er arm ist.
-- **In der Zwischenzeit baut er eine zweite Geldstube.** Sie nimmt der ersten Kunden weg und bringt unter dem Strich nichts.
+- **In der Zwischenzeit baut er eine zweite Geldstube.** Sie nimmt der ersten Kunden weg. Im Mittel bringt sie nichts: Im großen Köln lohnt sie sich, in der Probestadt schadet sie.
 
 **Die Gegenprobe ist eindeutig.** Darf er das zweite Handwerk schon als Bürger lernen, besitzt er am Ende 60.700 statt 32.800 Gulden. Nimmt man umgekehrt den anderen Pacht und Hof weg, fallen die meisten auf 26.000 bis 45.000, also in seine Nähe.
 
 | Vorschlag | Geldleiher gegen den Schnitt (heute −49 %) | Die anderen Berufe | Aufwand |
 |---|---|---|---|
-| **A: Nur der Geldleiher lernt das zweite Handwerk schon als Bürger** | **−5 %** | praktisch unverändert | klein |
+| **A: Nur der Geldleiher lernt das zweite Handwerk schon als Bürger** | **−5 %** | kaum verändert, Rivalen im selben Spiel etwa 3 % ärmer; 4 von 10 Berufen im Ziel | klein |
 | B: Alle Computer-Häuser lernen es schon als Bürger | −16 % | 7 von 10 Berufen im Ziel (heute 3), aber alle Rivalen zusammen 17 % reicher | klein, danach neu abstimmen |
-| C: wie A, dazu rechnet er zweite Stuben richtig und nimmt gespartes Geld aus der Truhe, wenn er etwas vorhat | −2 % | praktisch unverändert | etwa ein Tag |
+| C: wie A, dazu rechnet er zweite Stuben richtig und nimmt gespartes Geld aus der Truhe, wenn er etwas vorhat | −2 % | wie bei A | etwa ein Tag |
 
-Alle drei gelten auf jeder Karte gleich. Die 10.000 Gulden für den Bürger erreicht der Geldleiher heute wie danach in 8 bis 12 Jahren. Dem Spieler (gemessen mit einem Betrieb) fehlt danach im Mittel bei keinem der drei Vorschläge Geld.
+**Dein Ziel für alle Berufe ist damit noch nicht erreicht.** Höchstens 10 % Abstand haben heute 3 von 10 Berufen, mit A 4, mit B 7. Bis 10.000 Gulden brauchen Tischler (12,9 Jahre), Alchimist und Wirt (je 12,4) etwas zu lange; der Geldleiher liegt heute wie danach zwischen 8 und 12.
+
+Jede Regel wäre auf allen Karten dieselbe. Mit A landet der Geldleiher aber auf jeder einzelnen Karte knapp neben dem Ziel: Greybox −13 %, Köln +13 %, Probestadt −14 %. Für den Spieler (gemessen mit einem Betrieb) ist im Mittel kein Nachteil gesichert.
 
 **Wenn sich anderes ändert:** Mit 10 % schnelleren Karren wirkt A genauso gut. Sinkt die Wechselgebühr auf 0,75 %, fällt der Geldleiher ohne Hilfe auf −64 % und kommt mit A nur auf −19 %. A lohnt dann erst recht, reicht aber nicht mehr ganz.
 
@@ -28,7 +30,7 @@ Alle drei gelten auf jeder Karte gleich. Die 10.000 Gulden für den Bürger erre
 |---|---|
 | 1. Darf ein Computer-Haus, das nur das Geldgeschäft kann, das zweite Handwerk schon als Bürger lernen? | **Ja** (Vorschlag A). Fast die ganze Wirkung mit der kleinsten Änderung. |
 | 2. Soll das gleich für alle Computer-Häuser gelten? | **Noch nicht.** Es bringt die Berufe viel näher zusammen, macht aber alle Rivalen stärker, und fast jedes Haus hätte früh zwei Handwerke. Lieber als eigener Schritt. |
-| 3. Wechselgebühr auf 0,75 % senken, falls die Karren 10 % schneller werden? | **Nein, dann bei 0,82 % lassen.** Ein Spieler als Geldleiher liegt mit den schnelleren Karren schon bei +6 % und damit im Ziel. Bleiben die Karren, gilt die Empfehlung des Kerns; dann A auf jeden Fall dazu. |
+| 3. Wechselgebühr auf 0,75 % senken, falls die Karren 10 % schneller werden? | **Nein, dann bei 0,82 % lassen.** Dafür spricht vor allem das Computer-Haus: mit A −9 % statt −21 %. Der Spieler als Geldleiher passt so oder so: +6 % ohne Senkung (möglich sind −1 bis +13 %), −7 % mit. **Vorbehalt:** nur normal geführt gemessen; wagemutig lag er zuletzt bei +22 %. |
 
 ---
 
@@ -58,9 +60,9 @@ Alle drei gelten auf jeder Karte gleich. Die 10.000 Gulden für den Bürger erre
 | Gardist | 651 | +17 % | +8 / +29 / +15 | 69.238 | +15 % [+9 … +22] | 9,5 | 7,0 |
 | **Geldleiher** | 669 | **−47 % [−49 … −43]** | −47 / −31 / −62 | **32.823** | **−49 % [−52 … −46]** | 9,3 | 7,9 |
 
-- Der Befund des Kerns (−43 % auf der Greybox) ist bestätigt, auf allen drei Karten. Kein Bankrott in der ganzen Messung.
-- **Auch ohne den Geldleiher liegen die Computer-Häuser weit auseinander:** nur 3 von 10 Berufen in ±10 % (Alchimist, Parfumeur, Wirt). Das behebt kein Vorschlag für den Geldleiher allein.
-- Bis 10.000 Gulden brauchen Tischler, Alchimist und Wirt etwas mehr als 12 Jahre; der Geldleiher ist mit 9,3 Jahren im Ziel.
+- Der Befund des Kerns (−43 % auf der Greybox) ist bestätigt, auf allen drei Karten. Die Zahlen unterscheiden sich nur durch die Rechenart: Teilt man wie dort das Reinvermögen ohne Abzug der 4.000 durch das Mittel aller Computer-Häuser, ergeben dieselben Rohdaten −43 / −28 / −59 %. Kein Bankrott in der ganzen Messung.
+- **Auch ohne den Geldleiher liegen die Computer-Häuser weit auseinander:** nur 3 von 10 Berufen in ±10 % (Alchimist, Parfumeur, Wirt). Auf den einzelnen Karten sind es 3 / 2 / 2 (Greybox / Köln / Probestadt). Das behebt kein Vorschlag für den Geldleiher allein.
+- **8 bis 12 Jahre:** Bis 10.000 Gulden brauchen Tischler (12,9), Alchimist und Wirt (je 12,4) etwas zu lange; der Geldleiher ist mit 9,3 Jahren im Ziel. Zählt man stattdessen den Stand Bürger, sind Dieb (6,4), Gardist (7,0) und knapp der Geldleiher (7,9) zu früh.
 
 ## 3. Der Unterschied zum geführten Betrieb
 
@@ -119,7 +121,7 @@ Rund 54 % der Lücke im Gewinn sind das fehlende Umland, 31 % das späte zweite 
 | Verdacht | Befund |
 |---|---|
 | Personal | Plätze zu 98 % besetzt, wie bei allen. Nicht die Ursache. |
-| Stillstand | 0,5 % in seinen Stuben, 12 bis 20 % bei Handwerkern in der Stadt. Er steht besser da. |
+| Stillstand | 0,0 % in seinen Geldstuben (mit den Werkstätten seines späten zweiten Handwerks 0,5 %), 12 bis 20 % in den Stadtbetrieben der Häuser mit Ware. Er steht besser da. |
 | Ämter, Strafen, Bankrott | Ämter 52 statt 54, Gericht 143 statt 162 Gulden im Jahr, kein Bankrott. Nicht die Ursache. |
 | Wohnhaus | Bis Jahr 10 gleich weit. Danach kleiner, weil er später aufsteigt: Folge, nicht Ursache (Hauswert am Ende 5.978 statt 15.703). |
 | Ausbau | Stufe 2 anderthalb Jahre später; Folge der fehlenden Einnahmen. |
@@ -132,7 +134,7 @@ Jede Zeile: 180 Partien (60 Startwerte × 3 Karten), der Geldleiher am selben Pl
 | Eine Regel geändert | Reinvermögen gegen heute | Greybox / Köln / Probestadt | Abstand | Patrizier | Was es zeigt |
 |---|---|---|---|---|---|
 | **Zweites Handwerk schon als Bürger** | **+27.845 ± 909** | +21.888 / +33.291 / +28.357 | −5 % | 14,5 | Die Sperre bis zum Patrizier ist die Ursache. |
-| Keine zweite Geldstube | −559 ± 760 | +593 / −5.861 / +3.591 | −50 % | 15,7 | Die zweite Stube bringt im Mittel nichts: Ohne sie verdient die erste 51.143 statt 44.381. In Köln (großer Markt) lohnt sie, in den kleinen Städten schadet sie eher. |
+| Keine zweite Geldstube | −559 ± 760 | +593 ± 1.326 / −5.861 ± 1.088 / +3.591 ± 996 | −50 % | 15,7 | Die zweite Stube bringt im Mittel nichts: Ohne sie verdient die erste 51.143 statt 44.381. In Köln (großer Markt) lohnt sie, in der Probestadt schadet sie, auf der Greybox ist nichts gesichert. |
 | Ertrag weiterer Stuben richtig geschätzt | +2.345 ± 311 | +3.348 / 0 / +3.687 | −45 % | 17,5 | Die KI erwartet von einer neuen Stube im Mittel 1.772 Gulden im Jahr. Die zweite Stube brachte in den ersten drei Folgejahren 675, 763 und 1.210. |
 | Kasse wartet, wenn etwas zu kaufen ist | −1.682 ± 537 | −6.484 / +6.975 / −5.536 | −52 % | 18,1 | Mehr Bargeld hilft allein nicht: Es fließt früher in zweite Stuben. |
 | … und keine zweite Geldstube | −1.090 ± 789 | +170 / −6.469 / +3.028 | −51 % | 15,7 | Auch dann fehlt etwas, wofür er es ausgeben darf. |
@@ -160,6 +162,7 @@ Je 1.800 Partien mit allen zehn Berufen. Änderung des Reinvermögens gepaart.
 | Parfumeur | +3 % | −351 ± 550 | −2 % | +11.499 ± 1.309 | +6 % | −186 ± 601 | −2 % |
 | Gardist | +15 % | +417 ± 303 | +11 % | +3.300 ± 747 | +4 % | +285 ± 319 | +10 % |
 | Berufe in ±10 % (Punktwerte) | 3 | | 4 | | **7** | | 4 |
+| … je Karte: Greybox / Köln / Probestadt | 3 / 2 / 2 | | 3 / 4 / 5 | | **7 / 7 / 7** | | 3 / 3 / 6 |
 | Mittlere Abweichung ohne Vorzeichen | 17,8 | | 12,0 | | **6,4** | | 11,7 |
 | Mittel aller zehn Berufe | 60.691 | | 63.323 | | 70.142 | | 63.518 |
 | Geldleiher: Jahre bis 10.000 / Stand Bürger | 9,3 / 7,9 | | 10,1 / 7,9 | | 10,1 / 7,9 | | 10,9 / 7,9 |
@@ -170,13 +173,13 @@ Dass die Abstände der anderen bei A und C um 3 bis 7 Punkte sinken, liegt am h�
 **A. Der reine Geldleiher lernt früher.** Kann ein Haus nur das Geldgeschäft, gilt für das zweite Handwerk der Stand Bürger statt Patrizier.
 - *Aufwand:* klein. Eine Bedingung in `DarfBerufLernen`, Tests, Spielbuch und Doku. Kein neuer Wert, kein Feld im Spielstand. In einer Probekopie gebaut: 539 ausgewählte Tests ohne neuen Fehler (16 scheitern dort mit und ohne Änderung, vermutlich weil der Kopie Modelle und Bilder fehlen); nicht der volle Testlauf.
 - *Was er tut:* Er pachtet im 8. Jahr ein Umland und baut im 12. die Werkstatt dazu; eine zweite Geldstube baut er nur noch in 14 % der Partien.
-- *Nebenwirkung:* Die übrigen Computer-Häuser derselben Partie verlieren im Mittel 1.781 ± 413 Gulden (−2,9 %), vermutlich weil er ihnen Pacht und Käufer wegnimmt; je Beruf ist es meist nicht sicher messbar. Der Spieler: −123 ± 363 Gulden, nicht messbar. Die festgelegte Reihenfolge „zweites Handwerk erst als Patrizier“ (14.10.2026) bekommt eine Ausnahme.
+- *Nebenwirkung:* Die übrigen Computer-Häuser derselben Partie verlieren im Mittel 1.781 ± 413 Gulden (−2,9 %), vermutlich weil er ihnen Pacht und Käufer wegnimmt; je Beruf ist es meist nicht sicher messbar. Der Spieler in denselben Partien: −123 ± 363 Gulden, nicht gesichert (bei B −583 ± 359, bei C +158 ± 374, beides ebenfalls nicht). Die festgelegte Reihenfolge „zweites Handwerk erst als Patrizier“ (14.10.2026) bekommt eine Ausnahme.
 - *Andere Stärken* (20 Startwerte je Karte): Leicht −59 → −9 %, Schwer −38 → −3 %.
 - Den Dieb sollte die Ausnahme nicht einschließen, obwohl auch er kein Umland hat: Er liegt schon vorn, und früher lernen brachte ihm −3.760 ± 1.539 Gulden.
 
 **B. Alle lernen früher.** Die Sperre bis zum Patrizier entfällt für jedes Computer-Haus.
 - *Aufwand:* klein im Code, aber die Stärke der Rivalen muss danach neu abgestimmt und gemessen werden.
-- *Nebenwirkung:* Es ist der einzige Vorschlag, der dem Ziel „alle Berufe höchstens 10 % auseinander“ nahekommt. Dafür sind die übrigen Rivalen im Mittel 16,9 % reicher, das zweite Handwerk kommt im 9. statt im 15. Jahr, und Meisterwerkstätten (Stufe 3) gibt es seltener (12 statt 29 % der neun anderen). Genau das frühe Lernen hatte ein erster Entwurf, und es wurde deshalb verworfen (`docs/WIRTSCHAFTSMODELL.md`). Der Spieler mit einem Betrieb: im Mittel +138 ± 165 Gulden, am stärksten Gardist −4 % und Schmied +5 %.
+- *Nebenwirkung:* Es ist der einzige Vorschlag, der dem Ziel „alle Berufe höchstens 10 % auseinander“ nahekommt, und zwar auf jeder einzelnen Karte (7 von 10 Berufen). Dafür sind die übrigen Rivalen im Mittel 16,9 % reicher, das zweite Handwerk kommt im 9. statt im 15. Jahr, und Meisterwerkstätten (Stufe 3) gibt es seltener (12 statt 29 % der neun anderen). Genau das frühe Lernen hatte ein erster Entwurf, und es wurde deshalb verworfen (`docs/WIRTSCHAFTSMODELL.md`). Der Spieler mit einem Betrieb: auf gleicher Grundlage wie bei A (nur Partien mit festgelegtem Geldleiher) −583 ± 359 Gulden, über alle 1.800 Partien +138 ± 165, beides nicht gesichert; am stärksten Gardist −4 % und Schmied +5 %.
 - Mit anderen Stärken und mit der niedrigeren Wechselgebühr nicht gemessen.
 
 **C. A und dazu besser rechnen.** Die KI schätzt weitere Geldstuben mit Deckel, neuer Kundschaft und dem Verlust der eigenen alten Stube, und sie nimmt Geld aus der Kasse, wenn damit ein Betrieb, ein Ausbau oder der nächste Stand möglich wird.
@@ -201,15 +204,16 @@ Empfehlung: **A**. B als eigener Auftrag, falls die Rivalen insgesamt näher zus
 |---|---|---|---|---|
 | Abstand zum Mittel | +11 % [+5 … +17] | +6 % [−1 … +13] | −5 % [−10 … +1] | −7 % [−12 … −2] |
 
-- **Karren +10 %, Gebühr bleibt:** Empfehlung A unverändert. Der Spieler als Geldleiher liegt im Punktwert schon im Ziel, die Gebühr muss dafür nicht sinken. Wagemutig und vorsichtig geführt ist das nicht gemessen; wagemutig lag er bisher deutlich höher.
+- **Karren +10 %, Gebühr bleibt:** Empfehlung A unverändert. Der Spieler als Geldleiher liegt im Punktwert schon im Ziel (+6 % [−1 … +13]), die Gebühr muss dafür nicht sinken. Wagemutig und vorsichtig geführt ist das nicht gemessen; wagemutig lag er in der Vormessung des Kerns bei +22 % (heutige Karren und Gebühr).
 - **Gebühr 0,75 %:** A bleibt richtig und wirkt gleich stark, aber das Computer-Haus bleibt unter dem Ziel. C hilft kaum weiter. Der Rest käme aus dem schwächeren ersten Betrieb; ein passendes Mittel dafür ist nicht gemessen.
-- **Beides:** wie bei der Gebühr allein. Beim Spieler rückt kein Beruf aus ±10 %, der Vorteil gegen „nur Karren“ ist aber nicht belegt.
+- **Beides:** wie bei der Gebühr allein. Beim Spieler rückt kein Beruf aus ±10 %, mit den Karren allein aber auch nicht. Den Ausschlag für 0,82 % gibt deshalb das Computer-Haus: mit A −9 statt −21 %.
 
 ## 7. Wie sicher ist das?
 
 - **Sicher:** die Ursache. Die Wirkung von A ist etwa 30-mal so groß wie ihr Fehler, sie ist auf allen Karten, in drei Stärken und in allen vier Fällen gleich gerichtet, und die umgekehrte Probe passt dazu.
 - **Nicht sicher:** Der Abstand selbst ist über alle Karten auf etwa ±5 Punkte genau, je Karte auf ±5 bis 10. Ob A oder C den Geldleiher näher an null bringt, entscheidet nur der gepaarte Vergleich (C − A = 1.722 ± 423).
 - Je Karte bleibt er mit A auf der Greybox (−13 %) und in der Probestadt (−14 %) knapp unter, in Köln (+13 %) knapp über dem Ziel.
+- **Unabhängige Stichprobe des Prüfers** mit neuen Startwerten (Nummern 1001 bis 1020 je Karte, je Stand 600 Partien, in den 17.610 nicht enthalten): heute −47,0 % ± 5,9; A +25.907 Gulden (Standardfehler 1.736), Abstand −3,6 % ± 10,1; B Abstand −12,8 % ± 7,9 und 7 von 10 Berufen im Ziel (heute 3). Die ± der Abstände sind hier etwa halbe 95-%-Bereiche. Das bestätigt Ursache und Größe der Wirkung.
 - **Vermutung, nicht geprüft:** Kredite an Häuser könnten ihm später helfen; heute bringen sie nichts, weil Computer-Häuser nie leihen.
 - **Nicht gemessen:** vorsichtige und wagemutige Rivalen, Völker einzeln, mehr als 20 Jahre, Menschen als Mitspieler, der Spieler mit mehreren Betrieben.
 
