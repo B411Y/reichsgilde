@@ -449,6 +449,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Karren am Alten Markt, Prüfbefund 27.12.2026) Beim Laden werden ein laufendes Ausparken und eine halbe Blende nicht wiederhergestellt; ein vorher verborgener gebuchter Wagen kann sofort zu sehen sein.
 - (Karren am Alten Markt, Prüfbefund 27.12.2026, `7690a9ea3`) Bei 1 Minute je Jahr und zugleich Tempo 32 können sich ein Ausparkender und ein spät gebuchter Rückkehrer für Bruchteile einer Sekunde überdecken: Die Ausfahrt läuft mit dem Tempo, das Ausblenden (`Eingeholt`) braucht eine echte Sekunde. Errechnet, nicht beobachtet; ein ganzes Jahr dauert dort rund 2 Sekunden. Die Prüfung hat den Fall als Pflicht vor dem Merge eingestuft, der Teamleiter hat ihn zurückgestellt. Lösung: Blende vor der gemeinsamen Spur abschließen; im Test Echtzeit (Blende) und Echtzeit × Tempo (Fahrt) trennen und den Abstand auch bei Tempo 32 prüfen (`BuchungssperreTests`).
 - (Karren am Heumarkt, Prüfbefund 27.12.2026) Der Drehtest zählt die eingesetzten Hofwege vor dem möglichen Rückfall auf die rohe Linie. Besser an der fertigen Bahn prüfen, dass beide Hofbögen darin sind.
+- (Kamine, 27.12.2026) Ein gemeinsames Menschenkamin-Modell mit Wechselteilen statt drei Modellen (eigene Texturen; Stufe 1, Grundform 1 ist hinten 71 statt 48 cm tief). Nicht begonnen.
+- (Kamine, 27.12.2026) Rühren am Kessel samt Stand und Blick der Figur: eigener Auftrag.
 - (Porträt, 27.12.2026) em08 und em10 zeigen von schräg oben einen schmalen hellen Scheitel.
 - (Porträt, 27.12.2026) Kurzbart 9, 41d, Bartzopf und Gabelbart: In sehr großer Ansicht endet das Haar unten vor der Oberlippe noch leicht gezackt, dazwischen sieht man einen schmalen hellen Hautstreifen.
 - (Charakterbaukasten, 27.12.2026) Schritt 2: Der Stadtkörper nimmt den Kopf aus `koepfe/`. Probe mit der Menschenfrau, erst nach Hals, Fingern und Gesichtshaut. Alle Schritte in `docs/CHARAKTERBAUKASTEN.md`.
@@ -460,6 +462,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Charakterbaukasten, 27.12.2026) Figurenschau im Entwicklerfenster (CB-5).
 - (Charakterbaukasten, 27.12.2026) Kern und Leder der Zöpfe von Bartzopf und Gabelbart (`*_zopf.glb`) aus einer gemeinsamen Quelle bauen; dann fällt die Ausnahme aus BK-2 in `FigurenDoppelteTests` weg.
 - (von Kern, 28.12.2026) Größerer Karren hinter einem kleineren vom selben Hof (Heumarkt): Folgeschritt nach HM-10 (Nutzer, 28.12.2026): die Überdeckung im Bild teilweise vermeiden (`Buchungsfahrt.cs`, `Stadtansicht.Karrenbahn.cs`; grob geschätzt 4 bis 8 Stunden). **Pferdekarren, dann Großer:** Der Pferdekarren wartet verborgen am Hof, bis der Große vorbei ist, und fährt danach überschlägig 1,1- bis 1,4-mal so schnell bis zur Zufahrt; das geht nur, wenn beide vor seiner Abfahrt gebucht sind. **Handkarren, dann Pferdekarren:** Der Pferdekarren startet im Bild später, 22 von 64 Minuten bis zur Zufahrt (Schänke), 17 von 128 (Norden), 7 von 73 (Süden). **Handkarren, dann Großer:** an der Schänke und im Süden half weder ein späterer Start (bis 60 Minuten) noch ein wartender Handkarren. Risiko: Der Ort im Bild hinge dann auch von den Buchungen anderer Karren ab, eine neue Buchung könnte einen Wagen versetzen.
+- Wohnstuben mit Deckenlicht (Menschen und Zwerge ab Stufe 2): Nacken und Hauben werden fast weiß, am stärksten Mensch Stufe 5. Ursache ist `Licht_Decke` (Strahler 6,0) zusammen mit dem Grundlicht, nicht der Herd. Vorschlag: Figuren mit der Lichtmaske vom Deckenlicht ausnehmen und alle 20 Stuben gegenprüfen.
 
 ## Entscheidungen
 
@@ -906,6 +909,20 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 |---|---|---|
 | Fackel in Stadtkleidung | Auch die Fackel ist jetzt in der Hand, nah wie fern, auf demselben Weg wie die Laterne (`Handbahn`). In der Linie des Unterarms stünde die Flamme in Oberarm und Schulter. Darum ist sie 25° nach außen und 20° nach vorn geneigt, und die Hand greift 18 cm tiefer am Stiel. Gemessen in allen drei Gangarten und im Stand: Flamme mindestens 11 cm von Arm, Haar und Kleidung. Rest: Bei Halblingin und Zwergin streift der Stiel unten den Rock, höchstens 1 cm. | 27.12.2026 |
 
+### Kamin mit Kessel am Eisenarm (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Kamin | Jede Wohnstube hat den offenen Kamin ihres Volks mit Kessel an Kette und eisernem Schwenkarm. Nutzer: „Jetzt haben wir das Problem ja, dass der Kessel ganz am Rand steht. Das ist ja an sich nicht realistisch, weil soll ja mittig stehen … und wenn man dann rühren muss, kann man sich den ranziehen bis zum Rand vom Kamin.“ Alter Herd, Dreibein, Rauchfang und der Tripo-Kamin des ersten Hauses sind ganz entfallen. | 27.12.2026 |
+| Flammen | Beide Flammen mitten unter dem Kessel, Fuß 3 cm über der Platte des Volks (Menschen und Elben Y 53, Zwerge 45, Halblinge 30 cm). Die Zungen streuen höchstens 9 cm um ihre Flamme und bleiben über der Glut; andere Feuer sind unverändert. | 27.12.2026 |
+| Unter dem Kessel | Hängt der Kessel über dem Feuer, sind Flammen und Funken nur so hoch, dass sie unter seinem Boden bleiben (Kesselboden je Volk in `Kaminplan`); herangezogen (ab Schwenkanteil 0,66, weich) brennt das volle Feuer. Nur die Höhe wird gestellt, die Feuerart bleibt. | 28.12.2026 |
+| Rückwand | Bei Zwergen und bei Menschen ab Stufe 2 ist die helle Platte hinter dem Kessel im Farbblatt abgedunkelt, sie brannte fast weiß aus; das Licht blieb. | 28.12.2026 |
+| Haubenseiten | Bei Zwergen und Menschen ab Stufe 2 ist das Relief nur an den Seitenflächen der Haube auf ein Viertel abgeflacht: Im streifenden Licht sah es wie Fell aus. Bei den Zwergen bleiben schwächere Streifen aus der Steinfarbe. | 28.12.2026 |
+| Licht | Herdlicht in allen Stuben mit Kamin 0,935 (halbe frühere Stärke, wie bisher im ersten Menschenhaus): mit 1,87 waren Feuerwand und Gesichter überstrahlt. Ort nach dem Stubenplan (mittig vor der Flamme). Der Raum ist etwa so hell wie vor dem Umbau. | 27.12.2026 |
+| Schatten | Kessel und Arm werfen keinen Schatten (dunkler Kreis mitten im Feuer, Streifen an der Wand). Die Kaminschale wirft ihren Schatten mit beiden Seiten, sonst schien das Herdlicht durch ihre Rückseiten als heller Streifen an die Wand. | 28.12.2026 |
+| Gespiegelt | Stufe 1, Grundform 2 und 3: dasselbe Modell mit x-Maßstab −1 am gemeinsamen Elternknoten. | 27.12.2026 |
+| Platz schaffen | Regal der Stufen 4 und 5 26 cm, Vorratsbrett der Zwerge (Stufe 1) 15 cm vom Kamin weg; im ersten Menschenhaus steht der Eimer nicht mehr am Kochplatz. Bei den Halblingen ab Stufe 2 hängt das Hauswappen jetzt auf der anderen Seite des Kaminhalses, neben dem Hals verdeckte er es zur Hälfte. | 27.12.2026 |
+| Rühren | Nicht Teil dieses Schritts; der Arm lässt sich über `KesselSchwenken` stellen (Prüfoption `--kesselschwenk`). | 27.12.2026 |
 ### Leere Sammelknoten der Passanten (PR #…)
 
 | Thema | Entscheidung | Datum |
