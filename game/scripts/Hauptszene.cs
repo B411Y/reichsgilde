@@ -2250,6 +2250,7 @@ public partial class Hauptszene : Node
         var uhr = new Godot.Timer { WaitTime = 6, OneShot = true, Autostart = true };
         uhr.Timeout += () =>
         {
+            if (AufbauLaeuft) { uhr.Start(); return; } // die Stadt steht noch nicht: noch einmal so lange warten
             var bild = GetViewport().GetTexture().GetImage();
             bild.Resize(480, 270, Image.Interpolation.Lanczos);
             var fehler = bild.SavePng(ziel);

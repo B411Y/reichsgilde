@@ -63,13 +63,19 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Die Höfe der Berufe dieser Partie backen (samt Bodenbild), damit beim Aufstellen nichts stockt: vor den Betrieben (<see cref="Aufbauen"/>) und
-    /// noch einmal, wenn die Wohnhäuser stehen (<see cref="WohnhaeuserPruefen"/>, unter dem Ladebild). Bei der Platzwahl hat der Spieler noch keine
+    /// noch einmal, wenn die Wohnhäuser stehen (<see cref="WohnhaeuserSchritte"/>, unter dem Ladebild). Bei der Platzwahl hat der Spieler noch keine
     /// Werkstatt; darum zählt der Beruf seiner Wahl mit – sein erster Hof würde sonst beim Setzen im Spiel gerechnet. Würfeln die Häuser um ihre
     /// Plätze, stehen auch die Werkstätten der Rivalen noch aus (<see cref="Startwerkstaetten"/>).
     /// </summary>
     private void HoefeLaden()
     {
-        if (_wirtschaft is not { } w) return;
+        foreach (var _ in HoefeSchritte()) { }
+    }
+
+    /// <summary><see cref="HoefeLaden"/> in Teilen, ein Hof je Teil (<see cref="WohnhaeuserSchritte"/>).</summary>
+    private IEnumerable<int> HoefeSchritte()
+    {
+        if (_wirtschaft is not { } w) yield break;
         var plan = HoefePlan();
         var berufe = w.Betriebe.Where(b => b.InDerStadt).Select(b => b.Artdaten.Beruf);
         if (_spielerKonto is { } konto && w.Bauen.StartwahlVon(konto) is { } wahl && w.Daten.KenntArt(wahl.Werkstatt))
@@ -79,6 +85,7 @@ public partial class Stadtansicht
         {
             HofNetzeVon(hof);
             if (hof.Tor is { } tor) TorNetzeVon(hof, tor, 0, 0); // das Tor auf ebenem Boden, die häufigste Form
+            yield return Wohnbauregel.Getan;
         }
     }
 
@@ -213,7 +220,7 @@ public partial class Stadtansicht
         HofTorPruefen(a);
     }
 
-    /// <summary>Alle Tore neu prüfen: wenn die Wohnhäuser stehen (<see cref="WohnhaeuserPruefen"/>) und nach Bau oder Abriss nebenan.</summary>
+    /// <summary>Alle Tore neu prüfen: wenn die Wohnhäuser stehen (<see cref="WohnhaeuserSchritte"/>) und nach Bau oder Abriss nebenan.</summary>
     private void HofToreAlle()
     {
         foreach (var a in _betriebe.Values) HofTorPruefen(a);

@@ -173,6 +173,11 @@ public partial class KlicktestTreiber : Node
 
     private async Task Foto(string ausgabe, string name)
     {
+        if (Hauptszene.EinzugBaut) // die Stadt ist noch nicht vollständig: erst nach dem Ladebild samt Ausblenden
+        {
+            while (Hauptszene.AufbauLaeuft) await Bild();
+            await Warten(0.5);
+        }
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         var bild = GetViewport().GetTexture().GetImage();
         var pfad = System.IO.Path.Combine(ausgabe, name + ".png");
