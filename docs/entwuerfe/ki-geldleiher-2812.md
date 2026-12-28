@@ -26,7 +26,7 @@ Alle drei gelten auf jeder Karte gleich. Die 10.000 Gulden für den Bürger erre
 
 | Frage | Empfehlung |
 |---|---|
-| 1. Darf ein Computer-Haus, das nur das Geldgeschäft kann, das zweite Handwerk schon als Bürger lernen? | **Ja** (Vorschlag A). Größte Wirkung, kleinste Änderung. |
+| 1. Darf ein Computer-Haus, das nur das Geldgeschäft kann, das zweite Handwerk schon als Bürger lernen? | **Ja** (Vorschlag A). Fast die ganze Wirkung mit der kleinsten Änderung. |
 | 2. Soll das gleich für alle Computer-Häuser gelten? | **Noch nicht.** Es bringt die Berufe viel näher zusammen, macht aber alle Rivalen stärker, und fast jedes Haus hätte früh zwei Handwerke. Lieber als eigener Schritt. |
 | 3. Wechselgebühr auf 0,75 % senken, falls die Karren 10 % schneller werden? | **Nein, dann bei 0,82 % lassen.** Ein Spieler als Geldleiher liegt mit den schnelleren Karren schon bei +6 % und damit im Ziel. Bleiben die Karren, gilt die Empfehlung des Kerns; dann A auf jeden Fall dazu. |
 
