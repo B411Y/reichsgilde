@@ -143,7 +143,7 @@ Wohnstube und weitere Räume liegen im Wohnhaus. Das Wohnhaus eines erloschenen 
 ## 7. Gelände und Gefahr
 
 - Drei Höhenstufen: Ebene, Hang, Berg. Berge sind nicht befahrbar, Wege folgen den Tälern.
-- **Höhen** (seit PR #179): Jede Karte kann ein Höhenraster haben (alle 2 m, −20 bis +60 m), gemalt mit den Geländepinseln. Plätze und Bauzonen stehen auf höchstens 15 % Gefälle (ab 8 % ein Hinweis), Gebäude bekommen einen Sockel, Marktplätze nie (sie folgen dem Gelände; Variante A, noch nicht entschieden), Wege und Mauern liegen quer eingeebnet auf dem Gelände (§9, „Gelände“).
+- **Höhen** (seit PR #179): Jede Karte kann ein Höhenraster haben (alle 2 m, −20 bis +60 m), gemalt mit den Geländepinseln. Plätze und Bauzonen stehen auf höchstens 15 % Gefälle (ab 8 % ein Hinweis), Gebäude bekommen einen Sockel, Marktplätze nie: Sie werden am Hang nicht geebnet, sondern folgen dem Gelände (HM-15, Nutzer 28.12.2026; ersetzt für Marktplätze die Regel „Plätze werden geebnet“), damit alle Zugänge bündig sind, Wege und Mauern liegen quer eingeebnet auf dem Gelände (§9, „Gelände“).
 - Rohstoffe liegen dort, wo die Vorlage sie hatte.
 - **Gefahrenfaktor je Wegabschnitt** um 1,0, im Mittel aller Umlandfahrten 1,0. Höher: Wald, Engtal, Nähe zur Wildnis. Niedriger: Wachturm, Tornähe. Ork-Rotten kommen nur von der Wildnisseite. *(Vorschlag, Kern)*
 
