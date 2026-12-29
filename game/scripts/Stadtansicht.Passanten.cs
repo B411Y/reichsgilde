@@ -445,7 +445,9 @@ public partial class Stadtansicht
                 MarktstelleRaeumen(_passanten[nummer].Marktstelle, nummer);
                 MarktstelleRaeumen(_passanten[nummer].AlteMarktstelle, nummer);
                 if (_passanten[nummer].Figur is { } weg) _probeTrachten.Remove(weg); // sonst hielte die Liste sie bis zum nächsten Stufenwechsel fest
-                _passanten[nummer].Knoten.QueueFree();
+                var entfernt = _passanten[nummer];
+                _bodenOffen.RemoveAll(q => q == entfernt); // sonst liest BodenmeterFuellen den freigegebenen Knoten
+                entfernt.Knoten.QueueFree();
                 _passanten.Remove(nummer);
                 _imDom.Remove(nummer);
             }
