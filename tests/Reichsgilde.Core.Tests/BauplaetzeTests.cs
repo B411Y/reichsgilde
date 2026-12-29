@@ -134,6 +134,51 @@ static class BauplaetzeTests
             }
         }),
 
+        ("Bauplätze: Ein breites Füllhaus auf zwei Plätzen verschwindet, sobald nur einer davon bebaut wird; der andere bleibt ein Füllhaus", () =>
+        {
+            foreach (var karte in new[] { "koeln", "greybox" })
+            {
+                var (_, w) = Partie(karte);
+                var k = Bauherr(w);
+                var paare = w.Bauen.FuellhaeuserJetzt().Paare;
+                var (ort, paar) = w.Bauen.Frontorte(k, new WohnhausBauen(0, 0, 0, 0))
+                    .Select(o => (Ort: o, Paar: paare.FirstOrDefault(p => w.Bauen.Abriss(o).Weichen.Count(z => z.Parzelle.Kennung == p.Erste || z.Parzelle.Kennung == p.Zweite) == 1)))
+                    .First(x => x.Paar is not null);
+                var bebaut = w.Bauen.Abriss(ort).Weichen.Select(z => z.Parzelle.Kennung).ToHashSet();
+                var rest = bebaut.Contains(paar!.Erste) ? paar.Zweite : paar.Erste;
+                var ergebnis = w.Ausfuehren(k, ort);
+                Pruefe.Wahr(ergebnis.Erfolg, $"{karte}: {ergebnis.Meldung}");
+                var danach = w.Bauen.FuellhaeuserJetzt();
+                Pruefe.Wahr(!danach.IstPaar(paar.Erste, paar.Zweite), $"{karte}: {paar} ist aufgelöst");
+                Pruefe.Wahr(danach.Ist(rest), $"{karte}: {rest} bleibt ein Füllhaus");
+                Stimmig(w, karte + ": halbes Paar bebaut");
+            }
+        }),
+
+        ("Bauplätze: Ein L-Eckhaus verschwindet, sobald ein Neubau in seine Fläche ragt; unbebaute Plätze davon bleiben Füllhäuser", () =>
+        {
+            for (var startwert = 1400; startwert < 1410; startwert++)
+            {
+                var (_, w) = Partie("koeln", startwert);
+                var k = Bauherr(w);
+                var ecken = w.Bauen.FuellhaeuserJetzt().Eckhaeuser;
+                var (ort, ecke) = w.Bauen.Frontorte(k, new WohnhausBauen(0, 0, 0, 0))
+                    .Select(o => (Ort: o, Ecke: ecken.FirstOrDefault(e => w.Bauen.FrontRechteck(o) is { } r && r.Ueberlappt(e.Rechteck))))
+                    .FirstOrDefault(x => x.Ecke is not null);
+                if (ecke is null) continue;
+                var weichen = w.Bauen.Abriss(ort).Weichen.Select(z => z.Parzelle.Kennung).ToHashSet();
+                var ergebnis = w.Ausfuehren(k, ort);
+                Pruefe.Wahr(ergebnis.Erfolg, ergebnis.Meldung);
+                var danach = w.Bauen.FuellhaeuserJetzt();
+                Pruefe.Wahr(danach.Eckhaeuser.All(e => e.Ecke != ecke.Ecke), $"{ecke.Ecke} ist weg");
+                foreach (var rest in new[] { ecke.Ecke, ecke.Nachbar1, ecke.Nachbar2 }.Where(p => !weichen.Contains(p)))
+                    Pruefe.Wahr(danach.Ist(rest), $"{rest} bleibt ein Füllhaus");
+                Stimmig(w, "L-Eckhaus bebaut");
+                return;
+            }
+            throw new InvalidOperationException("Kein Bauort an einem L-Eckhaus gefunden");
+        }),
+
         ("Bauplätze: Der Spieler baut auf ein Füllhaus (Abriss-Geld einer Kulisse) und auf eine Lücke (kostenlos)", () =>
         {
             foreach (var karte in new[] { "koeln", "greybox" })
