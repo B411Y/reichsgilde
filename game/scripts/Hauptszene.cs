@@ -350,7 +350,8 @@ public partial class Hauptszene : Node
         Ladezeit.Marke("ErsteBilderAbwarten (Shader, Gras, Wetterprobe)");
         await KoerperAbwarten(); // beim Spielstand stehen die Einwohner schon fest; eine neue Partie wartet in EinzugAbwarten
         if (Verlassen) return;
-        if (_stadt.WohnhaeuserStehen) await GaertenAbwarten(); // ebenso die Gärten zu den Häusern eines Spielstands
+        // Ebenso die Gärten eines Spielstands und die der Platzwahl: Dort fehlen noch alle Häuser, und das erste Netz der Gärten wäre erst nach dem Ladebild fertig
+        if (_stadt.WohnhaeuserStehen || PlatzwahlLaeuft) await GaertenAbwarten();
         if (Verlassen) return;
         SetProcess(true);
         if (EinzugOffen && !PlatzwahlLaeuft) // ohne Platzwahl: der erste Takt vergibt die Häuser, der Ladebildschirm wartet auf sie (Hauptszene.Einzug.cs)

@@ -152,6 +152,16 @@ public static class WohnbauregelTests
             Pruefe.Wahr(!Wohnbauregel.GaertenWarten(true, false, Wohnbauregel.GaertenHoechstens), "höchstens bis zur Grenze");
             Pruefe.Wahr(!Wohnbauregel.GaertenWarten(false, false, 0), "passen sie schon, kein Bild länger");
             Pruefe.Wahr(!Wohnbauregel.GaertenWarten(true, true, 0), "wer beendet, wartet nicht");
+            // Ein Bild backt höchstens das Budget: so viele Bilder steht der Schirm noch, bis die Arbeit getan ist oder die Grenze greift
+            static int Warten(double arbeit)
+            {
+                var (uhr, bilder) = (0.0, 0);
+                while (Wohnbauregel.GaertenWarten(arbeit > 0, false, uhr)) (arbeit, uhr, bilder) = (arbeit - Wohnbauregel.Verdeckt, uhr + Wohnbauregel.Verdeckt, bilder + 1);
+                return bilder;
+            }
+            Pruefe.Gleich(0, Warten(0), "nichts zu backen");
+            Pruefe.Gleich(3, Warten(250), "250 ms Arbeit");
+            Pruefe.Gleich(15, Warten(60_000), "ein sehr langsamer Rechner: 1,5 s, nicht länger");
         });
 
         yield return ("Wohnbau: Die Gärten werden nach dem letzten Haus abgeglichen und gebacken, ehe das Ladebild geht", () =>
@@ -165,7 +175,7 @@ public static class WohnbauregelTests
             var (rechnen, koerper, gaerten) = (abwarten.IndexOf("_stadt.SetProcess(true);", StringComparison.Ordinal), abwarten.IndexOf("await KoerperAbwarten();", StringComparison.Ordinal),
                 abwarten.IndexOf("await GaertenAbwarten();", StringComparison.Ordinal));
             Pruefe.Wahr(rechnen >= 0 && rechnen < koerper && koerper < gaerten, "erst rechnet die Stadt wieder, gewartet wird zuletzt");
-            Pruefe.Wahr(UmzugKameraTests.Skript("Hauptszene.cs").Contains("if (_stadt.WohnhaeuserStehen) await GaertenAbwarten();"), "auch beim Laden eines Spielstands");
+            Pruefe.Wahr(UmzugKameraTests.Skript("Hauptszene.cs").Contains("if (_stadt.WohnhaeuserStehen || PlatzwahlLaeuft) await GaertenAbwarten();"), "auch beim Laden eines Spielstands und vor der Platzwahl");
         });
     }
 }
