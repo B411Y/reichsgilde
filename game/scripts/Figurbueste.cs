@@ -53,6 +53,7 @@ internal sealed partial class Figurbueste : Node3D
     private readonly Texture2D? _halsbild;
     private readonly ShaderMaterial?[] _hautWaesche, _hautKleid;
     private readonly ShaderMaterial _rockstoff;
+    private readonly ShaderMaterial[] _handstoff;
     private static ShaderMaterial? _ohneHaut;
     private bool _stadt = true;
 
@@ -86,6 +87,8 @@ internal sealed partial class Figurbueste : Node3D
         }).ToArray();
         // Der Rock ist das vierte Teil (KleiderTraeger). Schuhe, Beinkleid und Hemd bleiben, wie die Stadt sie webt.
         var rock = _figur.Kleid.Saum;
+        // Die Hände sind eigene Netze (Handansatz) und nehmen dieselbe Hautfarbe an wie der Arm. Eigener Stoff, der gemeinsame gehört der Stadt.
+        _handstoff = _figur.Hand?.Umfaerbbar(daten.Hautbezug) ?? [];
         _rockstoff = KleiderNetz.Editorstoff((ShaderMaterial)rock.Mesh.SurfaceGetMaterial(0));
         rock.SetSurfaceOverrideMaterial(0, _rockstoff);
         _figur.Kleid.Feder.Aktiv = true;
@@ -407,7 +410,7 @@ internal sealed partial class Figurbueste : Node3D
 
     internal void HautSetzen(Color farbe)
     {
-        foreach (var m in _hautWaesche.Concat(_hautKleid)) m?.SetShaderParameter("zielfarbe", farbe);
+        foreach (var m in _hautWaesche.Concat(_hautKleid).Concat(_handstoff)) m?.SetShaderParameter("zielfarbe", farbe);
     }
 
     /// <summary>

@@ -24,6 +24,7 @@ import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bausteine as bs  # noqa: E402
+from relief.normalkarten_auslagern import auslagern  # noqa: E402
 
 KITS = os.environ.get("RG_KITS", os.path.expanduser("~/werkzeuge/assets/entpackt"))
 ORDNER = os.path.join(KITS, "Stylized_Nature_MegaKitStandard", "glTF")
@@ -280,6 +281,7 @@ def main():
         export_normals=True, export_texcoords=True, export_animations=False, export_skins=False, export_morph=False,
         export_lights=False, export_cameras=False, export_image_format="WEBP", export_image_quality=85)
     nachbessern(pfad)
+    auslagern(pfad)     # Rinden sind nach DirectX gemalt (Grün nach unten), Godot kehrt sie beim Import um
     print("geschrieben:", pfad, round(os.path.getsize(pfad) / 1024), "KB")
 
 

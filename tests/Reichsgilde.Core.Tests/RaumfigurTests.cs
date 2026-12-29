@@ -110,7 +110,7 @@ static class RaumfigurTests
                 "{\"Koerper\":\"x\",\"Gesaess\":1,\"Huefte\":[0,0],\"Schienbein\":1,\"Neigung\":[0,0,0,0],\"Saum\":[" + string.Join(",", Enumerable.Repeat("null", 32)) + "]}" })
                 Wahr(Raumsitz.LesenOderNull(text, out var fehler) is null && fehler.Length > 0, "angenommen: " + text[..Math.Min(40, text.Length)]);
         }),
-        ("Raumfigur: Sitzen und Stehen treffen alle Knochen des Körpers und schließen als Schleife", () =>
+        ("Raumfigur: Sitzen und Stehen treffen alle Knochen des Körpers außer den Fingern und schließen als Schleife", () =>
         {
             foreach (var (id, laenge) in new[] { ("m_m1", new Dictionary<string, float> { ["Sitzen"] = 5, ["Stehen"] = 5 }), ("m_w1", new() { ["Sitzen"] = 36, ["Stehen"] = 16 }) })
             {
@@ -134,7 +134,9 @@ static class RaumfigurTests
                         var rest = Enumerable.Range(0, je).Max(i => MathF.Abs(w[i] - w[w.Length - je + i]));
                         Wahr(rest < 1e-4f, $"{id} {name}: {knochen} springt am Schleifenende um {rest}");
                     }
-                    Wahr(ziele.SetEquals(koerper), $"{id} {name}: Drehspuren fehlen für {string.Join(" ", koerper.Except(ziele))}");
+                    // Die Finger stellt allein der Handansatz, hier dürfen sie keine Spur haben
+                    var soll = koerper.Where(k => !new[] { "thumb_", "index_", "middle_", "ring_", "pinky_" }.Any(k.StartsWith)).ToHashSet();
+                    Wahr(ziele.SetEquals(soll), $"{id} {name}: Drehspuren fehlen für {string.Join(" ", soll.Except(ziele))}, zu viel {string.Join(" ", ziele.Except(soll))}");
                 }
                 // Ohne diese Ortsspuren stünde die Frau 18 mm breiter und griffe in den Rock.
                 if (id == "m_w1")

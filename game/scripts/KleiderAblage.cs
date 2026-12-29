@@ -18,15 +18,15 @@ public static class KleiderAblage
     /// Fassung von Rechnung und Dateiform. Erhöhen, sobald sich am Ergebnis etwas ändert, das nicht aus einer Datei des Schlüssels kommt (Schnitt, Gang,
     /// Standhaltung, 30 Bilder je Sekunde, Achselkorrektur, Schichten, Fernnetz). Ein Test meldet geänderten Rechencode (KleiderAblageTests.cs).
     /// </summary>
-    public const int Fassung = 2;
+    public const int Fassung = 3;
     /// <summary>So viele Bytes liest, schreibt und prüft ein Schritt.</summary>
     public const int Stueck = 256 * 1024;
-    /// <summary>Größer ist kein Satz (heute höchstens 4,5 MB). Schützt vor kaputten Längen, ehe Speicher angelegt wird.</summary>
+    /// <summary>Größer ist kein Satz (heute höchstens 6,5 MB). Schützt vor kaputten Längen, ehe Speicher angelegt wird.</summary>
     public const int Hoechstlaenge = 16 * 1024 * 1024;
     /// <summary>Neben- und Prüfdateien, die jünger sind, kann ein zweites laufendes Spiel gerade schreiben.</summary>
     private static readonly TimeSpan Liegezeit = TimeSpan.FromDays(1);
     /// <summary>Reihenfolge der Blöcke, wie KleiderVat sie füllt.</summary>
-    public const int Masse = 0, Punkte = 1, Normalen = 2, Uv = 3, Schnitt = 4, Kennungen = 5, Wege = 6, Index = 7, Grund = 8, Kopfposen = 9, Schichten = 10, Lage = 11, Richtung = 12, Zahl = 13;
+    public const int Masse = 0, Punkte = 1, Normalen = 2, Uv = 3, Schnitt = 4, Kennungen = 5, Wege = 6, Index = 7, Grund = 8, Kopfposen = 9, Schichten = 10, Lage = 11, Richtung = 12, Arm = 13, Armlage = 14, Armrichtung = 15, Zahl = 16;
 
     internal const uint Kennung = 0x4C4B4752; // „RGKL“
     private const int SchluesselLaenge = 32;
@@ -114,13 +114,14 @@ public static class KleiderAblage
         bool Passt(int block, long je, long zahl) => laengen[block] == je * zahl;
         return Passt(Punkte, 12, ecken) && Passt(Normalen, 12, ecken) && Passt(Uv, 8, ecken) && Passt(Schnitt, 8, ecken) && Passt(Kennungen, 16, ecken) && Passt(Wege, 16, ecken)
             && Passt(Index, 4, indizes) && Passt(Grund, 12L * Rockpunkte, bilder) && Passt(Kopfposen, 48, bilder + 1L) && Passt(Schichten, 20, schichten)
-            && Passt(Lage, 8L * ecken, bilder + 1L) && Passt(Richtung, 4L * ecken, bilder + 1L) ? (ecken, indizes, bilder, schichten, dauer) : null;
+            && Passt(Lage, 8L * ecken, bilder + 1L) && Passt(Richtung, 4L * ecken, bilder + 1L)
+            && laengen[Arm] % 4 == 0 && laengen[Arm] <= 4L * ecken && Passt(Armlage, 2L * laengen[Arm], bilder + 1L) && Passt(Armrichtung, laengen[Arm], bilder + 1L) ? (ecken, indizes, bilder, schichten, dauer) : null;
     }
 
     /// <summary>Ein Satz aus Füllbytes mit stimmigen Längen, nur zum Prüfen.</summary>
     internal static byte[][] Probesatz(int ecken, int indizes, int bilder, byte fuellung = 1)
     {
-        var laengen = new[] { 0, 12 * ecken, 12 * ecken, 8 * ecken, 8 * ecken, 16 * ecken, 16 * ecken, 4 * indizes, 12 * Rockpunkte * bilder, 48 * (bilder + 1), 20, 8 * ecken * (bilder + 1), 4 * ecken * (bilder + 1) };
+        var laengen = new[] { 0, 12 * ecken, 12 * ecken, 8 * ecken, 8 * ecken, 16 * ecken, 16 * ecken, 4 * indizes, 12 * Rockpunkte * bilder, 48 * (bilder + 1), 20, 8 * ecken * (bilder + 1), 4 * ecken * (bilder + 1), 4 * (ecken / 10), 8 * (ecken / 10) * (bilder + 1), 4 * (ecken / 10) * (bilder + 1) };
         var b = laengen.Select(n => Enumerable.Range(0, n).Select(k => (byte)(k * 7 + fuellung)).ToArray()).ToArray();
         b[Masse] = MasseSchreiben(ecken, indizes, bilder, 1, 1.0667);
         return b;
