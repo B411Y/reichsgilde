@@ -816,6 +816,7 @@ public sealed partial class Familienbuch
             f.Konto.IstErloschen = true;
             _w.Stilllegen(f.Konto);
             _w.Zuhoerer.Rufen(Erloschen, f.Konto);
+            _w.Ausgeschieden?.Invoke(f.Konto);
             return;
         }
 

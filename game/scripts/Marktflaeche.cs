@@ -59,6 +59,15 @@ public sealed class Marktflaeche
 
     public void Kreis(float x, float z, float radius) { _kreise.Add((x, z, radius)); _abstand = Array.Empty<float>(); _gemerkt.Clear(); _netze.Clear(); }
 
+    /// <summary>Nimmt einen Kreis wieder weg, der nur eine Zeit lang dastand (genau die Werte von <see cref="Kreis"/>).</summary>
+    public void OhneKreis(float x, float z, float radius)
+    {
+        if (!_kreise.Remove((x, z, radius))) return;
+        _abstand = Array.Empty<float>();
+        _gemerkt.Clear();
+        _netze.Clear();
+    }
+
     public void Rechteckig(Rechteck r) { _rechtecke.Add(r); _abstand = Array.Empty<float>(); _gemerkt.Clear(); _netze.Clear(); }
 
     /// <summary>Ein Stand: Hindernis und für die Messung gemerkt.</summary>

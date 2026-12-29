@@ -110,6 +110,12 @@ public static class Kartenpruefung
     /// <summary>So weit darf ein Tor neben seiner Mauerlinie liegen.</summary>
     public const double Tornah = 1;
 
+    /// <summary>
+    /// Halbe Maße der Mauerteile im Grundriss (Meter), für „steht im Tor“: Durchfahrt 3,6 m breit, Torburg 9 m tief, Mauer 2 m dick, dazu die
+    /// Halbmesser von Mauerturm und Eckturm. Dieselben Maße der Modelle nimmt <c>TordurchfahrtTests</c>.
+    /// </summary>
+    private const double DurchfahrtHalb = 1.8, TorburgHalb = 4.5, MauerHalb = 1, MauerturmHalb = 2.8, EckturmHalb = 3.6;
+
     /// <summary>Höchstens so weit liegt eine Bauzone von einer Karrenstraße.</summary>
     public const double Anschluss = 8;
 
@@ -750,7 +756,8 @@ public static class Kartenpruefung
 
         /// <summary>
         /// Mauern: Baukasten im Katalog, die Stadtmauer geschlossen bzw. offen, jedes Tor auf seiner Linie, Wege kreuzen nur an einem Tor
-        /// (karte.py, Regel 7); eine Mauer ohne Tor ist ein Hinweis (niemand kommt hinein oder hinaus).
+        /// (karte.py, Regel 7); eine Mauer ohne Tor ist ein Hinweis (niemand kommt hinein oder hinaus), ein Tor zu nah an einer Ecke auch
+        /// (<see cref="ToreAnEcken"/>).
         /// </summary>
         private void Mauern()
         {
@@ -775,6 +782,7 @@ public static class Kartenpruefung
                     var n = Kartengeometrie.AbstandLinie(t.Punkt, linie);
                     if (n > Tornah) FehlerAn("tor", $"Tor „{t.Name}“: {M(n)} m neben der Linie der Mauer „{m.Name}“ (höchstens {M(Tornah)} m).", t.Punkt, new[] { m });
                 }
+                ToreAnEcken(m);
                 foreach (var (w, wl, _, _) in _wege)
                     for (var a = 0; a + 1 < wl.Length; a++)
                         for (var c = 0; c + 1 < linie.Length; c++)
@@ -782,6 +790,60 @@ public static class Kartenpruefung
                                 && (m.Tore.Count == 0 ? double.MaxValue : m.Tore.Min(t => s.Abstand(t.Punkt))) > 3)
                                 FehlerAn("tor", $"„{w.Name}“ kreuzt die Mauer „{m.Name}“ ohne Tor bei {s}.", s, new EntwurfTeil[] { w, m });
             }
+        }
+
+        /// <summary>
+        /// Ein Tor zu nah an einer Ecke (Hinweis): Der <see cref="Mauerplan"/> kürzt nur die Strecke, auf der das Tor sitzt; ein Mauerstück der
+        /// Nachbarstrecke oder der Eckturm steht dann in der Durchfahrt. Der Abstand allein genügt nicht: Am Hang darf eine flache Ecke bis in den Torbau
+        /// rücken (Köln, 3,8 m), solange die Durchfahrt frei bleibt, und an einer spitzen läuft die Nachbarstrecke auch weiter weg noch hindurch
+        /// (<see cref="NoetigerEckabstand"/>).
+        /// </summary>
+        private void ToreAnEcken(EntwurfMauer m)
+        {
+            foreach (var tor in m.Plan.Tore)
+            {
+                var ort = new Kartenort(tor.Lage.X, tor.Lage.Z);
+                var durchfahrt = Grundriss(tor.Lage, DurchfahrtHalb, TorburgHalb);
+                bool ImTor(Mauerlage l, double laengs, double quer) => Kartengeometrie.Ueberlappen(durchfahrt, Grundriss(l, laengs, quer));
+                var was = m.Plan.Ecktuerme.Any(l => ImTor(l, EckturmHalb, EckturmHalb)) ? "der Eckturm"
+                    : m.Plan.Stuecke.Any(l => ImTor(l, l.Laenge / 2, MauerHalb)) ? "ein Mauerstück"
+                    : m.Plan.Tuerme.Any(l => ImTor(l, MauerturmHalb, MauerturmHalb)) ? "ein Mauerturm" : null;
+                if (was is null) continue;
+                // Von den beiden Ecken seiner Strecke die, an der am meisten Abstand fehlt
+                var (abstand, noetig) = new[] { true, false }
+                    .Select(anfang => (Abstand: m.Ecken[(tor.Strecke + (anfang ? 0 : 1)) % m.Ecken.Count].Abstand(ort), Noetig: NoetigerEckabstand(m, tor.Strecke, anfang)))
+                    .MinBy(x => x.Abstand - x.Noetig);
+                HinweisAn("tor-ecke", $"Tor „{tor.Name}“: " + (abstand < noetig
+                    ? $"Nur {M(abstand)} m neben einer Ecke der Mauer „{m.Name}“ – {was} steht in der Durchfahrt. " +
+                      $"Setze es mindestens {M(noetig)} m neben die Ecke{(noetig > Mauerplan.TorAbstand ? " oder mach die Ecke stumpfer" : "")}."
+                    : $"{char.ToUpperInvariant(was[0])}{was[1..]} der Mauer „{m.Name}“ steht in der Durchfahrt. " +
+                      "Setze es an eine Stelle, an der keine andere Strecke der Mauer so nah vorbeiläuft."), ort, new[] { m });
+            }
+        }
+
+        /// <summary>
+        /// So weit muss ein Tor auf dieser Strecke von ihrer Ecke am Anfang (bzw. am Ende) weg sein, damit die Nachbarstrecke nicht durch die
+        /// Durchfahrt läuft: <see cref="Mauerplan.TorAbstand"/>, an einer spitzen Ecke (unter etwa 46°) mehr, auf ganze Meter aufgerundet.
+        /// </summary>
+        private static double NoetigerEckabstand(EntwurfMauer m, int strecke, bool anfang)
+        {
+            var n = m.Ecken.Count;
+            var (i, tor, nachbar) = anfang ? (strecke, strecke + 1, strecke - 1) : (strecke + 1, strecke, strecke + 2);
+            if (!m.Geschlossen && (nachbar < 0 || nachbar >= n)) return Mauerplan.TorAbstand; // offenes Ende: keine Nachbarstrecke
+            var (e, a, b) = (m.Ecken[i % n], m.Ecken[tor % n], m.Ecken[(nachbar + n) % n]);
+            var (ax, az, bx, bz) = (a.X - e.X, a.Z - e.Z, b.X - e.X, b.Z - e.Z);
+            var (kreuz, punkt, laengen) = (Math.Abs(ax * bz - az * bx), ax * bx + az * bz, a.Abstand(e) * b.Abstand(e));
+            if (kreuz <= 0 || punkt <= 0) return Mauerplan.TorAbstand; // rechter Winkel oder stumpfer (oder deckungsgleich: da hilft kein Abstand)
+            // Die Ecke der Durchfahrt (Abstand − DurchfahrtHalb | TorburgHalb) liegt mindestens MauerHalb neben der Nachbarlinie.
+            var noetig = DurchfahrtHalb + (TorburgHalb * punkt + MauerHalb * laengen) / kreuz;
+            return noetig > Mauerplan.TorAbstand ? Math.Ceiling(noetig) : Mauerplan.TorAbstand;
+        }
+
+        /// <summary>Der Grundriss eines Mauerteils: halbe Maße entlang der Mauer und quer dazu.</summary>
+        private static Kartenort[] Grundriss(Mauerlage l, double laengs, double quer)
+        {
+            Kartenort Ecke(int a, int b) => new(l.X + a * laengs * l.EntlangX + b * quer * l.FeldX, l.Z + a * laengs * l.EntlangZ + b * quer * l.FeldZ);
+            return new[] { Ecke(-1, -1), Ecke(1, -1), Ecke(1, 1), Ecke(-1, 1) };
         }
 
         /// <summary>Anleger und Kran liegen an der Kaimauer (karte.py, Regel 8).</summary>

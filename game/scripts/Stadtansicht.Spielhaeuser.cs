@@ -40,6 +40,9 @@ public partial class Stadtansicht
         }
     }
 
+    /// <summary>Der Rußstand der Spielhäuser mit Brandschaden (nach Kennung): Wird das Modell neu gebaut, etwa weil es wieder brennt, geht er auf das neue über.</summary>
+    private readonly Dictionary<string, Brandgrad> _hausruss = new();
+
     public static string WohnhausKennung(Konto k) => "wohnhaus:" + k.Inhaber;
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -70,8 +73,17 @@ public partial class Stadtansicht
             datei = NeubauModell(datei, mitte, volk); // Probe --neubauprobe=1: neues Wohnhaus statt des Fachwerkhauses, Grundform fest aus dem Platz (Stadtansicht.Neubau.cs)
             // Ausbau, Sanierung und Instandsetzung nach dem Brand: mit S2 dasselbe Gerüst und derselbe Staub wie beim Neubau (Stadtansicht.S2.cs)
             var umbau = imBau || (brand && brennt is null);
+            // Der Ruß kommt mit dem Modell, das Feuer erst danach (BrandAnbringen): Darum steht sein Anfang hier fest, sonst wäre ein brennendes Haus sofort schwarz
+            var getragen = kennung is not null && _hausruss.TryGetValue(kennung, out var frueher) ? frueher : null;
+            (float Dach, float Holz)? bisher = getragen is null ? null : (getragen.DachWert, getragen.HolzWert);
+            (float Dach, float Holz)? russ = brand ? Russstand.Anfang(bisher, brennt is not null) : null;
             var instanz = ModellEinsetzen(datei, g, Vector3.Zero,
-                new ModellZustand(Geruest: umbau && !S2Aktiv, Leerstand: leer, Brand: brand, Besitzer: farbe), ankerKennung ?? kennung);
+                new ModellZustand(Geruest: umbau && !S2Aktiv, Leerstand: leer, Brand: brand, Besitzer: farbe, Russ: russ), ankerKennung ?? kennung);
+            if (kennung is not null)
+            {
+                if (brand && instanz is not null && _brandgrade.TryGetValue(instanz.Wurzel.GetInstanceId(), out var grad)) _hausruss[kennung] = grad;
+                else _hausruss.Remove(kennung);
+            }
             if (instanz is not null)
                 instanz.Wurzel.Transform = ModellImPlatz(Hauslage.Wohnhaus(datei, platzBreite, platzTiefe, vorne - ModellFront(baustein)));
             if (instanz is not null && umbau)

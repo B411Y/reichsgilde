@@ -154,6 +154,8 @@
     <Compile Include="..\..\game\scripts\Vorladeregel.cs" Link="Darstellung\Vorladeregel.cs" />
     <!-- Wann das Vorwärmen hinter dem Ladebild aufhört – VorwaermregelTests.cs -->
     <Compile Include="..\..\game\scripts\Vorwaermregel.cs" Link="Darstellung\Vorwaermregel.cs" />
+    <!-- Die Wohnhäuser über viele Bilder verteilt – WohnbauregelTests.cs -->
+    <Compile Include="..\..\game\scripts\Wohnbauregel.cs" Link="Darstellung\Wohnbauregel.cs" />
     <!-- Wie lange der Ladebildschirm auf die Körper der Passanten wartet – KoerperwartenTests.cs -->
     <Compile Include="..\..\game\scripts\Koerperwarteregel.cs" Link="Darstellung\Koerperwarteregel.cs" />
     <!-- Stadtkleidung auf der Platte und in Schritten – KleiderAblageTests.cs -->
@@ -239,6 +241,8 @@
     <Compile Include="..\..\game\scripts\Blitztermin.cs" Link="Feuer\Blitztermin.cs" />
     <Compile Include="..\..\game\scripts\Griffgeometrie.cs" Link="Feuer\Griffgeometrie.cs" />
     <Compile Include="..\..\game\scripts\Brandfolge.cs" Link="Feuer\Brandfolge.cs" />
+    <Compile Include="..\..\game\scripts\Brandausschnitt.cs" Link="Feuer\Brandausschnitt.cs" />
+    <Compile Include="..\..\game\scripts\Russstand.cs" Link="Feuer\Russstand.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\..\game\scripts\BauFreiraum.cs" Link="Darstellung\BauFreiraum.cs" />

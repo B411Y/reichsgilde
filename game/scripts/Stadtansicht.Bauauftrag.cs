@@ -176,5 +176,6 @@ public partial class Stadtansicht
         _bauauftraege.Clear();
         _vorladen.Clear();
         _modelltausch.Clear();
+        _wohnbau = null; // die Wohnhäuser, falls mitten im Einzug beendet wird (Stadtansicht.Wohnviertel.cs)
     }
 }

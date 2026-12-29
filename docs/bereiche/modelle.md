@@ -23,15 +23,13 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 
 - Modell-Texturen: Bleiglas für Glas und Fenster (Dom, Kirche): beide bleiben ohne Bibliothek, weil das Spiel das Licht der Fenster am Ausgangsmaterial schaltet (Emission) – dafür bräuchte der Oberflächen-Shader eigenes Leuchten (Gruppe 2, PR #196).
 
-- Modell-Texturen: Schicht je Fläche (`bs.BIBLIOTHEK_JE_FLAECHE = True`) in den Innenräumen einschalten, mit ihrer Gruppe, dann neu exportieren (Gruppe 2: Wachturm, Gruppe 3: Umland und Wasser).
 
-- Modell-Texturen: Schicht je Fläche (`bs.BIBLIOTHEK_JE_FLAECHE = True`) in den übrigen Modellen mit „Farben“ einschalten – Umland, Innenräume, Wasser – jeweils mit ihrer Gruppe, dann neu exportieren (Gruppe 2: nur der Wachturm).
+- Modell-Texturen: Schicht je Fläche (`bs.BIBLIOTHEK_JE_FLAECHE = True`) in den Innenräumen einschalten, dann neu exportieren.
 
 - (Karren-Nachtrag, Rest) Bekannt: ein heimkehrender Pferdekarren fährt am Markt noch durch einen dort wartenden Karren (Rechtsspur 0,9 m reicht für 2,2 m Gespannbreite nicht)
 
 - (Neubau-Probe) **Relief/Parallax:** Die neuen Häuser tragen eigene Texturen; `Oberflaechendetails.cs` überspringt sie. Nässe, Schnee und Pixel-Look hat `building_trim.gdshader` jetzt selbst, Relief mit Parallax (Grafikstufe Hoch/Ultra) nicht – das Trim-Sheet hat nur Normale, keine Höhenkarte. Empfehlung: so lassen (die Häuser wirken nah auch ohne Parallax plastisch) oder eine Höhe in den Alpha-Kanal der ORM-Karte legen. Entscheidung Nutzer.
 
-- (Neubau Rathaus) `tools/modelle/pruefen.py` kennt weiter den Modus `--innen --sonderbau` (früher für `rathaus_innen.glb`), er hat jetzt keine Datei mehr. Das Katalogbild `oberflaeche/katalog/rathaus.png` zeigt seit 15.11.2026 den Neubau (NAS, Vulkan)
 
 
 
@@ -54,7 +52,6 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 - (von Modelle, an Oberfläche) Heller Halssaum (Albedo, Vorschlag „Halsangleich“ im B-Kanal der Maske) und die Haut bei dunkler Wahl bleiben offen (Grafik-PC).
 
 - (von Modelle) Fix 10 auf dem Grafik-PC mit frischem Import prüfen. Besonders wichtig sind Brandwände am G8-Knick, die Unterseite aus der Wohnstube, die Zwerchhauskehlen und die Bildzeit. Die reduzierte Fassung bleibt in den vier Startplänen unter +10 % nah und +5 % fern. Den Wechsel bei 42 ± 4 m sowie das G8-Eckpaar ohne hintere Fransen besonders prüfen.
-- (von Infra, Doku-Aufräumen 20.12.2026) `darstellung_dreiecke_zwerg_elb_s3.md` und `darstellung_geometrie_zwerg_elb_s3.md` liegen jetzt unter `docs/modelle/` statt `docs/bereiche/`; der Docstring in `tools/modelle/neubau/dreiecke_zaehler.py` nennt noch den alten Pfad (Code nicht angefasst).
 
 - (von Modelle, Texturkorrektur KF-1/KF-2) Die nachgemalten Köpfe sind im Charaktereditor mit Vulkan geprüft (`/home/claude/archiv/fable_koepfe_2112/spiel/`), aber nur als Kopf: Der Editor zeigt keinen Körper, `--editorfrisur` zeigte im Klicktest kein Haar, und Ork und Oger lassen sich im Editor nicht aufrufen (nicht spielbar; nur Blender-Bilder). Die Ohrränder der Halblinge wirken im Editor von hinten hell (vermutlich Licht an der dünnen Kante, nicht geprüft). Der Spalt am Ohransatz der Elben ist Geometrie und unverändert.
 - (von Modelle, Halsübergang) Alle acht Stufe-20-Körper sind übernommen (Runde 2, Tabelle unten). Reste: Unter Bewegung kippen laut Messung (`hals_pose_messen.py`) noch einzelne Dreiecke der untersten Kopfreihen um mehr als 60° (`z_m1` 3 bei Drehung und 2 beim Nicken, `h_m1` 1 und 3, `m_w1` 2 je Drehrichtung, `h_w1` 1 je Drehrichtung; vorher 8, 12, 4, 2 und mehr), in den Bildern nicht als Spalt zu sehen. Bei den Frauen enden die Träger der Wäsche am Halsansatz (Bestand des Modells). Geprüft nur in Blender-Bildern (`/home/claude/archiv/hals_naht_2112/runde2/`), nicht im Spiel mit Kleidung, Haar und Kopfbedeckung; Kleider-Kontaktprüfung nur `m_m1` und `m_w1`. Die 24 Köpfe ohne eigenen Körper sitzen im Spiel auf keinem Körper. Die Köpfe in den Körperdateien sind matter als die Editor-Köpfe (Rauheit 0,9 statt 0,58). Ork und Oger macht der Grafik-PC.
@@ -67,6 +64,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 - (von Modelle, Hals und Gesicht der Frauen) Haarsträhnen unter der Haube beginnen in der Stube mit einer geraden, abgeschnittenen Kante, am deutlichsten im Profil der sitzenden Frau; so schon vor dem kürzeren Hals (Spielbilder 27.12.2026, `/home/claude/archiv/tag_2712/hals_pc/`).
 - (von Modelle, Frisuren) Die Haarkarten der Stadt unterscheiden im Zwischenspeicher nicht nach Körperart. Wichtig, sobald mehrere Völker dieselbe Frisur-ID teilen.
 - (von Darstellung) Fuß der Elbin in `figuren/koerper/e_w1.glb` gerade formen: Die Sohle ist im Netz rund gebogen. Im flachen Stand liegen barfuß der Ballen 0,7 cm, die Ferse 1,6 cm und die Zehen 2,7 cm über dem Boden (gemessen am 28.12.2026); Knochendrehung gleicht das nicht aus. Mit Schuhen steht sie flach, barfuß zeigt das Spiel sie heute nirgends, erst mit Körper im Editor (Leinenwäsche). Schuh- und Strumpfmaße hängen am Fuß (`kleidmass_e_w1.json`: `Schuh`, `SchuhNeigung`, `SchuhHub`, `StrumpfTief`; Werkzeug `g1_kleidmass.py`) und die Standhaltung an `SchuhNeigung` und `SchuhHub` (`Standfuss.cs`), alles zusammen neu messen. Danach die Ausnahme `ElbinHoch`/`ElbinSchief` in `StandfussTests.cs` streichen. Erst nach der neuen Hand, sie ändert dieselben Körperdateien.
+- (von darstellung) Öfen bei Alchimist, Parfumeur, Wirt und Prediger (Wachsherd): „Ziegelmauer“ steht jetzt in `materialarten.json` (Mauer), im Spiel wirkt das erst nach dem Neuexport von `alchimist_innen.glb`, `parfumeur_innen.glb`, `wirt_innen.glb` und `prediger_innen.glb` (Blender; die Materialart ist je Fläche in UV.y eingebacken, die Ofenflächen tragen dort noch 0).
 - (von Darstellung, Kaminhals der Wohnstuben) Elben, Stufe 1, Grundform 1 bis 4: Aus der Nähe bleibt an der Naht zwischen Haube und Hals eine feine bräunliche Linie mit gespiegeltem Muster.
 - (von Darstellung, Kaminhals der Wohnstuben) Menschen, Stufe 1, Grundform 2: Im Pixel-Look sind aus der Nähe zwei dünne Linien knapp über der Haube zu sehen.
 - (von Darstellung, Kaminhals der Wohnstuben) Zwerge, Stufe 1: Aus der Nähe bleibt über der Haube ein dunkler Kragen, der Hals darüber ist etwas heller.

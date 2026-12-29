@@ -584,8 +584,8 @@ public partial class Stadtansicht
     {
         public required Node3D Wurzel { get; init; }
         public required long Start { get; init; }
-        /// <summary>Bis zu dieser Spielminute schlagen Flammen aus dem Haus (nach einem Anschlag <see cref="BrennMinuten"/>, nach einem Blitzschlag so lange, wie der Kern sagt).</summary>
-        public required long FlammenEnde { get; init; }
+        /// <summary>Bis zu dieser Spielminute schlagen Flammen aus dem Haus (nach einem Anschlag <see cref="BrennMinuten"/>, nach einem Blitzschlag so lange, wie der Kern sagt; ein zweites Feuer im selben Füllhaus verlängert es, <see cref="FuellbrandTeilen"/>).</summary>
+        public required long FlammenEnde { get; set; }
         /// <summary>Der Brand am Haus (Flammen aus Fenstern und Dach, Brandflecken); null nur in alten Aufrufen.</summary>
         public Gebaeudebrand? Haus { get; init; }
         public string Phase { get; set; } = "";

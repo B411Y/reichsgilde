@@ -171,8 +171,28 @@ public partial class KlicktestTreiber : Node
         Input.ParseInputEvent(ereignis);
     }
 
+    /// <summary>So lange (Sekunden) warten alle Aufnahmen eines Laufs zusammen aufs Laden: weniger als die 120 s Zugabe, nach denen <c>lauf.ps1</c> abbricht.</summary>
+    private const double LadenHoechstens = 90;
+    private double _ladenGewartet;
+
+    /// <summary>
+    /// Vor jeder Aufnahme: Läuft ein Aufbau oder ist ein Ladebild zu sehen (Partie, Spielstand, Einzug, Werkstatt), erst danach aufnehmen, sonst fehlte ein Teil der
+    /// Stadt. Im Hauptmenü und in der fertigen Partie geht es sofort weiter, Maus, Tasten und <c>w</c> warten nie. Das Ladebild selbst nimmt <c>--ladebildfotos</c> auf.
+    /// </summary>
+    private async Task LadenAbwarten()
+    {
+        static bool Laedt() => !Fenster.WirdBeendet && (Hauptszene.AufbauLaeuft || Ladebildschirm.ZuSehen);
+        if (!Laedt()) return;
+        var beginn = Time.GetTicksMsec();
+        double Seit() => (Time.GetTicksMsec() - beginn) / 1000.0;
+        while (Laedt() && _ladenGewartet + Seit() < LadenHoechstens) await Bild();
+        _ladenGewartet += Seit();
+        Melden(Laedt() ? $"es lädt noch nach {_ladenGewartet:0.#} s Warten, die Aufnahme zeigt das Ladebild oder eine unfertige Stadt (länger warten: --klickwarten)" : $"Laden abgewartet, {Seit():0.#} s");
+    }
+
     private async Task Foto(string ausgabe, string name)
     {
+        await LadenAbwarten();
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         var bild = GetViewport().GetTexture().GetImage();
         var pfad = System.IO.Path.Combine(ausgabe, name + ".png");
@@ -189,6 +209,7 @@ public partial class KlicktestTreiber : Node
     /// </summary>
     private async Task Bildfolge(string ausgabe, string name, double sekunden, double fps)
     {
+        await LadenAbwarten();
         var ordner = System.IO.Path.Combine(ausgabe, name);
         DirAccess.MakeDirRecursiveAbsolute(ordner);
         var beginn = Time.GetTicksMsec();

@@ -46,7 +46,7 @@ static class BeendenregelTests
             Reihenfolge(Lies("Hauptszene.Stoerung.cs"), "void KernRechnen(", "Beendenregel.ZeitLaeuft(Fenster.WirdBeendet", "rechnen()");
             var werkstatt = Lies("Kartenwerkstatt.cs");
             Reihenfolge(werkstatt, "void _Ready()", "EntwurfZeigenSchritte(_entwurf), 0.106f, 0.532f, Geht)", "if (!Fenster.WirdBeendet) StartoptionenAusfuehren(");
-            Reihenfolge(werkstatt, "bool SpeichernNach(", "if (Fenster.WirdBeendet) return false", "FileAccess.Open(pfad");
+            Reihenfolge(werkstatt, "bool SpeichernNach(", "if (Fenster.WirdBeendet) return false", "Dateiersetzen.Schreiben(");
             Reihenfolge(Lies("Hauptmenue.cs"), "Task SzeneHinterLadebild(", "Fenster.WirdBeendet", "ChangeSceneToFile(szene)");
         }),
     };

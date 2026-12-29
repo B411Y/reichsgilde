@@ -296,8 +296,11 @@ public sealed partial class EntwicklerAnzeige : CenterContainer
     private void FamilieReiter()
     {
         var s = NeuerReiter("Familie und Ereignisse");
-        var z = Zeile(s, "Person", "Die Person für Krankheit, Tod und Charakterzug: alle lebenden Angehörigen der Häuser und die Heiratskandidaten der Brautschau.");
+        var z = Zeile(s, "Person", "Die Person für Erbgut, Krankheit, Tod und Charakterzug: alle lebenden Angehörigen der Häuser und die Heiratskandidaten der Brautschau.");
         _person = new Waehler(z, 420);
+
+        z = Zeile(s, "Erbgut", "Würfelt das Erbgut der gewählten Person neu, wie für jemanden von außen – zum Ausprobieren der 3D-Köpfe.");
+        Knopf(z, "Erbgut neu würfeln", () => { if (_person.Zahl is int p) Befehlen(new EntwicklerErbgut(p)); });
 
         z = Zeile(s, "Krankheit", "Die gewählte Person erkrankt (eine andere Krankheit weicht der neuen); „geheilt“ macht sie gesund.");
         _krankheit = new Waehler(z, 220);

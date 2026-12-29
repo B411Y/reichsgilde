@@ -622,6 +622,7 @@ public partial class BetriebsVerwaltung : VBoxContainer
             $"Kasse {Zahlenformat.Ganz(kasse)} {waehrung} · die Schreiber betreuen jetzt {Zahlenformat.Ganz(bank.Rahmen(b))}, voll besetzt {Zahlenformat.Ganz(voll)}" +
             (kasse > voll + 0.5 ? " – was darüber liegt, bringt nichts." : kasse < voll - 0.5 ? " – füllt die Kasse, sonst bleiben Schreiber ohne Arbeit." : "."),
             $"Dieses Jahr (ganzes Haus): {Buch(bank.DiesesJahr(b.Konto))}",
+            KundschaftZeile(bank, b), // direkt unter dem Wechsel: Er zählt nur so weit, wie die Kaufleute dem Wechsler trauen
         };
         if (bank.Vorjahr(b.Konto) is { } vorjahr) zeilen.Add($"Vorjahr: {Buch(vorjahr)}");
         zeilen.Add($"⚠ Ausfall: {Zahlenformat.Ganz(d.Ausfall.Chance * 100)} % im Jahr, dann {Zahlenformat.Ganz(d.Ausfall.Anteil * 100)} % vom höchsten Kassenstand verloren" +
@@ -636,7 +637,8 @@ public partial class BetriebsVerwaltung : VBoxContainer
         var text = string.Join("\n", zeilen);
         if (_bankText.Text != text) _bankText.Text = text;
         _bankText.TooltipText = $"Die Schreiber verleihen das Geld der Kasse an Bürger ({Zahlenformat.Ganz(d.Stadtzins * 100)} % im Jahr) und wechseln Münzen am Markt. " +
-                                "Die Zahl gilt bei voller Kasse, nach Steuer und Ausfällen.";
+                                "Die Zahl gilt bei voller Kasse, nach Steuer und Ausfällen. " +
+                                "Kundschaft: so viel vom Wechsel bekommt dieser Betrieb schon – die auswärtigen Kaufleute müssen dem neuen Wechsler erst trauen.";
 
         var fehlt = Math.Floor(Math.Min(voll - kasse, b.Konto.Vermoegen));
         var fuellen = $"auffüllen (+{Zahlenformat.Ganz(Math.Max(0, fehlt))})";
@@ -652,6 +654,17 @@ public partial class BetriebsVerwaltung : VBoxContainer
         }
         var tipp = $"Gilt für neue Kredite. Jetzt: {Zahlenformat.Ganz(bank.Zinssatz(b.Konto) * 100)} %. Über {Zahlenformat.Ganz(d.Wucher.Ab * 100)} % ist Wucher.";
         if (_zinsKnopf.TooltipText != tipp) _zinsKnopf.TooltipText = tipp;
+    }
+
+    /// <summary>„Kundschaft 60 % (voll in 4 Jahren)“; gezählt werden Jahreswechsel.</summary>
+    private static string KundschaftZeile(Reichsgilde.Core.Bank.Bankwesen bank, Betrieb b)
+    {
+        var anteil = bank.Kundschaft(b);
+        var text = $"Kundschaft {Zahlenformat.Ganz(anteil * 100)} %";
+        var jeJahr = bank.Daten.Kundschaft.JeJahr;
+        if (anteil >= 1 - 1e-9 || jeJahr <= 0) return text;
+        var jahre = (int)Math.Ceiling((1 - anteil) / jeJahr - 1e-9); // Rundungsreste (0,4 / 0,1) zählen nicht als weiteres Jahr
+        return $"{text} (voll in {UiHilfe.Anzahl(jahre, "Jahr", "Jahren")})";
     }
 
     /// <summary>Taschendiebe (Beute, Fänge, Fangchance) und was diese Stufe an nächtlichen Aufträgen erlaubt.</summary>

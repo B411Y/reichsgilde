@@ -14,7 +14,7 @@ static class StartreihenfolgeBoteTests
     static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()));
     static readonly Lazy<Stadtkarte> Karte = new(() => Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
 
-    /// <summary>Der Partieaufbau kennt nur einen Menschen; weitere übernehmen einen Rivalen, bevor jemand gewürfelt hat.</summary>
+    /// <summary>Weitere Menschen übernehmen einen Rivalen, bevor jemand gewürfelt hat.</summary>
     static Simulation Partie(int startwert, int menschen = 1)
     {
         var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = startwert },

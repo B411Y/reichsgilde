@@ -10,7 +10,7 @@ namespace Reichsgilde.Core.Kartenwerkstatt;
 //  Restflächen der letzten Rechnung in „restflaechen“ ([{ "kennung": "R1", "art": "kern", "grund": "klein", "felder": 2, "flaeche": … }]).
 //  Beide gehören zu einem Teil (EntwurfRasterzonen, einmal je Karte); ohne Inhalt fehlen sie in der Datei, alte Karten bleiben gleich.
 //  BauzonenAusRaster ersetzt in einem Schritt (Rückgängig) alle berechneten Zonen und die Restflächen; von Hand gezeichnete Zonen bleiben
-//  und gehen vor. Die berechneten stehen vor den von Hand gezeichneten (wie in Köln: erst die Rasterzonen, dann die Werkstatt-Bauplätze).
+//  und gehen vor; eine berechnete Zone, die jemand ändert, zählt ab dann als von Hand gezeichnet (Kartenentwurf.Aenderung). Die berechneten stehen vor den von Hand gezeichneten (wie in Köln: erst die Rasterzonen, dann die Werkstatt-Bauplätze).
 // ═════════════════════════════════════════════════════════════════════════════
 
 /// <summary>Lage-Gebiete und Restflächen der Karte (nur einmal je Karte).</summary>
