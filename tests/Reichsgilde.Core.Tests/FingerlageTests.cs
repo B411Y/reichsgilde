@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 
 /// <summary>
-/// Regel für Finger: Bewegungen dürfen sie nur drehen. Ihr Ort kommt aus der Ruhelage des Körpers, denn jedes Volk hat andere Fingerlängen.
+/// Regel für Finger: Kein Clip bewegt sie, ihre Haltung kommt allein aus game/daten/haende.json. Ihr Ort kommt aus der Ruhelage des Körpers, denn jedes Volk hat andere Fingerlängen.
 /// Fremde Orte verzerren die Hand um bis zu 41 mm.
 /// </summary>
 static class FingerlageTests
@@ -50,25 +50,25 @@ static class FingerlageTests
 
     public static IEnumerable<(string, Action)> Alle() =>
     [
-        ("Finger: im eigenen Gang jedes Stadtkörpers sitzen sie genau wie in der Ruhelage", () =>
+        ("Finger: Der eigene Gang jedes Stadtkörpers bewegt sie nicht, das tut allein der Handansatz", () =>
         {
             foreach (string id in new[] { "m_m1", "m_w1", "z_m1", "z_w1", "e_m1", "e_w1", "h_m1", "h_w1" })
             {
                 var (orte, drehungen) = Lesen(Path.Combine(Figuren, "koerper", id + ".glb"));
-                Pruefe.Wahr(drehungen > 0, $"{id}: keine Drehspur an den Fingern gefunden");
-                foreach (var s in orte)
-                {
-                    float weit = s.Orte.Max(o => Vector3.Distance(o, s.Ruhe));
-                    Pruefe.Wahr(weit < .0005f, $"{id}, {s.Clip}, {s.Knochen}: Fingerort {weit * 1000:F1} mm neben der Ruhelage, die Bewegung gehört zu einem anderen Körper");
-                }
+                Pruefe.Gleich(0, drehungen, $"{id}: Drehspur an einem Finger, sie stammt noch von der alten Hand (tools/modelle/haende/fingerspuren.py)");
+                Pruefe.Gleich(0, orte.Count, $"{id}: Ortsspur an einem Finger");
             }
         }),
-        ("Finger: gemeinsame Bewegungen drehen sie nur, ohne Orte", () =>
+        ("Finger: gemeinsame Bewegungen lassen sie in Ruhe, ohne Orte und Drehungen", () =>
         {
             string ordner = Path.Combine(Figuren, "bewegungen");
             if (!Directory.Exists(ordner)) return; // die Raumhaltungen kommen mit der Wohnstube
             foreach (string datei in Directory.GetFiles(ordner, "*.glb").Order(StringComparer.Ordinal))
-                Pruefe.Wahr(Lesen(datei).Orte.Count == 0, $"{Path.GetFileName(datei)}: Ortsspur an einem Finger, sie verzerrt die Hände anderer Völker");
+            {
+                var (orte, drehungen) = Lesen(datei);
+                Pruefe.Wahr(orte.Count == 0, $"{Path.GetFileName(datei)}: Ortsspur an einem Finger, sie verzerrt die Hände anderer Völker");
+                Pruefe.Gleich(0, drehungen, $"{Path.GetFileName(datei)}: Drehspur an einem Finger (tools/modelle/haende/fingerspuren.py)");
+            }
         }),
     ];
 }

@@ -362,13 +362,6 @@ public partial class Stadtansicht
     private static readonly Vector3 FernHand = new(-0.26f, 0.92f, 0.08f);
 
     /// <summary>
-    /// Die Fackel in Stadtkleidung: 25° nach außen und 20° nach vorn, und die Hand greift 18 cm tiefer am Stiel. So bleibt die Flamme bei allen
-    /// Körpern und Gängen von Arm, Haar und Kleidung frei; steiler oder höher gegriffen berührt sie den Ärmel oder der Stiel unten den Rock.
-    /// </summary>
-    private static readonly Basis Fackelneigung = new(new Quaternion(Vector3.Up, new Vector3(-0.466f, 1, 0.364f).Normalized()));
-    private const float FackelTiefer = 0.18f;
-
-    /// <summary>
     /// Wo die Mitte der Hand im Knochenraum von <c>Unterarm_R</c> liegt (Meter vom Ellbogen, 0,72 · Unterarm + 0,06; siehe
     /// <c>docs/bereiche/darstellung.md</c>, „Nachtlichter: Modelle“). Orks und Oger nehmen das Maß des Menschen (Modell mit Größe).
     /// </summary>
@@ -396,6 +389,8 @@ public partial class Stadtansicht
     private static void TraglichtSchalten(Traglicht licht, bool an)
     {
         licht.An = an;
+        licht.Figur.TraegtFackel = an && !licht.Laterne;
+        if (!an) licht.Figur.Koerper?.Hand?.Stellen("Ruhe");
         if (!an && licht.Halter.Visible) licht.Halter.Visible = false;
     }
 
@@ -408,21 +403,9 @@ public partial class Stadtansicht
         // Hafenarbeit (Stadtansicht.Hafenarbeit.cs): Träger haben die Hände voll und tragen kein Licht, der Vorarbeiter immer eine Laterne
         var hafen = e.Ort == Stadtort.Hafen || p.Stand is { Ort.Ort: Stadtort.Hafen } ? HafenRolle(e) : 0;
         var soll = p.Figur is not null && Traglichtregel.Traegt(_lampenAn, p.Knoten.Visible, hafen);
-        if (hafen == Traglichtregel.Vorarbeiter && p.Licht is { Laterne: false } fackel)
-        {
-            // Der Vorarbeiter bekommt statt seiner Fackel eine Laterne (er behält sie danach)
-            fackel.Halter.QueueFree();
-            _traglichter.Remove(fackel);
-            p.Licht = null;
-        }
-        if (!soll && p.Licht is null) return;
-        if (soll && p.Licht is null)
-        {
-            var art = Traglichtregel.Laterne(hafen, Streuung(e.Nummer, 313)) ? Lichtart.Handlaterne : Lichtart.Fackel;
-            p.Licht = TraglichtBauen(p.Figur!, e.Volk, art, e.Nummer);
-            if (p.Licht is null) return;
-        }
-        TraglichtSchalten(p.Licht!, soll);
+        p.Licht = Traglichtregel.Nachfuehren(p.Licht, soll, hafen, Streuung(e.Nummer, 313), l => l.Laterne,
+            laterne => TraglichtBauen(p.Figur!, e.Volk, laterne ? Lichtart.Handlaterne : Lichtart.Fackel, e.Nummer), TraglichtSchalten,
+            fackel => { fackel.Halter.QueueFree(); _traglichter.Remove(fackel); });
     }
 
     /// <summary>
@@ -451,6 +434,7 @@ public partial class Stadtansicht
         var modell = f.Modell.GlobalTransform;
         if (!Traglichtregel.InDerHand(licht.Laterne, hand))
             return new Transform3D(modell.Basis.Orthonormalized(), modell * FernHand);
+        if (hand == Laternenhand.Stadtkoerper) f.Koerper!.Hand?.Stellen(Fackelarm.Griffhaltung, seiten: "r"); // die Finger schließen sich um Bügel oder Stiel
         var (raum, griff) = hand switch
         {
             Laternenhand.Stadtkoerper => (f.Koerper!.Skelett.GlobalTransform, Handgriff.Jetzt(f.Koerper.Skelett, licht.HandAbstand)),
@@ -458,20 +442,30 @@ public partial class Stadtansicht
             Laternenhand.ArbeitGebacken when _arbeitsbahnen.TryGetValue(f.ProbeArt, out var bahnen) => (licht.Arbeit.GlobalTransform, bahnen[GebackeneZeile(f)].Bei(f.Phase / f.Dauer)),
             _ => (licht.Arbeit.GlobalTransform, Handgriff.Jetzt(licht.Arbeit, licht.HandAbstand)),
         };
-        if (Traglichtregel.Geneigt(licht.Laterne, hand))
+        if (Traglichtregel.InDerFaust(licht.Laterne, hand))
         {
-            var haltung = modell.Basis * Fackelneigung;
-            return new Transform3D(haltung, raum * griff.Ort + haltung.Y * FackelTiefer);
+            // Der Stiel folgt der Griffachse der Faust, auch während der Arm sich hebt (Fackelhaltung.cs)
+            var stiel = modell.Basis.Orthonormalized().Inverse() * (raum.Basis * griff.Quer).Normalized();
+            var haltung = modell.Basis * new Basis(new Quaternion(Vector3.Up, stiel));
+            float dicke = Handmass(f.ProbeArt); // der Stiel füllt die Faust jedes Körpers
+            return new Transform3D(haltung.ScaledLocal(new Vector3(dicke, 1, dicke)), raum * griff.Mitte + haltung.Y * Fackelhaltung.Tiefer);
         }
         // Die Laterne hängt in Richtung des Unterarms und schwingt mit ihm, in jeder Fassung gleich groß
         var arm = modell.Basis.Orthonormalized().Inverse() * (raum.Basis * griff.Arm).Normalized();
-        return new Transform3D(modell.Basis * new Basis(new Quaternion(Vector3.Up, -arm)), raum * griff.Ort);
+        var haengt = modell.Basis * new Basis(new Quaternion(Vector3.Up, -arm));
+        if (griff.Quer != Vector3.Zero)
+        {
+            // Der Bügel liegt längs in der Faust: die Laterne um ihre Achse drehen, bis er der Griffachse folgt
+            var quer = haengt.Orthonormalized().Inverse() * (raum.Basis * griff.Quer);
+            haengt *= new Basis(Vector3.Up, Mathf.Atan2(-quer.Z, quer.X));
+        }
+        return new Transform3D(haengt, raum * griff.Ort);
     }
 
     private static Handgriff Ferngriff(Figur f)
     {
         var leib = f.Fernleib!;
-        return leib.Satz.Hand.Bei(leib.Phase / leib.Dauer, leib.Ganganteil < 0 ? (f.KiKlip == "Gehen" ? 1 : 0) : leib.Ganganteil);
+        return leib.Satz.Hand.Bei(leib.Phase / leib.Dauer, leib.Ganganteil < 0 ? (f.KiKlip == "Gehen" ? 1 : 0) : leib.Ganganteil, Mathf.SmoothStep(0, 1, f.Fackelarm));
     }
 
     // ═════════════════════════════════════════════════════════════════════════

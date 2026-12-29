@@ -185,8 +185,10 @@ public partial class Stadtansicht
             var teile = modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().ToArray();
             var skelett = modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
             var rumpf = teile.Single(t => t.FindBlendShapeByName("Achsel_l") >= 0);
+            teile = [.. teile, .. Handansatz.Setzen(skelett, art.Datei, rumpf)?.Teile ?? []];
             // Noch ohne Kleider: Die Reihenfolge der Bilder hängt nur an der Modelldatei, die Ablage nennt sie nach ihrer Nummer
-            var bilder = teile.SelectMany(t => Enumerable.Range(0, t.Mesh.GetSurfaceCount()).Select(i => (t.GetActiveMaterial(i) as BaseMaterial3D)?.AlbedoTexture)).OfType<Texture2D>().ToArray();
+            var bilder = teile.SelectMany(t => Enumerable.Range(0, t.Mesh.GetSurfaceCount()).Select(i => (t.GetActiveMaterial(i) as BaseMaterial3D)?.AlbedoTexture
+                ?? (t.GetActiveMaterial(i) as ShaderMaterial)?.GetShaderParameter("haut").As<Texture2D>())).OfType<Texture2D>().ToArray();
             modell.AddChild(new Achselsteuerung { Skelett = skelett, Koerper = rumpf, Mitlaufen = false });
             var spieler = modell.FindChildren("*", nameof(AnimationPlayer), true, false).OfType<AnimationPlayer>().Single();
             spieler.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual; // zwischen den Schritten steht sie still
