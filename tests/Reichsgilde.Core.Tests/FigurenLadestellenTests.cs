@@ -30,7 +30,6 @@ static class FigurenLadestellenTests
         scripts/Stadtansicht.Einkleiden.cs | Ordner koerper | 1
         scripts/Stadtansicht.Kleiderablage.cs | Ordner koerper | 1
         scripts/Stadtansicht.Kleiderprobe.cs | Ordner koerper | 1
-        scripts/Stadtansicht.Raumfiguren.cs | Ordner koerper | 1
         scripts/Stadtansicht.Raumfiguren.cs | → KoerperLaden | 1
         scripts/Stadtansicht.Raumfiguren.cs | Ordner bewegungen | 1
         scripts/Stadtansicht.Domahtnisch.cs | Ordner koerper | 1
