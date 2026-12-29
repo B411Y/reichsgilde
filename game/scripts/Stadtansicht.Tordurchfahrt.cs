@@ -15,8 +15,10 @@ public partial class Stadtansicht
     private readonly Dictionary<Mesh, List<(float Von, float Bis, float Links, float Rechts)>> _torprofile = new();
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Vector3[], Dictionary<float, Dictionary<string, Torspur>>> _torspuren = new();
     private readonly Torspur.Merker _torBoegen = new();
-    private readonly Torvorfahrt<Karren> _torvorfahrt = new();
+    private Torvorfahrt<Karren>? _torvorfahrtWert;
+    private Torvorfahrt<Karren> _torvorfahrt => _torvorfahrtWert ??= new(typ => _wirtschaft?.Daten.Logistik.Karren.GetValueOrDefault(typ)?.MeterJeMinute is > 0 and var m ? m : 0.7);
     private (int Stand, List<Marktflaeche.Rechteck> Flaechen)? _torUmgebung;
+    private Buchungstore? _buchungstore;
 
     /// <summary>Merkt eine Torburg für die Karren, mit ihrem Netz und ihren Feuerkörben.</summary>
     private void StadttorMerken(Torteil teil, Mauerlage lage)
@@ -34,13 +36,23 @@ public partial class Stadtansicht
         return (spuren.TryGetValue(spur, out var arten) ? arten : spuren[spur] = Wegbogen.Zuletzt(TorspurSchritte(weg, laenge, spur)))[typ];
     }
 
-    private IEnumerable<Dictionary<string, Torspur>?> TorspurSchritte(Vector3[] weg, float laenge, float spur)
+    /// <summary>Dasselbe für die Straßenmitte einer gebuchten Fahrt (<see cref="Buchungstore"/>); beim Laden gleich, sonst nach und nach (<see cref="TorSchritt"/>), solange ist <c>Offen</c> wahr.</summary>
+    private (Torspur? Spur, float Versatz, bool Offen) BuchungsTorspur(Vektor[] linie, string typ, float spur)
+    {
+        if (_stadttore.Count == 0 || _begehbar is null) return (null, 0f, false);
+        _buchungstore ??= new(() => _stadttore, TorspurSchritte);
+        return _buchungstore.Fuer(linie, typ, spur, WegeLaden);
+    }
+
+    private IEnumerable<Dictionary<string, Torspur>?> TorspurSchritte(Vector3[] weg, float laenge, float spur) => TorspurSchritte(KarrenWeg2D(weg), laenge, spur);
+
+    private IEnumerable<Dictionary<string, Torspur>?> TorspurSchritte(Vektor[] weg, float laenge, float spur)
     {
         if (_torUmgebung is not { } u || u.Stand != _begehbarStand)
             _torUmgebung = u = (_begehbarStand, _begehbar!.SperrflaechenMitNamen().Where(k => !k.Name.StartsWith("Torseite ", StringComparison.Ordinal)
                     && _stadttore.Any(t => Math.Abs(t.Mitte.X - k.Flaeche.X) < TorUmkreis && Math.Abs(t.Mitte.Y - k.Flaeche.Z) < TorUmkreis))
                 .Select(k => k.Name.StartsWith("betrieb:", StringComparison.Ordinal) ? k.Flaeche with { HalbU = k.Flaeche.HalbU - WerkstattRand, HalbV = k.Flaeche.HalbV - WerkstattRand } : k.Flaeche).ToList());
-        return Torspur.FuerSchritte(KarrenWeg2D(weg), laenge, spur, _stadttore, u.Flaechen, _maerkte.ConvertAll(m => new Vektor(m.Mitte.X, m.Mitte.Z)), _torBoegen);
+        return Torspur.FuerSchritte(weg, laenge, spur, _stadttore, u.Flaechen, _maerkte.ConvertAll(m => new Vektor(m.Mitte.X, m.Mitte.Z)), _torBoegen);
     }
 
     private (Vector3[] Weg, float Spur, IEnumerator<Dictionary<string, Torspur>?> Schritte)? _torArbeit;
@@ -52,10 +64,10 @@ public partial class Stadtansicht
         if (_stadttore.Count > 0 && _begehbar is not null && weg.Length >= 2) _torArbeit = (weg, spur, TorspurSchritte(weg, WegLaenge(weg), spur).GetEnumerator());
     }
 
-    // Ein Schritt (Torspur.FuerSchritte), er kann länger dauern als WegMsJeBild; falsch, wenn keine Torspur in Arbeit ist
+    // Ein Schritt (Torspur.FuerSchritte), er kann länger dauern als WegMsJeBild; falsch, wenn keine Torspur in Arbeit ist. Danach die der gebuchten Fahrten
     private bool TorSchritt()
     {
-        if (_torArbeit is not var (weg, spur, schritte)) return false;
+        if (_torArbeit is not var (weg, spur, schritte)) return _buchungstore?.Schritt() == true;
         if (!schritte.MoveNext()) _torArbeit = null;
         else if (schritte.Current is { } fertig)
         {

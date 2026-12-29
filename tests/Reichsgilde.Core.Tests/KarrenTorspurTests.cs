@@ -11,7 +11,7 @@ using Rechteck = Reichsgilde.Marktflaeche.Rechteck;
 /// Karren in den Stadttoren (<see cref="Torspur"/>, 28.12.2026): Auf der rechten Spur ragten die Wagen in jede Torburg. Gefahren wird auf allen Wegen, die auf den vier Karten durch ein Tor führen
 /// (Bauorte, Betriebe zum Markt und zum Hafen, Betrieb zu Betrieb; durch ungenutzte Tore über das Straßennetz), gemessen gegen die Torburg aus dem Modell (<see cref="Torlaibung"/>).
 /// </summary>
-static class KarrenTorspurTests
+static partial class KarrenTorspurTests
 {
     /// <summary>Eine Torburg der Karte: ihr Modell, was die Karren einengt, und wie das Spiel sie und die Mauer daneben für Wege sperrt.</summary>
     sealed record Torburg(string Karte, string Name, string Modell, Mauerlage Lage, List<(float Von, float Bis, float Links, float Rechts)> Profil, Stadttor Tor, List<(string, Rechteck)> Torseiten, List<Rechteck> Mauer)
@@ -309,7 +309,7 @@ static class KarrenTorspurTests
     /// </summary>
     static Begegnung Begegnen(List<Wagen> wagen, float hinter, float dt, float tempo, bool regel = true, float sicht = float.MaxValue, float? laden = null, float dauer = 1200f)
     {
-        var (vorfahrt, e, t) = (new Torvorfahrt<Wagen>(), new Begegnung(), 0f);
+        var (vorfahrt, e, t) = (new Torvorfahrt<Wagen>(MeterJeMinute), new Begegnung(), 0f);
         var tor = wagen[0].Ort(wagen[0].Tor);
         bool AmZiel(Wagen w) => w.Gefahren >= Math.Min(w.Tor + hinter, w.Weg.Laenge - 2f);
         bool ImBild(Wagen w, float g) => Vector2.Distance(w.Ort(g), tor) < sicht;
@@ -570,7 +570,7 @@ static class KarrenTorspurTests
     static void Dauerverkehr()
     {
         var wege = Torwege("koeln").Single(t => t.Tor.Name == "Eigelsteintor").Wege.Where(w => w.Weg.Name == "Bauernhof an der Mühle").ToList();
-        var vorfahrt = new Torvorfahrt<Wagen>();
+        var vorfahrt = new Torvorfahrt<Wagen>(MeterJeMinute);
         Wagen Neu(int i, bool hin)
         {
             var ((w, spuren), typ) = (wege[i % wege.Count], Karrenblende.Typen[i % 3]);
@@ -619,7 +619,7 @@ static class KarrenTorspurTests
                         foreach (var q in b.Vorfahrt!.Plaetze(hinB))
                         {
                             float Ein(Torweg w, (float Von, float Bis, bool Mitte) s, bool hin) => hin ? s.Von : w.Laenge - s.Bis;
-                            var (alt, neu, erster, zweiter) = (new Platzvorfahrt<object>(), new Torregel<object>(), new object(), new object());
+                            var (alt, neu, erster, zweiter) = (new Platzvorfahrt<object>(), new Torregel<object>(MeterJeMinute), new object(), new object());
                             alt.Beginnt();
                             neu.Beginnt();
                             var (drin, davor) = (Ein(wege[i].Weg, p, hinA) + 1f, Ein(wege[j].Weg, q, hinB) - Karrenblende.HofHeim(b.Typ) - 1f);
@@ -643,7 +643,7 @@ static class KarrenTorspurTests
             }
         // Und im Verkehr: dieselben Wagen, Bild für Bild, bei beiden Regeln
         var zufall = new Random(7);
-        var (r1, r2) = (new Platzvorfahrt<object>(), new Torregel<object>());
+        var (r1, r2) = (new Platzvorfahrt<object>(), new Torregel<object>(MeterJeMinute));
         var wagen = Enumerable.Range(0, 16).Select(i => { var (w, s) = wege[zufall.Next(wege.Count)]; return (Ich: new object(), Weg: w, Spur: s[Karrenblende.Typen[i % 3]], Ort: (float)zufall.NextDouble() * w.Laenge, Hin: i % 2 == 0); }).ToArray();
         for (var bild = 0; bild < 6000; bild++)
         {
@@ -687,6 +687,7 @@ static class KarrenTorspurTests
                 }
             }
         });
+        foreach (var t in GebuchtAlle()) yield return t;
         foreach (var karte in Karten)
         {
             yield return ($"Torspur: In {karte} fährt jede Karrenart durch jedes Stadttor, ohne die Torburg zu berühren, in beiden Richtungen und ohne Sprung, Knick oder Drehen auf der Stelle", () => Durchfahren(karte));

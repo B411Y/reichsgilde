@@ -28,6 +28,7 @@ public partial class Stadtansicht
         _platzvorfahrt.Beginnt();
         _torvorfahrt.Beginnt();
         if (_begehbar is null || _simulation is not { } sim) return;
+        GebuchteAmTorMelden(w, jetzt);
         var minutenJeSekunde = sim.Takt.TicksProSekunde / sim.Takt.Tempo; // je nach eingestellter Jahresdauer
         foreach (var s in _marktsteuerung.Values) s.KernBeginnt(minutenJeSekunde);
         foreach (var (betrieb, ansicht) in _betriebe)

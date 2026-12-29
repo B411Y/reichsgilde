@@ -21,6 +21,8 @@ public partial class Stadtansicht
         public required Vector3[][] Wege { get; init; }
         /// <summary>Die Wege seiner Höfe, deren Ecken beim Rechnen noch nicht ausgeholt waren. Ist einer davon fertig, wird sie neu gerechnet, solange er verborgen ist oder das Spiel lädt.</summary>
         public required Vector3[][] Offen { get; init; }
+        /// <summary>Beim Rechnen fehlte noch eine Torspur (<see cref="BuchungsTorspur"/>); sobald sie da ist, wird neu gerechnet, wenn der Wagen dabei nicht springt.</summary>
+        public bool TorOffen { get; set; }
         /// <summary>Wo er in diesem Bild steht (Meter der ganzen Fahrt).</summary>
         public float Meter { get; set; }
     }
@@ -51,10 +53,24 @@ public partial class Stadtansicht
         if (bahn is not null && (bild is null || !ReferenceEquals(bild.Bahn, bahn) && (verborgen || bahn[0] == bild.Bahn[0])
                 || ReferenceEquals(bild.Bahn, bahn) && (WegeLaden || verborgen) && Array.Exists(bild.Offen, roh => _karrenAusgeholt.TryGetValue(roh, out _))))
         {
-            var fahrt = BuchungsfahrtRechnen(karren, ansicht, gezeigt, buchung!, bahn, out var offen);
+            var alt = verborgen || WegeLaden ? null : bild?.Fahrt;
+            var fahrt = BuchungsfahrtRechnen(karren, ansicht, gezeigt, buchung!, bahn, true, out var offen, out var torOffen);
+            // Die Torspur ist inzwischen da und läge woanders als dort, wo man ihn gerade sieht: Er bleibt noch auf der alten Spur
+            if (alt is not null && !fahrt.OhneSprung(alt, jetztGenau) && BuchungsfahrtRechnen(karren, ansicht, gezeigt, buchung!, bahn, false, out offen, out _) is var ohneTor && ohneTor.OhneSprung(alt, jetztGenau))
+                (fahrt, torOffen) = (ohneTor, true);
+            Uebernehmen(fahrt, offen, torOffen);
+        }
+        else if (bahn is not null && bild is { TorOffen: true } && ReferenceEquals(bild.Bahn, bahn) && _buchungstore?.Offen != true)
+        {
+            var fahrt = BuchungsfahrtRechnen(karren, ansicht, gezeigt, buchung!, bahn, true, out var offen, out var torOffen);
+            if (verborgen || fahrt.OhneSprung(bild.Fahrt, jetztGenau)) Uebernehmen(fahrt, offen, torOffen);
+            else bild.TorOffen = false; // zu spät: Diese Fahrt bringt er auf der alten Spur zu Ende
+        }
+        void Uebernehmen(Buchungsfahrt fahrt, Vector3[][] offen, bool torOffen)
+        {
             gezeigt.Gebucht = bild = new()
             {
-                Bahn = bahn, Fahrt = fahrt, Offen = offen,
+                Bahn = bahn, Fahrt = fahrt, Offen = offen, TorOffen = torOffen,
                 Wege = fahrt.Abschnitte.Select(a => Array.ConvertAll(fahrt.Linie(a), p => new Vector3(p.X, 0, p.Y))).ToArray(),
             };
             gezeigt.SonderNummer++;
@@ -100,6 +116,33 @@ public partial class Stadtansicht
         return true;
     }
 
+    /// <summary>
+    /// Einmal je Bild vor allen Karren: Gebuchte Fahrten melden sich am Stadttor an, damit die übrigen warten (<see cref="Torvorfahrt{T}.Gebucht"/>). Gleich nach dem Laden gibt es sie im Bild
+    /// noch nicht; käme ein ungebuchter zuerst dran, stünde er schon im Tor.
+    /// </summary>
+    private void GebuchteAmTorMelden(Stadtwirtschaft w, double jetzt)
+    {
+        if (_stadttore.Count == 0) return;
+        foreach (var k in _gebuchtVoraus.Keys.Where(k => w.BuchungVon(k) is null).ToList()) _gebuchtVoraus.Remove(k);
+        foreach (var (betrieb, ansicht) in _betriebe)
+            foreach (var k in betrieb.Karren)
+            {
+                if (w.BuchungVon(k) is not { } b || w.Karrenbahn(k) is not { Count: >= 2 } bahn) continue;
+                Buchungsfahrt fahrt;
+                if (_karren.TryGetValue(k, out var gezeigt) && gezeigt.Gebucht is { } bild && ReferenceEquals(bild.Bahn, bahn)) fahrt = bild.Fahrt;
+                else if (_gebuchtVoraus.TryGetValue(k, out var voraus) && ReferenceEquals(voraus.Bahn, bahn) && (!voraus.TorOffen || _buchungstore?.Offen == true)) fahrt = voraus.Fahrt;
+                else
+                {
+                    // Schon vor der Abfahrt: Steht sein Hof nah am Tor, käme die Anmeldung sonst zu spät; und die Torspur ist gerechnet, wenn er losfährt
+                    fahrt = BuchungsfahrtRechnen(k, ansicht, gezeigt, b, bahn, true, out _, out var torOffen);
+                    _gebuchtVoraus[k] = (bahn, fahrt, torOffen);
+                }
+                if (fahrt.AmTor(jetzt) is var (tor, gefahren, nah, platz, ein)) _torvorfahrt.Gebucht(k, tor, gefahren, platz, ein, nah && b.Losgefahren && fahrt.Sichtbar(jetzt));
+            }
+    }
+
+    private readonly Dictionary<Karren, (IReadOnlyList<Bahnpunkt> Bahn, Buchungsfahrt Fahrt, bool TorOffen)> _gebuchtVoraus = new();
+
     private bool BuchungImBild(Buchungsfahrt f, float meter) => f.Bahn(meter).Zug is var ort && KarrenImBild(ToGlobal(AufFuss(new Vector3(ort.X, 0, ort.Y))));
 
     private void BuchungsposeSetzen(KarrenAnsicht gezeigt, Buchungsfahrt f, float meter)
@@ -119,8 +162,9 @@ public partial class Stadtansicht
 
     private (Reichsgilde.Core.Bauen.Stadtkarte Karte, Func<Vektor, float> Bei)? _spurAufStrassen;
 
-    private Buchungsfahrt BuchungsfahrtRechnen(Karren karren, BetriebsAnsicht ansicht, KarrenAnsicht gezeigt, Marktbuchung b, IReadOnlyList<Bahnpunkt> bahn, out Vector3[][] offen)
+    private Buchungsfahrt BuchungsfahrtRechnen(Karren karren, BetriebsAnsicht ansicht, KarrenAnsicht? gezeigt, Marktbuchung b, IReadOnlyList<Bahnpunkt> bahn, bool durchTore, out Vector3[][] offen, out bool torOffen)
     {
+        var torFehlt = false;
         var fehlend = new List<Vector3[]>();
         // An den Höfen und engen Ecken draußen gelten die Bögen, die für die Wege der Betriebe schon gerechnet sind (KarrenWegAusholen)
         var hoefe = new List<(Vektor[] Roh, Vektor[] Geholt)>();
@@ -144,8 +188,17 @@ public partial class Stadtansicht
         var spur = KarrenSpurVon(ansicht);
         // Auf den 5 m breiten Straßen weiter rechts, damit sich zwei Pferdewagen dort nicht streifen
         if (_wirtschaft?.Karte is { } karte && !ReferenceEquals(_spurAufStrassen?.Karte, karte)) _spurAufStrassen = (karte, Buchungsfahrt.SpurAuf(karte.Wege, KarrenSpur));
-        var fahrt = new Buchungsfahrt(bahn, karren.Typ, gezeigt.Lauf ?? Wegbogen.Gespann(karren.Typ), spur, Art(b.Start), b.OhneEnde ? Fahrtende.Halt : Art(b.Ziel),
-            b.TorVon is { } von && b.TorBis is { } bis ? (von, bis) : null, Buchungsfahrt.Hofwege(hoefe), spur > 0 ? _spurAufStrassen?.Bei : null);
+        var fahrt = new Buchungsfahrt(bahn, karren.Typ, gezeigt?.Lauf ?? Wegbogen.Gespann(karren.Typ), spur, Art(b.Start), b.OhneEnde ? Fahrtende.Halt : Art(b.Ziel),
+            b.TorVon is { } von && b.TorBis is { } bis ? (von, bis) : null, Buchungsfahrt.Hofwege(hoefe), spur > 0 ? _spurAufStrassen?.Bei : null,
+            linie =>
+            {
+                if (!durchTore) return (null, 0f);
+                var (tor, versatz, offen) = BuchungsTorspur(linie, karren.Typ, spur);
+                torFehlt |= offen;
+                return (tor, versatz);
+            });
+        torOffen = torFehlt;
+        if (durchTore && !torFehlt) fahrt.Merken(_torBoegen, Wegbogen.Gespann(karren.Typ));
         // Die Messzeile „Profil“ (KarrenfahrtMelden) gilt für Fahrten ohne Buchung; hier dieselbe Prüfung an der Fahrt, die das Bild wirklich zeigt
         if (KarrenMessung && b.Halt is { } halt && fahrt.AnkunftAmHalt() is { } an)
             GD.Print(System.FormattableString.Invariant($"[karren] Buchung: {karren.Heimat.Name} {karren.Typ} -> Halt {halt}: im Bild {an - b.Abfahrt:0.0} min, Kern {b.Ankunft - b.Abfahrt} min, Unterschied {an - b.Ankunft:+0.0;-0.0;0.0} min"));

@@ -455,7 +455,7 @@ public partial class Stadtansicht
             _wegOffen.RemoveAll(o => !Bekannt(o));
             _wegOffen.InsertRange(0, neue);
         }
-        if (_wegArbeit is null && _wegOffen.Count == 0 && _torArbeit is null) return;
+        if (_wegArbeit is null && _wegOffen.Count == 0 && _torArbeit is null && _buchungstore?.Offen != true) return;
         var laden = WegeLaden;
         var uhr = System.Diagnostics.Stopwatch.StartNew();
         while ((laden || uhr.Elapsed.TotalMilliseconds < WegMsJeBild) && WegSchritt()) { }

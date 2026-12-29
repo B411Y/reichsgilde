@@ -84,6 +84,7 @@ static class LangsameTests
         ("KarrenTorspurTests", "Torspur: Am Alten Markt", 1),                               // 12,6 s, die Spuren aller Kölner Wege und jede Fahrt zu den Stellplätzen, 28.12.2026 (Cloud, 4 Kerne)
         ("KarrenTorspurTests", "Torspur: In probestadt stoßen", 1),                         // 20,6 s, je 160 und 110 zufällige Begegnungen von drei bis fünf Karren, 28.12.2026 (Cloud, 4 Kerne)
         ("KarrenTorspurTests", "Torspur: In probestadt fährt", 1),                          // 3,6 s, dasselbe an zwei Toren, nur die Fahrt durch die Tore, 28.12.2026 (Cloud, 4 Kerne)
+        ("KarrenTorspurTests", "Torspur gebucht:", 4),                                      // bis 39 s, zusammen 77 s, gebuchte Heumarkt-Fahrten durch zehn Kölner Tore, Gegenverkehr und Laden, 29.12.2026 (NAS)
         ("KarrenZugpunktTests", "Auf keinem Weg", 1),                                       // 14 s, alle Fahrten in Köln über die Marktplätze, 24.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("BuchungsfahrtTests", "Bild und Karrenbahn", 1),                                   // 6,9 s, baut die Stadt Köln und alle Fahrten zum Heumarkt auf, 26.12.2026
         ("BuchungssperreTests", "erst gebucht, während einer ausparkt", 1),                  // rund 1.800 Läufe mit Gegenprobe, spät gebuchte Rückfahrt, 27.12.2026
