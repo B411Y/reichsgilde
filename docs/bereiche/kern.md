@@ -14,6 +14,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Offen
 
+- (Nutzer, BS-5) Brennendes Haus überbaut: Das Feuer brennt bis zum Brandende am alten Ort weiter, also mitten im Neubau (Greybox nachgestellt: noch 98 Spielminuten). `Blitzwesen.Brand` prüft nur die Zeit, Überbauen räumt den Einschlag nicht weg. Gab es schon bei weichenden Einwohnerhäusern, mit den Füllhäusern trifft es viel mehr Häuser. Kein Absturz, endet nach höchstens 3 Stunden, Speichern und Laden stimmt. Vorschlag: Bauen auf einem brennenden Haus ablehnen (nach der Vergleichsmessung).
 - (5) Bauen im Umland (Höfe und Gärten an Vorkommen); Verfall von Leerstand und Sanierungskosten nach Zustand (LEVELDESIGN §3) – Rest aus „Bauzonen, Bauplätze und Sanierung von Leerstand“ nach PR #103
 - (6) Multiplayer, Zuschauer-Modus
 - (Nutzer) Pausenregeln im Multiplayer: am 27.12.2026 entschieden (unter „Entscheidungen“, Mehrspieler), noch zu bauen (`docs/entwuerfe/mehrspieler-plan-2712.md`, Schritte 2.1 und 2.2).

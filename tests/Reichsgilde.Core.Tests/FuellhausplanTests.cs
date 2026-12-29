@@ -22,12 +22,27 @@ static class FuellhausplanTests
     static (Simulation Sim, Stadtwirtschaft W) Partie(string karte, int startwert = 1400) =>
         Startkarten.Partie(Daten.Value, karte, startwert);
 
-    static Konto Bauherr(Stadtwirtschaft w)
+    static Konto Bauherr(Stadtwirtschaft w, string name = "Haus Lind")
     {
-        var k = w.KontoEroeffnen("Haus Lind", startvermoegen: 1_000_000);
+        var k = w.KontoEroeffnen(name, startvermoegen: 1_000_000);
         k.Stand = 3;
         k.BerufLernen("Schmied");
         return k;
+    }
+
+    /// <summary>Ablehnungen, die am Ort liegen und darum auch auf einem Füllhaus gelten dürfen.</summary>
+    static readonly string[] AmOrt = { "So breit ist die Zeile hier nicht", "Vor der Mauer stehen die Häuser einzeln", "Hier verläuft ", "Hier ist keine Bauzone", "Hier steht ", "Im Umland wird nicht gebaut", "steht nur " };
+
+    /// <summary>Ein erlaubter Bauort, an dem dieses Füllhaus weicht – angefangen auf seiner Parzelle oder auf einer davor – oder null.</summary>
+    static BauBefehl? Bauort(Stadtwirtschaft w, Konto k, int nummer, string kennung, double breite)
+    {
+        bool Trifft(BauBefehl o) => w.Bauen.Abriss(o).Weichen.Any(p => p.Nummer == nummer);
+        for (var von = 0.0; von < breite - 1e-6; von += 0.5)
+        {
+            var o = new WohnhausBauen(0, 0, 0, 0) { Front = new Frontstelle(kennung, von) };
+            if (w.Bauen.BauVerboten(k, o) is null && Trifft(o)) return o;
+        }
+        return w.Bauen.Frontorte(k, new WohnhausBauen(0, 0, 0, 0)).FirstOrDefault(Trifft);
     }
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
@@ -131,23 +146,57 @@ static class FuellhausplanTests
             Pruefe.Gleich(Fuellhausplan.Streuwert("koeln|eckl"), Zeilenplan.Streuwert("koeln|eckl"));
         }),
 
-        ("Füllhäuser in der Partie: Am Partiebeginn wohnt dort niemand, und auf jedem darf gebaut werden, wo das Haus Platz hat (bis 29.12.2026 gesperrt)", () =>
+        ("Füllhäuser in der Partie: Am Partiebeginn wohnt dort niemand, und auf jedem darf gebaut werden, wo das Haus Platz hat – danach ist das Füllhaus weg (bis 29.12.2026 gesperrt)", () =>
         {
-            var (_, w) = Partie("koeln");
-            var plan = w.Bauen.FuellhaeuserJetzt();
-            Pruefe.Wahr(plan.Parzellen.Count > 30, $"Köln: {plan.Parzellen.Count} Füllhaus-Parzellen");
-            foreach (var kennung in plan.Parzellen)
-                Pruefe.Wahr(w.Bauen.Zeilenplaetze.Where(p => p.Parzelle.Kennung == kennung).All(p => w.Einwohnerschaft.HausAufPlatz(p.Nummer) is null || !w.Bauen.IstFuellhaus(p)),
-                    $"{kennung}: im Füllhaus wohnt niemand");
-            var k = Bauherr(w);
-            var gebaut = 0;
-            foreach (var kennung in plan.Parzellen)
+            // Geld, Stand, Handwerk und „ein Wohnhaus je Haus“ sind ausgeklammert: je Bau ein neues, reiches Haus. Gebaut wird das kleinste Wohnhaus.
+            foreach (var karte in new[] { "koeln", "greybox" })
             {
-                var grund = w.Bauen.BauVerboten(k, new WohnhausBauen(0, 0, 0, 0) { Front = new Frontstelle(kennung, 0) });
-                Pruefe.Wahr(grund?.Contains("nicht zu kaufen") != true, $"{kennung}: {grund}");
-                if (grund is null) gebaut++;
+                var (sim, w) = Partie(karte);
+                var anfang = Speicherung.Speichern(sim, w.Konten.First(), DateTime.UnixEpoch);
+                var plan = w.Bauen.FuellhaeuserJetzt();
+                var fuell = w.Bauen.Zeilenplaetze.Where(p => plan.Ist(p.Parzelle.Kennung)).Select(p => (p.Nummer, p.Parzelle.Kennung, p.Breite)).ToList();
+                Pruefe.Wahr(fuell.Count > 10, $"{karte}: {fuell.Count} Füllhäuser");
+                foreach (var p in w.Bauen.Zeilenplaetze.Where(p => plan.Ist(p.Parzelle.Kennung)))
+                    Pruefe.Wahr(w.Bauen.IstFuellhaus(p) && w.Einwohnerschaft.HausAufPlatz(p.Nummer) is null, $"{karte}, {p.Parzelle.Kennung}: Füllhaus, in dem niemand wohnt");
+
+                var gebaut = 0;
+                var ausnahmen = new List<string>();
+                foreach (var (nummer, kennung, breite) in fuell)
+                {
+                    var stadt = w;
+                    var k = Bauherr(stadt, "Haus " + nummer);
+                    var ort = Bauort(stadt, k, nummer, kennung, breite);
+                    if (ort is null) // schon mit einem Nachbarn gewichen oder durch frühere Bauten verstellt: an der Stadt vom Partiebeginn prüfen
+                    {
+                        stadt = Speicherung.Laden(anfang).Simulation.Wirtschaft!;
+                        k = Bauherr(stadt, "Haus " + nummer);
+                        ort = Bauort(stadt, k, nummer, kennung, breite);
+                    }
+                    if (ort is null)
+                    {
+                        // Ausnahmen, die am Ort liegen (nicht am Füllhaus): Zeilenende, Abstand vor der Mauer, Weg, Bauzone, fester Bau
+                        for (var von = 0.0; von < breite - 1e-6; von += 0.5)
+                        {
+                            var grund = stadt.Bauen.BauVerboten(k, new WohnhausBauen(0, 0, 0, 0) { Front = new Frontstelle(kennung, von) })!;
+                            Pruefe.Wahr(AmOrt.Any(grund.Contains), $"{karte}, {kennung}: kein Bauort, und der Grund liegt nicht am Ort: {grund}");
+                            if (von == 0) ausnahmen.Add($"{kennung}: {grund}");
+                        }
+                        continue;
+                    }
+                    var ergebnis = stadt.Ausfuehren(k, ort);
+                    Pruefe.Wahr(ergebnis.Erfolg, $"{karte}, {kennung}: {ergebnis.Meldung}");
+                    gebaut++;
+                    var rest = stadt.Bauen.Zeilenplatz(nummer);
+                    Pruefe.Wahr(rest is null || rest.Breite < breite - 1e-6, $"{karte}, {kennung}: das Füllhaus weicht");
+                    var haus = Bauwesen.RechteckVon(stadt.Bauen.Grundstuecke[^1]);
+                    Pruefe.Wahr(!stadt.Bauen.Zeilenplaetze.Any(p => stadt.Bauen.IstFuellhaus(p) && haus.Ueberlappt(p.Rechteck)), $"{karte}, {kennung}: kein Füllhaus steht im Neubau");
+                    var danach = stadt.Bauen.FuellhaeuserJetzt();
+                    Pruefe.Wahr(!danach.Paare.Any(q => q.Erste == kennung || q.Zweite == kennung), $"{karte}, {kennung}: kein breites Füllhaus mehr");
+                    Pruefe.Wahr(!danach.Eckhaeuser.Any(e => e.Ecke == kennung || e.Nachbar1 == kennung || e.Nachbar2 == kennung), $"{karte}, {kennung}: kein L-Eckhaus mehr");
+                }
+                Console.WriteLine($"    {karte}: {gebaut} von {fuell.Count} Füllhäusern überbaut, Ausnahmen: {(ausnahmen.Count == 0 ? "keine" : string.Join(" | ", ausnahmen))}");
+                Pruefe.Wahr(gebaut > fuell.Count / 2, $"{karte}: nur {gebaut} von {fuell.Count} überbaut");
             }
-            Pruefe.Wahr(gebaut > 10, $"auf {gebaut} von {plan.Parzellen.Count} Füllhaus-Parzellen beginnt ein erlaubtes Wohnhaus");
         }),
 
         ("Füllhäuser: Ein Spielstand ohne geloste Belegung (vor Datenversion 119) lädt – leer ist, was die Karte leer nennt", () =>

@@ -1,3 +1,5 @@
+using System.Reflection;
+using Reichsgilde.Core.Entwickler;
 using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Buerger;
@@ -18,13 +20,13 @@ static class BauplaetzeTests
     static readonly Lazy<Wirtschaftsdaten> Daten = new(() => Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft()));
 
     /// <summary>Wie <see cref="TestStartkarten"/>, aber höchstens sieben Rivalen (die Messstadt nennt acht Häuser).</summary>
-    static (Simulation Sim, Stadtwirtschaft W) Partie(string karte, int startwert = 1400, Wirtschaftsdaten? daten = null)
+    static (Simulation Sim, Stadtwirtschaft W) Partie(string karte, int startwert = 1400, Wirtschaftsdaten? daten = null, bool einziehen = true, NeuePartie? neu = null)
     {
         if (!Vorlagen.TryGetValue(karte, out var v))
             Vorlagen[karte] = v = (Stadtkarte.AusDatei(Datenpfad.Karte(karte)), Math.Min(7, Kartenhaeuser.Anzahl(File.ReadAllText(Datenpfad.Karte(karte)))));
         var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Zufallsstartwert = startwert, Siegbedingung = Siegbedingung.Endlos },
-            daten ?? Daten.Value, new NeuePartie(Rivalen: v.Rivalen), karte: v.Karte);
-        sim.Tick(); // die Einwohner ziehen ein
+            daten ?? Daten.Value, neu ?? new NeuePartie(Rivalen: v.Rivalen), karte: v.Karte);
+        if (einziehen) sim.Tick(); // die Einwohner ziehen ein
         return (sim, sim.Wirtschaft!);
     }
 
@@ -100,21 +102,93 @@ static class BauplaetzeTests
 
         ("Bauplätze: Gleicher Startwert, gleiche Stadt; andere Startwerte, andere Stadt – egal, wer zuerst nach den Plätzen fragt", () =>
         {
+            var gemerkt = typeof(Bauwesen).GetField("_plaetze", BindingFlags.NonPublic | BindingFlags.Instance)!;
             foreach (var karte in Karten)
             {
-                var (_, a) = Partie(karte, 7);
-                var (_, b) = Partie(karte, 7);
-                var (_, c) = Partie(karte, 8);
-                _ = b.Bauen.FuellhaeuserJetzt(); // wie die Darstellung: Abfragen verändern nichts
+                // Ohne Rivalen und mit offener Startwahl steht noch kein Haus: sonst fragt schon der Partieaufbau beim Setzen der Häuser
+                var wahl = new NeuePartie(Rivalen: 0, Startwahl: true);
+                var (simA, a) = Partie(karte, 7, einziehen: false, neu: wahl);
+                var (simB, b) = Partie(karte, 7, einziehen: false, neu: wahl);
+                Pruefe.Wahr(gemerkt.GetValue(a.Bauen) is null && gemerkt.GetValue(b.Bauen) is null, karte + ": noch hat niemand nach den Plätzen gefragt");
+                _ = b.Bauen.FuellhaeuserJetzt(); // b: zuerst die Darstellung, vor dem ersten Tick
+                _ = b.Bauen.Zeilenplaetze;
+                Pruefe.Wahr(gemerkt.GetValue(b.Bauen) is not null, karte + ": die Darstellung hat die Plätze ausgelöst");
+                simA.Tick(); // a: zuerst der Kern (die Einwohner ziehen ein)
+                simB.Tick();
+                Pruefe.Wahr(gemerkt.GetValue(a.Bauen) is not null, karte + ": der Kern hat die Plätze ausgelöst");
                 Pruefe.Gleich(Belegung(a), Belegung(b), karte);
                 Pruefe.Gleich(Fuell(a), Fuell(b), karte);
+                Pruefe.Gleich(Einwohner(a), Einwohner(b), karte);
                 Pruefe.Gleich(a.Zufall.Wuerfe, b.Zufall.Wuerfe, karte + ": keine Würfe aus dem laufenden Strom");
+                for (var i = 0; i < 200; i++) { simA.Tick(); simB.Tick(); }
+                Pruefe.Gleich(Speicherung.Speichern(simA, a.Konten.First(), DateTime.UnixEpoch), Speicherung.Speichern(simB, b.Konten.First(), DateTime.UnixEpoch), karte + ": gleicher Zustand");
+
+                var (_, c) = Partie(karte, 8, neu: wahl);
                 Pruefe.Wahr(Fuell(a) != Fuell(c), karte + ": andere Füllhäuser");
                 var (fa, fc) = (Startleer(a), Startleer(c));
                 Pruefe.Wahr(!fa.SetEquals(fc), karte + ": andere leere Plätze");
             }
 
             static HashSet<string> Startleer(Stadtwirtschaft w) => w.Bauen.ZeilenFronten!.Parzellen.Where(p => p.StartFrei).Select(p => p.Kennung).ToHashSet();
+        }),
+
+        ("Bauplätze: Bei der Gründung ziehen die Haushalte zuerst auf Plätze ohne gelostes Füllhaus", () =>
+        {
+            var geprueft = 0;
+            foreach (var karte in Karten)
+                for (var startwert = 1; startwert <= 3; startwert++)
+                {
+                    var (_, w) = Partie(karte, startwert);
+                    var gelost = w.Bauen.Fuellhaeuser;
+                    var breit = w.Bauen.Zeilenplaetze.Where(p => p.Zustand != Zeilenzustand.Frei && p.Breite >= w.Bauen.Zeilendaten!.MindestEinwohnerhaus - 1e-6).ToList();
+                    var fuellBewohnt = breit.Count(p => gelost.Ist(p.Parzelle.Kennung) && p.Zustand == Zeilenzustand.Einwohnerhaus);
+                    var andereLeer = breit.Count(p => !gelost.Ist(p.Parzelle.Kennung) && p.Zustand == Zeilenzustand.Kulisse);
+                    var wo = $"{karte}, Startwert {startwert}";
+                    Pruefe.Wahr(breit.Any(p => p.Zustand == Zeilenzustand.Einwohnerhaus), wo + ": die Haushalte sind eingezogen");
+                    Pruefe.Wahr(fuellBewohnt == 0 || andereLeer == 0, $"{wo}: {fuellBewohnt} Haushalte im Füllhaus, obwohl {andereLeer} andere Plätze leer stehen");
+                    if (breit.Any(p => gelost.Ist(p.Parzelle.Kennung) && p.Zustand == Zeilenzustand.Kulisse)) geprueft++; // sonst gäbe es nichts zu bevorzugen
+                }
+            Pruefe.Wahr(geprueft > 0, "mindestens eine Partie hat Füllhäuser, die stehen bleiben");
+        }),
+
+        ("Bauplätze: Wird ein brennendes Füllhaus überbaut, läuft die Partie weiter und das Feuer geht zu Ende – auch im geladenen Spielstand", () =>
+        {
+            var (sim, w) = Partie("greybox");
+            sim.EntwicklerErlaubt = true;
+            var k = Bauherr(w);
+            var mass = w.Bauen.Mass(new WohnhausBauen(0, 0, 0, 0))!;
+            var (ort, platz) = w.Bauen.Frontorte(k, new WohnhausBauen(0, 0, 0, 0))
+                .SelectMany(o => w.Bauen.Abriss(o).Weichen.Where(p => w.Bauen.IstFuellhaus(p) && p.Breite <= mass.Breite + 1e-6).Select(p => (o, p.Nummer)))
+                .First(x => Ganz(x.o, x.Nummer));
+            var kennung = "zeile:" + platz;
+            var blitz = sim.Bote.SofortAusfuehren(k, new EntwicklerBlitz(kennung));
+            Pruefe.Wahr(blitz.Erfolg, blitz.Meldung);
+            var feuer = w.Blitz.Einschlaege[^1];
+            Pruefe.Wahr(w.Blitz.Brand(kennung) is not null, "das Füllhaus brennt");
+
+            var ergebnis = w.Ausfuehren(k, ort);
+            Pruefe.Wahr(ergebnis.Erfolg, ergebnis.Meldung);
+            Pruefe.Wahr(w.Bauen.Zeilenplatz(platz) is null, "das Füllhaus ist ganz weg");
+            Pruefe.Wahr(w.Blitz.Ziele().All(z => z.Kennung != kennung), "dort kann nichts mehr brennen");
+            Pruefe.Wahr(!sim.Bote.SofortAusfuehren(k, new EntwicklerBlitz(kennung)).Erfolg, "kein neuer Blitz in das verschwundene Haus");
+
+            var json = Speicherung.Speichern(sim, k, DateTime.UnixEpoch);
+            var (kopie, _) = Speicherung.Laden(json, Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+            var w2 = kopie.Wirtschaft!;
+            var k2 = w2.Konten.First(x => x.Inhaber == k.Inhaber);
+            Pruefe.Gleich(json, Speicherung.Speichern(kopie, k2, DateTime.UnixEpoch), "zweimal gespeichert, gleich");
+            while (sim.Zeit.VergangeneMinuten <= feuer.BrandEnde + 120) { sim.Tick(); kopie.Tick(); }
+            Pruefe.Wahr(w.Blitz.Brand(kennung) is null && w2.Blitz.Brand(kennung) is null, "kein Brand bleibt an dem verschwundenen Haus hängen");
+            Pruefe.Wahr(w.Blitz.Eimerketten.All(x => x.Start != feuer.Minute), "die Eimerkette ist abgebaut");
+            Stimmig(w, "nach dem Brand");
+            Pruefe.Gleich(Speicherung.Speichern(sim, k, DateTime.UnixEpoch), Speicherung.Speichern(kopie, k2, DateTime.UnixEpoch), "geladen läuft gleich weiter");
+
+            bool Ganz(BauBefehl o, int nummer) // bleibt von dem Platz nichts übrig?
+            {
+                var r = w.Bauen.FrontRechteck(o)!.Value;
+                var p = w.Bauen.Zeilenplatz(nummer)!;
+                return w.Bauen.Ueberdeckt(r).Any(u => u.Platz == p && u.Von - p.Von < 1e-6 && p.Bis - u.Bis < 1e-6);
+            }
         }),
 
         ("Bauplätze: Die Einwohnerzahl hängt nicht am Anteil der Füllhäuser (BS-4) – dieselben Leute in gleich vielen Häusern", () =>

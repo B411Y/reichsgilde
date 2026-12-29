@@ -6,12 +6,12 @@ namespace Reichsgilde.Core.Bauen;
 //  Die Karte nennt keine Häuserzeilen. Sie entstehen aus den Bauzonen und Wegen: An jeder Straßenseite läuft eine Vorderlinie parallel zur
 //  Wegachse (halbe Breite + Abstand); wo der Streifen dahinter (Haustiefe 8 m) in einer Bauzone liegt, stehen Parzellen von 4, 6 oder 8 m
 //  Breite, Giebel zur Straße. Innerhalb einer Stadtmauer stehen sie Fassade an Fassade (Zeile), an einer rechtwinkligen Blockecke ein
-//  Eckhaus (8 × 8 m); außerhalb der Mauern einzeln mit Abstand. Beim Start sind etwa 70 % der Frontbreite bebaut (Kulissen- und
-//  Einwohnerhäuser), 30 % bleiben frei – in Lücken von mindestens 8 m, nie am Eckhaus.
+//  Eckhaus (8 × 8 m); außerhalb der Mauern einzeln mit Abstand. In der Belegung der Karte sind etwa 70 % der Frontbreite bebaut (Kulissen- und
+//  Einwohnerhäuser), 30 % bleiben frei – in Lücken von mindestens 8 m, nie am Eckhaus (in der Partie neu gelost).
 //
 //  Alles fest aus der Karte: Wege in der Reihenfolge der Datei, je Weg erst die linke, dann die rechte Seite; die Breiten und die Lücken
 //  wählt ein Streuwert aus Wegname und Lage (FNV), kein Zufall. Gerechnet wird nur mit + − × ÷ und Math.Sqrt, die Drehung mit DetMathe.Atan2:
-//  auf jedem Rechner bitgleich. Was Spieler und KI später bauen, steht nicht hier (Bauwesen); dies ist nur der Stand am Partiebeginn.
+//  auf jedem Rechner bitgleich. Was Spieler und KI später bauen, steht nicht hier (Bauwesen); dies ist nur der Stand der Karte.
 // ═════════════════════════════════════════════════════════════════════════════
 
 /// <summary>Wie eine Parzelle steht: in einer Zeile, als Eckhaus einer Zeile oder als Einzelhaus (außerhalb der Mauern).</summary>
@@ -91,7 +91,7 @@ public sealed record Frontvorgaben
     /// <summary>Breiten der Parzellen mit Gewicht (Schmalhaus mindestens 4 m).</summary>
     public IReadOnlyList<(double Breite, int Gewicht)> Breiten { get; init; } = new[] { (4.0, 1), (6.0, 2), (8.0, 2) };
 
-    /// <summary>Anteil der Frontbreite, der am Partiebeginn frei bleibt (Nutzer: 30 %).</summary>
+    /// <summary>Anteil der Frontbreite, der in der Belegung der Karte frei bleibt (30 %). Die leeren Plätze einer Partie werden neu gelost (<see cref="Zeilenlos"/>).</summary>
     public double AnteilFrei { get; init; } = 0.3;
 
     /// <summary>Eine Lücke ist mindestens so breit (m) – sonst ist sie kein Bauland (ein Wohnhaus braucht 8 m).</summary>
@@ -169,7 +169,7 @@ public sealed class Stadtfronten
         return h;
     }
 
-    // ── Belegung am Partiebeginn: 70 % bebaut, 30 % frei in Lücken ab 8 m ──────────────────────────────────────────
+    // ── Belegung der Karte: 70 % bebaut, 30 % frei in Lücken ab 8 m ──────────────────────────────────────────
 
     private static IReadOnlyList<Frontabschnitt> Belegen(List<Frontabschnitt> abschnitte, Frontvorgaben v) =>
         MitFreien(abschnitte, FreieWaehlen(abschnitte, v, p => Streuwert(p.Kennung), p => p.Breite, v.AnteilFrei * abschnitte.SelectMany(a => a.Parzellen).Sum(p => p.Breite)));

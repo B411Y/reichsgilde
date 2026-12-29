@@ -87,7 +87,7 @@ static class BauzoneNurTests
             foreach (var stufe in new[] { 1, 3, 4 })
             {
                 var orte = w.Bauen.Bauorte(k, new WohnhausBauen(stufe, 0, 0, 0));
-                // Stufe 4 (16 × 14 m) findet in der Greybox seit den Füllhäusern (05.12.2026, gesperrt) kaum noch eine Stelle – hier zählt nur, dass sie den Bauplatz meidet
+                // Stufe 4 (16 × 14 m) findet in der Greybox neben den Häusern der Zeilen kaum noch eine Stelle – hier zählt nur, dass sie den Bauplatz meidet
                 if (stufe < 4) Pruefe.Wahr(orte.Count > 0, $"Wohnhaus Stufe {stufe}: der Bauherr darf bauen");
                 Pruefe.Wahr(!orte.Any(AufPlatz), $"Wohnhaus Stufe {stufe} auf einem Werkstatt-Bauplatz");
             }
