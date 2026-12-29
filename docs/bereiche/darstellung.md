@@ -1002,3 +1002,11 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Behoben | Sechs Kamine, Kesselarm und Glut (nur das Vorzeichen w) sowie Dorf-Zierteile, Mauerreste und beide Baumdateien (Umkehr beim Import). | 29.12.2026 |
 | Prüfung | `ReliefrichtungTests.cs` und `tools/modelle/relief/pruefen.py` melden neue Fehler. 97 Dateien stehen benannt in `offen.csv`. | 29.12.2026 |
 | Stand | Import und gezielte Tests grün, Bilder vorher/nachher und Klicktest stehen aus. | 29.12.2026 |
+
+### Relief richtig herum beleuchtet, Stufe B (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Behoben | 87 weitere Dateien (57 Werkstatt, 14 Stadt, 16 Dom): nur das Vorzeichen w der Tangenten umgedreht, sonst byte-gleich. Bei Gewichtskasten, Hornkamm und Münzbeutel waren einzelne Ecken schon richtig, dort drehte `tangenten_drehen.py` nur die falschen (`--ab=0.94`). | 29.12.2026 |
+| Nicht gedreht | Großfass, Stoffkorb und Sandtrichter: Naht und Karte widersprechen sich, sie bleiben in `offen.csv`. Dort stehen jetzt noch 11 Dateien, jede mit Grund. | 29.12.2026 |
+| Stand | Prüfskript grün; Bilder vorher/nachher und Klicktest stehen aus. | 29.12.2026 |

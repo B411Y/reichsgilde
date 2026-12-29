@@ -1,6 +1,7 @@
 """Dreht in einer GLB nur das Vorzeichen w der Tangenten um, wenn die Bitangente durchgehend nach unten zeigt. Alles andere bleibt byte-gleich.
 
   python tools/modelle/relief/tangenten_drehen.py <datei.glb> [...]        schreibt die Dateien neu und nennt die geaenderten Bytes
+  python tools/modelle/relief/tangenten_drehen.py --ab=0.94 <datei.glb>    dreht auch, wenn einzelne Ecken an Kanten schon stimmen (gemittelte Normalen)
 """
 import sys
 from pathlib import Path
@@ -9,7 +10,8 @@ import numpy as np
 
 from glb_relief import Glb, bitangente_falsch
 
-for pfad in map(Path, sys.argv[1:]):
+AB = next((float(a[5:]) for a in sys.argv[1:] if a.startswith("--ab=")), 0.99)
+for pfad in (Path(a) for a in sys.argv[1:] if not a.startswith("--")):
     alt = pfad.read_bytes()
     g = Glb(pfad, alt)
     tangenten = {}
@@ -21,7 +23,7 @@ for pfad in map(Path, sys.argv[1:]):
         uv = g.zugriff(a[f"TEXCOORD_{g.j['materials'][q['material']]['normalTexture'].get('texCoord', 0)}"])
         falsch = bitangente_falsch(g.zugriff(a["POSITION"]), g.zugriff(a["NORMAL"]), g.zugriff(a["TANGENT"]), uv, ecken)
         tangenten.setdefault(a["TANGENT"], []).append((name, falsch))
-    if not tangenten or min(f for l in tangenten.values() for _, f in l) < 0.99:
+    if not tangenten or min(f for l in tangenten.values() for _, f in l) < AB:
         print(f"{pfad.name}: nicht durchgehend falsch, unveraendert:", {n: round(f, 3) for l in tangenten.values() for n, f in l})
         continue
     neu, stellen = bytearray(alt), set()
