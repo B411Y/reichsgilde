@@ -59,6 +59,19 @@ static class MarktmitteTests
             Pruefe.Wahr(!ReferenceEquals(a, b) && a.Abstand.SequenceEqual(b.Abstand) && a.Lauf.SequenceEqual(b.Lauf), "zweimal gerechnet, zweimal gleich");
         }),
 
+        ("Kartenwerkstatt: Q und E drehen den Marktplatz mit Ringfahrbahn je Druck um 90 Grad, auch mit Alt; viermal ist einmal herum", () =>
+        {
+            var e = Reichsgilde.Core.Kartenwerkstatt.Kartenentwurf.AusJson(File.ReadAllText(Datenpfad.Karte("koeln")), Katalog.Value);
+            var platz = e.Gebaeude.First(g => g.Katalog == Stadtkarte.MarktringKatalog);
+            foreach (var frei in new[] { false, true })
+                foreach (var (richtung, folge) in new[] { (1, new[] { 90.0, 180, 270, 0 }), (-1, new[] { 270.0, 180, 90, 0 }) })
+                    foreach (var soll in folge)
+                    {
+                        e.Drehen(platz.Kennung, Reichsgilde.Core.Kartenwerkstatt.Kartenraster.Tastendrehung(platz.Katalog, platz.Drehung, richtung, frei));
+                        Pruefe.Gleich(soll, platz.Drehung, $"Richtung {richtung}, Alt {frei}");
+                    }
+        }),
+
         ("Marktmitte: In der Kartenwerkstatt wandert sie mit dem versetzten Platz, Rückgängig bringt sie zurück", () =>
         {
             var e = Reichsgilde.Core.Kartenwerkstatt.Kartenentwurf.AusJson(File.ReadAllText(Datenpfad.Karte("koeln")), Katalog.Value);

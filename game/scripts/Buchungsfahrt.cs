@@ -726,6 +726,14 @@ internal sealed class Buchungsfahrt
     /// <summary>Die Stelle, die das Bild zu dieser Minute zeigt: Am Ziel bleibt er stehen, während er ausblendet.</summary>
     internal float Gezeigt(double minute) => Math.Min(MeterBei(minute), _bis);
 
+    /// <summary>Wann das Bild am Ende der Hinfahrt am Halt ankommt (Spielminute); null, wenn die Fahrt keinen Halt hat.</summary>
+    internal double? AnkunftAmHalt()
+    {
+        foreach (var p in _punkte)
+            if (Abschnitt(Math.Min(p.Meter, _bis)) is (0, true)) return p.Minute;
+        return null;
+    }
+
     /// <summary>Stellt das Gespann so hin, wie es an dieser Stelle steht – immer gleich, egal woher das Bild kommt.</summary>
     internal void Stellen(Gespannlauf lauf, float meter)
     {

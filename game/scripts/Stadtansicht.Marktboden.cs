@@ -38,10 +38,12 @@ public partial class Stadtansicht
     {
         if (!_wsMarktNeu || _entwurf is null || _entwurf.PinselstrichLaeuft || !SchwerDran()) return;
         _wsMarktNeu = false;
-        if (_entwurf.Marktkarte() is not { } karte) return; // so nicht lesbar: Der Boden bleibt bis zur nächsten Änderung
         var anfang = Time.GetTicksUsec();
-        _wsMarktkarte = karte;
-        foreach (var ((i, j), eintrag) in _bodenStoffe) MarktbodenSetzen(i, j, eintrag.Stoff);
+        if (_entwurf.Marktkarte() is { } karte) // sonst so nicht lesbar: Der Boden bleibt bis zur nächsten Änderung
+        {
+            _wsMarktkarte = karte;
+            foreach (var ((i, j), eintrag) in _bodenStoffe) MarktbodenSetzen(i, j, eintrag.Stoff);
+        }
         SchwerGezaehlt(anfang);
     }
 

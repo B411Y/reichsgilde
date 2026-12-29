@@ -1,3 +1,5 @@
+using Reichsgilde.Core.Bauen;
+
 namespace Reichsgilde;
 
 /// <summary>Höhen der Stadtansicht in Weltmetern. Die Simulation behält ihr eigenes Gelände.</summary>
@@ -43,8 +45,9 @@ internal static class Gelaendebild
     }
 
     /// <summary>Die Trittfläche eines Gebäudes der Karte. Ein Marktplatz am Hang hat keine: Das Pflaster liegt auf dem Gelände, alles darauf folgt ihm.</summary>
-    internal static Fundament? Platte(bool folgtDemBoden, float x, float z, float halbX, float halbZ, float drehung, float hoehe, float tiefe) =>
-        folgtDemBoden || hoehe == 0 && tiefe == 0 ? null : new Fundament(x, z, halbX, halbZ, MathF.Sin(drehung), MathF.Cos(drehung), hoehe);
+    internal static Fundament? Platte(Stadtkarte? karte, Kartengebaeude g, float halbX, float halbZ, float drehung, float hoehe, float tiefe) =>
+        karte?.FolgtDemBoden(g) == true || hoehe == 0 && tiefe == 0 ? null
+        : new Fundament((float)g.Punkt[0], (float)g.Punkt[1], halbX, halbZ, MathF.Sin(drehung), MathF.Cos(drehung), hoehe);
 
     /// <summary>Die Höhe, auf der Figuren und Karren stehen: der Boden oder die höchste Trittfläche darüber.</summary>
     internal static float FussHoehe(float x, float z, float boden, List<Fundament>? platten)

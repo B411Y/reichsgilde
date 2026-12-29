@@ -144,8 +144,12 @@ public partial class Stadtansicht
         var spur = KarrenSpurVon(ansicht);
         // Auf den 5 m breiten Straßen weiter rechts, damit sich zwei Pferdewagen dort nicht streifen
         if (_wirtschaft?.Karte is { } karte && !ReferenceEquals(_spurAufStrassen?.Karte, karte)) _spurAufStrassen = (karte, Buchungsfahrt.SpurAuf(karte.Wege, KarrenSpur));
-        return new(bahn, karren.Typ, gezeigt.Lauf ?? Wegbogen.Gespann(karren.Typ), spur, Art(b.Start), b.OhneEnde ? Fahrtende.Halt : Art(b.Ziel),
+        var fahrt = new Buchungsfahrt(bahn, karren.Typ, gezeigt.Lauf ?? Wegbogen.Gespann(karren.Typ), spur, Art(b.Start), b.OhneEnde ? Fahrtende.Halt : Art(b.Ziel),
             b.TorVon is { } von && b.TorBis is { } bis ? (von, bis) : null, Buchungsfahrt.Hofwege(hoefe), spur > 0 ? _spurAufStrassen?.Bei : null);
+        // Die Messzeile „Profil“ (KarrenfahrtMelden) gilt für Fahrten ohne Buchung; hier dieselbe Prüfung an der Fahrt, die das Bild wirklich zeigt
+        if (KarrenMessung && b.Halt is { } halt && fahrt.AnkunftAmHalt() is { } an)
+            GD.Print(System.FormattableString.Invariant($"[karren] Buchung: {karren.Heimat.Name} {karren.Typ} -> Halt {halt}: im Bild {an - b.Abfahrt:0.0} min, Kern {b.Ankunft - b.Abfahrt} min, Unterschied {an - b.Ankunft:+0.0;-0.0;0.0} min"));
+        return fahrt;
     }
 
     // ── Karren an einem anderen Marktplatz als dem ihres Betriebs ────────────

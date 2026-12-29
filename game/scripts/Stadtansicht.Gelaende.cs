@@ -273,7 +273,7 @@ public partial class Stadtansicht
     {
         var (hoehe, tiefe) = FundamentVon(g);
         var halb = GroesseVon(g) / 2;
-        if (Gelaendebild.Platte(_karte?.FolgtDemBoden(g) == true, (float)g.Punkt[0], (float)g.Punkt[1], halb.X, halb.Y, DrehungVon(g), hoehe, tiefe) is not { } platte) return;
+        if (Gelaendebild.Platte(_karte, g, halb.X, halb.Y, DrehungVon(g), hoehe, tiefe) is not { } platte) return;
         var erde = g.Art is Bausteinart.Umlandbetrieb or Bausteinart.Umlandstelle && g.Baustein?.Modell?.StartsWith("wasser/") != true;
         var mitte = new Vector3((float)g.Punkt[0], hoehe, (float)g.Punkt[1]);
         if (erde && !SockelQuader && BoeschungBauen(this, mitte, DrehungVon(g), GroesseVon(g), tiefe,

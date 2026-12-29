@@ -147,8 +147,7 @@ static class StandbodenTests
                 {
                     var (halbX, halbZ) = (platz.Baustein!.Groesse![0] / 2, platz.Baustein.Groesse[1] / 2);
                     var f = k.Fundament(platz);
-                    Gelaendebild.Fundament? Platte(bool folgt) => Gelaendebild.Platte(folgt, (float)platz.Punkt[0], (float)platz.Punkt[1],
-                        (float)halbX, (float)halbZ, (float)(platz.Drehung * Math.PI / 180), (float)f.Hoehe, (float)f.Tiefe);
+                    Gelaendebild.Fundament? Platte(Stadtkarte? karte) => Gelaendebild.Platte(karte, platz, (float)halbX, (float)halbZ, (float)(platz.Drehung * Math.PI / 180), (float)f.Hoehe, (float)f.Tiefe);
                     double Groesste(Gelaendebild.Fundament? platte)
                     {
                         var platten = platte is { } p ? new List<Gelaendebild.Fundament> { p } : null;
@@ -162,9 +161,9 @@ static class StandbodenTests
                             }
                         return groesste;
                     }
-                    var d = Groesste(Platte(k.FolgtDemBoden(platz)));
+                    var d = Groesste(Platte(k));
                     Pruefe.Wahr(d <= 0.05, $"{name}, {platz.Name}: {d:0.000} m über dem Boden");
-                    if (platz.Name == "Heumarkt") Pruefe.Wahr(Groesste(Platte(false)) > 0.5, "Gegenprobe: mit der alten Platte schwebten sie");
+                    if (platz.Name == "Heumarkt") Pruefe.Wahr(Groesste(Platte(null)) > 0.5, "Gegenprobe: mit der alten Platte schwebten sie");
                 }
             }
         }),

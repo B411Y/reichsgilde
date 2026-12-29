@@ -1239,7 +1239,7 @@ public partial class Stadtansicht
         bool zumHafen)
     {
         if (!KarrenMessung || !_karrenfahrtenGemeldet.Add((betrieb, karren.Typ, zumHafen)) || fahrten is null) return;
-        var kern = zumHafen ? w.FahrzeitZumHafen(betrieb, karren.Typ, true) ?? 0 : w.Fahrzeit(betrieb, karren.Typ, true);
+        var kern = zumHafen ? w.FahrzeitZumHafen(betrieb, karren.Typ, true) ?? 0 : karren.MarktKennung is null ? w.Fahrzeit(betrieb, karren.Typ, true) : w.Fahrzeit(karren, true);
         var kernLaenge = fahrten.Value.Hin.Sum(s => s.Laenge);
         var woher = ansicht.WegVomKern ? "Weg des Kerns" : "Gassennetz, Kern bis zur Platzmitte";
         var anker = ansicht.WegVomKern && KarrenAnker(betrieb.Name) is { } a ? $", Anker im Modell {new Vector2(a.X - ansicht.WegZumMarkt[0].X, a.Z - ansicht.WegZumMarkt[0].Z).Length():0.00} m vom Start" : "";
@@ -1288,7 +1288,10 @@ public partial class Stadtansicht
         Fahrprofil Profil(IReadOnlyList<Reichsgilde.Core.Bauen.Fahrtstueck>? fahrt) =>
             new(Karrentempo.Stuecke(fahrt, w.Zeitfaktor, wasser?.FurtMinuten ?? 0, wasser?.FaehreMinuten ?? 0), laenge, meterJeMinute);
         var profile = (Profil(fahrten?.Hin), Profil(fahrten?.Zurueck));
-        KarrenfahrtMelden(betrieb, karren, ansicht, laenge, fahrten, w, profile.Item1, zumHafen);
+        // Zum Platz mit Ringfahrbahn fährt jede Karrenart ihren eigenen Weg, und das Bild folgt der Buchung (Messzeile „Buchung“ in Stadtansicht.Karrenbahn.cs).
+        // Der Weg hier ist der des ersten Karrens; gegen die Fahrzeit einer anderen Art gehalten, meldete die Zeile einen Unterschied, den es nicht gibt
+        if (zumHafen || ansicht.Markt?.Gebaeude is not { } ziel || ziel.Katalog != Reichsgilde.Core.Bauen.Stadtkarte.MarktringKatalog && (karren.MarktKennung ?? w.MarktplatzVon(betrieb, karren.Typ)?.Kennung) == ziel.Kennung)
+            KarrenfahrtMelden(betrieb, karren, ansicht, laenge, fahrten, w, profile.Item1, zumHafen);
         if (_begehbar is not null && (fahrten is not null || w.Karte is null)) _zugprofile[schluessel] = profile; // ohne Platz noch nicht merken: er kann kommen
         return profile;
     }
