@@ -209,6 +209,7 @@ public partial class Stadtansicht
     {
         if (_ratssitzung is null) return;
         foreach (var knoten in _ratssitzung.AnAnkern) KnotenEntfernen(knoten);
+        if (_ratssitzung.Redner is { } redner) KnotenEntfernen(redner); // steht am Rednerplatz, wenn die Rede übersprungen wurde
         KnotenEntfernen(_ratssitzung.Wurzel);
         if (_ratssaal?.Antrag is { } rolle) rolle.Visible = false;
         _ratssitzung = null;
