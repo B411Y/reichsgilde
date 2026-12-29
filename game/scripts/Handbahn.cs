@@ -2,32 +2,53 @@ using Godot;
 
 namespace Reichsgilde;
 
-/// <summary>Der Griff der rechten Hand im Raum des Skeletts: wo der Bügel sitzt und wohin der Unterarm zeigt.</summary>
-internal readonly record struct Handgriff(Vector3 Ort, Vector3 Arm)
+/// <summary>
+/// Der Griff der rechten Hand im Raum des Skeletts: wo der Bügel in den Fingern liegt, wohin der Unterarm zeigt, wohin die Griffachse der Faust zeigt
+/// (zum Daumen; null am Arbeitsmodell) und wo die Mitte eines Stiels in der Faust liegt.
+/// </summary>
+internal readonly record struct Handgriff(Vector3 Ort, Vector3 Arm, Vector3 Quer, Vector3 Mitte)
 {
-    /// <summary>Der Griff des Skeletts in seiner jetzigen Haltung. Am Arbeitsmodell gibt <paramref name="abstand"/> die Handmitte ab dem Ellbogen an, am Stadtkörper sitzt der Bügel in den Fingern
-    /// und der Abstand gilt nur, wenn ihm Hand oder Finger fehlen.</summary>
     internal static Handgriff Jetzt(Skeleton3D sk, float abstand)
     {
         var (arm, hand, finger) = Knochen(sk);
-        return finger < 0 ? AmArm(sk.GetBoneGlobalPose(arm), abstand) : InHand(sk.GetBoneGlobalPose(arm), sk.GetBoneGlobalPose(hand), sk.GetBoneGlobalPose(finger));
+        return finger < 0 ? AmArm(sk.GetBoneGlobalPose(arm), abstand) : InHand(sk.GetBoneGlobalPose(arm), sk.GetBoneGlobalPose(hand), sk.GetBoneGlobalPose(finger), Rechtslage(sk));
     }
 
-    // Im Raum des Handknochens, 1 = Länge bis zum Mittelfinger. Zwerge und Halblinge halten den Bügel etwas weiter vorn, sonst streift der Stiel den Rock mehr
-    private static readonly Vector3 Gross = new(-0.09f, 1, 0.045f), Klein = new(-0.03f, 1, 0.15f);
+    /// <summary>
+    /// Drehung vom rechten Handknochen zur rechten Hand. Die rechte Hand ist das Spiegelbild der linken, der Knochen hand_r steht bei Zwergen
+    /// und Halblingen aber bis 11 Grad daneben. Alles, was an der Hand misst oder hängt, rechnet darum mit hand_r mal dieser Drehung.
+    /// </summary>
+    internal static Quaternion Rechtslage(Skeleton3D sk)
+    {
+        Quaternion Ruhe(string name) => sk.GetBoneGlobalRest(sk.FindBone(name)).Basis.Orthonormalized().GetRotationQuaternion();
+        var l = Ruhe("hand_l");
+        return (Ruhe("hand_r").Inverse() * new Quaternion(l.X, -l.Y, -l.Z, l.W)).Normalized();
+    }
+
+    // Im Raum der rechten Hand (x außen, y zu den Fingern, z zum Daumen), 1 = Handgelenk bis Knöchel des Mittelfingers. Alle Völker haben
+    // dieselbe Handform, darum genügt ein Satz Werte. Buegel und Achse gehören zur geprüften Haltung „Stab 40 mm“ (tools/modelle/haende/haltungen.py):
+    // Mitte des Stabs, dazu sein Radius zu den Fingern hin, denn der dünne Bügel hängt unten in den gekrümmten Fingern.
+    private static readonly Vector3 Buegel = new(-0.49f, 1.0f, -0.11f), Achse = Godots(Fackelhaltung.Griffachse), Stabmitte = Godots(Fackelhaltung.Stabmitte);
+    private static Vector3 Godots(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
+    private const float Buegeldicke = 0.006f;
 
     internal static (int Arm, int Hand, int Finger) Knochen(Skeleton3D sk) => Traglichtregel.Griffknochen(name => sk.FindBone(name));
 
-    internal static Handgriff AmArm(Transform3D arm, float abstand) => new(arm * new Vector3(0, abstand, 0), arm.Basis.Y.Normalized());
-    /// <summary>Der Bügel hängt außen an der Hand, so weit vorn wie der Mittelfinger. Direkt am Fingerknochen stäche der Fackelstiel durch die Finger bis in den Rock.</summary>
-    internal static Handgriff InHand(Transform3D arm, Transform3D hand, Transform3D finger)
+    internal static Handgriff AmArm(Transform3D arm, float abstand)
     {
-        float laenge = (hand.AffineInverse() * finger.Origin).Y, unterarm = (hand.AffineInverse() * arm.Origin).Length();
-        var ort = hand * ((laenge > 0.75f * unterarm ? Klein : Gross) * laenge); // Hand zu Unterarm: Menschen und Elben 0,62, Zwerge und Halblinge ab 0,86
-        return new(ort, (ort - arm.Origin).Normalized());
+        var ort = arm * new Vector3(0, abstand, 0);
+        return new(ort, arm.Basis.Y.Normalized(), Vector3.Zero, ort);
     }
 
-    internal Handgriff Mischen(Handgriff b, float t) => new(Ort.Lerp(b.Ort, t), Arm.Lerp(b.Arm, t).Normalized());
+    internal static Handgriff InHand(Transform3D arm, Transform3D hand, Transform3D finger, Quaternion rechtslage)
+    {
+        hand *= new Transform3D(new Basis(rechtslage), Vector3.Zero);
+        float laenge = (hand.AffineInverse() * finger.Origin).Y;
+        var ort = hand * (Buegel * laenge - new Vector3(0, Buegeldicke, 0));
+        return new(ort, (ort - arm.Origin).Normalized(), (hand.Basis * Achse).Normalized(), hand * (Stabmitte * laenge));
+    }
+
+    internal Handgriff Mischen(Handgriff b, float t) => new(Ort.Lerp(b.Ort, t), Arm.Lerp(b.Arm, t).Normalized(), Quer.Lerp(b.Quer, t).Normalized(), Mitte.Lerp(b.Mitte, t));
 }
 
 /// <summary>
@@ -37,8 +58,8 @@ internal readonly record struct Handgriff(Vector3 Ort, Vector3 Arm)
 internal sealed class Handbahn
 {
     private const int Stellen = 32;
-    private readonly Handgriff[] _griffe = new Handgriff[Stellen];
-    private readonly Handgriff? _stand;
+    private readonly Handgriff[] _griffe = new Handgriff[Stellen], _hoch = new Handgriff[Stellen]; // hoch: mit der Fackel
+    private readonly Handgriff? _stand, _standHoch;
 
     /// <param name="stand">Standhaltung aller Knochen (Stadtkörper), sonst null.</param>
     /// <param name="armwinkel">So viel Grad hält die Stadtkleidung den Arm zusätzlich vom Körper ab (KleiderTraeger.Armfreiheit).</param>
@@ -46,6 +67,8 @@ internal sealed class Handbahn
     {
         var (arm, hand, finger) = Handgriff.Knochen(sk);
         int oberarm = sk.GetBoneParent(arm);
+        var fackelarm = Fackelarm.Fuer(sk);
+        var rechtslage = fackelarm is null ? Quaternion.Identity : Handgriff.Rechtslage(sk);
         var abspreizen = new Basis(Vector3.Back, -Mathf.DegToRad(armwinkel));
         var spuren = new Dictionary<(int, Animation.TrackType), int>();
         for (int i = 0; i < clip.GetTrackCount(); i++)
@@ -53,18 +76,19 @@ internal sealed class Handbahn
         for (int i = 0; i < Stellen; i++)
         {
             double zeit = clip.Length * i / Stellen;
-            _griffe[i] = Griff(k => Pose(k, zeit));
+            (_griffe[i], _hoch[i]) = Griff(k => Pose(k, zeit));
         }
-        if (stand is not null) _stand = Griff(k => stand[k]);
+        if (stand is not null) (_stand, _standHoch) = Griff(k => stand[k]);
 
-        Handgriff Griff(Func<int, Transform3D> pose)
+        (Handgriff, Handgriff) Griff(Func<int, Transform3D> pose)
         {
             Transform3D Gesamt(int k)
             {
                 var lage = sk.GetBoneParent(k) is >= 0 and var eltern ? Gesamt(eltern) * pose(k) : pose(k);
                 return k == oberarm ? new Transform3D(abspreizen * lage.Basis, lage.Origin) : lage;
             }
-            return finger < 0 ? Handgriff.AmArm(Gesamt(arm), abstand) : Handgriff.InHand(Gesamt(arm), Gesamt(hand), Gesamt(finger));
+            if (fackelarm is null) return Handgriff.AmArm(Gesamt(arm), abstand) is var amArm ? (amArm, amArm) : default;
+            return (Handgriff.InHand(Gesamt(arm), Gesamt(hand), Gesamt(finger), rechtslage), fackelarm.Griff(Gesamt(oberarm), pose(arm), pose(hand), pose(finger)));
         }
 
         Transform3D Pose(int k, double zeit)
@@ -77,12 +101,18 @@ internal sealed class Handbahn
         }
     }
 
-    /// <summary>Der Griff an der Stelle <paramref name="anteil"/> der Schleife (0 bis 1), im Übergang zum Stand gemischt wie der Körper.</summary>
-    internal Handgriff Bei(double anteil, float ganganteil = 1)
+    /// <summary>Der Griff an der Stelle <paramref name="anteil"/> der Schleife (0 bis 1), im Übergang zum Stand gemischt wie der Körper. <paramref name="fackel"/>: wie weit der Arm mit der Fackel gehoben ist.</summary>
+    internal Handgriff Bei(double anteil, float ganganteil = 1, float fackel = 0)
     {
-        float stelle = (float)((anteil % 1 + 1) % 1 * Stellen);
-        int i = (int)stelle;
-        var gang = _griffe[i % Stellen].Mischen(_griffe[(i + 1) % Stellen], stelle - i);
-        return _stand is { } stand ? stand.Mischen(gang, Math.Clamp(ganganteil, 0f, 1f)) : gang;
+        if (fackel > 0) return Aus(_griffe, _stand).Mischen(Aus(_hoch, _standHoch), fackel);
+        return Aus(_griffe, _stand);
+
+        Handgriff Aus(Handgriff[] griffe, Handgriff? ruhe)
+        {
+            float stelle = (float)((anteil % 1 + 1) % 1 * Stellen);
+            int i = (int)stelle;
+            var gang = griffe[i % Stellen].Mischen(griffe[(i + 1) % Stellen], stelle - i);
+            return ruhe is { } stand ? stand.Mischen(gang, Math.Clamp(ganganteil, 0f, 1f)) : gang;
+        }
     }
 }

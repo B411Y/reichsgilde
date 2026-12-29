@@ -6,6 +6,9 @@ using Reichsgilde;
 /// </summary>
 static class TraglichtTests
 {
+    private sealed class ProbeFigur { public bool TraegtFackel { get; set; } }
+    private sealed record ProbeLicht(ProbeFigur Figur, bool Laterne);
+
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
         ("Traglicht: nur im Dunkeln, nur wer draußen zu sehen ist, und nie der Träger am Hafen", () =>
@@ -35,10 +38,10 @@ static class TraglichtTests
         ("Traglicht: Fehlt Hand oder Finger, hängt der Griff am Unterarm statt an Knochen -1", () =>
         {
             static (int, int, int) Griff(params string[] knochen) => Traglichtregel.Griffknochen(name => Array.IndexOf(knochen, name));
-            Pruefe.Gleich((0, 1, 2), Griff("lowerarm_r", "hand_r", "middle_02_r"), "Stadtkörper");
-            Pruefe.Gleich((0, -1, -1), Griff("lowerarm_r", "middle_02_r"), "ohne Hand");
+            Pruefe.Gleich((0, 1, 2), Griff("lowerarm_r", "hand_r", "middle_01_r"), "Stadtkörper");
+            Pruefe.Gleich((0, -1, -1), Griff("lowerarm_r", "middle_01_r"), "ohne Hand");
             Pruefe.Gleich((0, -1, -1), Griff("lowerarm_r", "hand_r"), "ohne Finger");
-            Pruefe.Gleich((1, -1, -1), Griff("hand_r", "Unterarm_R", "middle_02_r"), "altes Rig");
+            Pruefe.Gleich((1, -1, -1), Griff("hand_r", "Unterarm_R", "middle_01_r"), "altes Rig");
             Pruefe.Gleich((0, -1, -1), Griff("RightLowerArm"), "Passanten-Skelett");
             Pruefe.Gleich((-1, -1, -1), Griff(), "gar kein Arm");
         }),
@@ -59,10 +62,33 @@ static class TraglichtTests
         {
             foreach (var hand in Enum.GetValues<Laternenhand>())
             {
-                Pruefe.Wahr(Traglichtregel.InDerHand(true, hand) && !Traglichtregel.Geneigt(true, hand), $"Laterne, {hand}: hängt am Unterarm");
+                Pruefe.Wahr(Traglichtregel.InDerHand(true, hand) && !Traglichtregel.InDerFaust(true, hand), $"Laterne, {hand}: hängt am Unterarm");
                 Pruefe.Gleich(hand != Laternenhand.ArbeitGebacken, Traglichtregel.InDerHand(false, hand), $"Fackel in der Hand, {hand}");
-                Pruefe.Gleich(hand is Laternenhand.Stadtkoerper or Laternenhand.Fernfassung, Traglichtregel.Geneigt(false, hand), $"Fackel geneigt, {hand}");
+                Pruefe.Gleich(hand is Laternenhand.Stadtkoerper or Laternenhand.Fernfassung, Traglichtregel.InDerFaust(false, hand), $"Fackel in der Faust, {hand}");
             }
+        }),
+        ("Traglicht: Wer mit brennender Fackel Vorarbeiter wird, senkt den Arm, auch wenn keine Laterne folgt", () =>
+        {
+            foreach (var (soll, baubar) in new[] { (true, true), (true, false), (false, true), (false, false) })
+            {
+                var figur = new ProbeFigur();
+                var abgelegt = 0;
+                ProbeLicht? Bild(ProbeLicht? licht, bool an, int hafen, bool geht) => Traglichtregel.Nachfuehren(licht, an, hafen, 0u, l => l.Laterne,
+                    laterne => geht ? new ProbeLicht(figur, laterne) : null, (l, brennt) => l.Figur.TraegtFackel = brennt && !l.Laterne, _ => abgelegt++);
+
+                var licht = Bild(null, true, 0, true);
+                Pruefe.Wahr(licht is { Laterne: false } && figur.TraegtFackel, "erst trägt er seine Fackel hoch");
+                licht = Bild(licht, soll, Traglichtregel.Vorarbeiter, baubar);
+                Pruefe.Wahr(!figur.TraegtFackel, $"Arm unten (soll {soll}, Laterne baubar {baubar})");
+                Pruefe.Gleich(1, abgelegt, "die Fackel ist abgelegt");
+                Pruefe.Gleich(soll && baubar, licht is { Laterne: true }, "Laterne nur, wenn er eine tragen soll und kann");
+                Bild(licht, false, 0, true);
+                Pruefe.Gleich(1, abgelegt, "danach bleibt es dabei");
+                Pruefe.Wahr(!figur.TraegtFackel, "Arm bleibt unten");
+            }
+            // Das Spiel geht denselben Weg, und nur dort wird geschaltet
+            var spiel = UmzugKameraTests.Methode(UmzugKameraTests.Skript("Stadtansicht.Nachtlichter.cs"), "private void PassantLichtStellen(");
+            Pruefe.Wahr(spiel.Contains("Traglichtregel.Nachfuehren(p.Licht,", StringComparison.Ordinal) && !spiel.Contains("TraglichtSchalten(", StringComparison.Ordinal), "über Traglichtregel.Nachfuehren");
         }),
         ("Traglicht: Ein Hinkender wechselt vom Skelett zur Fernfassung über zwei Bilder, die Laterne hängt in jedem an genau einer", () =>
         {

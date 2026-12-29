@@ -34,7 +34,7 @@ Stand 27.12.2026 (`main` 009c94863). Alle Ordner liegen unter `game/assets/model
 | Wohnstube, erwachsene Menschen im Sitzen und Stehen | Kopie im Stadtkörper | `koerper/` | `RaumfigurWahl.cs:16`, `Stadtansicht.Raumfiguren.cs` |
 | Übrige Räume und Arbeiten | im Arbeitsmodell | `probe/` | `Stadtansicht.Baukasten.cs:59`, `Stadtansicht.Figuren.cs:183`, `Stadtansicht.Innenraeume.cs:1148` |
 | Kinder | im Arbeitsmodell | `probe/`, verkleinert | `Stadtansicht.Baukasten.cs:47` |
-| Geistlicher im Ahtnendom | `koepfe/` | eigenes festes Netz `geistlicher.glb`, Hände und Hals aus `koerper/e_m1` kopiert | `Stadtansicht.Domgeistlicher.cs:71`, `Stadtansicht.Domahtnisch.cs:55` und `:63` |
+| Geistlicher im Ahtnendom | `koepfe/` | Gewand als eigenes festes Netz `geistlicher.glb` (Halsrand noch aus `koerper/e_m1` kopiert); Unterarme aus `koerper/e_m1`, Hände aus `haende/` | `Stadtansicht.Domgeistlicher.cs:71`, `Stadtansicht.Domahtnisch.cs:55` und `:63` |
 | Torwache | im Arbeitsmodell | `probe/`, nie der Stadtkörper (`innen: true`) | `Stadtansicht.Torwache.cs:271`, `Stadtansicht.Figuren.cs:183`, `Stadtansicht.Passantenprobe.cs:431` |
 | Begleitschutz | im Arbeitsmodell | wie Torwache, dazu Rüstteile aus `geleit/` | `Stadtansicht.Begleitschutz.cs:64` und `:30` |
 | Schatten im Fenster | keiner | keiner: der Shader zeichnet den Umriss nach den Figurenmaßen | `Stadtansicht.Fenstersilhouetten.cs:43` |

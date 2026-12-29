@@ -31,6 +31,7 @@ import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bausteine as bs  # noqa: E402
+from relief.normalkarten_auslagern import auslagern  # noqa: E402
 import natur as nt  # noqa: E402
 from bausteine import Vector  # noqa: E402
 
@@ -84,6 +85,10 @@ STOFFREGELN = {
     "MI_UnevenBrick": dict(name="Zierbruchstein", groesse=512, normal=512, orm=512),
     "MI_MetalOrnaments": dict(name="Zierbeschlag", groesse=512, orm=512, metall=0.6),
 }
+
+# Normalkarten dieser Baukästen sind nach DirectX gemalt (Grün nach unten); relief/normalkarten_auslagern.py lässt Godot sie beim Import umkehren.
+# props_gegenstaende stammt vom selben Hersteller, ist aber richtig herum (gemessen mit relief/pruefen.py, 29.12.2026).
+GRUEN_UNTEN = {"props_dorf", "props_fuellung_kit", "natur_kit_baeume"}
 
 _stoffe = {}          # Kit-Materialname → Blender-Material
 _nachbessern = {}     # Name im GLB → Änderungen am Material-JSON (Alpha, Farbe, doppelseitig)
@@ -402,6 +407,8 @@ def schreiben(name, objekte):
         export_lights=False, export_cameras=False, export_image_format="WEBP", export_image_quality=82,
         export_vertex_color="ACTIVE", export_all_vertex_colors=False)
     nachbessern(pfad)
+    if name in GRUEN_UNTEN:
+        auslagern(pfad)
     print("geschrieben:", pfad, round(os.path.getsize(pfad) / 1024), "KB")
     return pfad
 

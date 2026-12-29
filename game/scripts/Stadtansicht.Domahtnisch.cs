@@ -19,8 +19,9 @@ public partial class Stadtansicht
     /// <param name="Wurzel">Knoten <c>Einrichtung_Ahtnisch</c> unter dem Raum.</param>
     /// <param name="Aus">Stücke der festen Einrichtung, die im ahtnischen Dom weggehen.</param>
     /// <param name="Geistlicher">Festes Netz ohne Skelett (null: keiner), <paramref name="Atem"/> seine Netze mit dem Formschlüssel „Atem“.</param>
-    /// <param name="Hand">Hautstoff der Hände, sie bekommen den Hautton des Kopfs.</param>
-    private sealed record DomAhtnisch(Node3D Wurzel, List<Node3D> Aus, Node3D? Geistlicher, List<(MeshInstance3D Netz, int Form)> Atem, ShaderMaterial? Hand)
+    /// <param name="Arme">Unterarme und Hände aus dem Baukasten (<see cref="DomBetendeArme"/>).</param>
+    /// <param name="Hand">Hautstoffe von Unterarmen und Händen, sie bekommen den Hautton des Kopfs.</param>
+    private sealed record DomAhtnisch(Node3D Wurzel, List<Node3D> Aus, Node3D? Geistlicher, List<(MeshInstance3D Netz, int Form)> Atem, Node3D? Arme, ShaderMaterial[] Hand)
     {
         /// <summary>Kopf mit Haar und Bart unter <c>Kopf_Sitz</c>, folgt dem Atem (Stadtansicht.Domgeistlicher.cs).</summary>
         public Node3D? Kopf { get; set; }
@@ -43,14 +44,15 @@ public partial class Stadtansicht
         if (wert == d.Wert) return;
         d.Wert = wert;
         foreach (var (netz, form) in d.Atem) netz.SetBlendShapeValue(form, wert);
+        if (d.Arme is { } arme) arme.Position = new Vector3(0f, 0.003f * wert, 0f);
         if (d.Kopf is { } kopf) kopf.Position = new Vector3(0f, 0.003f * wert / kopf.GetParent<Node3D>().Scale.Y, 0f);
     }
 
     /// <summary>
-    /// Der Geistliche: Netz aus <c>geistlicher.glb</c> (Gewand und Hände, nur Stoffnamen, keine Hautbilder). Die Hände bekommen das Bild des
-    /// Stadtkörpers <c>e_m1</c>, das Gewand seine eigenen. Der Kopf kommt danach auf den Knoten <c>Kopf_Sitz</c> (Stadtansicht.Domgeistlicher.cs).
+    /// Der Geistliche: Netz aus <c>geistlicher.glb</c> (nur das Gewand). Unterarme und Hände kommen aus dem
+    /// Stadtkörper <c>e_m1</c> und der gemeinsamen Handdatei. Der Kopf kommt danach auf den Knoten <c>Kopf_Sitz</c> (Stadtansicht.Domgeistlicher.cs).
     /// </summary>
-    private (Node3D Figur, List<(MeshInstance3D, int)> Atem, ShaderMaterial? Hand) DomAhtnischGeistlicher(Node3D wurzel, JsonElement plan, StandardMaterial3D atlas)
+    private (Node3D Figur, List<(MeshInstance3D, int)> Atem, Node3D Arme, ShaderMaterial[] Hand) DomAhtnischGeistlicher(Node3D wurzel, JsonElement plan, StandardMaterial3D atlas)
     {
         var datei = DomAhtnischOrdner + plan.GetProperty("datei").GetString();
         var szene = Modell(datei) ?? throw new InvalidOperationException($"{datei} lädt nicht");
@@ -58,13 +60,6 @@ public partial class Stadtansicht
         figur.Position = DomAhtnischOrt(plan.GetProperty("ort"));
         figur.RotationDegrees = new Vector3(0, plan.GetProperty("drehung").GetSingle(), 0);
         wurzel.AddChild(figur);
-
-        var koerper = new Dictionary<string, Material>();
-        var vorlage = (Modell("figuren/koerper/e_m1") ?? throw new InvalidOperationException("Körper e_m1 lädt nicht")).Instantiate<Node3D>();
-        foreach (var teil in vorlage.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
-            for (var i = 0; i < (teil.Mesh?.GetSurfaceCount() ?? 0); i++)
-                if (teil.GetActiveMaterial(i) is { } m && m.ResourceName.Length > 0) koerper.TryAdd(m.ResourceName, m);
-        vorlage.Free();
 
         StandardMaterial3D Stoff(string bild, float rau) => new()
         {
@@ -75,7 +70,6 @@ public partial class Stadtansicht
         var aermel = Stoff("aermel", 0.78f);
 
         var atem = new List<(MeshInstance3D, int)>();
-        ShaderMaterial? hand = null;
         foreach (var teil in figur.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
         {
             if (teil.Mesh is not ArrayMesh netz || teil.Name == "Halsansatz") continue;
@@ -85,7 +79,7 @@ public partial class Stadtansicht
                 Material? stoff = name.StartsWith("Gewand_kleid", StringComparison.Ordinal) || name.StartsWith("Kleid", StringComparison.Ordinal) ? kleid
                     : name.StartsWith("Gewand_aermel", StringComparison.Ordinal) || name.StartsWith("Aermel", StringComparison.Ordinal) ? aermel
                     : name is "Gold" or "Ahtnisch" ? atlas
-                    : koerper.GetValueOrDefault(name) is BaseMaterial3D bild ? hand = DomHandstoff(bild) : null;
+                    : null;
                 if (stoff is null && name is not ("Guertel" or "Futter")) // diese beiden tragen ihre Farbe in der Datei
                 {
                     GD.PushWarning($"Dom ahtnisch: Stoff {name} des Geistlichen fehlt.");
@@ -97,7 +91,83 @@ public partial class Stadtansicht
             if (form >= 0) atem.Add((teil, form));
         }
 
-        return (figur, atem, hand);
+        var (arme, haut) = DomBetendeArme();
+        figur.AddChild(arme);
+        return (figur, atem, arme, haut);
+    }
+
+    // Betende Haltung der linken Seite in Metern im Raum der Figur, rechts gespiegelt. Handgelenk und Fingerrichtung gehören zur Haltung „Beten“ und
+    // kommen mit ihr aus tools/modelle/haende/beten.py: Ballen und alle vier Finger liegen an der Ebene x = 0, ohne ineinander zu stecken.
+    // Der Unterarm verschwindet im weiten Ärmel des Gewands.
+    private static readonly Vector3 DomSchulter = new(0.2f, 1.55f, -0.05f), DomEllbogen = new(0.215f, 1.235f, 0.046f), DomHandgelenk = new(0.04991f, 1.385f, 0.140f), DomFinger = new(-0.2419f, 0.8997f, 0.3635f);
+
+    /// <summary>
+    /// Unterarme und Hände des Geistlichen aus denselben Dateien wie in der Stadt: das Skelett und die Unterarme von <c>e_m1</c>, die Hände aus
+    /// <see cref="Handansatz"/>. Vom Körper bleiben nur die Dreiecke an Unterarm und Hand, alles andere trägt das Gewand.
+    /// </summary>
+    private (Node3D Arme, ShaderMaterial[] Haut) DomBetendeArme()
+    {
+        const string koerper = "figuren/koerper/e_m1";
+        var modell = (Modell(koerper) ?? throw new InvalidOperationException("Körper e_m1 lädt nicht")).Instantiate<Node3D>();
+        var teile = modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().ToArray();
+        var sk = modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
+        var rumpf = teile.Single(t => t.FindBlendShapeByName("Achsel_l") >= 0);
+        var hand = Handansatz.Setzen(sk, System.IO.Path.GetFileName(koerper), rumpf) ?? throw new InvalidOperationException("Hand für e_m1 fehlt");
+        hand.Stellen("Beten");
+        foreach (var teil in teile.Where(t => t != rumpf)) teil.Free();
+
+        var a = rumpf.Mesh.SurfaceGetArrays(0);
+        // Der Arm läuft im Ärmel bis in den Oberarm weiter, damit nirgends ein Ende zu sehen ist. Dort ist der Ärmel eng: Ab der Mitte des
+        // Unterarms wird der verdeckte Teil schlanker, sonst käme der Ellbogen durch den Stoff (Ruhelage, Arme waagerecht, Meter von der Mitte).
+        var (orte, ecken) = (a[(int)Mesh.ArrayType.Vertex].AsVector3Array(), a[(int)Mesh.ArrayType.Index].AsInt32Array());
+        Vector3 Ruheort(string knochen) => sk.GetBoneGlobalRest(sk.FindBone(knochen)).Origin;
+        bool Arm(int ecke) => Mathf.Abs(orte[ecke].X) > .38f;
+        var schlank = Array.ConvertAll(orte, v =>
+        {
+            float x = Mathf.Abs(v.X);
+            if (x is < .37f or > .6f) return v;
+            var seite = v.X > 0 ? "_l" : "_r";
+            var (schulter, ellbogen, gelenk) = (Ruheort("upperarm" + seite), Ruheort("lowerarm" + seite), Ruheort("hand" + seite));
+            var (von, bis) = x < Mathf.Abs(ellbogen.X) ? (schulter, ellbogen) : (ellbogen, gelenk);
+            var achse = von.Lerp(bis, (v.X - von.X) / (bis.X - von.X));
+            return achse + (v - achse) * Mathf.Lerp(.4f, 1f, Mathf.SmoothStep(.5f, .6f, x));
+        });
+        a[(int)Mesh.ArrayType.Vertex] = schlank;
+        // Tief im Ärmel trifft der Arm auf das Futter. Dort liegt er im selben Schatten wie der Stoff, die Kante bleibt unsichtbar.
+        a[(int)Mesh.ArrayType.Color] = Array.ConvertAll(orte, v => new Color(.1f, .07f, .04f).Lerp(Colors.White, Mathf.SmoothStep(.53f, .68f, Mathf.Abs(v.X))));
+        a[(int)Mesh.ArrayType.Index] = ecken.Chunk(3).Where(d => d.All(Arm)).SelectMany(d => d).ToArray();
+        var haut = DomHandstoff((BaseMaterial3D)rumpf.Mesh.SurfaceGetMaterial(0));
+        haut.SetShaderParameter("ecken_toenung", true);
+        var netz = new ArrayMesh();
+        netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a);
+        netz.SurfaceSetMaterial(0, haut);
+        rumpf.Mesh = netz;
+
+        // Erst im Szenenbaum: Davor merkt sich das Skelett neue Haltungen, rechnet schon abgefragte Lagen aber nicht neu, die Arme stünden waagerecht ab.
+        modell.Ready += () =>
+        {
+            hand.FingerStellen();
+            foreach (var (seite, x) in new[] { ("l", 1f), ("r", -1f) })
+            {
+                Vector3 S(Vector3 v) => new(v.X * x, v.Y, v.Z);
+                Basis Achsen(Vector3 laengs) // Achsen der Armknochen: y zu den Fingern, z zum Daumen
+                {
+                    var y = S(laengs).Normalized();
+                    var quer = (Vector3.Left - y * y.Dot(Vector3.Left)).Normalized();
+                    return new Basis(quer, y, quer.Cross(y));
+                }
+                int ober = sk.FindBone("upperarm_" + seite), unter = sk.FindBone("lowerarm_" + seite);
+                var (oben, unten) = (sk.GetBoneGlobalRest(ober), sk.GetBoneGlobalRest(unter));
+                var arm = Achsen(DomHandgelenk - DomEllbogen);
+                var hinauf = S(DomEllbogen - DomSchulter).Normalized();
+                var oberarm = arm * unten.Basis.Inverse() * oben.Basis; // am Ellbogen nur geknickt, nicht verdreht
+                oberarm = new Basis(new Quaternion(oberarm.Y.Normalized(), hinauf)) * oberarm;
+                sk.SetBoneGlobalPose(ober, new Transform3D(oberarm, S(DomEllbogen) - hinauf * oben.Origin.DistanceTo(unten.Origin)));
+                sk.SetBoneGlobalPose(unter, new Transform3D(arm, S(DomEllbogen)));
+                sk.SetBoneGlobalPose(sk.FindBone("hand_" + seite), new Transform3D(Achsen(DomFinger), S(DomHandgelenk)));
+            }
+        };
+        return (modell, [haut, .. hand.Umfaerbbar(DomHandbezug)]);
     }
 
     private static Vector3 DomAhtnischOrt(JsonElement o) => new(o[0].GetSingle(), o[1].GetSingle(), o[2].GetSingle());
@@ -224,7 +294,7 @@ public partial class Stadtansicht
                 else throw new InvalidOperationException($"{name.GetString()} fehlt in der festen Einrichtung");
             wurzel.Visible = false;
             raum.AddChild(wurzel); // Lichter mit eigenem Ort brauchen den Raum
-            var fertig = new DomAhtnisch(wurzel, aus, geistlicher.Figur, geistlicher.Atem, geistlicher.Hand);
+            var fertig = new DomAhtnisch(wurzel, aus, geistlicher.Figur, geistlicher.Atem, geistlicher.Arme, geistlicher.Hand);
             DomGeistlicherNachfuehren(fertig, w);
             GD.Print($"[domahtnisch] {dom}: {nummer} Leuchter, {aus.Count} Stücke aus, {(Time.GetTicksUsec() - anfang) / 1000} ms");
             domlicht?.KerzenAnlegen(wurzel, plan); // letzter Schritt, der scheitern kann; meldet alle Kerzen an oder keine

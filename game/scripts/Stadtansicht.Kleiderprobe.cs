@@ -6,7 +6,7 @@ public partial class Stadtansicht
 {
     /// <summary>Ein Körper mit der Laufzeitkleidung, ohne Stadt und ohne Arbeitsmodell. Für Messung und Bildvergleich (Kleiderprobe.cs) und den Charaktereditor (Figurbueste.cs).</summary>
     internal sealed record Kleidprobe(Node3D Modell, Skeleton3D Skelett, MeshInstance3D Rumpf, Mesh Haut, Skin Hautbindung,
-        MeshInstance3D[] Koerper, AnimationPlayer Spieler, double Dauer, Achselsteuerung Achseln, KleiderTraeger Kleid, Kleidmass Mass, Transform3D[] Stand, ArrayMesh Kopfnetz);
+        MeshInstance3D[] Koerper, AnimationPlayer Spieler, double Dauer, Achselsteuerung Achseln, KleiderTraeger Kleid, Kleidmass Mass, Transform3D[] Stand, ArrayMesh Kopfnetz, Handansatz? Hand);
 
     /// <summary>Baut denselben Träger wie <see cref="KoerperAnlegen"/>, auch für noch nicht freigegebene Körper.</summary>
     /// <param name="koerper">Ordner mit anderen Körperdateien (GLB), leer für die des Spiels.</param>
@@ -31,6 +31,7 @@ public partial class Stadtansicht
         var spieler = modell.FindChildren("*", nameof(AnimationPlayer), true, false).OfType<AnimationPlayer>().Single();
         var teile = modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().ToArray();
         var rumpf = teile.Single(t => t.FindBlendShapeByName("Achsel_l") >= 0);
+        var hand = Handansatz.Da ? Handansatz.Setzen(sk, daten.Datei, rumpf) : null; // ohne hand.glb endet der Arm am Handgelenk, das Protokoll nennt die Datei
         var achseln = new Achselsteuerung { Skelett = sk, Koerper = rumpf };
         modell.AddChild(achseln);
         eltern.AddChild(modell);
@@ -44,6 +45,6 @@ public partial class Stadtansicht
         var (haut, bindung, kopfnetz) = (rumpf.Mesh, rumpf.Skin, (ArrayMesh)KleiderKragen.Kopf(rumpf).Mesh);
         var satz = new FigurenLod.Gewandsatz(art % 2 == 1, art % 2 == 1 ? 5 : 0);
         var kleid = new KleiderTraeger(modell, sk, rumpf, spieler, dauer, stand, satz, null, mass, farben, nurNah: nurNah);
-        return new(modell, sk, rumpf, haut, bindung, teile, spieler, dauer, achseln, kleid, mass, stand, kopfnetz);
+        return new(modell, sk, rumpf, haut, bindung, teile, spieler, dauer, achseln, kleid, mass, stand, kopfnetz, hand);
     }
 }

@@ -97,6 +97,7 @@ static class LangsameTests
         ("KirchenstartTests", "Kirchenstart: Spieler", 2),                                  // 6,6–7,0 s, je 100 Starts mit und ohne Prediger
         ("KlangUmgebungTests", "Umgebungsklänge: die Selbstprüfung", 2),                    // 13,7–14,7 s, Klang-Selbstprüfung mit und ohne Kurvenfehler
         ("KopfhautTests", "ist die Haut aus figuren/koepfe", 1),                            // 4,8 s einzeln (27.12.2026), 16 Kopfhäute mit 2048 Punkten Kante lesen und vergleichen
+        ("ReliefrichtungTests", "Grünkanal aller Normalkarten", 1),                         // 11,6 s einzeln (29.12.2026), rund 220 Normalkarten entpacken und messen
         ("LogistikTests", "Normale Eskorte halbiert den Raub", 1),                          // 3,7 s, Raubstatistik über 300 Jahre
         ("PruefungInkrementellTests", "das Bett nach einem Weg oder einer Mauer", 1),       // 8,1 s, Geländebett Punkt für Punkt gegen Neuberechnung
         ("PruefungInkrementellTests", "ein halbes Netz der Startwege", 1),                  // 2,9 s, Teilnetz nach Boden- und Wegänderungen
