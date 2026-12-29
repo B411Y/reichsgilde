@@ -1,9 +1,5 @@
 datei,art,grund
 modelle/figuren/baerte/z_m1/zopf_mischform.glb,tangente,"Zopf: Tangenten ungeordnet, der Haarshader nutzt sie nicht"
-modelle/figuren/koerper/h_m1.glb,tangente,"Haende, neue Hand ersetzt sie"
-modelle/figuren/koerper/h_w1.glb,tangente,"Haende, neue Hand ersetzt sie"
-modelle/figuren/koerper/z_m1.glb,tangente,"Haende, neue Hand ersetzt sie"
-modelle/figuren/koerper/z_w1.glb,tangente,"Haende, neue Hand ersetzt sie"
 modelle/gebaeude/neubau/kirchenmoebel/abendmahlstisch.glb,tangente,"Dom, Stufe B"
 modelle/gebaeude/neubau/kirchenmoebel/altar.glb,tangente,"Dom, Stufe B"
 modelle/gebaeude/neubau/kirchenmoebel/ampel.glb,tangente,"Dom, Stufe B"
