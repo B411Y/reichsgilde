@@ -443,6 +443,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Einzug, 28.12.2026) Entstehen die Häuser ohne Ladebild (nur wenn der Kern sie erst nach 25 s vergibt), kann auf einem frisch bebauten Grundstück bis zum Abgleich am Ende kurz ein Kulissenhaus stehen: Die Grundstücke folgen dem Kern sofort (`Stadtansicht.BauenZeigen`), die Zeilen noch dem Plan vom Anfang (`ZeilenStadtPruefen`).
 - (Ruß an Wohnhäusern) Die Rußfahnen werden gemessen, bevor das Haus an seinen Platz kommt: `ModellEinsetzen` bringt den Brandschaden an und liest dabei die Fenster in Weltlage (`Stadtansicht.Modelle.cs:274`), erst danach versetzt `Stadtansicht.Spielhaeuser.cs:88` das Modell (`ModellImPlatz`). Weicht diese Lage vom Ursprung ab, sitzen die Fahnen nach dem Code neben den Fenstern, am stärksten bei den um 90° gedrehten Formen `wohnhaus_elb_s1_g3` und `wohnhaus_halbling_s1_g3`. Im Klicktest vom 28.12.2026 war das nicht zu sehen, weil am Ende die ganze Wand dunkel ist. War schon vorher so. Vorschlag: den Brandschaden erst nach dem Einpassen anbringen.
 - (Ruß an Füllhäusern, Klicktest 28.12.2026) Am verrußten Füllhaus bleiben die Steine des Stufengiebels hell, sein Schieferdach wird nur leicht dunkler.
+- (Einzug, Platzwahl) Im Bauviertel kommen drei Gartenkästen erst bis 1,2 s nach dem Ladebild (am PC am 29.12.2026 gesehen). Grund laut Protokoll: Die Belegung wechselt beim Vorwärmen von 6 auf 7 und zurück auf 6 Flächen; welches Gebäude das auslöst, ist nur vermutet. Vorschlag: nach dem Aufräumen des Vorwärmens `GaertenGleichPruefen` auslösen, bevor `GaertenAbwarten` wartet.
 
 ## Entscheidungen
 
@@ -915,7 +916,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Größe im Stand | Elbin 5,8 cm, Elb 4,3 cm, Zwergin 1,7 cm und Halblingin 1,4 cm niedriger, etwa wie im Gang. Der Höhensprung zwischen Stehen und Gehen entfällt. | 28.12.2026 |
 | Barfüßige Elbin | Teamleiter: Die Körperdatei bleibt hier unberührt. Ihre im Netz rund gebogene Sohle formt später „modelle“ (Offen in `modelle.md`); der Netztest führt sie bis dahin als benannte Ausnahme. | 28.12.2026 |
 
-### Karten und Felsgruppen sicher ersetzen (PR #…)
+### Karten und Felsgruppen sicher ersetzen (PR #744)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -923,7 +924,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Nebendatei | Fester Name `<name>.neu` im selben Ordner, vor dem Tausch auf die Platte gebracht. Nach einem Absturz liegen gebliebene wird nie geladen und beim nächsten Speichern überschrieben, so sammeln sich keine Reste an. Nachteil: Eine fremde Datei `<name>.neu` neben der Karte wird ohne Warnung überschrieben, und zwei gleichzeitig speichernde Spielinstanzen teilen sich die Nebendatei. | 28.12.2026 |
 | Schutz und Verknüpfung | Eine schreibgeschützte Datei wird nicht ersetzt. Unter Linux bleiben die Dateirechte. Bei einer Verknüpfung wird die Datei dahinter ersetzt, die Verknüpfung bleibt. Besitzer, Gruppe, Zugriffslisten und harte Verknüpfungen wandern nicht mit. | 28.12.2026 |
 | Nicht umgestellt | Katalogbilder (`--katalogbilder`) und der Bericht der Pinselmessung: jederzeit neu erzeugbar. | 28.12.2026 |
-### Einzug: Wohnhäuser über viele Bilder (PR #…)
+### Einzug: Wohnhäuser über viele Bilder (PR #744)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -934,8 +935,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Beenden | Nutzer: jederzeit. Fehlen noch Wohnhäuser, endet der Aufbau nach dem laufenden Teil, auch beim Laden eines Spielstands. Auf Arbeit im Hintergrund (`Vorladen.cs`, Brandvolumen, Vorwärmen) und angefangenes Nachbacken wartet das Spiel wie bisher, höchstens 15 s (`Beendenregel`). | 28.12.2026 |
 | Gärten | Die Uhr des Abgleichs von Gärten und Häusern (einmal je Sekunde) stand während des Baus still, das Ladebild ging vorher weg. Jetzt gleicht die Stadt im ersten Bild nach dem letzten Haus ab, und das Ladebild wartet zuletzt höchstens 1,5 s, bis das neue Netz gebacken ist (`Wohnbauregel.GaertenHoechstens`). Das gilt auch für geladene Spielstände und vor der Platzwahl (dort fehlte sonst das erste Netz, und alle Gärten kamen erst nach dem Ladebild); beim Beenden wartet niemand darauf. Gemessen auf der NAS, je ein Lauf: Platzwahl 1123 ms, neue Partie 1827 ms (das letzte Bild überzieht die Grenze), beide Male fertig; am PC (neue Partie, Stand davor) 0 ms. Ein Haus mitten im Spiel: unverändert einmal je Sekunde. | 29.12.2026 |
 | Fotos im Klicktest | `KlicktestTreiber` (Foto und Bildfolge) und `--kartenbild` warten, bis kein Aufbau mehr läuft und das Ladebild ganz weg ist, mit Grenze (90 s je Lauf bzw. 5 Minuten). `lauf.sh` nimmt von außen auf und wartet nur die angegebenen Sekunden. | 28.12.2026 |
-| Stand | Gebaut, gezielte Tests grün (238 mit dem Ruß und den übrigen Punkten des Pakets), Klicktest am PC (RTX 4080, Köln) am 28.12.2026 bestanden: Stadt gleich wie vorher, Beenden mitten im Bau nach etwa 2 s ohne Fehler. Einzug hinter dem Ladebild 11,8 bis 13,3 s Arbeit in 28 bis 31 Bildern, das längste 2,5 bis 2,7 s. Laden bis zum Ende des Ladebilds unverändert (46,0 und 46,9 s, vorher ebenso). Die Gärten kamen danach dazu: am PC am 29.12.2026 nachgesehen (neue Partie, geladener Spielstand, Beenden, Bauen auf einem Garten), die Platzwahl nur auf der NAS. | 29.12.2026 |
-### Ruß an den Häuserzeilen (PR #…)
+| Stand | Gebaut, gezielte Tests grün (238 mit dem Ruß und den übrigen Punkten des Pakets), Klicktest am PC (RTX 4080, Köln) am 28.12.2026 bestanden: Stadt gleich wie vorher, Beenden mitten im Bau nach etwa 2 s ohne Fehler. Einzug hinter dem Ladebild 11,8 bis 13,3 s Arbeit in 28 bis 31 Bildern, das längste 2,5 bis 2,7 s. Laden bis zum Ende des Ladebilds unverändert (46,0 und 46,9 s, vorher ebenso). Die Gärten kamen danach dazu: am PC am 29.12.2026 nachgesehen (neue Partie, geladener Spielstand, Beenden, Bauen auf einem Garten), danach auch die Platzwahl: Das Ladebild wartet dort 90 bis 105 ms, drei Gartenkästen kommen noch danach (siehe „Offen“). Voller Testlauf am 29.12.2026: 3708 grün. | 29.12.2026 |
+### Ruß an den Häuserzeilen (PR #744)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|

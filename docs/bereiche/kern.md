@@ -437,7 +437,7 @@ Messung: WIRTSCHAFTSMODELL „Balancing 5“, Kurzfassung für den Nutzer [balan
 | Feste Kennung | `Karren.Kennung` zählt je Partie hoch und kehrt nie wieder; Nummer und Name können das nicht leisten. In den Befehlen wahlweise, ohne sie gilt die Nummer wie bisher (KI, alte Protokolle). Ältere Spielstände bekommen sie beim Laden. | 26.12.2026 |
 | Bestätigter Preis | Der Befehl nennt den angezeigten Betrag; ist es inzwischen schlechter, geschieht nichts. Für den Einkauf ebenso (`Hoechstkosten`). | 26.12.2026 |
 
-### Kleinkram vom 28.12.2026 (PR #…)
+### Kleinkram vom 28.12.2026 (PR #744)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -453,14 +453,14 @@ Messung: WIRTSCHAFTSMODELL „Balancing 5“, Kurzfassung für den Nutzer [balan
 | Eilige Fragen (MP-3) | Solange jemand eine eilige Frage offen hat, läuft das Spiel für alle einfach schnell. | 27.12.2026 |
 | Tempo | Schneller nur, wenn alle zustimmen (ältere Entscheidung). Die Empfehlung „das Tempo wählt der Gastgeber“ gilt nicht. | 27.12.2026 |
 
-### Bauzonen: von Hand geänderte Zone ist nicht mehr „berechnet“ (PR #…)
+### Bauzonen: von Hand geänderte Zone ist nicht mehr „berechnet“ (PR #744)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Merkmal `berechnet` | Jede Änderung von Hand löscht es (Ecke ziehen, einfügen, löschen; Zone verschieben; Lage, Kennung, „nur Werkstätten“), auch die reinen Eigenschaften, denn auch sie gingen sonst bei der nächsten Rechnung verloren. Rückgängig stellt es wieder her. | 28.12.2026 |
 | Gelöschte Zone | Unverändert: Wer eine berechnete Zone löscht, bekommt sie bei der nächsten Rechnung wieder; dauerhaft frei hält ein Lage-Gebiet „keine“. | 28.12.2026 |
 
-### Mehrspieler: mehrere Menschen im Kern, Schritte 0.2, 0.6 bis 0.8, 1.1, 1.2 (PR #…)
+### Mehrspieler: mehrere Menschen im Kern, Schritte 0.2, 0.6 bis 0.8, 1.1, 1.2 (PR #744)
 
 Beschreibung: [architektur/kern.md](../architektur/kern.md), „Mehrere Menschen in einer Partie“. Tests: `MehrereMenschenTests`. Keine Werte, keine Datenversion, kein neues Format. Verglichen mit main 2af19b2f: 40 Partien ohne Befehle (vier Karten und ohne Karte, je 6 Jahre, durchgehend und mit Laden) und 120 Aufbauten Prüfsumme für Prüfsumme gleich; von 300 Partien mit zufälligen Befehlen eines Menschen weichen 3 ab, alle durch 0.2. Unabhängig nachgestellt am 28.12.2026 (main 2af19b2f gegen diesen Zweig, zweimal 300 Partien mit Zufallsbefehlen eines Menschen, Zustand nach jedem Befehl und alle 30 Minuten verglichen): 2 und 1 Partie weichen ab. Nimmt man im Zweig nur 0.2 zurück, sind alle 600 Zeile für Zeile gleich main; main mit nur 0.2 ist in allen 600 gleich dem Zweig. Auslöser ist immer Entlassen oder Einstellen, das die Zahl der wirtschaftenden Häuser ändert, gefolgt von einem Befehl mit Marktpreis in derselben Minute (größter Unterschied beim ersten Befehl: 485,7 gegen 484,6 Gulden).
 
