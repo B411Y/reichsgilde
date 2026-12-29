@@ -172,7 +172,7 @@ public sealed class Stadtfronten
     // ── Belegung am Partiebeginn: 70 % bebaut, 30 % frei in Lücken ab 8 m ──────────────────────────────────────────
 
     private static IReadOnlyList<Frontabschnitt> Belegen(List<Frontabschnitt> abschnitte, Frontvorgaben v) =>
-        MitFreien(abschnitte, FreieWaehlen(abschnitte, v, p => Streuwert(p.Kennung), p => p.Breite, v.AnteilFrei * abschnitte.Sum(a => a.Parzellen.Sum(p => p.Breite))));
+        MitFreien(abschnitte, FreieWaehlen(abschnitte, v, p => Streuwert(p.Kennung), p => p.Breite, v.AnteilFrei * abschnitte.SelectMany(a => a.Parzellen).Sum(p => p.Breite)));
 
     /// <summary>
     /// Dieselben Fronten mit einer für diese Partie gelosten Belegung (Bausystem „nur Bauplätze“, Nutzer 29.12.2026): rund <paramref name="freie"/>
