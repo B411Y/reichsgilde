@@ -87,6 +87,7 @@ public partial class Stadtansicht
         finally
         {
             if (!offen) (_wohnbau, _wohnhaeuserGebaut) = (null, true);
+            if (!offen) GaertenGleichPruefen(); // sonst stünden sie bis zu einer Sekunde unter den neuen Häusern (Stadtansicht.Bauland.cs)
         }
         var (m, ms) = (_wohnbauMessung, uhr.Elapsed.TotalMilliseconds);
         _wohnbauMessung = m = (m.Summe + ms, Math.Max(m.Laengstes, ms), m.Bilder + 1);

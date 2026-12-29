@@ -125,6 +125,15 @@ public partial class Stadtansicht
         _baulandStand = BaulandKennzahl(_baulandBelegt);
     }
 
+    /// <summary>Die Gärten im nächsten Bild mit den Häusern abgleichen statt erst nach der laufenden Sekunde (deren Uhr steht, solange die Stadt beim Einzug ruht).</summary>
+    private void GaertenGleichPruefen() => _baulandUhr = 1;
+
+    /// <summary>
+    /// Stehen die Gärten im Bild noch nicht so, wie es zu den Häusern passt: Der Abgleich steht aus (<see cref="GaertenGleichPruefen"/>), oder die Netze danach
+    /// sind noch nicht gebacken (bis dahin zeigt die Stadt das alte Netz mit den Gärten unter den Häusern)?
+    /// </summary>
+    public bool GaertenOffen => _baulandUhr >= 1 || _fuellOffen;
+
     /// <summary>
     /// Einmal je Sekunde (aus <see cref="FuellungNachZoom"/>): Hat sich beim Bauen oder Abriss etwas geändert, die Kästen an den geänderten Flächen neu prüfen. Wechselt keiner
     /// (der Regelfall: neben dem Haus liegt kein Garten), bleibt die ganze Füllung stehen; sonst werden nur die Zellen ersetzt, deren Teile anders sind.

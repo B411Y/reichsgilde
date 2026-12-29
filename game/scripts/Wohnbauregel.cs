@@ -45,6 +45,12 @@ public static class Wohnbauregel
     public static bool Warten(bool steht, bool imBau, bool vergeben, double sekunden, double grenze) =>
         !steht && (imBau || (vergeben && sekunden < grenze));
 
+    /// <summary>So lange (Millisekunden) wartet der Ladebildschirm höchstens darauf, dass die Gärten zu den fertigen Häusern passen; der Rest kommt im Spiel.</summary>
+    public const double GaertenHoechstens = 1500;
+
+    /// <summary>Wartet der Ladebildschirm noch auf die Gärten? Meist sind sie schon fertig, wenn die Körper der Passanten es sind. Wer beendet, wartet nie darauf.</summary>
+    public static bool GaertenWarten(bool offen, bool wirdBeendet, double millisekunden) => offen && !wirdBeendet && millisekunden < GaertenHoechstens;
+
     /// <summary>
     /// Hört der Aufbau vor dem nächsten Teil auf? Beim Beenden, solange noch Häuser fehlen. Stehen sie schon, läuft das Laden wie überall zu Ende (<see cref="Beendenregel"/>).
     /// </summary>

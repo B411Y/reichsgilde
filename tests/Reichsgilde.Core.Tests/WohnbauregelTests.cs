@@ -145,5 +145,27 @@ public static class WohnbauregelTests
                 .Select(s => abwarten.IndexOf(s, StringComparison.Ordinal)).ToArray();
             Pruefe.Wahr(stellen[0] >= 0 && stellen.Zip(stellen.Skip(1)).All(x => x.First < x.Second), "Reihenfolge im Einzug:\n" + abwarten);
         });
+
+        yield return ("Wohnbau: Der Ladebildschirm wartet kurz auf die Gärten, beim Beenden nie", () =>
+        {
+            Pruefe.Wahr(Wohnbauregel.GaertenWarten(true, false, 0) && Wohnbauregel.GaertenWarten(true, false, Wohnbauregel.GaertenHoechstens - 1), "solange sie nicht passen");
+            Pruefe.Wahr(!Wohnbauregel.GaertenWarten(true, false, Wohnbauregel.GaertenHoechstens), "höchstens bis zur Grenze");
+            Pruefe.Wahr(!Wohnbauregel.GaertenWarten(false, false, 0), "passen sie schon, kein Bild länger");
+            Pruefe.Wahr(!Wohnbauregel.GaertenWarten(true, true, 0), "wer beendet, wartet nicht");
+        });
+
+        yield return ("Wohnbau: Die Gärten werden nach dem letzten Haus abgeglichen und gebacken, ehe das Ladebild geht", () =>
+        {
+            var weiter = UmzugKameraTests.Methode(UmzugKameraTests.Skript("Stadtansicht.Wohnviertel.cs"), "private bool WohnhaeuserWeiter(");
+            Pruefe.Wahr(weiter.Contains("if (!offen) GaertenGleichPruefen();"), "nach dem letzten Teil, mit und ohne Ladebild");
+            var bauland = UmzugKameraTests.Skript("Stadtansicht.Bauland.cs");
+            Pruefe.Wahr(bauland.Contains("GaertenGleichPruefen() => _baulandUhr = 1;") && bauland.Contains("if ((_baulandUhr += delta) < 1) return;"), "die Uhr ist damit abgelaufen, sonst bleibt es bei einmal je Sekunde");
+            Pruefe.Wahr(bauland.Contains("GaertenOffen => _baulandUhr >= 1 || _fuellOffen;"), "offen, bis abgeglichen und gebacken ist");
+            var abwarten = UmzugKameraTests.Methode(UmzugKameraTests.Skript("Hauptszene.Einzug.cs"), "private async Task EinzugAbwarten(");
+            var (rechnen, koerper, gaerten) = (abwarten.IndexOf("_stadt.SetProcess(true);", StringComparison.Ordinal), abwarten.IndexOf("await KoerperAbwarten();", StringComparison.Ordinal),
+                abwarten.IndexOf("await GaertenAbwarten();", StringComparison.Ordinal));
+            Pruefe.Wahr(rechnen >= 0 && rechnen < koerper && koerper < gaerten, "erst rechnet die Stadt wieder, gewartet wird zuletzt");
+            Pruefe.Wahr(UmzugKameraTests.Skript("Hauptszene.cs").Contains("if (_stadt.WohnhaeuserStehen) await GaertenAbwarten();"), "auch beim Laden eines Spielstands");
+        });
     }
 }

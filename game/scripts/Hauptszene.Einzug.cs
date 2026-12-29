@@ -136,6 +136,25 @@ public partial class Hauptszene
     }
 
     /// <summary>
+    /// Wartet unter dem Ladebildschirm, bis die Gärten zu den fertigen Häusern passen, höchstens <see cref="Wohnbauregel.GaertenHoechstens"/> ms. Abgeglichen werden sie
+    /// im ersten Bild nach dem Bau; bis das neue Netz gebacken ist, steht aber das alte da, mit Gärten unter den Häusern (Stadtansicht.Fuellbacken.cs).
+    /// </summary>
+    private async Task GaertenAbwarten()
+    {
+        var anfang = Time.GetTicksMsec();
+        var bild = 0;
+        _stadt.FuellungEilt = true;
+        while (Wohnbauregel.GaertenWarten(_stadt.GaertenOffen, Fenster.WirdBeendet, Time.GetTicksMsec() - anfang))
+        {
+            await Ladebildschirm.Bild(GetTree());
+            if (Verlassen) return;
+            bild++;
+        }
+        _stadt.FuellungEilt = false;
+        if (Ladezeit.An) GD.Print($"Ladezeit: Gärten zu den Häusern: {Time.GetTicksMsec() - anfang} ms, {bild} Bilder{(_stadt.GaertenOffen ? ", noch nicht fertig" : "")}");
+    }
+
+    /// <summary>
     /// Wartet unter dem Ladebildschirm, bis der Kern die Häuser vergeben und die Stadt sie gebaut hat. Die Zeit läuft bis zum ersten Takt mit
     /// Häusern, danach hält sie. Gebaut wird in jedem Bild ein Stück (<c>Stadtansicht.WohnhaeuserWeiter</c>); solange ruht das übrige Rechnen der Stadt je Bild
     /// (Gras, Füllung, Kamera), und die 3D-Welt wird nicht gezeichnet, sonst bliebe auf langsamen Rechnern kaum Zeit für den Bau.
@@ -177,6 +196,8 @@ public partial class Hauptszene
             if (Verlassen) return;
         }
         await KoerperAbwarten(); // jetzt stehen die Einwohner fest
+        if (Verlassen) return;
+        await GaertenAbwarten(); // nebenher schon begonnen, darum zuletzt
         if (Verlassen) return;
         lade.Fortschritt(1f, "Die Bürger ziehen ein …");
         if (Ladezeit.An) GD.Print($"Ladezeit: Einzug der Bürger: {Time.GetTicksMsec() - anfang} ms, {bild} Bilder bis zum Bau");
