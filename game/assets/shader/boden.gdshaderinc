@@ -808,7 +808,7 @@ Schicht marktmitte(vec2 p, vec3 n, vec2 dx, vec2 dy, float d, float lauf, float 
 	s.fh.rgb *= stein_licht(s.fh.a);
 #endif
 	float rand = d + (s.fh.a - 0.5) * 0.06;
-	float weich = 0.02 + px;
+	float weich = 0.004 + 0.5 * px; // Stein an Stein: nur die Kante glätten, nicht überblenden
 	float bord = 1.0 - smoothstep(-weich, weich, rand);
 #if BODEN_STUFE >= 2
 	if (nr_da) {
@@ -821,10 +821,12 @@ Schicht marktmitte(vec2 p, vec3 n, vec2 dx, vec2 dy, float d, float lauf, float 
 	flach = 0.0;
 	if (bord > 0.0) {
 		float f = fract(lauf);
-		vec3 stein = textureGrad(markt_fh, vec3(p / 5.0, 0.0), dx / 5.0, dy / 5.0).rgb * mix(0.98, 1.3, hash(vec2(floor(lauf), 3.0)));
+		// Ton des groben Kopfsteins ohne dessen Muster (kleinste Mipstufe): So scheinen keine anderen Steine durch
+		vec3 stein = textureLod(markt_fh, vec3(0.5, 0.5, float(STEIN_SCHICHT)), 9.0).rgb * mix(0.95, 1.3, hash(vec2(floor(lauf), 3.0))) * (0.85 + 0.3 * rausch(p * 11.0));
 		float fuge = min(min(f, 1.0 - f) * 0.45, min(abs(rand), abs(d + RANDSTEIN_BREIT)));
-		float tief = 1.0 - smoothstep(0.015, 0.035 + px, fuge);
-		stein *= 1.0 - 0.62 * tief / (1.0 + px * 6.0);
+		float tief = 1.0 - smoothstep(0.018, 0.045 + px, fuge);
+		stein *= mix(0.82, 1.0, smoothstep(0.03, 0.09, fuge)); // gerundete Kante
+		stein *= 1.0 - 0.7 * tief / (1.0 + px * 6.0);
 		s.fh = mix(s.fh, vec4(stein, 0.7 - 0.5 * tief), bord);
 		flach = -0.02 * tief * bord;
 	}
@@ -925,7 +927,7 @@ void fragment() {
 		vec2 u = (welt - markt_feld.xy) * markt_feld.zw;
 		if (markt_steine > 0.0 && markt_am > 0.0 && min(u.x, u.y) > 0.0 && max(u.x, u.y) < 1.0) {
 			markt_d = textureLod(markt_mitte, u, 0.0).rgb;
-			markt_drin = smoothstep(-0.02 - markt_px, 0.02 + markt_px, markt_d.r + RANDSTEIN_BREIT) * markt_am;
+			markt_drin = smoothstep(-0.004 - 0.5 * markt_px, 0.004 + 0.5 * markt_px, markt_d.r + RANDSTEIN_BREIT) * markt_am;
 		}
 	}
 	bool nur_mitte = markt_drin > 0.999;

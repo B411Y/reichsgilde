@@ -317,6 +317,18 @@ public partial class Stadtansicht
         return netz;
     }
 
+    /// <summary>Das Laub auf dem Knauf des Prunkschwerts bekommt aus der Nähe Tiefe (<c>knaufrelief.gdshader</c>); das ferne Netz behält seinen Stoff.</summary>
+    private static void Knaufrelief(Mesh netz)
+    {
+        if (netz.SurfaceGetMaterial(0) is not BaseMaterial3D alt) return;
+        var neu = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/knaufrelief.gdshader") };
+        neu.SetShaderParameter("farbe", alt.AlbedoTexture);
+        neu.SetShaderParameter("orm", alt.RoughnessTexture);
+        neu.SetShaderParameter("normale", alt.NormalTexture);
+        neu.SetShaderParameter("hoehe", GD.Load<Texture2D>("res://assets/modelle/requisiten/schmiedewaren/prunkschwert_hoehe.png"));
+        netz.SurfaceSetMaterial(0, neu);
+    }
+
     private Standbuendel? BuendelFuer(string modell, string knoten, string modellFern, string knotenFern, float sicht, bool schatten)
     {
         if (_standbuendel.TryGetValue((modell, knoten), out var da)) return da;
@@ -342,6 +354,7 @@ public partial class Stadtansicht
             _standware!.AddChild(neu);
             return neu;
         }
+        if (knoten == "Prunkschwert") Knaufrelief(nah.Netz);
         return _standbuendel[(modell, knoten)] = new Standbuendel
         {
             Nah = Knoten(knoten, nah.Netz), Fern = Knoten(knoten + "_Fern", fern.Netz), NetzNah = nah.Lage, NetzFern = fern.Lage, Sicht = sicht, Schatten = schatten,
