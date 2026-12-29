@@ -96,9 +96,10 @@ public partial class Stadtansicht
         return (figur, atem, arme, haut);
     }
 
-    // Betende Haltung der linken Seite in Metern im Raum der Figur, rechts gespiegelt. Die Handflächen (Haltung „Flach“) berühren sich am Ballen und an den
-    // Kuppen, ohne ineinander zu stecken; der Unterarm verschwindet im weiten Ärmel des Gewands.
-    private static readonly Vector3 DomSchulter = new(0.2f, 1.55f, -0.05f), DomEllbogen = new(0.215f, 1.235f, 0.046f), DomHandgelenk = new(0.0405f, 1.385f, 0.140f), DomFinger = new(-0.0175f, 0.927f, 0.3745f);
+    // Betende Haltung der linken Seite in Metern im Raum der Figur, rechts gespiegelt. Handgelenk und Fingerrichtung gehören zur Haltung „Beten“ und
+    // kommen mit ihr aus tools/modelle/haende/beten.py: Ballen und alle vier Finger liegen an der Ebene x = 0, ohne ineinander zu stecken.
+    // Der Unterarm verschwindet im weiten Ärmel des Gewands.
+    private static readonly Vector3 DomSchulter = new(0.2f, 1.55f, -0.05f), DomEllbogen = new(0.215f, 1.235f, 0.046f), DomHandgelenk = new(0.04991f, 1.385f, 0.140f), DomFinger = new(-0.2419f, 0.8997f, 0.3635f);
 
     /// <summary>
     /// Unterarme und Hände des Geistlichen aus denselben Dateien wie in der Stadt: das Skelett und die Unterarme von <c>e_m1</c>, die Hände aus
@@ -112,7 +113,7 @@ public partial class Stadtansicht
         var sk = modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
         var rumpf = teile.Single(t => t.FindBlendShapeByName("Achsel_l") >= 0);
         var hand = Handansatz.Setzen(sk, System.IO.Path.GetFileName(koerper), rumpf) ?? throw new InvalidOperationException("Hand für e_m1 fehlt");
-        hand.Stellen("Flach");
+        hand.Stellen("Beten");
         foreach (var teil in teile.Where(t => t != rumpf)) teil.Free();
 
         var a = rumpf.Mesh.SurfaceGetArrays(0);
