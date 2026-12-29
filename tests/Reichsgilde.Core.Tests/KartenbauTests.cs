@@ -53,12 +53,12 @@ static class KartenbauTests
             var k = Kapazitaetspruefung.Pruefen(Oeffnen("koeln"));
             Pruefe.Gleich(string.Join("\n", new[]
             {
-                "Stadt-Bauzonen: 10681 Felder, davon fest belegt 0",   // seit den festen Marktbrunnen (14.12.2026; Brunnenplätze: die alten Brunnen im Marktplatz sind ausgeblendet, Köln nur noch 4 Gassenbrunnen, ihre Felder sind Bauzone) 10.681; vorher seit den Häuserzeilen (22.11.2026, keine Einwohner- und Kulissenplätze mehr: die Flächen sind Bauzone) 10.670, vorher 8.631 Felder; seit 16.11.2026 ohne die Werkstatt- und Wohnhausplätze (vorher 1.133 Felder unter den 32 alten Plätzen)
+                "Stadt-Bauzonen: 10602 Felder, davon fest belegt 0",   // seit dem Heumarkt westlich der Rheingasse (27.12.2026, Bauplätze am Rhein) 10.602; vorher seit dem neuen Heumarkt (26.12.2026, Platz 38 × 36 m) 10.494; vorher seit den festen Marktbrunnen (14.12.2026; Brunnenplätze: die alten Brunnen im Marktplatz sind ausgeblendet, Köln nur noch 4 Gassenbrunnen, ihre Felder sind Bauzone) 10.681; vorher seit den Häuserzeilen (22.11.2026, keine Einwohner- und Kulissenplätze mehr: die Flächen sind Bauzone) 10.670, vorher 8.631 Felder; seit 16.11.2026 ohne die Werkstatt- und Wohnhausplätze (vorher 1.133 Felder unter den 32 alten Plätzen)
                 "Pflicht Werkstatt am Start (Straßenfronten in Kern und Mauerring): 8 von 8 passen", "Pflicht Wohnhaus am Start (Straßenfronten in Kern und Mauerring): 8 von 8 passen", // seit 16.11.2026; an den Fronten wie das Startortlos seit 11.12.2026
                 "Pflicht Werkstatt: 16 von 16 passen", // bis 16.11.2026 acht auf freien Hofstellen, acht in den Zonen
                 "Pflicht Ratsherrenhaus: 13 von 13 passen", "Pflicht Einwohner-Bürgerhaus: 3 von 3 passen",
                 "Pflicht Einwohner-Wohnhaus: 40 von 40 passen", "Reserve Stadthof: 4 von 4 passen", "Reserve Stadtpalais: 8 von 8 passen",
-                "Frei nach der Pflicht: 8657 Felder (81%), nach der Reserve: 8193 Felder", // seit den festen Marktbrunnen (14.12.2026, Brunnenplätze wie oben) 8.657 und 8.193; vorher seit den Startgebäuden an den Fronten (11.12.2026; die Häuser an der Front sind schmaler als auf dem Raster) 8.646 und 8.182; seit den Häuserzeilen 8.550 (80 %) und 8.086, vorher 6.511 (75 %) und 6.047; ohne die Startgebäude 6.983 (82 %) und 6.519, mit den alten Plätzen 6.298 (74 %) und 5.834
+                "Frei nach der Pflicht: 8579 Felder (81%), nach der Reserve: 8115 Felder", // seit dem Heumarkt westlich der Rheingasse (27.12.2026) 8.579 und 8.115; vorher seit dem neuen Heumarkt (26.12.2026) 8.470 und 8.006; vorher seit den festen Marktbrunnen (14.12.2026, Brunnenplätze wie oben) 8.657 und 8.193; vorher seit den Startgebäuden an den Fronten (11.12.2026; die Häuser an der Front sind schmaler als auf dem Raster) 8.646 und 8.182; seit den Häuserzeilen 8.550 (80 %) und 8.086, vorher 6.511 (75 %) und 6.047; ohne die Startgebäude 6.983 (82 %) und 6.519, mit den alten Plätzen 6.298 (74 %) und 5.834
             }), string.Join("\n", k.Bericht));
             Pruefe.Gleich(0, k.Befunde.Count);
             // Die gesetzten Gebäude: alle 100 aus Pflicht und Reserve (8 + 16 Werkstätten, 8 Wohnhäuser am Start, 56 Häuser der Pflicht, 12 der Reserve); feste keine mehr
@@ -100,7 +100,7 @@ static class KartenbauTests
                 // seit dem Neubau-Dom in der Greybox (Paket 3 der Dome, 12.12.2026): Greybox vorher 3 / 77 / 1.522 / −8.045.581
                 // Domweg zum Westportal (15.12.2026): unveränderte Anzahlen, andere Lage der Plätze.
                 // Bisher Probestadt −2.453.200, Messstadt −12.538.926.
-                ("koeln", 0, 100, 2488, -29638848L), ("greybox", 3, 76, 1492, -6475669L), ("probestadt", 0, 99, 2432, -2792513L), ("messstadt", 0, 100, 2488, -13212332L),
+                ("koeln", 0, 100, 2487, -36688987L) /* seit dem Heumarkt westlich der Rheingasse (27.12.2026), vorher 2488 und -29568960 */, ("greybox", 3, 76, 1492, -6475669L), ("probestadt", 0, 99, 2432, -2792513L), ("messstadt", 0, 100, 2488, -13212332L),
             };
             var gemessen = erwartet.Select(x =>
             {

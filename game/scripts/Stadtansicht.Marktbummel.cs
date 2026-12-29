@@ -49,12 +49,12 @@ public partial class Stadtansicht
         var m = lage.Basis.X.Length();
         var achse = lage.Basis.X / m;
         var mitte = lage.Origin;
-        var flaeche = new Marktflaeche(mitte.X, mitte.Z, achse.X, achse.Z, platz.Halb);
+        var flaeche = new Marktflaeche(mitte.X, mitte.Z, achse.X, achse.Z, platz.Halbmass.X, halbV: platz.Halbmass.Y);
         Vector3 Im(float x, float y, float z) => lage * new Vector3(x, y, z);
         flaeche.Kreis(mitte.X, mitte.Z, platz.BrunnenRadius);
-        // Marktkreuz: Sockel 1,4 × 1,4 m
-        var kreuz = Im(-10.4f, 0, 10.4f);
-        flaeche.Rechteckig(new Marktflaeche.Rechteck(kreuz.X, kreuz.Z, achse.X, achse.Z, 0.72f * m, 0.72f * m));
+        // Marktkreuz: Sockel 1,4 × 1,4 m; der Platz mit Ringfahrbahn hat keines
+        var kreuz = Im(Marktmoebel.KreuzLokal.X, 0, Marktmoebel.KreuzLokal.Y);
+        if (!platz.HatRing) flaeche.Rechteckig(new Marktflaeche.Rechteck(kreuz.X, kreuz.Z, achse.X, achse.Z, 0.72f * m, 0.72f * m));
         // Bänke: 2,4 × 0,42 m, je zwischen zwei Sitzankern
         for (var n = 1; anker.TryGetValue($"Anker_Sitz{2 * n - 1}", out var a) && anker.TryGetValue($"Anker_Sitz{2 * n}", out var b); n++)
         {
@@ -101,14 +101,16 @@ public partial class Stadtansicht
             var radius = BrunnenStandradius + 0.30f;
             var ort = Im(Mathf.Sin(w) * radius, 0, -Mathf.Cos(w) * radius);
             var raus = ort - mitte;
-            _marktstellen.Add(new Marktstelle(new Vector3(ort.X, platz.Hoehe, ort.Z), Mathf.Atan2(raus.X, raus.Z), "Stehen") { Platz = platz, Art = Marktbummel.Art.Rand });
+            _marktstellen.Add(new Marktstelle(new Vector3(ort.X, platz.HoeheBei(ort.X, ort.Z), ort.Z), Mathf.Atan2(raus.X, raus.Z), "Stehen") { Platz = platz, Art = Marktbummel.Art.Rand });
         }
 
         // Stellen zum Schauen: frei auf dem Platz, mit Abstand zu allem anderen (fest: am weitesten von den schon gewählten, höchstens zehn)
         var belegt = _marktstellen.Where(s => s.Platz == platz).Select(s => new Vector2(s.Ort.X, s.Ort.Z)).ToList();
         var kandidaten = new List<Vector2>();
-        for (var u = -platz.Halb + 2.5f; u <= platz.Halb - 2.5f; u += 1.5f)
-            for (var v = -platz.Halb + 2.5f; v <= platz.Halb - 2.5f; v += 1.5f)
+        // Auf dem Ringplatz nur auf der Insel zwischen den Halten, nie auf Fahrbahn oder Halt (wie FreierPunktAufDemMarkt)
+        var (weitU, weitV) = platz.HatRing ? (MarktplatzAnsicht.InselX, MarktplatzAnsicht.InselZ) : (platz.Halb - 2.5f, platz.Halb - 2.5f);
+        for (var u = -weitU; u <= weitU; u += 1.5f)
+            for (var v = -weitV; v <= weitV; v += 1.5f)
             {
                 var (x, z) = flaeche.Welt(u, v);
                 if (flaeche.Abstand(x, z) < 1.4f || belegt.Any(q => q.DistanceTo(new Vector2(x, z)) < 2.2f)) continue;
@@ -125,12 +127,12 @@ public partial class Stadtansicht
         }
         for (var i = 0; i < schau.Count; i++)
         {
-            var ort = new Vector3(schau[i].X, platz.Hoehe, schau[i].Y);
+            var ort = new Vector3(schau[i].X, platz.HoeheBei(schau[i].X, schau[i].Y), schau[i].Y);
             var zum = new Vector3(mitte.X - ort.X, 0, mitte.Z - ort.Z);
             var blick = Mathf.Atan2(zum.X, zum.Z) + (i % 3 - 1) * 0.7f; // zum Brunnen, mal etwas daneben (auf die Stände)
             _marktstellen.Add(new Marktstelle(ort, blick, "Stehen") { Platz = platz, Art = Marktbummel.Art.Schauen });
         }
-        GD.Print($"Markt {platz.Name}: freie Fläche {2 * platz.Halb:0} m mit {flaeche.Hindernisse} Hindernissen, {gruppen.Select(g => g.Gruppe).Distinct().Count()} Gesprächsgruppen, " +
+        GD.Print($"Markt {platz.Name}: freie Fläche {2 * platz.Halbmass.X:0} × {2 * platz.Halbmass.Y:0} m mit {flaeche.Hindernisse} Hindernissen, {gruppen.Select(g => g.Gruppe).Distinct().Count()} Gesprächsgruppen, " +
                  $"{_marktstellen.Count(s => s.Platz == platz && s.Art == Marktbummel.Art.Rand)} Plätze zum Anlehnen am Brunnenrand, {schau.Count} Stellen zum Schauen");
     }
 
@@ -264,7 +266,7 @@ public partial class Stadtansicht
         var weg = f.GefaechertGemerkt((a.X, a.Z), (b.X, b.Z), FlaecheFrei, seite) ?? f.PfadEinfach((a.X, a.Z), (b.X, b.Z), FlaecheFrei) ?? f.PfadEinfach((a.X, a.Z), (b.X, b.Z), 0.6f);
         if (weg is not null)
         {
-            for (var i = 1; i + 1 < weg.Count; i++) punkte.Add(new Vector3(weg[i].X, platz.Hoehe, weg[i].Z));
+            for (var i = 1; i + 1 < weg.Count; i++) punkte.Add(new Vector3(weg[i].X, platz.HoeheBei(weg[i].X, weg[i].Z), weg[i].Z));
             f.Belegen(weg); // wer danach den Platz quert, nimmt einen freieren Streifen
         }
         else punkte.AddRange(PlatzZwischenpunkte(a, b)); // keine Suche gelang (zu teuer oder eingeschlossen): um die Kreise der Hindernisse wie vor v3, nie gerade hindurch
@@ -458,7 +460,7 @@ public partial class Stadtansicht
         MarktstelleRaeumen(alt, p.Nummer);
         p.Marktstelle = ziel;
         p.BummelZaehler = zaehler;
-        var von = new Vector3(p.Knoten.Position.X, platz.Hoehe, p.Knoten.Position.Z);
+        var von = new Vector3(p.Knoten.Position.X, platz.HoeheBei(p.Knoten.Position.X, p.Knoten.Position.Z), p.Knoten.Position.Z);
         if (alt >= 0 && _marktstellen[alt].Art is Marktbummel.Art.Bank or Marktbummel.Art.Rand) von = StreckenEnde(MarktAufenthalt, e, alt, 0, minuteGenau);
         (p.Drehen, p.GrenzeLinks, p.GrenzeRechts) = (false, -3f, 3f);
         var bis = StreckenEnde(MarktAufenthalt, e, ziel, 0, minuteGenau);
@@ -519,9 +521,9 @@ public partial class Stadtansicht
         var bogen = Marktbummel.Bogen(m.X, m.Z, radius, anfang, spanne, gewaehlt);
         if (bogen.Any(q => f.Frei(q.X, q.Z) < FlaecheFrei - 0.2f || !f.Auf(q.X, q.Z, 0.5f))) return null;
         var punkte = new List<Vector3>();
-        var start = new Vector3(bogen[0].X, platz.Hoehe, bogen[0].Z);
+        var start = new Vector3(bogen[0].X, platz.HoeheBei(bogen[0].X, bogen[0].Z), bogen[0].Z);
         punkte.AddRange(FlaechenZwischenpunkte(platz, von, start, nummer, 0));
-        punkte.AddRange(bogen.Select(q => new Vector3(q.X, platz.Hoehe, q.Z)));
+        punkte.AddRange(bogen.Select(q => new Vector3(q.X, platz.HoeheBei(q.X, q.Z), q.Z)));
         var ende = punkte[^1];
         punkte.AddRange(FlaechenZwischenpunkte(platz, ende, bis, nummer, 0));
         // nichts zurück auf derselben Linie (vom Bogen zum Ziel, wenn das Ziel hinter dem Anfang liegt)
@@ -657,7 +659,7 @@ public partial class Stadtansicht
         if (_messFlaechen.TryGetValue(platz, out var f)) return f;
         var lage = platz.Lage;
         var achse = lage.Basis.X.Normalized();
-        f = new Marktflaeche(lage.Origin.X, lage.Origin.Z, achse.X, achse.Z, platz.Halb);
+        f = new Marktflaeche(lage.Origin.X, lage.Origin.Z, achse.X, achse.Z, platz.Halbmass.X, halbV: platz.Halbmass.Y);
         foreach (var (standPlatz, standLage, form) in _standUmrisse)
         {
             if (standPlatz != platz) continue;

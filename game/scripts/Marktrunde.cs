@@ -12,6 +12,7 @@ namespace Reichsgilde;
 /// Tür neu beginnt: So ist er in jeder Schicht auf dem Markt, auch wenn er die Runde nicht schafft. Ist die Runde
 /// kürzer als <see cref="MindestLaenge"/>, berührt sie weniger als <see cref="MindestSeiten"/> Seiten oder geht sie mehr als <see cref="HoechstDoppelt"/>
 /// ihrer Länge zweimal (dieselbe Gasse hin und zurück), wird der Ring weiter (<see cref="Ringe"/>);
+/// genügt keiner, kommt die Mitte des Platzes später an die Reihe oder fällt weg;
 /// länger als <see cref="HoechstLaenge"/> wird sie nur, wenn es nicht anders geht (Wachhaus weit vom Markt). Wegpunkte außerhalb der Mauer gibt der
 /// Aufrufer gar nicht erst mit (die Streife bleibt auf der Seite der Mauer, auf der der Markt liegt).</para>
 /// <para>Keine Regel des Kerns, kein Zufall: dieselbe Karte ergibt dieselbe Runde.</para>
@@ -37,23 +38,29 @@ public static class Marktrunde
         IReadOnlyList<(float X, float Z)> wegpunkte, Func<(float X, float Z), (float X, float Z), IReadOnlyList<(float X, float Z)>> weg)
     {
         var versuche = new List<(List<(float X, float Z)> Runde, float Laenge, int Seiten, float Doppelt)>();
-        List<(float X, float Z)>? vorher = null;
-        foreach (var ring in Ringe)
+        // Zuerst über die Mitte. Führen nur wenige Straßen auf den Platz (Heumarkt in Köln: Norden und Süden), liefe die Streife dabei ein Stück hin und zurück; genügt so kein Ring,
+        // liegt die Mitte zwischen zwei Seiten, und erst wenn auch das nicht reicht, geht die Runde nur außen herum (-1)
+        foreach (var stelle in new[] { 0, 1, 2, 3, -1 })
         {
-            var halte = Haltepunkte(tuer, mitte, halb, halb + ring, wegpunkte);
-            if (halte.Count == 0 || (vorher is not null && halte.SequenceEqual(vorher))) continue; // dieselben Punkte wie im engeren Ring
-            vorher = halte;
-            // erst über den Platz, dann reihum in beiden Richtungen; die Seite nahe der Tür zuletzt, von dort geht es heim
-            var reihum = halte.Skip(1).Append(halte[0]).ToList();
-            var richtungen = new List<List<(float X, float Z)>> { reihum };
-            if (halte.Count > 2) richtungen.Add(Enumerable.Reverse(halte.Skip(1)).Append(halte[0]).ToList());
-            foreach (var folge in richtungen)
+            List<(float X, float Z)>? vorher = null;
+            foreach (var ring in Ringe)
             {
-                if (Zusammensetzen(tuer, folge.Prepend(mitte).ToList(), weg, out var erreicht) is not { } runde) continue;
-                var seiten = erreicht - (runde.Runde.Any(p => Abstand(p, mitte) < 0.5f) ? 1 : 0);
-                var doppelt = DoppeltAnteil(runde.Runde);
-                if (runde.Laenge >= MindestLaenge && runde.Laenge <= HoechstLaenge && seiten >= MindestSeiten && doppelt <= HoechstDoppelt) return runde;
-                versuche.Add((runde.Runde, runde.Laenge, seiten, doppelt));
+                var halte = Haltepunkte(tuer, mitte, halb, halb + ring, wegpunkte);
+                if (halte.Count == 0 || (vorher is not null && halte.SequenceEqual(vorher))) continue; // dieselben Punkte wie im engeren Ring
+                vorher = halte;
+                // erst über den Platz, dann reihum in beiden Richtungen; die Seite nahe der Tür zuletzt, von dort geht es heim
+                var reihum = halte.Skip(1).Append(halte[0]).ToList();
+                var richtungen = new List<List<(float X, float Z)>> { reihum };
+                if (halte.Count > 2) richtungen.Add(Enumerable.Reverse(halte.Skip(1)).Append(halte[0]).ToList());
+                foreach (var folge in richtungen)
+                {
+                    if (stelle >= folge.Count) continue;
+                    if (Zusammensetzen(tuer, MitMitte(folge, stelle, mitte), weg, out var erreicht) is not { } runde) continue;
+                    var seiten = erreicht - (runde.Runde.Any(p => Abstand(p, mitte) < 0.5f) ? 1 : 0);
+                    var doppelt = DoppeltAnteil(runde.Runde);
+                    if (runde.Laenge >= MindestLaenge && runde.Laenge <= HoechstLaenge && seiten >= MindestSeiten && doppelt <= HoechstDoppelt) return runde;
+                    versuche.Add((runde.Runde, runde.Laenge, seiten, doppelt));
+                }
             }
         }
         // kein Ring mit allem: in der richtigen Länge die mit drei Seiten, dann die mit dem wenigsten doppelten Weg (bei Gleichstand die kürzere), sonst die
@@ -93,6 +100,14 @@ public static class Marktrunde
         }
         var doppelt = stuecke.Where(s => zahl[s.Schluessel] > 1).Sum(s => s.Laenge);
         return gesamt <= 0 ? 0 : doppelt / gesamt;
+    }
+
+    /// <summary>Die Haltepunkte mit der Mitte des Platzes vor dem Halt Nummer <paramref name="stelle"/> (-1: ohne die Mitte).</summary>
+    private static List<(float X, float Z)> MitMitte(List<(float X, float Z)> folge, int stelle, (float X, float Z) mitte)
+    {
+        var liste = folge.ToList();
+        if (stelle >= 0) liste.Insert(stelle, mitte);
+        return liste;
     }
 
     /// <summary>An so vielen Seiten des Platzes soll die Runde vorbeikommen (wo die Karte so viele hat).</summary>

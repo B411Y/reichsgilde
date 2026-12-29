@@ -43,29 +43,29 @@ static class GehtempoRegelTests
                     Pruefe.Ungefaehr(Gehtempo.Gehen, Gehtempo.MeterJeSpielminute(Gehtempo.Gehen, runde) * takt.TicksProSekunde, 1e-6);
                 }
             }
-            // Vorher fuhr das Bild mit dem Tempo des Kerns (fest 15 Minuten je Runde): bei 2 Stunden je Runde nur 0,125 m/s, bei 1 Minute 15 m/s
+            // Vorher fuhr das Bild mit dem Tempo des Kerns (fest 15 Minuten je Runde): bei 2 Stunden je Runde nur 0,1375 m/s, bei 1 Minute 16,5 m/s
             var lang = new Taktgeber { RundenDauerSekunden = Taktgeber.MaxRundenDauerSekunden };
-            Pruefe.Ungefaehr(0.125, Daten.Value.Logistik.Karren["Handkarren"].MeterJeMinute * lang.TicksProSekunde, 1e-9);
+            Pruefe.Ungefaehr(0.1375, Daten.Value.Logistik.Karren["Handkarren"].MeterJeMinute * lang.TicksProSekunde, 1e-9);
         }),
 
         ("Gehtempo: lange Runden – der Karren ist im Bild früher am Markt und wartet dort, bis der Kern verkauft; kurze Runden – er kommt später und kehrt sofort um", () =>
         {
             var hand = Daten.Value.Logistik.Karren["Handkarren"];
             const double weg = 24; // die Werkstatt des Spielers in Köln
-            var kern = (int)Math.Round(weg / hand.MeterJeMinute, MidpointRounding.AwayFromZero); // 30 Minuten, wie der Kern sie rechnet
-            Pruefe.Gleich(30, kern);
+            var kern = (int)Math.Round(weg / hand.MeterJeMinute, MidpointRounding.AwayFromZero); // 28 Minuten, wie der Kern sie rechnet
+            Pruefe.Gleich(28, kern);
 
-            // 2 Stunden je Runde: im Bild 24 m in 24 s = 3,8 Spielminuten
+            // 2 Stunden je Runde: im Bild 24 m in 21,8 s = 3,5 Spielminuten
             var schnell = Eben(weg, Gehtempo.MeterJeSpielminute(hand.Tempo, Taktgeber.MaxRundenDauerSekunden));
             Pruefe.Ungefaehr(weg / hand.Tempo * Spielzeit.MinutenProTag / Taktgeber.MaxRundenDauerSekunden, schnell.Dauer, 1e-9);
             Pruefe.Gleich(Etappe.Markt, Fahren(schnell, schnell, 5, kern, 2 * kern).Etappe, "nach 5 Minuten am Markt");
             Pruefe.Gleich(Etappe.Markt, Fahren(schnell, schnell, kern, kern, 2 * kern).Etappe, "wartet, bis der Kern verkauft");
             Pruefe.Gleich(Etappe.Zurueck, Fahren(schnell, schnell, kern + 1, kern, 2 * kern).Etappe, "nach dem Verkauf zurück");
 
-            // 1 Minute je Runde: im Bild 24 m in 24 s = 456 Spielminuten, der Kern ist längst zurück
+            // 1 Minute je Runde: im Bild 24 m in 21,8 s = 414,5 Spielminuten, der Kern ist längst zurück
             var langsam = Eben(weg, Gehtempo.MeterJeSpielminute(hand.Tempo, Taktgeber.MinRundenDauerSekunden));
-            Pruefe.Ungefaehr(456, langsam.Dauer, 1e-9);
-            var zug = Fahren(langsam, langsam, 457, kern, 2 * kern);
+            Pruefe.Ungefaehr(456 / 1.1, langsam.Dauer, 1e-9);
+            var zug = Fahren(langsam, langsam, 415, kern, 2 * kern);
             Pruefe.Gleich(Etappe.Zurueck, zug.Etappe, "am Markt angekommen und sofort umgekehrt");
             Pruefe.Wahr(zug.Minute < 1.5, $"seit {zug.Minute:0.0} Minuten auf dem Rückweg");
         }),
@@ -75,7 +75,7 @@ static class GehtempoRegelTests
             var daten = Daten.Value;
             var ochse = daten.Logistik.Karren["Pferdekarren"];
             var hoechst = daten.Logistik.Weglaenge!.HoechstMinuten;
-            const double weg = 300; // weiter, als ein Ochse in 360 Minuten kommt (227 m)
+            const double weg = 330; // weiter, als ein Ochse in 360 Minuten kommt (250 m)
             var frei = weg / ochse.MeterJeMinute;
             Pruefe.Wahr(frei > hoechst + 100, $"{frei:0} Minuten ohne Grenze");
             var profil = Eben(weg, Gehtempo.MeterJeSpielminute(ochse.Tempo, Taktgeber.StandardRundenDauerSekunden));

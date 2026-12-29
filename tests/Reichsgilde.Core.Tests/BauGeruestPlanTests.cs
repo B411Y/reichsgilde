@@ -17,7 +17,7 @@ static class BauGeruestPlanTests
         // Häuser der übrigen Bürger: Sie stehen von Anfang an; drei Varianten liegen in einem Modell übereinander (Stadtansicht.Wohnviertel.cs).
         "einwohner_*",
         // Keine Häuser: Mauern, Brunnen, Markt und Lichter.
-        "stadtmauer", "stadtmauer_koeln", "ziehbrunnen", "ziehbrunnen_fern", "marktplatz", "marktstaende", "lichter",
+        "stadtmauer", "stadtmauer_koeln", "ziehbrunnen", "ziehbrunnen_fern", "marktplatz", "markt_ring", "marktstaende", "lichter",
         "*_innen" // Räume
     };
     static string[] Modelle => new[] { "gebaeude", "gebaeude/neubau" }.SelectMany(ordner => Directory.GetFiles(Path.Combine(Directory.GetParent(Datenpfad.Wirtschaft())!.Parent!.FullName, "assets", "modelle", ordner), "*.glb")

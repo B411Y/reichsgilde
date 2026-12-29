@@ -129,7 +129,7 @@ static class KarrenZugpunktTests
         ("Karren-Zugpunkt: Auf keinem Weg über einen Marktplatz in Köln läuft er rückwärts oder springt, und das Tier dreht bei Tempo 4 höchstens 10 Grad je Bild", () =>
         {
             var karte = Stadtkarte.AusDatei(Datenpfad.Karte("koeln"));
-            var maerkte = karte.Marktplaetze.Select(m =>
+            var maerkte = Testdaten.AltePlaetze(karte).Select(m =>
             {
                 var (staende, markisen) = KarrenFahrtTests.Staende(m);
                 return (Mitte: new Vector2((float)m.Punkt[0], (float)m.Punkt[1]), Sperren: (IReadOnlyList<Rechteck>)staende.Concat(markisen).Concat(KarrenFahrtTests.Moebel(m)).ToList());
@@ -138,7 +138,7 @@ static class KarrenZugpunktTests
             var gesehen = new HashSet<string>();
             var (strecken, schlimm, meldung, dreh, sprung) = (0, 0f, "", 0f, 0f);
             var (bild, bildWo) = (0f, "");
-            foreach (var (name, punkte, _) in KarrenwegBrunnenTests.Fahrten(karte))
+            foreach (var (name, punkte, _, _) in KarrenwegBrunnenTests.Fahrten(karte))
             {
                 var weg = punkte.Select(p => new Vector2((float)p.X, (float)p.Z)).ToArray();
                 var laenge = MarktparkTests.Lang(weg);
@@ -183,12 +183,13 @@ static class KarrenZugpunktTests
             Pruefe.Wahr(bild <= DrehungMax, bildWo);
             // Außen am Knick holt der Zugpunkt weiter aus als der Weg (vor der Änderung ebenso 10,6 cm)
             Pruefe.Wahr(sprung < 0.11f, $"Sprung {sprung:0.00} m");
+            BuchungsfahrtTests.RuhigAmRing(DrehungMax); // am Heumarkt die gebuchten Fahrten
         }),
         ("Karren-Zugpunkt: Bei der Ausfahrt vom Hof der Gießerei an der Neusser Straße gerät kein Wagen neu in die eigene Werkstatt, und der Hof behält seinen Bogen", () =>
         {
             var karte = Stadtkarte.AusDatei(Datenpfad.Karte("koeln"));
             var (fahrten, boegen) = (0, 0);
-            foreach (var (name, punkte, _) in KarrenwegBrunnenTests.Fahrten(karte))
+            foreach (var (name, punkte, _, _) in KarrenwegBrunnenTests.Fahrten(karte))
             {
                 if (Vector2.Distance(new((float)punkte[0].X, (float)punkte[0].Z), new(-24.43f, -150.35f)) > 1) continue;
                 fahrten++;
@@ -217,7 +218,7 @@ static class KarrenZugpunktTests
         {
             var karte = Stadtkarte.AusDatei(Datenpfad.Karte("koeln"));
             var (wege, bild, daneben, wo, danebenWo, frueher, frueherDaneben) = (0, 0f, 0f, "", "", 0f, 0f);
-            foreach (var (name, punkte, _) in KarrenwegBrunnenTests.Fahrten(karte))
+            foreach (var (name, punkte, _, _) in KarrenwegBrunnenTests.Fahrten(karte))
             {
                 var weg = punkte.Select(p => new Vector2((float)p.X, (float)p.Z)).ToArray(); // ohne weite Ecken: In der Stadt ist für sie meist kein Platz
                 if (Marktparkplaetze.Strasse(weg) is not { } zufahrt) continue;

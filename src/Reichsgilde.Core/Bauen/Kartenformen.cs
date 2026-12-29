@@ -40,8 +40,8 @@ internal sealed class Formenstand
         teile.Add(null);
         // Gebäude zählen nur als Hafen (Kaimauer) und Marktplatz (Kreuzung); die Partiekarte kopiert manche (anderer Betriebsname), darum ihre Werte
         foreach (var g in k.Gebaeude)
-            if (g.Baustein is { AmUfer: true } || g.Katalog == Stadtkarte.MarktKatalog)
-                teile.AddRange(new object?[] { g.Punkt, g.Baustein, g.Katalog, g.Name, g.Drehung, g.Massstab });
+            if (g.Baustein is { AmUfer: true } || Stadtkarte.IstMarkt(g.Katalog))
+                teile.AddRange(new object?[] { g.Punkt, g.Baustein, g.Katalog, g.Name, g.Drehung, g.Massstab, g.Anschluesse });
         teile.Add(null);
         teile.Add(k.Hoehen);
         teile.Add(k.Hoehen?.Stand);

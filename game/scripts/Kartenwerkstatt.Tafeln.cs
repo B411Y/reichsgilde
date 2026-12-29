@@ -515,7 +515,7 @@ public partial class Kartenwerkstatt
         _punktText = Wert("");
         Zeile(raster, "Punkt", _punktText);
 
-        _drehFeld = new Zahlfeld { MinValue = 0, MaxValue = 359.9, Step = 0.1, Suffix = "°", Value = g.Drehung, TooltipText = "0° = Vorderseite nach Süden, 90° = nach Osten (Q/E: 15°-Schritte)" };
+        _drehFeld = new Zahlfeld { MinValue = 0, MaxValue = 359.9, Step = 0.1, Suffix = "°", Value = g.Drehung, TooltipText = $"0° = Vorderseite nach Süden, 90° = nach Osten (Q/E: {(g.Katalog == Stadtkarte.MarktringKatalog ? 90 : 15)}°-Schritte)" };
         _drehFeld.ValueChanged += wert => _entwurf.Drehen(g.Kennung, wert);
         Zeile(raster, "Drehung", _drehFeld);
         _massstabFeld = new Zahlfeld { MinValue = 0.25, MaxValue = 4, Step = 0.05, Value = g.Massstab, TooltipText = "Vergrößert Modell und Grundfläche" };

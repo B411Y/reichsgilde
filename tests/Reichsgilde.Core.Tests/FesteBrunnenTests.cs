@@ -33,7 +33,15 @@ static class FesteBrunnenTests
             var maerkte = k.Marktplaetze.ToArray();
             Pruefe.Gleich(3, maerkte.Length);
             Pruefe.Wahr(maerkte.Any(m => m.Name == "Neumarkt" && m.Kennung == "MarktDeutz"), "Neumarkt in Deutz");
-            Pruefe.Wahr(maerkte.All(m => m.Baustein?.Modell == "gebaeude/marktplatz"), "Alle Marktplätze nutzen das Marktmodell");
+            // der Heumarkt hat seit 26.12.2026 den Baustein mit Ringfahrbahn (sein Modell bestimmt der Katalog), die anderen das alte Marktmodell
+            Pruefe.Wahr(maerkte.All(m => m.Katalog == Stadtkarte.MarktringKatalog || m.Baustein?.Modell == "gebaeude/marktplatz"), "Alle anderen Marktplätze nutzen das Marktmodell");
+            var ring = maerkte.Single(m => m.Katalog == Stadtkarte.MarktringKatalog); // genau ein Platz mit Ringfahrbahn
+            Pruefe.Gleich("gebaeude/markt_ring", ring.Baustein?.Modell, "der Ring hat sein eigenes Modell");
+            var glb = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft())!)!, "assets", "modelle", ring.Baustein!.Modell + ".glb");
+            Pruefe.Wahr(File.Exists(glb), $"Das Modell des Rings fehlt: {glb}");
+            // die Darstellung stellt die Stände an diese Anker (Stadtansicht.Markt)
+            var modell = System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(glb));
+            for (var n = 1; n <= 12; n++) Pruefe.Wahr(modell.Contains($"\"Anker_Stand{n}\""), $"Anker_Stand{n} fehlt im Modell des Rings");
             var gassen = k.Gebaeude.Where(g => g.Katalog == "ziehbrunnen").ToArray();
             Pruefe.Gleich(4, gassen.Length);
             Pruefe.Wahr(gassen.All(g => g.Art == Bausteinart.Sonderbau && g.Baustein?.Modell == "gebaeude/ziehbrunnen"), "Fester Sonderbau der Werkstatt");

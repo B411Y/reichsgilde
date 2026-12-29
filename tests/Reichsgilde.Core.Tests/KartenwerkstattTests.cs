@@ -186,6 +186,8 @@ static class KartenwerkstattTests
             Pruefe.Gleich(30.0, Kartenraster.DrehungRunden(37));
             Pruefe.Gleich(345.0, Kartenraster.DrehungRunden(-14));
             Pruefe.Gleich(0.0, Kartenraster.DrehungRunden(359));
+            Pruefe.Gleich((45.0, 15.0, 31.0, 29.0), (Kartenraster.Tastendrehung("markt", 30, 1, false), Kartenraster.Tastendrehung(null, 30, -1, false),
+                Kartenraster.Tastendrehung("markt", 30, 1, true), Kartenraster.Tastendrehung(null, 30, -1, true)), "Q/E und Alt+Q/E");
             Pruefe.Gleich(12.35, Kartenraster.Punkt(12.3456));
             Pruefe.Gleich(0.0, Kartenraster.Punkt(-0.01));
             Pruefe.Gleich("0", Kartenschreiber.Zahl(Kartenraster.Punkt(-0.01)), "keine „-0“ in der Datei");

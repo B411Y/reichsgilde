@@ -7,7 +7,7 @@ namespace Reichsgilde.Core.Ki;
 /// Den letzten Karren eines Betriebs, der Ware fährt, verkauft sie nie – nur Wache und Geldleihe brauchen keinen.
 ///
 /// Karren wählen nach Durchfluss (phase5/gehtempo, Befund H1 der Prüfung): Seit der Kern die Fahrzeit nach Weglänge und Karrenart rechnet
-/// (Datenversion 65; Pferdekarren 0,8, Handkarren 1,0, Großer Pferdekarren 1,3 m/s), kauft die KI die Art, die auf dem echten Weg am meisten bringt, und tauscht an der
+/// (Datenversion 65; Pferdekarren 0,88, Handkarren 1,1, Großer Pferdekarren 1,43 m/s), kauft die KI die Art, die auf dem echten Weg am meisten bringt, und tauscht an der
 /// Grenze von <see cref="MaxKarren"/> Karren einen langsamen gegen einen schnelleren (<see cref="KarrenNachDurchfluss"/>).
 /// </summary>
 public sealed partial class KiRivale
@@ -22,11 +22,11 @@ public sealed partial class KiRivale
     /// <summary>Braucht dieser Betrieb Karren? Alle außer Wache und Geldleihe (die haben nichts zu fahren).</summary>
     private bool BrauchtKarren(Betrieb b) => !_w.Wache.IstWachbetrieb(b) && !_w.Bank.IstBankbetrieb(b);
 
-    /// <summary>Die Karren dieses Betriebs, die die KI hergeben darf (am Betrieb, und nicht der letzte eines Betriebs, der ihn braucht).</summary>
-    private IEnumerable<(int Nummer, Karren Karren)> Verkaeufliche(Betrieb b) =>
+    /// <summary>Die Karren dieses Betriebs, die die KI hergeben darf (am Betrieb, ohne gebuchte Fahrt, und nicht der letzte eines Betriebs, der ihn braucht).</summary>
+    internal IEnumerable<(int Nummer, Karren Karren)> Verkaeufliche(Betrieb b) =>
         b.Karren.Count <= (BrauchtKarren(b) ? 1 : 0)
             ? Enumerable.Empty<(int, Karren)>()
-            : b.Karren.Select((k, i) => (i, k)).Where(x => _w.KarrenVerkaufVerboten(Konto, b, x.Item1) is null);
+            : b.Karren.Select((k, i) => (i, k)).Where(x => _w.KarrenVerkaufVerboten(Konto, b, x.Item1) is null && x.k.Buchung is null);
 
     /// <summary>
     /// Jede Stunde, auch aus dem Kerker (Betriebssache), höchstens ein Karren: Ist die KI in Not (<see cref="InNot"/>: der Kämmerer hat gemahnt,
@@ -163,7 +163,7 @@ public sealed partial class KiRivale
                      .OrderByDescending(p => p.Mehrgewinn - p.Kosten / jahre)
                      .ThenBy(p => p.Kosten)
                      .ThenBy(p => p.Typ, StringComparer.Ordinal)
-                     .ThenBy(p => p.Tausch is { } nr && _w.KarrenVerkaufVerboten(Konto, b, nr) is not null ? 1 : 0) // gleich gut: der am Hof
+                     .ThenBy(p => p.Tausch is { } nr && (_w.KarrenVerkaufVerboten(Konto, b, nr) is not null || b.Karren[nr].Buchung is not null) ? 1 : 0) // gleich gut: der am Hof
                      .ThenBy(p => p.Tausch ?? -1))
             return p;
         return null;
@@ -176,7 +176,7 @@ public sealed partial class KiRivale
     internal void KarrenNachDurchfluss(Betrieb b, double stillstand)
     {
         if (BesterKarrenplan(b, stillstand) is not { } plan) return;
-        if (plan.Tausch is { } unterwegs && _w.KarrenVerkaufVerboten(Konto, b, unterwegs) is not null) return;
+        if (plan.Tausch is { } unterwegs && (_w.KarrenVerkaufVerboten(Konto, b, unterwegs) is not null || b.Karren[unterwegs].Buchung is not null)) return;
         var waehrung = _w.Daten.Allgemein.Waehrung;
         var preis = _w.Daten.Logistik.Karren[plan.Typ].Preis;
         var wirkung = $"Stillstand ≈ {Prozent(plan.StillstandNachher)} statt {Prozent(stillstand)}, ≈ {Zahlenformat.Ganz(plan.Mehrgewinn)} {waehrung} mehr im Jahr";

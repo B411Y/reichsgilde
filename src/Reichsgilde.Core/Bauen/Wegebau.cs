@@ -40,6 +40,21 @@ public sealed record Wegbaustelle(int Weg, double Von, double Bis, Belagstufe St
 /// <param name="Meter">So viele Meter werden wirklich gebaut (Stücke, die schon besser sind, bleiben).</param>
 public sealed record Wegebauvorschau(double Von, double Bis, double Meter, double Kosten, int BauzeitMinuten, string? Verboten);
 
+/// <summary>Welchen Weg ein Karren auf einer Karte mit Ringfahrbahn nahm: seine Art, das Ziel, der Halt und die Richtung.</summary>
+/// <param name="Markt">Kennung des Marktes (null: der Hafen).</param>
+/// <param name="Halt">Der gebuchte Halt am neuen Platz (−1: keiner).</param>
+/// <param name="Zurueck">Vom Handelsort heim (sonst hin)?</param>
+internal readonly record struct Fahrtart(Karrenklasse Art, string? Markt, int Halt, bool Zurueck) : IComparable<Fahrtart>
+{
+    public int CompareTo(Fahrtart a)
+    {
+        var c = Art.CompareTo(a.Art);
+        if (c == 0) c = string.CompareOrdinal(Markt, a.Markt);
+        if (c == 0) c = Halt.CompareTo(a.Halt);
+        return c != 0 ? c : Zurueck.CompareTo(a.Zurueck);
+    }
+}
+
 /// <summary>Der Belag der Wege im Spiel (siehe Kopf der Datei).</summary>
 public sealed class Wegebau
 {
@@ -81,6 +96,13 @@ public sealed class Wegebau
     /// <summary>Davon zum Hafen und zurück (Datenversion 73; <see cref="Stadtwirtschaft.FahrtenZumHafen"/>) – im laufenden Jahr und im Vorjahr.</summary>
     private readonly Dictionary<string, int> _fahrtenHafen = new(StringComparer.Ordinal);
     private Dictionary<string, int> _fahrtenHafenVorjahr = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Fahrten je Betrieb nach Karrenart, Ziel, Halt und Richtung (Karten mit Ringfahrbahn: dort ist jeder dieser Wege ein anderer, <see cref="Marktwege"/>).
+    /// Sonst leer.
+    /// </summary>
+    private readonly Dictionary<string, SortedDictionary<Fahrtart, int>> _fahrtenArt = new(StringComparer.Ordinal);
+    private Dictionary<string, SortedDictionary<Fahrtart, int>> _fahrtenArtVorjahr = new(StringComparer.Ordinal);
     private readonly List<Wegbaustelle> _baustellen = new();
     private readonly Dictionary<Konto, int> _ansehenBis = new(ReferenceEqualityComparer.Instance);
 
@@ -173,6 +195,17 @@ public sealed class Wegebau
             return x.Summe with { Austritt = x.Summe.Austritt / l, Zustand = x.Summe.Zustand / l, Verkehr = x.Summe.Verkehr / l, Tempo = x.Summe.Tempo / l };
         }).ToList();
     }
+
+    /// <summary>Karten mit Ringfahrbahn: Welche Wege die Karren dieses Betriebs wirklich fuhren und wie oft, in fester Reihenfolge.</summary>
+    private IEnumerable<(int Anzahl, Karrenklasse Art, IReadOnlyList<Fahrtstueck> Weg)> Gefahren(Betrieb b, SortedDictionary<Fahrtart, int> zahlen)
+    {
+        foreach (var (fahrt, anzahl) in zahlen)
+            if (_w.WegDerFahrt(b, fahrt) is { } weg) yield return (anzahl, fahrt.Art, weg.Stuecke);
+    }
+
+    /// <summary>Die Wege, die Karren dieses Betriebs im Vorjahr fuhren, jeder in seiner Richtung (nur Karten mit Ringfahrbahn, sonst leer).</summary>
+    internal IReadOnlyList<IReadOnlyList<Fahrtstueck>> GefahreneWegeVorjahr(Betrieb b) =>
+        _fahrtenArtVorjahr.TryGetValue(b.Name, out var zahlen) ? Gefahren(b, zahlen).Select(x => x.Weg).ToList() : Array.Empty<IReadOnlyList<Fahrtstueck>>();
 
     /// <summary>Verkehr an dieser Stelle (Fahrten im Jahr: Karren des Vorjahres, Grund- und Fußverkehr) – 0 ohne Belag im Spiel.</summary>
     public double Verkehr(int weg, double stelle) => StueckZahl(weg) == 0 ? 0 : Verkehr(Wege[weg], StueckBei(weg, stelle));
@@ -291,11 +324,16 @@ public sealed class Wegebau
 
     /// <summary>
     /// Ein Karren dieses Betriebs fährt los (zum Markt oder zurück) – zählt für den Verkehr seiner Strecke: <paramref name="hafen"/> die zum Hafen
-    /// (Datenversion 73), sonst die zum Marktplatz.
+    /// (Datenversion 73), sonst die zum Marktplatz. <paramref name="fahrt"/>: auf Karten mit Ringfahrbahn der Weg, den er wirklich nimmt.
     /// </summary>
-    internal void FahrtZaehlen(Betrieb betrieb, bool hafen = false)
+    internal void FahrtZaehlen(Betrieb betrieb, bool hafen = false, Fahrtart? fahrt = null)
     {
         if (!IstAktiv) return;
+        if (fahrt is { } f)
+        {
+            if (!_fahrtenArt.TryGetValue(betrieb.Name, out var zahlen)) _fahrtenArt[betrieb.Name] = zahlen = new();
+            zahlen[f] = zahlen.GetValueOrDefault(f) + 1;
+        }
         _fahrten[betrieb.Name] = _fahrten.GetValueOrDefault(betrieb.Name) + 1;
         if (hafen) _fahrtenHafen[betrieb.Name] = _fahrtenHafen.GetValueOrDefault(betrieb.Name) + 1;
     }
@@ -313,10 +351,18 @@ public sealed class Wegebau
         foreach (var b in _w.Betriebe.OrderBy(b => b.Name, StringComparer.Ordinal))
         {
             if (_fahrten.GetValueOrDefault(b.Name) is not (> 0 and var alle)) continue;
-            foreach (var (anzahl, hin, _) in FahrtenJeStrecke(b, alle, _fahrtenHafen.GetValueOrDefault(b.Name)))
-                foreach (var (weg, i) in hin.Where(s => s.Art == Fahrbahn.Strasse && s.Weg >= 0 && s.Weg < wege.Length)
-                             .Select(s => (s.Weg, StueckBei(s.Weg, s.Stelle))).Distinct())
-                    wege[weg].Karren[i] += anzahl;
+            // auf Karten mit Ringfahrbahn jede Fahrt auf ihrem eigenen Weg, sonst sind hin und zurück dieselben Stücke
+            if (_fahrtenArt.TryGetValue(b.Name, out var zahlen))
+                foreach (var (anzahl, _, weg) in Gefahren(b, zahlen)) Verteilen(weg, anzahl);
+            else
+                foreach (var (anzahl, hin, _) in FahrtenJeStrecke(b, alle, _fahrtenHafen.GetValueOrDefault(b.Name))) Verteilen(hin, anzahl);
+        }
+
+        void Verteilen(IReadOnlyList<Fahrtstueck> fahrt, int anzahl)
+        {
+            foreach (var (weg, i) in fahrt.Where(s => s.Art == Fahrbahn.Strasse && s.Weg >= 0 && s.Weg < wege.Length)
+                         .Select(s => (s.Weg, StueckBei(s.Weg, s.Stelle))).Distinct())
+                wege[weg].Karren[i] += anzahl;
         }
         for (var w = 0; w < wege.Length; w++)
         {
@@ -347,6 +393,8 @@ public sealed class Wegebau
         _fahrten.Clear();
         _fahrtenHafenVorjahr = new Dictionary<string, int>(_fahrtenHafen, StringComparer.Ordinal);
         _fahrtenHafen.Clear();
+        _fahrtenArtVorjahr = new Dictionary<string, SortedDictionary<Fahrtart, int>>(_fahrtenArt, StringComparer.Ordinal);
+        _fahrtenArt.Clear();
         Wegekasse = Math.Min(d.Rat.KasseHoechstens, Wegekasse + d.Rat.BudgetJeJahr);
         Geaendert();
     }
@@ -420,6 +468,8 @@ public sealed class Wegebau
         Stadtwirtschaft.Umschluesseln(_fahrtenVorjahr, alt, neu);
         Stadtwirtschaft.Umschluesseln(_fahrtenHafen, alt, neu);
         Stadtwirtschaft.Umschluesseln(_fahrtenHafenVorjahr, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_fahrtenArt, alt, neu);
+        Stadtwirtschaft.Umschluesseln(_fahrtenArtVorjahr, alt, neu);
     }
 
     /// <summary>Befehl „Weg ausbauen“ (Spieler, KI) bzw. ein Bau der Stadt (<paramref name="bauherr"/> null): bezahlen, die Baustelle beginnt.</summary>
@@ -491,12 +541,15 @@ public sealed class Wegebau
         foreach (var b in _w.Betriebe.Where(b => b.Konto == konto))
         {
             if (FahrtenVorjahr(b.Name) is not (> 0 and var alle)) continue;
-            foreach (var (anzahl, hin, zurueck) in FahrtenJeStrecke(b, alle, FahrtenHafenVorjahr(b.Name)))
-                summe += anzahl * (Ersparnis(b, hin) + Ersparnis(b, zurueck)) / 2;
+            if (_fahrtenArtVorjahr.TryGetValue(b.Name, out var zahlen))
+                foreach (var (anzahl, art, fahrt) in Gefahren(b, zahlen)) summe += anzahl * Ersparnis(b, fahrt, art);
+            else
+                foreach (var (anzahl, hin, zurueck) in FahrtenJeStrecke(b, alle, FahrtenHafenVorjahr(b.Name)))
+                    summe += anzahl * (Ersparnis(b, hin) + Ersparnis(b, zurueck)) / 2;
         }
         return summe;
 
-        double Ersparnis(Betrieb b, IReadOnlyList<Fahrtstueck> fahrt)
+        double Ersparnis(Betrieb b, IReadOnlyList<Fahrtstueck> fahrt, Karrenklasse? art = null)
         {
             var laenge = fahrt.Sum(s => s.Laenge);
             if (laenge <= 0) return 0;
@@ -508,7 +561,7 @@ public sealed class Wegebau
                 if (i < vonStueck || i > bisStueck || z.Stufe[i] > stufe) continue;
                 gespart += s.Laenge * (steigung?.Faktor(s.Steigung) ?? 1) * Math.Max(0, Faktor(s) - neu);
             }
-            return _w.GesparteMinuten(b, fahrt, gespart);
+            return _w.GesparteMinuten(b, fahrt, gespart, art);
         }
     }
 
@@ -709,6 +762,23 @@ public sealed class Wegebau
     //  Speichern
     // ═════════════════════════════════════════════════════════════════════════
 
+    /// <summary>Für den Spielstand nach Betrieb und Fahrt sortiert: gleiche Stände, gleicher Text.</summary>
+    private static List<FahrtartStand>? ArtenSichern(Dictionary<string, SortedDictionary<Fahrtart, int>> fahrten) => fahrten.Count == 0 ? null
+        : fahrten.OrderBy(x => x.Key, StringComparer.Ordinal).SelectMany(x => x.Value.Select(f => new FahrtartStand
+        {
+            Betrieb = x.Key, Art = f.Key.Art, Markt = f.Key.Markt, Halt = f.Key.Halt, Zurueck = f.Key.Zurueck, Anzahl = f.Value,
+        })).ToList();
+
+    private static void ArtenLaden(List<FahrtartStand>? stand, Dictionary<string, SortedDictionary<Fahrtart, int>> fahrten)
+    {
+        fahrten.Clear();
+        foreach (var s in stand ?? new())
+        {
+            if (!fahrten.TryGetValue(s.Betrieb, out var zahlen)) fahrten[s.Betrieb] = zahlen = new();
+            zahlen[new Fahrtart(s.Art, s.Markt, s.Halt, s.Zurueck)] = s.Anzahl;
+        }
+    }
+
     internal WegebauStand? Sichern(Func<Konto, int> nummer) => !IstAktiv ? null : new WegebauStand
     {
         Wege = Wege.Select(z =>
@@ -727,6 +797,8 @@ public sealed class Wegebau
         FahrtenVorjahr = new Dictionary<string, int>(_fahrtenVorjahr),
         FahrtenHafen = new Dictionary<string, int>(_fahrtenHafen),
         FahrtenHafenVorjahr = new Dictionary<string, int>(_fahrtenHafenVorjahr),
+        FahrtenArt = ArtenSichern(_fahrtenArt),
+        FahrtenArtVorjahr = ArtenSichern(_fahrtenArtVorjahr),
         Baustellen = _baustellen.Select(b => new WegbaustelleStand
         {
             Weg = b.Weg, Von = b.Von, Bis = b.Bis, VonStueck = b.VonStueck, BisStueck = b.BisStueck, Stufe = b.Stufe,
@@ -760,6 +832,8 @@ public sealed class Wegebau
         _fahrtenVorjahr = new Dictionary<string, int>(s.FahrtenVorjahr, StringComparer.Ordinal);
         foreach (var (name, n) in s.FahrtenHafen ?? new()) _fahrtenHafen[name] = n;
         _fahrtenHafenVorjahr = new Dictionary<string, int>(s.FahrtenHafenVorjahr ?? new(), StringComparer.Ordinal);
+        ArtenLaden(s.FahrtenArt, _fahrtenArt);
+        ArtenLaden(s.FahrtenArtVorjahr, _fahrtenArtVorjahr);
         foreach (var b in s.Baustellen.Where(b => b.Weg >= 0 && b.Weg < wege.Length && b.BisStueck < wege[b.Weg].Anzahl))
             _baustellen.Add(new Wegbaustelle(b.Weg, b.Von, b.Bis, b.Stufe, b.Bauherr is int n ? konten[n] : null, b.FertigAb, b.Kosten)
             {

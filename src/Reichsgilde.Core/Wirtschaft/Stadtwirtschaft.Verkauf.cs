@@ -215,7 +215,8 @@ public sealed partial class Stadtwirtschaft
         if (betrieb.Karren.FirstOrDefault(k => k.StandortBetrieb is not null) is { } woanders)
             return $"{woanders.Name} steht an {woanders.StandortBetrieb} – verkaufen erst, wenn alle Karren am Betrieb stehen.";
         if (_betriebe.Where(b => b != betrieb).SelectMany(b => b.Karren)
-                .FirstOrDefault(k => k.StandortBetrieb == betrieb.Name || k.ZielBetrieb == betrieb.Name || k.VonBetrieb == betrieb.Name) is { } gast)
+                .FirstOrDefault(k => k.StandortBetrieb == betrieb.Name || k.ZielBetrieb == betrieb.Name || k.VonBetrieb == betrieb.Name
+                                     || k.Buchung?.Ziel == Fahrziel.Betrieb(betrieb)) is { } gast)
             return $"{gast.Name} ({gast.Heimat.Name}) steht an {betrieb.Name} oder fährt dorthin – erst wegschicken.";
         return null;
     }
@@ -307,6 +308,7 @@ public sealed partial class Stadtwirtschaft
         Gastwirtschaft.BetriebAufgegeben(betrieb);
         Kirchenwesen.BetriebAufgegeben(betrieb);
         Gauner.BetriebAufgegeben(betrieb);
+        foreach (var karren in betrieb.Karren) Marktbuchungen.Freigeben(karren);
         _betriebe.Remove(betrieb);
 
         var vorbild = Vorbild(betrieb.Name, Grundart(betrieb.Art).Art);

@@ -68,6 +68,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Personalbuch) Befördern, Einstellen und die Prämie je Arbeiter nennen ihren Sperrgrund nur im Tooltip des Knopfs (Lohnstufe und Prämie an alle haben eine Zeile). Empfehlung: die Zeile ebenso unter den Knopf setzen.
 - (von Kern, 28.12.2026) Mehrspieler: Das Spielende rechnet jetzt der Kern (`Simulation.EndetOhneMenschen`, eingeschaltet in `SimulationVerbinden`); bitte nicht mehr selbst `Beenden` rufen. Scheidet das eigene Haus aus, während andere Menschen weiterspielen, kommt kein `PartieBeendet`: Das braucht später eine eigene Anzeige (Schritt 3.3, Ereignisse `Bankrott` und `Erloschen`).
 - (Hauschronik, Klicktest 28.12.2026) Ein langer Eintrag „Urteil“ wird nach zwei Zeilen mit „...“ abgeschnitten. Empfehlung: den ganzen Text im Hinweis unter der Maus zeigen oder den Eintrag umbrechen.
+- (von Kern, Klicktest 29.12.2026) Karrenliste bei Oberflächengröße 150 %: Sie ragt links unten über den Rand, die letzte Zeile ist angeschnitten. Ob man dorthin rollen kann, ist nicht geprüft.
 
 ## Entscheidungen
 

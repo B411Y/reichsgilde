@@ -10,7 +10,7 @@ internal sealed partial class Loeschweg
     // Der Ziehbrunnen steht im lokalen Ursprung des Markts und übernimmt dessen Drehung und Maßstab.
     private void BrunnenSetzen(Kartengebaeude g)
     {
-        var markt = g.Katalog == Stadtkarte.MarktKatalog;
+        var markt = Stadtkarte.IstMarkt(g.Katalog);
         var baustein = markt ? _karte.Katalog?.Finde(Ziehbrunnen) : g.Baustein;
         // Ältere Karten können einen Markt ohne eigenen Ziehbrunnen-Eintrag im Katalog haben.
         var (breite, tiefe) = baustein?.Groesse is { Length: 2 } m ? (m[0], m[1]) : (2.4, 2.1);

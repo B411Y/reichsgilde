@@ -93,6 +93,7 @@ public sealed partial class Karren
         if (StandortBetrieb == alt) StandortBetrieb = neu;
         if (ZielBetrieb == alt) ZielBetrieb = neu;
         if (VonBetrieb == alt) VonBetrieb = neu;
+        Buchung?.BetriebUmbenannt(alt, neu);
     }
 
     /// <summary>Der Betrieb, an dem der Karren steht (null: am Markt oder unterwegs).</summary>
@@ -243,6 +244,7 @@ public sealed partial class Karren
     /// <summary>Kurzer Text für die Anzeige.</summary>
     public string ZustandText(Spielzeit zeit) => WartetAmTor(zeit)
         ? (_rueckfahrtWartet ? "wartet in der Stadt, bis das Tor aufgeht" : "wartet vor dem geschlossenen Stadttor bis zum Morgen") // drinnen nur vor der Fahrt ins Umland (Abfahren)
+        : BuchungsText(zeit) is { } gebucht ? gebucht
         : WartetAnBruecke(zeit) ? $"wartet an der offenen Klappbrücke (noch {BrueckeWartenBis!.Value - zeit.VergangeneMinuten} Min.)"
         : Verweilt(zeit) ? $"lädt am {Handelsort} (noch {VerweiltBis!.Value - zeit.VergangeneMinuten} Min.)"
         : Zustand switch
@@ -266,10 +268,10 @@ public sealed partial class Karren
             if (VerweiltBis is { } bis)
             {
                 if (zeit.VergangeneMinuten < bis) return;
-                VerweiltBis = null;
-                Zurueckfahren(zeit, w);
+                NachDemVerweilen(zeit, w);
                 return;
             }
+            AmTorWarten(zeit);
             if (_rueckfahrtWartet)
             {
                 if (zeit.VergangeneMinuten >= TorWartenBis)
@@ -283,7 +285,9 @@ public sealed partial class Karren
             if (zeit.VergangeneMinuten >= Ankunft)
             {
                 // Vom Umland in die Stadt führt der Weg durchs Tor – kurz vor dem Ziel.
-                if (Herkunft(w)?.Ort == Arbeitsort.Umland && Ziel(w)?.Ort != Arbeitsort.Umland && !DurchsTor(zeit, w))
+                var insTor = Herkunft(w)?.Ort == Arbeitsort.Umland && Ziel(w)?.Ort != Arbeitsort.Umland;
+                if (insTor && Buchung is not null) TorgeldZahlen(zeit, w); // eine gebuchte Fahrt hält das Tor nicht auf
+                else if (insTor && !DurchsTor(zeit, w))
                 {
                     Ankunft = TorWartenBis!.Value;
                     return;
@@ -294,6 +298,8 @@ public sealed partial class Karren
             return;
         }
 
+        if (AufBuchungWarten(zeit, w)) return; // Karten mit Ringfahrbahn
+
         // Selbst gefahren: Der Karren steht, bis der Spieler ihn losschickt.
         if (!w.FaehrtAutomatisch(this))
         {
@@ -301,6 +307,11 @@ public sealed partial class Karren
             return;
         }
         // Fährt er (wieder) automatisch, kommt er zuerst nach Hause: vom Markt zurück, von einem anderen Betrieb heim.
+        if ((Zustand == KarrenZustand.AmMarkt || StandortBetrieb is not null) && w.RueckfahrtBrauchtBuchung(this))
+        {
+            w.MarktAnfragen(this, rueckfahrt: true);
+            return;
+        }
         if (Zustand == KarrenZustand.AmMarkt)
         {
             Zurueckfahren(zeit, w);
@@ -315,6 +326,13 @@ public sealed partial class Karren
         // Steht er daheim noch beladen (eben noch selbst gefahren, oder das Lager war voll), kommt ins Lager, was jetzt hineinpasst. Der Rest wartet auf dem
         // Karren auf Platz und fährt sonst bei der nächsten Fahrt mit zum Markt (KF-10).
         if (_ladung.Count > 0) AbladenIn(Heimat, null);
+
+        // Karten mit Ringfahrbahn: anfragen statt losfahren, gebucht wird nach allen Karren (dort auch ein vorgemerkter Auftrag).
+        if ((Vormerkung is not null || SollLosfahren(zeit, w.Daten.Logistik)) && w.HinfahrtBrauchtBuchung(this))
+        {
+            w.MarktAnfragen(this, rueckfahrt: false);
+            return;
+        }
 
         // Ein vorgemerkter Handelsauftrag geht dem Verwalter vor.
         if (Vormerkung is { } v)
@@ -425,6 +443,13 @@ public sealed partial class Karren
     /// </summary>
     private void NachDemHandel(Spielzeit zeit, Stadtwirtschaft w)
     {
+        if (Buchung is not null || (w.Marktring is not null && w.RueckfahrtBrauchtBuchung(this)))
+        {
+            LaedtBis = zeit.VergangeneMinuten + w.Daten.Logistik.VerweilenMinuten;
+            VerweiltBis = Buchung?.HaltBis ?? LaedtBis; // Halt ohne Ende bzw. anderer Handelsort: danach die Heimfahrt anfragen
+            if (Buchung?.HaltBis <= zeit.VergangeneMinuten) NachDemVerweilen(zeit, w); // ohne Standzeit gleich weiter, sonst führe er eine Minute nach seiner Buchung
+            return;
+        }
         if (w.Daten.Logistik.VerweilenMinuten > 0 && w.FaehrtAutomatisch(this))
         {
             VerweiltBis = zeit.VergangeneMinuten + w.Daten.Logistik.VerweilenMinuten;
@@ -440,6 +465,8 @@ public sealed partial class Karren
     internal long ZurueckEtwa(Stadtwirtschaft w) => Zustand switch
     {
         KarrenZustand.ZumBetrieb => Ankunft,
+        _ when Buchung is { Daheim: { } daheim } => daheim, // gebuchte Heimkehr
+        KarrenZustand.AmBetrieb when Buchung is { } b => b.Ankunft + w.Daten.Logistik.VerweilenMinuten + w.Fahrzeit(this, zumMarkt: false),
         KarrenZustand.ZumMarkt => (VerweiltBis ?? Ankunft + (w.Daten.Logistik.VerweilenMinuten > 0 && w.FaehrtAutomatisch(this) ? w.Daten.Logistik.VerweilenMinuten : 0))
                                   + w.Fahrzeit(this, zumMarkt: false),
         _ => w.Uhr.VergangeneMinuten,
@@ -482,7 +509,8 @@ public sealed partial class Karren
     /// Klappbrücke, Eskorte und – wenn die Fahrt das Umland berührt – Überfall. Automatisch fahrende Karren wählen den näheren Handelsort
     /// (Markt oder Hafen, Datenversion 73); selbst gefahrene fahren dorthin, wohin der Spieler sie schickt (<paramref name="zumHafen"/>).
     /// </summary>
-    private void Fahren(KarrenZustand zustand, Betrieb? von, Betrieb? nach, Spielzeit zeit, Stadtwirtschaft w, bool? zumHafen = null)
+    private void Fahren(KarrenZustand zustand, Betrieb? von, Betrieb? nach, Spielzeit zeit, Stadtwirtschaft w, bool? zumHafen = null,
+        string? markt = null, Marktbuchung? gebucht = null, bool vomHalt = false)
     {
         var vonHafen = ZielHafen; // steht er an einem Handelsort, an welchem
         Zustand = zustand;
@@ -492,11 +520,17 @@ public sealed partial class Karren
         {
             VonHandelsort = von is null;
             ZielHafen = zumHafen ?? (von == Heimat && w.FaehrtAutomatisch(this) && w.FaehrtZumHafen(Heimat, Typ)); // der nähere Handelsort (Datenversion 73)
+            // Karten mit Ringfahrbahn: der Platz, zu dem er fährt; vom Markt zum Hafen bleibt der, von dem er kommt, bis er dort ist
+            if (w.Marktring is not null && !(ZielHafen && VonHandelsort)) MarktKennung = ZielHafen ? null : markt ?? w.MarktwegVon(von ?? Heimat, Typ)?.Ziel.Kennung;
         }
-        var (fahrzeit, strecke) = VonHandelsort ? w.KarrenFahrt(this, null, null, vonHafen, ZielHafen) : w.KarrenFahrt(this, von, nach);
-        Ankunft = zeit.VergangeneMinuten + fahrzeit;
+        var (fahrzeit, strecke) = gebucht is not null ? (FahrtAusBuchung(gebucht, vomHalt, zeit, w, von, nach), null)
+            : VonHandelsort ? w.KarrenFahrt(this, null, null, vonHafen, ZielHafen) : w.KarrenFahrt(this, von, nach);
+        if (gebucht is null)
+        {
+            Ankunft = zeit.VergangeneMinuten + fahrzeit;
+            (BrueckeWartenAb, BrueckeWartenBis) = ((long?)null, (long?)null);
+        }
         // Führt die Fahrt über die Klappbrücke und ist sie offen, wenn er sie erreicht: warten, bis sie zugeht (Datenversion 90).
-        (BrueckeWartenAb, BrueckeWartenBis) = ((long?)null, (long?)null);
         if (strecke is not null && w.Klappbruecke.Halt(strecke, zeit.VergangeneMinuten, fahrzeit) is { } halt)
         {
             (BrueckeWartenAb, BrueckeWartenBis) = (halt.Von, halt.Bis);
@@ -504,7 +538,11 @@ public sealed partial class Karren
         }
         (UeberfallUm, UeberfallEskorte) = (null, null); // eine neue Fahrt: ein offener Überfall der alten verfällt
         if (zustand == KarrenZustand.ZumMarkt) FahrtenImJahr++;
-        if (gewohnt) w.Wegebau.FahrtZaehlen(Heimat, ZielHafen); // Verkehr auf den Wegen (Austritt)
+        // Verkehr auf den Wegen (Austritt), auf Karten mit Ringfahrbahn der Weg dieser Fahrt
+        // – auch zu einem anderen Markt als dem gewohnten (kein freier Halt, vom Spieler hingeschickt)
+        if (gewohnt)
+            w.Wegebau.FahrtZaehlen(Heimat, ZielHafen, w.Marktring is null ? null
+                : new Bauen.Fahrtart(Bauen.Karrenmasse.Klasse(Typ), ZielHafen ? null : MarktKennung ?? w.MarktwegVon(Heimat, Typ)?.Ziel.Kennung ?? "", gebucht?.Halt ?? -1, zustand == KarrenZustand.ZumBetrieb));
 
         if (_ladung.Count == 0)
             return; // Leere Karren kosten nichts und lohnen keinen Überfall.
@@ -521,7 +559,7 @@ public sealed partial class Karren
         // Ohne Weg bzw. Karte (Anteil 0) oder bei einer Fahrt ohne Dauer gleich bei der Abfahrt, wie früher.
         if (von?.Ort != Arbeitsort.Umland && nach?.Ort != Arbeitsort.Umland) return;
         var dauer = Ankunft - zeit.VergangeneMinuten;
-        var minuten = w.Daten.Logistik.Ueberfall.Draussen ? (long)Math.Floor(w.UeberfallAnteil(this, von, nach) * fahrzeit + 0.5) : 0; // ältere Daten: bei der Abfahrt
+        var minuten = w.Daten.Logistik.Ueberfall.Draussen ? (long)Math.Floor(w.UeberfallAnteil(this, von, nach, gebucht is null ? null : w.WegDerBuchung(gebucht, vomHalt)) * fahrzeit + 0.5) : 0; // ältere Daten: bei der Abfahrt
         var um = Math.Min(zeit.VergangeneMinuten + minuten, Ankunft - 1); // immer vor der Ankunft
         UeberfallEskorte = w.Wache.EskorteVerfuegbar(Eskorte) ? Eskorte : null;
         UeberfallNacht = zeit.Tagesphase == Zeit.Tagesphase.DunkleNacht;
@@ -554,7 +592,8 @@ public sealed partial class Karren
             _ladung[ware] = _ladung.GetValueOrDefault(ware) + Heimat.Auslagern(ware, stueck);
         Auftrag = new Handelsplan(kauf.Where(x => x.Value > 0).ToDictionary(x => x.Key, x => x.Value), verkauf.Where(x => x.Value > 0).ToDictionary(x => x.Key, x => x.Value));
         _wareWartetSeit = null;
-        Fahren(KarrenZustand.ZumMarkt, Heimat, null, zeit, w);
+        if (w.HinfahrtBrauchtBuchung(this)) HinfahrtBuchen(zeit, w); // Karten mit Ringfahrbahn: sofort buchen, geladen ist schon
+        else Fahren(KarrenZustand.ZumMarkt, Heimat, null, zeit, w);
     }
 
     /// <summary>Am Markt: den Einkaufszettel abarbeiten – so viel, wie das Geld reicht.</summary>
@@ -586,6 +625,10 @@ public sealed partial class Karren
     {
         // Verhandeln × Aufschlag am Hafen (nur Ausfuhrware, Hafen offen; Datenversion 80) – dieselbe Rechnung wie die Vorschauen.
         double Faktor(string ware) => w.KarrenVerkaufsFaktor(Heimat.Konto, ware, ZielHafen);
+
+        // Am Ziel ist eine Buchung erledigt – außer am Halt des neuen Platzes, sie gilt bis zur Ankunft am nächsten Ziel.
+        if (Buchung is { } b && (b.Halt is null || Zustand == KarrenZustand.ZumBetrieb || ZielHafen)) w.Marktbuchungen.Erledigen(this);
+        if (Zustand == KarrenZustand.ZumBetrieb || ZielHafen) MarktKennung = null;
 
         if (Zustand == KarrenZustand.ZumMarkt)
         {
@@ -745,7 +788,14 @@ public sealed partial class Karren
 
     // ── Speichern ───────────────────────────────────────────────────────────
 
-    internal KarrenStand Sichern() => new()
+    internal KarrenStand Sichern()
+    {
+        var stand = Stand();
+        BuchungSichern(stand);
+        return stand;
+    }
+
+    private KarrenStand Stand() => new()
     {
         Name = Name, Kennung = Kennung, Typ = Typ, Zustand = Zustand, Ankunft = Ankunft, Ladung = new(_ladung),
         Eskorte = Eskorte, NachtsFahren = NachtsFahren, WareWartetSeit = _wareWartetSeit,
@@ -793,6 +843,7 @@ public sealed partial class Karren
         UeberfallEskorte = string.IsNullOrEmpty(s.UeberfallEskorte) ? null : s.UeberfallEskorte;
         UeberfallNacht = s.UeberfallNacht ?? false;
         Startkarren = s.Startkarren ?? false;
+        BuchungWiederherstellen(s);
     }
 
     /// <summary>Die Ladung geht verloren (Überfall).</summary>

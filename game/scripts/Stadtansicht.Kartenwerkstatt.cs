@@ -352,6 +352,7 @@ public partial class Stadtansicht
     {
         var weg = a.Art == Aenderungsart.Geloescht;
         if (a.Objekt is EntwurfGebaeude or EntwurfWeg or EntwurfBauzone) WerkstattKapazitaetZeigen(null); // gälte nicht mehr (Stadtansicht.Kartenwerkstatt.Flaechen.cs)
+        MarktbodenVormerken(a.Objekt); // Stadtansicht.Marktboden.cs
         var hatteBereich = _wsBereiche.Remove(a.Objekt, out var alt);
         if (hatteBereich) NaturBereichVormerken(alt);
         if (!hatteBereich) alt = default;
@@ -451,6 +452,7 @@ public partial class Stadtansicht
         uhr = Pinselmessung.Uhr();
         NacharbeitAbarbeiten(); // was nach einem Strich neu zu bauen ist, verteilt auf mehrere Bilder (ebenda)
         Pinselmessung.Dazu("Nacharbeit nach dem Strich (Budget je Bild)", uhr);
+        MarktbodenNachziehen(); // das Pflaster eines versetzten Marktplatzes (Stadtansicht.Marktboden.cs)
         BodenNachziehen();    // Bilder der Bodentexturen und ihre Deko (Stadtansicht.Kartenwerkstatt.Boden.cs)
         uhr = Pinselmessung.Uhr();
         WasserVoran(); // Stadtansicht.Kartenwerkstatt.Wasser.cs
@@ -1580,17 +1582,17 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Q/E: dreht, was gerade bewegt wird – den Umriss beim Setzen, das gezogene Stück, die Pflanze an der Maus oder (als Befehl) das gewählte
-    /// Gebäude bzw. die gewählte Pflanze. In 15°-Schritten auf das Raster, mit Alt um 1°. <paramref name="richtung"/> +1 = gegen den
+    /// Gebäude bzw. die gewählte Pflanze. In 15°-Schritten auf das Raster, mit Alt um 1°, den Marktplatz mit Ringfahrbahn um 90°. <paramref name="richtung"/> +1 = gegen den
     /// Uhrzeigersinn (von oben), −1 = mit ihm.
     /// </summary>
     private void Drehen(int richtung, bool frei, bool wiederholt)
     {
-        double Weiter(double grad) => frei ? Kartenraster.Drehung(grad + richtung) : Kartenraster.DrehungRunden(grad + richtung * Kartenraster.Drehschritt);
-        if (_wsZiehen is { } z) z.Drehung = Weiter(z.Drehung);
-        else if (Kartenwerkzeug is Werkstattwerkzeug.Baustein or Werkstattwerkzeug.Pflanze) WerkstattDrehung = Weiter(WerkstattDrehung);
+        double Weiter(double grad, string? katalog = null) => Kartenraster.Tastendrehung(katalog, grad, richtung, frei);
+        if (_wsZiehen is { } z) z.Drehung = Weiter(z.Drehung, z.Gebaeude.Katalog);
+        else if (Kartenwerkzeug is Werkstattwerkzeug.Baustein or Werkstattwerkzeug.Pflanze) WerkstattDrehung = Weiter(WerkstattDrehung, WerkstattBaustein);
         else if (wiederholt || _entwurf is null) return; // gehaltene Taste: kein Befehl je Wiederholung
         else if (_wsTeilZiehen is { Teil: EntwurfFels }) return; // beim Ziehen eines Felsstücks erst loslassen (sonst spränge es zurück)
-        else if (WerkstattGewaehlt is EntwurfGebaeude g) Befehl(() => _entwurf.Drehen(g.Kennung, Weiter(g.Drehung)));
+        else if (WerkstattGewaehlt is EntwurfGebaeude g) Befehl(() => _entwurf.Drehen(g.Kennung, Weiter(g.Drehung, g.Katalog)));
         else if (WerkstattGewaehlt is EntwurfPflanze p) Befehl(() => _entwurf.PflanzeDrehen(p, Weiter(p.Drehung)));
         else if (WerkstattGewaehlt is EntwurfFels && _felsAuswahl.Count > 1) FelsSenkrechtDrehen(richtung * (frei ? 1 : Kartenraster.Drehschritt)); // alle um ihre Mitte (Stadtansicht.Felsauswahl.cs)
         else if (WerkstattGewaehlt is EntwurfFels fels) Befehl(() => _entwurf.FelsDrehen(fels, Weiter(fels.Drehung)));
