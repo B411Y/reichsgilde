@@ -520,11 +520,12 @@ public sealed partial class Bauwesen
 
     /// <summary>
     /// BS-5 (Nutzer 29.12.2026: „Ja, erst wenn die gelöscht sind, kann man dort bauen.“): Solange auf der Fläche ein Haus brennt, wird dort nicht gebaut.
-    /// Ein Haus der Zeile zählt, sobald eines seiner Stücke überdeckt wäre; jedes andere Feuer (auch an einem inzwischen abgerissenen Haus), wenn seine
-    /// Mitte in der Fläche liegt.
+    /// Ein Haus der Zeile zählt, sobald eines seiner Stücke überdeckt wäre; ein während des Brands abgerissenes Haus mit seiner ganzen Grundfläche;
+    /// jedes andere Feuer, wenn seine Mitte in der Fläche liegt.
     /// </summary>
     private string? BrandVerboten(Rechteck flaeche)
     {
+        if (_w.Blitz.BrenntAufAbrissflaeche(flaeche)) return "Hier brennt es noch.";
         List<Ueberdeckung>? stuecke = null;
         foreach (var feuer in _w.Blitz.Brennende())
         {
@@ -898,6 +899,7 @@ public sealed partial class Bauwesen
         if (leer.IstAktiv) return $"{leer.Inhaber} wohnt noch im eigenen Haus.";
         if (Leerstand(leer) is null) return $"Das Wohnhaus von {leer.Inhaber} steht nicht mehr leer.";
         if (leer.WohnhausFertigAb is not null) return $"Am Wohnhaus von {leer.Inhaber} wird noch gebaut.";
+        if (_w.Blitz.BrenntGrundstueck(Leerstand(leer)!)) return "Hier brennt es noch."; // BS-6
         return null;
     }
 
@@ -1150,6 +1152,7 @@ public sealed partial class Bauwesen
     internal void Minute(Spielzeit zeit)
     {
         LueckenSchliessen(zeit.VergangeneMinuten);
+        if (_w.Blitz.BrandEndet(zeit.VergangeneMinuten)) _w.Einwohnerschaft.Umziehen(); // BS-6: wer wegen eines Feuers wartet
         foreach (var g in _grundstuecke)
             if (g.LeerSeit is null && g.Art == Grundstuecksart.Wohnhaus && g.Arbeit is null && g.Besitzer is { IstAktiv: false })
                 g.LeerSeit = zeit.VergangeneMinuten;
@@ -1210,6 +1213,7 @@ public sealed partial class Bauwesen
     private void Entfernen(Grundstueck g)
     {
         Plaetze(); // Häuserzeilen: zuerst die Belegung bis jetzt, dann werden seine Stücke Lücken
+        _w.Blitz.Abgerissen(g.Nummer, RechteckVon(g)); // BS-5: brennt es noch, bleibt die ganze Fläche gesperrt
         _grundstuecke.Remove(g); // vor dem Freigeben: Es meldet die Zeilen, und wer dann einen Platz sucht, hielte die Lücke sonst für „neben einem Neubau“
         Freigeben(g);
         Karte?.BauflaechenGeaendert(); // die Einebnung fällt weg

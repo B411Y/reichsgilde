@@ -522,5 +522,5 @@ Nutzer, 29.12.2026: „da, wo Bauplätze sind, und das ist eigentlich überall, 
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Regel (Nutzer) | „Ja, erst wenn die gelöscht sind, kann man dort bauen.“ Gesperrt ist jeder Platz mit brennendem Haus, für Spieler und KI, mit dem Grund „Hier brennt es noch.“ | 29.12.2026 |
-| Prüfung | Nur in `Bauwesen.PlatzVerboten` (`BrandVerboten`), also auch bei der Ausführung: Ein Befehl, dessen Ziel inzwischen brennt, wird abgelehnt und kostet nichts. Ein Haus der Zeile zählt, sobald eines seiner Stücke überdeckt wäre; ein Feuer an einem inzwischen abgerissenen Haus, solange seine Mitte in der Baufläche liegt. | 29.12.2026 |
-| Nicht geändert | Umziehende Einwohnerhaushalte sind kein Bauen und prüfen das Feuer nicht. | 29.12.2026 |
+| Prüfung | Nur in `Bauwesen.PlatzVerboten` (`BrandVerboten`), also auch bei der Ausführung: Ein Befehl, dessen Ziel inzwischen brennt, wird abgelehnt und kostet nichts. Ein Haus der Zeile zählt, sobald eines seiner Stücke überdeckt wäre; ein während des Brands abgerissenes Haus sperrt mit seiner ganzen Grundfläche (im Spielstand `Abrissbraende`). Auch der Ausbau eines brennenden Wohnhauses oder Betriebs ist gesperrt. | 29.12.2026 |
+| BS-6 (Nutzer) | „BS-6: Ja.“ Ein brennendes Haus ist bis zum Löschen auch für Einzug, Kauf und Abriss gesperrt. Einwohner suchen ein anderes Haus oder warten und ziehen ein, sobald ein Feuer ausgeht; niemand geht verloren. Kauf und Abriss eines brennenden Leerstands werden mit „Hier brennt es noch.“ abgelehnt, ohne Geld. | 29.12.2026 |

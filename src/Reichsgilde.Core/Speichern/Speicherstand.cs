@@ -453,7 +453,14 @@ public sealed record BlitzStand
     /// <summary>Bis wann Dom („dom“), Rathaus („rathaus“) bzw. eine Kirche („kirche:&lt;Betrieb&gt;“) instand gesetzt wird (Nutzer 22.11.2026). Null: keine.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, long>? Instand { get; init; }
+
+    /// <summary>Flächen von Häusern, die während ihres Brands abgerissen wurden (BS-5). Null: keine.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<AbrissbrandStand>? Abrissbraende { get; init; }
 }
+
+/// <summary>Ende des Feuers und die Grundfläche (Ecke, zwei Richtungen, Maße).</summary>
+public sealed record AbrissbrandStand(long Ende, double Ax, double Az, double Rx, double Rz, double Tx, double Tz, double Breite, double Tiefe);
 
 // Feldnamen sind Speicherformat. Die Regeln der Kette stehen einmal in den Wirtschaftsdaten der Partie.
 public sealed record LoeschortStand(double X, double Z);

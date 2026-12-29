@@ -102,7 +102,7 @@ public sealed partial class Einwohnerschaft
                     : karte.MarktAbstandQuadrat(p.Flaeche.X, p.Flaeche.Z);
                 static int Rang(Zeilenplatz p) => p.Zustand == Zeilenzustand.Kulisse ? 0 : p.FreiBis is not null ? 1 : 2;
                 var ziel = _w.Bauen.Zeilenplaetze
-                    .Where(p => p.Zustand != Zeilenzustand.Einwohnerhaus && Bewohnbar(p) && !_w.Bauen.FreiNebenNeubau(p))
+                    .Where(p => p.Zustand != Zeilenzustand.Einwohnerhaus && Bewohnbar(p) && !_w.Bauen.FreiNebenNeubau(p) && !_w.Blitz.BrenntPlatz(p)) // BS-6: in kein brennendes Haus – sonst warten
                     .OrderBy(Rang).ThenBy(Abstand).ThenBy(p => p.Nummer)
                     .FirstOrDefault();
                 if (ziel is not null && _w.Bauen.EinwohnerhausSetzen(ziel.Nummer, true))

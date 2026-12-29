@@ -37,6 +37,7 @@ static class LangsameTests
         ("BauplaetzeTests", "Speichern und Laden", 1),                                      // 30,9 s unter Last (29.12.2026), Köln und Greybox, zweimal weitergerechnet
         ("BauplaetzeTests", "egal, wer zuerst", 1),                                         // 4,0 s unter Last (29.12.2026), zweimal zwei Partien je Karte auf vier Karten
         ("BauplaetzeTests", "Auf ein brennendes Haus", 1),                                  // 3,2 s (29.12.2026), BS-5: Brände auf Greybox, mehrere Jahre gerechnet
+        ("BauplaetzeTests", "in kein brennendes Haus", 1),                                  // 3,8 s (29.12.2026), BS-6: zwei Partien, Brände bis zum Ende
         ("BauortsucheTests", "Rechtecke um Bauzonen und Wege", 1),                          // 4,2 s, Bauzonen und Wege mit und ohne Vorauswahl
         ("BetriebsnamenTests", "In einer gespielten Partie", 1),                            // 16 s (23.12.2026), fünf Partien Greybox, Spielstand nach jedem Ausbau durchsucht
         ("BlitzschadenTests", "Sprung ist deterministisch", 1),                             // 2,9 s, zweimal acht Jahre Köln mit Brandsprüngen

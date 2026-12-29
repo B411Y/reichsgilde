@@ -657,6 +657,7 @@ public sealed partial class Stadtwirtschaft
     {
         if (Daten.Meistergrade is not { } m) return "In dieser Stadt gibt es keine Gebäudestufen.";
         if (betrieb.Artdaten.Ausbau is not { } ziel) return $"{betrieb.Name} ist schon auf der höchsten Stufe.";
+        if (Blitz.BrenntBetrieb(betrieb)) return "Hier brennt es noch."; // BS-5
         if (betrieb.UmbauMinuten > 0) return $"{betrieb.Name} wird gerade umgebaut.";
         var neu = Daten.Art(ziel);
         var beruf = betrieb.Artdaten.Beruf;
