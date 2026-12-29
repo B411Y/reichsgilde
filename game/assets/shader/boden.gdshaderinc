@@ -267,6 +267,14 @@ vec2 stein_pom(bool grob, vec2 p, vec2 dx, vec2 dy) {
 	float weit = clamp(1.0 - length(vec2(length(dx), length(dy))) * 28.0 / massstab, 0.0, 1.0);   // aus der Ferne keine Tiefe (flimmert, wäre unsichtbar)
 	if (weit <= 0.0) return p;
 	vec2 ganz = v.xz / v.y * boden_pom * weit;   // Versatz bei voller Tiefe
+	float punkte = length(ganz) / max(max(length(dx), length(dy)), 1e-5);   // Versatz in Bildpunkten
+	if (punkte < 0.75) return p;
+	if (punkte < 4.0) {
+		// Aus normaler und großer Höhe geht es um ein bis drei Bildpunkte: zwei Proben treffen den Ort genau genug und kosten ein Fünftel
+		vec2 o = ganz * smoothstep(0.75, 1.5, punkte);
+		vec2 q = p - o * (1.0 - stein_hoehe(grob, p, dx, dy));
+		return p - o * (1.0 - stein_hoehe(grob, q, dx, dy));
+	}
 	const int N = 10;
 	float schicht = 1.0 / float(N);
 	vec2 schritt = ganz * schicht;
