@@ -263,9 +263,9 @@ static class HauslageTests
                         befund.Tueren.Add(ort + " – Schwelle hinter der Hausmitte");
                     var dach = Huelle(r, lage, Enumerable.Range(0, 3).SelectMany(i => Lies(pf + i).Huelle()), true);
                     ImPlatz(ort, r, dach, Fuellhaeuser.IstEckL(h.Modul) ? 0 : 0.01);
-                    // Die schmale Restkulisse verwendet nur das Modell eines Füllhauses.
-                    // Sie weicht genau dann, wenn der Kern ihren konkreten Platz abreißt.
-                    int? restplatz = null;
+                    // Ein Füllhaus weicht genau dann, wenn der Kern seinen konkreten Platz abreißt.
+                    int? restplatz = b.Zeilenplaetze.FirstOrDefault(p => p.Zustand == Zeilenzustand.Kulisse &&
+                        p.Parzelle.Kennung == h.Parzelle && p.Von <= h.Von + 1e-6 && h.Von < p.Bis - 1e-6)?.Nummer;
                     if (art == Fuellhaeuser.Schmalhaus)
                     {
                         var platz = b.Zeilenplaetze.Single(p => p.Parzelle.Kennung == h.Parzelle && p.Von == h.Von);
