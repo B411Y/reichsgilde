@@ -406,7 +406,7 @@ public partial class Kartenwerkstatt
             return;
         }
         _stadt.WerkstattKapazitaetZeigen(_entwurf.Kapazitaetsrechnung(schwere));
-        Melden("Kapazität: dunkelgrau steht schon, rot Werkstätten, gelb Ratsherrenhäuser, weiß Bürgerhäuser, grün Wohnhäuser der Einwohner, "
+        Melden("Kapazität: dunkelgrau steht schon, rot Werkstätten, braun Startwohnhäuser, gelb Ratsherrenhäuser, weiß Bürgerhäuser, grün Wohnhäuser der Einwohner, "
                + "violett Stadthöfe, rosa Stadtpalais (Reserve) – freie Felder in der Farbe der Bauzone. Esc oder eine Änderung blendet es aus.");
     }
 

@@ -293,7 +293,7 @@ public sealed class EntwurfBauzone : EntwurfFlaeche
     /// <summary>Was hier nur gebaut werden darf (<see cref="Bauzone.Nur"/>: „werkstatt“) – null: alles, was die Lage erlaubt.</summary>
     public string? Nur { get; internal set; }
 
-    /// <summary>Aus dem Raster berechnet (<see cref="Bauzone.Berechnet"/>): Eine neue Rechnung (<see cref="Kartenentwurf.BauzonenAusRaster"/>) ersetzt sie.</summary>
+    /// <summary>Aus dem Raster berechnet (<see cref="Bauzone.Berechnet"/>): Eine neue Rechnung (<see cref="Kartenentwurf.BauzonenAusRaster"/>) ersetzt sie. Jede Änderung von Hand löscht das Merkmal.</summary>
     public bool Berechnet { get; internal set; }
 
     internal override void VieleckSetzen(int aussparung, IEnumerable<Kartenort> ecken) => _ecken = ecken.ToList();

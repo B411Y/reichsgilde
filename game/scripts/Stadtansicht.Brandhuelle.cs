@@ -98,48 +98,240 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Der Brandschaden an einem Haus der Häuserzeilen (<paramref name="zeile"/> = der leere Träger des Feuers, <see cref="Blitzansicht.Zeile"/>): eine Hülle über den Körpern des Hauses
-    /// mit der Wandschicht <c>brand_wand.gdshader</c> (Fahnen über den <paramref name="fenster"/>, Schleier) und der Rußschicht auf dem Dach; beide wachsen mit dem Brandgrad, den
-    /// <see cref="BraendeAktualisieren"/> über den Träger findet. Die Hülle hängt am Träger und geht mit ihm. Ein Füllhaus (eigenes Modell) bekommt statt der Hülle die Schichten der Einzelhäuser; es wird zurückgegeben, damit der Schaden zum Jahreswechsel abgenommen werden kann.
+    /// mit der Wandschicht <c>brand_wand.gdshader</c> (Fahnen über den Fenstern, Schleier) und der Rußschicht auf dem Dach; beide wachsen mit dem Brandgrad, den
+    /// <see cref="BraendeAktualisieren"/> über den Träger findet. Die Hülle hängt am Träger und geht mit ihm. Ein Füllhaus (eigenes Modell) bekommt statt der Hülle die Schichten
+    /// der Einzelhäuser; <see cref="Blitzansicht.Fuell"/> merkt es sich, damit der Schaden zum Jahreswechsel abgenommen werden kann.
+    /// Ein erneuter Aufruf (<paramref name="erneut"/>: Abschnitt neu gebaut, <see cref="ZeilenAbschnittWeg"/>) ersetzt den Ruß und behält seinen Stand; steht das Haus nicht mehr, fällt er weg.
     /// </summary>
-    private ModellInstanz? ZeilenBrandschadenSetzen(ModellInstanz zeile, Blitzziel ziel, IReadOnlyList<FensterAnker> fenster)
+    private void ZeilenBrandschadenSetzen(Blitzansicht a, ModellInstanz zeile, bool erneut)
     {
-        const string merke = "rg_brandschaden";
         var wurzel = zeile.Wurzel;
-        if (!IsInstanceValid(wurzel) || wurzel.HasMeta(merke)) return null;
-        wurzel.SetMeta(merke, true);
-        var brennt = _braende.Values.Any(b => IsInstanceValid(b.Wurzel) && b.Wurzel.GetParent() == wurzel);
-        if (FuellmodellBei(ziel) is { } fuellModell)
+        if (!IsInstanceValid(wurzel)) return;
+        var ziel = a.Einschlag.Ziel;
+        var traeger = wurzel.GetInstanceId();
+        _brandgrade.TryGetValue(traeger, out var vorher);
+        foreach (var (teil, _) in _brandhuellen)
+            if (IsInstanceValid(teil) && teil.GetParent() == wurzel) teil.QueueFree();
+        (float Dach, float Holz)? bisher = vorher is null ? null : (vorher.DachWert, vorher.HolzWert);
+        var (dachStand, holzStand) = Russstand.Anfang(bisher, _braende.ContainsKey("blitz:" + ziel.Kennung));
+        (a.Fuell, a.Abschnitt) = (null, null);
+        if (FuellhausBei(ziel) is { } haus && FuellmodellBei(ziel) is { } fuellModell)
         {
-            // Ein Füllhaus ist ein eigenes Modell: Es bekommt die Schichten der Einzelhäuser (BrandschadenSetzen), und sein Brandgrad folgt dem Feuer am Träger
-            BrandschadenSetzen(fuellModell, true);
-            if (_brandgrade.TryGetValue(fuellModell.Wurzel.GetInstanceId(), out var fuellGrad))
-            {
-                _brandgrade[wurzel.GetInstanceId()] = fuellGrad;
-                if (brennt) fuellGrad.Setzen(0f, 0f);
-            }
-            return fuellModell;
+            // Ein Füllhaus ist ein eigenes Modell: Es bekommt die Schichten der Einzelhäuser (BrandschadenSetzen), und sein Brandgrad folgt dem Feuer am Träger.
+            // Hat es durch ein anderes Ziel schon Ruß, bleibt dessen Stand, und beide Träger teilen ihn
+            (a.Fuell, a.Abschnitt) = (fuellModell, haus.Wurzel.GetParent() as Node3D);
+            BrandschadenSetzen(fuellModell, true, (dachStand, holzStand));
+            if (_brandgrade.TryGetValue(fuellModell.Wurzel.GetInstanceId(), out var fuellGrad)) _brandgrade[traeger] = fuellGrad;
+            return;
         }
-        var grad = new Brandgrad(brennt ? 0f : 1f);
-        _brandgrade[wurzel.GetInstanceId()] = grad;
+        var koerper = ZeilenKoerperFuer(ziel);
+        // Nach einem Neubau nur dasselbe Haus: keinen geschätzten Körper und nicht den Nachbarn
+        var fuss = koerper[0].Lage.Origin;
+        var soll = a.Mitte ?? new Vector3((float)ziel.X, fuss.Y, (float)ziel.Z); // stand hier vorher ein Füllhaus, zählt die Mitte des Ziels
+        if (erneut && (koerper[0].Mass is null || fuss.DistanceTo(soll) > 1f))
+        {
+            _brandgrade.Remove(traeger); // das Haus ist weg, ein späterer Bau fängt sauber an
+            return;
+        }
+        a.Mitte = fuss;
+        a.Abschnitt = ZeilenAbschnittVon(koerper[0].Lage);
+        IReadOnlyList<FensterAnker> fenster = a.Anker?.Fenster ?? new List<FensterAnker>();
+        var grad = new Brandgrad(dachStand, holzStand);
+        _brandgrade[traeger] = grad;
         var wand = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shader/brand_wand.gdshader"), RenderPriority = 1 };
         wand.SetShaderParameter("oeffnungen", OeffnungenTextur(fenster, ziel.Kennung));
         wand.SetShaderParameter("oeffnungen_anzahl", fenster.Count);
         wand.SetShaderParameter("fahnen_laenge", WandFahnenLaenge);
         wand.SetShaderParameter("fahnen_wuchs", grad.HolzWert);
         grad.Holz.Add(g => wand.SetShaderParameter("fahnen_wuchs", g));
-        var dach = RussSchichtHaus(false, grad);
         var hoehe = (float)Math.Max(ziel.Hoehe, 4);
         var n = 0;
-        foreach (var (lage, halb, mass) in ZeilenKoerperFuer(ziel))
+        foreach (var (lage, halb, mass) in koerper)
         {
-            var huelle = new MeshInstance3D
+            var name = "Brandhuelle" + n++;
+            var m = mass ?? new ZeilenMass(hoehe * 0.62f, hoehe - 0.3f, 0.2f, true);
+            var abschnitt = ZeilenAbschnittVon(lage);
+            void Teil(string zusatz, Mesh netz, Transform3D ort, Huellenstufe stufe)
             {
-                Name = "Brandhuelle" + n++, Mesh = HuelleNetz(halb, mass ?? new ZeilenMass(hoehe * 0.62f, hoehe - 0.3f, 0.2f, true), wand, dach),
-                Transform = lage, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            };
-            wurzel.AddChild(huelle);
+                var teil = new MeshInstance3D { Name = name + zusatz, Mesh = netz, Transform = ort, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+                // Godot misst die Sichtweite zur Mitte des Umrisses. Mit dem Umriss des Abschnittsnetzes, zu dem das Teil gehört, wechseln beide im selben Augenblick;
+                // sortiert wird die durchsichtige Schicht weiter nach dem Haus (Ursprung des Teils)
+                if (Zeilennetz(stufe) is { } vorbild && abschnitt?.GetNodeOrNull<MeshInstance3D>(vorbild) is { } netzteil)
+                {
+                    teil.CustomAabb = ort.AffineInverse() * (netzteil.Transform * netzteil.GetAabb());
+                    teil.SortingUseAabbCenter = false;
+                }
+                wurzel.AddChild(teil);
+                _brandhuellen.Add((teil, stufe));
+            }
+            if (m.Schnitt is not { } schnitt)
+            {
+                Teil("", HuelleNetz(halb, m, wand, RussSchichtHaus(false, grad)), lage, Huellenstufe.Immer);
+                continue;
+            }
+            // Dickes Stroh steht über der gerechneten Dachebene: Dort trägt ein Ausschnitt des Strohnetzes den Ruß, je einer für die Nah- und die Fernfassung
+            // Die Höhe bleibt die der Stadt: strohdach.gdshader rechnet mit ihr
+            var unterHaus = new Vector3(lage.Origin.X, 0f, lage.Origin.Z);
+            var nah = StrohRussNetz(abschnitt?.GetNodeOrNull<MeshInstance3D>("Dach"), schnitt.StrohNah, unterHaus, grad);
+            var fern = StrohRussNetz(abschnitt?.GetNodeOrNull<MeshInstance3D>("DachFern"), schnitt.StrohFern, unterHaus, grad);
+            var stroh = nah is not null && fern is not null;
+            if (stroh)
+            {
+                Teil("_Stroh", nah!, new Transform3D(Basis.Identity, unterHaus), Huellenstufe.StrohNah);
+                Teil("_StrohFern", fern!, new Transform3D(Basis.Identity, unterHaus), Huellenstufe.StrohFern);
+            }
+            Teil("", HuelleNetz(halb, m, wand, stroh ? null : RussSchichtHaus(false, grad)), lage, Huellenstufe.Haus);
+            // Das Klotznetz (freie und Ego-Kamera aus der Ferne) hat eigene Maße und ein ebenes Dach
+            Teil("_Klotz", HuelleNetz(schnitt.KlotzHalb, new ZeilenMass(m.Traufe, schnitt.KlotzFirst, 0f, true), wand, RussSchichtHaus(stroh, grad)), schnitt.Klotz, Huellenstufe.Klotz);
         }
-        return null;
+        BrandhuellenStufeSetzen();
+    }
+
+    /// <summary>
+    /// Traf dieses Jahr schon ein anderer Einschlag dasselbe Haus der Zeilen, übernimmt der neue dessen Träger samt Hülle und Rußstand (<see cref="Russstand.Anderer"/>):
+    /// Eine zweite Hülle legte sauberes Stroh über das schwarze. Glimmt das alte Feuer nur noch, macht es dem neuen Platz. Wahr = übernommen.
+    /// </summary>
+    private bool ZeilenrussUebernehmen(Blitzansicht a)
+    {
+        var alter = Russstand.Anderer(_blitze.Values, a, x => ReferenceEquals(x, a) || x.Zeile is { } t && IsInstanceValid(t.Wurzel) ? x.Einschlag.Ziel.Kennung : null);
+        if (alter?.Zeile is not { } zeile) return false;
+        a.Zeile = zeile;
+        // Ohne Stand (Haus inzwischen ersetzt) bringt der Einschlag seinen Ruß selbst an
+        if (alter.Russ && _brandgrade.ContainsKey(zeile.Wurzel.GetInstanceId()))
+            (a.Russ, a.Fuell, a.Abschnitt, a.Mitte) = (true, alter.Fuell, alter.Abschnitt, alter.Mitte);
+        var kennung = "blitz:" + a.Einschlag.Ziel.Kennung;
+        if (_braende.TryGetValue(kennung, out var brand) && Russstand.GemeinsamesEnde(brand.FlammenEnde, a.Einschlag.Minute, a.Einschlag.BrandEnde) is null)
+        {
+            if (IsInstanceValid(brand.Wurzel)) brand.Wurzel.QueueFree();
+            _braende.Remove(kennung);
+        }
+        return true;
+    }
+
+    /// <summary>Wurde der Abschnitt, an dem der Ruß dieses Hauses hängt, inzwischen entfernt (Neubau in der Zeile)? Dann muss der Ruß erneut angebracht werden.</summary>
+    private static bool ZeilenAbschnittWeg(Blitzansicht a) => a.Abschnitt is { } knoten && (!IsInstanceValid(knoten) || knoten.IsQueuedForDeletion());
+
+    /// <summary>
+    /// Brennt im selben Füllhaus schon ein anderes Ziel, bekommt dieses kein zweites Feuer über dieselben Fenster und Lichter: Beide Kennungen teilen das vorhandene,
+    /// und es brennt, bis das letzte aus ist (<see cref="Russstand.GemeinsamesEnde"/>). Glimmt das andere nur noch, weicht es dem neuen Feuer. Wahr = geteilt.
+    /// </summary>
+    private bool FuellbrandTeilen(Blitzansicht a, string kennung)
+    {
+        if (a.Fuell is not { } fuell) return false;
+        foreach (var andere in _blitze.Values)
+        {
+            if (ReferenceEquals(andere, a) || andere.Fuell?.Wurzel != fuell.Wurzel) continue;
+            var ihre = "blitz:" + andere.Einschlag.Ziel.Kennung;
+            if (!_braende.TryGetValue(ihre, out var brand) || !IsInstanceValid(brand.Wurzel) || brand.Wurzel.IsQueuedForDeletion()) continue;
+            if (Russstand.GemeinsamesEnde(brand.FlammenEnde, a.Einschlag.Minute, a.Einschlag.BrandEnde) is { } ende)
+            {
+                brand.FlammenEnde = ende;
+                _braende[kennung] = brand;
+                GD.Print($"[feuer] Brand: {kennung} teilt das Feuer von {ihre} im selben Füllhaus, Flammen bis Spielminute {ende}");
+                return true;
+            }
+            brand.Wurzel.QueueFree();
+            _braende.Remove(ihre);
+        }
+        return false;
+    }
+
+    /// <summary>Ein Füllhaus wird mit seinem Abschnitt entfernt: gemerkte Stände und Originalstoffe seiner Netze vergessen. Den Rußstand kennt noch der Träger des Feuers.</summary>
+    private void FuellbrandVergessen(Fuellhaus f)
+    {
+        if (!IsInstanceValid(f.Stufe0) || !_brandgrade.Remove(f.Stufe0.GetInstanceId())) return;
+        foreach (var teil in f.Wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+            for (var i = 0; i < (teil.Mesh?.GetSurfaceCount() ?? 0); i++) _brandOriginale.Remove((teil.GetInstanceId(), i));
+    }
+
+    /// <summary>Welcher Fassung der Zeilen ein Teil der Rußhülle folgt (<see cref="BrandhuellenStufeSetzen"/>).</summary>
+    private enum Huellenstufe { Immer, Haus, StrohNah, StrohFern, Klotz }
+
+    /// <summary>Der Name des Abschnittsnetzes, über dem ein Teil der Hülle liegt (<see cref="ZeilenAbschnittBauen"/>).</summary>
+    private static string? Zeilennetz(Huellenstufe stufe) => stufe switch
+    {
+        Huellenstufe.Haus => "Netz",
+        Huellenstufe.StrohNah => "Dach",
+        Huellenstufe.StrohFern => "DachFern",
+        Huellenstufe.Klotz => "Klotz",
+        _ => null,
+    };
+
+    private readonly List<(MeshInstance3D Teil, Huellenstufe Stufe)> _brandhuellen = new();
+
+    /// <summary>
+    /// Zeigt von jeder Rußhülle die Teile der Fassung, die gerade steht: mit denselben Regeln und Sichtweiten wie die Netze der Zeilen (<see cref="ZeilenFernstufePruefen"/>,
+    /// <see cref="ZeilenDaecherAktualisieren"/>). Läuft nur beim Wechsel der Fassung und bei einer neuen Hülle, nicht jedes Bild.
+    /// </summary>
+    private void BrandhuellenStufeSetzen()
+    {
+        _brandhuellen.RemoveAll(h => !IsInstanceValid(h.Teil));
+        foreach (var (teil, stufe) in _brandhuellen)
+        {
+            if (stufe == Huellenstufe.Immer) continue;
+            var klotz = stufe == Huellenstufe.Klotz;
+            teil.Visible = stufe switch
+            {
+                Huellenstufe.Klotz => _zeilenFernModus is 1 or 2,
+                Huellenstufe.StrohNah => _zeilenFernModus != 1 && _zeilenDachNah,
+                Huellenstufe.StrohFern => _zeilenFernModus != 1 && !_zeilenDachNah,
+                _ => _zeilenFernModus != 1,
+            };
+            var (weit, spiel) = _zeilenFernModus == 2 ? (ZeilenFernAbstand, ZeilenFernSpiel) : (0f, 0f);
+            if (klotz) (teil.VisibilityRangeBegin, teil.VisibilityRangeBeginMargin) = (weit, spiel);
+            else (teil.VisibilityRangeEnd, teil.VisibilityRangeEndMargin) = (weit, spiel);
+        }
+    }
+
+    /// <summary>
+    /// Das Stroh eines Hauses aus dem Dachnetz seines Abschnitts, 1,5 cm angehoben, in zwei Flächen: 0 das Stroh mit der Rußfarbe (deckt das saubere darunter, Schnee und Nässe
+    /// bleiben), 1 die Rußschicht (<see cref="RussSchicht"/>) ohne die Fransen am Saum, deren Lücken sie sonst als dunkle Streifen füllte. Null, wenn dort kein Stroh liegt.
+    /// Die Ecken zählen ab <paramref name="ursprung"/> (Stadtkoordinaten, Höhe 0).
+    /// </summary>
+    private ArrayMesh? StrohRussNetz(MeshInstance3D? dach, Brandausschnitt.Band band, Vector3 ursprung, Brandgrad grad)
+    {
+        const float hebt = 0.015f;
+        if (band.Zahl == 0 || dach?.Mesh is not ArrayMesh quellnetz || quellnetz.GetSurfaceCount() == 0) return null;
+        var felder = quellnetz.SurfaceGetArrays(0);
+        var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        var normalen = felder[(int)Mesh.ArrayType.Normal].AsVector3Array();
+        var tangenten = felder[(int)Mesh.ArrayType.Tangent].AsFloat32Array();
+        var uv = felder[(int)Mesh.ArrayType.TexUV].AsVector2Array();
+        var uv2 = felder[(int)Mesh.ArrayType.TexUV2].AsVector2Array();
+        var farben = felder[(int)Mesh.ArrayType.Color].AsColorArray();
+        var index = felder[(int)Mesh.ArrayType.Index].AsInt32Array();
+        var (halme, quelle) = Brandausschnitt.Dreiecke(index, band);
+        if (halme.Length == 0) return null;
+
+        Godot.Collections.Array Grund(int[] woher, int[] dreiecke)
+        {
+            var aus = new Godot.Collections.Array();
+            aus.Resize((int)Mesh.ArrayType.Max);
+            aus[(int)Mesh.ArrayType.Vertex] = Array.ConvertAll(woher, i => ecken[i] + normalen[i] * hebt - ursprung);
+            aus[(int)Mesh.ArrayType.Normal] = Array.ConvertAll(woher, i => normalen[i]);
+            aus[(int)Mesh.ArrayType.Index] = dreiecke;
+            return aus;
+        }
+
+        var netz = new ArrayMesh();
+        var stroh = Grund(quelle, halme);
+        var neueTangenten = new float[quelle.Length * 4];
+        for (var i = 0; i < quelle.Length; i++) Array.Copy(tangenten, quelle[i] * 4, neueTangenten, i * 4, 4);
+        stroh[(int)Mesh.ArrayType.Tangent] = neueTangenten;
+        stroh[(int)Mesh.ArrayType.TexUV] = Array.ConvertAll(quelle, i => uv[i]);
+        stroh[(int)Mesh.ArrayType.TexUV2] = Array.ConvertAll(quelle, i => uv2[i]);
+        stroh[(int)Mesh.ArrayType.Color] = Array.ConvertAll(quelle, i => farben[i]);
+        netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, stroh);
+        netz.SurfaceSetMaterial(0, FuellRussStoff(ZeilenStrohStoff(), "Stroh", grad, mitSchicht: false));
+
+        // Die Fransen liegen im Maskenband der zweiten UV-Ebene (strohdach.gdshader: UV2.y > 0.5)
+        var (haut, hautQuelle) = Brandausschnitt.Dreiecke(index, band, i => uv2[i].Y > 0.5f);
+        if (haut.Length > 0)
+        {
+            netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, Grund(hautQuelle, haut));
+            netz.SurfaceSetMaterial(1, RussSchichtHaus(true, grad));
+        }
+        return netz;
     }
 
     /// <summary>Länge der Rußfahnen an Wänden, als Vielfaches der ursprünglichen (Nutzerwunsch 10.12.2026: kräftigere Verkohlung).</summary>
@@ -147,10 +339,11 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Das Netz der Hülle im Raum des Körpers (x Breite, z Tiefe, y nach oben, Ursprung am Boden in der Mitte): Fläche 0 die Wände samt Giebeldreiecken (<paramref name="wand"/>),
-    /// Fläche 1 die beiden Dachflächen (<paramref name="dach"/>). Der First läuft beim Giebelhaus in die Tiefe, beim Traufhaus entlang der Breite (<see cref="ZeilenMass.Giebel"/>).
+    /// Fläche 1 die beiden Dachflächen (<paramref name="dach"/>; null = ohne, dann trägt das Stroh den Ruß, <see cref="StrohRussNetz"/>). Der First läuft beim Giebelhaus in die Tiefe, beim Traufhaus entlang der Breite (<see cref="ZeilenMass.Giebel"/>).
+    /// Kragt das Obergeschoss zur Straße (+Z) vor, folgt ihm die Wand (<see cref="ZeilenMass.Krag"/>).
     /// Die Wände stehen 5 cm, das Dach 12 cm vor dem Haus, damit sie nicht mit dem Netz streiten.
     /// </summary>
-    private static ArrayMesh HuelleNetz(Vector2 halb, ZeilenMass mass, Material wand, Material dach)
+    private static ArrayMesh HuelleNetz(Vector2 halb, ZeilenMass mass, Material wand, Material? dach)
     {
         const float aus = 0.05f, hebt = 0.12f, ueberFirst = 0.2f;
         var giebel = mass.Giebel;
@@ -176,26 +369,46 @@ public partial class Stadtansicht
             var (a, b, c, d) = (P(z * (breiteS + aus), -laengeR - aus, 0f), P(z * (breiteS + aus), laengeR + aus, 0f), P(z * (breiteS + aus), laengeR + aus, traufe), P(z * (breiteS + aus), -laengeR - aus, traufe));
             Dreieck(waende, a, b, c, sAchse * z);
             Dreieck(waende, a, c, d, sAchse * z);
-            var (e, f, g, h) = (P(-breiteS - aus, z * (laengeR + aus), 0f), P(breiteS + aus, z * (laengeR + aus), 0f), P(breiteS + aus, z * (laengeR + aus), traufe), P(-breiteS - aus, z * (laengeR + aus), traufe));
+            // Zur Straße kragt das Obergeschoss vor: Dort knickt die Wand an der Unterkante der Balken nach außen, sonst läge ihr oberer Teil im Haus
+            var krag = z > 0f ? mass.Krag : 0f;
+            var knick = krag > 0f ? Mathf.Min(mass.KragAb, traufe) : 0f;
+            var (unten, vorn) = (z * (laengeR + aus), z * (laengeR + krag + aus));
+            if (krag > 0f)
+            {
+                var (i, j, k, l) = (P(-breiteS - aus, unten, 0f), P(breiteS + aus, unten, 0f), P(breiteS + aus, unten, knick), P(-breiteS - aus, unten, knick));
+                Dreieck(waende, i, j, k, rAchse * z);
+                Dreieck(waende, i, k, l, rAchse * z);
+                var (untenLinks, untenRechts) = (P(-breiteS - aus, vorn, knick), P(breiteS + aus, vorn, knick));
+                Dreieck(waende, l, k, untenRechts, Vector3.Down);
+                Dreieck(waende, l, untenRechts, untenLinks, Vector3.Down);
+                foreach (var seite in new[] { 1f, -1f }) // die beiden Wangen des Vorsprungs
+                {
+                    var (p0, p1, p2, p3) = (P(seite * (breiteS + aus), unten, knick), P(seite * (breiteS + aus), vorn, knick), P(seite * (breiteS + aus), vorn, traufe), P(seite * (breiteS + aus), unten, traufe));
+                    Dreieck(waende, p0, p1, p2, sAchse * seite);
+                    Dreieck(waende, p0, p2, p3, sAchse * seite);
+                }
+            }
+            var (e, f, g, h) = (P(-breiteS - aus, vorn, knick), P(breiteS + aus, vorn, knick), P(breiteS + aus, vorn, traufe), P(-breiteS - aus, vorn, traufe));
             Dreieck(waende, e, f, g, rAchse * z);
             Dreieck(waende, e, g, h, rAchse * z);
-            Dreieck(waende, h, g, P(0f, z * (laengeR + aus), first), rAchse * z);
-        }
-        // Dach: die Traufkante steht um den Überstand weiter außen und entsprechend tiefer (gleiche Neigung wie First und Wandkante)
-        var neigung = (first - traufe) / Mathf.Max(breiteS, 0.5f);
-        var (traufeAussen, tiefe) = (breiteS + mass.Ueberstand, traufe - mass.Ueberstand * neigung);
-        var laengeD = laengeR + ueberFirst;
-        foreach (var z in new[] { 1f, -1f })
-        {
-            var normale = (sAchse * z * neigung + Vector3.Up).Normalized();
-            var versatz = normale * hebt;
-            var (e0, e1, g1, g0) = (P(z * traufeAussen, -laengeD, tiefe) + versatz, P(z * traufeAussen, laengeD, tiefe) + versatz, P(0f, laengeD, first) + versatz, P(0f, -laengeD, first) + versatz);
-            Dreieck(dachflaechen, e0, e1, g1, normale);
-            Dreieck(dachflaechen, e0, g1, g0, normale);
+            Dreieck(waende, h, g, P(0f, vorn, first), rAchse * z);
         }
         var netz = new ArrayMesh();
         waende.Commit(netz);
         netz.SurfaceSetMaterial(0, wand);
+        if (dach is null) return netz;
+        // Dach: die Traufkante steht um den Überstand weiter außen und entsprechend tiefer (gleiche Neigung wie First und Wandkante)
+        var neigung = (first - traufe) / Mathf.Max(breiteS, 0.5f);
+        var (traufeAussen, tiefe) = (breiteS + mass.Ueberstand, traufe - mass.Ueberstand * neigung);
+        var (hinten, vorne) = (-laengeR - ueberFirst, laengeR + mass.Krag + ueberFirst); // vorn bis über den Vorsprung
+        foreach (var z in new[] { 1f, -1f })
+        {
+            var normale = (sAchse * z * neigung + Vector3.Up).Normalized();
+            var versatz = normale * hebt;
+            var (e0, e1, g1, g0) = (P(z * traufeAussen, hinten, tiefe) + versatz, P(z * traufeAussen, vorne, tiefe) + versatz, P(0f, vorne, first) + versatz, P(0f, hinten, first) + versatz);
+            Dreieck(dachflaechen, e0, e1, g1, normale);
+            Dreieck(dachflaechen, e0, g1, g0, normale);
+        }
         dachflaechen.Commit(netz);
         netz.SurfaceSetMaterial(1, dach);
         return netz;

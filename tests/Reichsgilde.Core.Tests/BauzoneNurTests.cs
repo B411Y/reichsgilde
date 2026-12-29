@@ -47,7 +47,7 @@ static class BauzoneNurTests
 
     static Konto Bauherr(Stadtwirtschaft w)
     {
-        var k = w.KontoEroeffnen("Haus Probe", startvermoegen: 1_000_000);
+        var k = w.KontoEroeffnen($"Haus Probe {w.Konten.Count + 1}", startvermoegen: 1_000_000); // jeder Aufruf ein neues Haus: Namen gibt es nur einmal
         k.Stand = 5;
         k.WohnhausStufe = 1;
         k.BerufLernen("Schmied");

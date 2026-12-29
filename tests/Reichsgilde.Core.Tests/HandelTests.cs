@@ -101,6 +101,30 @@ static class HandelTests
             Pruefe.WirftMitMeldung(() => throw new Exception(w.Ausfuehren(k, new Handelsauftrag(b.Name, 3, D(("Silberring", 1)), Nichts)).Meldung), "keinen Karren Nr. 4");
         }),
 
+        ("Auftrag: Grund, Schätzung und Meldung hängen nicht an der Reihenfolge der Posten (ordinal nach der Ware)", () =>
+        {
+            var sim = Um(9);
+            var (w, k, b) = Haus(sim);
+            // zwei falsche Posten: gemeldet wird immer der ordinal erste
+            foreach (var verkauf in new[] { D(("Silberring", 11), ("Eisen", 2)), D(("Eisen", 2), ("Silberring", 11)) })
+                Pruefe.Gleich("Im Lager liegen nur 0 Eisen.", w.HandelsauftragVerboten(b, 0, verkauf, Nichts));
+            foreach (var kauf in new[] { D(("Zunder?", 1), ("Drachenei", 1)), D(("Drachenei", 1), ("Zunder?", 1)) })
+                Pruefe.Gleich("Auf dem Markt gibt es keine Ware „Drachenei“.", w.HandelsauftragVerboten(b, 0, Nichts, kauf));
+
+            // zwei Waren kaufen: gleiche Meldung samt Schätzung
+            string Meldung(params (string, int)[] kauf)
+            {
+                var (w1, k1, b1) = Haus(Um(9));
+                Pruefe.Wahr(w1.Ausfuehren(k1, new KarrenKaufen(b1.Name, w1.Daten.Logistik.Karren.First(x => x.Value.Sorten > 1).Key)).Erfolg, "Karren mit zwei Ladeflächen");
+                var e = w1.Ausfuehren(k1, new Handelsauftrag(b1.Name, 1, Nichts, D(kauf)));
+                Pruefe.Wahr(e.Erfolg, e.Meldung);
+                return e.Meldung;
+            }
+            var meldung = Meldung(("Holz", 2), ("Bruchstein", 3));
+            Pruefe.Gleich(meldung, Meldung(("Bruchstein", 3), ("Holz", 2)));
+            Pruefe.Wahr(meldung.Contains("Bruchstein, Holz werden im Lager zurückgehalten"), meldung);
+        }),
+
         ("Verhandeln senkt den Einkaufspreis wie es den Erlös hebt; fehlt das Geld am Markt, kauft der Karren weniger", () =>
         {
             var sim = Um(9);

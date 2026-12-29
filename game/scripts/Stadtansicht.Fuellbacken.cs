@@ -35,6 +35,12 @@ public partial class Stadtansicht
     /// <summary>Wie lange (Millisekunden) ein Bild höchstens mit dem Backen der Füllung verbringt (mindestens ein Schritt).</summary>
     private const int FuellBackZeit = 8;
 
+    /// <summary>Der Ladebildschirm wartet auf die Füllung (Hauptszene.Einzug.cs): je Bild so lange backen wie an den Wohnhäusern bauen.</summary>
+    public bool FuellungEilt { get; set; }
+
+    /// <summary>Fehlt nach dem letzten Bild noch ein Netz der Füllung, das jetzt zu sehen wäre?</summary>
+    private bool _fuellOffen;
+
     private Node3D? _fuellWurzel;
     private readonly List<Fuellzelle> _fuellZellen = new();
     private readonly Fuellnetz _fuellBacker = new();
@@ -358,6 +364,7 @@ public partial class Stadtansicht
         BrunnenNachZoom(); // Detailstufe der Ziehbrunnen (Stadtansicht.Brunnen.cs)
         if (Wasserarten.Startoption("fuellung") == "vergleich") FuellungVergleich();
         BaulandNachfuehren(delta);
+        _fuellOffen = false;
         if (_fuellKarte is null || _fuellZellen.Count == 0) return;
         if (_fuellDichte != Fenster.NaturDichte)
         {
@@ -386,23 +393,26 @@ public partial class Stadtansicht
 
         // Backen (höchstens FuellBackZeit ms je Bild): nah die Bildnetze der Zellen im Bild, sonst das Netz der ganzen Füllung; dazu die Schattennetze der Zellen im Bild
         var uhr = System.Diagnostics.Stopwatch.StartNew();
+        var backZeit = FuellungEilt ? Wohnbauregel.Verdeckt : FuellBackZeit;
         if (imBild.Count > 0)
         {
             if (!nah)
             {
                 var satz = _fuellSaetze[jahr, stufe] ??= new Fuellsatz();
                 if (!satz.Gestartet) { satz.Gestartet = true; satz.Arbeit = FuellSatzBacken(satz, jahr, stufe, _fuellWurzel!); }
-                while (satz.Arbeit is not null && uhr.ElapsedMilliseconds < FuellBackZeit)
+                while (satz.Arbeit is not null && uhr.ElapsedMilliseconds < backZeit)
                     if (!satz.Arbeit.MoveNext()) satz.Arbeit = null;
+                _fuellOffen = satz.Arbeit is not null;
             }
             var arten = nah ? new[] { 0 } : gross ? new[] { 1 } : Array.Empty<int>();
             foreach (var zelle in imBild)
             {
-                if (uhr.ElapsedMilliseconds >= FuellBackZeit) break;
+                if (uhr.ElapsedMilliseconds >= backZeit) break;
                 if (nah && !zelle.BildGebacken[jahr]) FuellBildBacken(zelle, jahr);
                 foreach (var art in arten)
                     if (zelle.Schatten[jahr, art] is null) { if (art == 1 && !zelle.HatGrosse) zelle.Schatten[jahr, art] = new(); else FuellSchattenBacken(zelle, jahr, art); }
             }
+            _fuellOffen |= imBild.Any(z => (nah && !z.BildGebacken[jahr]) || arten.Any(art => z.Schatten[jahr, art] is null));
         }
 
         var zustand = (nah, gross, winter, stufe, imBild.Count > 0);
