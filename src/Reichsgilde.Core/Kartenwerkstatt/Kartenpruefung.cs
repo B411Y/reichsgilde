@@ -320,6 +320,11 @@ public static class Kartenpruefung
             Marktplaetze();
             Vorkommen();
             yield return 0;
+            if (_e.Gebaeude.Any(g => g.Katalog == Stadtkarte.MarktringKatalog))
+            {
+                Teil = "Marktplatz mit Ringfahrbahn";
+                foreach (var schritt in Marktringe()) yield return schritt;
+            }
             Teil = "Mauern und Häfen";
             Mauern();
             Haefen();
@@ -404,7 +409,7 @@ public static class Kartenpruefung
 
             if (InDerStadt(g.Punkt))
             {
-                if (g.Katalog != "markt") GassenUeberHaus(g);
+                if (!Stadtkarte.IstMarkt(g.Katalog)) GassenUeberHaus(g);
             }
             else if (b.Art is Bausteinart.Umlandbetrieb or Bausteinart.Umlandstelle) WegeUeberUmland(g);
             ZonenAbstand(g);
@@ -729,9 +734,9 @@ public static class Kartenpruefung
         /// </summary>
         private void Marktplaetze()
         {
-            if (!_e.Gebaeude.Any(g => g.Katalog == Stadtkarte.MarktKatalog) && !_e.Fluesse.Any() && !_e.Seen.Any())
+            if (!_e.Gebaeude.Any(g => Stadtkarte.IstMarkt(g.Katalog)) && !_e.Fluesse.Any() && !_e.Seen.Any())
                 Hinweis("marktbrunnen", "Kein Marktbrunnen und kein Gewässer. Setze einen Marktplatz mit festem Brunnen oder zeichne einen Fluss, Bach, See oder Teich ein.", null);
-            foreach (var g in _e.Gebaeude.Where(g => g.Katalog == Stadtkarte.MarktKatalog))
+            foreach (var g in _e.Gebaeude.Where(g => Stadtkarte.IstMarkt(g.Katalog)))
             {
                 var ecken = g.Ecken();
                 if (ecken.Count == 0) continue;
@@ -739,6 +744,42 @@ public static class Kartenpruefung
                                               && Kartengeometrie.AbstandVielecke(ecken, w.Linie, false) <= Karrennetz.Fang);
                 if (!beruehrt)
                     Hinweis("markt", $"{Wer(g)}: Keine Karrenstraße berührt den Marktplatz – die Karren kommen nur über Gassen oder Fußwege hin oder halten an der nächsten Straße (das letzte Stück zählt nicht).", g.Punkt, g.Kennung);
+            }
+        }
+
+        /// <summary>Die Regeln des Marktplatzes mit Ringfahrbahn (<see cref="Marktring.Pruefen"/>), auf der Karte, wie der Kern sie läse (ohne Höhen).</summary>
+        private IEnumerable<int> Marktringe()
+        {
+            // Ein unvollständiger Anschluss lässt sich nicht einlesen: hier mit seinem Ort melden, auch neben anderen Fehlern
+            var vollstaendig = true;
+            foreach (var g in _e.Gebaeude)
+                if (g.Katalog == Stadtkarte.MarktringKatalog && g.Anschluesse is { } anschluesse)
+                    foreach (var (nummer, text) in Marktring.Unvollstaendig(anschluesse))
+                    {
+                        Fehler("marktring", $"{Wer(g)}: {text}", Marktring.OrtDesAnschlusses(anschluesse, nummer, g.Punkt, g.Drehung), g.Kennung);
+                        vollstaendig = false;
+                    }
+            if (!vollstaendig) yield break;
+            Stadtkarte? karte = null;
+            try
+            {
+                var knoten = _e.ZuJsonKnoten();
+                knoten.Remove("hoehen");
+                karte = Stadtkarte.AusJson(knoten.ToJsonString(), _e.Katalog);
+            }
+            catch (KartenFehler e)
+            {
+                // meist ein Fehler, den eine andere Regel schon meldet
+                if (_b.All(b => b.Schwere != Schwere.Fehler)) Fehler("marktring", e.Message, null);
+            }
+            if (karte is null) yield break;
+            yield return 0;
+            _ = karte.Fronten;
+            yield return 0;
+            foreach (var g in karte.Marktplaetze.Where(g => g.Katalog == Stadtkarte.MarktringKatalog))
+            {
+                _b.AddRange(Marktring.Pruefen(karte, g));
+                yield return 0;
             }
         }
 
@@ -1128,7 +1169,7 @@ public static class Kartenpruefung
                 foreach (var g in _e.Gebaeude)
                 {
                     var haus = g.Ecken(ohneVorplatz: true);
-                    if (haus.Count == 0 || g.Art == Bausteinart.Sonderbau && g.Katalog == "markt") continue;
+                    if (haus.Count == 0 || g.Art == Bausteinart.Sonderbau && Stadtkarte.IstMarkt(g.Katalog)) continue;
                     if (Rahmen.Um(haus).Abstand(wr) >= breite / 2) continue;
                     // Ein Weg, der an diesem Haus beginnt oder endet (Tür, Hof, Halteplatz), gehört zu ihm.
                     if (Kartengeometrie.AbstandVielecke(Ecken(g), new[] { linie[0] }, false) < 3

@@ -26,15 +26,22 @@ public partial class Stadtansicht
     private void MarktplaetzeVergeben(Stadtwirtschaft w, double jetzt)
     {
         _platzvorfahrt.Beginnt();
-        if (_begehbar is null) return;
-        foreach (var s in _marktsteuerung.Values) s.KernBeginnt();
+        if (_begehbar is null || _simulation is not { } sim) return;
+        var minutenJeSekunde = sim.Takt.TicksProSekunde / sim.Takt.Tempo; // je nach eingestellter Jahresdauer
+        foreach (var s in _marktsteuerung.Values) s.KernBeginnt(minutenJeSekunde);
         foreach (var (betrieb, ansicht) in _betriebe)
             for (var i = 0; i < betrieb.Karren.Count; i++)
             {
                 var k = betrieb.Karren[i];
-                if (Marktstand(k, w) is not { } stand || MarktanfahrtVon(KarrenWeg(ansicht), k.Typ, KarrenSpurVon(ansicht))?.Zufahrt is not { } zufahrt) continue;
+                if (w.BuchungVon(k) is not null || Marktstand(k, w) is not { } stand || MarktanfahrtVon(KarrenWeg(MarktansichtVon(k, ansicht)), k.Typ, KarrenSpurVon(ansicht))?.Zufahrt is not { } zufahrt) continue;
                 MarktsteuerungVon(zufahrt).KernMelden(k, stand, k.Ankunft, betrieb.Name, k.Name, i, jetzt, Marktparkplaetze.HatPlatz(k.Typ));
             }
+        // Gebuchte Fahrten gleich aus der Buchung, vor jeder Bewegung: Im Bild gibt es sie erst nach der Abfahrt, für einen Hof nahe der Zufahrt zu spät
+        if (_marktsteuerung.Count > 0)
+            foreach (var betrieb in _betriebe.Keys)
+                foreach (var k in betrieb.Karren)
+                    if (w.Karrenbahn(k) is { Count: >= 2 } bahn)
+                        foreach (var s in _marktsteuerung.Values) s.GebuchtMelden(k, bahn, jetzt, _karren.TryGetValue(k, out var a) && a is { Gebucht: not null, Deckkraft: > 0f });
         foreach (var s in _marktsteuerung.Values)
         {
             s.KernFertig(jetzt, w.Daten.Logistik.VerweilenMinuten);
@@ -64,6 +71,7 @@ public partial class Stadtansicht
 
     private (Marktzufahrt Zufahrt, Marktbild Bild)? MarktortVon(KarrenAnsicht a)
     {
+        if (a.Gebucht is not null) return null; // gebuchte Fahrten kennen keine Schlange am Marktrand
         if (a.Parken is { } p) return (p.Zufahrt, new(p.Phase, p.Platz.Nummer, false, 0f, null, a.Typ, false, a.WegRef is { } w && MarktanfahrtVon(w, a.Typ, a.Spur)?.Ecke == true));
         if (a.Deckkraft <= 0f || (a.Sonder ? a.SonderWeg : a.WegRef) is not { } weg || a.Fahrt.Phase is not (Karrenphase.Hin or Karrenphase.Heim)) return null;
         var deichsel = (float)(a.Lauf?.Deichsel ?? 0);
@@ -124,8 +132,16 @@ public partial class Stadtansicht
         var sekunden = sim.Takt.IstPausiert ? 0 : delta * sim.Takt.Tempo;
         var heim = fort || zug.Fahrt > k.Fahrt.Fahrt || zug.Etappe is Etappe.Zurueck or Etappe.Hof;
         var verweilen = _wirtschaft?.Daten.Logistik.VerweilenMinuten ?? 0;
-        var deck = Karrenblende.Schritt(k.Deckkraft, true, (float)delta, false);
-        var fertig = p.Weiter(lauf, sekunden, jetzt, heim, p.Phase != Parkphase.Stand || deck >= 1f && steuerung.DarfAusfahren(karren), verweilen);
+        // Zu lange von gebuchten Wagen aufgehalten: Er blendet auf dem Platz aus, dann gilt der Kern wie außerhalb des Bildes
+        var auf = p.Phase == Parkphase.Stand && steuerung.GibtAuf(karren, heim, jetzt) || steuerung.Eingeholt(p, jetzt);
+        var deck = Karrenblende.Schritt(k.Deckkraft, !auf, (float)delta, false);
+        if (auf && deck <= 0f)
+        {
+            (k.Parken, k.VomKern, k.Geschwindigkeit) = (null, !fort, 0f);
+            k.Fahrt = new(Karrenphase.Halt, k.Fahrt.Fahrt, haltM, 0f);
+            return true;
+        }
+        var fertig = p.Weiter(lauf, sekunden, jetzt, heim, p.Phase != Parkphase.Stand || deck >= 1f && !auf && steuerung.DarfAusfahren(karren), verweilen);
         k.Geschwindigkeit = sekunden > 0 ? (float)Math.Min(p.Tempo * sim.Takt.Tempo, KarrenMaxTempo) : 0f;
         k.Fahrt = p.Phase switch
         {

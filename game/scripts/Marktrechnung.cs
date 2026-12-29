@@ -203,9 +203,10 @@ public static class Marktrechnung
     private const string KeinKarren = "Dieser Betrieb hat keinen Karren.";
     private const string KeinFreierKarren = "Kein freier Karren: Keiner dieses Betriebs steht hier bereit.";
 
+    // Wer auf seine gebuchte Abfahrt wartet, hat schon eine Fahrt
     private static List<int> KarrenHier(Stadtwirtschaft w, Konto konto, Betrieb b) =>
         Enumerable.Range(0, b.Karren.Count)
-            .Where(i => b.Karren[i].Zustand == KarrenZustand.AmBetrieb && b.Karren[i].StandortVon(w) == b && w.KarrenBefehlVerboten(konto, b, i) is null)
+            .Where(i => b.Karren[i].Zustand == KarrenZustand.AmBetrieb && b.Karren[i].StandortVon(w) == b && w.BuchungVon(b.Karren[i]) is null && w.KarrenBefehlVerboten(konto, b, i) is null)
             .ToList();
 
     /// <summary>Die Ladeflächen des Karrens nacheinander (Ware null: frei).</summary>

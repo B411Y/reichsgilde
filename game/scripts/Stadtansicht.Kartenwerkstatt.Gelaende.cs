@@ -488,7 +488,7 @@ public partial class Stadtansicht
 
     /// <summary>Ist noch Nacharbeit nach einem Strich übrig – auch die Natur, der Grasteppich, die Wegeschicht und die Prüfung in Häppchen (für die Messung)?</summary>
     public bool WerkstattNacharbeitOffen => _wsNacharbeit.Count > 0 || NaturOffen || _grasLaeufe.Count > 0 || _grasNeu.Count > 0 || _schichtVeraltet.Count > 0 || _wsStoffAuftraege.Count > 0 || _torErdeVeraltet || _torErdeLauf is not null || _wsFehlerNeu
-        || _wsWasserNeu || _wsWegeNeu || _wsUebergaengePruefen || _wsWasserLauf is not null || _wsNetzNeu || _wsNetzLauf is not null;
+        || _wsWasserNeu || _wsWegeNeu || _wsUebergaengePruefen || _wsWasserLauf is not null || _wsNetzNeu || _wsNetzLauf is not null || _wsMarktNeu;
 
     /// <summary>Wofür noch Arbeit offen ist (für die Messung).</summary>
     public string WerkstattOffenText() =>

@@ -29,7 +29,7 @@ public partial class Stadtansicht
     };
 
     /// <summary>Gebaute Sonderwege (Herkunft, Ziel, Heimat; Betriebsnamen, leer = Markt). Fällt weg, wenn sich die Betriebe ändern.</summary>
-    private readonly Dictionary<(string Von, string Nach, string Heimat, bool Hafen), Vector3[]?> _karrenSonderwege = new();
+    private readonly Dictionary<(string Von, string Nach, string Heimat, bool Hafen, string Markt), Vector3[]?> _karrenSonderwege = new();
     private int _karrenSonderwegeBetriebe = -1;
 
     /// <summary>Wo der Karren eines Betriebs am Markt hält (Ende seines Weges); null ohne Weg.</summary>
@@ -38,6 +38,10 @@ public partial class Stadtansicht
     /// <summary>Wo der Karren eines Betriebs am Marktplatz (<paramref name="hafen"/> false) oder am Hafen (true) hält (Ende seines Weges dorthin); null ohne Weg.</summary>
     private Vector3? KarrenHandelsortHalt(Betrieb betrieb, bool hafen) =>
         _betriebe.TryGetValue(betrieb, out var a) && KarrenWeg(a, hafen) is { Length: >= 2 } weg ? weg[^1] : null;
+
+    /// <summary>Wie oben, an dem Marktplatz, an dem dieser Karren gerade handelt (<see cref="MarktansichtVon"/>).</summary>
+    private Vector3? KarrenHandelsortHalt(Karren karren, bool hafen) =>
+        _betriebe.TryGetValue(karren.Heimat, out var a) && KarrenWeg(hafen ? a : MarktansichtVon(karren, a), hafen) is { Length: >= 2 } weg ? weg[^1] : null;
 
     /// <summary>
     /// Der Weg einer Sonderfahrt von <paramref name="von"/> nach <paramref name="nach"/> (null: der Markt): Betrieb → Markt der Weg des Betriebs bis zum Halt und weiter auf dem Weg des Kerns, um den Brunnen herum,
@@ -48,15 +52,15 @@ public partial class Stadtansicht
     {
         if (_wirtschaft is not { } w) return null;
         if (_karrenSonderwegeBetriebe != _betriebe.Count) { _karrenSonderwege.Clear(); _karrenSonderwegeBetriebe = _betriebe.Count; }
-        var schluessel = (von?.Name ?? "", nach?.Name ?? "", karren.Heimat.Name, hafen);
+        var schluessel = (von?.Name ?? "", nach?.Name ?? "", karren.Heimat.Name, hafen, karren.MarktKennung ?? "");
         if (_karrenSonderwege.TryGetValue(schluessel, out var bekannt)) return bekannt;
         Vector3[]? weg = null;
         var fehlte = _wegFehlt;
-        var heimatHalt = KarrenHandelsortHalt(karren.Heimat, hafen);
+        var heimatHalt = KarrenHandelsortHalt(karren, hafen);
         if (von is null && nach is null)
         {
             // K4: von einem Handelsort zum anderen (Markt ↔ Hafen): vom Halt des einen über die Strecke des Kerns zum Halt des anderen (Ziel ist der Hafen, wenn hafen)
-            var anfang = KarrenHandelsortHalt(karren.Heimat, !hafen);
+            var anfang = KarrenHandelsortHalt(karren, !hafen);
             var liste = new List<Vector3>();
             if (anfang is { } a0) liste.Add(a0);
             foreach (var p in w.StreckeZwischenHandelsorten(karren.Heimat, hafen)?.Punkte ?? [])

@@ -220,6 +220,14 @@ Messung nur in der Gesichtsfläche (OKLab mal 100; Spalten ab „Augenhöhle“:
 | Reste (AL-1, Nutzer „ja“) | Gelöscht: `schmied_s1.glb`, `schmied_s1_gerade.glb`, `kirchenmoebel/bank_4.glb`, `bank_6.glb` (nirgends geladen). Die Bauskripte bleiben. | 23.12.2026 |
 | Export (AL-2, Nutzer „ja“) | 120 Bauvorlagen-Texturen bleiben im Projekt, gehen aber nicht ins Spiel (`game/export_presets.cfg`). `strohdach_tripo_albedo_v3d.jpg` geht weiter mit: `props/fuellung_heuschober.glb` verweist darauf. | 23.12.2026 |
 
+### Platz mit Ringfahrbahn `markt_ring` (Heumarkt in Köln, PR #745)
+
+| Was | Entscheidung / Stand | Datum |
+|---|---|---|
+| Inhalt | Nur Anker, kein Netz: `Anker_Stand1`–`12`, zwei Plauderrunden, `Anker_Weg1`–`12`. Stände, Waren und Leute kommen zur Laufzeit aus `marktstaende.glb`, der Brunnen aus `ziehbrunnen.glb` wie auf jedem Markt. | 27.12.2026 |
+| Brunnen | Nicht der Laufbrunnen aus `brunnen.py` (Stufe bis 2,77 m), den das Spiel seit 14.12.2026 überall ausblendet; er passt nicht in den Halbmesser von 1,0 m. | 27.12.2026 |
+| Weggelassen | Marktkreuz und Bänke: Ihre Plätze lägen in der Fahrbahn. | 27.12.2026 |
+| Bilder | `docs/modelle/markt_ring-*.png`: In Blender zusammengesetzt wie im Spiel, mit einfachem grauem Boden. Neu bauen mit `markt.py -- --nur-ring`, die beiden anderen Marktmodelle bleiben dabei unberührt. | 27.12.2026 |
 ### Fingerknochen von Menschen und Elben in die Finger gesetzt (PR #…)
 
 | Was | Entscheidung / Stand | Datum |

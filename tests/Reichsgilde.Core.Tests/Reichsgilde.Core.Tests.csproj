@@ -116,6 +116,10 @@
     <Compile Include="..\..\game\scripts\Streifengang.cs" Link="Gehtempo\Streifengang.cs" />
     <!-- Die Marktrunde der Streife (Haltepunkte um den Platz, Mindestlänge) – StreifeMarktrundeTests.cs -->
     <Compile Include="..\..\game\scripts\Marktrunde.cs" Link="Gehtempo\Marktrunde.cs" />
+    <!-- Stände und Brunnen auf einem geneigten Marktplatz – StandbodenTests.cs -->
+    <Compile Include="..\..\game\scripts\Standboden.cs" Link="Gehtempo\Standboden.cs" />
+    <!-- Waren auf den Marktständen, Zweitstände am Ringplatz – MarktauslageTests.cs -->
+    <Compile Include="..\..\game\scripts\Marktauslage.cs" Link="Gehtempo\Marktauslage.cs" />
     <!-- Die Spuren der Passanten (Rechtsverkehr, Schwanken, weiche Übergänge) – PassantenspurTests.cs -->
     <Compile Include="..\..\game\scripts\Passantenspur.cs" Link="Gehtempo\Passantenspur.cs" />
     <!-- Reihenabstand, Markise und Marktmöbel der Karren – KarrenFahrtTests.cs -->
@@ -127,6 +131,8 @@
     <Compile Include="..\..\game\scripts\Gespannlauf.cs" Link="Gehtempo\Gespannlauf.cs" />
     <!-- Ausholen an engen Straßenecken – WegbogenTests.cs -->
     <Compile Include="..\..\game\scripts\Wegbogen.cs" Link="Gehtempo\Wegbogen.cs" />
+    <!-- Der Bogen um eine Straßenecke gleich neben einem festen Stück der Buchungsfahrt – HeumarktPruefzielTests.cs -->
+    <Compile Include="..\..\game\scripts\Eckbogen.cs" Link="Gehtempo\Eckbogen.cs" />
     <!-- Karren parken am Marktrand: Bahnen, Raumprüfung, Vergabe – MarktparkTests.cs -->
     <Compile Include="..\..\game\scripts\Marktparkraum.cs" Link="Gehtempo\Marktparkraum.cs" />
     <Compile Include="..\..\game\scripts\Marktparkplaetze.cs" Link="Gehtempo\Marktparkplaetze.cs" />
@@ -134,6 +140,8 @@
     <Compile Include="..\..\game\scripts\Marktsteuerung.cs" Link="Gehtempo\Marktsteuerung.cs" />
     <!-- Karren verschiedener Betriebe auf derselben Straße und die Fahrt über den Marktplatz (KarrenkolonneTests.cs) -->
     <Compile Include="..\..\game\scripts\Karrenkolonne.cs" Link="Gehtempo\Karrenkolonne.cs" />
+    <!-- Gebuchte Fahrten am Platz mit Ringfahrbahn – BuchungsfahrtTests.cs -->
+    <Compile Include="..\..\game\scripts\Buchungsfahrt.cs" Link="Gehtempo\Buchungsfahrt.cs" />
     <Compile Include="..\..\game\scripts\Platzspur.cs" Link="Gehtempo\Platzspur.cs" />
     <Compile Include="..\..\game\scripts\Marktschlange.cs" Link="Gehtempo\Marktschlange.cs" />
     <!-- Ausweichen der Passanten (Schicht 4) und ihr Einstieg auf das nächste Wegstück – PassantenausweichenTests.cs, PassantenwegeTests.cs -->

@@ -23,7 +23,18 @@ static class StreifeMarktrundeTests
     }
 
     static readonly Lazy<Stadtkarte> Koeln = new(() => Stadtkarte.AusDatei(Spielordner("karten", "koeln.json")));
-    static readonly Lazy<Karrennetz> KoelnNetz = new(() => Karrennetz.Von(Koeln.Value, marktlinien: true, alleWege: true));
+    /// <summary>
+    /// Die Wege samt den Linien zur Mitte der Plätze: Fußgänger gehen auch gerade über den Platz mit Ringfahrbahn, Karren nicht. <paramref name="alleWege"/> verbindet auch die
+    /// Gassen mit der Mitte (am Heumarkt die beiden am Malzbüchel); das Gassennetz des Spiels tut das nicht (<c>Stadtansicht.Anschliessen</c>).
+    /// </summary>
+    static Karrennetz Netz(bool alleWege)
+    {
+        var karte = Koeln.Value;
+        var linien = karte.Wege.Select(w => (IReadOnlyList<Kartenort>)w.Verlauf.Select(Kartenort.Aus).ToList()).Concat(Karrennetz.Marktlinien(karte, alleWege: alleWege).Select(l => l.Linie)).ToList();
+        return new Karrennetz(linien, karte.Gelaendeform);
+    }
+
+    static readonly Lazy<Karrennetz> MitGassen = new(() => Netz(alleWege: true)), WieImSpiel = new(() => Netz(alleWege: false));
 
     /// <summary>Die Marktplätze der Karte: Mitte und halbe Kantenlänge des Pflasters.</summary>
     static List<((float X, float Z) Mitte, float Halb)> Maerkte(Stadtkarte karte) =>
@@ -69,23 +80,23 @@ static class StreifeMarktrundeTests
     static ((float X, float Z) Mitte, float Halb) NaechsterMarkt(List<((float X, float Z) Mitte, float Halb)> maerkte, (float X, float Z) p) =>
         maerkte.OrderBy(m => Math.Max(0, Math.Max(Math.Abs(p.X - m.Mitte.X), Math.Abs(p.Z - m.Mitte.Z)) - m.Halb)).First();
 
-    static (List<(float X, float Z)> Runde, float Laenge) RundeVon((float X, float Z) tuer, float dichte)
+    static (List<(float X, float Z)> Runde, float Laenge) RundeVon((float X, float Z) tuer, float dichte, Karrennetz netz)
     {
         var markt = NaechsterMarkt(Maerkte(Koeln.Value), tuer);
-        var runde = Marktrunde.Planen(tuer, markt.Mitte, markt.Halb, Wegpunkte(Koeln.Value, markt.Mitte, dichte), (a, b) => Weg(KoelnNetz.Value, a, b));
+        var runde = Marktrunde.Planen(tuer, markt.Mitte, markt.Halb, Wegpunkte(Koeln.Value, markt.Mitte, dichte), (a, b) => Weg(netz, a, b));
         Pruefe.Wahr(runde is not null, $"Marktrunde ab {tuer} geplant");
         return runde!.Value;
     }
 
     /// <summary>Jeder Punkt der Runde (außer der Tür an Anfang und Ende) liegt auf einem Weg der Karte oder auf dem Pflaster eines Marktes.</summary>
-    static void AufWegen(List<(float X, float Z)> runde)
+    static void AufWegen(List<(float X, float Z)> runde, Karrennetz netz)
     {
         var maerkte = Maerkte(Koeln.Value);
         for (var i = 1; i < runde.Count - 1; i++)
         {
             var p = runde[i];
             var aufPflaster = maerkte.Any(m => Math.Abs(p.X - m.Mitte.X) <= m.Halb + 1 && Math.Abs(p.Z - m.Mitte.Z) <= m.Halb + 1);
-            var abstand = KoelnNetz.Value.AbstandZumWeg(new Kartenort(p.X, p.Z)) ?? double.MaxValue;
+            var abstand = netz.AbstandZumWeg(new Kartenort(p.X, p.Z)) ?? double.MaxValue;
             Pruefe.Wahr(aufPflaster || abstand < 0.5, $"Punkt {p.X:0.0}|{p.Z:0.0} der Runde liegt {abstand:0.0} m neben dem Weg");
         }
         // die Stücke dazwischen: alle 2 m auf einem Weg oder dem Pflaster (keine Abkürzung quer durch Häuser)
@@ -98,7 +109,7 @@ static class StreifeMarktrundeTests
                 var t = (float)s / schritte;
                 var q = (a.X + (b.X - a.X) * t, a.Z + (b.Z - a.Z) * t);
                 var aufPflaster = maerkte.Any(m => Math.Abs(q.Item1 - m.Mitte.X) <= m.Halb + 1 && Math.Abs(q.Item2 - m.Mitte.Z) <= m.Halb + 1);
-                var abstand = KoelnNetz.Value.AbstandZumWeg(new Kartenort(q.Item1, q.Item2)) ?? double.MaxValue;
+                var abstand = netz.AbstandZumWeg(new Kartenort(q.Item1, q.Item2)) ?? double.MaxValue;
                 Pruefe.Wahr(aufPflaster || abstand < 0.5, $"Stück bei {q.Item1:0.0}|{q.Item2:0.0} liegt {abstand:0.0} m neben dem Weg");
             }
         }
@@ -108,21 +119,23 @@ static class StreifeMarktrundeTests
     {
         ("Streife: Köln, Marktrunde ab dem Wachhaus am Heumarkt ist 150–400 m lang, auf Wegen, umläuft den Platz und endet an der Tür", () =>
         {
-            // das Wachhaus der Gardisten-Partie steht an der Rheingasse vor dem Heumarkt (Tür zur Rheingasse; bis 16.11.2026 der Werkstattplatz S1)
+            // das Wachhaus der Gardisten-Partie steht rechts der Rheingasse am Heumarkt (Tür zur Rheingasse, also nach Westen; bis 16.11.2026 der Werkstattplatz S1)
             var platz = FesteStartorte.Fuer("koeln", 1)[0].Werkstatt;
-            var tuer = ((float)platz.X + 6f, (float)platz.Z);
+            var tuer = ((float)platz.X - 6f, (float)platz.Z);
+            foreach (var (art, netz) in new[] { ("mit Gassen", MitGassen.Value), ("wie im Spiel", WieImSpiel.Value) })
             foreach (var dichte in new[] { 1000f, 10f, 4f }) // nur die Stützpunkte, alle 10 m, alle 4 m ein Knoten
             {
-            var (runde, laenge) = RundeVon(tuer, dichte);
-            Pruefe.Wahr(laenge >= Marktrunde.MindestLaenge && laenge <= Marktrunde.HoechstLaenge, $"Länge {laenge:0} m (Knoten alle {dichte} m)");
-            Pruefe.Wahr(Marktrunde.DoppeltAnteil(runde) <= Marktrunde.HoechstDoppelt, $"doppelt gegangen {Marktrunde.DoppeltAnteil(runde):P0} (Knoten alle {dichte} m)");
+            var (runde, laenge) = RundeVon(tuer, dichte, netz);
+            Console.WriteLine($"STREIFE {art}, Knoten alle {dichte} m: {laenge:0} m, doppelt {Marktrunde.DoppeltAnteil(runde):P1}");
+            Pruefe.Wahr(laenge >= Marktrunde.MindestLaenge && laenge <= Marktrunde.HoechstLaenge, $"Länge {laenge:0} m ({art}, Knoten alle {dichte} m)");
+            Pruefe.Wahr(Marktrunde.DoppeltAnteil(runde) <= Marktrunde.HoechstDoppelt, $"doppelt gegangen {Marktrunde.DoppeltAnteil(runde):P0} ({art}, Knoten alle {dichte} m)");
             Pruefe.Gleich(tuer, runde[0]);
             Pruefe.Gleich(tuer, runde[^1]);
-            AufWegen(runde);
+            AufWegen(runde, netz);
             // umläuft den Heumarkt: Punkte auf mindestens drei Seiten (im Osten fließt der Rhein)
-            var heumarkt = Maerkte(Koeln.Value).Single(m => m.Mitte == (37f, 110f));
+            var heumarkt = Maerkte(Koeln.Value).Single(m => m.Mitte == (16f, 97.5f));
             var seiten = runde.Where(p => Marktrunde.Abstand(p, heumarkt.Mitte) > heumarkt.Halb + 10)
-                .Select(p => (p.X - 37f, p.Z - 110f)).Select(d => Math.Abs(d.Item2) >= Math.Abs(d.Item1) ? (d.Item2 < 0 ? 0 : 2) : (d.Item1 > 0 ? 1 : 3)).Distinct().Count();
+                .Select(p => (p.X - 16f, p.Z - 97.5f)).Select(d => Math.Abs(d.Item2) >= Math.Abs(d.Item1) ? (d.Item2 < 0 ? 0 : 2) : (d.Item1 > 0 ? 1 : 3)).Distinct().Count();
             Pruefe.Wahr(seiten >= 3, $"Runde auf {seiten} Seiten des Heumarkts");
             // bleibt in der Stadt (die Stadtmauer liegt 40 m südlich des Heumarkts)
             Pruefe.Wahr(runde.All(p => InDerStadt(Koeln.Value, p) || p.Z >= 149), "Runde innerhalb der Mauer (das Tor am Ende der Rheingasse zählt mit)");
@@ -134,16 +147,17 @@ static class StreifeMarktrundeTests
             var maerkte = Maerkte(Koeln.Value);
             var plaetze = FesteStartorte.Fuer("koeln", 8).Select(o => o.Werkstatt).ToList();
             Pruefe.Wahr(plaetze.Count >= 5, $"{plaetze.Count} Werkstätten");
+            foreach (var netz in new[] { MitGassen.Value, WieImSpiel.Value })
             foreach (var platz in plaetze)
             {
                 var tuer = ((float)platz.X, (float)platz.Z);
-                var (runde, laenge) = RundeVon(tuer, 10f);
+                var (runde, laenge) = RundeVon(tuer, 10f, netz);
                 var markt = NaechsterMarkt(maerkte, tuer);
                 // ein Wachhaus weit vom Markt: hin und zurück ist schon länger als die Höchstlänge – dann mindestens das
                 var hinUndZurueck = 2 * Marktrunde.Abstand(tuer, markt.Mitte);
                 Pruefe.Wahr(laenge >= Marktrunde.MindestLaenge, $"{platz.X} | {platz.Z}: {laenge:0} m");
                 Pruefe.Wahr(laenge <= Math.Max(Marktrunde.HoechstLaenge, 2.5f * hinUndZurueck), $"{platz.X} | {platz.Z}: {laenge:0} m, Luftlinie hin und zurück {hinUndZurueck:0} m");
-                AufWegen(runde);
+                AufWegen(runde, netz);
             }
         }),
 

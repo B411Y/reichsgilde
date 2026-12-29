@@ -112,6 +112,22 @@ static class Datenpfad
     }
 
     /// <summary>
+    /// Die echten Daten mit dem Karrentempo bis Datenversion 116 (1,0 / 0,8 / 1,3 statt 1,1 / 0,88 / 1,43). Für Tests, die einen Ablauf von davor
+    /// festhalten oder einen Aufbau brauchen, in dem die Karren nicht hinterherkommen.
+    /// </summary>
+    public static string OhneKarrentempo(string? json = null)
+    {
+        json = Ausgangstext(json);
+        foreach (var (neu, alt) in new[] { ("1.1", "1.0"), ("0.88", "0.8"), ("1.43", "1.3") })
+        {
+            var zeile = $"\n        \"tempo\": {neu}\n";
+            if (json.Split(zeile).Length != 2) throw new InvalidDataException($"Das Karrentempo {neu} steht nicht wie erwartet in den Daten – Datenpfad.OhneKarrentempo anpassen.");
+            json = json.Replace(zeile, $"\n        \"tempo\": {alt}\n", StringComparison.Ordinal);
+        }
+        return json;
+    }
+
+    /// <summary>
     /// Die echten Daten wie vor „Dieb und Geldleiher gebremst, Gardist gestärkt“ (Datenversion 101): Taschendiebe 0,009 je Stunde gefasst (Stufen 1; 0,8; 0,6),
     /// Ausfall der Stadtkunden 0,2 × 0,1, Wechselgebühr 0,0095, ohne Kundschaft, Sold der Wache 0,9 je Minute. Für Tests, die einen Ablauf von davor festhalten.
     /// </summary>

@@ -38,40 +38,44 @@ static class KiUmlandTests
             if (!ki.Konto.Beherrscht(beruf)) ki.Konto.BerufLernen(beruf);
     }
 
+    static void GebremsterHolzschlag(Wirtschaftsdaten daten)
+    {
+        var pfad = Altkarte.Pfad("koeln");
+        var haeuser = Kartenhaeuser.Anzahl(File.ReadAllText(pfad));
+        var (sim, _) = Partieaufbau.Erstellen(
+            Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Schwierigkeit = Schwierigkeit.Schwer },
+            daten, FesteStartorte.Partie("koeln", new NeuePartie(Rivalen: haeuser, Aufstellung: Aufstellungsart.Vorgabe)), karte: Stadtkarte.AusDatei(pfad));
+        var w = sim.Wirtschaft!;
+        var holz = w.Betriebe.Single(b => b.Name == "Holzschlag Hardevust");
+        var ki = w.Rivalen.Single(r => r.Konto == holz.Konto);
+        var jahr = sim.Zeit.Jahr;
+        while (sim.Zeit.Jahr == jahr) sim.Tick();
+        var vorher = holz.StillstandMinutenVorjahr / (double)holz.Arbeitsminuten;
+        Console.WriteLine($"      Großer Pferdekarren {daten.Logistik.Karren["Großer Pferdekarren"].Tempo} m/s: Stillstand {vorher:P1}");
+        Pruefe.Wahr(vorher >= ki.Profil.StillstandFuerKarrenkauf, $"Stillstand {vorher:P0}");
+        // „Ordnungsliebend“ (+20 Lager): Seit Datenversion 79 rechnet auch der Kern mehr Lager nach dem Durchfluss (werkstatt.jedeWirkungRechnen,
+        // ohne den Schalter 0 – PersonalNacharbeitTests); die KI zieht diesen Teil ab und rechnet hier wie beim Karrenkauf, nicht doppelt
+        var kernLager = w.Personal.MehrgewinnJeJahr(holz, "Ordnungsliebend");
+        Pruefe.Wahr(kernLager > 0 && Math.Abs(kernLager - w.Werkstaetten.LagerMehrgewinn(holz, 20)) < 1e-9, $"Kern {kernLager}");
+        var jetzt = holz.Karren.Sum(k => ki.Durchfluss(holz, k.Typ));
+        var mehr = holz.Karren.Sum(k => ki.Durchfluss(holz, k.Typ, holz.LagerKapazitaetJeWare + 20));
+        Pruefe.Wahr(mehr > jetzt * 1.2, $"Durchfluss {jetzt} → {mehr}");
+        var jahreswert = Kalkulation.Leistung(w, holz) * holz.Arbeitsminuten * ki.WertJeArbeitsminute(holz);
+        var lager = ki.EigenschaftWert(holz, "Ordnungsliebend");
+        Pruefe.Wahr(Math.Abs(lager - (vorher - DetMathe.Pow(vorher, mehr / jetzt)) * jahreswert) < 1e-9, $"Lager {lager}");
+        // Mehr Förderung bringt nur für den Teil, der auch weggefahren wird
+        foreach (var k in new[] { "Kraeftig", "GutesAuge" })
+            Pruefe.Wahr(Math.Abs(ki.EigenschaftWert(holz, k) - w.Personal.MehrgewinnJeJahr(holz, k) * (1 - vorher)) < 1e-9, k);
+        Pruefe.Wahr(lager > ki.EigenschaftWert(holz, "Kraeftig") && lager > ki.EigenschaftWert(holz, "GutesAuge"), "Lager gewinnt");
+        // In einer Werkstatt bleibt es bei der Rechnung des Kerns
+        var werkstatt = w.Betriebe.First(b => b.IstWerkstatt && b.Konto == ki.Konto);
+        Pruefe.Gleich(w.Personal.MehrgewinnJeJahr(werkstatt, "Flink"), ki.EigenschaftWert(werkstatt, "Flink"));
+    }
+
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("KI-Umland: Im gebremsten Holzschlag (Köln, „Schwer“, ein Jahr) wählt der Vorarbeiter „Ordnungsliebend“ (mehr Lager: jeder Große Pferdekarren lädt 60 statt 40) – gerechnet wie beim Karrenkauf", () =>
-        {
-            var pfad = Altkarte.Pfad("koeln");
-            var haeuser = Kartenhaeuser.Anzahl(File.ReadAllText(pfad));
-            var (sim, _) = Partieaufbau.Erstellen(
-                Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Schwierigkeit = Schwierigkeit.Schwer },
-                Daten.Value, FesteStartorte.Partie("koeln", new NeuePartie(Rivalen: haeuser, Aufstellung: Aufstellungsart.Vorgabe)), karte: Stadtkarte.AusDatei(pfad));
-            var w = sim.Wirtschaft!;
-            var holz = w.Betriebe.Single(b => b.Name == "Holzschlag Hardevust");
-            var ki = w.Rivalen.Single(r => r.Konto == holz.Konto);
-            var jahr = sim.Zeit.Jahr;
-            while (sim.Zeit.Jahr == jahr) sim.Tick();
-            var vorher = holz.StillstandMinutenVorjahr / (double)holz.Arbeitsminuten;
-            Pruefe.Wahr(vorher >= ki.Profil.StillstandFuerKarrenkauf, $"Stillstand {vorher:P0}");
-            // „Ordnungsliebend“ (+20 Lager): Seit Datenversion 79 rechnet auch der Kern mehr Lager nach dem Durchfluss (werkstatt.jedeWirkungRechnen,
-            // ohne den Schalter 0 – PersonalNacharbeitTests); die KI zieht diesen Teil ab und rechnet hier wie beim Karrenkauf, nicht doppelt
-            var kernLager = w.Personal.MehrgewinnJeJahr(holz, "Ordnungsliebend");
-            Pruefe.Wahr(kernLager > 0 && Math.Abs(kernLager - w.Werkstaetten.LagerMehrgewinn(holz, 20)) < 1e-9, $"Kern {kernLager}");
-            var jetzt = holz.Karren.Sum(k => ki.Durchfluss(holz, k.Typ));
-            var mehr = holz.Karren.Sum(k => ki.Durchfluss(holz, k.Typ, holz.LagerKapazitaetJeWare + 20));
-            Pruefe.Wahr(mehr > jetzt * 1.2, $"Durchfluss {jetzt} → {mehr}");
-            var jahreswert = Kalkulation.Leistung(w, holz) * holz.Arbeitsminuten * ki.WertJeArbeitsminute(holz);
-            var lager = ki.EigenschaftWert(holz, "Ordnungsliebend");
-            Pruefe.Wahr(Math.Abs(lager - (vorher - DetMathe.Pow(vorher, mehr / jetzt)) * jahreswert) < 1e-9, $"Lager {lager}");
-            // Mehr Förderung bringt nur für den Teil, der auch weggefahren wird
-            foreach (var k in new[] { "Kraeftig", "GutesAuge" })
-                Pruefe.Wahr(Math.Abs(ki.EigenschaftWert(holz, k) - w.Personal.MehrgewinnJeJahr(holz, k) * (1 - vorher)) < 1e-9, k);
-            Pruefe.Wahr(lager > ki.EigenschaftWert(holz, "Kraeftig") && lager > ki.EigenschaftWert(holz, "GutesAuge"), "Lager gewinnt");
-            // In einer Werkstatt bleibt es bei der Rechnung des Kerns
-            var werkstatt = w.Betriebe.First(b => b.IstWerkstatt && b.Konto == ki.Konto);
-            Pruefe.Gleich(w.Personal.MehrgewinnJeJahr(werkstatt, "Flink"), ki.EigenschaftWert(werkstatt, "Flink"));
-        }),
+        ("KI-Umland: Im gebremsten Holzschlag (Köln, „Schwer“, ein Jahr) wählt der Vorarbeiter „Ordnungsliebend“ (mehr Lager: jeder Große Pferdekarren lädt 60 statt 40) – gerechnet wie beim Karrenkauf", () => GebremsterHolzschlag(Wirtschaftsdaten.AusJson(Datenpfad.OhneKarrentempo()))), // das Tempo bis Datenversion 116
+        ("KI-Umland: Derselbe Holzschlag mit dem heutigen Karrentempo ist weiter gebremst, und „Ordnungsliebend“ gewinnt genauso", () => GebremsterHolzschlag(Daten.Value)),
 
         ("KI-Umland: Die Fahrzeit einer freien Liegenschaft ist genau die, die der Kern nach der Pacht rechnet (Köln: nah, weit, an der Höchstdauer; alle Karrenarten)", () =>
         {

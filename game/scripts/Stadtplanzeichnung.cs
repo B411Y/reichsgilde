@@ -73,7 +73,7 @@ public sealed class Stadtplanzeichnung
     {
         var orte = karte.Mauern.SelectMany(m => m.Linie).Select(p => new Kartenort(p[0], p[1])).ToList();
         if (orte.Count < 3) orte.AddRange(karte.Bauzonen.Where(z => z.Art is Lage.Kern or Lage.Mauerring).SelectMany(z => z.Flaeche).Select(p => new Kartenort(p[0], p[1])));
-        foreach (var g in karte.Gebaeude.Where(g => g.Katalog == Stadtkarte.MarktKatalog || IstKirche(g.Katalog) || AmWasser(g.Katalog) || g.Katalog.Contains("rathaus")))
+        foreach (var g in karte.Gebaeude.Where(g => Stadtkarte.IstMarkt(g.Katalog) || IstKirche(g.Katalog) || AmWasser(g.Katalog) || g.Katalog.Contains("rathaus")))
         {
             var halb = (g.Grundriss is { } f ? Math.Max(f.Breite, f.Tiefe) : 10) / 2;
             orte.Add(new(g.Punkt[0] - halb, g.Punkt[1] - halb));
@@ -179,7 +179,7 @@ public sealed class Stadtplanzeichnung
         var (x, z) = (g.Punkt[0], g.Punkt[1]);
         var gross = g.Baustein?.Groesse is { Length: 2 } m ? (B: m[0] * g.Massstab, T: m[1] * g.Massstab) : (B: 10, T: 8);
         var vorn = Kartengeometrie.Dreh(0, 1, g.Drehung); // dorthin zeigt die Vorderseite
-        if (g.Katalog == Stadtkarte.MarktKatalog)
+        if (Stadtkarte.IstMarkt(g.Katalog))
         {
             var (hx, hz) = (gross.B / 2, gross.T / 2);
             if (Ausschnitt.Enthaelt(x, z, 20))

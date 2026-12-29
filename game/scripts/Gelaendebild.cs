@@ -1,3 +1,5 @@
+using Reichsgilde.Core.Bauen;
+
 namespace Reichsgilde;
 
 /// <summary>Höhen der Stadtansicht in Weltmetern. Die Simulation behält ihr eigenes Gelände.</summary>
@@ -40,6 +42,20 @@ internal static class Gelaendebild
             int i = (int)x, j = (int)z;
             return MathF.Max(boden, Dreieck(Punkte[i, j], Punkte[i + 1, j], Punkte[i + 1, j + 1], Punkte[i, j + 1], x - i, z - j));
         }
+    }
+
+    /// <summary>Die Trittfläche eines Gebäudes der Karte. Ein Marktplatz am Hang hat keine: Das Pflaster liegt auf dem Gelände, alles darauf folgt ihm.</summary>
+    internal static Fundament? Platte(Stadtkarte? karte, Kartengebaeude g, float halbX, float halbZ, float drehung, float hoehe, float tiefe) =>
+        karte?.FolgtDemBoden(g) == true || hoehe == 0 && tiefe == 0 ? null
+        : new Fundament((float)g.Punkt[0], (float)g.Punkt[1], halbX, halbZ, MathF.Sin(drehung), MathF.Cos(drehung), hoehe);
+
+    /// <summary>Die Höhe, auf der Figuren und Karren stehen: der Boden oder die höchste Trittfläche darüber.</summary>
+    internal static float FussHoehe(float x, float z, float boden, List<Fundament>? platten)
+    {
+        var h = boden;
+        if (platten is not null)
+            foreach (var platte in platten) h = MathF.Max(h, platte.Tritt(x, z, boden));
+        return h;
     }
 
     /// <summary>Abstand zum gedrehten Rechteck. Die letzte Schrittlänge vor der Sockelkante überbrückt den Absatz.</summary>

@@ -26,13 +26,30 @@ public sealed partial class Stadtwirtschaft
     /// ohne Karte, ohne Bauwesen, für Umland, mit alten Daten (vor Datenversion 65 hat die Strecke keinen Verlauf) oder ohne Weg zu einem Markt.
     /// Der beste ist dieselbe Strecke wie <see cref="FahrzeitAmBauort"/>; Plätze ohne Weg fehlen.
     /// </summary>
-    public IReadOnlyList<Fahrweg> FahrwegeAmBauort(WerkstattBauen ort)
+    public IReadOnlyList<Fahrweg> FahrwegeAmBauort(WerkstattBauen ort, string karrenTyp = "Handkarren")
     {
         if (Karte is not { } karte || Karrennetz is not { } netz || !Bauen.IstAktiv || !NachWeglaengeGerechnet
             || !Daten.Betriebsarten.TryGetValue(ort.Art, out var artDaten) || !artDaten.InDerStadt)
             return Array.Empty<Fahrweg>();
         var platz = Bauen.PlatzAmBauort(ort);
         var start = Karrenweg.Start(platz, ort.Art, artDaten, karte.Katalog);
+        if (Marktwege is { } amRing)
+        {
+            // Karten mit Ringfahrbahn: je Markt der kürzeste Rundweg dieser Karrenart (am neuen Platz über den besten Halt)
+            var klasse = Karrenmasse.Klasse(karrenTyp);
+            if (amRing.Markt(start, klasse) is not { } nah) return Array.Empty<Fahrweg>();
+            Fahrweg Als(Handelsweg w, bool best) => new(w.Ziel, w.Hin.Stuecke, w.Zurueck.Stuecke, w.Hin.Punkte, best);
+            var liste = new List<Fahrweg> { Als(nah, true) };
+            foreach (var m in karte.Marktplaetze)
+            {
+                if (ReferenceEquals(m, nah.Ziel)) continue;
+                var weg = ReferenceEquals(m, amRing.Ring.Platz)
+                    ? amRing.Halte(start, klasse).Aggregate((Handelsweg?)null, (a, b) => a is null || b.Kosten < a.Kosten - 1e-9 ? b : a)
+                    : amRing.Zu(m, start, klasse);
+                if (weg is not null) liste.Add(Als(weg, false));
+            }
+            return liste;
+        }
         var (hin, zurueck, bester, punkte) = StreckeWieImBild(start, karte, netz);
         if (bester is null || punkte is not { Count: >= 2 }) return Array.Empty<Fahrweg>();
         var wege = new List<Fahrweg> { new(bester, hin, zurueck, punkte, true) };

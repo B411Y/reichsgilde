@@ -111,6 +111,10 @@ public static class Rasterbauzonen
         var mauern = e.Mauern.Where(m => m.Linie.Count >= 2).Select(m => (Linie: m.Linie, Rahmen: Rahmen(m.Linie, v.Mauerabstand + 1))).ToList();
         var vonHand = e.Bauzonen.Where(z => !z.Berechnet && z.Ecken.Count >= 3)
             .Select(z => (Ecken: z.Ecken, Rand: z.Ecken.Append(z.Ecken[0]).ToList(), Rahmen: Rahmen(z.Ecken, 1))).ToList();
+        // Marktplatz mit Ringfahrbahn: Freihalteflächen seiner Straßen und die Buchten der Handkarren sind kein Bauland
+        var frei = e.Gebaeude.SelectMany(g => g.Anschluesse ?? Array.Empty<Marktanschluss>())
+            .SelectMany(a => new[] { a?.Freihalten, a?.Stellplatz?.Bucht }).OfType<List<double[]>>().Where(v => v.Count >= 3 && v.All(p => p is { Length: >= 2 }))
+            .Select(v => v.Select(p => new Kartenort(p[0], p[1])).ToList()).Select(ecken => (Ecken: ecken, Rahmen: Rahmen(ecken, 0))).ToList();
         var hang = e.Gelaendeform;
         var wasser = e.Wasserform;
 
@@ -128,6 +132,8 @@ public static class Rasterbauzonen
             // von Hand gezeichnete Zonen gehen vor: Felder darauf und daran (auch auf dem Rand) bleiben frei für sie
             foreach (var z in vonHand)
                 if (Im(z.Rahmen, p) && (Kartengeometrie.ImVieleck(p, z.Ecken) || Kartengeometrie.AbstandLinie(p, z.Rand) < 1e-6)) return true;
+            foreach (var f in frei)
+                if (Im(f.Rahmen, p) && Kartengeometrie.ImVieleck(p, f.Ecken)) return true;
             return wasser.Uferabstand(p.X, p.Z, 8) < v.Uferabstand - Toleranz;   // genau 2 m ist frei (die Rechnung liefert 1,9999…)
         }
 

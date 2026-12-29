@@ -56,6 +56,14 @@ static class LangsameTests
         ("DoppelteStartnamenTests", "Startwert", 2),                                        // 20,5 und 21,1 s, Köln über ein Jahr, zweimal gerechnet
         ("DauertestTests", "Startzahl", 5),                                                  // je 2–7 s, zusammen 16 s (Cloud, 4 Kerne): Partien mit Zufallsbefehlen, zweimal gerechnet
         ("DauertestTests", "auf die nötigen Schritte gekürzt", 1),                           // 5 s, ein halbes Dutzend kurze Partien
+        ("HeumarktPruefzielTests", "Durchfahrten zwischen Salzgasse", 1),                   // 14,8 s (27.12.2026), 64 gebuchte Durchfahrten und alle Fahrten zum Heumarkt im Bild
+        ("HeumarktPruefzielTests", "Jedes Stück jeder Fahrt", 1),                           // 7,4 s (27.12.2026), alle Fahrten des Kerns mit Gegenproben
+        ("HeumarktPruefzielTests", "Ein, zwei und drei Wagen", 1),                          // 12 s (27.12.2026), jede Karrenart von fünf Höfen, alle 5 cm ein Bild
+        ("HofabstandTests", "nach dem Laden sucht der nächste Wagen", 1),                   // 4,1 s (28.12.2026), jede Karrenart speichern und laden
+        ("HofabstandTests", "zwei Karren vom selben Betrieb, ganze Fahrt", 1),               // 6,6 s (28.12.2026), neun Paarungen, fünf Höfe, alle 5 cm ein Bild
+        ("MarktbuchungFaelleTests", "20 Jahre", 4),                                       // rund 4 × 40 s, jede Buchung gegen alle anderen
+        ("MarktbuchungFaelleTests", "Speichern und Laden mitten in einer Partie", 1),     // 12,6 s, drei Tage doppelt mit Prüfsummen
+        ("MarktbuchungLadenTests", "Köln, drei Jahre", 1),                                // 8,3 s, Laden in jedem Abschnitt der Fahrten und an jedem Jahreswechsel
         ("MehrspielerGleichheitTests", "unter jeder Ländereinstellung", 1),                  // 4,2 s, dieselbe Partie mit Zufallsbefehlen unter fünf Ländereinstellungen
         ("GreyboxTests", "Bauorte – genau die gültigen Rasterstellen", 1),                  // 3,9 s, alle Rasterstellen gegen die vollständige Bauortsuche
         ("HaarStreifenTests", "20 Formen in drei Stufen", 1),                               // 1,2 s einzeln, 60 Bandnetze (aus main beibehalten)
@@ -71,6 +79,11 @@ static class LangsameTests
         ("KarrenFahrtTests", "zurück in koeln", 1),                                         // 13,9 s, Fahrprobe der Karren, drei Märkte mit 13 Halten, 22.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KarrenFahrtTests", "zurück in messstadt", 1),                                     // 15,7 s, Fahrprobe der Karren, vier Halte mit langen Wegen, 22.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KarrenZugpunktTests", "Auf keinem Weg", 1),                                       // 14 s, alle Fahrten in Köln über die Marktplätze, 24.12.2026 auf dem Grafik-PC mit Idle-Priorität
+        ("BuchungsfahrtTests", "Bild und Karrenbahn", 1),                                   // 6,9 s, baut die Stadt Köln und alle Fahrten zum Heumarkt auf, 26.12.2026
+        ("BuchungssperreTests", "erst gebucht, während einer ausparkt", 1),                  // rund 1.800 Läufe mit Gegenprobe, spät gebuchte Rückfahrt, 27.12.2026
+        ("BuchungssperreTests", "schon sichtbaren Rückfahrt", 1),                           // Rückfahrt bei vier Jahresdauern gegen jeden Stellplatz, 27.12.2026
+        ("BuchungssperreTests", "Bild für Bild", 1),                                        // baut Köln dreimal auf, Ausparken gegen Durchfahrt nach der Meldefolge des Spiels, 27.12.2026
+        ("BuchungsleuteTests", null, 2),                                                    // 31 s und die verschobenen Kreuzungen, Leute vor gebuchten Wagen, je Kreuzung bis zu 380 Figuren, 27.12.2026
         ("KarrenZugpunktTests", "Auf allen Wegen zu den Stellplätzen", 1),                  // 11,2 s, Drehung je Bild auf allen Wegen zum Alten Markt, 24.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KarrenvorschauTests", "An der Ecke und an den Stellplätzen", 1),                  // 6 s, Figuren und Wagen am Kunibertswall mit und ohne Vorschau, 25.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KiHafenStandortTests", "baut die KI am Rheinhafen", 1),                           // 5,4 s, Marktbauorte in zwei Kölner Partien belegen
@@ -112,6 +125,7 @@ static class LangsameTests
         ("BrandhilfeTests", "Entdeckung an Tagesgrenzen", 1),                         // Einzelstart mit Hausbrand
         ("MarktbrunnenLoeschwegTests", null, 2),                                       // einzeln 4,4 s für Köln und 5,7 s mit Laden (15.12.2026)
         ("BrandhilfeSpeicherTests", null, 3),                                        // Spielstände mit laufendem Brand und Vergleichslauf (16.12.2026)
+        ("StandbodenTests", "Karren auf ihren Bahnen", 1),                           // alle Bahnen über den Heumarkt, 35 s (28.12.2026)
     };
 
     public static bool IstLangsam(Testfall test) =>

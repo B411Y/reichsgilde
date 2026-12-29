@@ -23,8 +23,10 @@ static class MarktplaetzeTests
     /// Köln (seit 1.11.2026): Rheingasse, Malzbüchel und die Deutzer Straßen führen durch die Mitten der Plätze oder enden dort und brauchen keine
     /// Linie (bis dahin 2: Kunibertswall und Kartäuserwall berührten Alter Markt und Heumarkt an ihrem Ende an der Rheingasse).
     /// Seit dem 1.11.2026 beginnt Unter Fettenhennen (zu den Werkstatt-Bauplätzen am Alter Markt) auf der Rheingasse im Platz: 1.
+    /// Seit dem 26.12.2026 enden Rheingasse, Rheingasse Süd und Malzbüchel an der Kante des Heumarkts: drei Linien dazu, sie gelten dort nur für Fußgänger.
+    /// Seit dem 27.12.2026 sind es dort zwei (Salzgasse und Filzengraben; der Malzbüchel ist eine Gasse zu Fuß und zählt hier nicht).
     /// </summary>
-    const int MarktlinienKoeln = 1;
+    const int MarktlinienKoeln = 3;
 
     /// <summary>
     /// Kleine Karte: Weststraße endet am Westrand eines Marktplatzes (24 × 24 um 0 | 0), die Oststraße beginnt auf dem Platz (12 | 4) und führt
@@ -149,7 +151,25 @@ static class MarktplaetzeTests
                 Pruefe.Gleich(vorher[b.Name], (w2.MarktplatzVon(b)!.Name, w2.Fahrzeit(b, "Handkarren", true), w2.Fahrzeit(b, "Pferdekarren", false)), b.Name);
         }),
 
-        ("Köln: zwei Plätze an den Enden der Mauer (eine Hausreihe vor dem Tor), einer in Deutz; jede Startwerkstatt fährt zu ihrem Platz – Werkstattwege 20–24 m (Halteplatz bis Halt), für alle Häuser fast gleich", () =>
+        ("Köln bis Datenversion 116 (Referenzkarte, Heumarkt an der Rheingasse): jede der acht Startwerkstätten fährt zu ihrem Platz – Werkstattwege 20–24 m (Halteplatz bis Halt), für alle Häuser fast gleich", () =>
+        {
+            // der Vergleich über alle acht, wie er bis zum 27.12.2026 für die Karte des Spiels galt
+            var karte = Stadtkarte.AusJson(Altkarte.KoelnBis116(), Katalog.Value);
+            var (sim, _) = Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Schwierigkeit = Schwierigkeit.Schwer },
+                Daten.Value, new NeuePartie(Rivalen: 7, Aufstellung: Aufstellungsart.Vorgabe) with { Startorte = FesteStartorte.KoelnBis116() }, karte: karte);
+            var w = sim.Wirtschaft!;
+            var werkstaetten = w.Betriebe.Where(b => b.InDerStadt && w.Fahrten(b) is { Hin.Count: > 0 }).ToList();
+            Pruefe.Gleich(8, werkstaetten.Count);
+            var laengen = werkstaetten.Select(b => w.Fahrten(b)!.Value.Hin.Sum(s => s.Laenge)).ToList();
+            for (var i = 0; i < werkstaetten.Count; i++)
+                Pruefe.Wahr(laengen[i] is >= 19.5 and <= 24.5, $"{werkstaetten[i].Name}: {laengen[i]:0.0} m zum {w.MarktplatzVon(werkstaetten[i])!.Name}");
+            Pruefe.Wahr(laengen.Max() - laengen.Min() <= 4.5, $"Werkstattwege {laengen.Min():0.0}–{laengen.Max():0.0} m");
+            var jePlatz = werkstaetten.GroupBy(b => w.MarktplatzVon(b)!.Kennung).ToDictionary(g => g.Key, g => g.Count());
+            Pruefe.Gleich((3, 2, 3), (jePlatz["MarktSued"], jePlatz["MarktNord"], jePlatz["MarktDeutz"]));
+            Pruefe.Gleich("MarktSued", w.MarktplatzVon(w.Betriebe.Single(b => b.Konto == w.Konten[0]))!.Kennung); // der Spieler
+        }),
+
+        ("Köln: zwei Plätze an den Enden der Mauer (eine Hausreihe vor dem Tor), einer in Deutz; jede Startwerkstatt fährt zu ihrem Platz – Werkstattwege 20–24 m (Halteplatz bis Halt), am Heumarkt 71 und 110 m", () =>
         {
             var karte = Stadtkarte.AusDatei(Altkarte.Pfad("koeln"));
             // Lage nach der Kennung (Entscheidung des Nutzers 31.10.2026): Süden hinter dem Bayentor, Norden hinter dem Kunibertstor (beide innen am
@@ -158,17 +178,18 @@ static class MarktplaetzeTests
             // Die Namen stehen nur in dieser Zeile (und in Koeln.Maerkte): Tauscht der Nutzer sie, ändert sich hier nur die Zeile
             Pruefe.Gleich("Heumarkt, Alter Markt, Neumarkt", string.Join(", ", karte.Marktplaetze.Select(m => m.Name)));
             var (sued, nord, deutz) = (karte.Marktplaetze[0].Punkt, karte.Marktplaetze[1].Punkt, karte.Marktplaetze[2].Punkt);
-            Pruefe.Wahr(sued[1] > 100 && nord[1] < -100 && Math.Abs(sued[0] - 37) < 1 && Math.Abs(nord[0] - 37) < 1, $"Süden {sued[0]} | {sued[1]}, Norden {nord[0]} | {nord[1]}");
+            Pruefe.Wahr(Math.Abs(sued[1] - 97.5) < 1 && nord[1] < -100 && Math.Abs(sued[0] - 16) < 1 && Math.Abs(nord[0] - 37) < 1, $"Süden {sued[0]} | {sued[1]}, Norden {nord[0]} | {nord[1]}");
             Pruefe.Wahr(deutz[0] > 130 && Math.Abs(deutz[1]) < 40, $"Deutz {deutz[0]} | {deutz[1]}");
             // Zwischen Mauer und Platz eine Hausreihe (Wunsch des Nutzers 1.11.2026; bis dahin stieß der Platz an Wallstraße und Tor): Der äußere
-            // Rand des Platzes (24 × 24 m) liegt mindestens 25 m vor dem Tor (z = ±150), und zu beiden Seiten der Rheingasse (bis 15 m von ihr) liegt
+            // Rand des Platzes (24 × 24 m, der Heumarkt mit Ringfahrbahn 36 × 38 m, 38 m in Richtung der Rheingasse) liegt mindestens 25 m vor dem Tor (z = ±150), und zu beiden Seiten der Rheingasse (bis 15 m von ihr) liegt
             // dazwischen eine Parzelle der Häuserzeilen (seit 22.11.2026 statt eines Einwohnerplatzes bzw. Kulissenhauses)
-            foreach (var (platz, richtung) in new[] { (sued, 1), (nord, -1) })
+            const double rheingasse = 37; // der Heumarkt liegt seit dem 27.12.2026 westlich davon
+            foreach (var (platz, richtung, halb) in new[] { (sued, 1, 19), (nord, -1, 12) })
             {
-                var rand = richtung * platz[1] + 12;
+                var rand = richtung * platz[1] + halb;
                 Pruefe.Wahr(150 - rand >= 25, $"Platz bei z = {platz[1]}: {150 - rand:0.#} m vom Tor");
                 foreach (var seite in new[] { -1, 1 })
-                    Pruefe.Wahr(karte.Fronten.Parzellen.Any(p => Math.Sign(p.X - platz[0]) == seite && Math.Abs(p.X - platz[0]) < 15
+                    Pruefe.Wahr(karte.Fronten.Parzellen.Any(p => Math.Sign(p.X - rheingasse) == seite && Math.Abs(p.X - rheingasse) < 15
                         && richtung * p.Z is var t && t > rand && t < 150), $"Platz bei z = {platz[1]}: keine Parzelle zwischen Platz und Mauer auf der Seite {seite}");
             }
             Pruefe.Gleich(MarktlinienKoeln, Karrennetz.Marktlinien(karte).Count);
@@ -178,12 +199,21 @@ static class MarktplaetzeTests
             var werkstaetten = w.Betriebe.Where(b => b.InDerStadt && w.Fahrten(b) is { Hin.Count: > 0 }).ToList();
             Pruefe.Gleich(8, werkstaetten.Count);
             // vom Halteplatz am Modell (er liegt je Beruf links oder rechts vom Tor) über den Hof zur Ecke und bis zum Halt vor dem Pflaster
-            var laengen = werkstaetten.Select(b => w.Fahrten(b)!.Value.Hin.Sum(s => s.Laenge)).ToList();
-            for (var i = 0; i < werkstaetten.Count; i++)
-                Pruefe.Wahr(laengen[i] is >= 19.5 and <= 24.5, $"{werkstaetten[i].Name}: {laengen[i]:0.0} m zum {w.MarktplatzVon(werkstaetten[i])!.Name}");
+            // Alle acht liegen fest: sechs fast gleich weit (4,5 m) in den alten Grenzen 19,5 bis 24,5 m. Am Heumarkt führen seit dem 27.12.2026 nur Salzgasse und Filzengraben auf
+            // den Platz, daran steht keine Werkstatt: S1 an der Rheingasse fährt außen herum 70,8 m, S2 an der Hohen Straße 110,1 m
+            double Laenge(Betrieb b) => w.Fahrten(b)!.Value.Hin.Sum(s => s.Laenge);
+            Betrieb An(int nr) => werkstaetten.Single(b => w.Bauen.PlatzVon(b.Name) is { } p && Karrenweg.Start(p, b, karte.Katalog).Hof is var hof
+                && FesteStartorte.Fuer("koeln", 8)[nr].Werkstatt is var s && Math.Abs(hof.X - s.X) < 10 && Math.Abs(hof.Z - s.Z) < 10);
+            var (s1, s2) = (An(0), An(1));
+            Pruefe.Wahr(w.MarktplatzVon(s2)!.Kennung == "MarktSued" && Math.Abs(Laenge(s2) - 110.1) < 0.5, $"S2 {s2.Name}: {Laenge(s2):0.0} m zum {w.MarktplatzVon(s2)!.Name}");
+            Pruefe.Wahr(w.MarktplatzVon(s1)!.Kennung == "MarktSued" && Math.Abs(Laenge(s1) - 70.8) < 0.1, $"S1 {s1.Name}: {Laenge(s1):0.0} m zum {w.MarktplatzVon(s1)!.Name}");
+            foreach (var b in werkstaetten.Where(b => b != s1 && b != s2))
+                Pruefe.Wahr(Laenge(b) is >= 19.5 and <= 24.5, $"{b.Name}: {Laenge(b):0.0} m zum {w.MarktplatzVon(b)!.Name}");
+            Console.WriteLine($"      alle acht: {werkstaetten.Min(Laenge):0.0}–{werkstaetten.Max(Laenge):0.0} m, Unterschied {werkstaetten.Max(Laenge) - werkstaetten.Min(Laenge):0.0} m (HM-9: am Heumarkt so gewollt)");
+            var laengen = werkstaetten.Where(b => b != s1 && b != s2).Select(Laenge).ToList();
             Pruefe.Wahr(laengen.Max() - laengen.Min() <= 4.5, $"Werkstattwege {laengen.Min():0.0}–{laengen.Max():0.0} m");
             var jePlatz = werkstaetten.GroupBy(b => w.MarktplatzVon(b)!.Kennung).ToDictionary(g => g.Key, g => g.Count());
-            Pruefe.Gleich((3, 2, 3), (jePlatz["MarktSued"], jePlatz["MarktNord"], jePlatz["MarktDeutz"]));
+            Pruefe.Gleich((2, 3, 3), (jePlatz["MarktSued"], jePlatz["MarktNord"], jePlatz["MarktDeutz"]));
             Pruefe.Gleich("MarktSued", w.MarktplatzVon(w.Betriebe.Single(b => b.Konto == w.Konten[0]))!.Kennung); // der Spieler
             // Deutz: Werkstätten und Umlandbetriebe rechts des Rheins (x > 100) fahren zum Deutzer Platz, die links des Rheins zu einem Platz links –
             // keiner über den Rhein (Rheinbrücke oder Fähre): Jeder Punkt des Weges bleibt auf seiner Seite (das linke Ufer liegt bei x = 60, das
@@ -243,9 +273,15 @@ static class MarktplaetzeTests
             foreach (var g in gebaeude.Where(g => (string?)g!["kennung"] is "MarktNord" or "MarktDeutz").ToList()) gebaeude.Remove(g); // bleibt der Heumarkt
             // Eine Straße, die den Platz nur berührt: Der Malzbüchel endet hier am Westrand des Heumarkts statt in seiner Mitte (in der Karte führen
             // seit 1.11.2026 alle Straßen durch die Mitten der Plätze, dann braucht es keine Linie über das Pflaster)
-            var malzbuechel = json["wege"]!.AsArray().Single(w => (string?)w!["name"] == "Malzbüchel")!["linie"]!.AsArray();
-            var heumarkt = gebaeude.Single(g => (string?)g!["kennung"] == "MarktSued")!["punkt"]!.AsArray();
-            malzbuechel[^1] = new System.Text.Json.Nodes.JsonArray((double)heumarkt[0]! - 12, (double)heumarkt[1]!);
+            var malz = json["wege"]!.AsArray().Single(w => (string?)w!["name"] == "Malzbüchel")!;
+            // der Platz, wie er bis Datenversion 116 war (24 × 24 m bei 37 | 110)
+            var platz = gebaeude.Single(g => (string?)g!["kennung"] == "MarktSued")!.AsObject();
+            (platz["katalog"], platz["punkt"]) = (Stadtkarte.MarktKatalog, new System.Text.Json.Nodes.JsonArray(37.0, 110.0));
+            foreach (var feld in new[] { "vorlage", "anschluesse" }) platz.Remove(feld);
+            var heumarkt = platz["punkt"]!.AsArray();
+            // als Fahrstraße von der Severinstraße her, wie sie bis zum 27.12.2026 war (heute eine Gasse zu Fuß)
+            (malz["klasse"], malz["breite"]) = ("haupt", 5);
+            malz["linie"] = new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonArray(-15.5, 110.0), new System.Text.Json.Nodes.JsonArray((double)heumarkt[0]! - 12, (double)heumarkt[1]!));
             var karte = Stadtkarte.AusJson(json.ToJsonString(), Katalog.Value);
             Pruefe.Gleich(1, karte.Marktplaetze.Count);
             var ohneLinien = Karrennetz.Von(karte, marktlinien: false).Groesse;

@@ -101,7 +101,8 @@ public partial class KarrenTischAnzeige
         // Am Markt und unterwegs steht bei mehreren Betrieben der eigene dabei
         var mehrere = Karrenrechnung.Meine(w, _spieler!).Select(x => x.Heimat).Distinct().Count() > 1;
         var betrieb = mehrere && (k.Unterwegs || k.Zustand == KarrenZustand.AmMarkt) ? e.Heimat.Name : "";
-        var zweizeilig = k.Unterwegs || betrieb.Length > 0;
+        var fahrtzeile = k.Unterwegs || k.WartetAufAbfahrt; // auch wer noch steht, aber seine Abfahrt gebucht hat
+        var zweizeilig = fahrtzeile || betrieb.Length > 0;
         var hoehe = (offen ? KMass("zeile") + KMass("kachel") + KMass("wahl_rand") + KMass("rahmen_zugabe") : KMass("zeile")) +
                     (zweizeilig ? KMass("zweite") + KMass("zeilen_abstand") : 0);
         var knopf = Tisch.NurTastenfokus(new Button { ThemeTypeVariation = offen ? "KarrenZeileWahl" : "KarrenZeile", CustomMinimumSize = new Vector2(0, hoehe) });
@@ -152,14 +153,14 @@ public partial class KarrenTischAnzeige
         {
             zweite = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(0, KMass("zweite")) };
             zweite.AddChild(new Control { CustomMinimumSize = new Vector2(KMass("haken") + KMass("zeichen"), 0), MouseFilter = MouseFilterEnum.Ignore });
-            // In der Gruppe „Unterwegs“ reicht „zum Markt · noch 20 Min.“
-            if (k.Unterwegs)
+            // In der Gruppe „Unterwegs“ reicht „zum Markt · noch 20 Min.“; vor der Abfahrt „wartet, fährt um 13:57 zum Markt“
+            if (fahrtzeile)
             {
                 var fahrt = Gekuerzt(Schrift(FahrtKurz(k.ZustandText(_simulation!.Zeit)), "KarrenHinweis"));
                 zweite.AddChild(fahrt);
                 _zeitlich.Add(() => Setzen(fahrt, FahrtKurz(k.ZustandText(_simulation!.Zeit))));
             }
-            if (betrieb.Length > 0 || !k.Unterwegs) zweite.AddChild(Gekuerzt(Schrift(betrieb, "TischDunkelLeise")));
+            if (betrieb.Length > 0) zweite.AddChild(Gekuerzt(Schrift(betrieb, "TischDunkelLeise")));
             innen.AddChild(zweite);
         }
         if (offen)
@@ -183,7 +184,9 @@ public partial class KarrenTischAnzeige
         }
         else
         {
-            foreach (var (ware, menge) in Karrenrechnung.Flaechen(k)) (zweite ?? zeile).AddChild(KleinerPlatz(w, ware, menge, k.Daten.KapazitaetJeSorte));
+            // Wartet er daheim, bleiben die Waren in der ersten Zeile: Die Abfahrt braucht den Platz
+            var waren = k.Unterwegs || betrieb.Length > 0 ? zweite! : zeile;
+            foreach (var (ware, menge) in Karrenrechnung.Flaechen(k)) waren.AddChild(KleinerPlatz(w, ware, menge, k.Daten.KapazitaetJeSorte));
         }
         Ablegeziel(knopf, z => ZielKarren(w, z, e), k);
         return knopf;

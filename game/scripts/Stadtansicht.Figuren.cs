@@ -293,7 +293,7 @@ public partial class Stadtansicht
                 : f.Hinkt is not null ? Hinkgang.Aus(profil).Fortschritt(meter, GangMass(f)) : profil.Fortschritt(meter, GangMass(f));
             f.Phase = (f.Phase + f.Dauer * umlauf) % f.Dauer;
         }
-        else f.Phase = (f.Phase + sekunden * f.Takt) % f.Dauer;
+        else f.Phase = Mathf.PosMod(f.Phase + sekunden * f.Takt, f.Dauer); // rückwärts (Takt negativ), wenn der Handkarren zurücksetzt
         if (vat)
         {
             f.Zipfel?.Reset();

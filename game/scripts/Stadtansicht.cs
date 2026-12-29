@@ -976,12 +976,8 @@ public partial class Stadtansicht : Node3D
 
             for (var i = 0; i < betrieb.Karren.Count; i++)
             {
-                // Die Fahrzeit des Kerns hängt an Weglänge und Karrenart, Hin- und Rückfahrt am Hang verschieden lang (Stadtwirtschaft.Fahrzeit)
                 var tk = Ladezeit.Uhr();
-                var fahrzeit = w.Fahrzeit(betrieb.Karren[i], zumMarkt: betrieb.Karren[i].Zustand != KarrenZustand.ZumBetrieb);
-                Ladezeit.Dazu("Karren: Fahrzeit (Kern)", tk);
-                tk = Ladezeit.Uhr();
-                KarrenBewegen(betrieb.Karren[i], i, ansicht, fahrzeit, zeit.VergangeneMinuten + bruchteil, delta, ansicht.Spieler);
+                KarrenBewegen(betrieb.Karren[i], i, ansicht, zeit.VergangeneMinuten + bruchteil, delta, ansicht.Spieler);
                 Ladezeit.Dazu("Karren: bewegen", tk);
             }
         }

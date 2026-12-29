@@ -123,7 +123,7 @@ static class KarrenFahrtTests
     static (Rechteck Wagen, Rechteck Zug) Umrisse(Gespannlauf l, string typ) => Wegbogen.Umrisse(l, typ);
 
     /// <summary>Querdrift einer Achse (mm je 5 cm Zugweg), wie KarrenDriftTests.Strasse: Weg der Achse quer zur mittleren Laufrichtung.</summary>
-    static double Mm(double ax, double az, double bx, double bz, double rx, double rz, double sx, double sz, double zug)
+    internal static double Mm(double ax, double az, double bx, double bz, double rx, double rz, double sx, double sz, double zug)
     {
         var (mx, mz) = (rx + sx, rz + sz);
         var l = Math.Sqrt(mx * mx + mz * mz);
@@ -252,9 +252,10 @@ static class KarrenFahrtTests
         haus.BerufLernen("Schmied");
         w.Wohnen.HauswertAktualisieren(haus);
         // Je Markt die verschiedenen Halte (Ende, Richtung, Spur) mit ihrem Weg; Wege an Bauorten und von allen Betrieben (Umland ohne Spur)
-        var halte = karte.Marktplaetze.ToDictionary(m => m, _ => new Dictionary<(Vector2 Ort, Vector2 Kurs, float Spur), IReadOnlyList<Kartenort>>());
+        var halte = Testdaten.AltePlaetze(karte).ToDictionary(m => m, _ => new Dictionary<(Vector2 Ort, Vector2 Kurs, float Spur), IReadOnlyList<Kartenort>>());
         void Erfassen(Kartengebaeude markt, IReadOnlyList<Kartenort> weg, float spur)
         {
+            if (!halte.ContainsKey(markt)) return; // am Platz mit Ringfahrbahn gelten die Bahnen des Kerns (MarktringTests)
             var (ende, davor) = (weg[^1], weg[^2]);
             var delta = new Vector2((float)(ende.X - davor.X), (float)(ende.Z - davor.Z));
             if (delta.LengthSquared() < 1e-8f) return;
@@ -289,5 +290,6 @@ static class KarrenFahrtTests
             }
         }
         Pruefe.Wahr(fehler.Count == 0, string.Join("; ", fehler));
+        if (kennung == "koeln") BuchungsfahrtTests.FreiAmRing(); // am Heumarkt die gebuchten Fahrten
     }
 }

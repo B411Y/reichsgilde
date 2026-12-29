@@ -569,7 +569,11 @@ public partial class Stadtansicht
         if (!faehrt) return;
         var clip = karren.Art.ZieherClip;
         if (clip == "SitzenBock") BewegungSetzen(fahrer, "SitzenBock");
-        else if (rollt) BewegungSetzen(fahrer, clip, Mathf.Min(geschwindigkeit / (GehenTempo * fahrer.Beinfaktor), 3f));
+        else if (rollt)
+        {
+            BewegungSetzen(fahrer, clip, Mathf.Min(geschwindigkeit / (GehenTempo * fahrer.Beinfaktor), 3f));
+            if (karren.Rueckwaerts) fahrer.Takt = -fahrer.Takt; // er schiebt den Karren zurück: dieselben Schritte rückwärts
+        }
         else BewegungSetzen(fahrer, "Stehen");
         var sekunden = _simulation?.Takt.IstPausiert == true ? 0 : delta; // in der Pause steht auch der Mensch still
         FigurImBildBewegen(fahrer, karren.Wurzel.Position, sekunden);

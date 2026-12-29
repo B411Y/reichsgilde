@@ -63,7 +63,7 @@ internal sealed partial class Loeschweg
         _bruecken = karte.Wasserplan.Bruecken.Where(b => b.Quert).ToArray();
         foreach (var g in karte.Gebaeude)
         {
-            if (g.Katalog is Stadtkarte.MarktKatalog or Ziehbrunnen)
+            if (Stadtkarte.IstMarkt(g.Katalog) || g.Katalog == Ziehbrunnen)
             {
                 BrunnenSetzen(g);
                 continue; // Das Pflaster ist frei.

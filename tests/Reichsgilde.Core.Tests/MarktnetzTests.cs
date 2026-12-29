@@ -98,26 +98,37 @@ static class MarktnetzTests
         }),
         ("Marktnetz: ein Weg kostet nur einen Bruchteil einer Rastersuche (Messung auf der Konsole)", () =>
         {
-            var f = Platz();
-            f.Vorbereiten(Frei);
-            var alt = Platz(); // ohne Netz: Rastersuche mit Abstand 0,9 (unter NetzAb)
+            // Je Weg zählt der schnellste aus sechs abwechselnden Durchläufen: So stören weder das Übersetzen beim ersten Aufruf noch andere Programme auf dem Rechner.
+            // Jeder Durchlauf beginnt mit frischen Plätzen, nichts ist gemerkt.
+            const int durchlaeufe = 6;
             var punkte = new[] { (-11.4f, -11.4f), (11.4f, 11.4f), (-11.4f, 11.4f), (11.4f, -11.4f), (0f, -11.4f), (0f, 11.4f), (-11.4f, 0f), (11.4f, 0f) };
-            var (uhrNetz, uhrRaster) = (Stopwatch.StartNew(), new Stopwatch());
-            var n = 0;
-            for (var wdh = 0; wdh < 3; wdh++)
-                foreach (var a in punkte) foreach (var b in punkte)
+            var wege = (from wdh in Enumerable.Range(0, 3) from a in punkte from b in punkte where a != b select (Von: a, Nach: (b.Item1 + wdh * 0.3f, b.Item2))).ToList();
+            var (netz, raster) = (Enumerable.Repeat(long.MaxValue, wege.Count).ToArray(), Enumerable.Repeat(long.MaxValue, wege.Count).ToArray());
+            var (zellenNetz, zellenRaster, rueckfaelle) = (0L, 0L, 0);
+            for (var lauf = 0; lauf < durchlaeufe; lauf++)
+            {
+                var f = Platz();
+                f.Vorbereiten(Frei);
+                var alt = Platz(); // ohne Netz: Rastersuche mit Abstand 0,9 (unter NetzAb)
+                (zellenNetz, zellenRaster) = (0, 0);
+                for (var i = 0; i < wege.Count; i++)
                 {
-                    if (a == b) continue;
-                    uhrNetz.Start();
-                    f.Pfad(a, (b.Item1 + wdh * 0.3f, b.Item2), Frei); // jedes Mal ein anderes Ende: nicht gemerkt
-                    uhrNetz.Stop();
-                    uhrRaster.Start();
-                    alt.Pfad(a, (b.Item1 + wdh * 0.3f, b.Item2), 0.9f);
-                    uhrRaster.Stop();
-                    n++;
+                    var vorher = f.NetzRueckfaelle;
+                    var t = Stopwatch.GetTimestamp();
+                    f.Pfad(wege[i].Von, wege[i].Nach, Frei);
+                    netz[i] = Math.Min(netz[i], Stopwatch.GetTimestamp() - t);
+                    if (f.NetzRueckfaelle > vorher) zellenNetz += f.Besucht; // nur ein Rückfall sucht auf dem Raster
+                    t = Stopwatch.GetTimestamp();
+                    alt.Pfad(wege[i].Von, wege[i].Nach, 0.9f);
+                    raster[i] = Math.Min(raster[i], Stopwatch.GetTimestamp() - t);
+                    zellenRaster += alt.Besucht;
                 }
-            Console.WriteLine($"    Marktnetz: {n} Wege, Netz {uhrNetz.Elapsed.TotalMilliseconds / n:0.000} ms je Weg, Raster {uhrRaster.Elapsed.TotalMilliseconds / n:0.000} ms je Weg, Rückfälle {f.NetzRueckfaelle}");
-            Pruefe.Wahr(uhrNetz.Elapsed < uhrRaster.Elapsed, "das Netz ist nicht schneller als das Raster");
+                rueckfaelle = f.NetzRueckfaelle;
+            }
+            double Ms(long[] zeiten) => zeiten.Sum() * 1000.0 / Stopwatch.Frequency / wege.Count;
+            Console.WriteLine($"    Marktnetz: {wege.Count} Wege, Netz {Ms(netz):0.000} ms je Weg, Raster {Ms(raster):0.000} ms je Weg, Rückfälle {rueckfaelle}, Zellen {zellenNetz} gegen {zellenRaster}");
+            Pruefe.Wahr(netz.Sum() < raster.Sum(), "das Netz ist nicht schneller als das Raster");
+            Pruefe.Wahr(zellenNetz * 2 < zellenRaster, $"das Netz fasst zu viele Zellen an: {zellenNetz} gegen {zellenRaster}"); // gezählt, unabhängig vom Rechner
         }),
     };
 }
