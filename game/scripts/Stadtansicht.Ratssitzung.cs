@@ -215,7 +215,7 @@ public partial class Stadtansicht
         if (InnenKennung == _rathaus?.Kennung) InnenansichtVerlassen();
     }
 
-    /// <summary>Ein neuer Punkt: alle Stimmen und Gesten zurück, wer neu gewählt ist, sitzt jetzt am Tisch; der Antragsteller tritt vor.</summary>
+    /// <summary>Ein neuer Punkt: alle Stimmen und Gesten zurück, auf den Stühlen sitzt, wer vor der Abstimmung dort saß; der Antragsteller tritt vor.</summary>
     public void RatssitzungPunkt(Sitzungspunkt punkt)
     {
         if (_ratssitzung is not { } s || _simulation?.Wirtschaft is not { } w) return;
@@ -264,7 +264,7 @@ public partial class Stadtansicht
     public void RatssitzungErgebnis(Sitzungspunkt punkt)
     {
         if (_ratssitzung is not { } s || _simulation?.Wirtschaft is not { } w || punkt.Thema is not (Sitzungsthema.Wahl or Sitzungsthema.Domprediger)) return;
-        PlaetzeBesetzen(w, punkt);
+        PlaetzeBesetzen(w, punkt, ausgezaehlt: true);
         ZuhoererSetzen(punkt); // der Abgewählte geht zur Bank, der Gewählte hat sich an seinen Stuhl gesetzt
         if (punkt.Ergebnis?.Gewaehlt is not { } gewaehlt) return;
         if (punkt.Amt is not null && s.Plaetze.FirstOrDefault(p => p.Amt == punkt.Amt) is { } platz)
@@ -352,28 +352,15 @@ public partial class Stadtansicht
         return liste;
     }
 
-    /// <summary>
-    /// Wer zu diesem Punkt auf dem Stuhl eines Amtes sitzt (Name null: niemand): nach einer Wahl der Gewählte, sonst wer dort abstimmt, bei einer Wahl der bisherige
-    /// Inhaber unter den Kandidaten, sonst der heutige Inhaber. So stimmt auch die Wiederholung einer älteren Sitzung, in der andere auf den Stühlen saßen.
-    /// </summary>
-    private static (string? Name, Konto? Haus) Besetzung(Amt amt, Sitzungspunkt? punkt)
-    {
-        if (punkt?.Amt == amt && punkt.Ergebnis?.Gewaehlt is { } gewaehlt)
-            return (gewaehlt, punkt.Ergebnis.Zaehlung.FirstOrDefault(z => z.Kandidat == gewaehlt)?.Haus);
-        if (punkt?.Stimmen.FirstOrDefault(x => x.Sitz == amt) is { } stimme) return (stimme.Name, stimme.Haus);
-        if (punkt?.Amt == amt && punkt.Kandidaten.FirstOrDefault(k => k.IstAmtsinhaber) is { } bisher) return (bisher.Name, bisher.Haus);
-        return amt.IstBesetzt ? (amt.Inhaber, amt.Konto) : (null, null);
-    }
-
     /// <summary>Baut die Figur eines Platzes neu, wenn dort jemand anderes sitzt (nach einer Wahl, in der Wiederholung), und beschriftet ihn.</summary>
-    private void PlaetzeBesetzen(Stadtwirtschaft w, Sitzungspunkt? punkt)
+    private void PlaetzeBesetzen(Stadtwirtschaft w, Sitzungspunkt? punkt, bool ausgezaehlt = false)
     {
         if (_ratssitzung is not { } s) return;
         for (var i = 0; i < s.Plaetze.Count; i++)
         {
             var platz = s.Plaetze[i];
             var amt = platz.Amt;
-            var (name, haus) = Besetzung(amt, punkt);
+            var (name, haus) = Sitzungsbesetzung.Besetzung(amt, punkt, ausgezaehlt);
             if (platz.Inhaber == (name ?? "") && (platz.Figur is not null || name is null)) continue;
             platz.Inhaber = name ?? "";
             platz.Haus = haus;

@@ -253,6 +253,8 @@
     <Compile Include="..\..\game\scripts\Russstand.cs" Link="Feuer\Russstand.cs" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Fehler aus der Code-Durchsicht: Stuhlbesetzung der Ratssitzung – DurchsichtSitzungTests.cs -->
+    <Compile Include="..\..\game\scripts\Sitzungsbesetzung.cs" Link="Darstellung\Sitzungsbesetzung.cs" />
     <Compile Include="..\..\game\scripts\BauFreiraum.cs" Link="Darstellung\BauFreiraum.cs" />
     <Compile Include="..\..\game\scripts\BauGeruest.cs" Link="Darstellung\BauGeruest.cs" />
     <Compile Include="..\..\game\scripts\BauGeruestPlan.cs" Link="Darstellung\BauGeruestPlan.cs" />
