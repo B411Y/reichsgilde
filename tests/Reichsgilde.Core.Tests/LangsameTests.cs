@@ -70,10 +70,11 @@ static class LangsameTests
         ("KarrenFahrtTests", "zurück in greybox", 1),                                       // 4,5 s, Fahrprobe der Karren, vier Halte, 22.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KarrenFahrtTests", "zurück in koeln", 1),                                         // 13,9 s, Fahrprobe der Karren, drei Märkte mit 13 Halten, 22.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KarrenFahrtTests", "zurück in messstadt", 1),                                     // 15,7 s, Fahrprobe der Karren, vier Halte mit langen Wegen, 22.12.2026 auf dem Grafik-PC mit Idle-Priorität
-        ("KarrenTorspurTests", "Torspur: In greybox", 6),                                   // 1,5 bis 31 s, zusammen 67 s, alle Wege durch die drei Tore, jede Karrenart in beiden Richtungen, Gegenverkehr aller Wegpaare, 28.12.2026 (Cloud, 4 Kerne)
-        ("KarrenTorspurTests", "Torspur: In koeln", 6),                                     // 2,5 bis 58 s, zusammen 119 s, dasselbe an zehn Toren, 28.12.2026 (Cloud, 4 Kerne)
-        ("KarrenTorspurTests", "Torspur: In messstadt", 6),                                 // 1 bis 10 s, zusammen 31 s, dasselbe an zwei Toren, 28.12.2026 (Cloud, 4 Kerne)
+        ("KarrenTorspurTests", "Torspur: In greybox", 7),                                   // 1,6 bis 30 s, zusammen 84 s, alle Wege durch die drei Tore, jede Karrenart in beiden Richtungen, Gegenverkehr aller Wegpaare, 28.12.2026 (Cloud, 4 Kerne)
+        ("KarrenTorspurTests", "Torspur: In koeln", 7),                                     // 2,5 bis 58 s, zusammen 145 s, dasselbe an zehn Toren, 28.12.2026 (Cloud, 4 Kerne)
+        ("KarrenTorspurTests", "Torspur: In messstadt", 7),                                 // 1 bis 32 s, zusammen 63 s, dasselbe an zwei Toren, 28.12.2026 (Cloud, 4 Kerne)
         ("KarrenTorspurTests", "Torspur: Am Alten Markt", 1),                               // 12,6 s, die Spuren aller Kölner Wege und jede Fahrt zu den Stellplätzen, 28.12.2026 (Cloud, 4 Kerne)
+        ("KarrenTorspurTests", "Torspur: In probestadt stoßen", 1),                         // 20,6 s, je 160 und 110 zufällige Begegnungen von drei bis fünf Karren, 28.12.2026 (Cloud, 4 Kerne)
         ("KarrenTorspurTests", "Torspur: In probestadt fährt", 1),                          // 3,6 s, dasselbe an zwei Toren, nur die Fahrt durch die Tore, 28.12.2026 (Cloud, 4 Kerne)
         ("KarrenZugpunktTests", "Auf keinem Weg", 1),                                       // 14 s, alle Fahrten in Köln über die Marktplätze, 24.12.2026 auf dem Grafik-PC mit Idle-Priorität
         ("KarrenZugpunktTests", "Auf allen Wegen zu den Stellplätzen", 1),                  // 11,2 s, Drehung je Bild auf allen Wegen zum Alten Markt, 24.12.2026 auf dem Grafik-PC mit Idle-Priorität

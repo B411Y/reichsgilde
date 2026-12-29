@@ -283,6 +283,8 @@ static class KarrenTorspurTests
         /// <summary>Am Anfang seines Weges ist er noch verborgen, bis er losdarf.</summary>
         public bool Da = (hin ? weg.Bei : weg.Laenge - weg.Bei) > vorDemTor;
         public bool Steht, Gesehen = true;
+        /// <summary>Ab dieser Sekunde (Spielzeit) ist er unterwegs.</summary>
+        public float Start;
         public float Tempo = Reichsgilde.Core.Tests.Karrenspiel.Meterjesekunde(typ);
         float Meter(float g) => Hin ? g : Weg.Laenge - g;
         (Vector2, Vector2) Bahn(float m) => Spur.Zugpunkt(m, Hin, x => Spur.Gewohnt(x, Hin));
@@ -299,13 +301,13 @@ static class KarrenTorspurTests
         }
     }
 
-    sealed record Begegnung(float Eng = 9f, string Wo = "", float Rollend = 9f, string RollendWo = "", bool Fertig = false, float Laengstes = 0f, float Stillstand = 0f);
+    sealed record Begegnung(float Eng = 9f, string Wo = "", float Rollend = 9f, string RollendWo = "", bool Fertig = false, float Laengstes = 0f, float Stillstand = 0f, float Frontal = 9f, string FrontalWo = "");
 
     /// <summary>
     /// Kleinster Abstand zweier Wagen (negativ: so tief ineinander), wenn einer am Tor wartet oder beide im Tor sind; davon getrennt der Abstand zweier Rollender auf der Straße davor oder
     /// dahinter (dort gilt keine Regel). Mit <paramref name="sicht"/> sieht die Kamera nur so weit um das Tor: Außerhalb gilt der Kern, wie in <c>Stadtansicht.KarrenBewegen</c>.
     /// </summary>
-    static Begegnung Begegnen(List<Wagen> wagen, float hinter, float dt, float tempo, bool regel = true, float sicht = float.MaxValue, float? laden = null)
+    static Begegnung Begegnen(List<Wagen> wagen, float hinter, float dt, float tempo, bool regel = true, float sicht = float.MaxValue, float? laden = null, float dauer = 1200f)
     {
         var (vorfahrt, e, t) = (new Torvorfahrt<Wagen>(), new Begegnung(), 0f);
         var tor = wagen[0].Ort(wagen[0].Tor);
@@ -314,12 +316,12 @@ static class KarrenTorspurTests
         // Das Spiel wird geladen, wenn sie schon dicht beieinander am Tor sind
         if (laden is { } bei) for (var i = 0; i < wagen.Count; i++) wagen[i].Kern = wagen[i].Tor + bei - 3f * i;
         var (neu, still, stillstand) = (true, 0f, 0f);
-        for (; t < 1200f / tempo && wagen.Any(w => !AmZiel(w)); t += dt, neu = false)
+        for (; t < dauer / tempo && wagen.Any(w => !AmZiel(w)); t += dt, neu = false)
         {
             vorfahrt.Beginnt();
             foreach (var w in wagen)
             {
-                if (AmZiel(w)) { w.Gesehen = false; continue; } // am Ziel, blendet aus
+                if (AmZiel(w) || t * tempo < w.Start) { w.Gesehen = false; continue; } // am Ziel, blendet aus; oder noch nicht losgefahren
                 var schritt = w.Tempo * tempo * dt;
                 if (!neu || laden is null) w.Kern += schritt;
                 var setzen = neu && laden is not null || !ImBild(w, w.Gefahren) && !ImBild(w, w.Kern);
@@ -328,11 +330,11 @@ static class KarrenTorspurTests
                 ziel = setzen ? Math.Min(ziel, grenze) : Math.Max(w.Gefahren, Math.Min(ziel, grenze));
                 w.Steht = ziel - w.Gefahren < schritt * 0.1f;
                 if (w.Steht) w.Gewartet += dt * tempo;
-                w.Da |= ziel > 0f;
+                w.Da |= ziel > w.Gefahren;
                 w.Fahren(ziel, setzen);
                 w.Gesehen = w.Da && ImBild(w, w.Gefahren);
             }
-            still = wagen.Any(w => !AmZiel(w) && !w.Steht) ? 0f : still + dt; // warten alle aufeinander?
+            still = wagen.Any(w => !AmZiel(w) && !w.Steht || t * tempo < w.Start) ? 0f : still + dt; // warten alle aufeinander?
             stillstand = Math.Max(stillstand, still);
             for (var i = 0; i < wagen.Count; i++)
                 for (var j = 0; j < i; j++)
@@ -343,6 +345,9 @@ static class KarrenTorspurTests
                     var (h, k) = (a.Huelle, b.Huelle);
                     var d = Torspur.Abstand(h, [k.Kasten, k.Zug], streng ? e.Eng : e.Rollend);
                     if (streng && d < e.Eng) e = e with { Eng = d, Wo = $"{a} und {b}, Sekunde {t * tempo:0}" };
+                    if (a.Lauf.KursX * b.Lauf.KursX + a.Lauf.KursZ * b.Lauf.KursZ < -0.3 && Math.Max(Math.Abs(a.Gefahren - a.Tor), Math.Abs(b.Gefahren - b.Tor)) < 30f
+                        && Torspur.Abstand(h, [k.Kasten, k.Zug], e.Frontal) is var frontal && frontal < e.Frontal)
+                        e = e with { Frontal = frontal, FrontalWo = $"{a} und {b}, Sekunde {t * tempo:0}" };
                     if (!streng && d < e.Rollend) e = e with { Rollend = d, RollendWo = $"{a} und {b}, Sekunde {t * tempo:0}" };
                 }
         }
@@ -448,6 +453,35 @@ static class KarrenTorspurTests
         }
         Console.WriteLine($"TORPAARE {karte}: {paare} Paare, {fehler.Count} Fehler, längstes Warten {laengstes:0} s; auf der Straße außerhalb berühren sich zwei Rollende in {rollend} Paaren (bis {-tief:0.00} m, {wo})");
         Pruefe.Wahr(fehler.Count == 0, $"{fehler.Count} von {paare}: {string.Join("; ", fehler.Take(6))}");
+    }
+
+    // Drei bis fünf Karren, bunt gemischt, fahren irgendwann innerhalb von 90 Sekunden los, auf wirklichen Betriebswegen durch dasselbe Tor: Keine zwei stoßen dort frontal zusammen, auch
+    // wenn einer länger wartet als die Geduld reicht
+    static void Zufall(string karte)
+    {
+        var tore = Torwege(karte).ConvertAll(t => (t.Tor, Wege: t.Wege.Where(w => w.Weg.Name is not ("Bauort" or "Straße")).ToList())).Where(t => t.Wege.Count > 0).ToList();
+        var fehler = new List<string>();
+        foreach (var (tempo, faelle) in new[] { (1f, 160), (4f, 110) }) // genug, dass ohne die Regel „fährt gleich“ jede Karte Zusammenstöße zeigt
+        {
+            var (zufall, eng, laengstes) = (new Random(11), 9f, 0f);
+            for (var n = 0; n < faelle; n++)
+            {
+                var (t, wege) = tore[zufall.Next(tore.Count)];
+                var wagen = new List<Wagen>();
+                for (var i = 0; i < 3 + n % 3; i++)
+                {
+                    var (w, spuren) = wege[zufall.Next(wege.Count)];
+                    var typ = Karrenblende.Typen[zufall.Next(3)];
+                    wagen.Add(new($"Wagen {i + 1}", typ, spuren[typ], w, zufall.Next(2) == 0, 150f) { Da = false, Start = zufall.Next(90) });
+                }
+                var e = Begegnen(wagen, 90, 0.1f, tempo, dauer: 4000f);
+                (eng, laengstes) = (Math.Min(eng, e.Frontal), Math.Max(laengstes, e.Laengstes));
+                if (e.Frontal <= 0f) fehler.Add($"{t.Name} Tempo {tempo} Fall {n}: {e.Frontal:0.00} m, {e.FrontalWo}");
+                if (!e.Fertig) fehler.Add($"{t.Name} Tempo {tempo} Fall {n}: nicht alle kommen durch");
+            }
+            Console.WriteLine($"TORZUFALL {karte} Tempo {tempo}: {faelle} Fälle, kleinster Abstand Entgegenkommender am Tor {eng:0.00} m, längstes Warten {laengstes:0} s, {fehler.Count} Fehler");
+        }
+        Pruefe.Wahr(fehler.Count == 0, $"{fehler.Count} Fälle: {string.Join("; ", fehler.Take(5))}");
     }
 
     static void Schlange(string karte)
@@ -661,6 +695,7 @@ static class KarrenTorspurTests
             yield return ($"Torspur: In {karte} stehen Wagen verschiedener Häuser vor dem Stadttor hintereinander, auch auf der Hinfahrt zum Markt", () => Schlange(karte));
             yield return ($"Torspur: In {karte} begegnet sich auch dann keiner im Stadttor, wenn die Kamera nur das Tor sieht oder das Spiel gerade geladen ist", () => Kamera(karte));
             yield return ($"Torspur: In {karte} antwortet die schnelle Vorfahrt am Stadttor genau wie die der Marktplätze", () => Regel(karte));
+            yield return ($"Torspur: In {karte} stoßen drei bis fünf Karren, die zufällig eintreffen, am Stadttor nie frontal zusammen, und alle kommen durch", () => Zufall(karte));
         }
     }
 

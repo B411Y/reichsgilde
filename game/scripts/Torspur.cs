@@ -725,7 +725,11 @@ internal sealed class Torvorfahrt<T> where T : class
         var nummer = _da.TryGetValue(ich, out var alt) ? alt.Nummer : _naechste++;
         var grenze = _regel.Grenze(ich, spur, tor, hin, gefahren, wunsch, sichtbar && !unbeobachtet, sekunden);
         var darf = _regel.Darin(ich);
-        if (!unbeobachtet) grenze = Math.Min(grenze, Heraus(ich, sichtbar, spur, tor, hin, gefahren));
+        if (!unbeobachtet && Heraus(ich, sichtbar, spur, tor, hin, gefahren) is var heraus && heraus < float.MaxValue)
+        {
+            grenze = Math.Min(grenze, heraus);
+            _regel.FaehrtGleich(ich); // sonst liefe die Geduld des Gegenübers ab, und beide führen los
+        }
         var vorne = true; // darf der, hinter dem er wartet, selbst schon ins Tor?
         if (!sichtbar && HofWartet(ich, spur, hin, gefahren, out var erster)) (grenze, vorne) = (Math.Min(grenze, gefahren - 1f), erster);
         if (sichtbar) _amHof.Remove(ich);
@@ -885,6 +889,12 @@ internal sealed class Torregel<T> where T : class
 
     /// <summary>Gehört ihm gerade ein Tor?</summary>
     public bool Darin(T ich) => _drin.ContainsKey(ich);
+
+    /// <summary>Ihm gehört das Tor, er lässt nur noch jemanden heraus: Er gilt weiter als einer, der rollt, und keiner verliert mit ihm die Geduld (<see cref="Geduld"/>).</summary>
+    public void FaehrtGleich(T ich)
+    {
+        if (_drin.TryGetValue(ich, out var d)) _drin[ich] = d with { Rollt = true };
+    }
 
     /// <summary>Er gibt den Platz wieder her, solange er noch nicht darin ist: bis wohin er dann darf. Null, wenn er schon darin steht.</summary>
     public float? Zurueck(T ich, bool sichtbar, float gefahren)
