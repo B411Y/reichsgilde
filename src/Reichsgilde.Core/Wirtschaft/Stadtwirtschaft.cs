@@ -431,14 +431,17 @@ public sealed partial class Stadtwirtschaft
             return $"Die Einkäufe kosten etwa {Zahlenformat.Ganz(kosten)} {Daten.Allgemein.Waehrung} – so viel habt ihr nicht.";
         if (konto.Vermoegen + erloes < 0 && verkaufen.Count > 0)
         {
-            // Bleibt nach dem Verkauf eine Schuld (nur ohne Zukauf erlaubt), muss auch das Geleit gedeckt sein. Alles andere gilt wie bisher.
+            // Bleibt nach dem Verkauf eine Schuld (nur ohne Zukauf erlaubt), muss der Erlös dieser Fahrt ihr Geleit decken (SV-1). Alles andere gilt wie bisher.
             var geleit = Wache.EskorteVerfuegbar(karren.Eskorte) ? Daten.Logistik.Eskorten[karren.Eskorte].KostenJeFahrt : 0;
             var netto = verkaufen.Sum(x => KarrenErloes(karren, x.Key, x.Value)) * (1 - SteuersatzMarkt(konto));
-            if (!konto.Deckt(geleit, netto))
-                return $"So viel Bargeld hat {konto.Inhaber} nicht.";
+            if (geleit > netto) return FahrtLohntNicht("Das Geleit kostet", geleit, netto);
         }
         return null;
     }
+
+    /// <summary>Warum eine Verkaufsfahrt bei Schulden nicht geht: Sie brächte weniger ein, als sie kostet.</summary>
+    internal string FahrtLohntNicht(string was, double kosten, double erloes) =>
+        $"{was} etwa {Zahlenformat.Ganz(kosten)} {Daten.Allgemein.Waehrung}, der Erlös dieser Fahrt bringt nur etwa {Zahlenformat.Ganz(erloes)} – mit Schulden geht das nicht.";
 
     private Befehlsergebnis HandelsauftragAusfuehren(Betrieb betrieb, Handelsauftrag befehl)
     {

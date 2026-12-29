@@ -424,6 +424,9 @@ public sealed class Schiffahrt
             var geleit = _w.Wache.EskorteVerfuegbar(schiff.Geleit) ? GeleitKosten(schiff.Geleit) : 0;
             var fahrt = zoll * (hin.Sum(x => _w.Markt[x.Key].Preis * x.Value) + rueck.Sum(x => _w.Markt[x.Key].Preis * x.Value))
                 + geleit * ((hin.Count > 0 ? 1 : 0) + (rueck.Count > 0 ? 1 : 0));
+            // Reiner Verkauf aus dem Lager (SV-1): Der Erlös dieser Fahrt muss ihre Kosten decken, die Schuld zählt nicht mit.
+            if (rueck.Count == 0)
+                return fahrt > erloes ? _w.FahrtLohntNicht("Zoll und Geleit kosten", fahrt, erloes) : null;
             if (!konto.Deckt(rueckkosten + fahrt, erloes - einkauf))
                 return $"So viel Bargeld hat {konto.Inhaber} nicht.";
         }

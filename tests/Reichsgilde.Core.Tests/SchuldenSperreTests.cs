@@ -76,7 +76,7 @@ static class SchuldenSperreTests
             Ok(w.Ausfuehren(k, new KarrenHandeln(b.Name, 0, verkauf, Leer)));
             Pruefe.Ungefaehr(-100 + bar, k.Vermoegen, 1e-8);
         }),
-        ("Verwalter: Verkauf ohne Geleit, kein ungedeckter Kauf oder Begleitschutz", () =>
+        ("Verwalter: reiner Verkauf geht, kein ungedeckter Kauf", () =>
         {
             var w = Stadt().Wirtschaft!;
             var k = w.KontoEroeffnen("Haus Dorn", startvermoegen: -100);
@@ -84,9 +84,6 @@ static class SchuldenSperreTests
             b.Einlagern("Eisen", 1);
             var verkauf = Ware("Eisen", 1);
             Nein(w.Ausfuehren(k, new Handelsauftrag(b.Name, 0, verkauf, Ware("Gold", 1))), "so viel habt ihr nicht");
-            b.Karren[0].Eskorte = "Normal";
-            Nein(w.Ausfuehren(k, new Handelsauftrag(b.Name, 0, verkauf, Leer)), "Bargeld");
-            b.Karren[0].Eskorte = "Keine";
             Ok(w.Ausfuehren(k, new Handelsauftrag(b.Name, 0, verkauf, Leer)));
         }),
         ("Verwalter: Deckt der Erlös die Schuld, fährt der Karren mit Geleit wie bisher", () =>
@@ -98,6 +95,23 @@ static class SchuldenSperreTests
             Pruefe.Wahr(w.Markt["Silberring"].Preis > 100, "Der Ring ist mehr wert als die Schuld");
             b.Karren[0].Eskorte = "Schwer";
             Ok(w.Ausfuehren(k, new Handelsauftrag(b.Name, 0, Ware("Silberring", 1), Leer)));
+        }),
+        ("SV-1 Karren: Der Erlös der Fahrt muss ihr Geleit decken, die Schuld zählt nicht mit", () =>
+        {
+            var w = Stadt().Wirtschaft!;
+            var k = w.KontoEroeffnen("Haus Dorn", startvermoegen: -5000);
+            var b = w.BetriebEroeffnen("G", Betriebsart.Giesserei, k);
+            b.Einlagern("Silberring", 1);
+            b.Einlagern("Holz", 1);
+            var karren = b.Karren[0];
+            karren.Eskorte = "Schwer";
+            var geleit = w.Daten.Logistik.Eskorten["Schwer"].KostenJeFahrt;
+            var steuer = 1 - w.SteuersatzMarkt(k);
+            Pruefe.Wahr(w.KarrenErloes(karren, "Holz", 1) * steuer < geleit && w.KarrenErloes(karren, "Silberring", 1) * steuer > geleit, "Holz bringt weniger als das Geleit, der Ring mehr");
+            Nein(w.Ausfuehren(k, new Handelsauftrag(b.Name, 0, Ware("Holz", 1), Leer)), "Das Geleit kostet");
+            Pruefe.Gleich(1, b.ImLager("Holz"));
+            Ok(w.Ausfuehren(k, new Handelsauftrag(b.Name, 0, Ware("Silberring", 1), Leer)));
+            Pruefe.Gleich(-5000 - geleit, k.Vermoegen);
         }),
         ("Gegengift aus Lager statt Markt", () => AusLager("Gegengift")),
         ("Moschus aus Lager statt Markt", () => AusLager("Moschusduft")),
@@ -116,7 +130,7 @@ static class SchuldenSperreTests
         }),
         ("Schiff: Lagerfracht deckt Zoll, Marktkauf und teure Rückfracht gesperrt", () =>
         {
-            var daten = Wirtschaftsdaten.AusJson(Datenpfad.OhneJahreszeiten(Datenpfad.MitSchiffshandel()));
+            var daten = Wirtschaftsdaten.AusJson(Datenpfad.OhneJahreszeiten(Datenpfad.MitSchiffshandel()).Replace("\"geleitFaktor\": 3,", "\"geleitFaktor\": 6,")); // teures Geleit: mehr als ein Fass bringt
             var w = Stadt(daten: daten).Wirtschaft!;
             w.KarteSetzen(Stadtkarte.AusDatei(Datenpfad.Karte("probestadt")));
             var k = w.KontoEroeffnen("Haus Reeder", startvermoegen: 20000);
@@ -126,13 +140,14 @@ static class SchuldenSperreTests
             var s = w.Schiffahrt.SchiffeVon(k).Single();
             k.Schaden(k.Vermoegen + 100);
             var hin = Ware("Silberring", 2);
-            // Nach dem Verkauf bliebe ein Gulden, zu wenig für die drei Zollstellen.
-            var erloes = w.Schiffahrt.Stadt("Weidenmünd")!.Erloes("Silberring", 2) * w.Familien.VerkaufsFaktor(k);
-            k.Schaden(erloes - 101);
-            Nein(w.Ausfuehren(k, new SchiffsauftragErteilen(s.Name, "Weidenmünd", hin, Leer, b.Name)), "Bargeld");
-            k.Umsatz(erloes - 101);
+            // SV-1: Ein Fass Dünnbier deckt das schwere Geleit nicht, zwei Ringe decken Zoll und Geleit – auch bei großer Schuld.
+            b.Einlagern("Dünnbier", 1);
+            k.Schaden(4900);
             Ok(w.Ausfuehren(k, new SchiffGeleitWaehlen(s.Name, "Schwer")));
-            Nein(w.Ausfuehren(k, new SchiffsauftragErteilen(s.Name, "Weidenmünd", Ware("Silberring", 1), Leer, b.Name)), "Bargeld");
+            Nein(w.Ausfuehren(k, new SchiffsauftragErteilen(s.Name, "Eisenfurt", Ware("Dünnbier", 1), Leer, b.Name)), "Zoll und Geleit kosten");
+            Pruefe.Gleich(1, b.ImLager("Dünnbier"));
+            Pruefe.Wahr(w.Schiffahrt.AuftragVerboten(k, s.Name, new Schiffsauftrag("Weidenmünd", hin, Leer, b.Name, false)) is null, "Zwei Ringe decken Zoll und Geleit");
+            k.Umsatz(4900);
             Ok(w.Ausfuehren(k, new SchiffGeleitWaehlen(s.Name, "Keine")));
             Nein(w.Ausfuehren(k, new SchiffsauftragErteilen(s.Name, "Weidenmünd", hin, Leer)), "Hinfracht");
             Nein(w.Ausfuehren(k, new SchiffsauftragErteilen(s.Name, "Weidenmünd", hin, Ware("Gold", 30), b.Name)), "Rückfracht");

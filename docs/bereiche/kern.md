@@ -505,4 +505,5 @@ Beschreibung: [architektur/kern.md](../architektur/kern.md), „Mehrere Menschen
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
-| Bargeld | `Konto.Deckt` lässt kostenlose Aktionen und reine Verkäufe auch bei Schulden zu. Für Zukäufe und anfallende Fahrtkosten muss das Bargeld samt Erlös reichen. | 29.12.2026 |
+| Bargeld | `Konto.Deckt` lässt kostenlose Aktionen und reine Verkäufe auch bei Schulden zu. Für Zukäufe muss das Bargeld samt Erlös reichen. | 29.12.2026 |
+| Verkaufsfahrt im Minus (SV-1, Nutzer) | Eine reine Verkaufsfahrt ist erlaubt, wenn ihr geschätzter Erlös Zoll und Geleit dieser Fahrt deckt. Der Erlös steht erst am Ziel fest: Bringen Preis oder Überfall weniger, wächst die Schuld höchstens um die Fahrtkosten. Mit Guthaben ändert sich nichts. | 29.12.2026 |
