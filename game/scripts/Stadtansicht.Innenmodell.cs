@@ -676,64 +676,79 @@ public partial class Stadtansicht
     /// <summary>Stärke des Glutlichts bei der Arbeit und in Ruhe.</summary>
     private const float GlutlichtAn = 1.6f, GlutlichtAus = 0.25f;
 
+    /// <summary>Render-Ebene 23: was im Licht der Esse Schatten wirft. Nur das zeichnet ihre Schattenkarte, nicht den ganzen Raum (Bildzeit).</summary>
+    private const uint Essenwerfer = 1u << 22;
+
     /// <summary>
-    /// Nach den Render-Ebenen: Das Licht jeder Esse der Schmiede bekommt nur Schatten von Teilen seines eigenen Raums. Die Esse selbst, ihr Glutbett und der
-    /// Rauchfang werfen keinen: Das Licht sitzt knapp über den Kohlen, ihr Rand nähme sonst dem ganzen Boden das Licht. Darum auch nicht die Zangen an
-    /// ihrem Sockel; in Stufe 2 stecken sie im gemeinsamen Netz der Halle, das dafür einen eigenen Schattenwerfer ohne sie bekommt.
+    /// Nach den Render-Ebenen: Das Licht der Esse bekommt nur Schatten der großen Stücke um sie herum (<see cref="Schmiedmodell.WirftEssenschatten"/>) und der
+    /// Arbeiter (<see cref="EssenwerferSetzen"/>). Wände, Decke, Treppe und Kleinteile bleiben weg: Durch Wände scheint es trotzdem nicht, weil es nur die Ebene
+    /// seines Raums beleuchtet. Auch die Esse selbst nicht, das Licht sitzt knapp über ihren Kohlen. In Stufe 2 steckt der Trog im gemeinsamen Netz der Halle,
+    /// das dafür einen eigenen Schattenwerfer ohne die Zangen am Essensockel bekommt.
     /// </summary>
     private static void EssenschattenAnlegen(ModellRaumDaten md, Node3D wurzel)
     {
         foreach (var (licht, art, _) in md.Lichter)
         {
             if (art != LichtArt.Glut) continue;
-            var raum = RaumSchluesselVon(licht);
-            licht.ShadowCasterMask = RaumEbene(raum);
+            licht.ShadowCasterMask = Essenwerfer;
+            if (licht is OmniLight3D rund) rund.OmniShadowMode = OmniLight3D.ShadowMode.DualParaboloid; // zwei Durchgänge statt sechs
             var ort = LageImModell(wurzel, licht).Origin;
             var flamme = md.Flammen.Where(f => f.Art == SchmiedeEsse()).MinBy(f => LageImModell(wurzel, f).Origin.DistanceSquaredTo(ort));
-            md.Essenlichter.Add((licht, RaumKennungVon(raum), flamme));
+            md.Essenlichter.Add((licht, RaumKennungVon(RaumSchluesselVon(licht)), flamme));
         }
         foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
         {
-            if (!Schmiedmodell.OhneEssenschatten(teil.Name.ToString())) continue;
-            teil.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+            if (Schmiedmodell.WirftEssenschatten(teil.Name.ToString())) teil.Layers |= Essenwerfer;
             for (var i = 0; i < teil.GetSurfaceOverrideMaterialCount(); i++)
-                if (teil.GetSurfaceOverrideMaterial(i) is StandardMaterial3D stoff && md.Glut.Contains(stoff)) md.Essenglut.Add(stoff);
+                if (teil.Name.ToString().StartsWith("Glutbett") && teil.GetSurfaceOverrideMaterial(i) is StandardMaterial3D stoff && md.Glut.Contains(stoff)) md.Essenglut.Add(stoff);
         }
         if (wurzel.FindChild("Ausstattung_Halle", true, false) is not MeshInstance3D { Mesh: { } netz } halle) return;
         var punkte = netz.GetFaces();
         var werfer = new List<Vector3>(punkte.Length);
         for (var i = 0; i + 2 < punkte.Length; i += 3)
             if (!Enumerable.Range(i, 3).All(k => Schmiedmodell.AmEssensockel(new(punkte[k].X, punkte[k].Y, punkte[k].Z)))) werfer.AddRange(punkte[i..(i + 3)]);
-        halle.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         halle.AddChild(new MeshInstance3D
         {
-            Name = "Essenschatten", Mesh = Dreiecksnetz(werfer), Layers = halle.Layers,
+            Name = "Essenschatten", Mesh = Dreiecksnetz(werfer), Layers = Essenwerfer,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly, GIMode = GeometryInstance3D.GIModeEnum.Disabled,
         });
     }
 
+    /// <summary>Ein Arbeiter im Raum der Schmiede wirft im Licht der Esse Schatten, sein Auswahlring nicht.</summary>
+    private static void EssenwerferSetzen(Node figur)
+    {
+        if (figur is GeometryInstance3D { CastShadow: not GeometryInstance3D.ShadowCastingSetting.Off } teil) teil.Layers |= Essenwerfer;
+        foreach (var kind in figur.GetChildren()) EssenwerferSetzen(kind);
+    }
+
     /// <summary>
-    /// Jedes Bild im betretenen Haus: Schatten an oder aus, je nach Schattenqualität und gezeigtem Raum (<see cref="Schmiedmodell.EsseWirftSchatten"/>), und
-    /// bei der Arbeit Licht und Glut im Takt der Flamme (<see cref="Feuer.Lichtfaktor"/>), heller mit jedem Zug am Blasebalg. Es ändert sich nur die Stärke,
-    /// nicht der Ort: Die Schattenkarte muss dafür nicht neu gezeichnet werden. Der Zwilling für SDFGI bleibt ruhig.
+    /// Jedes Bild im betretenen Haus: Schatten an oder aus, je nach Schattenqualität und gezeigtem Raum (<see cref="Schmiedmodell.EsseWirftSchatten"/>), nur am
+    /// ersten Licht, und bei der Arbeit Licht und Glut im Takt der Flamme (<see cref="Feuer.Lichtfaktor"/>), heller mit jedem Zug am Blasebalg. Es ändert sich
+    /// nur die Stärke, nicht der Ort: Die Schattenkarte muss dafür nicht neu gezeichnet werden. Der Zwilling für SDFGI bleibt ruhig.
     /// </summary>
     private void EssenlichtNachfuehren(ModellRaumDaten md, double delta)
     {
         if (_essenlichtAlt || md.Essenlichter.Count == 0) return;
-        var pumper = md.Arbeiter.Values.FirstOrDefault(x => x.Halter.Visible && x.Bewegung == "Blasebalg");
+        ModellArbeiter? pumper = null;
+        foreach (var arbeiter in md.Arbeiter.Values)
+            if (arbeiter.Halter.Visible && arbeiter.Bewegung == "Blasebalg") { pumper = arbeiter; break; }
         md.Pumpen = Mathf.MoveToward(md.Pumpen, pumper is null ? 0f : 1f, (float)delta / Schmiedmodell.BalgAnlauf);
         if (pumper is not null) md.Balgzug = pumper.Figur.Phase / pumper.Figur.Dauer;
         for (var i = 0; i < md.Essenlichter.Count; i++)
         {
             var (licht, raum, flamme) = md.Essenlichter[i];
-            var an = Schmiedmodell.EsseWirftSchatten(Fenster.AktuelleSchattenqualitaet == Schattenqualitaet.Niedrig, raum, _raum?.Kennung);
+            var an = i == 0 && Schmiedmodell.EsseWirftSchatten(Fenster.AktuelleSchattenqualitaet == Schattenqualitaet.Niedrig, raum, _raum?.Kennung);
             if (licht.ShadowEnabled != an) licht.ShadowEnabled = an;
             if (!md.Glueht || flamme is null) continue;
             var staerke = flamme.Lichtfaktor() * Schmiedmodell.Balgschub(i == 0 ? md.Pumpen : 0f, md.Balgzug);
+            if (Mathf.Abs(licht.LightEnergy - GlutlichtAn * staerke) < GlutlichtAn * GlutSchritt) continue; // so wenig sieht niemand
             licht.LightEnergy = GlutlichtAn * staerke;
             if (i == 0) foreach (var glut in md.Essenglut) glut.EmissionEnergyMultiplier = md.GlutAn * staerke;
         }
     }
+
+    /// <summary>Um so viel (Anteil) muss sich das Licht der Esse ändern, bevor Licht und Glut neu gesetzt werden.</summary>
+    private const float GlutSchritt = 0.008f;
 
     /// <summary>Eine Klickfläche aus dem Umriss des Knotens (sein Netz oder die Netze darunter), mit dem Tag „art:…" für Maus und Klick.</summary>
     private void InnenKlickAnlegen(BetriebsAnsicht a, ModellRaumDaten md, Node3D knoten, string tag)
@@ -786,7 +801,7 @@ public partial class Stadtansicht
     }
 
     /// <summary>
-    /// Räume, die sich die Render-Ebene eines anderen Raums teilen (22 von 32 Ebenen sind belegt): Sie stehen nie im selben Modell wie dieser Raum, ein Modell sieht also nie
+    /// Räume, die sich die Render-Ebene eines anderen Raums teilen (22 von 32 Ebenen sind belegt, dazu 23 für <see cref="Essenwerfer"/>): Sie stehen nie im selben Modell wie dieser Raum, ein Modell sieht also nie
     /// zwei Räume auf derselben Ebene. Schlafboden und Gildenhalle des Diebs teilen sich die Ebene von Laden (Parfumeur, ab Stufe 2) und Saal (Wirt, ab Stufe 3);
     /// Zelle, Übungshalle und Hauptmannsstube der Wache die von Sägehalle (Tischler), Bauhütte (Steinmetz) und Laborturm (Alchimist);
     /// Pfandkammer, Kontor, Empfang und Tresorturm der Geldleihe die von Duftpavillon (Parfumeur), Küche (Wirt), Kirchenschiff (Prediger) und Skriptorium (Prediger).
@@ -1152,6 +1167,7 @@ public partial class Stadtansicht
             };
             halter.AddChild(ring);
             RaumEbeneUebernehmen(halter);
+            if (md.Essenlichter.Count > 0) EssenwerferSetzen(halter);
             md.Arbeiter[zeile.Nummer] = new ModellArbeiter
             {
                 Nummer = zeile.Nummer, Figur = figur, Halter = halter, Platz = platz, Klick = form, Ring = ring, Volk = aussehen.Volk, Frau = aussehen.Frau,

@@ -23,7 +23,7 @@ static class EssenschattenTests
         {
             var code = Code("Stadtansicht.Innenmodell.cs");
             Pruefe.Wahr(code.Contains("if (schmiedNeu && !_essenlichtAlt) EssenschattenAnlegen(md, wurzel);"), "andere Berufe bleiben ohne");
-            Pruefe.Wahr(code.Contains("licht.ShadowCasterMask = RaumEbene(raum);"), "das Lager darüber wirft keinen Schatten in den Werkraum");
+            Pruefe.Wahr(code.Contains("licht.ShadowCasterMask = Essenwerfer;"), "nur ausgesuchte Teile, nichts aus dem Lager darüber");
             Pruefe.Wahr(code.Contains("if (art != LichtArt.Glut) continue;"), "Fenster und Lampen bleiben ohne");
         }),
 
@@ -48,14 +48,29 @@ static class EssenschattenTests
             Pruefe.Wahr(!teil.Contains("Position"), "ein wandernder Lichtort zeichnete die Schattenkarte jedes Bild neu");
         }),
 
-        ("Essenschatten: Esse, Glut, Rauchfang und die Zangen daran werfen keinen, alles andere schon", () =>
+        ("Essenschatten: Amboss, Trog und Blasebalg werfen ihn, die Esse selbst, Zangen und der Raum nicht", () =>
         {
-            foreach (var name in new[] { "Esse", "Esse_40", "Esse_15", "Glutbett", "Rauchfang", "Ausstattung_Zangen", "Ausstattung_Zangen_40", "Ausstattung_Zangen_15" })
-                Pruefe.Wahr(Schmiedmodell.OhneEssenschatten(name), name);
-            var ohne = SchmiedAusstattungTests.Lesen(Schmiedmodell.AusstattungEins).Namen.Where(Schmiedmodell.OhneEssenschatten).ToHashSet();
-            Pruefe.Gleich(8, ohne.Count, "Teile ohne Schatten in Stufe 1");
-            foreach (var name in new[] { "Ausstattung_Amboss", "Ausstattung_Werkbank", "Ausstattung_Stabeisen", "Ausstattung_Trog", "Blasebalg_Gestell", "Raum_Werk" })
-                Pruefe.Wahr(!Schmiedmodell.OhneEssenschatten(name), name);
+            foreach (var name in new[] { "Esse", "Esse_40", "Esse_15", "Glutbett", "Rauchfang", "Ausstattung_Zangen", "Ausstattung_Zangen_40", "Raum_Werk", "Decke_Werk", "Tuer_Werk_Lager", "Ausstattung_Halle" })
+                Pruefe.Wahr(!Schmiedmodell.WirftEssenschatten(name), name);
+            foreach (var (datei, zahl) in new[] { (Schmiedmodell.AusstattungEins, 15), (Schmiedmodell.Ausstattung, 2), (Schmiedmodell.Zwei, 3), (Schmiedmodell.Drei, 3) })
+                Pruefe.Gleich(zahl, SchmiedAusstattungTests.Lesen(datei).Namen.Where(Schmiedmodell.WirftEssenschatten).Distinct().Count(), datei);
+        }),
+
+        ("Essenschatten: Was weggelassen ist, steht außer Reichweite des Lichts (5 m)", () =>
+        {
+            var licht = SchmiedAusstattungTests.Lesen(Schmiedmodell.Eins).Lichter.Single(l => l.Value.Art == "Glut").Value.Ort;
+            foreach (var name in new[] { "Ausstattung_Werkbank", "Ausstattung_Stabeisen" })
+            {
+                var (lo, hi) = Kasten(SchmiedAusstattungTests.Lesen(Schmiedmodell.AusstattungEins).Teile.Where(t => t.Knoten == name).SelectMany(t => t.Ecken));
+                Pruefe.Wahr(Vector3.Distance(licht, Vector3.Clamp(licht, lo, hi)) > 5f, name);
+            }
+        }),
+
+        ("Essenschatten: Nur das erste Licht wirft ihn, in zwei Durchgängen", () =>
+        {
+            var code = Code("Stadtansicht.Innenmodell.cs");
+            Pruefe.Wahr(code.Contains("var an = i == 0 && Schmiedmodell.EsseWirftSchatten("), "zweite Esse der Stufe 3 ohne");
+            Pruefe.Wahr(code.Contains("rund.OmniShadowMode = OmniLight3D.ShadowMode.DualParaboloid"), "zwei statt sechs Durchgänge");
         }),
 
         ("Essenschatten: In allen drei Stufen sitzt jedes Glutlicht in der Esse", () =>

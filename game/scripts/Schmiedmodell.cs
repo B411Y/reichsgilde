@@ -185,11 +185,12 @@ public static class Schmiedmodell
     public static float Balgschub(float pumpen, double zug) => 1f + pumpen * (0.08f + 0.085f * (1f - MathF.Cos((float)zug * MathF.Tau)));
 
     /// <summary>
-    /// Teile (samt Fernstufen <c>_40</c> und <c>_15</c>), die im Raum keinen Schatten werfen: die Esse, in der ihr eigenes Licht sitzt, und die Zangen
-    /// an ihrer Vorderseite. Sie hängen im Schatten der Esse; ohne den fielen ihre Streifen durch den Stein auf den Boden.
+    /// Die großen Stücke um die Esse, die in ihrem Licht einen sichtbaren Schatten werfen (samt Fernstufen <c>_40</c> und <c>_15</c>): Amboss, Trog und Blasebalg.
+    /// Alles andere zeichnet ihre Schattenkarte nicht: Werkbank und Stabeisen stehen außerhalb ihrer Reichweite, Zangen und Riemen sind zu klein.
     /// </summary>
-    public static bool OhneEssenschatten(string name) =>
-        name.Split('_')[0] is "Esse" or "Glutbett" or "Rauchfang" || name.StartsWith("Ausstattung_Zangen", StringComparison.Ordinal);
+    public static bool WirftEssenschatten(string name) => (name.EndsWith("_40", StringComparison.Ordinal) || name.EndsWith("_15", StringComparison.Ordinal) ? name[..^3] : name) is
+        "Ausstattung_Amboss" or "Ausstattung_Trog" or "Blasebalg_Gestell" or "Blasebalg_Koerper" or "Blasebalg_Oberbrett" // Stufe 1
+        or "Bedienung_Produktion_Amboss" or "Blasebalg_Klein" or "Blasebalg_Gross" or "Grundausstattung" or "Einrichtung_Blasebalg"; // Stufe 2 und 3
 
     /// <summary>Hängt dieser Punkt (im Raum der Schmiede) an der Vorderseite des Essensockels, also bei den Zangen und Haken? Dort endet der Stein bei z −0,22.</summary>
     public static bool AmEssensockel(Vector3 ort) => ort.X is > -3.6f and < -2.0f && ort.Y is > 0.35f and < 1.1f && ort.Z is > -0.3f and < -0.1f;
