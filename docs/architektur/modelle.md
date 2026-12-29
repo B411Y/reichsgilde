@@ -143,27 +143,29 @@ Maße: Platz 3,4 × 1,9 m, Kasten 3,0 × 1,5 m, First 3,26 m, Traufe 2,44 m, Lad
 
 Dreiecke: Wagen offen rund 18.600 nah und 1.400 fern, mit allen Waren 72.000 bis 73.500 nah und 8.500 bis 9.200 fern; geschlossen 16.400 nah und 1.300 fern. Am Hang kommen vier Unterlagen dazu (zusammen 880 nah, 48 fern). Ein Farbbild von 1024 × 1024 für beide Fassungen.
 
-Lage auf dem Heumarkt: Mitte des Platzes = 0 | 0, x nach Osten, z nach Süden, in Metern. Beim Winkel w zeigt die rechte Seite des Stands nach (cos w | sin w), die Vorderseite nach (−sin w | cos w); in Godot ist das eine Drehung um Y von −w. Vorgerückt wird zur Vorderseite, damit der Karren dahinter Platz hat.
+Lage auf dem Heumarkt: Mitte des Platzes = 0 | 0, x nach Osten, z nach Süden, in Metern. Beim Winkel w zeigt die rechte Seite des Stands nach (cos w | sin w), die Vorderseite nach (−sin w | cos w); in Godot ist das eine Drehung um Y von −w.
 
-| Stand | Winkel w | bisher x, z | vorrücken | neu x, z |
-|---|---|---|---|---|
-| Schmied | 113° | 3,26 / −5,59 | 0 | gleich |
-| Holz | 92° | 4,69 / 3,17 | 0,2 m | 4,49 / 3,16 |
-| Stein | −17° | −0,90 / −10,32 | 0,6 m | −0,72 / −9,75 |
-| Speis und Trank | −104° | −3,89 / 5,62 | 0,2 m | −3,70 / 5,57 |
-| Kirche | −160° | 1,70 / 9,60 | 0 | gleich |
-| Rohstoffe | −88° | −4,60 / −3,87 | 0,2 m | −4,40 / −3,86 |
-| Arzneiwagen (Nordwestecke) | −42° | neu | 0 | −16,10 / −17,10 |
-| Duftwagen (Nordostecke) | 42° | neu | 0 | 16,10 / −17,10 |
+| Stand | Winkel w | x, z |
+|---|---|---|
+| Schmied | 66° | 3,54 / −6,50 |
+| Holz | −76° | −3,52 / −6,62 |
+| Stein | 124° | 3,80 / 7,49 |
+| Speis und Trank | −79° | −4,79 / −0,17 |
+| Kirche | −169° | −0,98 / 10,87 |
+| Rohstoffe | 93° | 4,70 / 0,92 |
+| Arzneiwagen | −126° | −2,28 / 5,71 |
+| Duftwagen | −1° | 0,10 / −11,97 |
+
+Alle acht stehen ganz auf dem groben Kopfstein der Platzmitte (Nutzer, 29.12.2026: nichts in den Ecken). Gesucht wurden die Orte mit den Sperrflächen aus `Marktstandplan.Teile`: mindestens 1,65 m zwischen zwei Ständen, 1,8 m vor jedem Kunden, die Gesprächsrunden am Brunnen bleiben frei.
 
 Am Hang (der Heumarkt fällt von Westen nach Osten um rund 4,5 %):
 
 | Was | Verhalten |
 |---|---|
 | Wagen | bleibt waagerecht, Höhe = höchster Boden unter den vier Rädern (Punkte `Teil_Unterlage_*`). Nicht mit `Standboden.Verlaengert` strecken, das verzerrt die Räder |
-| Unterlagen | bleiben auf Wagenhöhe und waagerecht. Der Stapel ist 16 cm hoch und steckt im Boden, es schaut nur so viel heraus, wie das Rad höher steht (hier 0, 5, 7 und 12 cm) |
-| Leiter | bleibt am Wagen, die Wangen reichen 8 cm in den Boden. An beiden Ecken steht sie auf der oberen Seite, der Boden liegt dort 0 bis 2 cm über der Wagenhöhe |
-| Kundentritt | waagerecht auf dem höchsten Boden unter seiner Fläche (0,9 × 0,4 m), die Füße reichen 8 cm tiefer. `Platz_Kunde_Zwerg` und `_Halbling` um denselben Betrag verschieben (Arzneien −11 cm, Duftwaren −2 cm) |
+| Unterlagen | bleiben auf Wagenhöhe und waagerecht. Der Stapel ist 16 cm hoch und steckt im Boden, es schaut nur so viel heraus, wie das Rad höher steht |
+| Leiter | bleibt am Wagen, die Wangen reichen 8 cm in den Boden. |
+| Kundentritt | waagerecht auf dem höchsten Boden unter seiner Fläche (0,9 × 0,4 m), die Füße reichen 8 cm tiefer. `Platz_Kunde_Zwerg` und `_Halbling` um denselben Betrag verschieben |
 | Deichsel | Bodenhöhe an ihrem Punkt, neigt sich mit dem Boden |
 | `Platz_Kunde_1`, `_2`, `Platz_Eingang_Aussen` | Bodenhöhe an ihrem Punkt |
 | Karren samt Ladung | neigen sich mit dem Boden, die Ladung folgt dem Karren |

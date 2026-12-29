@@ -24,14 +24,14 @@ internal static class Marktstandplan
 
     internal static readonly Stand[] Staende =
     {
-        new("Eisen", "schmied", 3.26f, -5.59f, 113),
-        new("Holz", "holz", 4.49f, 3.16f, 92),
-        new("Stein", "stein", -0.72f, -9.75f, -17),
-        new("Bier", "speis", -3.70f, 5.57f, -104),
-        new("Kerzen", "kirche", 1.70f, 9.60f, -160),
-        new("Rohstoffe", "rohstoff", -4.40f, -3.86f, -88),
-        new("Tinktur", "arzneiwagen", -16.10f, -17.10f, -42, Wagen: true),
-        new("Duft", "duftwagen", 16.10f, -17.10f, 42, Wagen: true),
+        new("Eisen", "schmied", 3.54f, -6.50f, 66),
+        new("Holz", "holz", -3.52f, -6.62f, -76),
+        new("Stein", "stein", 3.80f, 7.49f, 124),
+        new("Bier", "speis", -4.79f, -0.17f, -79),
+        new("Kerzen", "kirche", -0.98f, 10.87f, -169),
+        new("Rohstoffe", "rohstoff", 4.70f, 0.92f, 93),
+        new("Tinktur", "arzneiwagen", -2.28f, 5.71f, -126, Wagen: true),
+        new("Duft", "duftwagen", 0.10f, -11.97f, -1, Wagen: true),
     };
 
     /// <summary>Der kleine Handkarren samt Stangen, in Koordinaten seines Punkts <c>Lager_Karren</c>.</summary>

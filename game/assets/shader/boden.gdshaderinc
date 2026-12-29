@@ -209,22 +209,70 @@ float nr_rauheit(vec4 t) {
 #if BODEN_STUFE >= 2
 #define HEX_RELIEF
 #include "res://assets/shader/fremd/hex.gdshaderinc"
+#endif
 
-// Parallax-Okklusion für eine Schicht: Der Blickstrahl dringt in Stufen in die Höhenkarte (A der Textur, 1 = oben) ein, bis er unter der Oberfläche liegt;
-// dazwischen wird linear angenähert. uv = Textur-Koordinate der Variante (schon gedreht mit r), g = Ableitungen. Gibt den Versatz in ungedrehten
-// Koordinaten zurück (Welt-X/Z geteilt durch massstab).
-vec2 pom_versatz(vec3 u, mat2 r, vec2 gx, vec2 gy) {
+// ── Pflaster in Reihen (Nutzer 29.12.2026: Steinform und Muster überall einheitlich) ──
+// Gedrehte und überblendete Kacheln wie bei Wiese und Erde legen die Steinreihen mal gerade, mal schräg und verschmelzen sie an den Grenzen. Pflaster liegt
+// deshalb in der ganzen Stadt in einer Richtung und Größe; gegen die Wiederholung rückt jede Gruppe von Reihen für sich zur Seite, geschnitten wird nur in Fugen.
+const float STEIN_KACHEL = 3.2;       // grober Kopfstein der Marktmitte: m je Bild, Steine von rund 40 cm
+const float STEIN_SCHICHT = 12.0;
+
+// Gassenpflaster (Schicht T_PFLASTER): p = Welt-X/Z, Ergebnis Textur-Koordinate mit Schicht.
+vec3 pflaster_uv(vec2 p) {
+	vec2 uv = p / massstab;
+	float z = fract(uv.y) * 1024.0;
+	float reihe = step(99.0, z) + step(233.0, z) + step(328.0, z) + step(459.0, z) + step(581.0, z) + step(741.0, z) + step(866.0, z);
+	reihe = mod(reihe, 7.0) + 7.0 * (floor(uv.y) + step(866.0, z)); // die letzte Gruppe reicht über den Bildrand
+	return vec3(uv.x + hash(vec2(reihe, 29.0)), uv.y, float(T_PFLASTER));
+}
+
+// Grober Kopfstein: sieben Reihen, jede für sich verschoben und zur Hälfte gespiegelt (seite).
+vec3 kopfstein_uv(vec2 p, out float seite, out float reihe) {
+	vec2 uv = p / STEIN_KACHEL;
+	float z = fract(uv.y) * 1024.0;
+	reihe = step(164.0, z) + step(313.0, z) + step(451.0, z) + step(607.0, z) + step(734.0, z) + step(893.0, z) + floor(uv.y) * 7.0;
+	seite = hash(vec2(reihe, 5.0)) > 0.5 ? 1.0 : -1.0;
+	return vec3(uv.x * seite + hash(vec2(reihe, 17.0)), uv.y, STEIN_SCHICHT);
+}
+
+// Wo zwei verschobene Reihen aneinanderstoßen, ist immer Fuge: 0 auf dem Schnitt, 1 daneben (v = Lage im Bild). Sonst ragen Zipfel der Nachbarreihe herein.
+float schnittfuge(bool grob, float v) {
+	float z = fract(v) * 1024.0;
+	vec4 a = grob ? vec4(164.0, 313.0, 451.0, 607.0) : vec4(99.0, 233.0, 328.0, 459.0);
+	vec3 b = grob ? vec3(734.0, 893.0, 893.0) : vec3(581.0, 741.0, 866.0);
+	a = abs(z - a);
+	b = abs(z - b);
+	float d = min(min(min(a.x, a.y), min(a.z, a.w)), min(b.x, min(b.y, b.z)));
+	return grob ? smoothstep(3.0, 12.0, d) : smoothstep(1.5, 5.0, d);
+}
+
+#if BODEN_STUFE >= 2
+float stein_hoehe(bool grob, vec2 p, vec2 dx, vec2 dy) {
+	if (!grob) {
+		vec3 v = pflaster_uv(p);
+		return textureGrad(texturen, v, dx / massstab, dy / massstab).a * schnittfuge(false, v.y);
+	}
+	float seite;
+	float reihe;
+	vec3 u = kopfstein_uv(p, seite, reihe);
+	vec2 sp = vec2(seite, 1.0) / STEIN_KACHEL;
+	return textureGrad(markt_fh, u, dx * sp, dy * sp).a * schnittfuge(true, u.y);
+}
+
+// Parallax-Okklusion für Pflaster und groben Kopfstein, beide gleich tief: Der Blickstrahl dringt in Stufen in die Höhenkarte (A der Textur, 1 = oben) ein,
+// bis er unter der Oberfläche liegt; dazwischen wird linear angenähert. Gibt den Ort zurück, den man dort sieht (Welt-X/Z).
+vec2 stein_pom(bool grob, vec2 p, vec2 dx, vec2 dy) {
 	vec3 v = boden_blick;
-	if (v.y < 0.2) return vec2(0.0);
-	float weit = clamp(1.0 - length(vec2(length(gx), length(gy))) * 28.0, 0.0, 1.0);   // aus der Ferne keine Tiefe (flimmert, wäre unsichtbar)
-	if (weit <= 0.0) return vec2(0.0);
-	vec2 ganz = v.xz / v.y * (boden_pom / massstab) * weit;   // Versatz bei voller Tiefe
+	if (boden_pom <= 0.0 || v.y < 0.2) return p;
+	float weit = clamp(1.0 - length(vec2(length(dx), length(dy))) * 28.0 / massstab, 0.0, 1.0);   // aus der Ferne keine Tiefe (flimmert, wäre unsichtbar)
+	if (weit <= 0.0) return p;
+	vec2 ganz = v.xz / v.y * boden_pom * weit;   // Versatz bei voller Tiefe
 	const int N = 10;
 	float schicht = 1.0 / float(N);
 	vec2 schritt = ganz * schicht;
 	vec2 off = vec2(0.0);
 	float tiefe = 0.0;
-	float ist = 1.0 - textureGrad(texturen, vec3(u.xy - r * off, u.z), r * gx, r * gy).a;
+	float ist = 1.0 - stein_hoehe(grob, p, dx, dy);
 	float tiefe_alt = 0.0, ist_alt = ist;
 	vec2 off_alt = off;
 	for (int i = 0; i < N; i++) {
@@ -234,19 +282,47 @@ vec2 pom_versatz(vec3 u, mat2 r, vec2 gx, vec2 gy) {
 		ist_alt = ist;
 		off += schritt;
 		tiefe += schicht;
-		ist = 1.0 - textureGrad(texturen, vec3(u.xy - r * off, u.z), r * gx, r * gy).a;
+		ist = 1.0 - stein_hoehe(grob, p - off, dx, dy);
 	}
 	float danach = ist - tiefe;
 	float davor = ist_alt - tiefe_alt;
 	float w = danach / (danach - davor + 1e-5);
-	return mix(off, off_alt, clamp(w, 0.0, 1.0));
+	return p - mix(off, off_alt, clamp(w, 0.0, 1.0));
+}
+
+// Fugen mit Tiefe: was tiefer liegt, bekommt weniger Licht – die Fugen werden dunkel, die Kuppen bleiben hell
+float stein_licht(float hoehe) {
+	return boden_pom > 0.0 ? 0.62 + 0.38 * smoothstep(0.15, 0.55, hoehe) : 1.0;
 }
 #endif
+
+Schicht pflasterreihen(vec2 p, vec3 n, vec2 dx, vec2 dy) {
+	Schicht s;
+	s.n = n;
+	s.rau = 0.95;
+#if BODEN_STUFE >= 2
+	p = stein_pom(false, p, dx, dy);
+#endif
+	vec3 u = pflaster_uv(p);
+	s.fh = textureGrad(texturen, u, dx / massstab, dy / massstab);
+	s.fh.a *= schnittfuge(false, u.y);
+#if BODEN_STUFE >= 2
+	s.fh.rgb *= stein_licht(s.fh.a);
+	if (nr_da) {
+		vec4 q = textureGrad(texturen_nr, u, dx / massstab, dy / massstab);
+		vec3 t = nr_normale(q);
+		s.rau = nr_rauheit(q);
+		s.n = normalize(vec3(t.x * NORMAL_STAERKE + n.x, n.y, t.y * NORMAL_STAERKE + n.z));
+	}
+#endif
+	return s;
+}
 
 // Eine Textur von oben abtasten (uv = Welt-X/Z). n = Normale des Geländes; dx, dy = Ableitungen von Welt-X/Z im Bild.
 // Niedrig: zwei Maßstäbe übereinander. Ab Mittel: Kachel-Brechung – jede „virtuelle Kachel“ (aus einem langsamen Rauschen) liegt anders
 // verschoben und gedreht; zwei Nachbarn gehen nach ihrer Höhe ineinander über (nach Quilez, „texture repetition“).
 Schicht eben(int nr, vec2 p, vec3 n, vec2 dx, vec2 dy) {
+	if (nr == T_PFLASTER) return pflasterreihen(p, n, dx, dy); // Steinreihen dreht und mischt man nicht
 	Schicht s;
 	vec2 uv = p / massstab;
 	vec2 gx = dx / massstab;
@@ -267,13 +343,6 @@ Schicht eben(int nr, vec2 p, vec3 n, vec2 dx, vec2 dy) {
 	float wa = ia * 2.39996;
 	mat2 ra = mat2(vec2(cos(wa), sin(wa)), vec2(-sin(wa), cos(wa)));
 	vec3 ua = vec3(ra * uv + fract(vec2(0.754877, 0.569840) * ia), float(nr));
-#if BODEN_STUFE >= 2
-	vec2 pom = vec2(0.0);
-	if (nr == T_PFLASTER && boden_pom > 0.0) {
-		pom = pom_versatz(ua, ra, gx, gy);
-		ua.xy -= ra * pom;
-	}
-#endif
 	vec4 a = textureGrad(texturen, ua, ra * gx, ra * gy);
 	vec4 b = a;
 	mat2 rb = ra;
@@ -283,17 +352,12 @@ Schicht eben(int nr, vec2 p, vec3 n, vec2 dx, vec2 dy) {
 		float wb = wa + 2.39996;
 		rb = mat2(vec2(cos(wb), sin(wb)), vec2(-sin(wb), cos(wb)));
 		ub = vec3(rb * uv + fract(vec2(0.754877, 0.569840) * (i + 1.0)), float(nr));
-#if BODEN_STUFE >= 2
-		ub.xy -= rb * pom;
-#endif
 		b = textureGrad(texturen, ub, rb * gx, rb * gy);
 		// höchstens 0,12 verschoben: außerhalb des Bandes bleibt eine Variante ganz – sonst sähe man dort eine Naht
 		m = smoothstep(0.4, 0.6, f + (b.a - a.a) * 0.12);
 	}
 	s.fh = mix(a, b, m);
 #if BODEN_STUFE >= 2
-	// Fugen mit Tiefe (Pflaster, Hoch): was tiefer liegt, bekommt weniger Licht – die Fugen werden dunkel, die Kuppen bleiben hell
-	if (nr == T_PFLASTER && boden_pom > 0.0) s.fh.rgb *= 0.62 + 0.38 * smoothstep(0.15, 0.55, s.fh.a);
 	if (nr_da) {
 		// zurück in Weltrichtung: die gedrehte Normale um denselben Winkel zurückdrehen
 		vec4 na = textureGrad(texturen_nr, ua, ra * gx, ra * gy);
@@ -340,7 +404,7 @@ Schicht eben_einfach(int nr, vec2 p, vec3 n, vec2 dx, vec2 dy) {
 Schicht dreiseitig(int nr, vec3 p, vec3 n, vec3 dpx, vec3 dpy) {
 	vec3 b = pow(abs(n), vec3(4.0));
 	b /= b.x + b.y + b.z;
-	if (b.y > 0.98) return eben(nr, p.xz, n, dpx.xz, dpy.xz);
+	if (b.y > 0.98 || nr == T_PFLASTER) return eben(nr, p.xz, n, dpx.xz, dpy.xz);
 	Schicht s = eben(nr, p.xz, n, dpx.xz, dpy.xz);
 	s.fh *= b.y;
 	s.n *= b.y;
@@ -499,7 +563,7 @@ float rillen(vec4 sp, float rb, float versatz) {
 }
 
 // Stadtlehm (Schritt 5j): der Grund in der Mauer – festgetretener Lehm (die Lehm-Textur, dunkler und grauer, mit erdigen Flecken), darin
-// Flecken mit Steinchen (getragener Kies, als Körner gezeichnet, ohne eigene Textur) und Pfützenmulden (feucht und dunkel, in der Mitte stehendes
+// Flecken mit Steinchen (getragener Kies) und Pfützenmulden (feucht und dunkel, in der Mitte stehendes
 // Wasser: glatt und eben). Die Mulden senken den Boden fürs Licht (hoehe). Sparsam: eine Textur ohne Kachel-Brechung, fünf Rauschen – er deckt ganze Städte.
 Schicht stadtlehm(vec2 p, vec3 n, vec2 dx, vec2 dy, inout float hoehe) {
 	Schicht l = eben_einfach(T_LEHM, p, n, dx, dy);
@@ -510,27 +574,14 @@ Schicht stadtlehm(vec2 p, vec3 n, vec2 dx, vec2 dy, inout float hoehe) {
 	c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), 0.38) * mix(0.76, 0.9, n1) * mix(0.9, 1.08, gross);   // festgetreten: grauer, dunkler
 	float fleck = smoothstep(0.62, 0.82, n1 + n2 * 0.25);
 	c = mix(c, c * vec3(0.72, 0.66, 0.62), fleck * 0.6);                                                 // dunklere, erdige Stellen
-	// Kies: 6 cm große Körner im 8,3-cm-Raster. Unter vier Bildpunkten pro Korn macht
-	// der Höhensprung über dFdx/dFdy ein dunkles Schachbrett. Nur aus der Nähe einzeln zeichnen.
+	// Kies: die Kies-Textur, die Steine ragen nach ihrer Höhe aus dem Lehm (früher gezeichnete Punkte in einem festen Raster)
 	float kies = smoothstep(0.72, 0.84, rausch(p * 0.55 + 17.0) + n2 * 0.3);
 	if (kies > 0.0) {
-		// Flächenmittel aus Kreisfläche, Belegungswahrscheinlichkeit und Deckung. Mittlerer Ton 1,05.
-		const float radius = 0.36;
-		float belegung = kies * 0.75;
-		vec3 grau = vec3(dot(c, vec3(0.33)));
-		vec3 fern = mix(c, grau * 1.05, PI * radius * radius * belegung * 0.85);
-		float pixel2 = max(dot(dx, dx), dot(dy, dy));
-		if (pixel2 < 0.015 * 0.015) {
-			float detail = 1.0 - smoothstep(0.010, 0.015, sqrt(pixel2));
-			vec2 zelle = p * 12.0;
-			float h = hash(floor(zelle));
-			float korn = step(length(fract(zelle) - 0.5), radius) * step(1.0 - belegung, h);
-			vec3 nah = mix(c, grau * mix(0.75, 1.35, hash(floor(zelle) + 7.0)), korn * 0.85);
-			c = mix(fern, nah, detail);
-			hoehe += 0.012 * korn * detail;
-		} else {
-			c = fern;
-		}
+		Schicht k = eben_einfach(T_KIES, p, n, dx, dy);
+		float deck = smoothstep(0.45, 0.7, k.fh.a + kies * 0.6 - 0.25) * 0.85;
+		c = mix(c, mix(k.fh.rgb * vec3(0.72, 0.68, 0.62), c, 0.35), deck); // staubig, im Ton des Lehms
+		l.n = normalize(mix(l.n, k.n, deck));
+		l.rau = mix(l.rau, k.rau, deck);
 	}
 	// Pfützenmulden: kleine Senken (einige Meter, selten), feucht am Rand, Wasser in der Mitte
 	float mulde = rausch(p * 0.27 + 31.0) * 0.8 + (n2 + 0.5) * 0.2;
@@ -667,7 +718,7 @@ vec4 weg(vec3 p3, vec3 n, vec3 dpx, vec3 dpy, float kante, vec4 grund, float gr,
 		normale += mix(nw, k.n, deckt) * w_ki;
 	}
 
-	// ── Pflaster: klare Kante, eine Reihe Randsteine; verfallen fehlen Steine. In der Stadt die Gassen: dazu Schmutz und schwache Spuren.
+	// ── Pflaster: klare Kante, bis zum Rand dieselben Steine; verfallen fehlen welche. In der Stadt die Gassen: dazu Schmutz und schwache Spuren.
 	//    Neben Erde (Stadttor, Ende eines Erdweges) liegt verschmierte Erde auf dem Pflaster, ausdünnend, in den Fugen länger ──
 	if (w_pf > 0.0) {
 		float b = kante;
@@ -681,16 +732,6 @@ vec4 weg(vec3 p3, vec3 n, vec3 dpx, vec3 dpy, float kante, vec4 grund, float gr,
 			pf = mix(pf, grund.rgb * 0.85, fuge * (1.0 - smoothstep(-1.2, -0.3, e + n2 * 0.4)) * 0.6 * stadt);
 			pf *= 1.0 - 0.18 * rillen(sp, 0.2, n2 * 0.05) * stadt;
 		}
-		// e ist im Weg negativ. Nur die äußeren 32 cm tragen gröbere Steine im Farbton des Pflasters.
-		float randstein = smoothstep(-0.32 - b, -0.32 + b, e) * kern;
-		vec2 rz = p * 2.2;
-		float ton = hash(floor(rz));
-		vec3 rs = ps.fh.rgb * mix(0.72, 0.95, ton);
-		float rfuge = 1.0 - smoothstep(0.0, 0.05, min(min(fract(rz.x), 1.0 - fract(rz.x)), min(fract(rz.y), 1.0 - fract(rz.y))));
-		rs = mix(rs, rs * 0.55, rfuge * 0.7);
-		float fugenrinne = 1.0 - smoothstep(0.0, 0.05, abs(e + 0.32));
-		rs = mix(rs, rs * 0.6, fugenrinne); // die Rinne zwischen Randstein und Pflaster
-		pf = mix(pf, rs, randstein);
 		float fehlt = step(zustand + 0.35, hash(floor(p * 3.0) + 23.0)) * step(zustand, 0.99);
 		if (fehlt > 0.0) pf = mix(eben(T_ERDE, p, n, dx, dy).fh.rgb * 0.85, grund.rgb, step(0.45, hash(floor(p * 3.0) + 31.0)));
 		float erdig = 0.0;
@@ -700,11 +741,11 @@ vec4 weg(vec3 p3, vec3 n, vec3 dpx, vec3 dpy, float kante, vec4 grund, float gr,
 			pf = mix(pf, erde.fh.rgb * mix(0.78, 0.95, n3 + 0.5), erdig);
 		}
 		gassenpflaster = vec2(kern * w_pf * stadt * (1.0 - erdig) * (1.0 - fehlt), ps.fh.a);
-		hoehe += (0.05 * randstein - 0.03 * fugenrinne * kern) * (1.0 - erdig) * w_pf;
+		hoehe *= 1.0 - kern * w_pf; // Mulden und Steine des Bodens darunter drücken nicht durch das Pflaster
 		vec3 boden = mix(grund.rgb, grund.rgb * 0.8, 1.0 - smoothstep(0.0, 0.15, e)); // ein dunkler Saum vor der Kante
 		farbe += mix(boden, pf, kern) * w_pf;
 		rau += mix(grau, mix(ps.rau - 0.07, erde.rau, erdig), kern) * w_pf;
-		normale += mix(nw, mix(mix(ps.n, n, randstein), erde.n, erdig), kern) * w_pf;
+		normale += mix(nw, mix(ps.n, erde.n, erdig), kern) * w_pf;
 	}
 
 	// ── Gasse im gemalten Pflaster: dunkler und schmutziger, ausgefahrene Spuren, eine Rinne am Rand ──
@@ -742,25 +783,30 @@ vec4 weg(vec3 p3, vec3 n, vec3 dpx, vec3 dpy, float kante, vec4 grund, float gr,
 }
 
 // ── Mitte des Marktplatzes: grober Kopfstein (Schicht „kopfstein“ der Relief-Texturen), gut doppelt so groß wie das Pflaster der Gassen ──
-const float MARKT_KACHEL = 3.2;       // m je Bild: Steine von rund 40 cm
-const float MARKT_SCHICHT = 12.0;
 const float RANDSTEIN_BREIT = 0.28;   // Randsteine an der Grenze, bündig im Boden
 
 // Die sieben Steinreihen des Bildes liegen in der Welt je für sich verschoben und zur Hälfte gespiegelt; geschnitten wird nur in den Fugen dazwischen.
 // So wiederholt sich keine Fläche, und es genügt eine Abtastung. d = Abstand zur Grenze, lauf = Nummer und Lage im Randstein, px = m je Bildpunkt.
 Schicht marktmitte(vec2 p, vec3 n, vec2 dx, vec2 dy, float d, float lauf, float px, out float flach) {
 	Schicht s;
-	vec2 uv = p / MARKT_KACHEL;
-	float z = fract(uv.y) * 1024.0;
-	float reihe = step(164.0, z) + step(313.0, z) + step(451.0, z) + step(607.0, z) + step(734.0, z) + step(893.0, z) + floor(uv.y) * 7.0;
-	float seite = hash(vec2(reihe, 5.0)) > 0.5 ? 1.0 : -1.0;
-	vec2 sp = vec2(seite, 1.0) / MARKT_KACHEL;
-	vec3 u = vec3(uv.x * seite + hash(vec2(reihe, 17.0)), uv.y, MARKT_SCHICHT);
+#if BODEN_STUFE >= 2
+	vec2 q0 = stein_pom(true, p, dx, dy);
+#else
+	vec2 q0 = p;
+#endif
+	float seite;
+	float reihe;
+	vec3 u = kopfstein_uv(q0, seite, reihe);
+	vec2 sp = vec2(seite, 1.0) / STEIN_KACHEL;
 	s.fh = textureGrad(markt_fh, u, dx * sp, dy * sp);
+	s.fh.a *= schnittfuge(true, u.y);
 	s.n = n;
 	s.rau = 0.95;
 	// jeder Stein etwas heller oder dunkler: Auch in einer Reihe kehrt nichts gleich wieder
-	s.fh.rgb *= 0.84 + 0.32 * rausch(p * 1.9 + reihe * 3.1);
+	s.fh.rgb *= 0.84 + 0.32 * rausch(q0 * 1.9 + reihe * 3.1);
+#if BODEN_STUFE >= 2
+	s.fh.rgb *= stein_licht(s.fh.a);
+#endif
 	float rand = d + (s.fh.a - 0.5) * 0.06;
 	float weich = 0.02 + px;
 	float bord = 1.0 - smoothstep(-weich, weich, rand);
@@ -1061,6 +1107,7 @@ void fragment() {
 		float fn = rausch(welt * 3.3) - 0.5;
 		float schmutz = clamp(0.4 + 0.8 * (fl - 0.5) + 0.3 * fn, 0.0, 1.0); // wie in weg()
 		farbe = mix(farbe, roh * mix(vec3(1.0), vec3(0.82, 0.77, 0.7), schmutz), markt_am);
+		hoehe *= 1.0 - markt_am;
 		if (markt_drin > 0.0) {
 			float flach;
 			Schicht s = marktmitte(welt, n, dpx.xz, dpy.xz, markt_d.r, (atan(markt_d.b, markt_d.g) / TAU + 0.5) * markt_steine, markt_px, flach);

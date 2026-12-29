@@ -27,6 +27,15 @@ static class MarktstandplanTests
                 foreach (var e in Marktstandplan.Sperren(s, Lokal, mitTritt: true).SelectMany(Ecken))
                     Pruefe.Wahr(MathF.Abs(e.X) <= 18 && MathF.Abs(e.Y) <= 19, $"{s.Modell}: Ecke {e} liegt neben dem Pflaster");
         });
+        yield return ("Marktstandplan: alle Stände und Wagen stehen in der Platzmitte, keiner in einer Ecke", () =>
+        {
+            var karte = Stadtkarte.AusDatei(Datenpfad.Karte("koeln"));
+            var mitte = Marktmitte.Fuer(karte)!;
+            var platz = Ring.Value.Platz.Punkt;
+            foreach (var s in Marktstandplan.Staende)
+                foreach (var e in Marktstandplan.Sperren(s, Lokal, mitTritt: true).SelectMany(Ecken))
+                    Pruefe.Wahr(mitte.AbstandBei(platz[0] + e.X, platz[1] + e.Y) >= 0, $"{s.Modell}: Ecke {e} ragt aus der Platzmitte");
+        });
         yield return ("Marktstandplan: kein Stand steckt im anderen, im Brunnen oder vor dessen Kunden", () =>
         {
             for (var i = 0; i < Marktstandplan.Staende.Length; i++)
