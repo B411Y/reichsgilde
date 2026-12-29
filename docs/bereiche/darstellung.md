@@ -460,6 +460,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Ruß an Wohnhäusern) Die Rußfahnen werden gemessen, bevor das Haus an seinen Platz kommt: `ModellEinsetzen` bringt den Brandschaden an und liest dabei die Fenster in Weltlage (`Stadtansicht.Modelle.cs:274`), erst danach versetzt `Stadtansicht.Spielhaeuser.cs:88` das Modell (`ModellImPlatz`). Weicht diese Lage vom Ursprung ab, sitzen die Fahnen nach dem Code neben den Fenstern, am stärksten bei den um 90° gedrehten Formen `wohnhaus_elb_s1_g3` und `wohnhaus_halbling_s1_g3`. Im Klicktest vom 28.12.2026 war das nicht zu sehen, weil am Ende die ganze Wand dunkel ist. War schon vorher so. Vorschlag: den Brandschaden erst nach dem Einpassen anbringen.
 - (Ruß an Füllhäusern, Klicktest 28.12.2026) Am verrußten Füllhaus bleiben die Steine des Stufengiebels hell, sein Schieferdach wird nur leicht dunkler.
 - (Einzug, Platzwahl) Im Bauviertel kommen drei Gartenkästen erst bis 1,2 s nach dem Ladebild (am PC am 29.12.2026 gesehen). Grund laut Protokoll: Die Belegung wechselt beim Vorwärmen von 6 auf 7 und zurück auf 6 Flächen; welches Gebäude das auslöst, ist nur vermutet. Vorschlag: nach dem Aufräumen des Vorwärmens `GaertenGleichPruefen` auslösen, bevor `GaertenAbwarten` wartet.
+- Verkäufer am Markt (alle Plätze) sind Figuren in der festen Außenstufe (`FigurEinsetzen(…, aussen: true)`) und haben deshalb auch aus der Nähe kein ausgearbeitetes Gesicht, Passanten daneben schon. Vorschlag: Verkäufer wie Passanten nach Abstand umschalten.
+- Alter Markt, Neumarkt und die Märkte der anderen Karten tragen weiter die alten Marktstände. Vorschlag: auf die neuen Stände umstellen, sobald der Heumarkt abgenommen ist; dafür braucht jeder Platz einen eigenen Platzplan.
 
 ## Entscheidungen
 
@@ -756,6 +758,20 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Halslänge der Frauen | Gemessen: Kinn bis Halsgrube 53,7 % der Kopfhöhe bei der Menschenfrau (Mann 45,2 %), 51,8 % bei der Elbin (Mann 46,2 %). Das liegt an den Körperdateien; gekürzt wird in einem eigenen Auftrag nach dem Zweig mit den neuen Körpern. | 27.12.2026 |
 | Körper fehlt | Lässt sich der Körper der Büste nicht bauen, zeigt die Leiste das gemalte Bild statt eines bloßen Kopfs. | 27.12.2026 |
 | Zwerge, Elben, Halblinge | Ohne eigenen Körper zeigt die Leiste das gemalte Bild statt eines Kopfs ohne Oberkörper. | 26.12.2026 |
+### Marktstände und Verkaufswagen am Heumarkt (PR #…)
+
+Grundlage: Platzplan `staende_lagerung_2812` mit MK-1 bis MK-16 (Nutzer, 28.12.2026). Aufbau und Stufen: `docs/architektur/modelle.md`, „Einbau am Heumarkt“.
+
+| Thema | Entscheidung |
+|---|---|
+| Umfang | Nur der Platz mit Ringfahrbahn (`HatRing`, Köln Heumarkt und seine Testkarte) bekommt die neuen Stände; alle anderen Märkte behalten die alten sieben |
+| Aufstellung | Sechs Stände locker um den Brunnen, zwei Wagen in den Nordecken; jeder Stand hat ein festes Handwerk. Orte in `Marktstandplan.Staende`; der Platz für den Pranger (HM-9, offen) bleibt frei |
+| Hang | Stände stehen gerade, nur ihre Füße werden länger. Der Wagen wird nicht gestreckt: Er steht waagerecht auf dem höchsten Boden unter seinen vier Rädern, darunter liegen Bohlen |
+| Kundentritt | Die Stufe liegt waagerecht auf dem höchsten Boden unter ihr, `Platz_Kunde_Zwerg` und `Platz_Kunde_Halbling` folgen ihr; nur diese beiden Völker steigen hinauf |
+| Verkäufer im Wagen (MK-16 A) | Er blendet 2,4 m neben der Leiter ein, geht hin, blendet dort aus und im Wagen ein; dann öffnen sich die Klappen. Abends rückwärts (`Wagengang.cs`). Die Leiter gehört im Modell zu den offenen Klappen; für den Weg hinein und heraus zeigt das Spiel sie einzeln (`Leiternetz`), nachts ist sie weg |
+| Ware | Was in diesem Jahr auf den Markt kommt (`Marktstand.Gesamtangebot`), höchstens so viele Stücke wie angeboten |
+| Kochfeuer | Brennt nur, solange Körnermahlzeit angeboten wird; keine eigene Lichtquelle. Die Stände haben keine Lampen |
+
 ### Wimpel zum Festmarkt (PR #…)
 ### Neuer Körper in der Wohnstube, Teil 1 (N2-12, Weg 2, PR #730)
 

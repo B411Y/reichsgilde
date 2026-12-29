@@ -384,7 +384,6 @@ public partial class Stadtansicht
             MarktangebotLesen(w);
         }
         _marktOffen = w.IstArbeitszeit(_simulation.Zeit);
-        StandstufenStellen();
         foreach (var stand in _marktstaende)
         {
             var offen = _marktOffen;
@@ -395,6 +394,7 @@ public partial class Stadtansicht
             BewegungSetzen(verkaeufer, stand.Kunden.Any(k => MarktV2 ? _marktBelegt[k] >= 0 : StelleBesetzt(k)) ? "Reden" : "Stehen"); // v3: erst, wenn der Kunde da ist
             FigurImBildBewegen(verkaeufer, knoten.Position, sekunden);
         }
+        StandstufenStellen(); // erst jetzt: Was eben auf- oder zuging, soll schon in diesem Bild zu sehen sein
     }
 
     /// <summary>

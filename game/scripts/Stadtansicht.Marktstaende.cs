@@ -51,6 +51,8 @@ public partial class Stadtansicht
         /// <summary>Verkäufer am Wagen: Stand der Folge an der Leiter (<see cref="Wagengang"/>), die Stelle vor der Leiter und sein Platz im Wagen.</summary>
         public float Gang { get; set; } = -1;
         public Vector3 VorLeiter { get; set; }
+        /// <summary>Nur die Leiter: zu sehen, solange der Verkäufer bei geschlossenen Klappen hinein- oder herausgeht.</summary>
+        public MeshInstance3D? Leiter { get; set; }
         public Vector3 Wegrichtung { get; set; }
         public Vector3 Innen { get; set; }
         public float BlickInnen { get; set; }
@@ -207,6 +209,11 @@ public partial class Stadtansicht
                 var unten = lage * leiter.Lage;
                 (neu.Innen, neu.BlickInnen) = (hinten.Origin, StandBlick(hinten));
                 (neu.VorLeiter, neu.BlickLeiter, neu.Wegrichtung) = (unten.Origin, StandBlick(unten), lage.Basis.Z);
+                if (_standbuendel.GetValueOrDefault(("requisiten/verkaufswagen/wagen", "Offen")) is { } klappen && neu.Stuecke.FirstOrDefault(s => s.Offen.Contains(klappen)) is { } stueck)
+                {
+                    neu.Leiter = new MeshInstance3D { Name = $"Leiter_{plan.Modell}", Mesh = _wagenleiter ??= Leiternetz(klappen.Nah.Multimesh.Mesh), Transform = stueck.Lage * klappen.NetzNah, Visible = false };
+                    AddChild(neu.Leiter);
+                }
             }
         }
         vorlage.QueueFree();
@@ -289,6 +296,25 @@ public partial class Stadtansicht
         var stoff = netz.SurfaceGetMaterial(0);
         if (stoff is BaseMaterial3D b) b.VertexColorUseAsAlbedo = true;
         return stoff;
+    }
+
+    private Mesh? _wagenleiter;
+
+    /// <summary>Die Leiter allein: Im Modell gehört sie zum Netz der offenen Klappen, steht aber als einziges Teil mehr als 1,5 m links der Wagenmitte.</summary>
+    private static Mesh Leiternetz(Mesh klappen)
+    {
+        var netz = new ArrayMesh();
+        for (var f = 0; f < klappen.GetSurfaceCount(); f++)
+        {
+            var felder = klappen.SurfaceGetArrays(f);
+            var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+            var dreiecke = felder[(int)Mesh.ArrayType.Index].AsInt32Array().Chunk(3).Where(d => d.All(e => ecken[e].X < -1.5f)).SelectMany(d => d).ToArray();
+            if (dreiecke.Length == 0) continue;
+            felder[(int)Mesh.ArrayType.Index] = dreiecke;
+            netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, felder);
+            netz.SurfaceSetMaterial(netz.GetSurfaceCount() - 1, klappen.SurfaceGetMaterial(f));
+        }
+        return netz;
     }
 
     private Standbuendel? BuendelFuer(string modell, string knoten, string modellFern, string knotenFern, float sicht, bool schatten)
@@ -424,6 +450,7 @@ public partial class Stadtansicht
         neu.Gang = neu.Gang < 0 ? hinein ? Wagengang.Dauer : 0 : Wagengang.Weiter(neu.Gang, hinein, sekunden * (_simulation?.Takt.Tempo ?? 1));
         var (deckkraft, innen, vorLeiter, geht, offen) = Wagengang.Bei(neu.Gang);
         var ort = innen ? neu.Innen : AufFuss(neu.VorLeiter + neu.Wegrichtung * vorLeiter);
+        if (neu.Leiter is { } leiter) leiter.Visible = neu.Gang > 0 && !offen;
         var gang = hinein ? -neu.Wegrichtung : neu.Wegrichtung;
         var blick = innen ? neu.BlickInnen : vorLeiter <= 0 ? neu.BlickLeiter : Mathf.Atan2(gang.X, gang.Z);
         if (knoten.Position != ort) knoten.Position = ort;
