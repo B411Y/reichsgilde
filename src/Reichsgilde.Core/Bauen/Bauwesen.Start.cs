@@ -144,7 +144,7 @@ public sealed partial class Bauwesen
     /// <summary>
     /// Häuserzeilen: die Stellen an den Fronten im Stadtinneren (Parzellen der Lage Kern oder Mauerring, <see cref="ImStadtinneren"/>), an denen
     /// am Start das Gebäude der Vorlage stehen kann – eingerastete Befehle wie <see cref="Frontorte"/>, in derselben festen Reihenfolge, aber ohne
-    /// Bauherrn und ohne Abriss-Geld (die Kulissen weichen am Start kostenlos) und auch auf Füllhaus-Parzellen (wie <see cref="Startstellen"/>).
+    /// Bauherrn und ohne Abriss-Geld (die Kulissen weichen am Start kostenlos).
     /// Leer ohne Zeilen. Zu jeder Stelle die Fläche, die sie belegt, und dieselbe Fläche mit dem Abstand der Einzelhäuser zu beiden Seiten.
     /// </summary>
     /// <param name="nurInnen">Falsch: Stellen an allen Fronten (Kern bis Vorstadt) – für Werkstätten ohne Platz nach dem Laden (<see cref="OhnePlatzEinordnen"/>).</param>
@@ -152,22 +152,18 @@ public sealed partial class Bauwesen
     {
         var orte = new List<(BauBefehl, Rechteck, Rechteck)>();
         if (!IstAktiv || FrontIndex() is not { } fi || Mass(vorlage) is not { } m) return orte;
-        Startortrechnung(null, () =>
+        lock (_platzsucheSperre) // die gemerkte Platzsuche wie in FrontorteRechnen
         {
-            lock (_platzsucheSperre) // die gemerkte Platzsuche wie in FrontorteRechnen
+            if (_platzsuche is null || !_platzsuche.Fuer(Karte!)) _platzsuche = new Platzsuche(Karte!);
+            foreach (var (stelle, r) in Frontstellen(fi.Fronten, m.Breite, vorlage).ToList())
             {
-                if (_platzsuche is null || !_platzsuche.Fuer(Karte!)) _platzsuche = new Platzsuche(Karte!);
-                foreach (var (stelle, r) in Frontstellen(fi.Fronten, m.Breite, vorlage).ToList())
-                {
-                    if (FrontParzelle(stelle.Parzelle) is not { } fp || (nurInnen && !ImStadtinneren(fp.Parzelle.Lage))) continue;
-                    var b = vorlage with { Front = stelle, X = r.X, Z = r.Z, Drehung = r.Umschliessend().Drehung };
-                    if (PlatzVerboten(b, _platzsuche) is not null) continue;
-                    var a = fp.Abschnitt.Zeile ? 0 : Zeilendaten!.EinzelAbstand;
-                    orte.Add((b, r, r with { Ax = r.Ax - r.Rx * a, Az = r.Az - r.Rz * a, Breite = r.Breite + 2 * a }));
-                }
+                if (FrontParzelle(stelle.Parzelle) is not { } fp || (nurInnen && !ImStadtinneren(fp.Parzelle.Lage))) continue;
+                var b = vorlage with { Front = stelle, X = r.X, Z = r.Z, Drehung = r.Umschliessend().Drehung };
+                if (PlatzVerboten(b, _platzsuche) is not null) continue;
+                var a = fp.Abschnitt.Zeile ? 0 : Zeilendaten!.EinzelAbstand;
+                orte.Add((b, r, r with { Ax = r.Ax - r.Rx * a, Az = r.Az - r.Rz * a, Breite = r.Breite + 2 * a }));
             }
-            return 0;
-        });
+        }
         return orte;
     }
 
@@ -181,7 +177,7 @@ public sealed partial class Bauwesen
         if (!IstAktiv) return innen;
         var raster = Daten!.Raster;
         var karte = Karte!;
-        foreach (var ort in Startortrechnung(null, () => FreieOrte(vorlage))) // Startorte dürfen Füllhaus-Parzellen nehmen (Fuellhausplan)
+        foreach (var ort in FreieOrte(vorlage))
         {
             var g = Grundriss(ort);
             // die erste Zone am Feld zählt – wie in PlatzVerboten

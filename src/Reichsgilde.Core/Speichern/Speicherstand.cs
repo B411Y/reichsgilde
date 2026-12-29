@@ -702,11 +702,15 @@ public sealed record BauenStand
 
 /// <summary>
 /// Die Häuserzeilen (<see cref="Reichsgilde.Core.Bauen.Bauwesen.Zeilenplaetze"/>): nur die Parzellen, deren Belegung sich seit dem Partiebeginn
-/// geändert hat – je Parzelle alle ihre Stücke (ein ganz überbautes hat keins). Der Rest folgt aus der Karte.
+/// geändert hat – je Parzelle alle ihre Stücke (ein ganz überbautes hat keins) –, dazu die leeren vom Partiebeginn. Auf allen übrigen steht ein Füllhaus.
 /// </summary>
 public sealed record ZeilenStand
 {
     public int NaechsterPlatz { get; init; } = 1;
+
+    /// <summary>Kennungen der Parzellen, die am Partiebeginn leer waren (gelost, ab Datenversion 119), in der Reihenfolge der Fronten; null: ältere Stände.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? Startfrei { get; init; }
 
     /// <summary>Kennungen der geänderten Parzellen in der Reihenfolge der Fronten.</summary>
     public List<string> Geaendert { get; init; } = new();

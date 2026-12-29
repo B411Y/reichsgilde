@@ -655,8 +655,8 @@ public sealed partial class Einwohnerschaft
 
     /// <summary>
     /// Hausplätze der Karte für Einwohner: Einwohnerplätze und Kulissenhäuser (die Darstellung stellt auf jeden ein Wohnhaus, siehe
-    /// Stadtansicht.Wohnviertel.cs). Ohne Karte 0. Mit Häuserzeilen (Plan 3, PR 3) zählen stattdessen die bebauten Plätze der Zeilen, auf denen
-    /// ein Einwohnerhaus stehen kann (<see cref="Zeilenhausplaetze"/>) – am Partiebeginn die bebauten Parzellen ohne die der Spieler und KI-Häuser.
+    /// Stadtansicht.Wohnviertel.cs). Ohne Karte 0. Mit Häuserzeilen (Plan 3, PR 3) zählen stattdessen die Plätze, auf denen nach der
+    /// Karte ein Einwohnerhaus steht (<see cref="Zeilenhausplaetze"/>), ohne die der Spieler und KI-Häuser.
     /// </summary>
     public int Hausplaetze => Zeilenhausplaetze is > 0 and var z ? z
         : _w.Karte is { } k

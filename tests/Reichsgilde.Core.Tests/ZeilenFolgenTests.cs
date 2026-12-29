@@ -479,7 +479,7 @@ static class ZeilenFolgenTests
         foreach (var (karte, frueher) in new[] { ("koeln", 69), ("greybox", 36), ("probestadt", 30), ("messstadt", 42) })
         {
             var w = Ausgeliefert(karte);
-            var haeuser = w.Bauen.ZeilenFronten!.Parzellen.Count(p => !p.StartFrei);
+            var haeuser = w.Karte!.FrontenMit(w.Bauen.Zeilendaten!.Vorgaben()).Parzellen.Count(p => !p.StartFrei);
             var summe = haeuser * w.Daten.Wegebau!.Verkehr.ZeilenhausGewicht(w.Karte!.Kennung);
             Pruefe.Wahr(summe >= 0.8 * frueher && summe <= 1.2 * frueher, $"{karte}: {haeuser} Häuser, Summe {summe}, früher {frueher}");
         }

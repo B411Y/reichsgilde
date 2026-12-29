@@ -5,12 +5,12 @@ namespace Reichsgilde.Core.Buerger;
 /// <summary>
 /// Häuserzeilen PR 3 (Plan 3 vom 21.11.2026): Die Häuser der Einwohner stehen auf den Plätzen der Zeilen (<see cref="Bauwesen.Zeilenplaetze"/>).
 ///
-///   • Hausplätze aus der Frontlänge: Gezählt werden die bebauten Plätze der Zeilen ab der Mindestbreite eines Einwohnerhauses (4 m) – am
-///     Partiebeginn die bebauten Parzellen ohne die der Spieler und KI-Häuser (<see cref="Hausplaetze"/>, wie bisher ein Haushalt je Platz).
-///   • Beim Einzug (<see cref="PlaetzeZuteilen"/>) nehmen die großen Häuser (Ratsherren, Bürger) die Plätze am nächsten zum Markt, bevorzugt
+///   • Hausplätze aus der Frontlänge: Die Zahl sagt die Belegung der Karte (<see cref="Bauwesen.Wohnplaetze"/>: bebaute Plätze ab 4 m ohne Füllhäuser und
+///     ohne die der Spieler und KI-Häuser), nicht das Los der Partie – so bleibt die Einwohnerzahl gleich (BS-4, Nutzer 29.12.2026).
+///   • Beim Einzug (<see cref="PlaetzeZuteilen"/>), zuerst auf die Plätze ohne gelostes Füllhaus, nehmen die großen Häuser (Ratsherren, Bürger) die Plätze am nächsten zum Markt, bevorzugt
 ///     keine Schmalhäuser (ab 6 m); die einfachen Wohnhäuser danach im Mauerring, dann in der Vorstadt, zuletzt im Kern – je nächst zum Markt.
 ///     Jeder belegte Platz wird ein Einwohnerhaus (<see cref="Bauwesen.EinwohnerhausSetzen"/>).
-///   • Umzug (<see cref="Bauwesen.EinwohnerhausWeicht"/>): Weicht ein Einwohnerhaus einem Neubau, zieht der Haushalt in die nächste Kulisse
+///   • Umzug (<see cref="Bauwesen.EinwohnerhausWeicht"/>): Weicht ein Einwohnerhaus einem Neubau, zieht der Haushalt in das nächste Füllhaus (BS-3)
 ///     ab 4 m, sonst auf die nächste Lücke, sonst auf das nächste Bauland (je ab 4 m, nächst zum alten Haus), vor der Mauer nicht näher als 4 m
 ///     an einem Haus eines Spielers oder KI-Hauses (<see cref="Bauwesen.FreiNebenNeubau"/>). Gibt es keinen Platz, wohnt er
 ///     ohne Haus in der Zeile weiter und zieht ein, sobald eine Kulisse oder Lücke frei wird.
@@ -24,22 +24,23 @@ public sealed partial class Einwohnerschaft
 
     private bool _ziehtUm;
 
-    /// <summary>Bebaute Plätze der Zeilen (Kulisse oder Einwohnerhaus) ab der Mindestbreite eines Einwohnerhauses; 0 ohne Zeilen.</summary>
-    public int Zeilenhausplaetze => _w.Bauen.ZeilenAktiv
-        ? _w.Bauen.Zeilenplaetze.Count(p => p.Zustand != Zeilenzustand.Frei && Bewohnbar(p))
-        : 0;
+    /// <summary>So viele Plätze der Zeilen bekommen bei der Gründung ein Einwohnerhaus (<see cref="Bauwesen.Wohnplaetze"/>); 0 ohne Zeilen.</summary>
+    public int Zeilenhausplaetze => _w.Bauen.ZeilenAktiv ? _w.Bauen.Wohnplaetze() : 0;
 
     /// <summary>Das Haus auf diesem Platz der Zeilen – oder null (Kulisse, frei, kein Haus der Einwohner).</summary>
     public Stadthaus? HausAufPlatz(int platz) => platz <= 0 ? null : _haeuser.FirstOrDefault(h => h.Platz == platz);
 
-    /// <summary>Kann hier ein Einwohnerhaus stehen? Ab der Mindestbreite, und kein Füllhaus der Kulisse (<see cref="Bauwesen.IstFuellhaus(Zeilenplatz)"/>, Nutzer 05.12.2026).</summary>
-    private bool Bewohnbar(Zeilenplatz p) => p.Breite >= _w.Bauen.Zeilendaten!.MindestEinwohnerhaus - 1e-6 && !_w.Bauen.IstFuellhaus(p);
+    /// <summary>Kann hier ein Einwohnerhaus stehen? Ab der Mindestbreite – ein Füllhaus weicht dem Haushalt (BS-3, Nutzer 29.12.2026).</summary>
+    private bool Bewohnbar(Zeilenplatz p) => p.Breite >= _w.Bauen.Zeilendaten!.MindestEinwohnerhaus - 1e-6;
 
     /// <summary>Nach der Gründung: jedes Haus auf einen Platz der Zeilen (große nahe am Markt, einfache im Mauerring).</summary>
     private void PlaetzeZuteilen()
     {
         if (!_w.Bauen.ZeilenAktiv) return;
         var frei = _w.Bauen.Zeilenplaetze.Where(p => p.Zustand == Zeilenzustand.Kulisse && Bewohnbar(p)).ToList();
+        // Nur so viele Plätze, wie die Karte Hausplätze hat; die gelosten Füllhäuser bleiben stehen, solange es andere gibt
+        var gelost = _w.Bauen.Fuellhaeuser;
+        frei = frei.OrderBy(p => gelost.Ist(p.Parzelle.Kennung) ? 1 : 0).Take(Zeilenhausplaetze).ToList();
         if (frei.Count == 0) return;
         var karte = _w.Karte!;
         double Markt(Zeilenplatz p) => karte.MarktAbstandQuadrat(p.Flaeche.X, p.Flaeche.Z);

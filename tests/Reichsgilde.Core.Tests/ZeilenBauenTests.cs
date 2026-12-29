@@ -81,8 +81,7 @@ static class ZeilenBauenTests
     /// </summary>
     static (Parzelle Start, List<Parzelle> Beruehrt) Kulissenreihe(Bauwesen b, Frontabschnitt a, double breite, bool genau = false)
     {
-        // ohne die Füllhäuser (05.12.2026): auf ihnen wird nicht gebaut
-        var kulisse = b.Zeilenplaetze.Where(p => p.Zustand == Zeilenzustand.Kulisse && p.Breite == p.Parzelle.Breite && !b.IstFuellhaus(p)).Select(p => p.Parzelle.Kennung).ToHashSet();
+        var kulisse = b.Zeilenplaetze.Where(p => p.Zustand == Zeilenzustand.Kulisse && p.Breite == p.Parzelle.Breite).Select(p => p.Parzelle.Kennung).ToHashSet();
         for (var i = 0; i < a.Parzellen.Count; i++)
         {
             var summe = 0.0;

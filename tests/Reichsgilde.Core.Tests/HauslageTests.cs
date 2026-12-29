@@ -269,7 +269,7 @@ static class HauslageTests
                     if (art == Fuellhaeuser.Schmalhaus)
                     {
                         var platz = b.Zeilenplaetze.Single(p => p.Parzelle.Kennung == h.Parzelle && p.Von == h.Von);
-                        Pruefe.Wahr(platz.Zustand == Zeilenzustand.Kulisse && !b.IstFuellhaus(platz) &&
+                        Pruefe.Wahr(platz.Zustand == Zeilenzustand.Kulisse &&
                             platz.Breite >= h.Breite && platz.Breite < 4, ort);
                         restplatz = platz.Nummer;
                     }

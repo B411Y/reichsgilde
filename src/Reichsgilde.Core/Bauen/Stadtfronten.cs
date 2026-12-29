@@ -171,13 +171,28 @@ public sealed class Stadtfronten
 
     // ── Belegung am Partiebeginn: 70 % bebaut, 30 % frei in Lücken ab 8 m ──────────────────────────────────────────
 
-    private static IReadOnlyList<Frontabschnitt> Belegen(List<Frontabschnitt> abschnitte, Frontvorgaben v)
+    private static IReadOnlyList<Frontabschnitt> Belegen(List<Frontabschnitt> abschnitte, Frontvorgaben v) =>
+        MitFreien(abschnitte, FreieWaehlen(abschnitte, v, p => Streuwert(p.Kennung), p => p.Breite, v.AnteilFrei * abschnitte.Sum(a => a.Parzellen.Sum(p => p.Breite))));
+
+    /// <summary>
+    /// Dieselben Fronten mit einer für diese Partie gelosten Belegung (Bausystem „nur Bauplätze“, Nutzer 29.12.2026): rund <paramref name="freie"/>
+    /// Parzellen sind leer, in Lücken ab der Mindestbreite wie in der Belegung der Karte (eine Lücke wird nicht zerteilt, also höchstens eine mehr).
+    /// </summary>
+    internal Stadtfronten Ausgelost(Frontvorgaben v, Zeilenlos los, int freie) =>
+        new(MitFreien(Abschnitte, FreieWaehlen(Abschnitte, v, p => los.Frei(p.Kennung), _ => 1, freie)));
+
+    /// <summary>Dieselben Fronten, leer sind genau die Parzellen mit diesen Kennungen (aus dem Spielstand).</summary>
+    internal Stadtfronten MitFreien(IReadOnlySet<string> frei) => new(MitFreien(Abschnitte, frei));
+
+    private static IReadOnlyList<Frontabschnitt> MitFreien(IReadOnlyList<Frontabschnitt> abschnitte, IReadOnlySet<string> frei) =>
+        abschnitte.Select(a => a with { Parzellen = a.Parzellen.Select(p => p.StartFrei == frei.Contains(p.Kennung) ? p : p with { StartFrei = !p.StartFrei }).ToList() }).ToList();
+
+    /// <summary>Welche Parzellen am Partiebeginn leer sind: nach <paramref name="rang"/> werden Lücken angefangen, bis ihre Summe von <paramref name="mass"/> das <paramref name="ziel"/> erreicht.</summary>
+    private static HashSet<string> FreieWaehlen(IReadOnlyList<Frontabschnitt> abschnitte, Frontvorgaben v, Func<Parzelle, long> rang, Func<Parzelle, double> mass, double ziel)
     {
-        var alle = abschnitte.SelectMany(a => a.Parzellen).ToList();
-        var gesamt = alle.Sum(p => p.Breite);
         var frei = new HashSet<string>(StringComparer.Ordinal);
-        var freiBreite = 0.0;
-        // Je Parzelle ein Streuwert; in dieser Reihenfolge werden Lücken angefangen. Eckhäuser und ihre Nachbarn bleiben bebaut.
+        var summe = 0.0;
+        // Je Parzelle ein Rang (Streuwert oder Los); in dieser Reihenfolge werden Lücken angefangen. Eckhäuser und ihre Nachbarn bleiben bebaut.
         var nachbarEck = new HashSet<string>(StringComparer.Ordinal);
         foreach (var a in abschnitte)
             for (var i = 0; i < a.Parzellen.Count; i++)
@@ -188,10 +203,10 @@ public sealed class Stadtfronten
                     if (i + 1 < a.Parzellen.Count) nachbarEck.Add(a.Parzellen[i + 1].Kennung);
                 }
         var reihe = abschnitte.SelectMany(a => a.Parzellen.Select((p, i) => (A: a, I: i, P: p)))
-            .OrderBy(x => Streuwert(x.P.Kennung)).ThenBy(x => x.P.Kennung, StringComparer.Ordinal).ToList();
+            .OrderBy(x => rang(x.P)).ThenBy(x => x.P.Kennung, StringComparer.Ordinal).ToList();
         foreach (var (a, i, p) in reihe)
         {
-            if (freiBreite >= v.AnteilFrei * gesamt) break;
+            if (summe >= ziel) break;
             if (frei.Contains(p.Kennung) || nachbarEck.Contains(p.Kennung)) continue;
             // Lücke ab dieser Parzelle nach rechts (dann nach links) erweitern, bis sie mindestens MindestLuecke breit ist
             var luecke = new List<Parzelle> { p };
@@ -201,9 +216,9 @@ public sealed class Stadtfronten
             // Einzelhäuser stehen ohnehin mit Abstand: eines allein ist schon eine Lücke
             if (breite < v.MindestLuecke - 1e-9 && p.Art != Parzellenart.Einzelhaus) continue;
             foreach (var q in luecke) frei.Add(q.Kennung);
-            freiBreite += breite;
+            summe += luecke.Sum(mass);
         }
-        return abschnitte.Select(a => a with { Parzellen = a.Parzellen.Select(p => frei.Contains(p.Kennung) ? p with { StartFrei = true } : p).ToList() }).ToList();
+        return frei;
 
         bool Frei(Parzelle q) => !frei.Contains(q.Kennung) && !nachbarEck.Contains(q.Kennung);
     }

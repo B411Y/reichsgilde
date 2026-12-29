@@ -111,7 +111,7 @@ static class GreyboxTests
         sim2.Wirtschaft!.KarteSetzen(Stadtkarte.AusJson(json.ToJsonString(), Gebaeudekatalog.AusDatei(Stadtkarte.KatalogZu(Pfad))));
         Pruefe.Wahr(strassen.Contains("Weststraße"), "Weststraße");
         Pruefe.Wahr(sim2.Wirtschaft.Bauen.PlatzVerboten(werkstatt.Befehl())?.Contains("Karrenstraße") == true, "Werkstatt an der Gasse");
-        Pruefe.Gleich(null, sim2.Wirtschaft.Bauen.OhneFuellhaeuser(() => sim2.Wirtschaft.Bauen.PlatzVerboten(wohnhaus.Befehl())));
+        Pruefe.Gleich(null, sim2.Wirtschaft.Bauen.PlatzVerboten(wohnhaus.Befehl()));
     }
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
@@ -181,14 +181,13 @@ static class GreyboxTests
         ("Greybox: Jedes Gebäude des Probeplans darf gebaut werden – auch alle zusammen", () =>
         {
             var (_, w) = MitKarte();
-            // Der Probeplan prüft die Bauzonen der Karte; die gesperrten Füllhäuser (05.12.2026) gehören nicht zur Karte und zählen hier nicht – wie bei den Startorten
-            w.Bauen.OhneFuellhaeuser(() => { ProbeplanBauen(w); return 0; });
+            ProbeplanBauen(w);
         }),
 
         ("Greybox: Abwandlungen des Probeplans werden abgewiesen – auf der Straße, auf einem Gebäude, außerhalb, Stadthof in der Vorstadt, Werkstatt an der Gasse", () =>
         {
             var (_, w) = MitKarte();
-            w.Bauen.OhneFuellhaeuser(() => { ProbeplanAbwandeln(w); return 0; }); // wie oben: ohne die gesperrten Füllhäuser
+            ProbeplanAbwandeln(w);
         }),
 
         ("Greybox: Ein Haus, wo früher ein Wohnhausplatz der Karte lag (alter Spielstand), hinterlässt nach dem Abriss keinen Bauplatz – außerhalb der Bauzonen wird dort nicht mehr gebaut", () =>
