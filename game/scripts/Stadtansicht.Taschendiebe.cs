@@ -207,7 +207,7 @@ public partial class Stadtansicht
                 if (neu is { } szene0) { _griffszenen[kennung] = szene0; DiebMelden($"Griff {(eigen ? "eigener" : "fremder")} Dieb {griff.Dieb.Nummer} um {new Spielzeit((long)minute).UhrzeitText}, Vorlauf {szene0.Vorlauf:0.0} min, Opfer {szene0.Opfer}, Weg {Gassennetz.Laenge(szene0.Hin):0.0} m"); }
                 else if (jetzt >= minute - 1) DiebMelden($"Griff um {new Spielzeit((long)minute).UhrzeitText}: kein Opfer am Markt");
             }
-            if (_griffErledigt.Count > 400) _griffErledigt.Clear();
+            Taschendiebgang.ErledigteAufraeumen(_griffErledigt, jetzt);
         }
 
         var sekundenJeMinute = _simulation.Takt.RundenDauerSekunden / Spielzeit.MinutenProTag;
