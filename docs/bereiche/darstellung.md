@@ -1014,3 +1014,19 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Behoben | Sechs Kamine, Kesselarm und Glut (nur das Vorzeichen w) sowie Dorf-Zierteile, Mauerreste und beide Baumdateien (Umkehr beim Import). | 29.12.2026 |
 | Prüfung | `ReliefrichtungTests.cs` und `tools/modelle/relief/pruefen.py` melden neue Fehler. 97 Dateien stehen benannt in `offen.csv`. | 29.12.2026 |
 | Stand | Import und gezielte Tests grün, Bilder vorher/nachher und Klicktest stehen aus. | 29.12.2026 |
+
+### Fehler aus der Code-Durchsicht (PR #…)
+
+| Nr. | Entscheidung | Datum |
+|---|---|---|
+| 1502 (mit 1501 b) | Ein schon gesetztes Möbelmaterial bleibt im gehaltenen Netz; beim zweiten Stadtaufbau ging sonst die Farbtextur verloren. | 30.12.2026 |
+| 1551 | Weggezogene werden auch aus den offenen Bodentabellen ausgetragen. | 30.12.2026 |
+| 12 | Beim Aufräumen der Griffliste (ab 400) fallen nur Griffe weg, die nie mehr gezeigt werden (`Taschendiebgang.ErledigteAufraeumen`). | 30.12.2026 |
+| 610, 1302 | Pflanzen- und Felsradierer (auch Umschalt beim Streuen) beginnen bei ausgeblendeten „Baum- und Naturzonen“ nicht und sagen warum. | 30.12.2026 |
+| 1652 | Vor der Auszählung sitzt der bisherige Amtsinhaber auf dem Stuhl; bewirbt er sich nicht und hat der Kern schon umbesetzt, bleibt der Stuhl leer (`Sitzungsbesetzung.cs`). | 30.12.2026 |
+| 1751 | Die Watfläche einer Furt rechnet mit einer festen Kopie der Wegrichtung. | 30.12.2026 |
+| 1701 | Der Festnahmeweg schließt Anfang und Ziel mit `Gassennetz.Anschliessen` an; ein Knoten ohne Kante entsteht nicht mehr. | 30.12.2026 |
+| 1610 | Die Figuren im neuen Rathaus bekommen das Geschlecht der Person; Baukasten und Dateien wie bisher. | 30.12.2026 |
+| 1651 | Beim Verlassen der Sitzung wird auch die Rednerfigur weggeräumt. | 30.12.2026 |
+| 1351 | Der Verbundschlüssel enthält die Nummern von Lauf und See (`Verbundliste.cs`). | 30.12.2026 |
+| 1401 | Gelöschte Teile werden beim Abwählen nicht neu markiert. | 30.12.2026 |
