@@ -402,6 +402,7 @@ public partial class Stadtansicht
         if (schmiedNeu && !_essenlichtAlt) EssenschattenAnlegen(md, wurzel);
         if (!schmiedNeu || ausstattung is not null) InnenBuecherAnlegen(a, md, wurzel, datei); // Lesepult mit Personalbuch, Schreibpult mit Kontorbuch (Stadtansicht.Innenbuecher.cs)
         if (ausstattung is not null) SchmiedAusstattungFertig(wurzel, ausstattung);
+        if (glutbett is not null) SchmiedEinsSpuren(wurzel);
 
         // Räume in der Reihenfolge der Raumleiste (Mitte, Maße und Wände stehen im Modell). Ein Raum mit „stufe“ (Sägehalle, Bauhütte, Laden, Laborturm, Duftpavillon) steht erst ab dieser Stufe in der Leiste.
         foreach (var (kennung, schluessel, name, vorgabe) in ModellRaeume(stil)) // die Vorgabe gilt, wenn die „extras“ fehlen
@@ -801,7 +802,7 @@ public partial class Stadtansicht
     }
 
     /// <summary>
-    /// Räume, die sich die Render-Ebene eines anderen Raums teilen (22 von 32 Ebenen sind belegt, dazu 23 für <see cref="Essenwerfer"/>): Sie stehen nie im selben Modell wie dieser Raum, ein Modell sieht also nie
+    /// Räume, die sich die Render-Ebene eines anderen Raums teilen (22 von 32 Ebenen sind belegt, dazu 23 für <see cref="Essenwerfer"/> und 24 für <see cref="SchmiedEinsSpuren"/>): Sie stehen nie im selben Modell wie dieser Raum, ein Modell sieht also nie
     /// zwei Räume auf derselben Ebene. Schlafboden und Gildenhalle des Diebs teilen sich die Ebene von Laden (Parfumeur, ab Stufe 2) und Saal (Wirt, ab Stufe 3);
     /// Zelle, Übungshalle und Hauptmannsstube der Wache die von Sägehalle (Tischler), Bauhütte (Steinmetz) und Laborturm (Alchimist);
     /// Pfandkammer, Kontor, Empfang und Tresorturm der Geldleihe die von Duftpavillon (Parfumeur), Küche (Wirt), Kirchenschiff (Prediger) und Skriptorium (Prediger).

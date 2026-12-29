@@ -984,6 +984,13 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Flackern | Licht und Glut folgen der gezeigten Flamme (`Feuer.Lichtfaktor`, dieselbe Regel wie an den Feuern), mit Stärke 0,06 statt 0,22 (etwa 7 % heller und dunkler), damit es ruhig bleibt. Nur die Helligkeit ändert sich, nie der Lichtort. | 29.12.2026 |
 | Blasebalg | Pumpt jemand, werden Glut und Licht der ersten Esse um 8 bis 25 % heller, im Takt des Hebels, mit 1,5 s Anlauf und Abklingen. Das Licht der zweiten Esse (Stufe 3) flackert nur; ihre Kohlen hängen im selben Netz wie die der ersten und werden mit heller. | 29.12.2026 |
 
+### Gebrauchsspuren in der Schmiede (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Umfang | Nutzer: Ruß an der Wand über der Esse, Kohlestaub und Asche am Boden. Nur im Werkraum der Stufe 1; Stufe 2 behält ihre Flecken, Stufe 3 bleibt ohne. | 29.12.2026 |
+| Weg | Zwei Decals mit je einem Bild (512 × 512), fest berechnet, keine Bild-KI. Eigene Render-Ebene 24 für Wand, Boden und Rauchfang, damit Figuren und Möbel sauber bleiben. Der Ruß läuft an der Wand neben der Haube weich in Schlieren aus; mit gerader Kante sah er aus wie ein Schatten der Haube. | 29.12.2026 |
+
 ### Karten und Felsgruppen sicher ersetzen (PR #744)
 
 | Thema | Entscheidung | Datum |

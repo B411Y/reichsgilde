@@ -125,4 +125,32 @@ public partial class Stadtansicht
         bett.SetSurfaceOverrideMaterial(0, glut);
         md.Glut.Add(glut);
     }
+
+    /// <summary>Nur der Werkraum der ersten Stufe. Ebene 24 trennt die Empfänger von Figuren und Möbeln auf derselben Raumebene.</summary>
+    private static void SchmiedEinsSpuren(Node3D wurzel)
+    {
+        if (wurzel.FindChild("Raum_Werk", true, false) is not MeshInstance3D werk) return;
+        const uint spuren = 1u << 23; // Ebene 23 bleibt den Schattenwerfern der Esse
+        const string ordner = "res://assets/texturen/bodenflecke/";
+        var ebene = RaumEbene("Werk");
+        werk.Layers |= spuren;
+        foreach (var name in new[] { "Ausbau_Raum_Werk", "Rauchfang" })
+            if (werk.GetNodeOrNull<MeshInstance3D>(name) is { } teil && (teil.Layers & ebene) != 0)
+                teil.Layers |= spuren;
+
+        // Das Pflaster liegt auf 0,314 m. Die Projektion reicht bis in die vertieften Fugen.
+        werk.AddChild(new Decal
+        {
+            Position = new Vector3(-4f, 0.304f, 1f), Size = new Vector3(6.1f, 0.04f, 3.2f),
+            TextureAlbedo = GD.Load<Texture2D>(ordner + "schmied_s1_boden.png"), Layers = ebene, CullMask = spuren,
+            NormalFade = 0.6f, UpperFade = 0.05f, LowerFade = 0.05f,
+        });
+        // Ein Schwaden über Stirn und Mauer. Die Projektion endet bei z = -1,88, vor der Außenseite bei -2,10.
+        werk.AddChild(new Decal
+        {
+            Transform = new Transform3D(new Basis(Vector3.Right, Vector3.Back, Vector3.Down), new Vector3(-2.66f, 2.81f, -0.99f)),
+            Size = new Vector3(3.6f, 1.78f, 1.94f), TextureAlbedo = GD.Load<Texture2D>(ordner + "schmied_s1_russ.png"),
+            Layers = ebene, CullMask = spuren, NormalFade = 0.3f, UpperFade = 0.03f, LowerFade = 0.03f,
+        });
+    }
 }
