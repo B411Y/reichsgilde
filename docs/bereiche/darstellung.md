@@ -51,6 +51,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Im Wald verdecken die hohen Tannen die Arbeitenden (Blick nach Nordosten fast ganz): Tannen in Kameranähe durchscheinend machen oder die Arbeitsplätze an den Waldrand legen
 - Winter (Rest der früheren Frage zu Schnee auf Boden, Dächern und Ästen): Äste, Tannen, Ginster, Wacholder und Gras bei der Sichtprüfung gesondert beurteilen. Boden und Dächer haben bereits Winterschnee.
 - Räume in Modellen sind auf Software-Rendering abgestimmt (opengl3): auf einer echten Grafikkarte Helligkeit der Räume (`AmbientLightEnergy`, Fensterlichter) und Schatten der Glut beurteilen; die Fensterlichter (`SpotLight3D` ohne Schatten) leuchten durch Wände ins Nachbarzimmer.
+- Zweite Esse der Goldschmiede (Stufe 3): Ihr Licht erreicht den Flügel kaum, weil dessen Wände und Boden auf einer anderen Render-Ebene liegen als das Licht. Beim nächsten Umbau des Raums klären.
+- Schatten der Innenlichter bei Schattenqualität „Niedrig“ sind nicht einheitlich: Herd und Rathaus immer an, Dom nur bei „Hoch“, Esse aus. Eine gemeinsame Regel fehlt.
 - Der Tooltip der gesperrten Knöpfe erscheint erst nach Godots Verzögerung; die Gründe stehen deshalb bei Beförderung, Einrichtung und Einstellen auch als Zeile in der Tafel. Prämie und Lohnstufe nennen ihren Grund bisher nur am Knopf.
 - Blickpunkte nach oben und unten (`_O1`, `_U1`) sind im Gerüst fertig, das Schmiedemodell hat keine: Beim ersten Modell mit ihnen Pfeile und Rand oben und unten ansehen (die Zeittafel liegt oben links über dem Bild).
 - Späne zählen die Arbeit des Tages nur aus Uhrzeit und `Betrieb.StillstandMinuten` (kein eigener Zähler im Kern): Während eines Umbaus oder bei einem Ausfall einzelner Arbeiter wachsen sie trotzdem. Genauer wäre ein Zähler der Arbeitsminuten je Betrieb im Kern (Wunsch an den Kern, falls es auffällt)
@@ -933,3 +935,12 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Blasebalg | Teamleiter: Unterbrett und Düse fest, Oberbrett dreht an der Düsenseite, Falten mit zweiter Form „geschlossen“, dazu Hebel, Zug und Riemen als eigene Knoten; Ruhestellung unverändert, noch keine Bewegung und keine Kopplung an die Hand. Griff und Riemen heißen darum nicht wie in Stufe 2 (`Ausstattung_…`), sonst drehte `SchmiedBalgGriffStellen` sie zur Hand. | 28.12.2026 |
 | Größe | Bilder nach dem nächsten Blickpunkt verkleinert, Farbe als JPEG 95, einfarbige Metallbilder als Zahlen, Fernstufen teilen die Bilder: 42 auf 20 MB. | 28.12.2026 |
 | Laden | Bilder über `Vorladen` (Maus auf dem Haus oder Bau des Raums), das Modell im Hauptfaden wie alle Modelle. | 28.12.2026 |
+
+### Licht und Schatten der Esse (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Schatten | Nutzer: Das Licht der Esse soll Schatten werfen. Gilt für die Werkräume der Schmiede, Stufe 1 bis 3, nur im gezeigten Raum. Aus bei Schattenqualität „Niedrig“; andere Berufe unverändert. | 29.12.2026 |
+| Wer keinen wirft | Esse, Glut, Rauchfang und die Zangen am Essensockel: Der Lichtort liegt in der Esse, sie verdeckten das Licht sonst fast ganz. In Stufe 2 hängen die Zangen im Netz `Ausstattung_Halle`; dort wirft ein unsichtbares Netz ohne sie. Die Anker im Modell bleiben. | 29.12.2026 |
+| Flackern | Licht und Glut folgen der gezeigten Flamme (`Feuer.Lichtfaktor`, dieselbe Regel wie an den Feuern), mit Stärke 0,06 statt 0,22 (etwa 7 % heller und dunkler), damit es ruhig bleibt. Nur die Helligkeit ändert sich, nie der Lichtort. | 29.12.2026 |
+| Blasebalg | Pumpt jemand, werden Glut und Licht der ersten Esse um 8 bis 25 % heller, im Takt des Hebels, mit 1,5 s Anlauf und Abklingen. Das Licht der zweiten Esse (Stufe 3) flackert nur; ihre Kohlen hängen im selben Netz wie die der ersten und werden mit heller. | 29.12.2026 |

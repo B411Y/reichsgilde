@@ -168,6 +168,32 @@ public static class Schmiedmodell
         _ => null,
     };
 
+    /// <summary>
+    /// Wirft das Licht einer Esse Schatten? Nicht bei Schattenqualität „Niedrig“ (Voreinstellung Niedrig) und nur, solange ihr Raum gezeigt wird:
+    /// Im Lager oder Kontor rechnet niemand die Schatten des Werkraums.
+    /// </summary>
+    public static bool EsseWirftSchatten(bool niedrig, string lichtraum, string? gezeigterRaum) => !niedrig && lichtraum == gezeigterRaum;
+
+    /// <summary>So lange (Sekunden) braucht die Glut, bis sie ganz auf den Blasebalg anspricht oder wieder ruhig ist.</summary>
+    public const float BalgAnlauf = 1.5f;
+
+    /// <summary>
+    /// Wie viel heller Glut und Licht der Esse durch den Blasebalg sind (1 = niemand pumpt): beim Pumpen immer 8 %, dazu bis 17 % mit jedem Zug.
+    /// </summary>
+    /// <param name="pumpen">Wie weit die Esse schon anspricht (0–1).</param>
+    /// <param name="zug">Stand in der Schleife der Figur (0–1): bei 0 ist der Hebel oben, bei 0,5 ganz heruntergezogen und die Luft in der Glut.</param>
+    public static float Balgschub(float pumpen, double zug) => 1f + pumpen * (0.08f + 0.085f * (1f - MathF.Cos((float)zug * MathF.Tau)));
+
+    /// <summary>
+    /// Teile (samt Fernstufen <c>_40</c> und <c>_15</c>), die im Raum keinen Schatten werfen: die Esse, in der ihr eigenes Licht sitzt, und die Zangen
+    /// an ihrer Vorderseite. Sie hängen im Schatten der Esse; ohne den fielen ihre Streifen durch den Stein auf den Boden.
+    /// </summary>
+    public static bool OhneEssenschatten(string name) =>
+        name.Split('_')[0] is "Esse" or "Glutbett" or "Rauchfang" || name.StartsWith("Ausstattung_Zangen", StringComparison.Ordinal);
+
+    /// <summary>Hängt dieser Punkt (im Raum der Schmiede) an der Vorderseite des Essensockels, also bei den Zangen und Haken? Dort endet der Stein bei z −0,22.</summary>
+    public static bool AmEssensockel(Vector3 ort) => ort.X is > -3.6f and < -2.0f && ort.Y is > 0.35f and < 1.1f && ort.Z is > -0.3f and < -0.1f;
+
     /// <summary>Im Raum immer aus: Fernfassung, Schild, Fahne und die Außenzustände (Gerüst, Bretter).</summary>
     public static bool InnenAus(string name) => name is "FernDach" or "Wappen" or "Fahne" or "Geruest" or "Leerstand";
 }

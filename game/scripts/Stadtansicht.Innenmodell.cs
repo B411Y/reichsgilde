@@ -265,6 +265,14 @@ public partial class Stadtansicht
         /// <summary>Die Bedienungsstücke des Raums (Tafel, Name) in der Reihenfolge der Tafeln – für den Hinweis beim Betreten.</summary>
         public List<(string Tafel, string Name, Node3D Knoten)> Bedienungen { get; } = new();
         public List<(Light3D Licht, LichtArt Art, int AbStufe)> Lichter { get; } = new();
+        /// <summary>Die Lichter der Essen (nur Schmiede) mit der Kennung ihres Raums und der Flamme darunter: Sie werfen Schatten und flackern mit (<see cref="EssenlichtNachfuehren"/>). Am ersten steht der Blasebalg.</summary>
+        public List<(Light3D Licht, string Raum, Feuer? Flamme)> Essenlichter { get; } = new();
+        /// <summary>Die glühenden Kohlen der Essen aus <see cref="Glut"/>, ohne die Laternen: Nur sie flackern mit dem Licht.</summary>
+        public List<StandardMaterial3D> Essenglut { get; } = new();
+        /// <summary>Wie weit die Esse schon auf den Blasebalg anspricht (0 niemand pumpt … 1), damit die Glut weich heller und wieder dunkler wird.</summary>
+        public float Pumpen { get; set; }
+        /// <summary>Stand des letzten Zugs am Blasebalg (0–1); hört der Pumpende auf, klingt die Glut von dort aus ab.</summary>
+        public double Balgzug { get; set; }
         /// <summary>Knoten, die erst ab einer Betriebsstufe da sind (Räume ab der zweiten oder dritten Stufe, Türen dorthin, Schlot2, Fischgrät …; extras „stufe“): darunter unsichtbar.</summary>
         public List<(Node3D Knoten, int AbStufe)> StufenKnoten { get; } = new();
         /// <summary>Hobelspäne in drei Mengen (Index 1–3); höchstens einer sichtbar.</summary>
@@ -391,6 +399,7 @@ public partial class Stadtansicht
         if (glutbett is not null) SchmiedEinsGlutEinsetzen(md, wurzel, glutbett); // nach den Flammen: sie richten sich nach dem alten Glutbett
         if (!schmiedNeu) FestePropsAnlegen(md, a.Betrieb.Artdaten.Beruf);
         RaumEbeneUebernehmen(wurzel); // alles, was bis hier im Modell steht, auch Lichter, Werkstücke, Dampf und Flammen
+        if (schmiedNeu && !_essenlichtAlt) EssenschattenAnlegen(md, wurzel);
         if (!schmiedNeu || ausstattung is not null) InnenBuecherAnlegen(a, md, wurzel, datei); // Lesepult mit Personalbuch, Schreibpult mit Kontorbuch (Stadtansicht.Innenbuecher.cs)
         if (ausstattung is not null) SchmiedAusstattungFertig(wurzel, ausstattung);
 
@@ -661,6 +670,71 @@ public partial class Stadtansicht
         md.Lichter.Add((licht, art, ExtraZahl(anker, "stufe", 1)));
     }
 
+    /// <summary>Startoption <c>--essenlicht=alt</c>: das Licht der Esse ohne Schatten und Flackern wie bis 28.12.2026, nur zum Vergleichen und Messen.</summary>
+    private static readonly bool _essenlichtAlt = OS.GetCmdlineUserArgs().Contains("--essenlicht=alt");
+
+    /// <summary>Stärke des Glutlichts bei der Arbeit und in Ruhe.</summary>
+    private const float GlutlichtAn = 1.6f, GlutlichtAus = 0.25f;
+
+    /// <summary>
+    /// Nach den Render-Ebenen: Das Licht jeder Esse der Schmiede bekommt nur Schatten von Teilen seines eigenen Raums. Die Esse selbst, ihr Glutbett und der
+    /// Rauchfang werfen keinen: Das Licht sitzt knapp über den Kohlen, ihr Rand nähme sonst dem ganzen Boden das Licht. Darum auch nicht die Zangen an
+    /// ihrem Sockel; in Stufe 2 stecken sie im gemeinsamen Netz der Halle, das dafür einen eigenen Schattenwerfer ohne sie bekommt.
+    /// </summary>
+    private static void EssenschattenAnlegen(ModellRaumDaten md, Node3D wurzel)
+    {
+        foreach (var (licht, art, _) in md.Lichter)
+        {
+            if (art != LichtArt.Glut) continue;
+            var raum = RaumSchluesselVon(licht);
+            licht.ShadowCasterMask = RaumEbene(raum);
+            var ort = LageImModell(wurzel, licht).Origin;
+            var flamme = md.Flammen.Where(f => f.Art == SchmiedeEsse()).MinBy(f => LageImModell(wurzel, f).Origin.DistanceSquaredTo(ort));
+            md.Essenlichter.Add((licht, RaumKennungVon(raum), flamme));
+        }
+        foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+        {
+            if (!Schmiedmodell.OhneEssenschatten(teil.Name.ToString())) continue;
+            teil.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+            for (var i = 0; i < teil.GetSurfaceOverrideMaterialCount(); i++)
+                if (teil.GetSurfaceOverrideMaterial(i) is StandardMaterial3D stoff && md.Glut.Contains(stoff)) md.Essenglut.Add(stoff);
+        }
+        if (wurzel.FindChild("Ausstattung_Halle", true, false) is not MeshInstance3D { Mesh: { } netz } halle) return;
+        var punkte = netz.GetFaces();
+        var werfer = new List<Vector3>(punkte.Length);
+        for (var i = 0; i + 2 < punkte.Length; i += 3)
+            if (!Enumerable.Range(i, 3).All(k => Schmiedmodell.AmEssensockel(new(punkte[k].X, punkte[k].Y, punkte[k].Z)))) werfer.AddRange(punkte[i..(i + 3)]);
+        halle.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+        halle.AddChild(new MeshInstance3D
+        {
+            Name = "Essenschatten", Mesh = Dreiecksnetz(werfer), Layers = halle.Layers,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly, GIMode = GeometryInstance3D.GIModeEnum.Disabled,
+        });
+    }
+
+    /// <summary>
+    /// Jedes Bild im betretenen Haus: Schatten an oder aus, je nach Schattenqualität und gezeigtem Raum (<see cref="Schmiedmodell.EsseWirftSchatten"/>), und
+    /// bei der Arbeit Licht und Glut im Takt der Flamme (<see cref="Feuer.Lichtfaktor"/>), heller mit jedem Zug am Blasebalg. Es ändert sich nur die Stärke,
+    /// nicht der Ort: Die Schattenkarte muss dafür nicht neu gezeichnet werden. Der Zwilling für SDFGI bleibt ruhig.
+    /// </summary>
+    private void EssenlichtNachfuehren(ModellRaumDaten md, double delta)
+    {
+        if (_essenlichtAlt || md.Essenlichter.Count == 0) return;
+        var pumper = md.Arbeiter.Values.FirstOrDefault(x => x.Halter.Visible && x.Bewegung == "Blasebalg");
+        md.Pumpen = Mathf.MoveToward(md.Pumpen, pumper is null ? 0f : 1f, (float)delta / Schmiedmodell.BalgAnlauf);
+        if (pumper is not null) md.Balgzug = pumper.Figur.Phase / pumper.Figur.Dauer;
+        for (var i = 0; i < md.Essenlichter.Count; i++)
+        {
+            var (licht, raum, flamme) = md.Essenlichter[i];
+            var an = Schmiedmodell.EsseWirftSchatten(Fenster.AktuelleSchattenqualitaet == Schattenqualitaet.Niedrig, raum, _raum?.Kennung);
+            if (licht.ShadowEnabled != an) licht.ShadowEnabled = an;
+            if (!md.Glueht || flamme is null) continue;
+            var staerke = flamme.Lichtfaktor() * Schmiedmodell.Balgschub(i == 0 ? md.Pumpen : 0f, md.Balgzug);
+            licht.LightEnergy = GlutlichtAn * staerke;
+            if (i == 0) foreach (var glut in md.Essenglut) glut.EmissionEnergyMultiplier = md.GlutAn * staerke;
+        }
+    }
+
     /// <summary>Eine Klickfläche aus dem Umriss des Knotens (sein Netz oder die Netze darunter), mit dem Tag „art:…" für Maus und Klick.</summary>
     private void InnenKlickAnlegen(BetriebsAnsicht a, ModellRaumDaten md, Node3D knoten, string tag)
     {
@@ -849,7 +923,7 @@ public partial class Stadtansicht
                 licht.Visible = stufe >= abStufe;
                 licht.LightEnergy = art switch
                 {
-                    LichtArt.Glut => arbeitet || md.FeuerLichter.Contains(licht) ? 1.6f : 0.25f,
+                    LichtArt.Glut => arbeitet || md.FeuerLichter.Contains(licht) ? GlutlichtAn : GlutlichtAus,
                     LichtArt.Lampe => arbeitet ? 0.55f + 0.5f * (1f - _raumHell) : 0.05f, // brennt wie die Laternenscheibe (Material „Glut“) nur bei der Arbeit, nachts heller
                     _ => 0.05f + 0.8f * _raumHell,
                 };
@@ -863,6 +937,7 @@ public partial class Stadtansicht
         if (md.Feuer is { } feuer && !Mathf.IsEqualApprox(feuer.SpeedScale, _simulation!.Takt.IstPausiert ? 0f : 1f)) feuer.SpeedScale = _simulation.Takt.IstPausiert ? 0f : 1f; // das Kaminfeuer brennt immer, steht aber bei Spielpause wie alles andere
 
         if (md.Diebesplaetze.Count == 0 && md.Wachplaetze.Count == 0 && md.Schreiberplaetze.Count == 0) InnenArbeiterAktualisieren(a, md, b, stufe, arbeitszeit, arbeitet, delta);
+        EssenlichtNachfuehren(md, _simulation!.Takt.IstPausiert ? 0 : delta); // nach den Arbeitern: folgt dem Zug am Blasebalg
         InnenGaesteAktualisieren(a, md, b, delta);
         InnenGlaeubigeAktualisieren(a, md, b, delta);
         InnenDampfAktualisieren(md, stufe, arbeitet);

@@ -6,14 +6,14 @@ using Reichsgilde.Core;
 /// <summary>Die feine Einrichtung der Schmiede Stufe 2 (<c>innen/schmied_s2_ausstattung.glb</c>, Stadtansicht.SchmiedAusstattung.cs), gemessen am Netz.</summary>
 static class SchmiedAusstattungTests
 {
-    sealed record Teil(string Knoten, string Stoff, Vector3[] Ecken, string Pfad); // je drei Ecken ein Dreieck, im Maß des Raums
+    internal sealed record Teil(string Knoten, string Stoff, Vector3[] Ecken, string Pfad); // je drei Ecken ein Dreieck, im Maß des Raums
 
-    sealed record Modell(List<string> Namen, List<Teil> Teile, Dictionary<string, (Vector3 Ort, string Art)> Lichter, HashSet<string> Stoffe, HashSet<string> Verschoben,
+    internal sealed record Modell(List<string> Namen, List<Teil> Teile, Dictionary<string, (Vector3 Ort, string Art)> Lichter, HashSet<string> Stoffe, HashSet<string> Verschoben,
         Dictionary<string, Vector3> Orte); // Orte: Ursprung je Knoten
 
     static string Modelle() => Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Datenpfad.Wirtschaft()))!, "assets", "modelle");
 
-    static Modell Lesen(string datei)
+    internal static Modell Lesen(string datei)
     {
         var bytes = File.ReadAllBytes(Path.Combine(Modelle(), datei + ".glb"));
         var lang = BitConverter.ToInt32(bytes, 12);

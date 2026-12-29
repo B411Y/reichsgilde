@@ -896,6 +896,7 @@ public partial class Stadtansicht
         _schmiedeEsse.Helligkeit = 0.6f;
         _schmiedeEsse.Funken = 9;
         _schmiedeEsse.FunkenHoehe = 6f;
+        _schmiedeEsse.LichtFlackern = 0.06f; // ruhiger als eine offene Flamme: Licht, Schatten und Glut des Raums folgen ihm (EssenlichtNachfuehren)
         return _schmiedeEsse;
     }
 

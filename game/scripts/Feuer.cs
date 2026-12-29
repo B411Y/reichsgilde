@@ -315,12 +315,15 @@ public partial class Feuer : Node3D
         return summe / _saaten.Count;
     }
 
+    /// <summary>Womit ein Licht zu diesem Feuer gerade malzunehmen ist, damit es mit den Flammen flackert (im Mittel 1, Stärke <see cref="FeuerArt.LichtFlackern"/>).</summary>
+    public float Lichtfaktor() => Art is { } art ? 1f + (Lichtwert() - 0.5f) * 2.4f * art.LichtFlackern : 1f;
+
     /// <summary>Energie und Farbe eines Lichts zu diesem Feuer nach <see cref="Lichtwert"/> (Grundwerte aus der Art, mal <paramref name="faktor"/>).</summary>
     public (float Energie, Color Farbe) LichtJetzt(float faktor = 1f)
     {
         var art = Art ?? FeuerArt.Neu(Vorgabe);
         var f = Lichtwert();
-        return (art.LichtEnergie * faktor * (1f + (f - 0.5f) * 2.4f * art.LichtFlackern), art.LichtFarbeKalt.Lerp(art.LichtFarbeHeiss, Mathf.Clamp(f * 1.3f - 0.1f, 0f, 1f)));
+        return (art.LichtEnergie * faktor * Lichtfaktor(), art.LichtFarbeKalt.Lerp(art.LichtFarbeHeiss, Mathf.Clamp(f * 1.3f - 0.1f, 0f, 1f)));
     }
 
     private void LichtAktualisieren()
