@@ -563,8 +563,10 @@ public partial class Stadtansicht
         var weg = new List<Vector3> { von };
         var anfang = von;
         if (netzVon is { } nv) { anfang = nv; if (von.DistanceTo(nv) > 0.05f) weg.Add(nv); }
-        if (_netz.Knoten.Count > 0)
-            foreach (var punkt in _netz.Pfad(_netz.KnotenBei(anfang), _netz.KnotenBei(nach)))
+        // Anschliessen statt KnotenBei: Ein Ort abseits der Gassen (mitten auf dem Markt) bekäme dort sonst einen Knoten ohne Kante, und es gäbe keinen Weg
+        var (start, ziel) = (_netz.Anschliessen(anfang), _netz.Anschliessen(nach));
+        if (start >= 0 && ziel >= 0)
+            foreach (var punkt in _netz.Pfad(start, ziel))
                 if (weg[^1].DistanceTo(punkt) > 0.05f) weg.Add(punkt);
         weg.Add(nach);
         return UeberDenPlatz(weg).ToArray();
