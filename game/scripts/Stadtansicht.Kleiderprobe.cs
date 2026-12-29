@@ -31,7 +31,7 @@ public partial class Stadtansicht
         var spieler = modell.FindChildren("*", nameof(AnimationPlayer), true, false).OfType<AnimationPlayer>().Single();
         var teile = modell.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().ToArray();
         var rumpf = teile.Single(t => t.FindBlendShapeByName("Achsel_l") >= 0);
-        var hand = Handansatz.Setzen(sk, daten.Datei, rumpf);
+        var hand = Handansatz.Da ? Handansatz.Setzen(sk, daten.Datei, rumpf) : null; // ohne hand.glb endet der Arm am Handgelenk, das Protokoll nennt die Datei
         var achseln = new Achselsteuerung { Skelett = sk, Koerper = rumpf };
         modell.AddChild(achseln);
         eltern.AddChild(modell);
