@@ -500,3 +500,9 @@ Beschreibung: [architektur/kern.md](../architektur/kern.md), „Mehrere Menschen
 | Niemand mit Kennung | Bei mehreren Menschen ohne jede Kennung gibt das Laden kein Haus zurück statt das dessen, der gespeichert hat; mit einer Kennung im Aufruf auch dann, wenn die Liste fehlt oder gekürzt ist (mehr als ein Haus ohne KI). Im Einzelspiel bleibt es beim `Spielerkonto`. | 28.12.2026 |
 | Prüfsumme | `EndetOhneMenschen` zählt mit. Ausgeschaltet steht das Feld nicht im JSON: Alle festgehaltenen Werte und Partien ohne die Regel bleiben gleich. | 28.12.2026 |
 | Zustandsänderer (0.8) | `internal`, wo nur der Kern sie braucht. `KarteSetzen` und `KontoEroeffnen` bleiben öffentlich für `tools/Kartenbau`. | 28.12.2026 |
+
+### Kostenlose Aktionen bei Schulden (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bargeld | `Konto.Deckt` lässt kostenlose Aktionen und reine Verkäufe auch bei Schulden zu. Für Zukäufe und anfallende Fahrtkosten muss das Bargeld samt Erlös reichen. | 29.12.2026 |

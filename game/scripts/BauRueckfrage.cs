@@ -229,7 +229,7 @@ public partial class BauRueckfrage : PanelContainer
         Zeile(rechnung, "= Kosten, fällig beim Baubeginn", $"{Zahlenformat.Ganz(v.Kosten)} {waehrung}", Gold, 17);
         if (werkstatt)
             Zeile(rechnung, "Dazu ein Jahr Unterhalt, bar vorhanden", Zahlenformat.Ganz(v.Unterhalt));
-        var reicht = _spieler!.Vermoegen + 0.5 >= v.Kosten + (werkstatt ? v.Unterhalt : 0);
+        var reicht = _spieler!.Deckt(v.Kosten + (werkstatt ? v.Unterhalt : 0), 0.5);
         Zeile(rechnung, "Euer Vermögen", $"{Zahlenformat.Ganz(_spieler.Vermoegen)} {waehrung}", reicht ? Hell : Rot, 14);
         if (!reicht)
             Zeile(rechnung, "Es fehlen", $"{Zahlenformat.Ganz(v.Kosten + (werkstatt ? v.Unterhalt : 0) - _spieler.Vermoegen)} {waehrung}", Rot, 14);

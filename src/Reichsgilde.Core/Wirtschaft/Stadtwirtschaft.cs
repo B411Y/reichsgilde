@@ -425,8 +425,18 @@ public sealed partial class Stadtwirtschaft
         if (!vormerken && (ankunft < h.MarktVon * 60 || ankunft > h.MarktBis * 60))
             return $"Der Markt hat von {h.MarktVon} bis {h.MarktBis} Uhr offen – der Karren käme um {ankunft / 60:00}:{ankunft % 60:00} an.";
         var kosten = kaufen.Sum(x => HandKaufpreis(betrieb.Konto, x.Key, x.Value));
-        if (kosten > betrieb.Konto.Vermoegen + verkaufen.Sum(x => Markt[x.Key].Preis * x.Value))
+        var konto = betrieb.Konto;
+        var erloes = verkaufen.Sum(x => Markt[x.Key].Preis * x.Value);
+        if (!konto.Deckt(kosten, erloes))
             return $"Die Einkäufe kosten etwa {Zahlenformat.Ganz(kosten)} {Daten.Allgemein.Waehrung} – so viel habt ihr nicht.";
+        if (konto.Vermoegen + erloes < 0 && verkaufen.Count > 0)
+        {
+            // Bleibt nach dem Verkauf eine Schuld (nur ohne Zukauf erlaubt), muss auch das Geleit gedeckt sein. Alles andere gilt wie bisher.
+            var geleit = Wache.EskorteVerfuegbar(karren.Eskorte) ? Daten.Logistik.Eskorten[karren.Eskorte].KostenJeFahrt : 0;
+            var netto = verkaufen.Sum(x => KarrenErloes(karren, x.Key, x.Value)) * (1 - SteuersatzMarkt(konto));
+            if (!konto.Deckt(geleit, netto))
+                return $"So viel Bargeld hat {konto.Inhaber} nicht.";
+        }
         return null;
     }
 

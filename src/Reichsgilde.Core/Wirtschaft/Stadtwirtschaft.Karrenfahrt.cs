@@ -316,7 +316,7 @@ public sealed partial class Stadtwirtschaft
         // Erst wird verkauft, dann gekauft: Der Erlös nach Steuer (dieselbe Rechnung wie die Abrechnung) zählt zum Geld für die Einkäufe.
         var kosten = kaufen.Sum(x => KarrenKaufpreis(x.Key, x.Value));
         var erloes = verkaufen.Sum(x => KarrenHandelBarerloes(karren, x.Key, x.Value));
-        if (kosten > konto.Vermoegen + erloes)
+        if (!konto.Deckt(kosten, erloes))
             return $"Die Einkäufe kosten {Zahlenformat.Ganz(kosten)} {Daten.Allgemein.Waehrung}" +
                    (erloes > 0 ? $", der Verkauf bringt nach Steuer {Zahlenformat.Ganz(erloes)}" : "") + " – so viel habt ihr nicht.";
         return null;

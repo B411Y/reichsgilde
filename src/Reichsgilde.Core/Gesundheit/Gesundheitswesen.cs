@@ -317,7 +317,7 @@ public sealed class Gesundheitswesen
         if (!k.NurGegengift) return Befehlsergebnis.Abgelehnt($"{p.Vorname} ist nicht vergiftet – gegen {k.Name} hilft {Daten.Gegengift} nicht.");
         var waehrung = _w.Daten.Allgemein.Waehrung;
         var preis = GegengiftPreis(konto);
-        if (konto.Vermoegen < preis)
+        if (!konto.Deckt(preis))
             return Befehlsergebnis.Abgelehnt($"{Daten.Gegengift} kostet am Markt {Zahlenformat.Ganz(preis)} {waehrung} – so viel habt ihr nicht.");
         if (preis > 0) konto.Familienkosten(_w.Markt[Daten.Gegengift].Kaufen(1));
         else _w.Betriebe.First(b => b.Konto == konto && b.ImLager(Daten.Gegengift) > 0).Auslagern(Daten.Gegengift, 1);
