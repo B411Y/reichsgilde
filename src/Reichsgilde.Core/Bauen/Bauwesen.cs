@@ -468,7 +468,7 @@ public sealed partial class Bauwesen
                 foreach (var anderes in _grundstuecke.Where(x => x.Art != Grundstuecksart.Bauplatz))
                     if (FrontUeberlappt(r.Value, anderes))
                         return $"Hier steht schon {Bezeichnung(anderes)}.";
-            return FrontVerboten(befehl, mass, suche ?? new Platzsuche(Karte!));
+            return FrontVerboten(befehl, mass, suche ?? new Platzsuche(Karte!)) ?? BrandVerboten(r!.Value);
         }
         if (ZeilenAktiv) return KeineZeileText; // H12 Schritt 3 (09.12.2026): mit Häuserzeilen keine freie Form auf dem Raster mehr
         if (befehl.Drehung is < 0 or > 3) return "Gedreht wird in Vierteln: Drehung 0 bis 3.";
@@ -515,6 +515,23 @@ public sealed partial class Bauwesen
             return werkstatt
                 ? "Die Vorderseite einer Werkstatt muss an einer Karrenstraße liegen (Haupt-, Ring- oder Wallstraße)."
                 : "Die Vorderseite eines Wohnhauses muss an einer Straße oder Gasse liegen.";
+        return BrandVerboten(Rechteck.Von(g));
+    }
+
+    /// <summary>
+    /// BS-5 (Nutzer 29.12.2026: „Ja, erst wenn die gelöscht sind, kann man dort bauen.“): Solange auf der Fläche ein Haus brennt, wird dort nicht gebaut.
+    /// Ein Haus der Zeile zählt, sobald eines seiner Stücke überdeckt wäre; jedes andere Feuer (auch an einem inzwischen abgerissenen Haus), wenn seine
+    /// Mitte in der Fläche liegt.
+    /// </summary>
+    private string? BrandVerboten(Rechteck flaeche)
+    {
+        List<Ueberdeckung>? stuecke = null;
+        foreach (var feuer in _w.Blitz.Brennende())
+        {
+            stuecke ??= Plaetze() is null ? new List<Ueberdeckung>() : Ueberdeckt(flaeche);
+            if (flaeche.Enthaelt(feuer.Ziel.X, feuer.Ziel.Z) || stuecke.Any(u => feuer.Ziel.Kennung == "zeile:" + Zahlenformat.Ganz(u.Platz.Nummer)))
+                return "Hier brennt es noch.";
+        }
         return null;
     }
 

@@ -14,7 +14,6 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 
 ## Offen
 
-- (Nutzer, BS-5) Brennendes Haus überbaut: Das Feuer brennt bis zum Brandende am alten Ort weiter, also mitten im Neubau (Greybox nachgestellt: noch 98 Spielminuten). `Blitzwesen.Brand` prüft nur die Zeit, Überbauen räumt den Einschlag nicht weg. Gab es schon bei weichenden Einwohnerhäusern, mit den Füllhäusern trifft es viel mehr Häuser. Kein Absturz, endet nach höchstens 3 Stunden, Speichern und Laden stimmt. Vorschlag: Bauen auf einem brennenden Haus ablehnen (nach der Vergleichsmessung).
 - (5) Bauen im Umland (Höfe und Gärten an Vorkommen); Verfall von Leerstand und Sanierungskosten nach Zustand (LEVELDESIGN §3) – Rest aus „Bauzonen, Bauplätze und Sanierung von Leerstand“ nach PR #103
 - (6) Multiplayer, Zuschauer-Modus
 - (Nutzer) Pausenregeln im Multiplayer: am 27.12.2026 entschieden (unter „Entscheidungen“, Mehrspieler), noch zu bauen (`docs/entwuerfe/mehrspieler-plan-2712.md`, Schritte 2.1 und 2.2).
@@ -517,3 +516,11 @@ Nutzer, 29.12.2026: „da, wo Bauplätze sind, und das ist eigentlich überall, 
 | L-Eckhaus | Es steht auf drei Plätzen und verschwindet, sobald einer davon oder seine Fläche bebaut oder bewohnt wird; auf den übrigen stehen dann einfache Häuser. | 29.12.2026 |
 | Wege | Der Fußverkehr der Wege rechnet weiter mit der Belegung der Karte, damit sich an den Straßen nichts ändert. | 29.12.2026 |
 | Spielstand | Neu: `Startfrei` (leere Plätze vom Beginn). Stände ohne das Feld laden mit der Belegung der Karte. | 29.12.2026 |
+
+### Nicht bauen, solange es brennt (BS-5, PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Regel (Nutzer) | „Ja, erst wenn die gelöscht sind, kann man dort bauen.“ Gesperrt ist jeder Platz mit brennendem Haus, für Spieler und KI, mit dem Grund „Hier brennt es noch.“ | 29.12.2026 |
+| Prüfung | Nur in `Bauwesen.PlatzVerboten` (`BrandVerboten`), also auch bei der Ausführung: Ein Befehl, dessen Ziel inzwischen brennt, wird abgelehnt und kostet nichts. Ein Haus der Zeile zählt, sobald eines seiner Stücke überdeckt wäre; ein Feuer an einem inzwischen abgerissenen Haus, solange seine Mitte in der Baufläche liegt. | 29.12.2026 |
+| Nicht geändert | Umziehende Einwohnerhaushalte sind kein Bauen und prüfen das Feuer nicht. | 29.12.2026 |

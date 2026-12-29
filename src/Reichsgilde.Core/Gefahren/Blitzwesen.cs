@@ -156,6 +156,16 @@ public sealed class Blitzwesen
         }
     }
 
+    /// <summary>
+    /// Alle Feuer, die gerade brennen – ohne <see cref="Nachrechnen"/>, also ohne Nebenwirkung, wenn nur eine Bauvorschau fragt. Im Lauf der Partie
+    /// ist die Liste nach jeder Spielminute und nach dem Laden vollständig.
+    /// </summary>
+    internal IEnumerable<Blitzeinschlag> Brennende()
+    {
+        var jetzt = _w.Uhr.VergangeneMinuten;
+        return _einschlaege.Where(e => e.BrenntUm(jetzt));
+    }
+
     /// <summary>Das Feuer, das gerade in diesem Gebäude brennt (Kennung wie <see cref="Blitzziel.Kennung"/>) – oder null.</summary>
     public Blitzeinschlag? Brand(string kennung) =>
         Einschlaege.LastOrDefault(e => e.Ziel.Kennung == kennung && e.BrenntUm(_w.Uhr.VergangeneMinuten));
