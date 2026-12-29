@@ -159,16 +159,18 @@ static class BauplaetzeTests
             var ki = w.Rivalen.First();
             ki.Konto.Umsatz(1_000_000);
             ki.Konto.Stand = 3;
-            var kiHaus = new WohnhausBauen(ki.Konto.WohnhausStufe, 0, 0, 0); // ein Rivale baut nie kleiner, als er wohnt
             var werk = new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0);
             bool Weicht(BauBefehl o, int n) => w.Bauen.Abriss(o).Weichen.Any(p => p.Nummer == n);
             foreach (var zustand in new[] { Zeilenzustand.Kulisse, Zeilenzustand.Einwohnerhaus })
             {
                 var k = w.KontoEroeffnen("Haus " + zustand, startvermoegen: 1_000_000);
                 k.Stand = 3;
+                var kiHaus = new WohnhausBauen(ki.Konto.WohnhausStufe, 0, 0, 0); // ein Rivale baut nie kleiner, als er wohnt
                 var (kiOrte, kiWerk) = (ki.KiBauorte(kiHaus, 1e9), ki.BauplaetzeOhneHandwerk(werk, 1e9).ToList());
-                var (ort, nummer) = w.Bauen.Frontorte(k, haus).SelectMany(o => w.Bauen.Abriss(o).Weichen.Where(p => p.Zustand == zustand).Select(p => (o, p.Nummer)))
-                    .First(x => kiOrte.Any(o => Weicht(o, x.Nummer)) && kiWerk.Any(o => Weicht(o, x.Nummer))); // vor dem Brand baut auch die KI dort
+                var stellen = w.Bauen.Frontorte(k, haus).SelectMany(o => w.Bauen.Abriss(o).Weichen.Where(p => p.Zustand == zustand).Select(p => (o, p.Nummer))).ToList();
+                var (ort, nummer) = stellen.FirstOrDefault(x => kiOrte.Any(o => Weicht(o, x.Nummer)) && kiWerk.Any(o => Weicht(o, x.Nummer))); // vor dem Brand baut auch die KI dort
+                Pruefe.Wahr(ort is not null, $"{zustand}: keine Stelle für Spieler und KI (Spieler {stellen.Count}, KI-Haus {kiOrte.Count}, KI-Werkstatt {kiWerk.Count}, " +
+                    $"gemeinsam Haus {stellen.Count(x => kiOrte.Any(o => Weicht(o, x.Nummer)))}, Werkstatt {stellen.Count(x => kiWerk.Any(o => Weicht(o, x.Nummer)))}; {w.Bauen.BauherrVerboten(ki.Konto, kiHaus)})");
                 var kennung = "zeile:" + nummer;
                 Pruefe.Wahr(w.Bauen.BauVerboten(k, ort) is null, zustand + ": vor dem Brand erlaubt"); // der Klick
                 var blitz = sim.Bote.SofortAusfuehren(k, new EntwicklerBlitz(kennung));
@@ -257,7 +259,18 @@ static class BauplaetzeTests
                 sim.EntwicklerErlaubt = true;
                 var mensch = Bauherr(w);
                 var wo = ort + (pleite ? ", Pleite" : ", Verkauf");
-                var betrieb = w.Betriebe.FirstOrDefault(b => b.Ort == ort && w.Rivalen.Any(r => r.Konto == b.Konto) && w.Blitz.Ziele().Any(z => z.Betrieb == b));
+                Betrieb? MitPlatz() => w.Betriebe.FirstOrDefault(b => b.Ort == ort && w.Rivalen.Any(r => r.Konto == b.Konto) && w.Blitz.Ziele().Any(z => z.Betrieb == b));
+                if (MitPlatz() is null) // am Start hat kein Rivale einen solchen Betrieb: Er holt sich vorher einen
+                {
+                    var frei = w.Daten.Liegenschaften.First(l => w.Daten.Art(l.Art).Ort == ort && w.Betriebe.All(b => b.Name != l.Name) && w.Bauen.PlatzVon(l.Name) is not null);
+                    var holt = w.Rivalen.First().Konto;
+                    holt.Umsatz(1_000_000);
+                    holt.Stand = 3;
+                    holt.BerufLernen(w.Daten.Art(frei.Art).Beruf);
+                    var erworben = w.Ausfuehren(holt, new LiegenschaftErwerben(frei.Name));
+                    Pruefe.Wahr(erworben.Erfolg, wo + ": " + erworben.Meldung);
+                }
+                var betrieb = MitPlatz();
                 Pruefe.Wahr(betrieb is not null, wo + ": ein Betrieb eines Rivalen mit Platz");
                 var (name, art, beruf, ausbaubar) = (betrieb!.Name, betrieb.Art, betrieb.Artdaten.Beruf, betrieb.Artdaten.Ausbau is not null);
                 var alter = betrieb.Konto;
@@ -327,7 +340,7 @@ static class BauplaetzeTests
             var feuer = w.Blitz.Einschlaege[^1];
             for (var i = 0; i < 5 && w.Bauen.Grundstuecke.Contains(alt); i++) sim.Tick();
             Pruefe.Wahr(!w.Bauen.Grundstuecke.Contains(alt) && feuer.BrenntUm(sim.Zeit.VergangeneMinuten), "abgerissen, während es brennt");
-            var dort = new WohnhausBauen(0, alt.Grundriss.X, alt.Grundriss.Z, alt.Drehung);
+            var dort = new WohnhausBauen(0, alt.Grundriss.X, alt.Grundriss.Z, alt.Grundriss.Drehung);
             var k = w.KontoEroeffnen("Haus Au", startvermoegen: 1_000_000);
             Pruefe.Gleich("Hier brennt es noch.", w.Bauen.BauVerboten(k, dort), "freie Form");
             var geld = k.Vermoegen;
