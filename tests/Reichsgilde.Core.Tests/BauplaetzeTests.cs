@@ -310,6 +310,49 @@ static class BauplaetzeTests
             }
         }),
 
+        ("Bauplätze: Spieler und KI ziehen in kein brennendes Haus; ein laufender Umzug wartet, bis das Feuer aus ist (BS-6)", () =>
+        {
+            var (sim, w) = Partie("greybox");
+            sim.EntwicklerErlaubt = true;
+            var spieler = Bauherr(w);
+            var leere = new[] { w.Rivalen[0].Konto, w.Rivalen[1].Konto };
+            var umzuege = new List<(Konto Konto, Grundstueck Haus, Reichsgilde.Core.Gefahren.Blitzeinschlag Feuer)>();
+            foreach (var (k, leer) in new[] { (spieler, leere[0]), (w.Rivalen[2].Konto, leere[1]) })
+            {
+                var g = w.Bauen.Wohnhaus(leer)!;
+                leer.IstBankrott = true;
+                var blitz = sim.Bote.SofortAusfuehren(spieler, new EntwicklerBlitz("grundstueck:" + g.Nummer));
+                Pruefe.Wahr(blitz.Erfolg, blitz.Meldung);
+                // Der Umzug läuft schon, während es brennt (im Spiel brennen Baustellen nicht, darum von Hand gestellt)
+                g.Besitzer = k;
+                g.LeerSeit = null;
+                g.Arbeit = Bauarbeit.Sanierung;
+                g.GespeicherteStufe = 1;
+                g.FertigAb = sim.Zeit.VergangeneMinuten + 1;
+                umzuege.Add((k, g, w.Blitz.Einschlaege[^1]));
+            }
+            var geld = spieler.Vermoegen;
+            sim.Tick();
+            sim.Tick();
+            foreach (var (k, g, _) in umzuege)
+            {
+                Pruefe.Wahr(g.Arbeit == Bauarbeit.Sanierung && w.Bauen.Wohnhaus(k) != g, k.Inhaber + ": zieht nicht in das brennende Haus");
+                Pruefe.Wahr(w.Meldungsverlauf.Any(m => m.Text == $"{k.Inhaber} kann noch nicht umziehen. Hier brennt es noch."), k.Inhaber + ": Meldung");
+            }
+            Pruefe.Gleich(geld, spieler.Vermoegen, "kein Geld abgezogen");
+
+            var (kopie, _) = Speicherung.Laden(Speicherung.Speichern(sim, spieler, DateTime.UnixEpoch), Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+            var w2 = kopie.Wirtschaft!;
+            var ende = umzuege.Max(u => u.Feuer.BrandEnde);
+            while (sim.Zeit.VergangeneMinuten <= ende) { sim.Tick(); kopie.Tick(); }
+            foreach (var (k, g, _) in umzuege)
+            {
+                Pruefe.Wahr(g.Arbeit is null && w.Bauen.Wohnhaus(k) == g, k.Inhaber + ": nach dem Brand eingezogen");
+                var k2 = w2.Konten.First(x => x.Inhaber == k.Inhaber);
+                Pruefe.Gleich(g.Nummer, w2.Bauen.Wohnhaus(k2)!.Nummer, k.Inhaber + ": geladen ebenso");
+            }
+        }),
+
         ("Bauplätze: Ein brennender Leerstand wird weder gekauft noch abgerissen – Spieler und KI, kein Geld (BS-6)", () =>
         {
             var (sim, w) = Partie("greybox");

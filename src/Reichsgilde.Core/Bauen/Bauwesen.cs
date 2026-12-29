@@ -1165,6 +1165,11 @@ public sealed partial class Bauwesen
                 Entfernen(g);
                 _w.Melden($"{bauherr} hat das alte Haus abreißen lassen.");
             }
+            else if (g.Art == Grundstuecksart.Wohnhaus && _w.Blitz.BrenntGrundstueck(g))
+            {
+                // BS-6: in kein brennendes Haus – der Umzug bleibt offen und kommt, sobald das Feuer aus ist
+                if (zeit.VergangeneMinuten == g.FertigAb) _w.Melden($"{g.Besitzer!.Inhaber} kann noch nicht umziehen. Hier brennt es noch.");
+            }
             else if (g.Art == Grundstuecksart.Wohnhaus)
                 Einziehen(g);
             else
