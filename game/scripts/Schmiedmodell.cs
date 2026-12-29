@@ -198,17 +198,22 @@ public static class Schmiedmodell
     /// ihre Fernstufen nicht. Der Blasebalg steht nicht dabei: Sein Balg bewegt sich, und die Fassung wechselt mit dem Kauf.
     /// </summary>
     public static bool EssenwerferFest(string name) => name is "Esse" or "Rauchfang" or "Ausstattung_Amboss" or "Ausstattung_Trog" or "Blasebalg_Gestell" or "Bedienung_Produktion_Amboss"
-        or "Ausstattung_Halle"; // Stufe 2 und 3: Der Trog steckt im gemeinsamen Netz der Halle
+        or "Ausstattung_Halle"; // Nur Stufe 2: Der Trog steckt im gemeinsamen Netz der Halle
 
     /// <summary>
     /// Was im Licht einer Esse Schatten wirft (samt Fernstufen <c>_40</c>, <c>_15</c>, <c>_35</c> und <c>_08</c>): die Esse selbst mit Herdkante, Wangen und Sockel und
     /// ihr Rauchfang, dazu Amboss, Trog und Blasebalg. So fällt das Licht nur durch die Öffnung in den Raum. Das Glutbett nicht, dicht darüber sitzt das Licht.
     /// Alles andere zeichnet die Schattenkarte nicht: Werkbank und Stabeisen stehen außerhalb der Reichweite, Zangen und Riemen sind zu klein.
     /// </summary>
-    public static bool WirftEssenschatten(string name) => (name.Length > 3 && name[^3..] is "_40" or "_15" or "_35" or "_08" ? name[..^3] : name) is
+    public static bool WirftEssenschatten(string name) => OhneFernstufe(name) is
         "Esse" or "Rauchfang" or // alle Stufen, auch die Nebenesse der Goldschmiede
         "Ausstattung_Amboss" or "Ausstattung_Trog" or "Blasebalg_Gestell" or "Blasebalg_Koerper" or "Blasebalg_Oberbrett" // Stufe 1
         or "Bedienung_Produktion_Amboss" or "Blasebalg_Klein" or "Blasebalg_Gross" or "Grundausstattung" or "Einrichtung_Blasebalg"; // Stufe 2 und 3
+
+    /// <summary>Wirft dieser Teil seinen Schatten selbst, also nicht über das gemeinsame Netz? Die Fernstufen fester Teile nicht: Sie würfen ihn ein zweites Mal.</summary>
+    public static bool EssenwerferEinzeln(string name) => WirftEssenschatten(name) && !EssenwerferFest(OhneFernstufe(name));
+
+    private static string OhneFernstufe(string name) => name.Length > 3 && name[^3..] is "_40" or "_15" or "_35" or "_08" ? name[..^3] : name;
 
     /// <summary>Hängt dieser Punkt (im Raum der Schmiede) an der Vorderseite des Essensockels, also bei den Zangen und Haken? Dort endet der Stein bei z −0,22.</summary>
     public static bool AmEssensockel(Vector3 ort) => ort.X is > -3.6f and < -2.0f && ort.Y is > 0.35f and < 1.1f && ort.Z is > -0.3f and < -0.1f;

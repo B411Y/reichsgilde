@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Reichsgilde;
 
 static class SchmiedSpurenTests
 {
@@ -30,8 +31,27 @@ static class SchmiedSpurenTests
                 var (x, y, z) = (werte[0], werte[1], werte[2]);
                 var (b, h, t) = (werte[3]/2, werte[i < 4 ? 4 : 5]/2, werte[i < 4 ? 5 : 4]/2);
                 Pruefe.Wahr(b > 0 && h > 0 && t > 0 && x-b >= -7.055f && x+b <= 1.955f && z-t > -2.1f && z+t < 4.7f, "Grundriss");
+                // Links endete der Ruß früher an der Türkante (-4,48). Über der Tür ist Mauer, dort zieht er jetzt über sie hinweg bis -5,9 (Tür bis -5,64).
+                // Höhe, Tiefe und rechte Seite sind unverändert geprüft; dass die Tür selbst sauber bleibt, prüft der nächste Test.
                 Pruefe.Wahr(i < 4 ? h <= 0.021f && Math.Abs(y-0.314f) < h
-                    : y-h > 1.8f && y+h < 3.79f && z-t < -1.8f && z+t > -0.204f && x-b > -5.9f && x+b < -0.57f, "Pflaster oder Wand zwischen Raumecke und Fenster");
+                    : y-h > 1.8f && y+h < 3.79f && z-t < -1.8f && z+t > -0.204f && x-b > -5.9f && x+b < -0.57f, "Pflaster oder Wand vom Fenster bis über die Tür");
+            }
+        }),
+        ("Schmiede Stufe 1 – der Ruß liegt nicht auf der Tür", () =>
+        {
+            // Der Kasten reicht tiefer als die Türoberkante (1,92 gegen 2,54 m). Sauber bleibt die Tür, weil sie ein eigener Knoten und kein Empfänger der Spuren ist.
+            var code = Code("SchmiedAusstattungEins");
+            Pruefe.Wahr(code.Contains("werk.Layers |= spuren;") && code.Contains("foreach (var name in new[] { \"Ausbau_Raum_Werk\", \"Rauchfang\" })"), "Empfänger");
+            Pruefe.Gleich(2, Regex.Matches(code, @"Layers \|= spuren").Count, "keine weiteren Empfänger");
+            var teile = SchmiedAusstattungTests.Lesen(Schmiedmodell.Eins).Teile;
+            Pruefe.Gleich(3, teile.Count(t => t.Pfad.EndsWith("Raum_Werk/Holztuer")), "Rahmen, Blatt und Beschläge am eigenen Knoten");
+            // Kein Empfänger hat Flächen in der Türöffnung, so weit der Ruß reicht (z bis -1,96); über der Tür steht die Mauer
+            var empfaenger = teile.Where(t => t.Knoten is "Raum_Werk" or "Ausbau_Raum_Werk" or "Rauchfang").SelectMany(t => t.Ecken).ToList();
+            bool Trifft(float x, float y) => EssenschattenTests.Verdeckt(new(x, y, -0.03f), new(x, y, -1.96f), empfaenger);
+            for (var x = -5.6f; x < -4.5f; x += 0.1f)
+            {
+                for (var y = 1.95f; y < 2.5f; y += 0.1f) Pruefe.Wahr(!Trifft(x, y), $"Ruß in der Türöffnung bei {x:0.0} / {y:0.00}");
+                Pruefe.Wahr(Trifft(x, 2.95f), $"keine Mauer über der Tür bei {x:0.0}");
             }
         }),
         ("Schmiede Stufe 1 – kleine PNG mit Alpha, was aufliegt mit Normalbild", () =>

@@ -12,7 +12,7 @@ static class EssenschattenTests
     const float Boden = 0.314f;
 
     /// <summary>Trifft der Strahl von <paramref name="von"/> nach <paramref name="nach"/> unterwegs eines der Dreiecke (je drei Ecken)?</summary>
-    static bool Verdeckt(Vector3 von, Vector3 nach, IReadOnlyList<Vector3> ecken)
+    internal static bool Verdeckt(Vector3 von, Vector3 nach, IReadOnlyList<Vector3> ecken)
     {
         var r = nach - von;
         for (var i = 0; i + 2 < ecken.Count; i += 3)
@@ -180,6 +180,21 @@ static class EssenschattenTests
             var code = Code("Stadtansicht.Innenmodell.cs");
             Pruefe.Wahr(code.Contains("CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly"), "das Netz ist nie zu sehen");
             Pruefe.Wahr(code.Contains("licht.LightSize = Schmiedmodell.EssenlichtGroesse;") && Schmiedmodell.EssenlichtGroesse is > 0 and < 0.05f, "weiche Kante ohne sichtbares Muster");
+        }),
+
+        ("Essenschatten: Fernstufen fester Teile werfen nicht zusätzlich zum gemeinsamen Netz", () =>
+        {
+            foreach (var datei in new[] { Schmiedmodell.AusstattungEins, Schmiedmodell.Ausstattung, Schmiedmodell.Zwei, Schmiedmodell.Drei })
+                foreach (var name in SchmiedAusstattungTests.Lesen(datei).Namen.Where(Schmiedmodell.WirftEssenschatten))
+                {
+                    var beweglich = name.StartsWith("Blasebalg_") && !name.StartsWith("Blasebalg_Gestell") || name is "Grundausstattung" or "Einrichtung_Blasebalg";
+                    Pruefe.Gleich(beweglich, Schmiedmodell.EssenwerferEinzeln(name), $"{datei}: {name}");
+                }
+            foreach (var name in new[] { "Esse_40", "Esse_15", "Rauchfang_35", "Ausstattung_Amboss_40", "Ausstattung_Trog_15", "Blasebalg_Gestell_40", "Glutbett", "Raum_Werk" })
+                Pruefe.Wahr(!Schmiedmodell.EssenwerferEinzeln(name), name);
+            foreach (var name in new[] { "Blasebalg_Koerper", "Blasebalg_Koerper_40", "Blasebalg_Oberbrett_15", "Blasebalg_Klein", "Blasebalg_Gross" })
+                Pruefe.Wahr(Schmiedmodell.EssenwerferEinzeln(name), name);
+            Pruefe.Wahr(Code("Stadtansicht.Innenmodell.cs").Contains("else if (Schmiedmodell.EssenwerferEinzeln(name)) teil.Layers |= Essenwerfer;"), "der Raum benutzt die Regel");
         }),
 
         ("Essenschatten: In allen drei Stufen sitzt jedes Glutlicht in der Esse", () =>

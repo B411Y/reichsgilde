@@ -704,7 +704,7 @@ public partial class Stadtansicht
         {
             var name = teil.Name.ToString();
             if (Schmiedmodell.EssenwerferFest(name)) fest.Add(teil);
-            else if (Schmiedmodell.WirftEssenschatten(name)) teil.Layers |= Essenwerfer;
+            else if (Schmiedmodell.EssenwerferEinzeln(name)) teil.Layers |= Essenwerfer;
             for (var i = 0; i < teil.GetSurfaceOverrideMaterialCount(); i++)
                 if (name.StartsWith("Glutbett") && teil.GetSurfaceOverrideMaterial(i) is StandardMaterial3D stoff && md.Glut.Contains(stoff)) md.Essenglut.Add(stoff);
         }
