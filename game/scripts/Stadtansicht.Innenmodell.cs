@@ -1148,7 +1148,7 @@ public partial class Stadtansicht
             var ring = new MeshInstance3D
             {
                 Mesh = new TorusMesh { InnerRadius = 0.46f, OuterRadius = 0.58f, RingSegments = 6, Rings = 24 },
-                MaterialOverride = AuswahlRing(), Position = new Vector3(0, 0.04f, 0), Visible = false,
+                MaterialOverride = AuswahlRing(), Position = new Vector3(0, 0.04f, 0), Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             };
             halter.AddChild(ring);
             RaumEbeneUebernehmen(halter);
