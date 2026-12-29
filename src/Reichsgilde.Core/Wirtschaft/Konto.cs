@@ -80,6 +80,9 @@ public sealed class Konto
     /// </summary>
     public double Vermoegen { get; private set; }
 
+    // Auch bei Schulden bleiben kostenlose Aktionen und Verkäufe ohne Zusatzkosten möglich.
+    public bool Deckt(double kosten, double zufluss = 0) => kosten <= 0 || kosten <= Vermoegen + zufluss;
+
     /// <summary>Verliehenes Geld: die Kasse der Geldleiher und offene Kredite an andere Häuser.</summary>
     public double Forderungen { get; private set; }
 

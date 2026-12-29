@@ -420,7 +420,7 @@ public sealed class Kirchenwesen
             return 0;
         }
         var preis = _w.Markt[ware].Preis;
-        if (konto.Vermoegen < preis) return null;
+        if (!konto.Deckt(preis)) return null;
         bezahlen(_w.Markt[ware].Kaufen(1));
         return preis;
     }
@@ -437,14 +437,15 @@ public sealed class Kirchenwesen
         if (_gelesen.GetValueOrDefault(konto) == Jahr) return $"{f.Oberhaupt.Vorname} hat dieses Jahr schon eine Lehrschrift gelesen.";
         if (f.Oberhaupt.Anlage(talent) >= Math.Min(Daten.LehrschriftBis, _w.Familien.Daten.Talente.Hoechstwert) - 1e-9)
             return $"Über {talent.Name()} kann {f.Oberhaupt.Vorname} aus Lehrschriften nichts mehr lernen (bis {TalentTexte.Sterne(Daten.LehrschriftBis)} Sterne).";
-        if (Schriftpreis(konto, Daten.Lehrschrift) > konto.Vermoegen) return "Für eine Lehrschrift fehlt das Geld.";
+        if (!konto.Deckt(Schriftpreis(konto, Daten.Lehrschrift))) return "Für eine Lehrschrift fehlt das Geld.";
         return null;
     }
 
     internal Befehlsergebnis LehrschriftLesen(Konto konto, Talent talent)
     {
         if (LesenVerboten(konto, talent) is { } grund) return Befehlsergebnis.Abgelehnt(grund);
-        var preis = Beschaffen(konto, Daten.Lehrschrift, konto.Familienkosten)!.Value;
+        if (Beschaffen(konto, Daten.Lehrschrift, konto.Familienkosten) is not double preis)
+            return Befehlsergebnis.Abgelehnt("Für eine Lehrschrift fehlt das Geld.");
         var o = _w.Familien.Von(konto)!.Oberhaupt;
         var schritt = _w.Daten.Aktionspunkte?.TrainingSchritt ?? 0.5;
         o.TalentSetzen(talent, Math.Min(Math.Min(Daten.LehrschriftBis, _w.Familien.Daten.Talente.Hoechstwert), o.Anlage(talent) + schritt));
@@ -464,8 +465,9 @@ public sealed class Kirchenwesen
         if (!IstAktiv) return Befehlsergebnis.Abgelehnt("In dieser Stadt gibt es keine Schriften.");
         if (ziel == autor || !ziel.IstAktiv) return Befehlsergebnis.Abgelehnt("Gegen dieses Haus lohnt keine Hetzschrift.");
         var ware = Daten.Hetzschrift.Ware;
-        if (Schriftpreis(autor, ware) > autor.Vermoegen) return Befehlsergebnis.Abgelehnt("Für eine Hetzschrift fehlt das Geld.");
-        var preis = Beschaffen(autor, ware, autor.Gaunerkosten)!.Value;
+        if (!autor.Deckt(Schriftpreis(autor, ware))) return Befehlsergebnis.Abgelehnt("Für eine Hetzschrift fehlt das Geld.");
+        if (Beschaffen(autor, ware, autor.Gaunerkosten) is not double preis)
+            return Befehlsergebnis.Abgelehnt("Für eine Hetzschrift fehlt das Geld.");
         _gehetztBis[ziel] = Jahr + 1;
         _w.Justiz.TatMelden(autor, Vergehen.Verleumdung, ziel.Inhaber, preis > 0 ? preis : _w.Markt[ware].Preis);
         _w.Melden($"In der Stadt geht eine Hetzschrift gegen {ziel.Inhaber} um.");

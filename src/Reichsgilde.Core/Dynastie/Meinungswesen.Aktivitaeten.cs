@@ -145,7 +145,7 @@ public sealed partial class Meinungswesen
             && konto.Stand < _w.Daten.StandStufe(st)) // Jagdherr (Lebensweise): früher jagen
             return $"Erst ab dem Stand {st}.";
         if (a.Geschenk && (gulden <= 0 || double.IsNaN(gulden))) return "Ein Geschenk muss etwas wert sein.";
-        if (konto.Vermoegen < gulden) return $"So viel Geld hat {konto.Inhaber} nicht ({Zahlenformat.Ganz(gulden)} {_w.Daten.Allgemein.Waehrung}).";
+        if (!konto.Deckt(gulden)) return $"So viel Geld hat {konto.Inhaber} nicht ({Zahlenformat.Ganz(gulden)} {_w.Daten.Allgemein.Waehrung}).";
         return null;
     }
 

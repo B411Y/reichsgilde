@@ -460,7 +460,7 @@ public partial class FamilienAnzeige : PanelContainer
                 var gegengift = new Button
                 {
                     Text = $"{g.Daten.Gegengift} ({(preis > 0 ? $"{Zahlenformat.Ganz(preis)} {waehrung}" : "aus dem Lager")})",
-                    FocusMode = FocusModeEnum.None, Disabled = _spieler!.Vermoegen < preis,
+                    FocusMode = FocusModeEnum.None, Disabled = !_spieler!.Deckt(preis),
                     TooltipText = "Heilt die Vergiftung sofort. Medicus und Kräuterschnaps helfen gegen Gift nicht.",
                 };
                 gegengift.Pressed += () => Befehlen(new GegengiftGeben(person));

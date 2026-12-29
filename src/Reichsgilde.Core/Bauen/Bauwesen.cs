@@ -423,7 +423,7 @@ public sealed partial class Bauwesen
                     return $"{konto.Inhaber} wohnt schon in einem {_w.Wohnen.Stufe(konto)!.Name} – kleiner bauen geht nicht.";
                 if (StandFehlt(konto, w.Stufe) is { } stand) return $"Ein {ziel.Name} darf erst bauen, wer mindestens {stand} ist.";
                 var kosten = WohnhausKosten(konto, w.Stufe);
-                if (konto.Vermoegen < kosten)
+                if (!konto.Deckt(kosten))
                     return $"Der Neubau ({ziel.Name}) kostet {Zahlenformat.Ganz(kosten)} {waehrung} – es fehlen {Zahlenformat.Ganz(kosten - konto.Vermoegen)}.";
                 return null;
             }
