@@ -9,39 +9,45 @@ static class SchmiedSpurenTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Schmiede Stufe 1 – zwei Projektionen nur mit der Einrichtung", () =>
+        ("Schmiede Stufe 1 – vier Projektionen nur mit der Einrichtung", () =>
         {
             var code = Code("SchmiedAusstattungEins");
             Pruefe.Wahr(Code("Innenmodell").Contains("if (glutbett is not null) SchmiedEinsSpuren(wurzel);")
                 && code.Contains("datei != Schmiedmodell.Eins"), "nur bei geladener Stufe 1");
-            Pruefe.Gleich(2, Regex.Matches(code, @"werk\.AddChild\(new Decal").Count, "Anzahl");
-            Pruefe.Gleich(2, Regex.Matches(code, "CullMask = spuren").Count, "Empfänger");
+            Pruefe.Gleich(4, Regex.Matches(code, @"werk\.AddChild\(new Decal").Count, "Anzahl");
+            Pruefe.Gleich(4, Regex.Matches(code, "CullMask = spuren").Count, "Empfänger");
             Pruefe.Wahr(code.Contains("const uint spuren = 1u << 23;") && code.Contains("RaumEbene(\"Werk\")"), "Werkraum, keine Schattenebene");
         }),
-        ("Schmiede Stufe 1 – beide Kästen im Werkraum", () =>
+        ("Schmiede Stufe 1 – alle Kästen im Werkraum", () =>
         {
             var code = Code("SchmiedAusstattungEins").Split("werk.AddChild(new Decal");
-            Pruefe.Gleich(3, code.Length, "zwei Kästen");
-            for (int i = 1; i <= 2; i++)
+            Pruefe.Gleich(5, code.Length, "vier Kästen");
+            for (int i = 1; i <= 4; i++) // drei am Boden, zuletzt der Ruß
             {
                 var werte = Regex.Matches(code[i].Split("TextureAlbedo")[0], @"-?\d+(?:\.\d+)?(?=f)")
                     .Select(m => float.Parse(m.Value, CultureInfo.InvariantCulture)).ToArray();
                 Pruefe.Gleich(6, werte.Length, "Mitte und Maße");
                 var (x, y, z) = (werte[0], werte[1], werte[2]);
-                var (b, h, t) = (werte[3]/2, werte[i == 1 ? 4 : 5]/2, werte[i == 1 ? 5 : 4]/2);
+                var (b, h, t) = (werte[3]/2, werte[i < 4 ? 4 : 5]/2, werte[i < 4 ? 5 : 4]/2);
                 Pruefe.Wahr(b > 0 && h > 0 && t > 0 && x-b >= -7.055f && x+b <= 1.955f && z-t > -2.1f && z+t < 4.7f, "Grundriss");
-                Pruefe.Wahr(i == 1 ? h <= 0.021f && Math.Abs(y-0.314f) < h
-                    : y-h > 1.8f && y+h < 3.79f && z-t < -1.8f && z+t > -0.204f && x-b > -4.48f && x+b < -0.57f, "Pflaster oder Wand zwischen Tür und Fenster");
+                Pruefe.Wahr(i < 4 ? h <= 0.021f && Math.Abs(y-0.314f) < h
+                    : y-h > 1.8f && y+h < 3.79f && z-t < -1.8f && z+t > -0.204f && x-b > -5.9f && x+b < -0.57f, "Pflaster oder Wand zwischen Raumecke und Fenster");
             }
         }),
-        ("Schmiede Stufe 1 – zwei kleine PNG mit Alpha", () =>
+        ("Schmiede Stufe 1 – kleine PNG mit Alpha, was aufliegt mit Normalbild", () =>
         {
-            foreach (var art in new[] { "boden", "russ" })
+            foreach (var art in new[] { "boden", "russ", "asche", "kruemel" })
             {
                 var png = File.ReadAllBytes(Path.Combine(Spiel, "assets", "texturen", "bodenflecke", $"schmied_s1_{art}.png"));
                 Pruefe.Wahr(png.Length > 25 && png[0] == 137 && png[25] == 6, "PNG mit RGBA");
                 foreach (var offset in new[] { 16, 20 })
                     Pruefe.Wahr(BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(offset)) is > 0 and <= 512, "Bildmaß");
+            }
+            var code = Code("SchmiedAusstattungEins");
+            foreach (var art in new[] { "asche", "kruemel" }) // Nutzer: Was aufliegt, braucht auch eine Form
+            {
+                Pruefe.Wahr(code.Contains($"TextureNormal = GD.Load<Texture2D>(ordner + \"schmied_s1_{art}_normal.png\")"), $"{art} ohne Normalbild");
+                Pruefe.Wahr(File.ReadAllText(Path.Combine(Spiel, "assets", "texturen", "bodenflecke", $"schmied_s1_{art}_normal.png.import")).Contains("compress/normal_map=1"), $"{art}: Normalbild falsch eingelesen");
             }
         }),
     };

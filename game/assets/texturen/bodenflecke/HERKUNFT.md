@@ -16,7 +16,7 @@ Nachbearbeitung (alles im Skript, Fassung 24.11.2026 zweite Runde): vom Foto ble
 
 ## Gebrauchsspuren im Werkraum der Schmiede, Stufe 1
 
-`schmied_s1_russ.png` und `schmied_s1_boden.png` (je 512 × 512, sRGB mit Alpha) sind mit einem eigenen Skript berechnet (`bau.py`, Python 3, Pillow, NumPy, SciPy, feste Saat; keine Bild-KI, Skript nicht im Repository). Die Körnung kommt aus `bodenfleck_schmiede_klein.png` und `bodenfleck_dunkel_gross.png` (oben beschrieben, Quellen Poly Haven CC0 1.0), umgefärbt. Verwendet in `game/scripts/Stadtansicht.SchmiedAusstattungEins.cs`. Die Bilder: Alle Rechte vorbehalten (`LICENSE-INHALTE.md`), Quellen CC0 1.0.
+`schmied_s1_russ.png`, `schmied_s1_boden.png`, `schmied_s1_kruemel.png` (je 512 × 512) und `schmied_s1_asche.png` (512 × 256), alle sRGB mit Alpha, dazu die Normalbilder `schmied_s1_asche_normal.png` und `schmied_s1_kruemel_normal.png` (OpenGL, Grün nach oben, aus derselben gerechneten Höhe) sind mit einem eigenen Skript berechnet (`bau.py`, Python 3, Pillow, NumPy, SciPy, feste Saat; keine Bild-KI, Skript nicht im Repository). Asche und Krümel sind ganz gerechnet. Die Körnung von Staub und Ruß kommt aus `bodenfleck_schmiede_klein.png` und `bodenfleck_dunkel_gross.png` (oben beschrieben, Quellen Poly Haven CC0 1.0), umgefärbt. Verwendet in `game/scripts/Stadtansicht.SchmiedAusstattungEins.cs`. Die Bilder: Alle Rechte vorbehalten (`LICENSE-INHALTE.md`), Quellen CC0 1.0.
 
 ## Bodenbilder der Höfe hinter der Schmiede
 

@@ -994,7 +994,9 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Umfang | Nutzer: Ruß an der Wand über der Esse, Kohlestaub und Asche am Boden. Nur im Werkraum der Stufe 1; Stufe 2 behält ihre Flecken, Stufe 3 bleibt ohne. | 29.12.2026 |
-| Weg | Zwei Decals mit je einem Bild (512 × 512), fest berechnet, keine Bild-KI. Eigene Render-Ebene 24 für Wand, Boden und Rauchfang, damit Figuren und Möbel sauber bleiben. Der Ruß läuft an der Wand neben der Haube weich in Schlieren aus; mit gerader Kante sah er aus wie ein Schatten der Haube. | 29.12.2026 |
+| Form | Nutzer: Eine Textur muss auch eine 3D-Form haben. Asche und Kohlekrümel liegen auf und haben Normalbilder aus derselben Höhe wie die Farbe; Staub und Ruß sind ein Anflug ohne Dicke, dort bleibt das Relief von Pflaster und Mauer sichtbar. | 29.12.2026 |
+| Asche | Braun statt hellgrau, in ungleichen, ausgefransten Schüttungen am Sockel. Das frühere gerade graue Band sah im Schatten der Esse aus wie ein Lichtspalt. | 29.12.2026 |
+| Weg | Vier Decals, Bilder höchstens 512 × 512, fest berechnet, keine Bild-KI. Eigene Render-Ebene 24 für Wand, Boden und Rauchfang, damit Figuren und Möbel sauber bleiben. Der Ruß läuft an der Wand neben der Haube weich in Schlieren aus; mit gerader Kante sah er aus wie ein Schatten der Haube. | 29.12.2026 |
 
 ### Karten und Felsgruppen sicher ersetzen (PR #744)
 

@@ -145,11 +145,24 @@ public partial class Stadtansicht
             TextureAlbedo = GD.Load<Texture2D>(ordner + "schmied_s1_boden.png"), Layers = ebene, CullMask = spuren,
             NormalFade = 0.6f, UpperFade = 0.05f, LowerFade = 0.05f,
         });
-        // Ein Schwaden über Stirn und Mauer. Die Projektion endet bei z = -1,88, vor der Außenseite bei -2,10.
+        // Verstreute Asche vom Sockel aus (oben im Bild) und Kohlekrümel am Korb, beide mit Normalbild: Sie liegen erhaben auf dem Pflaster.
         werk.AddChild(new Decal
         {
-            Transform = new Transform3D(new Basis(Vector3.Right, Vector3.Back, Vector3.Down), new Vector3(-2.66f, 2.81f, -0.99f)),
-            Size = new Vector3(3.6f, 1.78f, 1.94f), TextureAlbedo = GD.Load<Texture2D>(ordner + "schmied_s1_russ.png"),
+            Position = new Vector3(-2.95f, 0.305f, 0.1f), Size = new Vector3(2.6f, 0.04f, 0.65f),
+            TextureAlbedo = GD.Load<Texture2D>(ordner + "schmied_s1_asche.png"), TextureNormal = GD.Load<Texture2D>(ordner + "schmied_s1_asche_normal.png"),
+            Layers = ebene, CullMask = spuren, NormalFade = 0.6f, UpperFade = 0.05f, LowerFade = 0.05f,
+        });
+        werk.AddChild(new Decal
+        {
+            Position = new Vector3(-5.5f, 0.305f, 1.5f), Size = new Vector3(1.3f, 0.04f, 1.3f),
+            TextureAlbedo = GD.Load<Texture2D>(ordner + "schmied_s1_kruemel.png"), TextureNormal = GD.Load<Texture2D>(ordner + "schmied_s1_kruemel_normal.png"),
+            Layers = ebene, CullMask = spuren, NormalFade = 0.6f, UpperFade = 0.05f, LowerFade = 0.05f,
+        });
+        // Ein Schwaden über Stirn und Mauer. Links reicht er über die Tür, weil die Haube den Streifen daneben verdeckt. Die Projektion endet bei z = -1,96, vor der Außenseite bei -2,10.
+        werk.AddChild(new Decal
+        {
+            Transform = new Transform3D(new Basis(Vector3.Right, Vector3.Back, Vector3.Down), new Vector3(-3.36f, 2.81f, -0.99f)),
+            Size = new Vector3(5f, 1.78f, 1.94f), TextureAlbedo = GD.Load<Texture2D>(ordner + "schmied_s1_russ.png"),
             Layers = ebene, CullMask = spuren, NormalFade = 0.3f, UpperFade = 0.03f, LowerFade = 0.03f,
         });
     }
