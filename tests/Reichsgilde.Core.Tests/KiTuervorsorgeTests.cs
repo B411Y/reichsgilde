@@ -264,7 +264,7 @@ static class KiTuervorsorgeTests
                 Fuellen(w, b, 1300, darueber: true);
                 Pruefe.Wahr(w.Ausfuehren(k, new WareZurueckhalten(b.Name, "Dolch", true)).Erfolg, "Die Dolche bleiben im Lager");
                 for (var i = 0; i < 500; i++) sim.Tick();
-                var text = Speicherung.Speichern(sim, k, new DateTime(2026, 12, 25));
+                var text = Speicherung.Speichern(sim, zeitpunkt: new DateTime(2026, 12, 25));
                 Pruefe.Gleich(staerke != KiStaerke.Normal, Regex.IsMatch(text, "\"Tuervorsorge\": [0-9]"), $"{staerke}: Normal schreibt kein neues Feld ins Profil");
                 var geladen = Speicherung.Laden(text).Simulation;
                 Pruefe.Gleich(ki.TuervorsorgeChance, geladen.Wirtschaft!.Rivalen.Single().TuervorsorgeChance, $"{staerke}: Chance nach dem Laden");

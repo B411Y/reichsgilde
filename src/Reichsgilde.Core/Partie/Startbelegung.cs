@@ -119,6 +119,9 @@ public sealed class Spielerstart
     public Startwerkstatt WerkstattFuer(string beruf) => JeBeruf.GetValueOrDefault(beruf) ?? Werkstatt;
 }
 
+/// <summary>Die Hausfarbe („#rrggbb“) des Hauses eines Menschen in einer Partie mit mehreren (<see cref="Startbelegung.Menschen"/>).</summary>
+public sealed record Menschenfarbe(string Haus, string Farbe);
+
 /// <summary>
 /// Die Belegung der Stadt am Start: der Spieler und die KI-Häuser in Konto-Reihenfolge (das erste KI-Haus spielt immer mit,
 /// die weiteren je nach Zahl der Rivalen im Menü).
@@ -154,6 +157,14 @@ public sealed class Startbelegung
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool OhnePlaetze { get; internal set; }
 
+    /// <summary>
+    /// Die Häuser der Menschen mit ihrer Farbe, wenn mehrere mitspielen (in der Reihenfolge ihrer Konten, auch das erste) – null mit einem Menschen,
+    /// dann steht seine Farbe allein in <see cref="Spielerstart.Farbe"/>. Nur in der Partiekarte, nie in einer Kartendatei.
+    /// </summary>
+    [JsonInclude]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Menschenfarbe>? Menschen { get; internal set; }
+
     /// <summary>Die Namen aller KI-Häuser (für das Menü: Diesen Namen darf der Spieler nicht nehmen).</summary>
     [JsonIgnore]
     public IReadOnlyList<string> Rivalennamen => Haeuser.Select(h => h.Name).ToList();
@@ -166,9 +177,12 @@ public sealed class Startbelegung
     /// Dieselbe Belegung, in der jedes KI-Haus seine Farbe nennt (<see cref="Starthaus.Hausfarbe"/>: die feste einer älteren Karte, sonst
     /// die seines Wappens) und der Spieler die seines Wappens <paramref name="spielerWappen"/>, wenn die Karte keine feste nennt (17.11.2026).
     /// So steht jede Farbe in der Partiekarte und im Spielstand. Häuser, die ihre Farbe schon nennen, bleiben dieselben Objekte.
+    /// <paramref name="menschen"/>: die Häuser aller Menschen, wenn es mehrere sind (<see cref="Menschen"/>; das erste ist der Spieler).
     /// </summary>
-    internal Startbelegung MitHausfarben(Wappen spielerWappen) => new()
+    internal Startbelegung MitHausfarben(Wappen spielerWappen, IReadOnlyList<(string Haus, Wappen Wappen)>? menschen = null) => new()
     {
+        Menschen = menschen is not { Count: > 1 } ? null
+            : menschen.Select((m, i) => new Menschenfarbe(m.Haus, i == 0 && Spieler.Farbe is { } fest ? fest : m.Wappen.Hausfarbe())).ToList(),
         Spieler = Spieler.Farbe is not null ? Spieler
             : new Spielerstart { Wohnhaus = Spieler.Wohnhaus, Farbe = spielerWappen.Hausfarbe(), Werkstatt = Spieler.Werkstatt, JeBeruf = Spieler.JeBeruf },
         Haeuser = Haeuser.Select(h => h.Farbe is not null ? h : new Starthaus
@@ -181,7 +195,7 @@ public sealed class Startbelegung
 
     /// <summary>Die Farbe eines Hauses („#rrggbb“) – des Spielers, wenn <paramref name="istSpieler"/>, sonst des KI-Hauses mit diesem Namen; null, wenn keine.</summary>
     public string? Farbe(string inhaber, bool istSpieler = false) =>
-        istSpieler ? Spieler.Farbe : Haeuser.FirstOrDefault(h => h.Name == inhaber)?.Farbe;
+        Menschen?.FirstOrDefault(m => m.Haus == inhaber)?.Farbe ?? (istSpieler ? Spieler.Farbe : Haeuser.FirstOrDefault(h => h.Name == inhaber)?.Farbe);
 
     /// <summary>
     /// Ohne Karte: die drei KI-Häuser, die es vor Format 2 fest im Code gab (Eisenbart, Eichwald, Kieselbach), ohne Plätze.

@@ -219,7 +219,7 @@ public sealed class Startreihenfolge
         }
     }
 
-    /// <summary>Nur für Tests: Die ersten <paramref name="anzahl"/> Rivalen führt ein Mensch (der Partieaufbau kennt nur einen).</summary>
+    /// <summary>Nur für Tests: Die ersten <paramref name="anzahl"/> Rivalen führt ein Mensch (im Spiel: <see cref="NeuePartie.Menschen"/>).</summary>
     internal void ZuMenschen(int anzahl)
     {
         for (var i = 0; i < _teilnehmer.Count && anzahl > 0; i++)

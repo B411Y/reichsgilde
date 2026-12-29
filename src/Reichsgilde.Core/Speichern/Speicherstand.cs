@@ -41,8 +41,15 @@ public sealed record Speicherstand
     public bool IstBeendet { get; init; }
     public string? Endgrund { get; init; }
 
-    /// <summary>Welches Konto der Mensch spielt (Nummer in <see cref="WirtschaftStand.Konten"/>).</summary>
+    /// <summary>Welches Konto der Mensch an dem Rechner spielt, der gespeichert hat (Nummer in <see cref="WirtschaftStand.Konten"/>). Alle Menschen: <see cref="Menschen"/>.</summary>
     public int? Spielerkonto { get; init; }
+
+    /// <summary>
+    /// Alle Menschen der Partie (<see cref="Simulation.Menschen"/>): So findet jeder Rechner im Spielstand eines anderen sein eigenes Haus. Steht im Kopf
+    /// (<see cref="Speicherung.Kopf"/>). Im Einzelspiel (ein Mensch ohne Name und Kennung) fehlt sie, dann gilt allein <see cref="Spielerkonto"/>.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<MitspielerStand>? Menschen { get; init; }
 
     /// <summary>
     /// Die Wirtschaftsdaten, mit denen gespielt wird – im Spielstand mitgespeichert.
@@ -78,6 +85,10 @@ public sealed record Speicherstand
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool EntwicklerErlaubt { get; init; }
 
+    /// <summary>Endet die Partie, sobald kein Haus eines Menschen mehr im Spiel ist (<see cref="Simulation.EndetOhneMenschen"/>)? Fehlt das Feld, nein.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool EndetOhneMenschen { get; init; }
+
     /// <summary>
     /// Die letzten Meldungen (<see cref="Stadtwirtschaft.Meldungsverlauf"/>, Benachrichtigungen Stufe 2), die älteste zuerst. Ein eigener Abschnitt
     /// neben „Wirtschaft“: Die Simulation liest ihn nie, sie schreibt nur hinein. Null in Spielständen von davor und solange nichts gemeldet ist –
@@ -85,6 +96,18 @@ public sealed record Speicherstand
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<MeldungStand>? Meldungen { get; init; }
+}
+
+/// <summary>Ein Mensch der Partie (siehe <see cref="Mitspieler"/>): Kontonummer, Name und Kennung seines Rechners. Leere Felder fehlen in der Datei.</summary>
+public sealed record MitspielerStand
+{
+    public int Konto { get; init; } = -1; // fehlt das Feld, ist es kein Haus (sonst wäre es still das erste)
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Spielername { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Kennung { get; init; }
 }
 
 /// <summary>Eine Meldung (siehe <see cref="Meldung"/>): Art, Text, Spielminute; Haus als Kontonummer, Person als Personennummer. Leere Felder fehlen in der Datei.</summary>

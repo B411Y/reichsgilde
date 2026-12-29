@@ -501,7 +501,11 @@ public partial class Stadtansicht : Node3D
         WohnhausRaeumeAnlegen(); // Wohnstube und Kontor im eigenen Wohnhaus (Stadtansicht.Wohnhaus.cs)
         NeubauProbeStarten(); // nur mit Startoption: Häuserreihe und Messung der Neubau-Probe (Stadtansicht.Neubau.cs)
         Ladezeit.Marke("Szene: Räume des Wohnhauses");
-        WohnhaeuserPruefen(); // die Wohnhäuser der Karte, wie sie der Kern vergeben hat (sonst erst im ersten Aktualisieren)
+        while (WohnhaeuserWeiter(Wohnbauregel.Verdeckt)) // die Wohnhäuser der Karte, wie sie der Kern vergeben hat (sonst erst beim Einzug, Hauptszene.Einzug.cs)
+        {
+            if (Fenster.WirdBeendet) yield break; // die Hauptszene hört dann auch auf (HausbauAufgegeben)
+            yield return new Ladeschritt(0.99f, "Die Bürger ziehen ein …");
+        }
         GrundstueckeAktualisieren(); // Baustellen und Bauplätze (Stadtansicht.Bauen.cs)
         // Werkstätten im Umbau (geladener Spielstand): Das Gerüst sucht seinen Platz zwischen den Nachbarn, darum zuletzt.
         foreach (var (betrieb, ansicht) in _betriebe)
@@ -875,9 +879,11 @@ public partial class Stadtansicht : Node3D
     private void BauenZeigen(double delta)
     {
         var uhr = Ladezeit.Uhr(); // --ladezeit=1: was die ersten Bilder kosten (Ladezeit.cs)
-        WohnhaeuserPruefen(); // einmal, sobald der Kern die Wohnhäuser vergeben hat
+        var verdeckt = Ladebildschirm.Aktuell is not null;
+        var imBau = WohnhaeuserWeiter(verdeckt ? Wohnbauregel.Verdeckt : Wohnbauregel.Sichtbar); // einmal, sobald der Kern die Wohnhäuser vergeben hat, über viele Bilder
         ZeilenStadtPruefen(); // Häuserzeilen nach einer Änderung im Kern neu (Stadtansicht.Zeilenstadt.cs)
         Ladezeit.Dazu("im Bild: Wohnhäuser setzen", uhr);
+        if (imBau && (verdeckt || Fenster.WirdBeendet)) return; // Grundstücke wie immer erst nach allen Wohnhäusern; ohne Ladebild sollen Baustellen nicht so lange fehlen
         uhr = Ladezeit.Uhr();
         GrundstueckeAktualisieren(); // Wohnhäuser, Baustellen und Bauplätze der Karte (Stadtansicht.Bauen.cs)
         Ladezeit.Dazu("im Bild: Grundstücke", uhr);

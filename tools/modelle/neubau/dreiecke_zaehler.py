@@ -2,7 +2,7 @@
 
 Aufruf nur zur Messung, aus den Bauskripten der Patrizierhaeuser (wohnhaus_zwerg_s23.py, wohnhaus_elb_s23.py), wenn die Umgebungsvariable
 REICHSGILDE_ZAEHLEN=1 gesetzt ist: `anlegen(modul, ...)` verpackt jede Funktion, deren erster Parameter `h` heisst (Haus-Netz), und gibt am Ende
-Zeilen "ZAEHLER <Funktion> <Dreiecke> <Aufrufe>" aus (atexit). Grundlage der Tabelle docs/bereiche/darstellung_dreiecke_zwerg_elb_s3.md
+Zeilen "ZAEHLER <Funktion> <Dreiecke> <Aufrufe>" aus (atexit). Grundlage der Tabelle docs/modelle/darstellung_dreiecke_zwerg_elb_s3.md
 (tools/modelle/neubau/dreiecke_tabelle.py). Aendert nichts am Modell."""
 import atexit
 import functools

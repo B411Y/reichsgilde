@@ -188,14 +188,14 @@ public partial class FamilienAnzeige : PanelContainer
     private static string ChronikName(Chronikart a) => a switch
     {
         Chronikart.Gruendung => "Gründung", Chronikart.Geburt => "Geburt", Chronikart.Heirat => "Hochzeit", Chronikart.Tod => "Tod",
-        Chronikart.Erbe => "Erbfolge", Chronikart.Amt => "Amt, Stand", Chronikart.Geheimnis => "Geheimnis", Chronikart.Entscheidung => "Entscheidung", Chronikart.Brand => "Brand", _ => "Ereignis",
+        Chronikart.Erbe => "Erbfolge", Chronikart.Amt => "Amt, Stand", Chronikart.Geheimnis => "Geheimnis", Chronikart.Entscheidung => "Entscheidung", Chronikart.Brand => "Brand", Chronikart.Urteil => "Urteil", _ => "Ereignis",
     };
 
     /// <summary>Die Beschriftung der Art eines Eintrags: ihre Farbe steht im Thema (Typ „TafelChronik…“).</summary>
     private static string ChronikTyp(Chronikart a) => a switch
     {
         Chronikart.Geburt => "TafelGut", Chronikart.Tod => "TafelLeise", Chronikart.Erbe or Chronikart.Gruendung => "TafelAkzent", Chronikart.Heirat => "TafelWarnung",
-        Chronikart.Geheimnis => "TafelWarnung", Chronikart.Amt => "TafelChronikAmt", Chronikart.Entscheidung => "TafelChronikEntscheidung",
+        Chronikart.Geheimnis or Chronikart.Urteil => "TafelWarnung", Chronikart.Amt => "TafelChronikAmt", Chronikart.Entscheidung => "TafelChronikEntscheidung",
         Chronikart.Brand => "TafelAkzent", _ => "TafelLeise",
     };
 

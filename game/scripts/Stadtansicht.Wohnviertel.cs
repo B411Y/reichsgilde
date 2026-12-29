@@ -41,24 +41,74 @@ public partial class Stadtansicht
     // ═════════════════════════════════════════════════════════════════════════
 
     /// <summary>
-    /// Baut die Wohnhäuser, sobald der Kern sie vergeben hat (beim ersten Takt mit Häusern). Ohne Simulation oder
-    /// ohne Bürger-KI (Hauptmenü) werden die Plätze der Stadt mit einer festen Mustermischung gefüllt, damit sie nicht leer wirken.
+    /// Baut die Wohnhäuser in einem Zug (Greybox des Hauptmenüs, ohne Partie). Ohne Simulation oder ohne Bürger-KI werden die Plätze der Stadt
+    /// mit einer festen Mustermischung gefüllt, damit sie nicht leer wirken.
     /// </summary>
     private void WohnhaeuserPruefen()
     {
-        if (_wohnhaeuserGebaut || !_karteGebaut || WohnhaeuserSperre) return;
-        var einwohner = _simulation?.Wirtschaft?.Einwohnerschaft;
-        if (einwohner is { IstAktiv: true })
+        if (!WohnhaeuserFaellig) return;
+        foreach (var _ in WohnhaeuserSchritte(verteilt: false)) { }
+        _wohnhaeuserGebaut = true;
+    }
+
+    /// <summary>Darf der Bau beginnen: Die Karte steht, die Hauptszene sperrt nicht, und der Kern hat die Häuser vergeben (sonst nächstes Bild wieder fragen)?</summary>
+    private bool WohnhaeuserFaellig => !_wohnhaeuserGebaut && _karteGebaut && !WohnhaeuserSperre
+        && (_simulation?.Wirtschaft?.Einwohnerschaft is not { IstAktiv: true } einwohner || einwohner.Wohnhaeuser.Count > 0);
+
+    /// <summary>Der angefangene Bau der Wohnhäuser; null: keiner. Verlässt der Spieler die Stadt, verfällt er (<see cref="BauauftraegeAufgeben"/>).</summary>
+    private IEnumerator<int>? _wohnbau;
+    private (double Summe, double Laengstes, int Bilder) _wohnbauMessung;
+
+    /// <summary>Entstehen die Wohnhäuser gerade, über mehrere Bilder verteilt?</summary>
+    public bool WohnhaeuserImBau => _wohnbau is not null;
+
+    /// <summary>Fehlen noch Wohnhäuser, die jetzt entstehen dürfen oder schon entstehen?</summary>
+    public bool WohnhaeuserOffen => WohnhaeuserImBau || WohnhaeuserFaellig;
+
+    /// <summary>
+    /// Ein Bild lang an den Wohnhäusern bauen, höchstens etwa <paramref name="budget"/> Millisekunden (<see cref="Wohnbauregel"/>), auf einem langsamen
+    /// Rechner stünde das Spiel sonst eine Minute und länger. <c>true</c>: Es fehlt noch etwas. Erst wenn alles steht, gilt <see cref="WohnhaeuserStehen"/>:
+    /// Passanten, Begehbarkeit und Festwimpel beginnen nie mit einer halben Stadt. Was der Kern inzwischen ändert, zieht <see cref="ZeilenStadtPruefen"/>
+    /// danach nach. Wirft ein Teil, ist der Bau zu Ende (wie früher nur ein Fehler, nicht in jedem Bild einer). Will der
+    /// Spieler beenden, geht es nicht weiter, und die Häuser gelten auch nicht als fertig.
+    /// </summary>
+    private bool WohnhaeuserWeiter(double budget)
+    {
+        if (Fenster.WirdBeendet) return WohnhaeuserOffen;
+        if (_wohnbau is null)
         {
-            if (einwohner.Wohnhaeuser.Count == 0) return; // noch nicht gegründet – nächstes Bild wieder fragen
-            WohnhaeuserBauen(einwohner.Wohnhaeuser);
-            HoefeLaden(); // unter dem Ladebild: auch für eine Werkstatt, die erst bei der Platzwahl entstand, beim Ausbau nichts mehr rechnen (Stadtansicht.Hoefe.cs)
+            if (!WohnhaeuserFaellig) return false;
+            _wohnbau = WohnhaeuserSchritte(verteilt: true).GetEnumerator();
+            _wohnbauMessung = default;
+        }
+        var uhr = System.Diagnostics.Stopwatch.StartNew();
+        var offen = false;
+        try { offen = Wohnbauregel.Weiter(_wohnbau, budget, () => uhr.Elapsed.TotalMilliseconds); }
+        finally
+        {
+            if (!offen) (_wohnbau, _wohnhaeuserGebaut) = (null, true);
+            if (!offen) GaertenGleichPruefen(); // sonst stünden sie bis zu einer Sekunde unter den neuen Häusern (Stadtansicht.Bauland.cs)
+        }
+        var (m, ms) = (_wohnbauMessung, uhr.Elapsed.TotalMilliseconds);
+        _wohnbauMessung = m = (m.Summe + ms, Math.Max(m.Laengstes, ms), m.Bilder + 1);
+        if (!offen) GD.Print($"[wohnbau] Wohnhäuser stehen: {m.Summe:0} ms Arbeit in {m.Bilder} Bildern, davon höchstens {m.Laengstes:0} ms in einem");
+        return offen;
+    }
+
+    /// <summary>Der ganze Bau in Teilen (<see cref="Wohnbauregel.Getan"/>, <see cref="Wohnbauregel.Wartet"/>). <paramref name="verteilt"/>: Zwischen den Teilen vergehen Bilder.</summary>
+    private IEnumerable<int> WohnhaeuserSchritte(bool verteilt)
+    {
+        if (_simulation?.Wirtschaft?.Einwohnerschaft is { IstAktiv: true } einwohner)
+        {
+            foreach (var teil in WohnhaeuserBauen(einwohner.Wohnhaeuser, verteilt)) yield return teil;
+            foreach (var teil in HoefeSchritte()) yield return teil; // unter dem Ladebild: auch für eine Werkstatt, die erst bei der Platzwahl entstand, beim Ausbau nichts mehr rechnen (Stadtansicht.Hoefe.cs)
         }
         else
         {
-            WohnhaeuserBauen(Mustermischung());
+            foreach (var teil in WohnhaeuserBauen(Mustermischung(), verteilt)) yield return teil;
             if (_simulation is null) SpielhaeuserMuster();
         }
+        yield return Wohnbauregel.Getan;
         HofToreAlle(); // jetzt stehen auch die Häuserzeilen hinter den Höfen (am Ende von Aufbauen fehlen sie noch)
     }
 
@@ -69,7 +119,7 @@ public partial class Stadtansicht
     /// </summary>
     public bool WohnhaeuserSperre { get; set; }
 
-    /// <summary>Stehen die Wohnhäuser der Karte (oder ist die Karte ohne sie fertig)?</summary>
+    /// <summary>Stehen alle Wohnhäuser der Karte (oder ist die Karte ohne sie fertig)?</summary>
     public bool WohnhaeuserStehen => _wohnhaeuserGebaut;
 
     /// <summary>Für das Hauptmenü: so viele Häuser, wie die Stadt Plätze hat – 13 Ratsherren, 3 Bürger, der Rest einfache Häuser.</summary>
@@ -82,10 +132,13 @@ public partial class Stadtansicht
         return liste;
     }
 
-    private void WohnhaeuserBauen(IReadOnlyList<Stadthaus> haeuser)
+    private IEnumerable<int> WohnhaeuserBauen(IReadOnlyList<Stadthaus> haeuser, bool verteilt)
     {
-        _wohnhaeuserGebaut = true;
-        if (ZeilenStadtBauen()) return; // Häuserzeilen: Kulissen und Einwohnerhäuser stehen an den Straßenfronten (Stadtansicht.Zeilenstadt.cs)
+        if (ZeilenStadtBeginnen()) // Häuserzeilen: Kulissen und Einwohnerhäuser stehen an den Straßenfronten (Stadtansicht.Zeilenstadt.cs)
+        {
+            foreach (var teil in ZeilenStadtSchritte(verteilt)) yield return teil;
+            yield break;
+        }
         var (stadt, draussen) = Einwohnerplaetze();
         var gross = haeuser.Where(h => h.Art != Hausart.Wohnhaus).OrderBy(h => h.Art == Hausart.Ratsherrenhaus ? 0 : 1).ThenBy(h => h.Nummer).ToList();
         var einfach = haeuser.Where(h => h.Art == Hausart.Wohnhaus).OrderBy(h => h.Nummer).ToList();
@@ -125,6 +178,7 @@ public partial class Stadtansicht
                 GrasPlatz(p.Mitte, p.Groesse); // unter dem Haus kein Grasteppich (Stadtansicht.Gras.cs)
             }
             _haustueren[haus.Nummer] = AnWegAnschliessen(p.Mitte + p.Vorne * (p.Groesse.Y / 2 + VorplatzBreite));
+            yield return Wohnbauregel.Getan;
         }
         if (_netz.Teile() != 1)
             GD.PushWarning($"Gassennetz nach den Wohnhäusern: {_netz.Teile()} getrennte Teile.");

@@ -7,7 +7,8 @@ namespace Reichsgilde;
 /// <summary>
 /// Das Personalbuch (Innenraum der Werkstatt, PR #152): alle Arbeiter mit Art, Ware, Laune, Tempo, Dienstjahren und Ausfall; Einstellen,
 /// Entlassen, Befördern, Lohnstufe (knapp, üblich, gut) und Prämie (an alle oder je Arbeiter) mit Kosten. Wo ein Knopf gesperrt ist,
-/// nennt sein Hinweis den Grund aus dem Kern (<see cref="Werkstattwesen.BefoerdernVerboten"/> und Verwandte), dazu steht er als Hinweis unter der Liste.
+/// nennt sein Hinweis den Grund aus dem Kern (<see cref="Werkstattwesen.BefoerdernVerboten"/> und Verwandte); bei Lohnstufe und Prämie an alle
+/// steht er dazu als kurze Zeile in der Tafel.
 /// </summary>
 public sealed class PersonalAnzeige : InnenTafel
 {
@@ -134,9 +135,13 @@ public sealed class PersonalAnzeige : InnenTafel
             knopf.ToggleMode = true;
             knopf.ButtonPressed = b.Lohnstufe == stufe;
         }
+        // Der Grund steht auch als Zeile da: Der Tooltip des gesperrten Knopfs kommt erst nach Godots Verzögerung.
+        if (lohnVerboten is not null) FensterStil.Text(Inhalt, lohnVerboten, "TafelLeise");
         var praemie = Reihe(Inhalt);
         var praemieVerboten = s.PraemieVerboten(b);
         var praemieKnopf = Knopf(praemie, $"Prämie an alle · {Zahlenformat.Ganz(s.PraemieKosten(b))} {waehrung}", () => Befehlen(new PraemieZahlen(b.Name)), praemieVerboten);
         if (praemieVerboten is null) praemieKnopf.TooltipText = $"+{Zahlenformat.Ganz(s.Daten?.Praemie.Laune ?? 0)} Laune für eine Weile. Wer schlechte Laune hat, arbeitet langsamer und kündigt irgendwann.";
+        // Sind schon die Lohnstufen gesperrt, ist es derselbe Grund wie oben (PraemieVerboten) – nicht doppelt zeigen.
+        else if (lohnVerboten is null) FensterStil.Text(Inhalt, praemieVerboten, "TafelLeise");
     }
 }

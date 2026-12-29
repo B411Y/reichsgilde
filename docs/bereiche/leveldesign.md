@@ -185,7 +185,7 @@ Die Kartenregeln selbst stehen in `docs/LEVELDESIGN.md`.
 | Verworfen | Alle Ecken um 3° verschieben (3°, 9°, 15° …). Gebaut und gemessen: Die Tore rücken 0,2 m von den Wegenden weg, dann folgt in der Kartenwerkstatt kein Weg mehr seinem Tor; sechs Bauzonen ändern sich; am Ehren- und Weyertor bleiben Fugen bis 27 cm zwischen Torburg und Mauer (jetzt 2 cm). Weil die Mauerstücke hohl sind, schaut man schon durch eine Fuge von 11 cm hindurch. | 25.12.2026 |
 | Prüfung | `TordurchfahrtTests`: Auf jeder Karte steht in keinem Tor ein Mauerstück oder Turm, neben jedem Tor geht die Mauer weiter, auch am Boden; keine Ausnahmen. Regel in `docs/LEVELDESIGN.md` §5. | 25.12.2026 |
 
-### Köln: Heumarkt westlich der Rheingasse (PR #…)
+### Köln: Heumarkt westlich der Rheingasse (PR #745)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|

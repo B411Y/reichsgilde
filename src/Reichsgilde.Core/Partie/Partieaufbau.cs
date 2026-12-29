@@ -34,7 +34,7 @@ namespace Reichsgilde.Core.Partie;
 /// für ihn ohne beides; er setzt erst das Wohnhaus, dann die Werkstatt mit dem Baubefehl als Startform – sofort, kostenlos, einmalig
 /// (<see cref="Bauwesen.StartwahlVon"/>; die Oberfläche hält dafür die Zeit an). Falsch (Messungen, Tests): gelost wie die KI-Häuser. Ohne
 /// Bauwesen (keine Karte) ohne Wirkung.</param>
-/// <param name="Startorte">Nur für Tests und Messungen: feste Startorte statt des Loses (<see cref="Startortlos"/>) – der erste für den Spieler,
+/// <param name="Startorte">Nur für Tests und Messungen: feste Startorte statt des Loses (<see cref="Startortlos"/>) – zuerst für die Menschen,
 /// dann die KI-Häuser in ihrer Reihenfolge, genau so viele, wie Häuser beginnen. Die Flächen werden nicht geprüft (wie die Grundstücke eines
 /// Spielstands). Null: gelost wie im Spiel.</param>
 /// <param name="Kopf">Charaktereditor: Kopfform des Oberhaupts (<see cref="Kopfform.Kennung"/>); null = die erste seines Volkes und Geschlechts.</param>
@@ -45,6 +45,8 @@ namespace Reichsgilde.Core.Partie;
 /// <param name="Bart">Charaktereditor: Bart des Oberhaupts (<see cref="Bartform.Kennung"/> oder <see cref="Bartkatalog.KeinBart"/>, Regel
 /// <see cref="Bartkatalog.Verboten"/>); null = aus den Genen wie bisher. Nur am Oberhaupt, wird nicht vererbt.</param>
 /// <param name="Bartfarbe">Charaktereditor: Bartfarbe des Oberhaupts im Rahmen der Haargene seines Volkes; null = aus den Haargenen.</param>
+/// <param name="Menschen">Mehrspieler: die Häuser aller Menschen, das erste zuerst (höchstens <see cref="Partiebesetzung.HoechstensMenschen"/>). Dann gelten die
+/// Angaben zum eigenen Haus hier (Familienname, Volk, Beruf, Wappen, Züge, Kopf …) nicht. Null: ein Mensch mit genau diesen Angaben.</param>
 /// <param name="Wuerfeln">Alle Häuser würfeln um die Reihenfolge und setzen Wohnhaus und Werkstatt nacheinander (23.12.2026,
 /// <see cref="Startreihenfolge"/>): Die Partie beginnt für alle ohne beides, die Zeit steht, bis das letzte Haus steht. Geht vor
 /// <paramref name="Startwahl"/>. Falsch: Tests, Messungen, Probepartie. Ohne Bauwesen (keine Karte) ohne Wirkung.</param>
@@ -71,7 +73,15 @@ public sealed record NeuePartie(
     Hautfarbe? Hautfarbe = null,
     string? Bart = null,
     Bartfarbe? Bartfarbe = null,
-    bool Wuerfeln = false);
+    bool Wuerfeln = false,
+    IReadOnlyList<Spielerhaus>? Menschen = null)
+{
+    /// <summary>Die Häuser der Menschen: <see cref="Menschen"/>, sonst das eine aus den Angaben dieser Partie.</summary>
+    internal IReadOnlyList<Spielerhaus> Spielerhaeuser => Menschen ?? new[]
+    {
+        new Spielerhaus(Familienname, Volk, Geschlecht, Vorname, Beruf, Glaube, Wappen, Aussehen, ZugWurf, Kopf, Gene, Hautfarbe, Bart, Bartfarbe),
+    };
+}
 
 /// <summary>Wie der KI-Rivale spielt – im Menü als Schwierigkeit wählbar.</summary>
 public enum KiCharakter
@@ -84,7 +94,7 @@ public enum KiCharakter
 }
 
 /// <summary>
-/// Stellt eine neue Partie auf: das Haus des Spielers mit der Werkstatt seines Startberufs und so viele KI-Häuser, wie gewählt sind, alle von
+/// Stellt eine neue Partie auf: das Haus des Spielers – oder die Häuser mehrerer Menschen (<see cref="NeuePartie.Menschen"/>) – mit der Werkstatt des Startberufs und so viele KI-Häuser, wie gewählt sind, alle von
 /// der KI geführt. Auf einer Karte ist im Spiel (<see cref="Aufstellungsart.Gelost"/>) jedes KI-Haus gewürfelt (Nutzer 17.11.2026: keine
 /// festen Dynastien mehr): Name, Wappen samt Hausfarbe, Geschlecht (<see cref="Partiebesetzung.KiHaeuser"/>), Volk, Glaube und Beruf
 /// (<see cref="Startaufstellung"/>, jeder Beruf höchstens einmal je Partie). Ohne Karte gilt <see cref="Startbelegung.Ersatz"/>: Haus Eisenbart
@@ -122,7 +132,7 @@ public static class Partieaufbau
         _ => KiProfil.Standard,
     };
 
-    /// <returns>Die Simulation und das Konto des Spielers.</returns>
+    /// <returns>Die Simulation und das Konto des (ersten) Spielers; alle Menschen stehen in <see cref="Simulation.Menschen"/>, ihre Konten kommen zuerst.</returns>
     /// <param name="startzeit">Abweichender Startzeitpunkt (zum Testen); ohne Angabe Frühling 1400, 04:00.</param>
     /// <param name="karte">Die Karte der Stadt (game/karten/…): Belegung am Start (<see cref="Stadtkarte.Start"/>), Wohnhausplätze,
     /// Bauzonen. Ohne Karte gilt <see cref="Startbelegung.Ersatz"/>, und es wird nicht gebaut.</param>
@@ -131,25 +141,28 @@ public static class Partieaufbau
     {
         var start = karte?.Startbelegung ?? Startbelegung.Ersatz;
         var urkarte = karte; // an ihr hängen die gemerkten Stellen des Startortloses (die Aufstellung macht eine Kopie)
-        var name = Hausname(neu.Familienname);
-        // (auf einer Karte mit gewürfelter Aufstellung spielt kein festes Haus mit – die KI-Häuser würfeln um den Namen des Spielers herum)
-        if ((karte is null || neu.Aufstellung != Aufstellungsart.Gelost) && start.Rivalennamen.Contains(name))
-            throw new ArgumentException($"„{name}“ ist schon der Name eines Rivalen.");
-        var wappen = neu.Wappen ?? Wappen.Vorlagen[0];
-        if (wappen.Fehler() is { } wappenFehler)
+        var menschen = neu.Spielerhaeuser;
+        if (menschen.Count != 1) MenschenzahlPruefen(menschen.Count, Partiebesetzung.HoechstensMenschen(karte, daten));
+        var namen = menschen.Select(m => Hausname(m.Familienname)).ToList();
+        // (auf einer Karte mit gewürfelter Aufstellung spielt kein festes Haus mit – die KI-Häuser würfeln um die Namen der Menschen herum)
+        if ((karte is null || neu.Aufstellung != Aufstellungsart.Gelost) && namen.FirstOrDefault(start.Rivalennamen.Contains) is { } vergeben)
+            throw new ArgumentException($"„{vergeben}“ ist schon der Name eines Rivalen.");
+        var wappen = MenschenwappenVergeben(menschen, start, neu);
+        if (wappen.Select(w => w.Fehler()).FirstOrDefault(f => f is not null) is { } wappenFehler)
             throw new ArgumentException(wappenFehler);
         // Bei gewürfelter Aufstellung weicht ein mitspielendes Kartenhaus aus (Partiebesetzung.KartenwappenEindeutig); sonst darf es keins tragen.
-        if (neu.Aufstellung != Aufstellungsart.Gelost && start.Haeuser.Take(neu.Rivalen).Any(h => h.Wappen == wappen))
+        if (neu.Aufstellung != Aufstellungsart.Gelost && start.Haeuser.Take(neu.Rivalen).Any(h => wappen.Contains(h.Wappen)))
             throw new ArgumentException("Dieses Wappen führt schon ein Rivale.");
-        // KI-Gegner: 0 bis so viele, wie mit dem Spieler in die Bauzonen im Stadtinneren passen (15.11.2026)
-        var hoechstens = Partiebesetzung.HoechstensKi(karte, neu.Aufstellung, daten);
+        if (menschen.Count > 1) MenschenEindeutig(menschen, namen, wappen, daten);
+        // KI-Gegner: 0 bis so viele, wie mit den Menschen in die Bauzonen im Stadtinneren passen (15.11.2026)
+        var hoechstens = Partiebesetzung.HoechstensKi(karte, neu.Aufstellung, daten, menschen.Count);
         if (neu.Rivalen < 0 || neu.Rivalen > hoechstens)
             throw new ArgumentException(hoechstens == 0 ? "Hier spielt kein Rivale mit."
                 : hoechstens == 1 ? "Hier spielt höchstens ein Rivale mit."
                 : $"Es spielen null bis {Zahlwort(hoechstens)} Rivalen mit.");
         if (neu.KiVorgaben is { Count: > 0 } && neu.Aufstellung != Aufstellungsart.Gelost)
             throw new ArgumentException("Rivalen einzeln festlegen geht nur mit gewürfelter Aufstellung.");
-        if (neu.ZugWurf is < 0) throw new ArgumentException("Der Wurf der Züge zählt ab 0.");
+        if (menschen.Any(m => m.ZugWurf is < 0)) throw new ArgumentException("Der Wurf der Züge zählt ab 0.");
 
         // Startaufstellung (11.11.2026): Beruf, Volk und Glaube der KI-Häuser gelost, jeder Beruf höchstens einmal je Partie.
         var rivalen = neu.Rivalen;
@@ -157,68 +170,70 @@ public static class Partieaufbau
         string? aufstellungsmeldung = null;
         if (neu.Aufstellung == Aufstellungsart.Gelost)
         {
-            var spielerglaube = neu.Glaube ?? daten.Glaube?.Startglaube(neu.Volk) ?? Konfession.Katholisch;
             var mitspielend = Partiebesetzung.KiHaeuser(karte, start, daten, rivalen, wappen, neu.KiVorgaben, einstellungen.Zufallsstartwert);
-            if (neu.KiVorgaben is { } vorgaben) Partiebesetzung.VorgabenPruefen(daten, vorgaben, mitspielend, name, wappen, neu.Beruf);
-            var a = Startaufstellung.Losen(karte, start, daten, neu.Beruf, spielerglaube, mitspielend, einstellungen.Zufallsstartwert, neu.KiVorgaben, name);
+            if (neu.KiVorgaben is { } vorgaben)
+                Partiebesetzung.VorgabenPruefen(daten, vorgaben, mitspielend, menschen.Select((m, i) => (namen[i], wappen[i], m.Beruf)).ToList());
+            var a = Startaufstellung.Losen(karte, start, daten,
+                menschen.Select((m, i) => ((string?)namen[i], m.Beruf, m.Glaube ?? daten.Glaube?.Startglaube(m.Volk) ?? Konfession.Katholisch)).ToList(),
+                mitspielend, einstellungen.Zufallsstartwert, neu.KiVorgaben);
             (start, karte, freiesUmland, aufstellungsmeldung) = (a.Belegung, a.Karte ?? karte, a.Frei, a.Meldung);
             rivalen = start.Haeuser.Count;
         }
 
         // Hausfarbe (17.11.2026): Jedes Haus – Spieler wie KI – trägt die Palettenfarbe der ersten Farbe seines Wappens, wenn die Karte keine
         // feste nennt (ältere Karten). Die Wappen stehen hier fest; die Farben stehen ab hier in der Partiekarte und damit im Spielstand.
-        start = start.MitHausfarben(wappen);
+        start = start.MitHausfarben(wappen[0], menschen.Select((_, i) => (namen[i], wappen[i])).ToList());
         karte = karte?.MitBelegung(start, new Dictionary<string, string?>());
 
         // Nur noch Bauzonen (15.11.2026): Wohnhaus und Werkstatt jedes Hauses stehen auf gelosten Grundstücken in den Bauzonen im Stadtinneren
-        // (Startortlos) – das erste Los gehört dem Spieler, die weiteren den KI-Häusern in ihrer Reihenfolge. Die Partie spielt auf der
+        // (Startortlos) – die ersten Lose gehören den Menschen, die weiteren den KI-Häusern in ihrer Reihenfolge. Die Partie spielt auf der
         // Partiekarte ohne Stadtplätze; die Namen der Betriebe kommen weiter aus der Karte der Aufstellung (namenskarte).
         var haeuser = Mitspielend(start, daten, rivalen);
         var namenskarte = karte;
+        var alle = menschen.Count + haeuser.Count;
         var bauzonen = Startortlos.IstAktiv(urkarte, daten); // ohne Bauwesen (keine Karte, alte Daten) bleibt alles wie früher
-        if (neu.Startorte is { } fest && fest.Count != 1 + haeuser.Count)
-            throw new ArgumentException($"Feste Startorte: {fest.Count} genannt, es beginnen {1 + haeuser.Count} Häuser.");
+        if (neu.Startorte is { } fest && fest.Count != alle)
+            throw new ArgumentException($"Feste Startorte: {fest.Count} genannt, es beginnen {alle} Häuser.");
         var wuerfeln = neu.Wuerfeln && bauzonen;
         if (wuerfeln && neu.Startorte is not null) throw new ArgumentException("Feste Startorte und Würfeln um die Startplätze schließen sich aus.");
-        var orte = !bauzonen || wuerfeln ? null : neu.Startorte ?? Startortlos.Losen(urkarte!, daten, einstellungen.Zufallsstartwert, 1 + haeuser.Count);
+        var orte = !bauzonen || wuerfeln ? null : neu.Startorte ?? Startortlos.Losen(urkarte!, daten, einstellungen.Zufallsstartwert, alle);
         if (bauzonen) karte = karte!.OhneStadtplaetze();
 
         var simulation = new Simulation(einstellungen, startzeit, daten);
         var w = simulation.Wirtschaft!;
         if (karte is not null) w.KarteSetzen(karte);
 
-        if (neu.Volk is Volk.Ork or Volk.Oger)
-            throw new ArgumentException("Orks und Oger sind nicht spielbar.");
-        if (neu.Aussehen is { } aussehen && Aussehenspalette.Verboten(neu.Volk, aussehen) is { } unpassend)
-            throw new ArgumentException(unpassend);
-        if (Kopfkatalog.Verboten(Erbgutvorlage.Standard, neu.Volk, neu.Geschlecht, neu.Kopf, neu.Gene, neu.Hautfarbe) is { } kopffehler)
-            throw new ArgumentException(kopffehler);
-        if (Bartkatalog.Verboten(Erbgutvorlage.Standard, neu.Volk, neu.Geschlecht, neu.Bart, neu.Bartfarbe) is { } bartfehler)
-            throw new ArgumentException(bartfehler);
-        var startArt = daten.Berufe.TryGetValue(neu.Beruf, out var startberuf) ? startberuf.Werkstatt
-            : neu.Beruf == "Schmied" ? Betriebsart.Giesserei // ältere Daten ohne „berufe"
-            : throw new ArgumentException($"Den Beruf „{neu.Beruf}“ gibt es nicht.");
-        var spieler = w.KontoEroeffnen(name, startvermoegen: neu.Startvermoegen);
-        spieler.Wappen = wappen;
-        // Der Spieler: mit Startwahl ohne Wohnhaus und Werkstatt (er setzt beides selbst, der Betrieb entsteht mit der Werkstatt), sonst am
+        var startArten = menschen.Select(m => StartArtPruefen(daten, m)).ToList();
+        // Die Menschen: mit Startwahl ohne Wohnhaus und Werkstatt (sie setzen beides selbst, der Betrieb entsteht mit der Werkstatt), sonst am
         // gelosten Ort – die Werkstatt heißt dann nach ihrer Straße wie ein Neubau. Ohne Bauwesen wie früher nach der Startbelegung.
         var startwahl = neu.Startwahl && bauzonen && !wuerfeln;
-        Betrieb? werkstatt = null;
-        var alterName = start.Spieler.WerkstattFuer(neu.Beruf).NameFuer(daten.Art(startArt).Name);
-        var teilnehmer = wuerfeln ? new List<Startteilnehmer> { new(spieler, startArt) } : null; // beginnt das Würfeln am Ende des Aufbaus
-        if (startwahl) w.Bauen.StartwahlEroeffnen(spieler, startArt);
-        else if (bauzonen && !wuerfeln)
+        var teilnehmer = wuerfeln ? new List<Startteilnehmer>() : null; // damit beginnt das Würfeln am Ende des Aufbaus
+        var spieler = new List<Konto>();
+        var werkstaetten = new List<Betrieb?>();
+        for (var i = 0; i < menschen.Count; i++)
         {
-            w.Bauen.StartwohnhausSetzen(spieler, orte![0].Wohnhaus, orte[0].WohnhausOrt);
-            werkstatt = w.BetriebEroeffnen(w.Bauen.Startwerkstattname(startArt, orte[0].Werkstatt), startArt, spieler);
-            w.Bauen.StartwerkstattSetzen(werkstatt.Name, startArt, orte[0].Werkstatt, orte[0].WerkstattOrt);
+            var (konto, startArt) = (w.KontoEroeffnen(namen[i], startvermoegen: neu.Startvermoegen), startArten[i]);
+            konto.Wappen = wappen[i];
+            Betrieb? werkstatt = null;
+            teilnehmer?.Add(new Startteilnehmer(konto, startArt));
+            if (startwahl) w.Bauen.StartwahlEroeffnen(konto, startArt);
+            else if (bauzonen && !wuerfeln)
+            {
+                w.Bauen.StartwohnhausSetzen(konto, orte![i].Wohnhaus, orte[i].WohnhausOrt);
+                werkstatt = w.BetriebEroeffnen(w.Bauen.Startwerkstattname(startArt, orte[i].Werkstatt), startArt, konto);
+                w.Bauen.StartwerkstattSetzen(werkstatt.Name, startArt, orte[i].Werkstatt, orte[i].WerkstattOrt);
+            }
+            else if (!bauzonen)
+                werkstatt = w.BetriebEroeffnen(start.Spieler.WerkstattFuer(menschen[i].Beruf).NameFuer(daten.Art(startArt).Name), startArt, konto);
+            spieler.Add(konto);
+            werkstaetten.Add(werkstatt);
         }
-        else if (!bauzonen) werkstatt = w.BetriebEroeffnen(alterName, startArt, spieler);
+        simulation.Menschen = menschen.Select((m, i) => new Mitspieler(spieler[i], m.Spielername, m.Kennung)).ToList();
 
         // Orks nur, wenn das Startstatut sie im Umland erlaubt (Statut B oder C) – sonst Bergleute (bzw. die Kraft des Umlandbetriebs).
         var orks = daten.Arbeitskraefte.TryGetValue("Ork", out var ork) && ork.IstErlaubt(w.Statut, Arbeitsort.Umland);
 
-        // Die KI-Häuser in der Reihenfolge der Karte; das erste spielt immer mit. Sein Konto entsteht noch vor der Familie des Spielers
+        // Die KI-Häuser in der Reihenfolge der Karte; das erste spielt immer mit. Sein Konto entsteht noch vor den Familien der Menschen
         // (so war die Reihenfolge schon vor der Karte – die Zufallszahlen der Familien bleiben dieselben).
         var konten = new Dictionary<Starthaus, Konto>();
         Konto KontoVon(Starthaus h)
@@ -229,20 +244,22 @@ public static class Partieaufbau
             return k;
         }
         if (haeuser.Count > 0) KontoVon(haeuser[0]);
-        if (w.Familien.IstAktiv)
+        for (var i = 0; i < menschen.Count && w.Familien.IstAktiv; i++)
         {
-            w.Familien.Gruenden(spieler, neu.Volk, neu.Geschlecht, neu.Vorname, glaube: neu.Glaube, aussehen: neu.Aussehen,
-                zuege: neu.ZugWurf is { } zugWurf ? Partiebesetzung.SpielerZuege(daten, einstellungen.Zufallsstartwert, neu.Volk, zugWurf) : null);
-            w.Familien.KopfWaehlen(spieler, neu.Kopf, neu.Gene, neu.Hautfarbe, neu.Bart, neu.Bartfarbe);
+            var m = menschen[i];
+            w.Familien.Gruenden(spieler[i], m.Volk, m.Geschlecht, m.Vorname, glaube: m.Glaube, aussehen: m.Aussehen,
+                zuege: m.ZugWurf is { } zugWurf ? Partiebesetzung.SpielerZuege(daten, einstellungen.Zufallsstartwert, m.Volk, zugWurf, platz: i) : null);
+            w.Familien.KopfWaehlen(spieler[i], m.Kopf, m.Gene, m.Hautfarbe, m.Bart, m.Bartfarbe);
         }
-        // Erst nach der Familie, damit die Arbeiter das Volk des Hauses kennen (Einstellen würfelt nicht mit dem Zufall der Partie).
+        // Erst nach den Familien, damit die Arbeiter das Volk des Hauses kennen (Einstellen würfelt nicht mit dem Zufall der Partie).
         // Mit „personal“ (PR #224) beginnt jedes Haus mit Anfängern (Lehrlingen), sonst mit zwei Gesellen wie früher; wie viele, sagt
         // personal.startJeBetrieb (ab Datenversion 72: einer, für Spieler und KI-Häuser gleich).
-        if (werkstatt is not null)
-            w.Einstellen(werkstatt, w.Personal.AnfaengerFuer(startArt, "Geselle"), w.Personal.StartAnzahl(startArt, 2));
+        for (var i = 0; i < menschen.Count; i++)
+            if (werkstaetten[i] is { } werkstatt)
+                w.Einstellen(werkstatt, w.Personal.AnfaengerFuer(startArten[i], "Geselle"), w.Personal.StartAnzahl(startArten[i], 2));
         for (var i = 0; i < haeuser.Count; i++)
             HausAufstellen(w, daten, namenskarte, haeuser[i], KontoVon(haeuser[i]), orks ? "Ork" : null, neu.Rivale, einstellungen.Schwierigkeit, neu.KiStaerke,
-                bauzonen, orte?[i + 1], teilnehmer);
+                bauzonen, orte?[menschen.Count + i], teilnehmer);
         // Umland-Startplätze, die bei der Aufstellung niemand bekommen hat, stehen frei zur Pacht (wie bei „Normal“ der Umlandbetrieb eines KI-Hauses)
         foreach (var (frei, art) in freiesUmland)
             w.StartbetriebFreigeben(frei, art);
@@ -251,7 +268,75 @@ public static class Partieaufbau
         if (teilnehmer is not null)
             Startreihenfolge.Eroeffnen(w, einstellungen.Zufallsstartwert, teilnehmer, Startortlos.DichteOrte(urkarte!, daten, teilnehmer.Count));
         w.EinwohnerZaehlen(); // die Nachfrage der Stadt nach ihren Häusern – schon vor der ersten Minute
-        return (simulation, spieler);
+        return (simulation, spieler[0]);
+    }
+
+    // ── Häuser der Menschen ─────────────────────────────────────────────────
+
+    private static void MenschenzahlPruefen(int anzahl, int hoechstens)
+    {
+        if (anzahl >= 1 && anzahl <= hoechstens) return;
+        throw new ArgumentException(anzahl < 1 ? "Eine Partie braucht mindestens einen Menschen."
+            : hoechstens <= 1 ? "Hier spielt nur ein Mensch mit."
+            : $"Hier spielen höchstens {Zahlwort(hoechstens)} Menschen mit.");
+    }
+
+    /// <summary>
+    /// Das Wappen jedes Menschen. Wer keins wählt, bekommt die erste Vorlage, die noch niemand führt – möglichst in einer eigenen Hausfarbe. Ein einzelner
+    /// Mensch bekommt immer die erste (die KI-Häuser weichen aus).
+    /// </summary>
+    private static List<Wappen> MenschenwappenVergeben(IReadOnlyList<Spielerhaus> menschen, Startbelegung start, NeuePartie neu)
+    {
+        if (menschen.Count == 1) return new List<Wappen> { menschen[0].Wappen ?? Wappen.Vorlagen[0] };
+        var belegt = menschen.Select(m => m.Wappen).Concat((neu.KiVorgaben ?? Array.Empty<Hausvorgabe?>()).Select(v => v?.Wappen)).OfType<Wappen>().ToList();
+        if (neu.Aufstellung != Aufstellungsart.Gelost) belegt.AddRange(start.Haeuser.Take(Math.Max(0, neu.Rivalen)).Select(h => h.Wappen));
+        var ergebnis = new List<Wappen>();
+        foreach (var m in menschen)
+        {
+            var wappen = m.Wappen;
+            if (wappen is null)
+            {
+                var frei = Wappen.Vorlagen.Where(v => !belegt.Contains(v)).ToList();
+                wappen = frei.FirstOrDefault(v => belegt.All(b => b.Hausfarbe() != v.Hausfarbe())) ?? frei.FirstOrDefault()
+                    ?? throw new ArgumentException("Es ist kein Wappen der Vorlagen mehr frei.");
+                belegt.Add(wappen);
+            }
+            ergebnis.Add(wappen);
+        }
+        return ergebnis;
+    }
+
+    /// <summary>Mehrere Menschen: Namen, Wappen, Berufe und Kennungen gibt es nur einmal (Berufe: Nutzer 11.11.2026, „wer zuerst wählt“).</summary>
+    private static void MenschenEindeutig(IReadOnlyList<Spielerhaus> menschen, IReadOnlyList<string> namen, IReadOnlyList<Wappen> wappen, Wirtschaftsdaten daten)
+    {
+        var berufe = new List<string>();
+        for (var i = 0; i < menschen.Count; i++)
+        {
+            for (var j = 0; j < i; j++)
+            {
+                if (namen[i] == namen[j]) throw new ArgumentException($"„{namen[i]}“ heißen zwei Häuser.");
+                if (wappen[i] == wappen[j]) throw new ArgumentException($"Zwei Häuser führen dasselbe Wappen ({namen[j]} und {namen[i]}).");
+                if (menschen[i].Kennung is { } kennung && kennung == menschen[j].Kennung)
+                    throw new ArgumentException($"{namen[j]} und {namen[i]} gehören demselben Spieler.");
+            }
+            if (Startaufstellung.BerufVergeben(daten, berufe, menschen[i].Beruf) is { } grund) throw new ArgumentException(grund);
+        }
+    }
+
+    /// <summary>Prüft Volk, Aussehen, Kopf und Bart dieses Menschen und nennt die Werkstatt seines Berufs.</summary>
+    private static Betriebsart StartArtPruefen(Wirtschaftsdaten daten, Spielerhaus m)
+    {
+        if (m.Volk is Volk.Ork or Volk.Oger)
+            throw new ArgumentException("Orks und Oger sind nicht spielbar.");
+        if (m.Aussehen is { } aussehen && Aussehenspalette.Verboten(m.Volk, aussehen) is { } unpassend)
+            throw new ArgumentException(unpassend);
+        if (Kopfkatalog.Verboten(Erbgutvorlage.Standard, m.Volk, m.Geschlecht, m.Kopf, m.Gene, m.Hautfarbe) is { } kopffehler)
+            throw new ArgumentException(kopffehler);
+        if (Bartkatalog.Verboten(Erbgutvorlage.Standard, m.Volk, m.Geschlecht, m.Bart, m.Bartfarbe) is { } bartfehler)
+            throw new ArgumentException(bartfehler);
+        return daten.Berufe.TryGetValue(m.Beruf, out var startberuf) ? startberuf.Werkstatt
+            : m.Beruf == "Schmied" ? Betriebsart.Giesserei // ältere Daten ohne „berufe“
+            : throw new ArgumentException($"Den Beruf „{m.Beruf}“ gibt es nicht.");
     }
 
     /// <summary>Die KI-Häuser, die mitspielen: die ersten <paramref name="rivalen"/> der Startbelegung, deren Betriebsarten die Daten kennen.</summary>

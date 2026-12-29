@@ -828,7 +828,7 @@ public sealed class Stadtkarte
     internal Stadtkarte OhneStadtplaetze()
     {
         var alt = Startbelegung;
-        var start = new Startbelegung { Spieler = new Spielerstart { Farbe = alt.Spieler.Farbe }, Haeuser = alt.Haeuser, OhnePlaetze = true };
+        var start = new Startbelegung { Spieler = new Spielerstart { Farbe = alt.Spieler.Farbe }, Haeuser = alt.Haeuser, Menschen = alt.Menschen, OhnePlaetze = true };
         var ohne = new Dictionary<string, string?>(StringComparer.Ordinal); // nur nachgeschlagen
         foreach (var g in Gebaeude)
             if (g.Art == Bausteinart.Werkstattplatz) ohne[g.Kennung] = null;

@@ -38,13 +38,14 @@ public partial class Kartenwerkstatt
     private bool FelsKatalogSetzen(Felskatalog neu)
     {
         DirAccess.MakeDirRecursiveAbsolute(_felsKatalogPfad.GetBaseDir());
-        using var datei = Godot.FileAccess.Open(_felsKatalogPfad, Godot.FileAccess.ModeFlags.Write);
-        if (datei is null)
+        var pfad = ProjectSettings.GlobalizePath(_felsKatalogPfad);
+        if (Dateiersetzen.Schreiben(pfad, neu.AlsJson) is { } fehler)
         {
-            Melden($"Felsgruppen nicht gespeichert ({ProjectSettings.GlobalizePath(_felsKatalogPfad)}): {Godot.FileAccess.GetOpenError()}", fehler: true);
+            GD.PushError($"Felsgruppen speichern ({pfad}): {fehler}");
+            var grund = Dateiersetzen.Grund(fehler);
+            Melden($"Felsgruppen nicht gespeichert ({pfad}):{(grund.Length > 0 ? grund : " " + fehler.Message)}", fehler: true);
             return false;
         }
-        datei.StoreString(neu.AlsJson());
         _stadt.FelsKatalog = neu;
         return true;
     }

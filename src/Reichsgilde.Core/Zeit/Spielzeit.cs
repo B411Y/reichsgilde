@@ -81,5 +81,5 @@ public sealed class Spielzeit
     public string DatumText => $"{KalenderTexte.Name(Jahreszeit)} {Jahr}";
 
     /// <summary>Stellt die Uhr um genau eine Spielminute weiter.</summary>
-    public void Weiter() => VergangeneMinuten++;
+    internal void Weiter() => VergangeneMinuten++;
 }

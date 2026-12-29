@@ -11,7 +11,7 @@ namespace Reichsgilde.Core;
 /// Nach und nach kommen hier Bürger, Dynastien, Rat und Gericht dazu.
 ///
 /// Godot (die Darstellung) ruft nur <see cref="Aktualisieren"/> auf und liest danach
-/// den Zustand aus. Im Multiplayer läuft genau diese Klasse später auf dem Server.
+/// den Zustand aus. Im Mehrspieler rechnet jeder Rechner diese Klasse selbst; übers Netz gehen nur die Befehle (Gleichschritt).
 /// </summary>
 public sealed class Simulation
 {
@@ -84,7 +84,9 @@ public sealed class Simulation
                 KarrenAutomatisch = !Einstellungen.KarrenSelbstFahren,
                 Uhr = Zeit, // dieselbe Uhr – die Wirtschaft sieht immer die aktuelle Zeit (Marktzeiten)
             };
-        if (Wirtschaft is not null) Zuhoerer = Wirtschaft.Zuhoerer; // eine Ablage für beide
+        if (Wirtschaft is null) return;
+        Zuhoerer = Wirtschaft.Zuhoerer; // eine Ablage für beide
+        Wirtschaft.Ausgeschieden = HausAusgeschieden;
     }
 
     /// <summary>Echtzeit verarbeiten: so viele Ticks ausführen, wie der Taktgeber erlaubt.</summary>
@@ -193,6 +195,40 @@ public sealed class Simulation
         ? w.Konten.Count(k => k.IstAktiv)
         : PlatzhalterLebendeDynastien;
 
+    /// <summary>
+    /// Die Menschen dieser Partie mit ihren Häusern, in der Reihenfolge ihrer Konten (<see cref="Partieaufbau"/>); im Einzelspiel einer, leer in einer
+    /// von Hand gebauten Stadt. Nur Angaben, keine Regel: Wer ausscheidet, bleibt in der Liste.
+    /// </summary>
+    public IReadOnlyList<Mitspieler> Menschen { get; internal set; } = Array.Empty<Mitspieler>();
+
+    /// <summary>
+    /// Endet die Partie, sobald kein Haus eines Menschen mehr im Spiel ist (bankrott oder erloschen)? Scheidet eines von mehreren aus, spielen die
+    /// übrigen weiter. Im Spiel an (die Oberfläche schaltet es beim Verbinden ein), im Kern standardmäßig aus: Tests und Messungen rechnen auch ohne
+    /// das Haus des Spielers weiter. Eine Regel der Partie: Sie steht im Spielstand, damit auch eine geladene oder abgespielte Partie von selbst
+    /// endet. Umschalten ist kein Befehl: Während einer Aufzeichnung macht es das Befehlsprotokoll unvollständig.
+    /// </summary>
+    public bool EndetOhneMenschen
+    {
+        get => _endetOhneMenschen;
+        set
+        {
+            if (_endetOhneMenschen == value) return;
+            _endetOhneMenschen = value;
+            Bote.LueckeMelden("Die Regel für das Ende ohne Menschen wurde umgeschaltet – das ist kein Befehl.");
+        }
+    }
+    private bool _endetOhneMenschen;
+
+    /// <summary>Ein Haus ist gerade bankrott gegangen oder erloschen (aus <see cref="Stadtwirtschaft"/>, mitten in der Rechnung, auf jedem Rechner gleich).</summary>
+    private void HausAusgeschieden(Konto konto)
+    {
+        var w = Wirtschaft!;
+        if (!EndetOhneMenschen || !w.IstMenschenhaus(konto) || w.Konten.Any(k => k.IstAktiv && w.IstMenschenhaus(k))) return;
+        Abschliessen(konto.IstErloschen // das rechnet jede Partie selbst nach, keine Lücke im Protokoll
+            ? $"Das Haus {w.Familien.Von(konto)?.Nachname ?? konto.Inhaber} ist ohne Erben erloschen."
+            : $"{konto.Inhaber} konnte die Schulden nicht begleichen.");
+    }
+
     // ── Entwicklerfenster ───────────────────────────────────────────────────
 
     /// <summary>
@@ -273,7 +309,7 @@ public sealed class Simulation
     }
 
     /// <summary>
-    /// Beendet die Partie sofort, z. B. wenn der Spieler bankrott ist. Löst <see cref="PartieBeendet"/> einmal aus. Wartende Befehle wirken
+    /// Beendet die Partie sofort. Das Ende durch Bankrott oder Aussterben rechnet der Kern selbst (<see cref="EndetOhneMenschen"/>). Löst <see cref="PartieBeendet"/> einmal aus. Wartende Befehle wirken
     /// nicht mehr (ihre Rückrufe bekommen eine Ablehnung). Weil das von außen kommt und kein Befehl ist, gilt ein laufendes Befehlsprotokoll
     /// danach als unvollständig.
     /// </summary>
