@@ -56,7 +56,13 @@ public partial class Stadtansicht
         spieler.AddAnimationLibrary(Raumclips, clips);
         skelett.ResetBonePoses();
         hand?.FingerStellen();
-        if (sitzt && !r.Frau) hand?.Stellen("Faust"); // die Hände liegen als Faust auf den Schenkeln, gestreckte Finger steckten 3 cm in der Tischplatte
+        if (r.Frau)
+        {
+            // Gefaltete Hände: Die rechte liegt auf der linken. Die Arme stehen im Clip genau dafür (tools/modelle/haende/falten.py).
+            hand?.Stellen("Gefaltet", seiten: "l");
+            hand?.Stellen("Gefaltet oben", seiten: "r");
+        }
+        else if (sitzt) hand?.Stellen("Faust"); // die Hände liegen als Faust auf den Schenkeln, gestreckte Finger steckten 3 cm in der Tischplatte
         var haube = r.Frau && r.Tracht.Kopf == Kopfbedeckung.Haube; // wie draußen: langes Haar und Zöpfe hängen darunter heraus
         var kleid = new KleiderTraeger(modell, skelett, rumpf, spieler, 0, [], satz, null, KleidmassFuer(koerper), KleiderKatalog.Wahl(r.Nummer, Streuung),
             raum: true, sitz: sitzt ? sitz : null, haube: haube);
