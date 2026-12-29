@@ -34,6 +34,8 @@ internal sealed class Torspur
     const float Raster = 0.1f, Probeschritt = 0.2f;
     /// <summary>So nah (Meter) am Tor fährt jeder auf der Linie.</summary>
     const float AmTor = 20f;
+    /// <summary>So weit (Meter) um das Tor zählt, wie quer die Räder auf der gewohnten Spur rutschen: Mehr darf es auf der Linie kaum werden.</summary>
+    const float Vergleich = 45f;
     /// <summary>So viel Luft (Meter) genügt. Das Tier darf dabei so viel Grad neben seiner Laufrichtung blicken, mehr nur, wenn es das bisher auch tat.</summary>
     internal const float Frei = Platzspur.Frei, Blick = 10f;
 
@@ -595,7 +597,7 @@ internal sealed class Torspur
                 quer = Math.Max(quer, MathF.Acos(Math.Clamp((float)(kx * kurs.X + kz * kurs.Y), -1f, 1f)) * 180 / MathF.PI);
                 var lage = Marktparkraum.Von(g);
                 g.Weiter(zug.X, zug.Y, kx, kz, 1);
-                Marktparkraum.Messen(messung, lage, g);
+                if (l is not null || Math.Abs(m - bei) <= Vergleich) Marktparkraum.Messen(messung, lage, g); // eine scharfe Ecke weiter weg (am Hof, am Markt) entschuldigt hier kein Querrutschen
             }
             var h = Marktparkraum.Huellen(g, Typ);
             if (Vector2.Distance(zug, d.Tor.Mitte) < AmTor + 5f) eng = Math.Min(eng, Abstand(h, d.Tor.Laibung, eng));
