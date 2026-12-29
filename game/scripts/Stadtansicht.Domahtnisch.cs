@@ -116,11 +116,9 @@ public partial class Stadtansicht
         foreach (var teil in teile.Where(t => t != rumpf)) teil.Free();
 
         var a = rumpf.Mesh.SurfaceGetArrays(0);
-        var (knochen, gewicht, ecken) = (a[(int)Mesh.ArrayType.Bones].AsInt32Array(), a[(int)Mesh.ArrayType.Weights].AsFloat32Array(), a[(int)Mesh.ArrayType.Index].AsInt32Array());
-        int je = knochen.Length / a[(int)Mesh.ArrayType.Vertex].AsVector3Array().Length;
-        var amArm = Enumerable.Range(0, rumpf.Skin.GetBindCount()).Select(b => rumpf.Skin.GetBindBone(b) is >= 0 and var k ? sk.GetBoneName(k) : rumpf.Skin.GetBindName(b).ToString())
-            .Select(n => n.StartsWith("lowerarm_", StringComparison.Ordinal) || n.StartsWith("hand_", StringComparison.Ordinal)).ToArray();
-        bool Arm(int ecke) => Enumerable.Range(ecke * je, je).Sum(i => amArm[knochen[i]] ? gewicht[i] : 0) > .5f;
+        var (orte, ecken) = (a[(int)Mesh.ArrayType.Vertex].AsVector3Array(), a[(int)Mesh.ArrayType.Index].AsInt32Array());
+        // Ruhelage mit waagerechten Armen, Ellbogen bei 0,47 m, Handgelenk bei 0,72 m: was näher am Ellbogen liegt, käme betend durch den Ärmel.
+        bool Arm(int ecke) => Mathf.Abs(orte[ecke].X) > .58f;
         a[(int)Mesh.ArrayType.Index] = ecken.Chunk(3).Where(d => d.All(Arm)).SelectMany(d => d).ToArray();
         var haut = DomHandstoff((BaseMaterial3D)rumpf.Mesh.SurfaceGetMaterial(0));
         var netz = new ArrayMesh();
@@ -128,17 +126,22 @@ public partial class Stadtansicht
         netz.SurfaceSetMaterial(0, haut);
         rumpf.Mesh = netz;
 
-        foreach (var (seite, x) in new[] { ("l", 1f), ("r", -1f) })
+        // Erst im Szenenbaum: Davor merkt sich das Skelett neue Haltungen, rechnet schon abgefragte Lagen aber nicht neu, die Arme stünden waagerecht ab.
+        modell.Ready += () =>
         {
-            Vector3 S(Vector3 v) => new(v.X * x, v.Y, v.Z);
-            foreach (var (name, ort, laengs) in new[] { ("lowerarm_", DomEllbogen, DomHandgelenk - DomEllbogen), ("hand_", DomHandgelenk, DomFinger) })
+            hand.FingerStellen();
+            foreach (var (seite, x) in new[] { ("l", 1f), ("r", -1f) })
             {
-                var y = S(laengs).Normalized();
-                var quer = (Vector3.Left - y * y.Dot(Vector3.Left)).Normalized(); // Achsen der Armknochen: y zu den Fingern, z zum Daumen
-                int b = sk.FindBone(name + seite);
-                sk.SetBoneGlobalPose(b, new Transform3D(new Basis(quer, y, quer.Cross(y)), S(ort)));
+                Vector3 S(Vector3 v) => new(v.X * x, v.Y, v.Z);
+                foreach (var (name, ort, laengs) in new[] { ("lowerarm_", DomEllbogen, DomHandgelenk - DomEllbogen), ("hand_", DomHandgelenk, DomFinger) })
+                {
+                    var y = S(laengs).Normalized();
+                    var quer = (Vector3.Left - y * y.Dot(Vector3.Left)).Normalized(); // Achsen der Armknochen: y zu den Fingern, z zum Daumen
+                    int b = sk.FindBone(name + seite);
+                    sk.SetBoneGlobalPose(b, new Transform3D(new Basis(quer, y, quer.Cross(y)), S(ort)));
+                }
             }
-        }
+        };
         return (modell, [haut, .. hand.Umfaerbbar(DomHandbezug)]);
     }
 
