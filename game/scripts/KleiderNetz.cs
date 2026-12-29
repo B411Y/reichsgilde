@@ -41,8 +41,6 @@ internal static class KleiderNetz
             {{texturen}}
             uniform int nahzone;
             uniform int bildhoehe;
-            uniform int armzeile;
-            uniform int armhoehe;
             uniform int stand;
             varying flat int zone;
             varying flat int schicht;
@@ -87,11 +85,11 @@ internal static class KleiderNetz
                     ivec2 uv = ivec2(VERTEX_ID % breite, VERTEX_ID / breite);
                     vec3 weg, n;
                     gangbild(uv, bildhoehe, zeile, weg, n);
-                    // Der gehobene Arm eines Fackelträgers steht als eigene Reihe unter den Gangbildern, nur mit den Ecken, die er bewegt
+                    // Der gehobene Arm eines Fackelträgers steht hinter den Ecken desselben Gangbilds, nur mit den Ecken, die er bewegt
                     if (fackel > 0. && CUSTOM1.x >= 0.) {
                         int platz = int(CUSTOM1.x+.5);
                         vec3 weg_hoch, n_hoch;
-                        gangbild(ivec2(platz % breite, armzeile + platz / breite), armhoehe, zeile, weg_hoch, n_hoch);
+                        gangbild(ivec2(platz % breite, platz / breite), bildhoehe, zeile, weg_hoch, n_hoch);
                         weg = mix(weg,weg_hoch,fackel);
                         n = mix(n,n_hoch,fackel);
                     }

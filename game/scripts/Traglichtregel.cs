@@ -22,6 +22,24 @@ public static class Traglichtregel
     /// <summary>Zwei von drei tragen eine Laterne, jeder dritte eine Fackel, fest je Einwohner.</summary>
     public static bool Laterne(int hafen, uint streuung) => hafen == Vorarbeiter || streuung % 3 != 0;
 
+    /// <summary>
+    /// Führt das Licht eines Passanten in einem Bild nach und gibt zurück, was er danach hat. Wer Vorarbeiter wird, legt seine Fackel ab und bekommt
+    /// eine Laterne, die er behält. Jede Fackel wird vor dem Ablegen gelöscht: Nur so geht der Arm wieder herunter, auch wenn keine Laterne folgt.
+    /// </summary>
+    /// <param name="bauen">Neues Licht, true für eine Laterne; null, wenn die Figur keines tragen kann.</param>
+    public static T? Nachfuehren<T>(T? licht, bool soll, int hafen, uint streuung, Func<T, bool> istLaterne, Func<bool, T?> bauen, Action<T, bool> schalten, Action<T> ablegen) where T : class
+    {
+        if (hafen == Vorarbeiter && licht is not null && !istLaterne(licht))
+        {
+            schalten(licht, false);
+            ablegen(licht);
+            licht = null;
+        }
+        if (soll) licht ??= bauen(Laterne(hafen, streuung));
+        if (licht is not null) schalten(licht, soll);
+        return licht;
+    }
+
     /// <param name="modell">Das Modell der Figur ist eingeschaltet; aus ist es nur, solange die gebackene Stufe sie zeichnet.</param>
     /// <param name="stadtkleid">Sie trägt gerade Stadtkleidung, arbeitet also nicht.</param>
     /// <param name="nah">Ihr Stadtkörper ist eingeschaltet.</param>

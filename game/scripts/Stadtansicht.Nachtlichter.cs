@@ -403,21 +403,9 @@ public partial class Stadtansicht
         // Hafenarbeit (Stadtansicht.Hafenarbeit.cs): Träger haben die Hände voll und tragen kein Licht, der Vorarbeiter immer eine Laterne
         var hafen = e.Ort == Stadtort.Hafen || p.Stand is { Ort.Ort: Stadtort.Hafen } ? HafenRolle(e) : 0;
         var soll = p.Figur is not null && Traglichtregel.Traegt(_lampenAn, p.Knoten.Visible, hafen);
-        if (hafen == Traglichtregel.Vorarbeiter && p.Licht is { Laterne: false } fackel)
-        {
-            // Der Vorarbeiter bekommt statt seiner Fackel eine Laterne (er behält sie danach)
-            fackel.Halter.QueueFree();
-            _traglichter.Remove(fackel);
-            p.Licht = null;
-        }
-        if (!soll && p.Licht is null) return;
-        if (soll && p.Licht is null)
-        {
-            var art = Traglichtregel.Laterne(hafen, Streuung(e.Nummer, 313)) ? Lichtart.Handlaterne : Lichtart.Fackel;
-            p.Licht = TraglichtBauen(p.Figur!, e.Volk, art, e.Nummer);
-            if (p.Licht is null) return;
-        }
-        TraglichtSchalten(p.Licht!, soll);
+        p.Licht = Traglichtregel.Nachfuehren(p.Licht, soll, hafen, Streuung(e.Nummer, 313), l => l.Laterne,
+            laterne => TraglichtBauen(p.Figur!, e.Volk, laterne ? Lichtart.Handlaterne : Lichtart.Fackel, e.Nummer), TraglichtSchalten,
+            fackel => { fackel.Halter.QueueFree(); _traglichter.Remove(fackel); });
     }
 
     /// <summary>

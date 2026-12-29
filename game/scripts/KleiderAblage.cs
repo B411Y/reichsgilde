@@ -21,7 +21,7 @@ public static class KleiderAblage
     public const int Fassung = 3;
     /// <summary>So viele Bytes liest, schreibt und prüft ein Schritt.</summary>
     public const int Stueck = 256 * 1024;
-    /// <summary>Größer ist kein Satz (heute höchstens 4,5 MB). Schützt vor kaputten Längen, ehe Speicher angelegt wird.</summary>
+    /// <summary>Größer ist kein Satz (heute höchstens 6,5 MB). Schützt vor kaputten Längen, ehe Speicher angelegt wird.</summary>
     public const int Hoechstlaenge = 16 * 1024 * 1024;
     /// <summary>Neben- und Prüfdateien, die jünger sind, kann ein zweites laufendes Spiel gerade schreiben.</summary>
     private static readonly TimeSpan Liegezeit = TimeSpan.FromDays(1);

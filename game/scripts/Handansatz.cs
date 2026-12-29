@@ -42,11 +42,24 @@ public partial class Handansatz : Node
     /// <summary>Fingerknochen stellt nur dieser Knoten, kein Clip und keine gemischte Standhaltung.</summary>
     internal bool Stellt(int knochen) => _finger.Contains(knochen);
 
+    private static bool? _da;
+    /// <summary>Sind Handdatei und Werte da? Ohne sie gibt es keine Stadtkörper. Was fehlt, steht einmal im Protokoll.</summary>
+    internal static bool Da
+    {
+        get
+        {
+            if (_da is { } da) return da;
+            var fehlt = new[] { Netzdatei, Werte }.Where(p => p == Netzdatei ? !ResourceLoader.Exists(p) : !Godot.FileAccess.FileExists(p)).ToArray();
+            foreach (var pfad in fehlt) GD.PushError($"Hand des Baukastens fehlt: {pfad}");
+            return (_da = fehlt.Length == 0).Value;
+        }
+    }
+
     private static string Text() => Godot.FileAccess.GetFileAsString(Werte);
     private static Datei Lies() => _datei ??= JsonSerializer.Deserialize<Datei>(Text(), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
 
     /// <summary>Größe der Hand dieses Körpers gegen die Grundhand; so viel dicker oder dünner ist auch der Stiel, um den sich „Stab 40 mm“ schließt.</summary>
-    internal static float Massstab(string koerper) => Lies().Koerper.TryGetValue(koerper, out var wert) ? wert.Massstab : 1;
+    internal static float Massstab(string koerper) => Da && Lies().Koerper.TryGetValue(koerper, out var wert) ? wert.Massstab : 1;
 
     /// <summary>Null, wenn der Körper noch seine alten Hände trägt (kein Eintrag in haende.json).</summary>
     /// <param name="rumpf">Körpernetz mit seiner Haut, vor dem Anziehen: Am Handring übernimmt die Hand deren Rauheit.</param>

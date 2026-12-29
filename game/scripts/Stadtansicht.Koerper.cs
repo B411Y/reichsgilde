@@ -75,10 +75,10 @@ public partial class Stadtansicht
     private static float Handmass(int art) => Koerperarten[art] is { } k ? Handansatz.Massstab(k.Datei) : 1f;
 
     /// <summary>
-    /// Ist das Modell des Stadtkörpers da? Sonst bleibt die Figur auf dem alten Weg (kein Stadtkörper, kein gebackener Fernkörper), statt das Laden
+    /// Sind das Modell des Stadtkörpers und seine Hand da? Sonst bleibt die Figur auf dem alten Weg (kein Stadtkörper, kein gebackener Fernkörper), statt das Laden
     /// abzubrechen. <see cref="Modell"/> nennt die fehlende Datei einmal im Protokoll.
     /// </summary>
-    private bool KoerperDa(Koerperdaten art) => Modell($"figuren/koerper/{art.Datei}") is not null;
+    private bool KoerperDa(Koerperdaten art) => Handansatz.Da && Modell($"figuren/koerper/{art.Datei}") is not null;
 
     /// <summary>
     /// Lädt Körper und Arbeitsmodell aller Völker hinter dem Ladebild, ein Volk und Geschlecht je Schritt; der Wert ist der Fortschritt 0–1. Ein Körper trägt gut

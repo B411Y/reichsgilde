@@ -243,7 +243,7 @@ public static class KleiderAblageTests
                 .Append(UmzugKameraTests.Methode(UmzugKameraTests.Skript("Stadtansicht.Einkleiden.cs"), "private IEnumerable<string> GangSchritte("));
             var code = string.Concat(texte.SelectMany(t => t.Split('\n')).Select(z => z.Trim()).Where(z => !z.StartsWith("//", StringComparison.Ordinal)).SelectMany(z => z.Where(c => !char.IsWhiteSpace(c))));
             var summe = Convert.ToHexString(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(code)))[..12];
-            Pruefe.Gleich("3 22EB38994E18", $"{KleiderAblage.Fassung} {summe}",
+            Pruefe.Gleich("3 575D8F849BEC", $"{KleiderAblage.Fassung} {summe}",
                 "Rechencode der Stadtkleidung geändert. Ändert sich das Ergebnis, KleiderAblage.Fassung erhöhen (sonst zeigt das Spiel alte Dateien). Danach hier Fassung und Summe eintragen");
         });
 

@@ -17,7 +17,7 @@ internal sealed class KleiderVat
     private readonly List<Flaeche> _flaechen = new();
     private ShaderMaterial _stoff = null!;
     private int _breite, _hoehe, _schritt;
-    private int _armSchritt, _armStart; // Reihe mit dem gehobenen Arm (Fackelhaltung), nur für die Ecken, die er bewegt (Netzdaten.Arm)
+    private int _armStart; // Platz des gehobenen Arms (Fackelhaltung) in jedem Gangbild, nur für die Ecken, die er bewegt (Netzdaten.Arm)
     private byte[] _lage = [], _richtung = [];
 
     // Bis zum Hochladen: das Ruhenetz und die Bilder der Haut, so wie die Ablage sie braucht.
@@ -338,16 +338,13 @@ internal sealed class KleiderVat
     {
         var roh = _roh!;
         int ecken = roh.Punkte.Length;
-        // VERTEX_ID adressiert die dicht gepackten Spalten. Große Modelle
-        // belegen mehrere Zeilen je Bild, auch mit zusätzlichen Haarkarten.
-        _breite = Math.Min(4096, ecken);
-        int zeilen = (ecken + _breite - 1) / _breite;
+        // VERTEX_ID adressiert die dicht gepackten Spalten, dahinter in denselben Zeilen die Ecken des gehobenen Fackelarms. Große Modelle belegen
+        // mehrere Zeilen je Bild; die Breite richtet sich nach den Ecken, damit keine Zeile halb leer bleibt.
+        int plaetze = ecken + roh.Arm.Length, zeilen = (plaetze + 4095) / 4096;
+        _breite = (plaetze + zeilen - 1) / zeilen;
         _hoehe = (Grund.Length + 1) * zeilen;
         _schritt = zeilen * _breite;
-        int armzeilen = (roh.Arm.Length + _breite - 1) / _breite;
-        (_armStart, _armSchritt) = (_hoehe * _breite, armzeilen * _breite);
-        int armzeile = _hoehe;
-        _hoehe += (Grund.Length + 1) * armzeilen;
+        _armStart = ecken;
         _lage = new byte[_breite * _hoehe * 8];
         _richtung = new byte[_breite * _hoehe * 4];
         yield return "Fernbilder anlegen";
@@ -356,8 +353,6 @@ internal sealed class KleiderVat
         _stoff = stoff.Wert;
         _stoff.SetShaderParameter("bildhoehe", zeilen);
         _stoff.SetShaderParameter("stand", Grund.Length);
-        _stoff.SetShaderParameter("armzeile", armzeile);
-        _stoff.SetShaderParameter("armhoehe", armzeilen);
         for (int i = 0; i < roh.Schichten.Length; i++)
         {
             _stoff.SetShaderParameter($"ton{i+1}", roh.Schichten[i].Ton);
@@ -374,7 +369,7 @@ internal sealed class KleiderVat
         daten[(int)A.Custom0] = roh.Wege;
         var platz = new float[ecken];
         Array.Fill(platz, -1f);
-        for (int i = 0; i < roh.Arm.Length; i++) platz[roh.Arm[i]] = i;
+        for (int i = 0; i < roh.Arm.Length; i++) platz[roh.Arm[i]] = ecken + i;
         daten[(int)A.Custom1] = platz;
         daten[(int)A.Index] = roh.Index;
         _netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, daten, flags: KleiderNetz.WegFormat
@@ -395,7 +390,7 @@ internal sealed class KleiderVat
 
     /// <summary>Dasselbe Gangbild mit gehobenem Fackelarm, nur dessen Ecken.</summary>
     internal IEnumerable<string> ArmSchritte(int bild, Skeleton3D sk) =>
-        Backen(sk, f => f.Armzahl, (f, von, bis) => f.ArmBacken(_armStart + bild * _armSchritt, von, bis, _lage, _richtung));
+        Backen(sk, f => f.Armzahl, (f, von, bis) => f.ArmBacken(_armStart + bild * _schritt, von, bis, _lage, _richtung));
 
     private IEnumerable<string> Backen(Skeleton3D sk, Func<Flaeche, int> zahl, Action<Flaeche, int, int> backen)
     {
@@ -471,8 +466,8 @@ internal sealed class KleiderVat
         yield return "Abzug";
         b[KleiderAblage.Richtung] = Dicht(_richtung, 4, 0, _schritt, ecken);
         b[KleiderAblage.Arm] = Bytes(roh.Arm);
-        b[KleiderAblage.Armlage] = Dicht(_lage, 8, _armStart, _armSchritt, roh.Arm.Length);
-        b[KleiderAblage.Armrichtung] = Dicht(_richtung, 4, _armStart, _armSchritt, roh.Arm.Length);
+        b[KleiderAblage.Armlage] = Dicht(_lage, 8, _armStart, _schritt, roh.Arm.Length);
+        b[KleiderAblage.Armrichtung] = Dicht(_richtung, 4, _armStart, _schritt, roh.Arm.Length);
         aus.Wert = b;
         yield return "Abzug";
     }
@@ -493,7 +488,7 @@ internal sealed class KleiderVat
         foreach (var schritt in NetzAnlegen(satz, mass)) yield return schritt;
         int arme = _roh.Arm.Length;
         foreach (var (dicht, voll, groesse, start, schritt, zahl) in new[] { (b[KleiderAblage.Lage], _lage, 8, 0, _schritt, ecken), (b[KleiderAblage.Richtung], _richtung, 4, 0, _schritt, ecken),
-            (b[KleiderAblage.Armlage], _lage, 8, _armStart, _armSchritt, arme), (b[KleiderAblage.Armrichtung], _richtung, 4, _armStart, _armSchritt, arme) })
+            (b[KleiderAblage.Armlage], _lage, 8, _armStart, _schritt, arme), (b[KleiderAblage.Armrichtung], _richtung, 4, _armStart, _schritt, arme) })
         {
             for (int j = 0; j <= Grund.Length; j++) Buffer.BlockCopy(dicht, j * zahl * groesse, voll, (start + j * schritt) * groesse, zahl * groesse);
             yield return "Bilder übernehmen";

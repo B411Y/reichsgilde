@@ -98,7 +98,7 @@ public partial class Stadtansicht
 
     // Betende Haltung der linken Seite in Metern im Raum der Figur, rechts gespiegelt. Die Handflächen (Haltung „Flach“) berühren sich am Ballen und an den
     // Kuppen, ohne ineinander zu stecken; der Unterarm verschwindet im weiten Ärmel des Gewands.
-    private static readonly Vector3 DomEllbogen = new(0.226f, 1.253f, 0.040f), DomHandgelenk = new(0.0405f, 1.385f, 0.140f), DomFinger = new(-0.0175f, 0.927f, 0.3745f);
+    private static readonly Vector3 DomSchulter = new(0.2f, 1.55f, -0.05f), DomEllbogen = new(0.215f, 1.235f, 0.046f), DomHandgelenk = new(0.0405f, 1.385f, 0.140f), DomFinger = new(-0.0175f, 0.927f, 0.3745f);
 
     /// <summary>
     /// Unterarme und Hände des Geistlichen aus denselben Dateien wie in der Stadt: das Skelett und die Unterarme von <c>e_m1</c>, die Hände aus
@@ -116,11 +116,27 @@ public partial class Stadtansicht
         foreach (var teil in teile.Where(t => t != rumpf)) teil.Free();
 
         var a = rumpf.Mesh.SurfaceGetArrays(0);
+        // Der Arm läuft im Ärmel bis in den Oberarm weiter, damit nirgends ein Ende zu sehen ist. Dort ist der Ärmel eng: Ab der Mitte des
+        // Unterarms wird der verdeckte Teil schlanker, sonst käme der Ellbogen durch den Stoff (Ruhelage, Arme waagerecht, Meter von der Mitte).
         var (orte, ecken) = (a[(int)Mesh.ArrayType.Vertex].AsVector3Array(), a[(int)Mesh.ArrayType.Index].AsInt32Array());
-        // Ruhelage mit waagerechten Armen, Ellbogen bei 0,47 m, Handgelenk bei 0,72 m: was näher am Ellbogen liegt, käme betend durch den Ärmel.
-        bool Arm(int ecke) => Mathf.Abs(orte[ecke].X) > .58f;
+        Vector3 Ruheort(string knochen) => sk.GetBoneGlobalRest(sk.FindBone(knochen)).Origin;
+        bool Arm(int ecke) => Mathf.Abs(orte[ecke].X) > .38f;
+        var schlank = Array.ConvertAll(orte, v =>
+        {
+            float x = Mathf.Abs(v.X);
+            if (x is < .37f or > .6f) return v;
+            var seite = v.X > 0 ? "_l" : "_r";
+            var (schulter, ellbogen, gelenk) = (Ruheort("upperarm" + seite), Ruheort("lowerarm" + seite), Ruheort("hand" + seite));
+            var (von, bis) = x < Mathf.Abs(ellbogen.X) ? (schulter, ellbogen) : (ellbogen, gelenk);
+            var achse = von.Lerp(bis, (v.X - von.X) / (bis.X - von.X));
+            return achse + (v - achse) * Mathf.Lerp(.4f, 1f, Mathf.SmoothStep(.5f, .6f, x));
+        });
+        a[(int)Mesh.ArrayType.Vertex] = schlank;
+        // Tief im Ärmel trifft der Arm auf das Futter. Dort liegt er im selben Schatten wie der Stoff, die Kante bleibt unsichtbar.
+        a[(int)Mesh.ArrayType.Color] = Array.ConvertAll(orte, v => new Color(.1f, .07f, .04f).Lerp(Colors.White, Mathf.SmoothStep(.53f, .68f, Mathf.Abs(v.X))));
         a[(int)Mesh.ArrayType.Index] = ecken.Chunk(3).Where(d => d.All(Arm)).SelectMany(d => d).ToArray();
         var haut = DomHandstoff((BaseMaterial3D)rumpf.Mesh.SurfaceGetMaterial(0));
+        haut.SetShaderParameter("ecken_toenung", true);
         var netz = new ArrayMesh();
         netz.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a);
         netz.SurfaceSetMaterial(0, haut);
@@ -133,13 +149,21 @@ public partial class Stadtansicht
             foreach (var (seite, x) in new[] { ("l", 1f), ("r", -1f) })
             {
                 Vector3 S(Vector3 v) => new(v.X * x, v.Y, v.Z);
-                foreach (var (name, ort, laengs) in new[] { ("lowerarm_", DomEllbogen, DomHandgelenk - DomEllbogen), ("hand_", DomHandgelenk, DomFinger) })
+                Basis Achsen(Vector3 laengs) // Achsen der Armknochen: y zu den Fingern, z zum Daumen
                 {
                     var y = S(laengs).Normalized();
-                    var quer = (Vector3.Left - y * y.Dot(Vector3.Left)).Normalized(); // Achsen der Armknochen: y zu den Fingern, z zum Daumen
-                    int b = sk.FindBone(name + seite);
-                    sk.SetBoneGlobalPose(b, new Transform3D(new Basis(quer, y, quer.Cross(y)), S(ort)));
+                    var quer = (Vector3.Left - y * y.Dot(Vector3.Left)).Normalized();
+                    return new Basis(quer, y, quer.Cross(y));
                 }
+                int ober = sk.FindBone("upperarm_" + seite), unter = sk.FindBone("lowerarm_" + seite);
+                var (oben, unten) = (sk.GetBoneGlobalRest(ober), sk.GetBoneGlobalRest(unter));
+                var arm = Achsen(DomHandgelenk - DomEllbogen);
+                var hinauf = S(DomEllbogen - DomSchulter).Normalized();
+                var oberarm = arm * unten.Basis.Inverse() * oben.Basis; // am Ellbogen nur geknickt, nicht verdreht
+                oberarm = new Basis(new Quaternion(oberarm.Y.Normalized(), hinauf)) * oberarm;
+                sk.SetBoneGlobalPose(ober, new Transform3D(oberarm, S(DomEllbogen) - hinauf * oben.Origin.DistanceTo(unten.Origin)));
+                sk.SetBoneGlobalPose(unter, new Transform3D(arm, S(DomEllbogen)));
+                sk.SetBoneGlobalPose(sk.FindBone("hand_" + seite), new Transform3D(Achsen(DomFinger), S(DomHandgelenk)));
             }
         };
         return (modell, [haut, .. hand.Umfaerbbar(DomHandbezug)]);
