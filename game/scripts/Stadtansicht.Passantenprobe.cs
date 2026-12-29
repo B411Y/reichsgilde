@@ -1454,6 +1454,11 @@ public partial class Stadtansicht
             if (_probeVat && f.Modell.Visible) f.Modell.Visible = false; // bis eben hinkte er noch am Skelett
             fern.GlobalTransform = f.Modell.GlobalTransform * new Transform3D(Basis.FromScale(Vector3.One * Koerperfaktor(f.ProbeArt)), Vector3.Zero);
             var kopf = leib.Vat.Zeigen(fern, leib.Phase / leib.Dauer, leib.Ganganteil < 0 ? (f.KiKlip == "Gehen" ? 1 : 0) : leib.Ganganteil);
+            if (leib.Fackelarm != f.Fackelarm)
+            {
+                leib.Fackelarm = f.Fackelarm;
+                fern.SetInstanceShaderParameter("fackel", Mathf.SmoothStep(0, 1, f.Fackelarm));
+            }
             if (leib.Bart is { } bart) bart.Transform = kopf;
             if (tracht.Frisur.Length > 0)
             {
