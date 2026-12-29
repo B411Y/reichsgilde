@@ -1,9 +1,5 @@
 datei,art,grund
 modelle/figuren/baerte/z_m1/zopf_mischform.glb,tangente,"Zopf: Tangenten ungeordnet, der Haarshader nutzt sie nicht"
-modelle/figuren/koerper/h_m1.glb,tangente,"Haende, neue Hand ersetzt sie"
-modelle/figuren/koerper/h_w1.glb,tangente,"Haende, neue Hand ersetzt sie"
-modelle/figuren/koerper/z_m1.glb,tangente,"Haende, neue Hand ersetzt sie"
-modelle/figuren/koerper/z_w1.glb,tangente,"Haende, neue Hand ersetzt sie"
 modelle/innen/props/gewichtskasten.glb,tangente,"Umgedreht; 5,1 % der Flaeche bleiben an Kanten mit gemittelten Normalen falsch"
 modelle/innen/props/grossfass.glb,tangente,"Pruefung auf Umkehr unklar (Naht, Form)"
 modelle/innen/props/sandtrichter.glb,tangente,"Pruefung auf Umkehr unklar (Naht, Form)"

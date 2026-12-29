@@ -20,6 +20,9 @@ public partial class Stadtansicht
     {
         /// <summary>Das Modell (Wurzel der .glb); seine Eltern setzen Lage und Blickrichtung (vorne ist +Z).</summary>
         public required Node3D Modell { get; init; }
+        /// <summary>Trägt sie eine brennende Fackel, und wie weit ist der Arm dafür gehoben (0 bis 1)? Gilt nah und fern, darum steht es hier.</summary>
+        public bool TraegtFackel { get; set; }
+        public float Fackelarm { get; set; }
         public required AnimationPlayer Spieler { get; init; }
         /// <summary>Beinlänge im Verhältnis zum Menschen (Hüfthöhe ÷ 0,92 m): So viel weiter kommt die Figur mit einem Schritt.</summary>
         public required float Beinfaktor { get; init; }

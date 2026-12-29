@@ -30,7 +30,6 @@ static class FigurenLadestellenTests
         scripts/Stadtansicht.Einkleiden.cs | Ordner koerper | 1
         scripts/Stadtansicht.Kleiderablage.cs | Ordner koerper | 1
         scripts/Stadtansicht.Kleiderprobe.cs | Ordner koerper | 1
-        scripts/Stadtansicht.Raumfiguren.cs | Ordner koerper | 1
         scripts/Stadtansicht.Raumfiguren.cs | → KoerperLaden | 1
         scripts/Stadtansicht.Raumfiguren.cs | Ordner bewegungen | 1
         scripts/Stadtansicht.Domahtnisch.cs | Ordner koerper | 1
@@ -67,6 +66,8 @@ static class FigurenLadestellenTests
         scripts/Stadtansicht.Begleitschutz.cs | Ordner geleit | 1
         scripts/Stadtansicht.Versehrung.cs | Ordner versehrung | 1
         scripts/KopfVorschau.Versehrung.cs | Ordner versehrung | 1
+        # Eine Handdatei für alle Körper: Ausnahme, Nutzer 28.12.2026, HA-10
+        scripts/Handansatz.cs | Ordner haende | 3
         """;
 
     // ── Suche ────────────────────────────────────────────────────────────────
@@ -315,10 +316,10 @@ static class FigurenLadestellenTests
     }
 
     /// <summary>
-    /// Bekannte Figuren außerhalb von <c>modelle/figuren</c>. Der Geistliche im Ahtnendom ist ein festes Netz: Hände, Unterarme und Halsrand sind aus dem Körper e_m1
-    /// kopiert, der Kopf kommt aus dem Baukasten. DIE LISTE DARF NUR KÜRZER WERDEN.
+    /// Bekannte Figuren außerhalb von <c>modelle/figuren</c>. Der Geistliche im Ahtnendom stand hier, bis Unterarme und Hände aus dem Baukasten kamen.
+    /// DIE LISTE DARF NUR KÜRZER WERDEN.
     /// </summary>
-    private static readonly string[] FigurenAnderswo = ["modelle/gebaeude/neubau/ahtnisch/geistlicher.glb"];
+    private static readonly string[] FigurenAnderswo = [];
 
     /// <summary>Eine Figur hat ein Menschenskelett (Schreibweisen der drei Figurenarten) oder die Haut eines Baukastenkörpers.</summary>
     internal static bool IstFigur(IEnumerable<string> knochen, IEnumerable<string> materialien, HashSet<string> haut) =>

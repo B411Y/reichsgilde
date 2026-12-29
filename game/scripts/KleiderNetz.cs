@@ -55,9 +55,21 @@ internal static class KleiderNetz
             uniform float rocklaenge; uniform float riemenmass; uniform vec3 schuhmuster;
             instance uniform vec4 zeile;
             instance uniform bool kopf_frei;
+            instance uniform float fackel;
             varying vec2 schnitt;
             varying float kragen;
             varying vec2 webe;
+            void gangbild(ivec2 uv, int hoehe, vec4 z, out vec3 weg, out vec3 n) {
+                ivec2 a = uv + ivec2(0, int(z.x)*hoehe);
+                ivec2 b = uv + ivec2(0, int(z.y)*hoehe);
+                weg = mix(texelFetch(lage,a,0).xyz, texelFetch(lage,b,0).xyz, z.z);
+                n = mix(texelFetch(richtung,a,0).xyz,texelFetch(richtung,b,0).xyz,z.z);
+                if (z.w < 1.) {
+                    ivec2 ruhe = uv + ivec2(0,stand*hoehe);
+                    weg = mix(texelFetch(lage,ruhe,0).xyz,weg,z.w);
+                    n = mix(texelFetch(richtung,ruhe,0).xyz,n,z.w);
+                }
+            }
             void vertex() {
                 schnitt = UV2;
                 kragen = CUSTOM0.x;
@@ -71,14 +83,15 @@ internal static class KleiderNetz
                     maske = COLOR.b;
                     int breite = textureSize(lage,0).x;
                     ivec2 uv = ivec2(VERTEX_ID % breite, VERTEX_ID / breite);
-                    ivec2 a = uv + ivec2(0, int(zeile.x)*bildhoehe);
-                    ivec2 b = uv + ivec2(0, int(zeile.y)*bildhoehe);
-                    vec3 weg = mix(texelFetch(lage,a,0).xyz, texelFetch(lage,b,0).xyz, zeile.z);
-                    vec3 n = mix(texelFetch(richtung,a,0).xyz,texelFetch(richtung,b,0).xyz,zeile.z);
-                    if (zeile.w < 1.) {
-                        ivec2 ruhe = uv + ivec2(0,stand*bildhoehe);
-                        weg = mix(texelFetch(lage,ruhe,0).xyz,weg,zeile.w);
-                        n = mix(texelFetch(richtung,ruhe,0).xyz,n,zeile.w);
+                    vec3 weg, n;
+                    gangbild(uv, bildhoehe, zeile, weg, n);
+                    // Der gehobene Arm eines Fackelträgers steht hinter den Ecken desselben Gangbilds, nur mit den Ecken, die er bewegt
+                    if (fackel > 0. && CUSTOM1.x >= 0.) {
+                        int platz = int(CUSTOM1.x+.5);
+                        vec3 weg_hoch, n_hoch;
+                        gangbild(ivec2(platz % breite, platz / breite), bildhoehe, zeile, weg_hoch, n_hoch);
+                        weg = mix(weg,weg_hoch,fackel);
+                        n = mix(n,n_hoch,fackel);
                     }
                     VERTEX += weg;
                     NORMAL = normalize(n*2.-1.);
@@ -354,6 +367,31 @@ internal static class KleiderNetz
         return netz.Wert;
     }
 
+    /// <summary>So weit vor dem Handring beginnt der Stoff, sich bei Körpern mit eigener Hand an die Haut zu legen.</summary>
+    private const float HandAuslauf = .02f;
+
+    /// <summary>
+    /// Punkte des offenen Rands am Handgelenk, wo die Hand als eigenes Netz ansitzt (Handansatz). Leer bei Körpern, deren Hand noch im Netz steckt.
+    /// Der Rand kann bis 1,5 cm schräg zum Bündchen stehen, darum zählt er selbst und nicht das Maß.
+    /// </summary>
+    private static Vector3[] Handrand(KleiderFlaeche[] flaechen, Kleidmass mass)
+    {
+        const float Nah = .04f;
+        if (flaechen.Max(f => f.Orte[0].Max(o => Mathf.Abs(o.X))) > mass.Buendchen + Nah) return [];
+        var kanten = new Dictionary<(Vector3I, Vector3I), (int Zahl, Vector3 A, Vector3 B)>();
+        foreach (var f in flaechen)
+            for (int d = 0; d < f.Index.Count; d += 3)
+                for (int i = 0; i < 3; i++)
+                {
+                    Vector3 a = f.Orte[0][f.Index[d + i]], b = f.Orte[0][f.Index[d + (i + 1) % 3]];
+                    if (Mathf.Min(Mathf.Abs(a.X), Mathf.Abs(b.X)) < mass.Buendchen - Nah) continue;
+                    Vector3I ka = (Vector3I)(a * 1e5f).Round(), kb = (Vector3I)(b * 1e5f).Round();
+                    var k = ka < kb ? (ka, kb) : (kb, ka);
+                    kanten[k] = (kanten.GetValueOrDefault(k).Zahl + 1, a, b);
+                }
+        return kanten.Values.Where(k => k.Zahl == 1).SelectMany(k => new[] { k.A, k.B }).ToArray();
+    }
+
     private static IEnumerable<string> OberteilBauen(MeshInstance3D rumpf, FigurenLod.Gewandsatz satz, Kleidmass mass, Vector3[] ruhe, int erster, bool rechnen, Ergebnis<ArrayMesh> aus)
     {
         // Alle acht Bundpunkte folgen derselben Verschiebung ohne Beckendrehung.
@@ -388,6 +426,9 @@ internal static class KleiderNetz
         }
         var (flaechen, naht, kopfNeu) = KleiderKragen.Bauen(alt, kopf, skin, skelett, mass);
         Kopfstoffe(kopfNeu);
+        // Sitzt die Hand als eigenes Netz an, läuft der Stoff auf den Handring aus, sonst klafft die Naht um die Dicke des Stoffs.
+        // Darunter liegt keine zweite Haut: Stoff und Haut des Arms sind dieselbe Fläche.
+        var handrand = Handrand(flaechen, mass);
         for (int i = 0; i < alt.GetSurfaceCount(); i++)
         {
             var f = flaechen[i];
@@ -406,6 +447,11 @@ internal static class KleiderNetz
                 float hals=KleiderKragen.Halsmass(v[j],mass);
                 float zugabe=mass.Zugabe*Mathf.SmoothStep(mass.ZugabeAb,mass.HalsWeit,hals)*(1-Mathf.SmoothStep(mass.AermelAb,mass.Buendchen,x));
                 zugabe=Mathf.Max(zugabe,KleiderKragen.Hub(weg[j],f.Punkt[j]>=0 && naht[f.Punkt[j]],mass));
+                if (handrand.Length>0 && x>mass.Buendchen-2*HandAuslauf)
+                {
+                    var ort=v[j];
+                    zugabe*=Mathf.SmoothStep(0,HandAuslauf,handrand.Min(p => p.DistanceTo(ort)));
+                }
                 v[j]+=normalen[j]*zugabe;
                 // Zum Bund hin übernimmt die Ellipse des Leders den Querschnitt.
                 // Ein kurzer Überstand liegt unter dem Riemen, auch in der Wende.
