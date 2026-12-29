@@ -460,6 +460,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Ruß an Wohnhäusern) Die Rußfahnen werden gemessen, bevor das Haus an seinen Platz kommt: `ModellEinsetzen` bringt den Brandschaden an und liest dabei die Fenster in Weltlage (`Stadtansicht.Modelle.cs:274`), erst danach versetzt `Stadtansicht.Spielhaeuser.cs:88` das Modell (`ModellImPlatz`). Weicht diese Lage vom Ursprung ab, sitzen die Fahnen nach dem Code neben den Fenstern, am stärksten bei den um 90° gedrehten Formen `wohnhaus_elb_s1_g3` und `wohnhaus_halbling_s1_g3`. Im Klicktest vom 28.12.2026 war das nicht zu sehen, weil am Ende die ganze Wand dunkel ist. War schon vorher so. Vorschlag: den Brandschaden erst nach dem Einpassen anbringen.
 - (Ruß an Füllhäusern, Klicktest 28.12.2026) Am verrußten Füllhaus bleiben die Steine des Stufengiebels hell, sein Schieferdach wird nur leicht dunkler.
 - (Einzug, Platzwahl) Im Bauviertel kommen drei Gartenkästen erst bis 1,2 s nach dem Ladebild (am PC am 29.12.2026 gesehen). Grund laut Protokoll: Die Belegung wechselt beim Vorwärmen von 6 auf 7 und zurück auf 6 Flächen; welches Gebäude das auslöst, ist nur vermutet. Vorschlag: nach dem Aufräumen des Vorwärmens `GaertenGleichPruefen` auslösen, bevor `GaertenAbwarten` wartet.
+- (Relief-Richtung, Stufe B) 97 Dateien sind noch verkehrt herum oder ungeklärt, benannt in `tools/modelle/relief/offen.csv`: Werkstatt- und Stadtgegenstände, Dom innen mit Möbeln, Hände, Großfass, Stoffkorb, Sandtrichter. `Fernreet` (`Stadtansicht.Zeilen.cs`) setzt ebenfalls das falsche Vorzeichen.
 
 ## Entscheidungen
 
@@ -1004,3 +1005,12 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Neubau im Abschnitt | Wird der Abschnitt neu gebaut, kommt der Ruß im selben Bild mit demselben Stand zurück. Steht das Haus nicht mehr, fällt er weg; vorher blieb die Hülle über dem neuen Bau stehen. | 28.12.2026 |
 | Rußstand allgemein | Solange ein Modell steht, steigt sein Ruß nur (`Russstand.Weiter`). Ein brennendes Wohnhaus beginnt sauber; trug es schon Ruß, geht der Stand auf das neu gebaute Modell über (`_hausruss`). Reparatur, Instandsetzung und Jahreswechsel nehmen ihn wie bisher ab. | 28.12.2026 |
 | Stand | Gebaut, gezielte Tests grün (238 mit dem Einzug und den übrigen Punkten des Pakets), Klicktest am PC (RTX 4080, Köln) am 28.12.2026 bestanden: Straßenseite schwarz, Nachbar sauber, Ruß auf Stroh bei Zoom 25, 50 und 100, Füllhaus rußt mit. Bildzeit am Brandhaus 8,4 bis 9,0 ms, vorher ebenso (je zwei Läufe); ein ganzer verrußter Straßenzug ist nicht gemessen. | 28.12.2026 |
+
+### Relief richtig herum beleuchtet, Stufe A (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Ursache | Eigene GLB-Schreiber gaben den Tangenten das falsche Vorzeichen, und einige Karten des Herstellers Quaternius sind nach DirectX gemalt (Grün nach unten). Erhebungen waren senkrecht wie Mulden beleuchtet. | 29.12.2026 |
+| Behoben | Sechs Kamine, Kesselarm und Glut (nur das Vorzeichen w) sowie Dorf-Zierteile, Mauerreste und beide Baumdateien (Umkehr beim Import). | 29.12.2026 |
+| Prüfung | `ReliefrichtungTests.cs` und `tools/modelle/relief/pruefen.py` melden neue Fehler. 97 Dateien stehen benannt in `offen.csv`. | 29.12.2026 |
+| Stand | Import und gezielte Tests grün, Bilder vorher/nachher und Klicktest stehen aus. | 29.12.2026 |
