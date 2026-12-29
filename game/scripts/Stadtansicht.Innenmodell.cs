@@ -682,9 +682,8 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Nach den Render-Ebenen: Das Licht der Esse bekommt nur Schatten der Esse selbst, der großen Stücke um sie herum (<see cref="Schmiedmodell.WirftEssenschatten"/>) und der
-    /// Arbeiter (<see cref="EssenwerferSetzen"/>). Wände, Decke, Treppe und Kleinteile bleiben weg: Durch Wände scheint es trotzdem nicht, weil es nur die Ebene
-    /// seines Raums beleuchtet. In Stufe 2 steckt der Trog im gemeinsamen Netz der Halle, das dafür einen eigenen Schattenwerfer ohne die Zangen am
-    /// Essensockel bekommt: Sie hängen ganz im Schatten der Herdkante.
+    /// Figuren (<see cref="EssenwerferSetzen"/>). Wände, Decke, Treppe und Kleinteile bleiben weg: Durch Wände scheint es trotzdem nicht, weil es nur die Ebene
+    /// seines Raums beleuchtet. Was sich nie bewegt, wirft ihn über ein gemeinsames Netz (<see cref="EssenwerferNetz"/>).
     /// </summary>
     private static void EssenschattenAnlegen(ModellRaumDaten md, Node3D wurzel)
     {
@@ -692,6 +691,7 @@ public partial class Stadtansicht
         {
             if (art != LichtArt.Glut) continue;
             licht.ShadowCasterMask = Essenwerfer;
+            licht.LightSize = Schmiedmodell.EssenlichtGroesse; // die Kante wird mit dem Abstand vom Werfer weicher
             if (licht is OmniLight3D rund) rund.OmniShadowMode = OmniLight3D.ShadowMode.Cube; // DualParaboloid biegt die großen Flächen der Essen: Streifen an der Wand, Fleck am Boden
             var ort = LageImModell(wurzel, licht).Origin;
             var v = Schmiedmodell.EssenlichtVersatz;
@@ -699,25 +699,70 @@ public partial class Stadtansicht
             var flamme = md.Flammen.Where(f => f.Art == SchmiedeEsse()).MinBy(f => LageImModell(wurzel, f).Origin.DistanceSquaredTo(ort));
             md.Essenlichter.Add((licht, RaumKennungVon(RaumSchluesselVon(licht)), flamme));
         }
+        var fest = new List<MeshInstance3D>();
         foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
         {
-            if (Schmiedmodell.WirftEssenschatten(teil.Name.ToString())) teil.Layers |= Essenwerfer;
+            var name = teil.Name.ToString();
+            if (Schmiedmodell.EssenwerferFest(name)) fest.Add(teil);
+            else if (Schmiedmodell.WirftEssenschatten(name)) teil.Layers |= Essenwerfer;
             for (var i = 0; i < teil.GetSurfaceOverrideMaterialCount(); i++)
-                if (teil.Name.ToString().StartsWith("Glutbett") && teil.GetSurfaceOverrideMaterial(i) is StandardMaterial3D stoff && md.Glut.Contains(stoff)) md.Essenglut.Add(stoff);
+                if (name.StartsWith("Glutbett") && teil.GetSurfaceOverrideMaterial(i) is StandardMaterial3D stoff && md.Glut.Contains(stoff)) md.Essenglut.Add(stoff);
         }
-        if (wurzel.FindChild("Ausstattung_Halle", true, false) is not MeshInstance3D { Mesh: { } netz } halle) return;
-        var punkte = netz.GetFaces();
-        var werfer = new List<Vector3>(punkte.Length);
-        for (var i = 0; i + 2 < punkte.Length; i += 3)
-            if (!Enumerable.Range(i, 3).All(k => Schmiedmodell.AmEssensockel(new(punkte[k].X, punkte[k].Y, punkte[k].Z)))) werfer.AddRange(punkte[i..(i + 3)]);
-        halle.AddChild(new MeshInstance3D
-        {
-            Name = "Essenschatten", Mesh = Dreiecksnetz(werfer), Layers = Essenwerfer,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly, GIMode = GeometryInstance3D.GIModeEnum.Disabled,
-        });
+        EssenwerferNetz(md, wurzel, fest);
     }
 
-    /// <summary>Ein Arbeiter im Raum der Schmiede wirft im Licht der Esse Schatten, sein Auswahlring nicht.</summary>
+    /// <summary>
+    /// Je Licht ein unsichtbares Netz aus allen unbewegten Schattenwerfern in seiner Reichweite: Der Würfelschatten zeichnet jede Fläche jedes Teils bis zu sechsmal,
+    /// und Esse, Amboss und Einrichtung haben zusammen über ein Dutzend. Jedes Dreieck gehört zum nächsten Licht (die beiden Essen der Stufe 3 sind ein Netz).
+    /// Ohne die Zangen am Essensockel: Sie hängen ganz im Schatten der Herdkante.
+    /// </summary>
+    private static void EssenwerferNetz(ModellRaumDaten md, Node3D wurzel, List<MeshInstance3D> teile)
+    {
+        var orte = md.Essenlichter.Select(l => LageImModell(wurzel, l.Licht).Origin).ToList();
+        if (orte.Count == 0) return;
+        var ecken = orte.Select(_ => new[] { new List<Vector3>(), new List<Vector3>() }).ToList(); // einseitige und beidseitige Stoffe getrennt, damit der Schatten der alte bleibt
+        foreach (var teil in teile)
+        {
+            if (teil.Mesh is not { } netz) continue;
+            var lage = LageImModell(wurzel, teil);
+            var halle = teil.Name == "Ausstattung_Halle";
+            for (var i = 0; i < netz.GetSurfaceCount(); i++)
+            {
+                var beidseitig = (teil.GetSurfaceOverrideMaterial(i) ?? netz.SurfaceGetMaterial(i)) is BaseMaterial3D { CullMode: BaseMaterial3D.CullModeEnum.Disabled } ? 1 : 0;
+                var felder = netz.SurfaceGetArrays(i);
+                var punkte = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array().Select(p => lage * p).ToArray();
+                var folge = felder[(int)Mesh.ArrayType.Index].AsInt32Array();
+                if (folge.Length == 0) folge = Enumerable.Range(0, punkte.Length).ToArray();
+                for (var k = 0; k + 2 < folge.Length; k += 3)
+                {
+                    Vector3 a = punkte[folge[k]], b = punkte[folge[k + 1]], c = punkte[folge[k + 2]];
+                    if (halle && Zange(a) && Zange(b) && Zange(c)) continue;
+                    var mitte = (a + b + c) / 3;
+                    var nr = Enumerable.Range(0, orte.Count).MinBy(l => orte[l].DistanceSquaredTo(mitte));
+                    var umkreis = Math.Max(mitte.DistanceTo(a), Math.Max(mitte.DistanceTo(b), mitte.DistanceTo(c)));
+                    if (orte[nr].DistanceTo(mitte) - umkreis > ((OmniLight3D)md.Essenlichter[nr].Licht).OmniRange) continue;
+                    ecken[nr][beidseitig].AddRange([a, b, c]);
+                }
+            }
+        }
+        foreach (var seiten in ecken)
+            for (var beidseitig = 0; beidseitig < 2; beidseitig++)
+                if (seiten[beidseitig].Count > 0)
+                    wurzel.AddChild(new MeshInstance3D
+                    {
+                        Name = "Essenschatten", Mesh = Dreiecksnetz(seiten[beidseitig]), Layers = Essenwerfer, MaterialOverride = beidseitig == 1 ? _essenwerferBeidseitig : null,
+                        CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly, GIMode = GeometryInstance3D.GIModeEnum.Disabled,
+                    });
+
+        static bool Zange(Vector3 p) => Schmiedmodell.AmEssensockel(new(p.X, p.Y, p.Z));
+    }
+
+    private static readonly StandardMaterial3D _essenwerferBeidseitig = new() { CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+
+    /// <summary>
+    /// Jede Figur in einem Raum mit Esse wirft in deren Licht Schatten: Körper, Kopf, Haar, Kleidung und Werkzeug, auch was gerade ausgeblendet ist (das Werkzeug der
+    /// nächsten Bewegung). Ausgenommen ist nur, was selbst keinen Schatten wirft (Auswahlring). Neue Körper brauchen nichts weiter, es zählt jedes Netz unter dem Halter.
+    /// </summary>
     private static void EssenwerferSetzen(Node figur)
     {
         if (figur is GeometryInstance3D { CastShadow: not GeometryInstance3D.ShadowCastingSetting.Off } teil) teil.Layers |= Essenwerfer;

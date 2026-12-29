@@ -190,6 +190,16 @@ public static class Schmiedmodell
     /// </summary>
     public static readonly Vector3 EssenlichtVersatz = new(0, 0.14f, 0.15f);
 
+    /// <summary>Durchmesser des Essenlichts für seine Schattenkante (m): nah am Werfer scharf, weiter weg weich. Ab 0,05 m wird im breiten Halbschatten das Muster der Weichzeichnung sichtbar.</summary>
+    public const float EssenlichtGroesse = 0.03f;
+
+    /// <summary>
+    /// Schattenwerfer im Licht der Esse, die sich nie bewegen und immer zu sehen sind: Sie werfen ihn über ein gemeinsames Netz (<c>Stadtansicht.EssenwerferNetz</c>), sie selbst und
+    /// ihre Fernstufen nicht. Der Blasebalg steht nicht dabei: Sein Balg bewegt sich, und die Fassung wechselt mit dem Kauf.
+    /// </summary>
+    public static bool EssenwerferFest(string name) => name is "Esse" or "Rauchfang" or "Ausstattung_Amboss" or "Ausstattung_Trog" or "Blasebalg_Gestell" or "Bedienung_Produktion_Amboss"
+        or "Ausstattung_Halle"; // Stufe 2 und 3: Der Trog steckt im gemeinsamen Netz der Halle
+
     /// <summary>
     /// Was im Licht einer Esse Schatten wirft (samt Fernstufen <c>_40</c>, <c>_15</c>, <c>_35</c> und <c>_08</c>): die Esse selbst mit Herdkante, Wangen und Sockel und
     /// ihr Rauchfang, dazu Amboss, Trog und Blasebalg. So fällt das Licht nur durch die Öffnung in den Raum. Das Glutbett nicht, dicht darüber sitzt das Licht.

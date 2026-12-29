@@ -9,6 +9,28 @@ static class EssenschattenTests
     static (Vector3 Lo, Vector3 Hi) Kasten(IEnumerable<Vector3> ecken) => ecken.Aggregate((Lo: new Vector3(float.MaxValue), Hi: new Vector3(float.MinValue)),
         (k, e) => (Vector3.Min(k.Lo, e), Vector3.Max(k.Hi, e)));
 
+    const float Boden = 0.314f;
+
+    /// <summary>Trifft der Strahl von <paramref name="von"/> nach <paramref name="nach"/> unterwegs eines der Dreiecke (je drei Ecken)?</summary>
+    static bool Verdeckt(Vector3 von, Vector3 nach, IReadOnlyList<Vector3> ecken)
+    {
+        var r = nach - von;
+        for (var i = 0; i + 2 < ecken.Count; i += 3)
+        {
+            Vector3 e1 = ecken[i + 1] - ecken[i], e2 = ecken[i + 2] - ecken[i], h = Vector3.Cross(r, e2), o = von - ecken[i];
+            var det = Vector3.Dot(e1, h);
+            if (MathF.Abs(det) < 1e-9f) continue;
+            var q = Vector3.Cross(o, e1);
+            var (u, v, t) = (Vector3.Dot(o, h) / det, Vector3.Dot(r, q) / det, Vector3.Dot(e2, q) / det);
+            if (u >= 0 && v >= 0 && u + v <= 1 && t is > 0.001f and < 0.999f) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Esse und Rauchfang, wie sie im Raum stehen: In Stufe 1 ersetzt die Einrichtung ihre Netze.</summary>
+    static List<Vector3> EssenNetz(string datei) => SchmiedAusstattungTests.Lesen(datei == Schmiedmodell.Eins ? Schmiedmodell.AusstattungEins : datei).Teile
+        .Where(t => t.Knoten is "Esse" or "Rauchfang").SelectMany(t => t.Ecken).ToList();
+
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
         ("Essenschatten: nur im gezeigten Raum und nicht bei Schattenqualität Niedrig", () =>
@@ -101,6 +123,63 @@ static class EssenschattenTests
                     Pruefe.Wahr(ort.Y - hi.Y is > 0.1f and < 0.4f, $"{datei}: {name} {ort.Y - hi.Y} m über der Glut");
                 }
             }
+        }),
+
+        ("Essenschatten: Über die Herdkante kommt das Licht höchstens anderthalb Meter vor jeder Esse auf den Boden", () =>
+        {
+            foreach (var datei in new[] { Schmiedmodell.Eins, Schmiedmodell.Zwei, Schmiedmodell.Drei })
+            {
+                var netz = EssenNetz(datei);
+                foreach (var (name, (anker, _)) in SchmiedAusstattungTests.Lesen(datei).Lichter.Where(l => l.Value.Art == "Glut"))
+                {
+                    var ort = anker + Schmiedmodell.EssenlichtVersatz;
+                    var vorn = netz.Where(e => MathF.Abs(e.X - ort.X) < 0.6f).Max(e => e.Z); // Vorderkante des Herds
+                    // Vom Raum her auf die Esse zu: der letzte beleuchtete Punkt vor dem Schatten der Herdkante
+                    var weit = Enumerable.Range(0, 300).Select(i => 3f - i * 0.01f).TakeWhile(d => !Verdeckt(ort, new Vector3(ort.X, Boden, vorn + d), netz)).DefaultIfEmpty(9f).Last();
+                    Pruefe.Wahr(weit is > 0.6f and < 1.5f, $"{datei}: {name} beleuchtet den Boden erst {weit:0.00} m vor der Esse");
+                    Pruefe.Wahr(Verdeckt(ort, new Vector3(ort.X, 1.4f, -1.95f), netz), $"{datei}: {name} scheint durch die Rückwand");
+                }
+            }
+        }),
+
+        ("Essenschatten: Figuren werfen ihn, mit allem, was sie am Leib und in der Hand haben", () =>
+        {
+            var code = Code("Stadtansicht.Innenmodell.cs");
+            var bau = code.IndexOf("private void ArbeiterNeuStellen(", StringComparison.Ordinal);
+            var ebene = code.IndexOf("RaumEbeneUebernehmen(halter);", bau, StringComparison.Ordinal);
+            var werfer = code.IndexOf("if (md.Essenlichter.Count > 0) EssenwerferSetzen(halter);", bau, StringComparison.Ordinal);
+            Pruefe.Wahr(ebene > 0 && werfer > ebene, "erst die Raumebene (sie überschreibt alles), dann die Werfer");
+            var von = code.IndexOf("private static void EssenwerferSetzen(", StringComparison.Ordinal);
+            var teil = code[von..code.IndexOf("\n    }", von, StringComparison.Ordinal)];
+            Pruefe.Wahr(teil.Contains("GeometryInstance3D { CastShadow: not GeometryInstance3D.ShadowCastingSetting.Off } teil) teil.Layers |= Essenwerfer;"), "jedes Netz, auch gerade ausgeblendetes Werkzeug");
+            Pruefe.Wahr(teil.Contains("foreach (var kind in figur.GetChildren()) EssenwerferSetzen(kind);"), "bis in die letzte Ebene");
+            foreach (var datei in new[] { "Stadtansicht.Raumfiguren.cs", "Stadtansicht.Baukasten.cs" })
+                Pruefe.Wahr(!Code(datei).Contains("ShadowCastingSetting.Off") && !Code(datei).Contains(".Layers"), $"{datei}: die Körper im Raum behalten Schatten und Ebene");
+        }),
+
+        ("Essenschatten: Der Schmied am Amboss steht im Licht, seine Beine werfen den Schatten auf den Boden im Licht", () =>
+        {
+            var netz = EssenNetz(Schmiedmodell.Eins);
+            var ort = SchmiedAusstattungTests.Lesen(Schmiedmodell.Eins).Lichter.Single(l => l.Value.Art == "Glut").Value.Ort + Schmiedmodell.EssenlichtVersatz;
+            var stand = Schmiedmodell.AusstattungEinsAnker.First(a => a.Item1.StartsWith("Arbeit_")).Item2;
+            foreach (var hoehe in new[] { 0.1f, 0.3f, 0.5f }) // Knöchel, Wade, Knie
+            {
+                var bein = new Vector3(stand.X, Boden + hoehe, stand.Z);
+                var ziel = ort + (bein - ort) * ((ort.Y - Boden) / (ort.Y - bein.Y));
+                Pruefe.Wahr(!Verdeckt(ort, ziel, netz), $"{hoehe} m: hier läge der Schatten im Schatten der Esse");
+                Pruefe.Wahr(Vector3.Distance(ort, ziel) < 5f && ziel.Z is > 1f and < 4.7f, $"{hoehe} m: Schatten außerhalb von Licht oder Raum, {ziel}");
+            }
+        }),
+
+        ("Essenschatten: Unbewegte Werfer teilen sich ein Netz, der Blasebalg nicht", () =>
+        {
+            foreach (var name in new[] { "Esse", "Rauchfang", "Ausstattung_Amboss", "Ausstattung_Trog", "Blasebalg_Gestell", "Bedienung_Produktion_Amboss", "Ausstattung_Halle" })
+                Pruefe.Wahr(Schmiedmodell.EssenwerferFest(name), name);
+            foreach (var name in new[] { "Esse_40", "Esse_15", "Glutbett", "Blasebalg_Koerper", "Blasebalg_Oberbrett", "Blasebalg_Klein", "Blasebalg_Gross", "Grundausstattung", "Einrichtung_Blasebalg" })
+                Pruefe.Wahr(!Schmiedmodell.EssenwerferFest(name), name);
+            var code = Code("Stadtansicht.Innenmodell.cs");
+            Pruefe.Wahr(code.Contains("CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly"), "das Netz ist nie zu sehen");
+            Pruefe.Wahr(code.Contains("licht.LightSize = Schmiedmodell.EssenlichtGroesse;") && Schmiedmodell.EssenlichtGroesse is > 0 and < 0.05f, "weiche Kante ohne sichtbares Muster");
         }),
 
         ("Essenschatten: In allen drei Stufen sitzt jedes Glutlicht in der Esse", () =>
