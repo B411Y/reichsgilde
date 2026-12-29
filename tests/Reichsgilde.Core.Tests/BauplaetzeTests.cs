@@ -156,11 +156,19 @@ static class BauplaetzeTests
             var (sim, w) = Partie("greybox");
             sim.EntwicklerErlaubt = true;
             var haus = new WohnhausBauen(0, 0, 0, 0);
+            var ki = w.Rivalen.First();
+            ki.Konto.Umsatz(1_000_000);
+            ki.Konto.Stand = 3;
+            var kiHaus = new WohnhausBauen(ki.Konto.WohnhausStufe, 0, 0, 0); // ein Rivale baut nie kleiner, als er wohnt
+            var werk = new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0);
+            bool Weicht(BauBefehl o, int n) => w.Bauen.Abriss(o).Weichen.Any(p => p.Nummer == n);
             foreach (var zustand in new[] { Zeilenzustand.Kulisse, Zeilenzustand.Einwohnerhaus })
             {
                 var k = w.KontoEroeffnen("Haus " + zustand, startvermoegen: 1_000_000);
                 k.Stand = 3;
-                var (ort, nummer) = w.Bauen.Frontorte(k, haus).SelectMany(o => w.Bauen.Abriss(o).Weichen.Where(p => p.Zustand == zustand).Select(p => (o, p.Nummer))).First();
+                var (kiOrte, kiWerk) = (ki.KiBauorte(kiHaus, 1e9), ki.BauplaetzeOhneHandwerk(werk, 1e9).ToList());
+                var (ort, nummer) = w.Bauen.Frontorte(k, haus).SelectMany(o => w.Bauen.Abriss(o).Weichen.Where(p => p.Zustand == zustand).Select(p => (o, p.Nummer)))
+                    .First(x => kiOrte.Any(o => Weicht(o, x.Nummer)) && kiWerk.Any(o => Weicht(o, x.Nummer))); // vor dem Brand baut auch die KI dort
                 var kennung = "zeile:" + nummer;
                 Pruefe.Wahr(w.Bauen.BauVerboten(k, ort) is null, zustand + ": vor dem Brand erlaubt"); // der Klick
                 var blitz = sim.Bote.SofortAusfuehren(k, new EntwicklerBlitz(kennung));
@@ -177,10 +185,9 @@ static class BauplaetzeTests
                 Pruefe.Gleich(grundstuecke, w.Bauen.Grundstuecke.Count);
                 Pruefe.Wahr(w.Bauen.Zeilenplatz(nummer)!.Zustand == zustand, zustand + ": das Haus steht noch");
                 Pruefe.Wahr(w.Bauen.Frontorte(k, haus).All(o => w.Bauen.Abriss(o).Weichen.All(p => p.Nummer != nummer)), zustand + ": kein Bauort (auch nicht für die KI)");
-                var ki = w.Rivalen.First();
-                Pruefe.Wahr(ki.KiBauorte(haus, 1e9).All(o => w.Bauen.Abriss(o).Weichen.All(p => p.Nummer != nummer)), zustand + ": auch die KI findet dort nichts");
-                var werk = new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0);
-                Pruefe.Wahr(ki.BauplaetzeOhneHandwerk(werk, 1e9).All(o => w.Bauen.Abriss(o).Weichen.All(p => p.Nummer != nummer)), zustand + ": auch nicht für eine KI-Werkstatt");
+                var jetzt = ki.KiBauorte(kiHaus, 1e9);
+                Pruefe.Wahr(jetzt.Count > 0 && jetzt.All(o => !Weicht(o, nummer)), zustand + ": auch die KI findet dort nichts");
+                Pruefe.Wahr(ki.BauplaetzeOhneHandwerk(werk, 1e9).All(o => !Weicht(o, nummer)), zustand + ": auch nicht für eine KI-Werkstatt");
 
                 var json = Speicherung.Speichern(sim, k, DateTime.UnixEpoch);
                 var (kopie, _) = Speicherung.Laden(json, Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
@@ -241,6 +248,112 @@ static class BauplaetzeTests
             Stimmig(w, "nach den Bränden");
         }),
 
+        ("Bauplätze: Brennende Werkstatt und brennender Umlandbetrieb – kein Kauf, keine Pacht, kein Rückkauf, kein Ausbau, bis gelöscht ist (BS-6)", () =>
+        {
+            foreach (var ort in new[] { Arbeitsort.Werkstatt, Arbeitsort.Umland })
+            foreach (var pleite in new[] { false, true })
+            {
+                var (sim, w) = Partie("greybox");
+                sim.EntwicklerErlaubt = true;
+                var mensch = Bauherr(w);
+                var wo = ort + (pleite ? ", Pleite" : ", Verkauf");
+                var betrieb = w.Betriebe.FirstOrDefault(b => b.Ort == ort && w.Rivalen.Any(r => r.Konto == b.Konto) && w.Blitz.Ziele().Any(z => z.Betrieb == b));
+                Pruefe.Wahr(betrieb is not null, wo + ": ein Betrieb eines Rivalen mit Platz");
+                var (name, art, beruf, ausbaubar) = (betrieb!.Name, betrieb.Art, betrieb.Artdaten.Beruf, betrieb.Artdaten.Ausbau is not null);
+                var alter = betrieb.Konto;
+                var rivale = w.Rivalen.First(r => r.Konto != alter);
+                var kaeufer = pleite ? new[] { mensch, rivale.Konto } : new[] { mensch, rivale.Konto, alter };
+                foreach (var k in kaeufer)
+                {
+                    k.Umsatz(1_000_000);
+                    k.Stand = 3;
+                    k.BerufLernen(beruf);
+                }
+                if (!pleite) w.BetriebEroeffnen("Zweitbetrieb", art, alter); // den letzten Betrieb verkauft man nicht
+                var blitz = sim.Bote.SofortAusfuehren(mensch, new EntwicklerBlitz(w.Blitz.Ziele().First(z => z.Betrieb == betrieb).Kennung));
+                Pruefe.Wahr(blitz.Erfolg, blitz.Meldung);
+                var feuer = w.Blitz.Einschlaege[^1];
+
+                if (pleite) { alter.IstBankrott = true; w.ToteBetriebeFreigeben(); }
+                else
+                {
+                    var verkauf = w.Ausfuehren(alter, new BetriebVerkaufen(name));
+                    Pruefe.Wahr(verkauf.Erfolg, wo + ": verkaufen geht auch im Brand – " + verkauf.Meldung);
+                }
+                Pruefe.Wahr(w.FreieLiegenschaften.Any(l => l.Name == name), wo + ": frei");
+                foreach (var k in kaeufer)
+                {
+                    Pruefe.Gleich("Hier brennt es noch.", w.LiegenschaftErwerbVerboten(k, name), wo + ": " + k.Inhaber);
+                    var geld = k.Vermoegen;
+                    var ergebnis = w.Ausfuehren(k, new LiegenschaftErwerben(name));
+                    Pruefe.Wahr(!ergebnis.Erfolg, wo + ": abgelehnt");
+                    Pruefe.Gleich("Hier brennt es noch.", ergebnis.Meldung);
+                    Pruefe.Gleich(geld, k.Vermoegen, wo + ": kein Geld abgezogen");
+                }
+                Pruefe.Wahr(w.Betriebe.All(b => b.Name != name), wo + ": niemandem gehörend");
+                Pruefe.Wahr(rivale.Expansionskandidaten().All(x => x.Angebot.Name != name), wo + ": die KI nimmt es nicht in die Wahl");
+
+                // Auch ein neuer Besitzer, der anders dazu käme, baut nicht aus: gefragt wird nach dem Platz (im Spielstand fehlt Ziel.Betrieb)
+                var (kopie, _) = Speicherung.Laden(Speicherung.Speichern(sim, mensch, DateTime.UnixEpoch), Stadtkarte.AusDatei(Datenpfad.Karte("greybox")));
+                var w2 = kopie.Wirtschaft!;
+                var neuer = w2.Konten.First(x => x.Inhaber == mensch.Inhaber);
+                Pruefe.Gleich("Hier brennt es noch.", w2.LiegenschaftErwerbVerboten(neuer, name), wo + ": auch geladen");
+                var dort = w2.BetriebEroeffnen(name, art, neuer);
+                if (ausbaubar) Pruefe.Gleich("Hier brennt es noch.", w2.AusbauVerboten(neuer, dort), wo + ": Ausbau durch den neuen Besitzer");
+                if (ort == Arbeitsort.Werkstatt) Pruefe.Wahr(ausbaubar, wo + ": die Werkstatt lässt sich ausbauen");
+
+                while (sim.Zeit.VergangeneMinuten < feuer.BrandEnde) sim.Tick();
+                Pruefe.Wahr(w.LiegenschaftErwerbVerboten(mensch, name) != "Hier brennt es noch.", wo + ": nach dem Löschen nicht mehr deswegen gesperrt");
+                var kauf = w.Ausfuehren(mensch, new LiegenschaftErwerben(name));
+                Pruefe.Wahr(kauf.Erfolg, wo + ": nach dem Löschen erworben – " + kauf.Meldung);
+            }
+        }),
+        ("Bauplätze: In der freien Form sperrt das im Brand abgerissene Haus seinen Platz, bis gelöscht ist (BS-5)", () =>
+        {
+            var (sim, w) = Partie("greybox", daten: BauenTests.SpieldatenOhneZeilen.Value);
+            sim.EntwicklerErlaubt = true;
+            Pruefe.Wahr(!w.Bauen.ZeilenAktiv, "freie Form");
+            var haus = new WohnhausBauen(0, 0, 0, 0);
+            var bauherr = w.KontoEroeffnen("Haus Birk", startvermoegen: 1_000_000);
+            Pruefe.Wahr(w.Ausfuehren(bauherr, w.Bauen.Bauorte(bauherr, haus).First()).Erfolg, "erstes Haus");
+            Laufen(sim, 1.5);
+            var alt = w.Bauen.Wohnhaus(bauherr)!;
+            var fern = w.Bauen.Bauorte(bauherr, haus).First(o => Math.Abs(o.X - alt.Grundriss.X) + Math.Abs(o.Z - alt.Grundriss.Z) > 40);
+            Pruefe.Wahr(w.Ausfuehren(bauherr, fern).Erfolg, "Umzug");
+            var fertig = w.Bauen.Grundstuecke[^1].FertigAb!.Value;
+            while (sim.Zeit.VergangeneMinuten < fertig - 1) sim.Tick();
+            var blitz = sim.Bote.SofortAusfuehren(bauherr, new EntwicklerBlitz("grundstueck:" + alt.Nummer));
+            Pruefe.Wahr(blitz.Erfolg, blitz.Meldung);
+            var feuer = w.Blitz.Einschlaege[^1];
+            for (var i = 0; i < 5 && w.Bauen.Grundstuecke.Contains(alt); i++) sim.Tick();
+            Pruefe.Wahr(!w.Bauen.Grundstuecke.Contains(alt) && feuer.BrenntUm(sim.Zeit.VergangeneMinuten), "abgerissen, während es brennt");
+            var dort = new WohnhausBauen(0, alt.Grundriss.X, alt.Grundriss.Z, alt.Drehung);
+            var k = w.KontoEroeffnen("Haus Au", startvermoegen: 1_000_000);
+            Pruefe.Gleich("Hier brennt es noch.", w.Bauen.BauVerboten(k, dort), "freie Form");
+            var geld = k.Vermoegen;
+            Pruefe.Wahr(!w.Ausfuehren(k, dort).Erfolg, "abgelehnt");
+            Pruefe.Gleich(geld, k.Vermoegen, "kein Geld abgezogen");
+            while (sim.Zeit.VergangeneMinuten < feuer.BrandEnde) sim.Tick();
+            var bau = w.Ausfuehren(k, dort);
+            Pruefe.Wahr(bau.Erfolg, "nach dem Löschen gebaut – " + bau.Meldung);
+        }),
+        ("Bauplätze: Die Startform baut nicht über ein brennendes Haus, erst nach dem Löschen (BS-5)", () =>
+        {
+            var (sim, w) = Partie("greybox", neu: new NeuePartie(Rivalen: 0, Startwahl: true));
+            sim.EntwicklerErlaubt = true;
+            var k = w.Konten.First(x => w.Bauen.StartwahlVon(x) is not null);
+            var haus = new WohnhausBauen(0, 0, 0, 0);
+            var (ort, nummer) = w.Bauen.Frontorte(k, haus).SelectMany(o => w.Bauen.Abriss(o).Weichen.Where(p => p.Zustand == Zeilenzustand.Kulisse).Select(p => (o, p.Nummer))).First();
+            var blitz = sim.Bote.SofortAusfuehren(k, new EntwicklerBlitz("zeile:" + nummer));
+            Pruefe.Wahr(blitz.Erfolg, blitz.Meldung);
+            var feuer = w.Blitz.Einschlaege[^1];
+            Pruefe.Gleich("Hier brennt es noch.", w.Bauen.BauVerboten(k, ort), "Startform");
+            Pruefe.Wahr(!w.Ausfuehren(k, ort).Erfolg, "abgelehnt");
+            Pruefe.Wahr(w.Bauen.StartwahlVon(k) is not null && w.Bauen.Zeilenplatz(nummer) is not null, "die Wahl bleibt offen, das Haus steht");
+            while (sim.Zeit.VergangeneMinuten < feuer.BrandEnde) sim.Tick();
+            var bau = w.Ausfuehren(k, ort);
+            Pruefe.Wahr(bau.Erfolg, "nach dem Löschen gebaut – " + bau.Meldung);
+        }),
         ("Bauplätze: Ein brennendes Wohnhaus und eine brennende Werkstatt werden nicht ausgebaut – Spieler und KI, kein Geld (BS-5)", () =>
         {
             var (sim, w) = Partie("greybox");

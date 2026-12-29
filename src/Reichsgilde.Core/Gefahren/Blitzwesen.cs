@@ -201,8 +201,16 @@ public sealed class Blitzwesen
     /// <summary>Geht in dieser Spielminute ein Feuer aus? Dann suchen wartende Haushalte neu.</summary>
     internal bool BrandEndet(long minute) => _einschlaege.Any(e => e.BrandEnde == minute) || _abrissbraende.Any(a => a.Ende == minute);
 
-    /// <summary>Brennt dieser Betrieb gerade?</summary>
-    internal bool BrenntBetrieb(Betrieb b) => Brennende().Any(e => e.Ziel.Betrieb == b);
+    /// <summary>
+    /// Brennt es dort, wo dieser Betrieb oder diese freie Liegenschaft steht? Gefragt wird nach dem Platz (Grundstück bzw. Kartenplatz), nicht nach
+    /// <see cref="Blitzziel.Betrieb"/>: Nach Verkauf und Rückkauf ist das ein anderes Objekt, im geladenen Spielstand fehlt es ganz (BS-6).
+    /// </summary>
+    internal bool BrenntStandort(string betrieb)
+    {
+        if (_w.Bauen.PlatzVon(betrieb) is not { } p) return false;
+        var kennung = p.Gebaeude?.Kennung ?? p.Grundstueck!.Kennung ?? "grundstueck:" + p.Grundstueck.Nummer; // wie in Ziele()
+        return Brennende().Any(e => e.Ziel.Kennung == kennung);
+    }
 
     /// <summary>Brennt das Wohnhaus, in dem dieses Haus jetzt wohnt? (Nicht das alte, aus dem es schon ausgezogen ist.)</summary>
     internal bool BrenntWohnhaus(Konto k)
