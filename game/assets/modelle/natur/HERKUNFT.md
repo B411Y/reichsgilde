@@ -22,3 +22,6 @@ Herkunft je Datei aller Assets (auch dieser): `docs/assets/protokoll.csv`.
 „Models by @Quaternius“) ohne Vereinfachung, Rinde mit Normalenkarte, Blattkarten in Originalfarben (Texturen WebP, Rinde 1024, Blätter 512).
 Bearbeitung durch `tools/modelle/baeume_original.py`: Maßstab, Fuß im Nullpunkt, je Baum eine Fernfassung (Rinde vereinfacht, vom Laub ein Teil der
 Blattkarten, dafür größer) und eine kahle Winterfassung der Laubbäume (nur die Rinde). Die Jahreszeiten färbt der Shader (`baum_wind.gdshader`).
+
+Die Normalkarten der Rinde beider Baumdateien liegen seit 29.12.2026 als `*_Normal.webp` daneben (byte-gleich ausgelagert, CC0 wie das Paket); Godot kehrt beim Import ihren
+Grünkanal um (`tools/modelle/relief/normalkarten_auslagern.py`).
