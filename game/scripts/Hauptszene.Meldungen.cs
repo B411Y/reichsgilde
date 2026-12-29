@@ -133,7 +133,7 @@ public partial class Hauptszene
         if (w.Meldungsverlauf.Count == 0)
         {
             foreach (var rivale in w.Rivalen)
-                foreach (var zug in rivale.Entscheidungen.Reverse())
+                foreach (var zug in rivale.OeffentlicheEntscheidungen.Reverse())
                     Protokollieren(zug);
             return;
         }
@@ -141,7 +141,9 @@ public partial class Hauptszene
         foreach (var m in w.Meldungsverlauf)
         {
             var zeit = new Spielzeit(m.Minute);
-            var e = w.Rivalen.Any(r => r.Entscheidungen.Contains(m.Text))
+            // Alte Spielstände haben für den Auftrag noch keinen Empfänger.
+            if (!m.Vertraulich && Core.Ki.KiRivale.IstSpitzelauftrag(m.Text)) continue;
+            var e = !m.Vertraulich && w.Rivalen.Any(r => r.Entscheidungen.Contains(m.Text))
                 ? new Einstufung(kiZug, Betroffenheit.Fremd, m.Text, false, false, true)
                 : Ordnung.Einstufen(w, spieler, m.Text, m);
             if (e.Verwerfen) continue;

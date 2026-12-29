@@ -507,3 +507,9 @@ Beschreibung: [architektur/kern.md](../architektur/kern.md), „Mehrere Menschen
 |---|---|---|
 | Gericht und Jahresbericht | Beide fragen mit LetzterGerichtstagFuer das eigene Haus ab. Urteile und Einstellungen sind öffentlich. Spitzelberichte und Gerüchte aus der dunklen Ecke sieht nur das Haus der jeweiligen Meldung. Der Jahresbericht zeigt die ersten sechs sichtbaren Zeilen. | 29.12.2026 |
 | Spielstand | Zu jedem Text steht die Kontonummer des Empfängers oder null für öffentlich. Fehlt die Zuordnung in einem alten Stand, bleibt der Bericht bis zum nächsten Gerichtstag leer. | 29.12.2026 |
+
+### Geheime Spitzelaufträge (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Auftrag | Nur der Auftraggeber sieht beim Ansetzen das Ziel (Haus oder Ratsherr). Die KI meldet vertraulich, Spieler erhalten wie bisher die lokale Befehlsantwort. Verlauf und Rivalenbericht zeigen keine fremden Aufträge. Beobachtungshinweis, Urteile und Spitzelberichte bleiben unverändert. | 29.12.2026 |
