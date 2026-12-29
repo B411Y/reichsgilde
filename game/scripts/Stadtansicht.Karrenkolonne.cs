@@ -34,7 +34,7 @@ public partial class Stadtansicht
     }
 
     /// <summary>
-    /// Bis zu welcher Stelle (Meter des Weges) darf dieser Wagen, ohne in einen Wagen eines anderen Betriebs oder in den Gegenverkehr auf einem Marktplatz zu fahren? null: überallhin.
+    /// Bis zu welcher Stelle (Meter des Weges) darf dieser Wagen, ohne in einen Wagen eines anderen Betriebs oder in den Gegenverkehr auf einem Marktplatz oder in einem Stadttor zu fahren? null: überallhin.
     /// </summary>
     /// <param name="wunsch">Wohin er will, wenn ihm keiner zusieht oder er noch verborgen ist.</param>
     /// <param name="setzen">Keiner sieht hin oder er ist neu: Er wird gleich dort aufgestellt, wo Platz ist.</param>
@@ -55,6 +55,9 @@ public partial class Stadtansicht
             else if (_kolonne.Aufstellen(ich, andere) is var platz && platz < ich.Gefahren) grenze = platz;
         if (!setzen && PlatzspurVon(weg, laenge, karren.Typ, spur) is { } s && s.Plaetze(hin).Count > 0)
             grenze = Math.Min(grenze, _platzvorfahrt.Grenze(karren, s, hin, gefahren, naechste, k.Deckkraft > 0f, sekunden));
+        // Gegenverkehr und Schlange am Stadttor, auch für den, den keiner sieht: Sonst käme er mitten im Tor ins Bild
+        if (!setzen || ich.Gefahren > start) // wer noch am Anfang seiner Fahrt steht, versperrt nichts
+            grenze = Math.Min(grenze, TorGrenze(karren, weg, laenge, spur, hin, gefahren, setzen ? ich.Gefahren : naechste, setzen || k.Deckkraft > 0f, setzen, sekunden));
         return grenze == float.MaxValue ? null : hin ? grenze : laenge - grenze;
     }
 

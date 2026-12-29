@@ -69,6 +69,7 @@ Blender-Bauskripte, Trim-Sheets, Texturen, GLB, Asset-Protokoll, Messskripte. Ne
 - (von Darstellung, Kaminhals der Wohnstuben) Elben, Stufe 1, Grundform 1 bis 4: Aus der Nähe bleibt an der Naht zwischen Haube und Hals eine feine bräunliche Linie mit gespiegeltem Muster.
 - (von Darstellung, Kaminhals der Wohnstuben) Menschen, Stufe 1, Grundform 2: Im Pixel-Look sind aus der Nähe zwei dünne Linien knapp über der Haube zu sehen.
 - (von Darstellung, Kaminhals der Wohnstuben) Zwerge, Stufe 1: Aus der Nähe bleibt über der Haube ein dunkler Kragen, der Hals darüber ist etwas heller.
+- (von Darstellung, 28.12.2026) Torflügel der Torburgen (`stadtmauer.py`, alle fünf Tore in `stadtmauer.glb` und `stadtmauer_koeln.glb`): Sie stehen um 80 Grad geöffnet in die Durchfahrt und machen aus 3,6 bzw. 3,4 m auf der Stadtseite 2,87 bzw. 2,70 m. Ganz an die Laibung geklappt, hätte der Große Pferdekarren (2,4 m) dort mehr Luft; das Spiel liest die Breite aus dem Modell, im Code ist dafür nichts zu ändern (nur `KarrenTorspurTests` nennt die Maße).
 
 ## Entscheidungen
 

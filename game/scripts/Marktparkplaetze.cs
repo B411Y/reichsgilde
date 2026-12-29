@@ -246,6 +246,13 @@ internal sealed class Marktanfahrt
         return _spur + (_markt + _weiter * aussen * aussen * (3 - 2 * aussen) - _spur) * t * t * (3 - 2 * t);
     }
 
+    /// <summary>Wie weit der Wechsel auf die Spur vor dem Markt hier ist: 0 noch auf der gewohnten Spur, 1 fertig. Bis dorthin fährt der Wagen vom Stadttor her auf seine Spur zurück (<see cref="Torspur"/>).</summary>
+    internal float Gewechselt(float stelle)
+    {
+        var t = Math.Clamp((stelle - (_laenge - WechselAb - _frueher)) / (WechselAb - WechselBis), 0f, 1f);
+        return t * t * (3 - 2 * t);
+    }
+
     Vector2 Ort(float stelle, bool hin)
     {
         var vor = hin ? 1f : -1f;

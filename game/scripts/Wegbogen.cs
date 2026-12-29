@@ -478,7 +478,7 @@ internal static class Wegbogen
     }
 
     // Um so viel müsste eines der beiden Rechtecke rücken, damit sie sich nicht mehr überdecken
-    static float Tiefe(Marktflaeche.Rechteck a, Marktflaeche.Rechteck b)
+    internal static float Tiefe(Marktflaeche.Rechteck a, Marktflaeche.Rechteck b)
     {
         var c = Math.Abs(a.Ux * b.Ux + a.Uz * b.Uz);
         var s = Math.Abs(a.Ux * b.Uz - a.Uz * b.Ux);

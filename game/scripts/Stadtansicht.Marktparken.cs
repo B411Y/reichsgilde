@@ -26,6 +26,7 @@ public partial class Stadtansicht
     private void MarktplaetzeVergeben(Stadtwirtschaft w, double jetzt)
     {
         _platzvorfahrt.Beginnt();
+        _torvorfahrt.Beginnt();
         if (_begehbar is null || _simulation is not { } sim) return;
         var minutenJeSekunde = sim.Takt.TicksProSekunde / sim.Takt.Tempo; // je nach eingestellter Jahresdauer
         foreach (var s in _marktsteuerung.Values) s.KernBeginnt(minutenJeSekunde);

@@ -314,7 +314,9 @@ public partial class Stadtansicht
         {
             var lage = new Transform3D(MauerBasis(tor.Lage), MauerOrt(tor.Lage));
             // eigene Torburg des Baukastens (Kölner Torburgen, Stadtansicht.Mauer.cs), sonst die allgemeine
-            var a = (TorWort(teile.Tore.Keys, tor.Name) is { } wort ? teile.Tore[wort] : teile.Tor).Netz.GetAabb();
+            var teil = TorWort(teile.Tore.Keys, tor.Name) is { } wort ? teile.Tore[wort] : teile.Tor;
+            var a = teil.Netz.GetAabb();
+            StadttorMerken(teil, tor.Lage); // die wirkliche Breite für die Karren (Stadtansicht.Tordurchfahrt.cs)
             var seite = (a.Size.X - EgoTorDurchfahrt) / 2f;
             if (seite <= 0.1f) continue;
             foreach (var vorzeichen in new[] { -1f, 1f })
@@ -325,7 +327,10 @@ public partial class Stadtansicht
         }
     }
 
-    /// <summary>Breite (m) der Durchfahrt einer Torburg, die als Gasse frei bleibt.</summary>
+    /// <summary>
+    /// Breite (m) der Gasse, die in einer Torburg für Figuren und die Ego-Perspektive frei bleibt. Das Modell ist schmaler (3,6 bzw. 3,4 m); die Karren richten sich nach dem Modell
+    /// (<see cref="Torlaibung"/>).
+    /// </summary>
     private const float EgoTorDurchfahrt = 5f;
 
     private readonly List<string> _egoMauerNamen = new();

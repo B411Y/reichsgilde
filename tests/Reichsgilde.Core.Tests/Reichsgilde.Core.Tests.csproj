@@ -139,6 +139,9 @@
     <!-- Gebuchte Fahrten am Platz mit Ringfahrbahn – BuchungsfahrtTests.cs -->
     <Compile Include="..\..\game\scripts\Buchungsfahrt.cs" Link="Gehtempo\Buchungsfahrt.cs" />
     <Compile Include="..\..\game\scripts\Platzspur.cs" Link="Gehtempo\Platzspur.cs" />
+    <!-- Freie Breite der Torburgen für Karren, aus dem Modell gelesen (KarrenTorspurTests.cs) -->
+    <Compile Include="..\..\game\scripts\Torlaibung.cs" Link="Gehtempo\Torlaibung.cs" />
+    <Compile Include="..\..\game\scripts\Torspur.cs" Link="Gehtempo\Torspur.cs" />
     <Compile Include="..\..\game\scripts\Marktschlange.cs" Link="Gehtempo\Marktschlange.cs" />
     <!-- Ausweichen der Passanten (Schicht 4) und ihr Einstieg auf das nächste Wegstück – PassantenausweichenTests.cs, PassantenwegeTests.cs -->
     <Compile Include="..\..\game\scripts\Passantenausweichen.cs" Link="Gehtempo\Passantenausweichen.cs" />
