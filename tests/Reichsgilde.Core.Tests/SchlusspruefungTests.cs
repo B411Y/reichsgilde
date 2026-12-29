@@ -23,7 +23,7 @@ static class SchlusspruefungTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Schlussprüfung: Eine brennende Werkstatt wird nicht ausgebaut, „brennt nicht mehr“ nennt ihren Namen, danach ändert der Ausbau ihn (BS-5)", () =>
+        ("Schlussprüfung: Eine brennende Werkstatt wird nicht ausgebaut, „brennt nicht mehr“ nennt ihren Namen, danach ändert der Ausbau ihn und der nächste Brand nennt den neuen (BS-5)", () =>
         {
             const string alt = "\"blitz\": {\n    \"chance\": 0.25,";
             var json = Testdaten.WirtschaftJson;
@@ -54,6 +54,16 @@ static class SchlusspruefungTests
             Ok(w.Ausfuehren(spieler, new BetriebAusbauen(b.Name)));
             Pruefe.Wahr(b.Name != vorher, $"Gegenprobe: Der Ausbau ändert den Namen ({b.Name})");
             Pruefe.Gleich(stufe + 1, b.Stufe);
+            // Zweiter Brand an derselben Werkstatt: Beginn und Ende nennen den neuen Namen. Mitten im Brand ändert sich kein Name mehr –
+            // umbenannt wird nur im Augenblick des Ausbau-Befehls, und den lehnt ein Brand ab (BS-5).
+            meldungen.Clear();
+            Ok(sim.Bote.SofortAusfuehren(spieler, new EntwicklerBlitz(brand.Ziel.Kennung)));
+            var zweiter = w.Blitz.Einschlaege.Last(e => e.Ziel.Kennung == brand.Ziel.Kennung);
+            var neuerName = char.ToUpper(b.Name[0], CultureInfo.InvariantCulture) + b.Name[1..];
+            Pruefe.Wahr(zweiter.BrandEnde > sim.Zeit.VergangeneMinuten, "der zweite Brand läuft");
+            meldungen.Single(m => m.StartsWith("Blitzschlag! " + neuerName, StringComparison.Ordinal));
+            BisMinute(sim, zweiter.BrandEnde + 1);
+            meldungen.Single(m => m.StartsWith(neuerName, StringComparison.Ordinal) && m.Contains(" brennt nicht mehr"));
         }),
 
         ("Schlussprüfung: Befehl und Stadt melden beim Ausbau denselben Satz, er gehört zu „Vom Bau“ und nennt Kosten, Plätze, Waren und neuen Namen", () =>
