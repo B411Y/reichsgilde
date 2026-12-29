@@ -331,6 +331,8 @@ static class ZeilenplanTests
                 Pruefe.Ungefaehr(Math.Tan(Wert("neig_g") * Math.PI / 180), s.NeigungGiebel, 1e-4);
                 Pruefe.Ungefaehr(Math.Tan(Wert("neig_t") * Math.PI / 180), s.NeigungTrauf, 1e-4);
                 Pruefe.Gleich(Regex.IsMatch(werte, @"og=""fachwerk""") ? 0.4f : 0f, s.Krag, $"Auskragung nur bei Fachwerk ({s.Name})");
+                // Die Rußhülle knickt dort nach außen, wo das Obergeschoss vorkragt (Erdgeschoss ohne die Balkenhöhe)
+                if (s.Krag > 0) Pruefe.Ungefaehr(float.Parse(Regex.Match(werte, @"geschosse=\(([0-9.]+),").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) - 0.15, Zeilenplan.KragAb(s), 1e-4);
                 Pruefe.Wahr(File.Exists(Path.Combine(spiel, "assets", "modelle", "gebaeude", "zeilen", $"zeile_{s.Name}.glb")), $"GLB des Satzes {s.Name}");
                 Pruefe.Wahr(File.Exists(Path.Combine(spiel, "assets", "texturen", "neubau", $"zeile_{s.Name}_ao_atlas.png")), $"AO-Atlas des Satzes {s.Name}");
             }

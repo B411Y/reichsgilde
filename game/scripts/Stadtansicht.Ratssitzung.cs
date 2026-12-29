@@ -66,7 +66,6 @@ public partial class Stadtansicht
         public Figur? RednerFigur { get; set; }
         /// <summary>Der Platz des Antragstellers, solange er vorn redet (sein Stuhl ist dann leer).</summary>
         public SitzungsPlatz? RednerPlatz { get; set; }
-        public SitzungsPlatz? AmZug { get; set; }
         public Figur? SchreiberFigur { get; set; }
         /// <summary>Der Zwischenstand der Zählung über dem Schreiber.</summary>
         public Label3D? SchreiberZahl { get; set; }
@@ -134,8 +133,6 @@ public partial class Stadtansicht
     private static readonly Color StimmeNein = new(1f, 0.45f, 0.4f);
     private static readonly Color StimmeEnthalten = new(0.78f, 0.78f, 0.78f);
     private static readonly Color StimmeKandidat = new(0.98f, 0.84f, 0.42f);
-
-    private static readonly Color AmZugFarbe = new(1f, 1f, 0.7f);
 
     /// <summary>Farbe des Namens über einem Platz: der eigene in Gold, die übrigen gedämpft.</summary>
     private Color SchildFarbe(SitzungsPlatz platz) => platz.Haus is not null && platz.Haus == _spielerKonto ? StimmeKandidat : new Color(0.78f, 0.74f, 0.66f);
@@ -232,7 +229,6 @@ public partial class Stadtansicht
                 && punkt.Kandidaten.Any(k => (k.Haus is not null && k.Haus == platz.Haus) || k.Name == platz.Inhaber);
             StimmeSchreiben(platz, kandidat ? "kandidiert" : "", StimmeEnthalten);
         }
-        RatssitzungAmZug(null);
         if (s.SchreiberZahl is { } stand) stand.Text = "";
         ZuhoererSetzen(punkt);
         RednerSetzen(punkt.Antragsteller);
@@ -241,16 +237,6 @@ public partial class Stadtansicht
 
     /// <summary>Der Redner geht an seinen Platz zurück (die Abstimmung beginnt).</summary>
     public void RatssitzungRednerFort() => RednerSetzen(null);
-
-    /// <summary>Hebt den Sitz hervor, der gerade abstimmt (null: keiner): sein Name leuchtet hell auf.</summary>
-    public void RatssitzungAmZug(Amt? amt)
-    {
-        if (_ratssitzung is not { } s) return;
-        var neu = amt is null ? null : s.Plaetze.FirstOrDefault(p => p.Amt == amt);
-        if (s.AmZug is { } alt) alt.Schild.Modulate = SchildFarbe(alt);
-        s.AmZug = neu;
-        if (neu is not null) neu.Schild.Modulate = AmZugFarbe;
-    }
 
     /// <summary>Zeigt eine Stimme über ihrem Sitz und lässt die Figur sie zeigen (Hand heben, Kopf schütteln, bei Enthaltung nichts).</summary>
     public void RatssitzungStimme(Sitzungsstimme stimme)
@@ -401,7 +387,7 @@ public partial class Stadtansicht
             }
             // eine Zeile: die Stühle an den Seiten stehen im Bild dicht hintereinander
             platz.Schild.Text = name is null ? $"{amt.Name} (unbesetzt)" : i == 0 ? $"{amt.Name} {name}" : name;
-            platz.Schild.Modulate = s.AmZug == platz ? AmZugFarbe : SchildFarbe(platz);
+            platz.Schild.Modulate = SchildFarbe(platz);
             if (name is null) continue;
             // Baukasten: dieselbe Person wie im Ratssaal, im Kontor und in der Wohnstube (Passanten-Skelett, sitzend)
             if (BaukastenFigurEinsetzen(platz.Halter, RatsRezept(w, name, haus, i == 0), "Sitzen", "Sitzen", 0.9f + i * 0.04f,

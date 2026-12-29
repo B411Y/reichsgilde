@@ -372,7 +372,7 @@ static class ApiBefundeTests
         w.BetriebEroeffnen("A-Gießerei", Betriebsart.Giesserei, k);
         w.BetriebEroeffnen("B-Gießerei", Betriebsart.Giesserei, k);
         w.KiAnmelden(k);
-        var json = Speicherung.Speichern(sim, k, Zeitpunkt);
+        var json = Speicherung.Speichern(sim, zeitpunkt: Zeitpunkt);
         // So stehen die Einträge da, wenn der erste Betrieb zwischendurch gelöscht und wieder eingetragen wurde – bzw. im anderen Rechner nicht.
         string? Pruefsumme(string feld, params string[] reihenfolge)
         {

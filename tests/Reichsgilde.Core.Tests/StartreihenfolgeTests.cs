@@ -23,14 +23,14 @@ static class StartreihenfolgeTests
         Partieaufbau.Erstellen(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = startwert, Schwierigkeit = schwierigkeit },
             Daten.Value, new NeuePartie(Rivalen: rivalen, KiStaerke: staerke, Wuerfeln: true), karte: Karte(karte));
 
-    /// <summary>Eine Partie mit mehreren Menschen: Der Partieaufbau kennt nur einen, darum stellt der Test die Häuser selbst auf.</summary>
+    /// <summary>Eine Partie mit mehreren Menschen: Der Test stellt die Häuser selbst auf, mit gleichen Berufen und Stärken nach Wahl (über den Partieaufbau: <see cref="MehrereMenschenTests"/>).</summary>
     /// <param name="staerken">Die Stärke der Rivalen, der Reihe nach (fehlt sie: jede Stelle gleich wahrscheinlich).</param>
     internal static Simulation MehrereMenschen(string karte, int menschen, int rivalen, int startwert, params KiStaerke[] staerken)
     {
         var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = startwert }, null, Daten.Value);
         var w = sim.Wirtschaft!;
         w.KarteSetzen(Karte(karte).OhneStadtplaetze());
-        var arten = new[] { Betriebsart.Giesserei, Betriebsart.Giesserei, Betriebsart.Tischlerei }; // zwei Spieler dürfen denselben Beruf haben
+        var arten = new[] { Betriebsart.Giesserei, Betriebsart.Giesserei, Betriebsart.Tischlerei }; // zweimal derselbe Beruf: Der Startreihenfolge ist das gleich (der Partieaufbau lehnt es ab)
         var haeuser = new List<Startteilnehmer>();
         for (var i = 0; i < menschen + rivalen; i++)
         {

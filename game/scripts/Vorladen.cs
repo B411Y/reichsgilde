@@ -28,6 +28,7 @@ public static class Vorladen
             boden.Normale,
         }
         .Concat(RathausArrays)
+        .Concat(DomArrays)
         .Concat(NeubauSchalter.Wohnhaeuser ? NeubauArrays : Array.Empty<string>())
         .ToArray();
     }
@@ -39,6 +40,16 @@ public static class Vorladen
     {
         Neubau + "rathaus_ebenen_albedo.png", Neubau + "rathaus_ebenen_normal.png", Neubau + "rathaus_ebenen_orm.png", Neubau + "rathaus_ao_atlas.png",
         Neubau + "rathaus_innen_trim_albedo.png", Neubau + "rathaus_innen_trim_normal.png", Neubau + "rathaus_innen_trim_orm.png", Neubau + "rathaus_innen_ao_atlas.png",
+    };
+
+    /// <summary>
+    /// Die Trim-Arrays und AO-Atlanten des Doms (Hülle und Innenraum): Die Greybox, auch hinter dem Hauptmenü, trägt den katholischen Dom, sie liefen sonst
+    /// auf dem Hauptfaden.
+    /// </summary>
+    private static readonly string[] DomArrays =
+    {
+        Neubau + "dom_trim_albedo.png", Neubau + "dom_trim_normal.png", Neubau + "dom_trim_orm.png", Neubau + "dom_ao_atlas.png",
+        Neubau + "dom_innen_trim_albedo.png", Neubau + "dom_innen_trim_normal.png", Neubau + "dom_innen_trim_orm.png", Neubau + "dom_innen_ao_atlas.png",
     };
 
     /// <summary>

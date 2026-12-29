@@ -334,7 +334,7 @@ public partial class Hauptszene : Node
         _simulation = SimulationAufbauen(optionen);
         EinzugVorbereiten(); // die Einwohnerhäuser baut die Stadt erst, wenn der Kern sie vergeben hat – unter dem Ladebildschirm (Hauptszene.Einzug.cs)
         await lade.Durchlaufen(_stadt.Aufbauen(), 0.106f, 0.725f, () => Verlassen);
-        if (Verlassen) return;
+        if (Verlassen || HausbauAufgegeben(lade)) return; // beendet, während die Wohnhäuser eines Spielstands entstanden (Hauptszene.Einzug.cs)
         lade.Fortschritt(0.73f, "Die Zunftglocke wird geläutet …");
         await Ladebildschirm.Bild(GetTree());
         if (Verlassen) return;
@@ -350,11 +350,14 @@ public partial class Hauptszene : Node
         Ladezeit.Marke("ErsteBilderAbwarten (Shader, Gras, Wetterprobe)");
         await KoerperAbwarten(); // beim Spielstand stehen die Einwohner schon fest; eine neue Partie wartet in EinzugAbwarten
         if (Verlassen) return;
+        // Ebenso die Gärten eines Spielstands und die der Platzwahl: Dort fehlen noch alle Häuser, und das erste Netz der Gärten wäre erst nach dem Ladebild fertig
+        if (_stadt.WohnhaeuserStehen || PlatzwahlLaeuft) await GaertenAbwarten();
+        if (Verlassen) return;
         SetProcess(true);
         if (EinzugOffen && !PlatzwahlLaeuft) // ohne Platzwahl: der erste Takt vergibt die Häuser, der Ladebildschirm wartet auf sie (Hauptszene.Einzug.cs)
         {
             await EinzugAbwarten(lade, 0.99f);
-            if (Verlassen) return;
+            if (Verlassen || HausbauAufgegeben(lade)) return;
             Ladezeit.Marke("Einzug der Bürger (Häuser vergeben und gebaut)");
             _einzugHaelt = false;
         }
@@ -1358,18 +1361,8 @@ public partial class Hauptszene : Node
         _spieler = spieler;
         _eigeneGiesserei = w.Betriebe.FirstOrDefault(b => b.Konto == spieler && b.InDerStadt); // erste eigene Werkstatt (oder Schmugglerloch)
 
-        // Bankrott des Spielers beendet die Partie; ein bankrotter Rivale scheidet nur aus.
-        w.Bankrott += konto =>
-        {
-            if (konto == spieler)
-                simulation.Beenden($"{spieler.Inhaber} konnte die Schulden nicht begleichen.");
-        };
-        // Stirbt das Haus des Spielers aus, ist die Partie vorbei (später: Zuschauer-Modus).
-        w.Familien.Erloschen += konto =>
-        {
-            if (konto == spieler)
-                simulation.Beenden($"Das Haus {w.Familien.Von(spieler)?.Nachname ?? spieler.Inhaber} ist ohne Erben erloschen.");
-        };
+        // Bankrott oder Aussterben des letzten Hauses eines Menschen beendet die Partie; ein bankrotter Rivale scheidet nur aus. Das rechnet der Kern.
+        simulation.EndetOhneMenschen = true;
         EntscheidungenVerbinden(simulation, w, spieler); // Entscheidungsbrief (Hauptszene.Entscheidungsbrief.cs)
         w.Gemeldet += Protokollieren; // mit Art, Haus und Ort; gelungene Brände und Überfälle gegen das eigene Haus als Warnung (Hauptszene.Meldungen.cs)
         AnsagenVerbinden(simulation, w, spieler);
@@ -2248,8 +2241,17 @@ public partial class Hauptszene : Node
         if (Stadtkarten.Startkarte?.Kartengrenzen is { } grenzen)
             _stadt.KameraSetzen((float)grenzen.Mitte.X, (float)grenzen.Mitte.Z, (float)grenzen.Tiefe * 1.1f);
         var uhr = new Godot.Timer { WaitTime = 6, OneShot = true, Autostart = true };
+        var versuche = 0;
         uhr.Timeout += () =>
         {
+            if (Fenster.WirdBeendet) return;
+            if (AufbauLaeuft || Ladebildschirm.ZuSehen) // die Stadt steht noch nicht oder das Ladebild blendet noch aus: noch einmal so lange warten, höchstens fünf Minuten
+            {
+                if (++versuche < 50) { uhr.Start(); return; }
+                GD.PushError($"Kartenbild {ziel}: Die Stadt ist nach fünf Minuten nicht fertig, kein Bild.");
+                Fenster.Beenden(1);
+                return;
+            }
             var bild = GetViewport().GetTexture().GetImage();
             bild.Resize(480, 270, Image.Interpolation.Lanczos);
             var fehler = bild.SavePng(ziel);

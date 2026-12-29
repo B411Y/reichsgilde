@@ -22,6 +22,9 @@ public sealed partial class Stadtwirtschaft
     /// <summary>Ist dieses Haus ein KI-Haus (ein Rivale)?</summary>
     public bool IstKiHaus(Konto konto) => _rivalen.Any(r => r.Konto == konto);
 
+    /// <summary>Führt ein Mensch dieses Haus? Solange die Häuser um ihre Startplätze würfeln oder setzen, ist noch keine KI angemeldet – dann weiß es die Startreihenfolge.</summary>
+    public bool IstMenschenhaus(Konto konto) => StartreihenfolgeOffen ? Startreihenfolge!.IstMensch(konto) : !IstKiHaus(konto);
+
     /// <summary>Fahren die Karren dieses Hauses automatisch (KI-Haus oder Haken <see cref="KarrenAutomatisch"/>)? Später kommt der Meister als dritter Fall dazu.</summary>
     public bool HausFaehrtAutomatisch(Konto konto) => KarrenAutomatisch || IstKiHaus(konto);
 

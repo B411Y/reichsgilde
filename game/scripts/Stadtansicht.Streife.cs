@@ -27,7 +27,7 @@ namespace Reichsgilde;
 public partial class Stadtansicht
 {
     /// <summary>Gassenpunkte bis zu diesem Abstand (Meter) von der Mauer gehören zum Mauerweg.</summary>
-    private const float MauerAbstand = 12f;
+    private const float MauerAbstand = 13f;
 
     /// <summary>Mindestabstand (Meter) zwischen zwei Haltepunkten einer Runde.</summary>
     private const float HalteAbstand = 22f;

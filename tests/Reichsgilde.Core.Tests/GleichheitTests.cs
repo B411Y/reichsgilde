@@ -16,8 +16,8 @@ using Reichsgilde.Core.Zeit;
 /// Im Mehrspieler (Lockstep) gehen nur die Befehle übers Netz; jeder Rechner rechnet die Simulation selbst. Das geht nur, wenn der Kern
 /// deterministisch ist: gleicher Startwert + gleiche Befehle zur gleichen Minute = gleiches Ergebnis, auf Windows wie auf Linux.
 ///
-/// Je Startwert spielt dieselbe Partie dreimal 10 Jahre auf der Greybox-Karte (1 Mensch, 3 KI-Häuser; mehrere Menschen kennt der
-/// Partieaufbau noch nicht), dazu eine Partie 4 Jahre in Köln (drei Marktplätze, Wege über das Pflaster, Fahrzeit nach Weglänge – Befund der
+/// Je Startwert spielt dieselbe Partie dreimal 10 Jahre auf der Greybox-Karte (1 Mensch, 3 KI-Häuser; mehrere Menschen kommen
+/// mit Schritt 1.4 des Mehrspieler-Plans dazu), dazu eine Partie 4 Jahre in Köln (drei Marktplätze, Wege über das Pflaster, Fahrzeit nach Weglänge – Befund der
 /// Prüfung von phase5/gehtempo, 1.11.2026), mit einem festen Befehlsskript des Menschen: kaufen und verkaufen per Karren, einen Zweitbetrieb pachten,
 /// abgeben und wieder erwerben (Löschen und danach Einfügen), Stand, Bewerbung, Geschenk und Stimmen in der Stimmrunde vor der Ratssitzung, Antworten auf Entscheidungen
 /// (Stufe 3: Fragen mit ungerader Nummer beantwortet er, die übrigen laufen ab).

@@ -112,20 +112,25 @@ public static class Startaufstellung
     /// <see cref="Partiebesetzung.VorgabenPruefen"/>.</param>
     /// <param name="spielerhaus">Name des Spielerhauses – den bekommt kein gewürfeltes Haus (<see cref="Starthaus.Gewuerfelt"/>).</param>
     public static Ergebnis Losen(Stadtkarte? karte, Startbelegung start, Wirtschaftsdaten daten, string spielerberuf, Konfession spielerglaube,
-        IReadOnlyList<Starthaus> mitspielend, int zufallsstartwert, IReadOnlyList<Hausvorgabe?>? vorgaben = null, string? spielerhaus = null)
+        IReadOnlyList<Starthaus> mitspielend, int zufallsstartwert, IReadOnlyList<Hausvorgabe?>? vorgaben = null, string? spielerhaus = null) =>
+        Losen(karte, start, daten, new[] { (spielerhaus, spielerberuf, spielerglaube) }, mitspielend, zufallsstartwert, vorgaben);
+
+    /// <summary>Dasselbe mit mehreren Menschen: Name, Beruf und Glaube je Haus – alle Berufe und Namen sind vor dem Los vergeben.</summary>
+    internal static Ergebnis Losen(Stadtkarte? karte, Startbelegung start, Wirtschaftsdaten daten, IReadOnlyList<(string? Haus, string Beruf, Konfession Glaube)> menschen,
+        IReadOnlyList<Starthaus> mitspielend, int zufallsstartwert, IReadOnlyList<Hausvorgabe?>? vorgaben = null)
     {
         var los = Losquelle(zufallsstartwert);
         Hausvorgabe? V(int i) => vorgaben is not null && i < vorgaben.Count ? vorgaben[i] : null;
-        var vergeben = new List<string> { spielerberuf };
+        var vergeben = menschen.Select(m => m.Beruf).ToList();
         vergeben.AddRange(Enumerable.Range(0, mitspielend.Count).Select(i => V(i)?.Beruf).OfType<string>());
         // Namen gewürfelter Häuser: eigene Zufallsquelle, keiner doppelt (Spieler, Häuser der Karte, Vorgaben)
         var namensquelle = Partiebesetzung.Namensquelle(zufallsstartwert);
         var hausnamen = mitspielend.Select((h, i) => V(i)?.Name is { } n ? Partieaufbau.Hausname(n) : h.Name).Where(n => n != "").ToList();
-        if (spielerhaus is not null) hausnamen.Add(spielerhaus);
+        hausnamen.AddRange(menschen.Select(m => m.Haus).OfType<string>());
         var kirchen = new List<Konfession>(); // je Kirche ihr Glaube
         var grenze = daten.Kirche?.KirchenJeGlaube ?? 0;
         bool IstKirche(string beruf) => daten.Kirche is { } k && beruf == k.Beruf;
-        if (IstKirche(spielerberuf)) kirchen.Add(spielerglaube);
+        kirchen.AddRange(menschen.Where(m => IstKirche(m.Beruf)).Select(m => m.Glaube));
 
         // Die Werkstatt in der Stadt: an der Betriebsart erkannt, nicht mehr am Werkstattplatz der Karte (15.11.2026, „nur noch Bauzonen“ –
         // ein gewürfeltes Haus hat keinen Platz mehr; wo es steht, lost das Startortlos).

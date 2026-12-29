@@ -429,12 +429,18 @@ public partial class Stadtansicht
             Profil(5); // Figur bewegen (Pose)
         }
 
-        // Verstorbene und Weggezogene verschwinden. Die Zahl weicht fast immer ab, seit nur sichtbare Figuren gebaut werden (Passantendeckel); die
-        // Einwohner ändern sich aber nur mit einem Takt des Kerns: einmal je Spielminute reicht
-        if ((long)minuteGenau != _verstorbeneGeprueft && einwohner.Count != _passanten.Count)
+        // Verstorbene und Weggezogene verschwinden. Verglichen werden die Nummern, nicht die Anzahl: Zieht im selben Takt jemand weg und jemand zu,
+        // bliebe die Zahl gleich. Die Einwohner ändern sich nur mit einem Takt des Kerns: einmal je Spielminute reicht. Menge und Liste werden
+        // wiederverwendet, die Prüfung legt nichts neu an
+        if ((long)minuteGenau != _verstorbeneGeprueft)
         {
             _verstorbeneGeprueft = (long)minuteGenau;
-            foreach (var nummer in _passanten.Keys.Except(einwohner.Select(e => e.Nummer)).ToList())
+            _einwohnerNummern.Clear();
+            foreach (var e in einwohner) _einwohnerNummern.Add(e.Nummer);
+            _verschwunden.Clear();
+            foreach (var nummer in _passanten.Keys)
+                if (!_einwohnerNummern.Contains(nummer)) _verschwunden.Add(nummer);
+            foreach (var nummer in _verschwunden)
             {
                 MarktstelleRaeumen(_passanten[nummer].Marktstelle, nummer);
                 MarktstelleRaeumen(_passanten[nummer].AlteMarktstelle, nummer);
@@ -498,6 +504,8 @@ public partial class Stadtansicht
     }
 
     private long _verstorbeneGeprueft = -1;
+    private readonly HashSet<int> _einwohnerNummern = new();
+    private readonly List<int> _verschwunden = new();
     private long _passantenBewegtSumme;
     private double _passantenSchlimmstes;
 

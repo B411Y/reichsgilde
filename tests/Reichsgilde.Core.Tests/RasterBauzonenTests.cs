@@ -115,6 +115,64 @@ static class RasterBauzonenTests
             Pruefe.Wahr(leer.Bauzonen.Single() == z, "die Hand-Zone bleibt allein");
         }),
 
+        ("Raster-Bauzonen: jede Änderung von Hand macht aus einer berechneten Zone eine Hand-Zone – Rückgängig, Wiederholen, neue Rechnung", () =>
+        {
+            var wege = new (string Name, Action<Kartenentwurf, EntwurfBauzone> Aendern)[]
+            {
+                ("Ecke verschoben", (e, z) => e.EckeVerschieben(z, 0, z.Ecken[0].X + 2, z.Ecken[0].Z + 2)),
+                ("Ecke eingefügt", (e, z) => e.EckeEinfuegen(z, 1, z.Ecken[0].X + 2, z.Ecken[0].Z + 2)),
+                ("Ecke auf der Kante eingefügt", (e, z) => Pruefe.Wahr(e.EckeEinfuegenBei(z, (z.Ecken[0].X + z.Ecken[1].X) / 2, (z.Ecken[0].Z + z.Ecken[1].Z) / 2) >= 0, "eingefügt")),
+                ("Ecke gelöscht", (e, z) => Pruefe.Wahr(e.EckeLoeschen(z, 0), "gelöscht")),
+                ("verschoben", (e, z) => e.FlaecheVerschieben(z, 2, 0)),
+                ("Lage", (e, z) => e.BauzoneArtSetzen(z, Lage.Mauerring)),
+                ("Kennung", (e, z) => e.BauzoneKennungSetzen(z, "Eigene")),
+                ("nur Werkstätten", (e, z) => e.BauzoneNurSetzen(z, Bauzone.NurWerkstatt)),
+            };
+            foreach (var (name, aendern) in wege)
+            {
+                // aus der Datei geöffnet, damit auch die Vorlage des Eintrags „berechnet“ trägt
+                var probe = Probekarte();
+                probe.BauzonenAusRaster();
+                var e = Kartenentwurf.AusJson(probe.ZuJson(), Katalog.Value);
+                var vorher = e.ZuJson();
+                var zone = e.Bauzonen.First(z => z.Ecken.Count > 3);
+                var andere = e.Bauzonen.Count - 1;
+                aendern(e, zone);
+                Pruefe.Wahr(!zone.Berechnet, $"{name}: nicht mehr berechnet");
+                Pruefe.Gleich(andere, e.Bauzonen.Count(z => z.Berechnet), $"{name}: die übrigen Zonen bleiben berechnet");
+                Pruefe.Gleich(1, e.Geschichte.Schritte, $"{name}: ein Schritt");
+                var nachher = e.ZuJson();
+                Pruefe.Gleich(1, JsonNode.Parse(nachher)!["bauzonen"]!.AsArray().Count(z => z!["berechnet"] is null), $"{name}: auch in der Datei");
+
+                Pruefe.Wahr(e.Geschichte.Rueckgaengig() && zone.Berechnet, $"{name}: Rückgängig stellt „berechnet“ wieder her");
+                Pruefe.Gleich(vorher, e.ZuJson(), $"{name}: Rückgängig");
+                Pruefe.Wahr(e.Geschichte.Wiederholen() && !zone.Berechnet, $"{name}: Wiederholen löscht es erneut");
+                Pruefe.Gleich(nachher, e.ZuJson(), $"{name}: Wiederholen");
+
+                var (ecken, art, kennung, nur) = (zone.Ecken.ToList(), zone.Art, zone.Kennung, zone.Nur);
+                e.BauzonenAusRaster();
+                Pruefe.Wahr(e.Bauzonen.Contains(zone) && zone.Ecken.SequenceEqual(ecken) && (zone.Art, zone.Kennung, zone.Nur) == (art, kennung, nur),
+                    $"{name}: die neue Rechnung lässt die geänderte Zone stehen");
+                Pruefe.Gleich(1, e.Bauzonen.Count(z => !z.Berechnet), $"{name}: nur sie ist von Hand");
+                Pruefe.Gleich(e.Bauzonen.Count, e.Bauzonen.Select(z => z.Kennung).Distinct().Count(), $"{name}: Kennungen eindeutig");
+                var felder = Felder(new[] { zone.Ecken });
+                Pruefe.Wahr(e.Bauzonen.Where(z => z != zone).All(z => !Felder(new[] { z.Ecken }).Overlaps(felder)), $"{name}: keine berechnete Zone liegt darauf");
+            }
+
+            // Ohne wirkliche Änderung bleibt die Zone berechnet und es entsteht kein Schritt; rückgängig gemacht ersetzt die Rechnung sie wieder.
+            var g = Probekarte();
+            g.BauzonenAusRaster();
+            var (text, schritte, erste) = (g.ZuJson(), g.Geschichte.Schritte, g.Bauzonen[0]);
+            g.FlaecheVerschieben(erste, 0, 0);
+            g.BauzoneArtSetzen(erste, erste.Art);
+            Pruefe.Wahr(erste.Berechnet && g.Geschichte.Schritte == schritte, "keine Änderung, kein Schritt");
+            g.FlaecheVerschieben(erste, 2, 0);
+            g.Geschichte.Rueckgaengig();
+            g.BauzonenAusRaster();
+            Pruefe.Wahr(!g.Bauzonen.Contains(erste), "nach Rückgängig ersetzt die Rechnung sie wie zuvor");
+            Pruefe.Gleich(text, g.ZuJson());
+        }),
+
         ("Raster-Bauzonen: Restflächen – zu kleine Stücke „klein“, ohne Karrenstraße „abseits“, im Umland keine, nie auf einer Zone", () =>
         {
             var e = Kartenentwurf.Neu("rest", "Rest", 400, 300, Katalog.Value);
