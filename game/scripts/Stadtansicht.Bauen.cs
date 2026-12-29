@@ -962,13 +962,13 @@ public partial class Stadtansicht
         _bauText.Modulate = farbe.Lightened(0.35f);
     }
 
-    /// <summary>„2 Kulissen, 1 Einwohnerhaus“ – was an der Stelle weicht (für den Umriss und die Platzwahl-Tafel).</summary>
+    /// <summary>„2 Füllhäuser, 1 Einwohnerhaus“ – was an der Stelle weicht (für den Umriss und die Platzwahl-Tafel).</summary>
     public static string AbrissText(IReadOnlyList<Zeilenplatz> weichen)
     {
         var kulissen = weichen.Count(p => p.Zustand == Zeilenzustand.Kulisse);
         var haeuser = weichen.Count(p => p.Zustand == Zeilenzustand.Einwohnerhaus);
         var teile = new List<string>();
-        if (kulissen > 0) teile.Add(kulissen == 1 ? "1 Kulisse" : $"{kulissen} Kulissen");
+        if (kulissen > 0) teile.Add(kulissen == 1 ? "1 Füllhaus" : $"{kulissen} Füllhäuser");
         if (haeuser > 0) teile.Add(haeuser == 1 ? "1 Einwohnerhaus" : $"{haeuser} Einwohnerhäuser");
         return string.Join(", ", teile);
     }
