@@ -48,11 +48,13 @@ static class EssenschattenTests
             Pruefe.Wahr(!teil.Contains("Position"), "ein wandernder Lichtort zeichnete die Schattenkarte jedes Bild neu");
         }),
 
-        ("Essenschatten: Amboss, Trog und Blasebalg werfen ihn, die Esse selbst, Zangen und der Raum nicht", () =>
+        ("Essenschatten: Esse, Rauchfang, Amboss, Trog und Blasebalg werfen ihn, Glut, Zangen und der Raum nicht", () =>
         {
-            foreach (var name in new[] { "Esse", "Esse_40", "Esse_15", "Glutbett", "Rauchfang", "Ausstattung_Zangen", "Ausstattung_Zangen_40", "Raum_Werk", "Decke_Werk", "Tuer_Werk_Lager", "Ausstattung_Halle" })
+            foreach (var name in new[] { "Esse", "Esse_40", "Esse_15", "Esse_35", "Esse_08", "Rauchfang", "Rauchfang_35", "Rauchfang_08" })
+                Pruefe.Wahr(Schmiedmodell.WirftEssenschatten(name), name);
+            foreach (var name in new[] { "Glutbett", "Glutbett_35", "Glutbett_08", "Ausstattung_Zangen", "Ausstattung_Zangen_40", "Raum_Werk", "Decke_Werk", "Tuer_Werk_Lager", "Ausstattung_Halle" })
                 Pruefe.Wahr(!Schmiedmodell.WirftEssenschatten(name), name);
-            foreach (var (datei, zahl) in new[] { (Schmiedmodell.AusstattungEins, 15), (Schmiedmodell.Ausstattung, 2), (Schmiedmodell.Zwei, 3), (Schmiedmodell.Drei, 3) })
+            foreach (var (datei, zahl) in new[] { (Schmiedmodell.AusstattungEins, 19), (Schmiedmodell.Ausstattung, 2), (Schmiedmodell.Zwei, 5), (Schmiedmodell.Drei, 5) })
                 Pruefe.Gleich(zahl, SchmiedAusstattungTests.Lesen(datei).Namen.Where(Schmiedmodell.WirftEssenschatten).Distinct().Count(), datei);
         }),
 
@@ -66,11 +68,39 @@ static class EssenschattenTests
             }
         }),
 
-        ("Essenschatten: Nur das erste Licht wirft ihn, in zwei Durchgängen", () =>
+        ("Essenschatten: Stufe 1 hat zwischen Ziegelwand und Haube keine Stufe, auf der ein schwarzer Streifen läge", () =>
+        {
+            // Von der Glut über die Oberkante der Ziegel: Dahinter muss die Haube sofort beginnen, hinten, links und rechts
+            var haube = SchmiedAusstattungTests.Lesen(Schmiedmodell.AusstattungEins).Teile.Where(t => t.Knoten == "Rauchfang").SelectMany(t => t.Ecken).Where(e => e.Y is > 2.48f and < 2.5f).ToList();
+            foreach (var x in new[] { -3.8f, -3.4f, -2.95f, -2.5f, -2.1f })
+                Pruefe.Wahr(haube.Any(e => MathF.Abs(e.X - x) < 0.2f && e.Z is > -1.56f and < -1.54f), $"hinten bei x = {x}");
+            // An den Seiten je Stelle der Fußlinie: hinten vor den Ziegeln, ab z = -0,8 vor den Pfeilern, die dort 5,5 cm vorspringen
+            foreach (var (z, links, rechts) in new[] { (-1.555f, -3.925f, -1.964f), (-0.86f, -3.925f, -1.964f), (-0.78f, -3.87f, -2.03f), (-0.36f, -3.87f, -2.03f) })
+                foreach (var x in new[] { links, rechts })
+                    Pruefe.Wahr(haube.Any(e => MathF.Abs(e.Z - z) < 0.01f && MathF.Abs(e.X - x) < 0.01f), $"Seite x = {x} bei z = {z}");
+        }),
+
+        ("Essenschatten: Jede Esse wirft ihn, ohne die Verzerrung des DualParaboloid", () =>
         {
             var code = Code("Stadtansicht.Innenmodell.cs");
-            Pruefe.Wahr(code.Contains("var an = i == 0 && Schmiedmodell.EsseWirftSchatten("), "zweite Esse der Stufe 3 ohne");
-            Pruefe.Wahr(code.Contains("rund.OmniShadowMode = OmniLight3D.ShadowMode.DualParaboloid"), "zwei statt sechs Durchgänge");
+            Pruefe.Wahr(code.Contains("var an = Schmiedmodell.EsseWirftSchatten("), "auch die zweite Esse der Stufe 3");
+            Pruefe.Wahr(code.Contains("rund.OmniShadowMode = OmniLight3D.ShadowMode.Cube"), "sonst Lichtlecks an den großen Flächen");
+        }),
+
+        ("Essenschatten: Das versetzte Licht sitzt frei über der Glut, unter dem Rauchfang und hinter der Herdkante", () =>
+        {
+            foreach (var datei in new[] { Schmiedmodell.Eins, Schmiedmodell.Zwei, Schmiedmodell.Drei })
+            {
+                var m = SchmiedAusstattungTests.Lesen(datei);
+                var glut = m.Teile.Where(t => t.Knoten == "Glutbett").Concat(datei == Schmiedmodell.Eins ? SchmiedAusstattungTests.Lesen(Schmiedmodell.AusstattungEins).Teile.Where(t => t.Knoten == "Glutbett") : []).SelectMany(t => t.Ecken).ToList();
+                foreach (var (name, (anker, _)) in m.Lichter.Where(l => l.Value.Art == "Glut"))
+                {
+                    var ort = anker + Schmiedmodell.EssenlichtVersatz;
+                    var (lo, hi) = Kasten(glut.Where(e => MathF.Abs(e.X - ort.X) < 1.5f));
+                    Pruefe.Wahr(ort.X > lo.X && ort.X < hi.X && ort.Z > lo.Z && ort.Z < hi.Z, $"{datei}: {name} nicht über der Glut");
+                    Pruefe.Wahr(ort.Y - hi.Y is > 0.1f and < 0.4f, $"{datei}: {name} {ort.Y - hi.Y} m über der Glut");
+                }
+            }
         }),
 
         ("Essenschatten: In allen drei Stufen sitzt jedes Glutlicht in der Esse", () =>

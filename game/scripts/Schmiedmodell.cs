@@ -185,10 +185,18 @@ public static class Schmiedmodell
     public static float Balgschub(float pumpen, double zug) => 1f + pumpen * (0.08f + 0.085f * (1f - MathF.Cos((float)zug * MathF.Tau)));
 
     /// <summary>
-    /// Die großen Stücke um die Esse, die in ihrem Licht einen sichtbaren Schatten werfen (samt Fernstufen <c>_40</c> und <c>_15</c>): Amboss, Trog und Blasebalg.
-    /// Alles andere zeichnet ihre Schattenkarte nicht: Werkbank und Stabeisen stehen außerhalb ihrer Reichweite, Zangen und Riemen sind zu klein.
+    /// So weit rückt das Licht vom Anker des Modells (Mitte der Glut) nach oben und zur Öffnung hin (m). Die Esse schirmt es ab: Direkt über der Glut käme es
+    /// erst 2,4 m vor dem Sockel auf den Boden, so ab etwa 1,2 m. Es steht für die ganze glühende Fläche samt der hellen Rückwand.
     /// </summary>
-    public static bool WirftEssenschatten(string name) => (name.EndsWith("_40", StringComparison.Ordinal) || name.EndsWith("_15", StringComparison.Ordinal) ? name[..^3] : name) is
+    public static readonly Vector3 EssenlichtVersatz = new(0, 0.14f, 0.15f);
+
+    /// <summary>
+    /// Was im Licht einer Esse Schatten wirft (samt Fernstufen <c>_40</c>, <c>_15</c>, <c>_35</c> und <c>_08</c>): die Esse selbst mit Herdkante, Wangen und Sockel und
+    /// ihr Rauchfang, dazu Amboss, Trog und Blasebalg. So fällt das Licht nur durch die Öffnung in den Raum. Das Glutbett nicht, dicht darüber sitzt das Licht.
+    /// Alles andere zeichnet die Schattenkarte nicht: Werkbank und Stabeisen stehen außerhalb der Reichweite, Zangen und Riemen sind zu klein.
+    /// </summary>
+    public static bool WirftEssenschatten(string name) => (name.Length > 3 && name[^3..] is "_40" or "_15" or "_35" or "_08" ? name[..^3] : name) is
+        "Esse" or "Rauchfang" or // alle Stufen, auch die Nebenesse der Goldschmiede
         "Ausstattung_Amboss" or "Ausstattung_Trog" or "Blasebalg_Gestell" or "Blasebalg_Koerper" or "Blasebalg_Oberbrett" // Stufe 1
         or "Bedienung_Produktion_Amboss" or "Blasebalg_Klein" or "Blasebalg_Gross" or "Grundausstattung" or "Einrichtung_Blasebalg"; // Stufe 2 und 3
 

@@ -21,6 +21,10 @@ python bau.py <teile.json> <neuer Ordner>    # Python 3 mit NumPy und Pillow
 
 Alle Netze stehen im Maß des Raums (X Ost, Y hoch, Z zur Straße, Boden 0,314).
 
+## Haube
+
+Die Innenseiten des Rauchfangs begannen 9 bis 18 cm hinter der Ziegelwand der Esse. Seit die Esse Schatten wirft, lag dort ein schwarzer Streifen. `haube_buendig` schließt die Stufe mit drei Schrägen (56 Dreiecke, dieselbe Textur); das übrige Netz bleibt unverändert.
+
 ## Blasebalg
 
 `balg.py` teilt den Körper, ohne einen Punkt der Ruhestellung zu verschieben. Die Ruhestellung ist der offene Balg.

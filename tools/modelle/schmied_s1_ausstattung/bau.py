@@ -3,7 +3,7 @@
 # teile.json nennt je Teil die Quelldateien (siehe LIESMICH.md); die Quellen liegen im Arbeitsordner der Außenstelle, nicht im Repository.
 # Form, UV und Tangenten der Nahfassung bleiben unverändert. Es ändert sich nur: gleiche Ecken zusammengelegt, Bilder ausgelagert und verkleinert,
 # einfarbige Metallbilder durch Zahlen ersetzt, Fernstufen als Kinder der Nahfassung mit demselben Stoff, der Blasebalg in bewegliche Teile zerlegt
-# (balg.py). In den Fernstufen dazu: verdrehte Ecknormalen gerichtet, der gröbsten fehlten am Blasebalg die Bolzen.
+# (balg.py) und an der Haube die Stufe zur Ziegelwand geschlossen (haube_buendig). In den Fernstufen dazu: verdrehte Ecknormalen gerichtet, der gröbsten fehlten am Blasebalg die Bolzen.
 import io, json, os, struct, sys
 import numpy as np
 from PIL import Image
@@ -235,6 +235,66 @@ def normalen_richten(d):
     return d
 
 
+def haube_buendig(d):
+    """
+    Die Innenseiten der Haube beginnen unten 9 bis 18 cm hinter der Ziegelwand der Esse; auf dieser Stufe lag im Licht der Glut ein schwarzer Streifen.
+    Drei Schrägen (hinten, links, rechts) schließen sie: unten bündig vor den Ziegeln, 42 cm höher an der Haube. Bild, Normale und Tangente kommen von der Haubenfläche
+    dahinter, das übrige Netz bleibt unverändert.
+    """
+    p, mitte = d[..., :3].astype("f8"), d[..., :3].mean(1)
+    n = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    seite = 0.6913 * (mitte[:, 1] - 2.48)
+    unten, oben = 2.485, 2.9
+    # Fußlinie vor den Ziegeln und die Kante an der Haube in 2,9 m Höhe: je Stelle (x, z unten, x, z oben). Vorn springt die Innenseite der Pfeiler 5,5 cm vor.
+    seite_links = [(-3.868, -0.36, -3.836, -0.563), (-3.868, -0.78, -3.836, -0.92), (-3.923, -0.86, -3.836, -1.0), (-3.923, -1.555, -3.836, -1.633)]
+    seite_rechts = [(-5.9 - xu + d_, zu, -5.9 - xo, zo) for (xu, zu, xo, zo), d_ in zip(seite_links, (0, 0, 0.011, 0.011))][::-1]
+    flaechen = {
+        "hinten": ((abs(n[:, 2]) > 0.9) & (mitte[:, 2] < -1.59) & (mitte[:, 2] > -1.66), 2, [seite_links[-1], seite_rechts[0]]),
+        "links": ((abs(n[:, 0]) > 0.6) & (abs(mitte[:, 0] + 4.105 - seite) < 0.04), 0, seite_links),
+        "rechts": ((abs(n[:, 0]) > 0.6) & (abs(mitte[:, 0] + 1.795 + seite) < 0.04), 0, seite_rechts),
+    }
+    neu = [d]
+    for name, (wahl, achse, linie) in flaechen.items():
+        ebene = [a for a in range(3) if a != achse]
+        wand = d[wahl].astype("f8")
+        assert len(wand) > 3, name
+
+        def probe(ort):
+            """Ecke der Haubenfläche (alle 12 Werte) an dieser Stelle, längs der Achse gesehen."""
+            a, b, c = (wand[:, k][:, ebene] for k in range(3))
+            q = np.array([ort[k] for k in ebene])
+            u, v, w = b - a, c - a, q - a
+            nenner = u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]
+            nenner = np.where(abs(nenner) < 1e-12, 1e-12, nenner)
+            s, t = (w[:, 0] * v[:, 1] - w[:, 1] * v[:, 0]) / nenner, (u[:, 0] * w[:, 1] - u[:, 1] * w[:, 0]) / nenner
+            aussen = np.maximum(np.maximum(-s, -t), s + t - 1)
+            i = aussen.argmin()
+            assert aussen[i] < 0.2, (name, ort, aussen[i])
+            return wand[i, 0] * (1 - s[i] - t[i]) + wand[i, 1] * s[i] + wand[i, 2] * t[i]
+        if len(linie) == 2:  # die lange Rückseite in acht Felder teilen
+            linie = [tuple(np.array(linie[0]) * (1 - f) + np.array(linie[1]) * f) for f in np.linspace(0, 1, 9)]
+        breit, hoch, gitter = len(linie) - 1, 2, {}
+        for i, (xu, zu, xo, zo) in enumerate(linie):
+            fuss, kopf = np.array((xu, unten, zu)), np.array((xo, oben, zo))
+            for k in range(hoch + 1):
+                ort = fuss + (kopf - fuss) * k / hoch
+                gitter[i, k] = np.concatenate([ort, probe(ort)[3:]])
+        teil = np.array([[gitter[e] for e in drei] for i in range(breit) for k in range(hoch)
+                         for drei in (((i, k), (i + 1, k), (i + 1, k + 1)), ((i, k), (i + 1, k + 1), (i, k + 1)))])
+        nn = np.cross(teil[:, 1, :3] - teil[:, 0, :3], teil[:, 2, :3] - teil[:, 0, :3])
+        nn = (nn / np.linalg.norm(nn, axis=1, keepdims=True))[:, None]
+        assert (nn[:, 0] * (np.array([-2.95, 1.5, -0.8]) - teil[:, 0, :3])).sum(1).min() > 0, f"{name} zeigt nicht zur Glut"
+        # Licht und Relief wie auf der Haubenfläche dahinter (Normale und Tangente von dort), sonst hebt sich die Schräge als dunkles Feld ab
+        for a, b in ((3, 6), (8, 11)):
+            teil[..., a:b] /= np.linalg.norm(teil[..., a:b], axis=-1, keepdims=True)
+        teil[..., 11] = np.sign(teil[..., 11])
+        assert (teil[..., 3:6] * nn).sum(-1).min() > 0.4, f"{name}: Normale der Haube weicht zu weit ab"
+        neu.append(teil.astype("<f4"))
+        print(f"  Schräge {name}: {len(teil)} Dreiecke, UV {teil[..., 6:8].reshape(-1, 2).min(0).round(3)} bis {teil[..., 6:8].reshape(-1, 2).max(0).round(3)}")
+    return np.concatenate(neu)
+
+
 def main():
     teile, ziel = json.load(open(sys.argv[1], encoding="utf-8")), sys.argv[2]
     os.makedirs(ziel, exist_ok=True)
@@ -247,6 +307,8 @@ def main():
             if endung and "fern" not in dateien:
                 continue
             for name, (d, ort, tangenten) in aufteilen(netze(dateien["fern"] if endung else dateien["nah"]), endung).items():
+                if teil == "rauchfang":
+                    d = haube_buendig(d)
                 punkt = DREHPUNKT.get(name)
                 if punkt:
                     d = d.copy()

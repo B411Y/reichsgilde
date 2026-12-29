@@ -681,10 +681,10 @@ public partial class Stadtansicht
     private const uint Essenwerfer = 1u << 22;
 
     /// <summary>
-    /// Nach den Render-Ebenen: Das Licht der Esse bekommt nur Schatten der großen Stücke um sie herum (<see cref="Schmiedmodell.WirftEssenschatten"/>) und der
+    /// Nach den Render-Ebenen: Das Licht der Esse bekommt nur Schatten der Esse selbst, der großen Stücke um sie herum (<see cref="Schmiedmodell.WirftEssenschatten"/>) und der
     /// Arbeiter (<see cref="EssenwerferSetzen"/>). Wände, Decke, Treppe und Kleinteile bleiben weg: Durch Wände scheint es trotzdem nicht, weil es nur die Ebene
-    /// seines Raums beleuchtet. Auch die Esse selbst nicht, das Licht sitzt knapp über ihren Kohlen. In Stufe 2 steckt der Trog im gemeinsamen Netz der Halle,
-    /// das dafür einen eigenen Schattenwerfer ohne die Zangen am Essensockel bekommt.
+    /// seines Raums beleuchtet. In Stufe 2 steckt der Trog im gemeinsamen Netz der Halle, das dafür einen eigenen Schattenwerfer ohne die Zangen am
+    /// Essensockel bekommt: Sie hängen ganz im Schatten der Herdkante.
     /// </summary>
     private static void EssenschattenAnlegen(ModellRaumDaten md, Node3D wurzel)
     {
@@ -692,8 +692,10 @@ public partial class Stadtansicht
         {
             if (art != LichtArt.Glut) continue;
             licht.ShadowCasterMask = Essenwerfer;
-            if (licht is OmniLight3D rund) rund.OmniShadowMode = OmniLight3D.ShadowMode.DualParaboloid; // zwei Durchgänge statt sechs
+            if (licht is OmniLight3D rund) rund.OmniShadowMode = OmniLight3D.ShadowMode.Cube; // DualParaboloid biegt die großen Flächen der Essen: Streifen an der Wand, Fleck am Boden
             var ort = LageImModell(wurzel, licht).Origin;
+            var v = Schmiedmodell.EssenlichtVersatz;
+            licht.Position += new Vector3(v.X, v.Y, v.Z);
             var flamme = md.Flammen.Where(f => f.Art == SchmiedeEsse()).MinBy(f => LageImModell(wurzel, f).Origin.DistanceSquaredTo(ort));
             md.Essenlichter.Add((licht, RaumKennungVon(RaumSchluesselVon(licht)), flamme));
         }
@@ -723,8 +725,8 @@ public partial class Stadtansicht
     }
 
     /// <summary>
-    /// Jedes Bild im betretenen Haus: Schatten an oder aus, je nach Schattenqualität und gezeigtem Raum (<see cref="Schmiedmodell.EsseWirftSchatten"/>), nur am
-    /// ersten Licht, und bei der Arbeit Licht und Glut im Takt der Flamme (<see cref="Feuer.Lichtfaktor"/>), heller mit jedem Zug am Blasebalg. Es ändert sich
+    /// Jedes Bild im betretenen Haus: Schatten an oder aus, je nach Schattenqualität und gezeigtem Raum (<see cref="Schmiedmodell.EsseWirftSchatten"/>),
+    /// und bei der Arbeit Licht und Glut im Takt der Flamme (<see cref="Feuer.Lichtfaktor"/>), heller mit jedem Zug am Blasebalg. Es ändert sich
     /// nur die Stärke, nicht der Ort: Die Schattenkarte muss dafür nicht neu gezeichnet werden. Der Zwilling für SDFGI bleibt ruhig.
     /// </summary>
     private void EssenlichtNachfuehren(ModellRaumDaten md, double delta)
@@ -738,7 +740,7 @@ public partial class Stadtansicht
         for (var i = 0; i < md.Essenlichter.Count; i++)
         {
             var (licht, raum, flamme) = md.Essenlichter[i];
-            var an = i == 0 && Schmiedmodell.EsseWirftSchatten(Fenster.AktuelleSchattenqualitaet == Schattenqualitaet.Niedrig, raum, _raum?.Kennung);
+            var an = Schmiedmodell.EsseWirftSchatten(Fenster.AktuelleSchattenqualitaet == Schattenqualitaet.Niedrig, raum, _raum?.Kennung);
             if (licht.ShadowEnabled != an) licht.ShadowEnabled = an;
             if (!md.Glueht || flamme is null) continue;
             var staerke = flamme.Lichtfaktor() * Schmiedmodell.Balgschub(i == 0 ? md.Pumpen : 0f, md.Balgzug);
