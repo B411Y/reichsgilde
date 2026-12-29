@@ -119,7 +119,8 @@ public partial class Stadtansicht
     /// <param name="Leerstand">Bretter vor Tür und Fenstern, dunkles Glas statt Fensterlicht, ohne Wappen und Fahne.</param>
     /// <param name="Brand">Brandschaden: rußiges Dach, verkohltes Holz, Rußfahnen an den Wänden.</param>
     /// <param name="Besitzer">Farbe des Besitzers für „Hausfarbe“, Wappen und Fahne; ohne Besitzer verwittertes Holz.</param>
-    private sealed record ModellZustand(int Stufe = 0, int Variante = 0, bool Geruest = false, bool Leerstand = false, bool Brand = false, Color? Besitzer = null, Wappen? Hauswappen = null);
+    private sealed record ModellZustand(int Stufe = 0, int Variante = 0, bool Geruest = false, bool Leerstand = false, bool Brand = false, Color? Besitzer = null, Wappen? Hauswappen = null,
+        (float Dach, float Holz)? Russ = null); // Russ: Anfangsstand des Brandschadens, null = nach dem Feuer am Modell (BrandschadenSetzen)
 
     /// <summary>
     /// Ein eingesetztes Modell: der Wurzelknoten und die eigenen Kopien des Materials „Glut“ (leer, wenn das Modell keins hat) samt ihrer
@@ -270,7 +271,7 @@ public partial class Stadtansicht
         Ladezeit.Dazu("Schattenproxys", proxyUhr);
         var instanz = new ModellInstanz(modell, glut.ToArray(), glutAn, fenster.ToArray());
         ModellMerken(instanz); // für den Blitzschlag: welches Modell steht wo (Stadtansicht.Blitzbrand.cs)
-        if (zustand.Brand) BrandschadenSetzen(instanz, true); // Rußfahnen, verkohltes Holz, geschwärztes Dach (Stadtansicht.Brandschaden.cs)
+        if (zustand.Brand) BrandschadenSetzen(instanz, true, zustand.Russ); // Rußfahnen, verkohltes Holz, geschwärztes Dach (Stadtansicht.Brandschaden.cs)
         return instanz;
     }
 

@@ -58,6 +58,13 @@ static class Dauertestregeln
         var d = w.Daten;
         var s = stand.Wirtschaft!;
 
+        // Stadtwirtschaft.EinwohnerZaehlen: Zwischen zwei Minuten stehen die Marktfaktoren immer so, wie das Laden sie setzt – auch nach einem Befehl
+        double[] Marktfaktoren() => w.Markt.Staende.SelectMany(x => new[] { x.Angebotsfaktor, x.NachfrageFaktor, x.Jahreszeitfaktor, x.Lagefaktor, x.LandhandelAngebot, x.LandhandelNachfrage })
+            .Append(w.Markt.Einwohnerfaktor).Append(w.Markt.Ratsfaktor).ToArray();
+        var faktoren = Marktfaktoren();
+        w.EinwohnerZaehlen(); // ändert nur, wenn die Regel verletzt ist
+        if (!faktoren.SequenceEqual(Marktfaktoren())) Falsch("Marktfaktoren veraltet", "Einwohner, Rat, Jahreszeit, Lagen oder Landhandel anders als nach dem Laden");
+
         // 1. Nur echte Zahlen (NaN und Unendlich schreibt der Spielstand als Text, Speicherung.Optionen: AllowNamedFloatingPointLiterals)
         if (bytes.AsSpan().IndexOf("\"NaN\""u8) >= 0 || bytes.AsSpan().IndexOf("Infinity\""u8) >= 0)
             Falsch("keine Zahl", KeineZahl(JsonNode.Parse(bytes), "") ?? "NaN oder Unendlich im Spielstand");

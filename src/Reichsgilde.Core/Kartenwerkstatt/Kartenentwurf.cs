@@ -1113,7 +1113,11 @@ public sealed partial class Kartenentwurf
         if (!Enthaelt(teil)) throw new ArgumentException($"„{teil.Bezeichnung}“ gehört nicht (mehr) zu diesem Entwurf.", nameof(teil));
         var nachher = (T)teil.KopieTeil();
         aenderung(nachher);
-        return nachher.GleicheWerte(teil) ? null : new TeilAendern("", teil, teil.KopieTeil(), nachher);
+        if (nachher.GleicheWerte(teil)) return null;
+        // Eine von Hand geänderte Bauzone ist nicht mehr „berechnet“: Die nächste Rechnung (BauzonenAusRaster) lässt sie stehen. Alle
+        // Änderungen einer Zone laufen hier durch; das Merkmal gehört zu den Werten vorher/nachher, Rückgängig stellt es wieder her.
+        if (nachher is EntwurfBauzone zone) zone.Berechnet = false;
+        return new TeilAendern("", teil, teil.KopieTeil(), nachher);
     }
 
     /// <summary>„Werkstattplatz1“, „Werkstattplatz2“ … – die kleinste freie Nummer hinter der Kennung aus dem Namen des Bausteins.</summary>

@@ -53,6 +53,10 @@ public partial class Stadtansicht
         public ModellInstanz? Zeile { get; set; }
         /// <summary>Haus der Zeilen, das ein Füllhaus (eigenes Modell) ist: sein Brandschaden (<see cref="ZeilenBrandschadenSetzen"/>), den der Jahreswechsel wieder abnimmt.</summary>
         public ModellInstanz? Fuell { get; set; }
+        /// <summary>Haus der Zeilen: der Knoten des Abschnitts, an dem der Ruß zuletzt angebracht wurde; ist er weg, wurde neu gebaut (<see cref="ZeilenAbschnittWeg"/>).</summary>
+        public Node3D? Abschnitt { get; set; }
+        /// <summary>Haus der Zeilen ohne eigenes Modell: Mitte des berußten Körpers, damit nach einem Neubau kein Nachbar den Ruß bekommt.</summary>
+        public Vector3? Mitte { get; set; }
         public (List<FensterAnker> Fenster, List<DachAnker> Dach)? Anker { get; set; }
     }
 
@@ -132,22 +136,28 @@ public partial class Stadtansicht
                     }
                 }
             }
-            if (a.Hier && a.Modell is null && e.Ziel.Kennung.StartsWith("zeile:", StringComparison.Ordinal) && a.Zeile is null && _zeilenSperren.Count > 0)
+            if (a.Hier && a.Modell is null && e.Ziel.Kennung.StartsWith("zeile:", StringComparison.Ordinal) && a.Zeile is null && _zeilenSperren.Count > 0 && _wohnhaeuserGebaut)
             {
+                // Erst wenn alle Zeilen stehen (beim Einzug entstehen sie nacheinander), sonst fände der Anker nur einen leeren Rahmen; bis dahin fragt jedes Bild neu.
                 // Ein Haus der Zeilen ist Teil eines Abschnittsnetzes: Das Feuer sitzt an einem leeren Knoten, seine Fenster und Dachstellen kommen aus dem Netz der Zeile bzw. dem Füllhaus (ZeilenAnker)
+                a.Fuell = FuellmodellBei(e.Ziel);
                 a.Anker = ZeilenAnker(e.Ziel);
-                a.Zeile = new ModellInstanz(new Node3D { Name = "Zeilenbrand_" + e.Ziel.Kennung.Replace(':', '_') }, Array.Empty<StandardMaterial3D>(), 0f, Array.Empty<(MeshInstance3D, int)>());
-                AddChild(a.Zeile.Wurzel);
+                if (!ZeilenrussUebernehmen(a)) // hat es dort in diesem Jahr schon gebrannt, hängt alles weiter am selben Träger
+                {
+                    a.Zeile = new ModellInstanz(new Node3D { Name = "Zeilenbrand_" + e.Ziel.Kennung.Replace(':', '_') }, Array.Empty<StandardMaterial3D>(), 0f, Array.Empty<(MeshInstance3D, int)>());
+                    AddChild(a.Zeile.Wurzel);
+                }
             }
             if (a.Hier && a.Zeile is { } zeilenhaus && IsInstanceValid(zeilenhaus.Wurzel))
             {
                 var kennung = "blitz:" + e.Ziel.Kennung;
-                if (!_braende.ContainsKey(kennung) && e.BrenntUm(jetzt))
+                if (!_braende.ContainsKey(kennung) && e.BrenntUm(jetzt) && !FuellbrandTeilen(a, kennung))
                     BrandAnbringen(kennung, zeilenhaus, e.Minute, a.Anker);
-                if (!a.Russ && jetzt >= e.Minute)
+                if (a.Russ ? ZeilenAbschnittWeg(a) : jetzt >= e.Minute)
                 {
+                    var erneut = a.Russ;
                     a.Russ = true;
-                    a.Fuell = ZeilenBrandschadenSetzen(zeilenhaus, e.Ziel, a.Anker?.Fenster ?? new List<FensterAnker>()); // Rußhülle bzw. Füllhaus-Schichten über dem Haus (Stadtansicht.Brandhuelle.cs)
+                    ZeilenBrandschadenSetzen(a, zeilenhaus, erneut); // Rußhülle bzw. Füllhaus-Schichten über dem Haus, nach einem Neubau des Abschnitts erneut (Stadtansicht.Brandhuelle.cs)
                 }
             }
             if (a.Hier && a.Modell is { } modell && IsInstanceValid(modell.Wurzel))
@@ -194,12 +204,14 @@ public partial class Stadtansicht
         if (_blitze.Count == 0) return;
         var noch = new HashSet<Blitzeinschlag>(einschlaege, ReferenceEqualityComparer.Instance);
         if (_blitze.Count == noch.Count && _blitze.Keys.All(noch.Contains)) return;
+        // Der Ruß eines Hauses bleibt, solange der Kern dort noch ein anderes Feuer kennt (eines vom späten Abend brennt über den Jahreswechsel)
+        var bleiben = _blitze.Where(x => noch.Contains(x.Key)).Select(x => x.Value).ToList();
         foreach (var (e, a) in _blitze.Where(x => !noch.Contains(x.Key)).ToList())
         {
-            if (a.Russ && a.Modell is { } m && IsInstanceValid(m.Wurzel)) BrandschadenSetzen(m, false);
-            if (a.Fuell is { } fuell && IsInstanceValid(fuell.Wurzel)) BrandschadenSetzen(fuell, false);
+            if (a.Russ && a.Modell is { } m && IsInstanceValid(m.Wurzel) && Russstand.Anderer(bleiben, a, x => x.Russ ? x.Modell?.Wurzel : null) is null) BrandschadenSetzen(m, false);
+            if (a.Russ && a.Fuell is { } fuell && IsInstanceValid(fuell.Wurzel) && Russstand.Anderer(bleiben, a, x => x.Russ ? x.Fuell?.Wurzel : null) is null) BrandschadenSetzen(fuell, false);
             if (a.Kette is not null) LoeschketteEntfernen(a.Kette);
-            if (a.Zeile is { } z && IsInstanceValid(z.Wurzel))
+            if (a.Zeile is { } z && IsInstanceValid(z.Wurzel) && Russstand.Anderer(bleiben, a, x => x.Zeile?.Wurzel) is null)
             {
                 _braende.Remove("blitz:" + e.Ziel.Kennung);
                 _brandgrade.Remove(z.Wurzel.GetInstanceId());
@@ -301,6 +313,10 @@ public partial class Stadtansicht
                 dach.OrderBy(d => Streu(saat + 1, (int)(d.Punkt.X * 10), (int)(d.Punkt.Z * 10))).Take(10).ToList());
     }
 
+    /// <summary>Der Knoten des Abschnitts, zu dem der Körper mit dieser Lage gehört (<see cref="_zeilenKoerper"/>); sonst null.</summary>
+    private Node3D? ZeilenAbschnittVon(Transform3D lage) =>
+        _zeilenKoerper.FirstOrDefault(a => a.Value.Any(k => k.Lage == lage)).Key is { } abschnitt && _zeilenAbschnitte.TryGetValue(abschnitt, out var bau) ? bau.Knoten : null;
+
     /// <summary>
     /// Die Fenster eines Hauses der Zeilen (Stadt-Koordinaten): die Scheiben im Netz seines Abschnitts, die an seinem Körper sitzen und aus ihm hinausschauen. Vorn und hinten reicht der Rand weiter
     /// (das Obergeschoss kragt aus), an den Seiten nur knapp (dort steht der Nachbar).
@@ -308,8 +324,7 @@ public partial class Stadtansicht
     private List<FensterAnker> ZeilenFenster(Transform3D lage, Vector2 halb)
     {
         var fenster = new List<FensterAnker>();
-        var abschnitt = _zeilenKoerper.FirstOrDefault(a => a.Value.Any(k => k.Lage == lage)).Key;
-        if (abschnitt is null || !_zeilenAbschnitte.TryGetValue(abschnitt, out var bau) || bau.Knoten.GetNodeOrNull<MeshInstance3D>("Netz")?.Mesh is not { } netz) return fenster;
+        if (ZeilenAbschnittVon(lage)?.GetNodeOrNull<MeshInstance3D>("Netz")?.Mesh is not { } netz) return fenster;
         for (var i = 0; i < netz.GetSurfaceCount(); i++)
         {
             if (netz.SurfaceGetMaterial(i)?.ResourceName != "Fenster") continue;

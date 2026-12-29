@@ -97,7 +97,7 @@ static class Dauertest
     }
 
     /// <summary>
-    /// Macht aus den ersten <paramref name="anzahl"/> KI-Häusern Häuser von Menschen (mehrere Menschen kennt der Partieaufbau noch nicht): Ohne
+    /// Macht aus den ersten <paramref name="anzahl"/> KI-Häusern Häuser von Menschen (älter als <see cref="NeuePartie.Menschen"/>; so bleiben die Partien der Startzahlen dieselben): Ohne
     /// Rivale entscheidet niemand mehr für sie, sie bekommen Fragen und stimmen selbst. So liegt es auch im Spielstand.
     /// </summary>
     internal static void ZuMenschen(Simulation sim, int anzahl)

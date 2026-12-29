@@ -42,6 +42,12 @@ public static class Zeilenplan
         new("halbling_s3", "halbling", 3, 6f, Tan(50), Tan(45), 0f, true),
     };
 
+    /// <summary>
+    /// Höhe (m), ab der die Straßenseite vorkragt (<see cref="Satz.Krag"/>): das Erdgeschoss abzüglich der 15 cm, um die die Balken unter dem Obergeschoss hängen.
+    /// Die Geschosse müssen zu <c>zeile_module.py</c> passen (Test in ZeilenplanTests).
+    /// </summary>
+    public static float KragAb(Satz satz) => (satz.Name is "mensch_s2" or "mensch_s3" or "elb_s2" ? 3.4f : 3f) - 0.15f;
+
     static float Tan(float grad) => MathF.Tan(grad * MathF.PI / 180f);
 
     public static Satz? SatzVon(string name) => Array.Find(Saetze, s => s.Name == name);

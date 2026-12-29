@@ -22,6 +22,7 @@ public static class Festwimpel
     public const float Reserve = 0.12f;
     public const float Kuerzester = 0.55f, Laengster = 0.65f;
     public const float Stangenhoehe = 5.2f;
+    public const float Stangenradius = 0.07f;
     /// <summary>So viele Stücke hat eine gezeichnete Schnur.</summary>
     public const int Schnurstuecke = 20;
     public const float Schnurradius = 0.022f;

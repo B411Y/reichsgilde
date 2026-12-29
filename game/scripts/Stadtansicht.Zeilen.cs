@@ -338,6 +338,7 @@ public partial class Stadtansicht
         foreach (var detail in _schmiedDetails) detail.Teil.Visible = nah == detail.Nah;
         _zeilenDaecher.RemoveAll(d => !IsInstanceValid(d.Nah));
         foreach (var (n, f) in _zeilenDaecher) { n.Visible = nah && _zeilenFernModus != 1; f.Visible = !nah && _zeilenFernModus != 1; }
+        BrandhuellenStufeSetzen(); // der Ruß auf dem Stroh wechselt mit
         _einzelDaecher.RemoveAll(d => !IsInstanceValid(d.Teil));
         foreach (var (teil, n, f) in _einzelDaecher)
         {
@@ -550,6 +551,8 @@ public partial class Stadtansicht
         List<int>? _fern;
         public bool Leer => _index.Count == 0;
         public int Dreiecke => _index.Count / 3;
+        /// <summary>So viele Einträge hat die Eckenfolge bisher: Anfang und Ende eines Hauses für den Ruß (<see cref="Brandausschnitt"/>).</summary>
+        public int Laenge => _index.Count;
 
         public void Hinzu(Godot.Collections.Array felder, Transform3D lage, Color c0, Color c1, Traufprofil profil, Abschluss hinten = Abschluss.Frei, int grundzahl = 0)
         {
