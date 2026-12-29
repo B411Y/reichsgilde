@@ -201,6 +201,7 @@ public partial class Stadtansicht
             return;
         }
         _wsFelsRadiert = FelsUmschaltRadiert;
+        if ((_wsFelsRadiert || FelsModus == FelsArt.Radieren) && RadierenGesperrt()) return;
         FelsStrichStarten(_wsFelsRadiert ? FelsRadierer with { Ausduennen = false } : FelsPinsel);
         FelsStrichPunkt(boden);
     }
