@@ -500,3 +500,10 @@ Beschreibung: [architektur/kern.md](../architektur/kern.md), „Mehrere Menschen
 | Niemand mit Kennung | Bei mehreren Menschen ohne jede Kennung gibt das Laden kein Haus zurück statt das dessen, der gespeichert hat; mit einer Kennung im Aufruf auch dann, wenn die Liste fehlt oder gekürzt ist (mehr als ein Haus ohne KI). Im Einzelspiel bleibt es beim `Spielerkonto`. | 28.12.2026 |
 | Prüfsumme | `EndetOhneMenschen` zählt mit. Ausgeschaltet steht das Feld nicht im JSON: Alle festgehaltenen Werte und Partien ohne die Regel bleiben gleich. | 28.12.2026 |
 | Zustandsänderer (0.8) | `internal`, wo nur der Kern sie braucht. `KarteSetzen` und `KontoEroeffnen` bleiben öffentlich für `tools/Kartenbau`. | 28.12.2026 |
+
+### Sichtbarkeit des letzten Gerichtstags (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Gericht und Jahresbericht | Beide fragen mit LetzterGerichtstagFuer das eigene Haus ab. Urteile und Einstellungen sind öffentlich. Spitzelberichte und Gerüchte aus der dunklen Ecke sieht nur das Haus der jeweiligen Meldung. Der Jahresbericht zeigt die ersten sechs sichtbaren Zeilen. | 29.12.2026 |
+| Spielstand | Zu jedem Text steht die Kontonummer des Empfängers oder null für öffentlich. Fehlt die Zuordnung in einem alten Stand, bleibt der Bericht bis zum nächsten Gerichtstag leer. | 29.12.2026 |

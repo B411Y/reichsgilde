@@ -1033,6 +1033,10 @@ public sealed record JustizStand
     public Dictionary<string, int> KerkerBis { get; init; } = new();
     public List<string> LetzterGerichtstag { get; init; } = new();
 
+    /// <summary>Je Text die Kontonummer oder null für öffentlich. Fehlt die Liste, ist die Sichtbarkeit unbekannt.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<int?>? GerichtstagEmpfaenger { get; init; }
+
     /// <summary>Häuser, über die am letzten Gerichtstag ein Spitzel berichtet hat (Kontonummern).</summary>
     public List<int> Beobachtet { get; init; } = new();
     public List<UrteilStand> LetzteUrteile { get; init; } = new();

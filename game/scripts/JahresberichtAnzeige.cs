@@ -161,11 +161,11 @@ public partial class JahresberichtAnzeige : PanelContainer
         }
 
         // ── Gericht ──
-        if (w.Justiz.IstAktiv && w.Justiz.LetzterGerichtstag.Count > 0)
+        if (w.Justiz.IstAktiv && w.Justiz.LetzterGerichtstagFuer(spieler) is { Count: > 0 } gerichtstag)
         {
             _inhalt.AddChild(new HSeparator());
             Text("Gerichtstag", 16);
-            foreach (var eintrag in w.Justiz.LetzterGerichtstag.Take(6))
+            foreach (var eintrag in gerichtstag.Take(6))
                 Text("• " + eintrag, 13, eintrag.Contains(spieler.Inhaber) ? null : Grau);
         }
 
