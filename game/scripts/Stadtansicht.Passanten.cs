@@ -603,7 +603,7 @@ public partial class Stadtansicht
             var warSichtbar = p.Knoten.Visible;
             // Markt v3: eine Stelle nur belegen, wer noch nicht zu sehen war (nach dem Laden); wer schon am Platz steht (Markt war voll), geht nach seiner
             // Pause zu einer frei gewordenen Stelle hin, statt dorthin zu springen
-            if (stelle < 0 && losgegangen && (MarktV2 || !warSichtbar)) stelle = p.Marktstelle = MarktstelleBelegen(e.Nummer, weg?.Ankunft ?? 0, MarktFuer(e));
+            if (stelle < 0 && losgegangen && (MarktV2 || !warSichtbar)) stelle = p.Marktstelle = MarktstelleBelegen(e.Nummer, weg?.Ankunft ?? 0, MarktFuer(e), e.Volk);
             var angekommen = p.Stand != stand;
             // Markt v3: nach der Pause zum nächsten Ziel (vor dem Losgehen des Kerns nicht – dann steht sie, bis sie den Markt verlässt)
             if (!MarktV2 && losgegangen && Bummeln(p, e, stelle, angekommen, minuteGenau)) return;
@@ -652,8 +652,8 @@ public partial class Stadtansicht
         var (ort, blick) = MarktstelleLage(stelle, minuteGenau);
         // Auf der Bank: die Hüfte auf Sitzhöhe – kleine Völker sitzen höher und lassen die Beine baumeln
         if (s.Bewegung == "Sitzen") ort.Y = Mathf.Max(s.Platz?.HoeheBei(ort.X, ort.Z) ?? _marktY, s.Ort.Y - (figur.Kniehoehe - 0.02f));
-        else if (!MarktV2) ort = AufFuss(ort); // v3: stehend auf dem Boden wie beim Gehen (kein Höhensprung bei Ankunft und Abgang)
-        StandStellen(p, s.Bewegung == "Sitzen" ? ort : MarktAbstandHalten(p, ort, stelle));
+        else if (!MarktV2 && s.Stufe <= 0) ort = AufFuss(ort); // v3: stehend auf dem Boden wie beim Gehen (kein Höhensprung bei Ankunft und Abgang)
+        StandStellen(p, s.Bewegung == "Sitzen" || s.Stufe > 0 ? ort : MarktAbstandHalten(p, ort, stelle));
         if (p.Beiseite.Versatz != p.Beiseite.Ziel) return; // sie tritt gerade beiseite oder zurück: Blick und Bewegung gehören dem Schritt
         if (!MarktV2 && s.Art is Marktbummel.Art.Gruppe or Marktbummel.Art.Schauen or Marktbummel.Art.Brunnen or Marktbummel.Art.Rand)
         {
@@ -853,7 +853,7 @@ public partial class Stadtansicht
         else (p.VersatzJetzt, p.Geschwindigkeit) = (Vector3.Zero, Vector3.Zero);
         hier = MarktAbstandHalten(p, hier); // nie in Stände, Bänke, Brunnen (Stadtansicht.Marktabstand.cs)
         p.KlappbrueckeHalt = KlappbrueckePassantHalt(p, ref hier);   // Schranke zu: Figur wartet nur zum Anschauen (Stadtansicht.Klappbruecke.cs)
-        p.Knoten.Position = AufFuss(hier); // auf Gelände auf dem Boden (Stadtansicht.Gelaende.cs)
+        p.Knoten.Position = AufTritt(p, AufFuss(hier)); // auf Gelände auf dem Boden (Stadtansicht.Gelaende.cs)
         var war = p.Knoten.Visible;
         p.Knoten.Visible = true;
         // An der Tür (Schicht 4): Wer drinnen losgeht und dort warten muss, weil gerade jemand aus derselben Tür tritt, bleibt so lange drinnen; wer an
@@ -968,7 +968,7 @@ public partial class Stadtansicht
         var richtung = weiter - hier;
         if (richtung.X * richtung.X + richtung.Z * richtung.Z > 1e-6f) p.Knoten.Rotation = new Vector3(0, Mathf.Atan2(richtung.X, richtung.Z), 0);
         (p.VersatzJetzt, p.Geschwindigkeit, p.WartetDrinnen) = (Vector3.Zero, Vector3.Zero, false);
-        p.Knoten.Position = AufFuss(hier);
+        p.Knoten.Position = AufTritt(p, AufFuss(hier));
         p.Knoten.Visible = true;
         if (p.Figur is { } figur) BewegungSetzen(figur, p.Gebeugt ? "Gebeugt" : p.Traegt ? "Tragen" : "Gehen");
     }
@@ -1189,9 +1189,9 @@ public partial class Stadtansicht
     {
         MarktstelleRaeumen(p.AlteMarktstelle, e.Nummer);
         p.AlteMarktstelle = -1;
-        if (weg.Von.Ort == Stadtort.Markt) p.AlteMarktstelle = p.Marktstelle >= 0 ? p.Marktstelle : MarktstelleBelegen(e.Nummer, weg.Abmarsch, MarktFuer(e));
+        if (weg.Von.Ort == Stadtort.Markt) p.AlteMarktstelle = p.Marktstelle >= 0 ? p.Marktstelle : MarktstelleBelegen(e.Nummer, weg.Abmarsch, MarktFuer(e), e.Volk);
         else MarktstelleRaeumen(p.Marktstelle, e.Nummer);
-        p.Marktstelle = weg.Nach.Ort == Stadtort.Markt ? MarktstelleBelegen(e.Nummer, weg.Ankunft, MarktFuer(e)) : -1;
+        p.Marktstelle = weg.Nach.Ort == Stadtort.Markt ? MarktstelleBelegen(e.Nummer, weg.Ankunft, MarktFuer(e), e.Volk) : -1;
 
         return PfadBauen(weg, e, p, weg.Abmarsch, weg.Ankunft);
     }

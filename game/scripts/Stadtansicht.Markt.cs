@@ -1,4 +1,5 @@
 using Godot;
+using Reichsgilde.Core;
 using Reichsgilde.Core.Bauen;
 using Reichsgilde.Core.Wirtschaft;
 
@@ -33,6 +34,10 @@ public partial class Stadtansicht
         public MarktplatzAnsicht? Platz { get; init; }
         /// <summary>Was man dort tut (Markt v3, Stadtansicht.Marktbummel.cs): Stand, Gespräch, Brunnen, Brunnenrand, Bank, Schauen.</summary>
         public Marktbummel.Art Art { get; init; } = Marktbummel.Art.Schauen;
+        /// <summary>Höhe der Stufe am Verkaufswagen, auf der man dort steht (Meter; 0 = auf dem Pflaster).</summary>
+        public float Stufe { get; init; }
+        /// <summary>Für welche Völker die Stelle ist (null = für alle).</summary>
+        public Func<Volk, bool>? Fuer { get; init; }
     }
 
     /// <summary>
@@ -121,6 +126,8 @@ public partial class Stadtansicht
         public MarktplatzAnsicht? Platz { get; init; }
         /// <summary>Die Stellen der Kunden vor dem Stand (Indizes in <see cref="_marktstellen"/>).</summary>
         public List<int> Kunden { get; } = new();
+        /// <summary>Einer der neuen Stände oder Verkaufswagen am Heumarkt (Stadtansicht.Marktstaende.cs); sonst null.</summary>
+        public Neustand? Neu { get; init; }
     }
 
     /// <summary>Die acht Auslagen des Baukastens, je ein Handwerk (die Rohstoffe aus dem Umland zusammen).</summary>
@@ -153,8 +160,10 @@ public partial class Stadtansicht
             var anker = platz.Wurzel.GetChildren().OfType<Node3D>().Where(k => k.Name.ToString().StartsWith("Anker_"))
                              .ToDictionary(k => k.Name.ToString(), k => ansicht.AufPflaster(platz.Wurzel.Transform * k.Transform));
             BrunnenAmHang(platz.Wurzel, ansicht);
-            for (var n = 1; anker.TryGetValue($"Anker_Stand{n}", out var lage); n++)
-                StandAufbauen(lage, n - 1, ansicht);
+            if (ansicht.HatRing) NeueStaendeAufbauen(ansicht); // sechs Stände und zwei Verkaufswagen (Stadtansicht.Marktstaende.cs)
+            else
+                for (var n = 1; anker.TryGetValue($"Anker_Stand{n}", out var lage); n++)
+                    StandAufbauen(lage, n - 1, ansicht);
             // Nur ein Entnahmeplatz an der Front statt der vier alten Beckenanker.
             if (platz.Wurzel.FindChild("Wasser_Entnahme", true, false) is Node3D entnahme)
             {
@@ -294,7 +303,7 @@ public partial class Stadtansicht
     /// (Hauptmenü), liegt auf jedem Stand eine andere Auslage.</summary>
     private void StandAufbauen(Transform3D lage, int nummer, MarktplatzAnsicht platz)
     {
-        var form = Standmarkise.Form(nummer, platz.HatRing); // Standform je Stellplatz (Karrenabstand.cs, auch für die Markisen der Karren)
+        var form = Standmarkise.Form(nummer); // Standform je Stellplatz (Karrenabstand.cs, auch für die Markisen der Karren)
         if (ModellEinsetzen("gebaeude/marktstaende", this, lage.Origin, new ModellZustand()) is not { } modell) return;
         if (platz.Boden is { } boden && modell.Wurzel.GetNodeOrNull<MeshInstance3D>(form)?.GetAabb() is { } mass)
         {
@@ -347,11 +356,16 @@ public partial class Stadtansicht
     }
 
     /// <summary>Legt die Auslage des Stands auf und stellt den Verkäufer dahinter – oder räumt beides weg. Nur bei einer Änderung.</summary>
-    private static void StandZeigen(StandAnsicht stand, bool offen)
+    private void StandZeigen(StandAnsicht stand, bool offen)
     {
         var auslage = offen ? stand.Auslage : null;
         if (stand.Gezeigt == auslage) return;
         stand.Gezeigt = auslage;
+        if (stand.Neu is { } neu)
+        {
+            NeuenStandZeigen(neu, auslage is not null);
+            if (neu.Plan.Wagen) return; // seinen Verkäufer stellt WagenverkaeuferStellen
+        }
         foreach (var (name, teil) in stand.Auslagen) teil.Visible = name == auslage;
         if (stand.VerkaeuferKnoten is { } knoten) knoten.Visible = auslage is not null;
     }
@@ -367,11 +381,15 @@ public partial class Stadtansicht
             if (_auslagenGeprueft < 0) foreach (var stand in _marktstaende) stand.Auslage = null;
             _auslagenGeprueft = zehntel;
             AuslagenVerteilen(w);
+            MarktangebotLesen(w);
         }
         _marktOffen = w.IstArbeitszeit(_simulation.Zeit);
+        StandstufenStellen();
         foreach (var stand in _marktstaende)
         {
-            StandZeigen(stand, _marktOffen);
+            var offen = _marktOffen;
+            if (stand.Neu is { Plan.Wagen: true } wagen) offen = WagenverkaeuferStellen(stand, wagen, _marktOffen && stand.Auslage is not null, sekunden);
+            StandZeigen(stand, offen);
             if (stand.Gezeigt is null || stand.VerkaeuferKnoten is not { } knoten || stand.Verkaeufer is not { } verkaeufer) continue;
             // Steht ein Kunde da, redet der Verkäufer mit ihm.
             BewegungSetzen(verkaeufer, stand.Kunden.Any(k => MarktV2 ? _marktBelegt[k] >= 0 : StelleBesetzt(k)) ? "Reden" : "Stehen"); // v3: erst, wenn der Kunde da ist
@@ -383,8 +401,8 @@ public partial class Stadtansicht
     /// Welche Waren auf den Ständen liegen. Zuerst bekommen Handwerke einen Stand, die im letzten Spieljahr (19 Spielstunden) etwas auf den Markt gebracht
     /// haben (Verkäufe der Häuser, nach Wert); dann füllt die Grundversorgung der Stadt (Gesamtangebot ohne die Verkäufe der Häuser, nach Wert)
     /// die übrigen Stände. Ein Stand behält seine Auslage, solange sie da ist; eine verkaufte Ware verdrängt bei Bedarf die kleinste
-    /// Grundversorgung. Bei sieben Ständen und acht Warengruppen fehlt am ersten Tag meist die kleinste; bei zwölf Ständen (Ringplatz) liegen die
-    /// reichlichsten auf einem zweiten Stand.
+    /// Grundversorgung. Bei sieben Ständen und acht Warengruppen fehlt am ersten Tag meist die kleinste. Am Heumarkt hat jedes Handwerk seinen
+    /// festen Stand (<see cref="Marktstandplan"/>); er ist leer, wenn von seinen Waren nichts auf den Markt kommt.
     /// </summary>
     private void AuslagenVerteilen(Stadtwirtschaft w)
     {
@@ -404,8 +422,12 @@ public partial class Stadtansicht
         // Ein Markt der Stadt: Jeder Platz verteilt dieselben Waren auf seine eigenen Stände (gleiche Reihenfolge, also auf jedem Platz dasselbe Angebot)
         foreach (var staende in _marktstaende.GroupBy(s => s.Platz?.Nummer ?? 0).Select(g => g.ToList()))
         {
-            // Der Ringplatz hat mehr Stände (zwölf) als es Warengruppen gibt: Nur dort liegen die reichlichsten Waren auf einem zweiten Stand
-            var auslagen = Marktauslage.Verteilen(staende.Select(s => s.Auslage).ToList(), verkauft, versorgung, zweitstaende: staende[0].Platz?.HatRing ?? false);
+            if (staende[0].Neu is not null)
+            {
+                foreach (var s in staende) s.Auslage = verkauft.ContainsKey(s.Neu!.Plan.Auslage) || versorgung.ContainsKey(s.Neu.Plan.Auslage) ? s.Neu.Plan.Auslage : null;
+                continue;
+            }
+            var auslagen = Marktauslage.Verteilen(staende.Select(s => s.Auslage).ToList(), verkauft, versorgung, zweitstaende: false);
             for (var i = 0; i < staende.Count; i++) staende[i].Auslage = auslagen[i];
         }
         var nachher = string.Join(", ", _marktstaende.Select(s => s.Auslage ?? "–"));
@@ -653,11 +675,11 @@ public partial class Stadtansicht
     /// zu einer Plauderrunde, in der schon jemand steht – allein redet keiner gern. Kundenplätze gibt es nur an belegten Ständen.
     /// −1, wenn der Markt voll ist (dann steht er irgendwo zwischen den Ständen).
     /// </summary>
-    private int MarktstelleBelegen(int nummer, long zeitpunkt, MarktplatzAnsicht? platz = null)
+    private int MarktstelleBelegen(int nummer, long zeitpunkt, MarktplatzAnsicht? platz, Volk volk)
     {
-        if (!MarktV2) return BummelBelegen(nummer, zeitpunkt, 0, platz); // Markt v3: erstes Ziel wie jedes weitere (Stadtansicht.Marktbummel.cs)
+        if (!MarktV2) return BummelBelegen(nummer, zeitpunkt, 0, platz, volk); // Markt v3: erstes Ziel wie jedes weitere (Stadtansicht.Marktbummel.cs)
         // Nur die Stellen des Platzes, zu dem der Einwohner geht (ohne Angabe alle)
-        var stellen = Enumerable.Range(0, _marktstellen.Count).Where(k => platz is null || _marktstellen[k].Platz == platz).ToArray();
+        var stellen = Enumerable.Range(0, _marktstellen.Count).Where(k => (platz is null || _marktstellen[k].Platz == platz) && _marktstellen[k].Fuer?.Invoke(volk) != false).ToArray();
         var anzahl = stellen.Length;
         if (anzahl == 0) return -1;
         var zahl = Streuung(nummer, zeitpunkt);

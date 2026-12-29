@@ -94,6 +94,7 @@ public partial class Stadtansicht
             else Umriss(0, 0.1f, 1.45f, 0.9f);
             if (Standmarkise.Markise(form, new(lage.Origin.X, lage.Origin.Z), new(ux.X, ux.Z), su, sv) is { } plane) liste.Add(plane);
         }
+        liste.AddRange(_standSperren.Where(s => s.Platz == platz).Select(s => s.Flaeche));
         return liste;
     }
 }

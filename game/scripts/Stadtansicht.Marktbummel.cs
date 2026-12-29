@@ -1,4 +1,5 @@
 using Godot;
+using Reichsgilde.Core;
 using Reichsgilde.Core.Buerger;
 
 namespace Reichsgilde;
@@ -77,6 +78,7 @@ public partial class Stadtansicht
             if (form == "Stand_Karren") { Umriss(0, 0, 1.35f, 0.92f); Umriss(-1.83f, 0, 0.55f, 0.55f); }
             else Umriss(0, 0.1f, 1.45f, 0.9f); // vorn bis 1,0 m: der angelehnte Mühlstein der Steinauslage
         }
+        foreach (var s in _standSperren) if (s.Platz == platz && s.Leute) flaeche.Stand(s.Flaeche);
         Marktflaeche.NetzAus = Wasserarten.Startoption("passantennetz") is "aus";
         if (!Marktflaeche.NetzAus) flaeche.Vorbereiten(FlaecheFrei); // das Wegenetz einmal beim Laden (Marktflaeche.NetzPfad), nicht beim ersten Weg
         platz.Flaeche = flaeche;
@@ -322,11 +324,11 @@ public partial class Stadtansicht
     /// Markt v3: Sucht für einen Einwohner eine freie Stelle auf dem Platz, als sein <paramref name="zaehler"/>-tes Ziel seit der Ankunft
     /// (<see cref="Marktbummel.Waehlen"/>), nicht <paramref name="ausser"/>, und belegt sie. −1, wenn alles voll ist.
     /// </summary>
-    private int BummelBelegen(int nummer, long ankunft, int zaehler, MarktplatzAnsicht? platz, int ausser = -1)
+    private int BummelBelegen(int nummer, long ankunft, int zaehler, MarktplatzAnsicht? platz, Volk volk, int ausser = -1)
     {
         platz ??= _maerkte.FirstOrDefault();
         if (platz is null) return -1;
-        var stellen = Enumerable.Range(0, _marktstellen.Count).Where(k => _marktstellen[k].Platz == platz && k != ausser && MarktstelleFrei(k)).ToList();
+        var stellen = Enumerable.Range(0, _marktstellen.Count).Where(k => _marktstellen[k].Platz == platz && k != ausser && _marktstellen[k].Fuer?.Invoke(volk) != false && MarktstelleFrei(k)).ToList();
         if (stellen.Count == 0) return -1;
         var wahl = Passantenspur.Bruchteil(nummer, 7000 + zaehler * 13 + (int)(ankunft % 997));
         // Ein anderer Stand als zuletzt (sonst stünde sie nur einen Platz weiter am selben Tisch)
@@ -455,7 +457,7 @@ public partial class Stadtansicht
         _bummelVersuche++;
         if (platz?.Flaeche is not { } flaeche) { (p.BummelBis, p.AlleinSeit) = (minuteGenau + 30, minuteGenau); return false; }
         var zaehler = p.BummelZaehler + 1;
-        var ziel = BummelBelegen(p.Nummer, p.BummelAnkunft, zaehler, platz, alt);
+        var ziel = BummelBelegen(p.Nummer, p.BummelAnkunft, zaehler, platz, e.Volk, alt);
         if (ziel < 0) { (p.BummelBis, p.AlleinSeit) = (minuteGenau + 10, minuteGenau); return false; }
         MarktstelleRaeumen(alt, p.Nummer);
         p.Marktstelle = ziel;
@@ -674,6 +676,7 @@ public partial class Stadtansicht
             if (form == "Stand_Karren") { Umriss(0, 0, 1.35f, 0.92f); Umriss(-1.83f, 0, 0.55f, 0.55f); }
             else Umriss(0, 0.1f, 1.45f, 0.9f); // vorn bis 1,0 m: der angelehnte Mühlstein der Steinauslage
         }
+        foreach (var s in _standSperren) if (s.Platz == platz && s.Leute) f.Stand(s.Flaeche);
         return _messFlaechen[platz] = f;
     }
 
