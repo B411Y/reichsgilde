@@ -23,7 +23,7 @@ static class SchlusspruefungTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Schlussprüfung: Wird eine brennende Werkstatt ausgebaut, nennt „brennt nicht mehr“ den neuen Betriebsnamen", () =>
+        ("Schlussprüfung: Eine brennende Werkstatt wird nicht ausgebaut, „brennt nicht mehr“ nennt ihren Namen, danach ändert der Ausbau ihn (BS-5)", () =>
         {
             const string alt = "\"blitz\": {\n    \"chance\": 0.25,";
             var json = Testdaten.WirtschaftJson;
@@ -39,13 +39,21 @@ static class SchlusspruefungTests
             spieler.GradSetzen(b.Artdaten.Beruf, 5);
             Ok(sim.Bote.SofortAusfuehren(spieler, new EntwicklerBlitz("werkstatt")));
             var brand = w.Blitz.Einschlaege.Single();
-            Ok(w.Ausfuehren(spieler, new BetriebAusbauen(b.Name)));
-            Pruefe.Wahr(b.Name != vorher, $"Gegenprobe: Der Ausbau ändert den Namen ({b.Name})");
+            var (stufe, geld) = (b.Stufe, spieler.Vermoegen);
+            var imBrand = w.Ausfuehren(spieler, new BetriebAusbauen(b.Name));
+            Pruefe.Wahr(!imBrand.Erfolg, "kein Ausbau im Brand");
+            Pruefe.Gleich("Hier brennt es noch.", imBrand.Meldung);
+            Pruefe.Gleich(vorher, b.Name);
+            Pruefe.Gleich(stufe, b.Stufe);
+            Pruefe.Gleich(geld, spieler.Vermoegen, "kein Geld abgezogen");
             var meldungen = new List<string>();
             w.Meldung += m => meldungen.Add(m);
             BisMinute(sim, brand.BrandEnde + 1);
             var aus = meldungen.Single(m => m.Contains(" brennt nicht mehr"));
-            Pruefe.Wahr(aus.StartsWith(char.ToUpper(b.Name[0], CultureInfo.InvariantCulture) + b.Name[1..], StringComparison.Ordinal), aus);
+            Pruefe.Wahr(aus.StartsWith(char.ToUpper(vorher[0], CultureInfo.InvariantCulture) + vorher[1..], StringComparison.Ordinal), aus);
+            Ok(w.Ausfuehren(spieler, new BetriebAusbauen(b.Name)));
+            Pruefe.Wahr(b.Name != vorher, $"Gegenprobe: Der Ausbau ändert den Namen ({b.Name})");
+            Pruefe.Gleich(stufe + 1, b.Stufe);
         }),
 
         ("Schlussprüfung: Befehl und Stadt melden beim Ausbau denselben Satz, er gehört zu „Vom Bau“ und nennt Kosten, Plätze, Waren und neuen Namen", () =>
