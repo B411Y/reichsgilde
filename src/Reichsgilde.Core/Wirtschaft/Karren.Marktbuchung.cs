@@ -20,6 +20,12 @@ public sealed partial class Karren
     /// <summary>Steht er an einem Handelsort: selbst gefahren (<see cref="KarrenZustand.AmMarkt"/>) oder nach dem Handel verweilend?</summary>
     internal bool StehtAmHandelsort => Zustand == KarrenZustand.AmMarkt || (Zustand == KarrenZustand.ZumMarkt && VerweiltBis is not null);
 
+    /// <summary>
+    /// Steht er mit gebuchter Abfahrt am Betrieb oder am Handelsort, hat die Fahrt also noch nicht begonnen? Dann nennt <see cref="ZustandText"/> die Abfahrt
+    /// („wartet, fährt um 13:57 zum Markt“). Für die Karrenliste.
+    /// </summary>
+    public bool WartetAufAbfahrt => !Unterwegs && Buchung is { } b && (!b.Losgefahren || StehtAmHandelsort && b.HaltBis is not null);
+
     /// <summary>Selbst gefahren: Die neue Buchung gilt, er wartet auf seine Abfahrt.</summary>
     internal void AufAbfahrtWarten() => _wareWartetSeit = null;
 
