@@ -52,13 +52,13 @@ public partial class Stadtansicht
             var kopf = Karrenblende.Kopf(typ, (float)lauf.Deichsel);
             var (hier, kurs) = bahn(a.BahnMeter);
             // Die Bahn zählt je nach Fahrt vom oder zum Hof aufwärts oder abwärts
-            var vor = System.Numerics.Vector2.Dot(bahn(a.BahnMeter + 0.2f).Zug - hier, kurs) >= 0 ? 1f : -1f;
+            var vor = a.Gebucht is not null || System.Numerics.Vector2.Dot(bahn(a.BahnMeter + 0.2f).Zug - hier, kurs) >= 0 ? 1f : -1f;
             var halb = Karrenblende.Breite(typ) / 2;
             var ende = s.Tempo < 0.05f ? 1f : 14f;
             // Am Markt biegt er vom Wartepunkt auf einen Platz ab; welcher, steht erst dort fest, aber alle Einfahrten beginnen gleich: die zum hintersten zählt schon vorher
             Parkbahn? einfahrt = null;
             var abzweig = 0f;
-            if (a.Fahrt.Phase == Karrenphase.Hin && Marktparkplaetze.HatPlatz(typ) && (a.Sonder ? a.SonderWeg : a.WegRef) is { } weg && MarktanfahrtVon(weg, typ, a.Spur) is { } anfahrt
+            if (a.Gebucht is null && a.Fahrt.Phase == Karrenphase.Hin && Marktparkplaetze.HatPlatz(typ) && (a.Sonder ? a.SonderWeg : a.WegRef) is { } weg && MarktanfahrtVon(weg, typ, a.Spur) is { } anfahrt
                 && WegLaenge(weg) - Marktparkplaetze.WartenVor - a.Meter - (float)lauf.Deichsel is var bisDort && bisDort < ende)
                 (einfahrt, abzweig) = (Marktparkplaetze.Einfahrt(anfahrt.Zufahrt, anfahrt.Zufahrt.Plaetze[^1]), bisDort);
             for (var m = 0f; m < ende; m += Karrenausweichen.Stueck)
@@ -70,6 +70,7 @@ public partial class Stadtansicht
                     continue;
                 }
                 var (ort, richtung) = bahn(a.BahnMeter + vor * (kopf + s.Tempo * sekunden + m + Karrenausweichen.Stueck / 2));
+                if (a.Gebucht?.Fahrt.Zurueck(a.BahnMeter + m) == true) ort -= richtung * (kopf + kopf + (float)lauf.Deichsel + Karrenabstand.KarrenGespann(typ).Hinten); // rückwärts ist das Heck vorn
                 s.Teile.Add(new(ort.X, ort.Y, richtung.X, richtung.Y, Karrenausweichen.Stueck / 2 + 0.1f, halb));
             }
         }
@@ -97,6 +98,7 @@ public partial class Stadtansicht
     private Karrenvorlauf? WagenVorausrechnen(Karren karren, KarrenAnsicht a, Gespannlauf lauf, float sekunden, float? ab = null)
     {
         var (typ, parken) = (karren.Typ, a.Parken);
+        if (a.Gebucht is { } gebucht) return GebuchtVorausrechnen(typ, a, gebucht, lauf, sekunden);
         if (parken is { Rangiert: false } || (a.Sonder ? a.SonderWeg : a.WegRef) is not { Length: > 1 } weg) return null;
         var hin = parken is null && a.ZumMarkt;
         var strasse = new Fahrkennung(weg, hin, a.Spur);
@@ -122,6 +124,18 @@ public partial class Stadtansicht
                 : (parken is null ? laenge : Math.Min(halt, laenge - parken.Zufahrt.HeimVor + deichsel), KarrenBereich(weg, laenge, typ, false, halt, deichsel).Von);
             return new(k, von, bis, KarrenBahn(weg, laenge, typ, hin, deichsel, a.Spur, anfahrt, a.Sonder ? MarktabfahrtVon(weg, typ) : null));
         }
+    }
+
+    // Eine gebuchte Fahrt voraus: ihre eigene Bahn bis zum Ende des Abschnitts. Null: Er steht am Halt oder setzt zurück (dann zählen seine Umrisse und der Streifen dahinter)
+    private Karrenvorlauf? GebuchtVorausrechnen(string typ, KarrenAnsicht a, Buchungsbild bild, Gespannlauf lauf, float sekunden)
+    {
+        if (a.Rueckwaerts || a.Fahrt.Phase == Karrenphase.Halt || a.SonderWeg is not { } weg) return null;
+        var jetzt = new Fahrkennung(weg, true, a.Spur);
+        var vorlauf = a.Vorlauf ??= new(typ);
+        if (!vorlauf.Gilt(jetzt, null)) vorlauf.Beginnen(new(jetzt, bild.Meter - a.Meter, bild.Meter - a.Meter + a.Bereich.Bis, bild.Fahrt.Bahn), null);
+        else if (a.Geschwindigkeit < Karrenausweichen.Steht && vorlauf.Zahl == Karrenvorlauf.Lagen) return vorlauf;
+        vorlauf.Nachfuehren(lauf, bild.Meter, a.Geschwindigkeit, Math.Max(a.Tempo, 1f), (float)_simulation!.Takt.Tempo, sekunden, ImBild(new Vector3((float)lauf.HintenX, 0, (float)lauf.HintenZ), 3f));
+        return vorlauf;
     }
 
     private readonly (float X, float Z)[] _wegorte = new (float, float)[Karrenausweichen.Sicht + 3];

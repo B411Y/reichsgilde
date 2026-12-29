@@ -139,6 +139,14 @@ public static class Kartenraster
     /// <summary>Eine Drehung auf den Drehschritt gerundet (Vorgabe 15°), zwischen 0 und 360.</summary>
     public static double DrehungRunden(double grad, double schritt = Drehschritt) => Drehung(Math.Round(grad / schritt) * schritt);
 
+    /// <summary>
+    /// Die Drehung nach einem Druck auf Q oder E: 15° weiter auf dem Raster, mit <paramref name="frei"/> (Alt) 1°. Der Marktplatz mit Ringfahrbahn steht nur in
+    /// Vierteldrehungen (seine Straßen treffen sonst die Fahrbahn nicht): Bei ihm sind es immer 90°.
+    /// </summary>
+    public static double Tastendrehung(string? katalog, double grad, int richtung, bool frei) =>
+        katalog == Bauen.Stadtkarte.MarktringKatalog ? DrehungRunden(grad + richtung * 90, 90)
+        : frei ? Drehung(grad + richtung) : DrehungRunden(grad + richtung * Drehschritt);
+
     /// <summary>Eine Drehung zwischen 0 (einschließlich) und 360 Grad, auf 0,1° wie in der Datei.</summary>
     public static double Drehung(double grad)
     {

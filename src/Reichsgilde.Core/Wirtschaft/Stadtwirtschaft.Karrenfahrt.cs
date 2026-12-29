@@ -54,7 +54,8 @@ public sealed partial class Stadtwirtschaft
     public (int Minuten, IReadOnlyList<Fahrtstueck>? Strecke) KarrenFahrt(Karren karren, Betrieb? von, Betrieb? nach, bool vonHafen, bool nachHafen)
     {
         if (von is null && nach is null)
-            return vonHafen == nachHafen ? (0, null) : (FahrzeitZwischenHandelsorten(karren, nachHafen), StreckeZwischenHandelsorten(karren.Heimat, nachHafen)?.Stuecke);
+            return vonHafen == nachHafen ? (0, null) : Marktwege is not null ? KarrenFahrtAmRing(karren, von, nach, vonHafen, nachHafen) : (FahrzeitZwischenHandelsorten(karren, nachHafen), StreckeZwischenHandelsorten(karren.Heimat, nachHafen)?.Stuecke);
+        if (Marktwege is not null) return KarrenFahrtAmRing(karren, von, nach, vonHafen, nachHafen);
         // der gewohnte Weg wie bisher (Fahrzeit und Fahrten des Karrens kennen seinen Handelsort)
         if (von == karren.Heimat && nach is null && nachHafen == karren.ZielHafen) return (Fahrzeit(karren, zumMarkt: true), Fahrten(karren)?.Hin);
         if (von is null && nach == karren.Heimat && vonHafen == karren.ZielHafen) return (Fahrzeit(karren, zumMarkt: false), Fahrten(karren)?.Zurueck);
@@ -64,7 +65,7 @@ public sealed partial class Stadtwirtschaft
         if (von is null)
             return vonHafen && FahrzeitZumHafen(nach, karren.Typ, hin: false) is { } zurueck ? (zurueck, FahrtenZumHafen(nach)?.Zurueck)
                 : (Fahrzeit(nach, karren.Typ, zumMarkt: false), Fahrten(nach)?.Zurueck);
-        return (FahrzeitZwischen(von, nach, karren.Typ), StreckeZwischen(von, nach));
+        return (FahrzeitZwischen(von, nach, karren.Typ), StreckeZwischen(von, nach, karren.Typ));
     }
 
     /// <summary>
@@ -74,6 +75,7 @@ public sealed partial class Stadtwirtschaft
     /// </summary>
     public int FahrzeitZwischenHandelsorten(Karren karren, bool zumHafen)
     {
+        if (Marktwege is not null) return KarrenFahrtAmRing(karren, null, null, vonHafen: !zumHafen, nachHafen: zumHafen).Minuten;
         var b = karren.Heimat;
         var marktHin = Fahrzeit(b, karren.Typ, zumMarkt: true);
         var marktZurueck = Fahrzeit(b, karren.Typ, zumMarkt: false);
@@ -91,6 +93,11 @@ public sealed partial class Stadtwirtschaft
     /// </summary>
     public Netzfahrt? StreckeZwischenHandelsorten(Betrieb betrieb, bool zumHafen)
     {
+        if (Marktwege is not null)
+        {
+            if (betrieb.Karren.Count == 0) return null;
+            return Reiseweg(betrieb.Karren[0], null, null, vonHafen: !zumHafen, nachHafen: zumHafen, betrieb.Karren[0].MarktKennung) is { } w ? new Netzfahrt(w.Stuecke, w.Punkte) : null;
+        }
         if (!NachWeglaengeGerechnet || Karrennetz is not { } netz || MarktplatzVon(betrieb) is not { } markt || HafenVon(betrieb) is not { } hafen) return null;
         var halt = Karrenverlauf(betrieb) is { Count: > 0 } weg ? weg[^1] : Mitte(markt);
         var fahrt = zumHafen ? netz.FahrtMitVerlauf(halt, Mitte(hafen)) : netz.FahrtMitVerlauf(Mitte(hafen), halt);
@@ -106,7 +113,7 @@ public sealed partial class Stadtwirtschaft
     public int FahrzeitZwischen(Betrieb von, Betrieb nach, string karrenTyp)
     {
         var ueberDenMarkt = Fahrzeit(von, karrenTyp, zumMarkt: true) + Fahrzeit(nach, karrenTyp, zumMarkt: false);
-        if (NachWeglaenge(karrenTyp) is not { } art || StreckeZwischen(von, nach) is not { Count: > 0 } strecke) return ueberDenMarkt;
+        if (NachWeglaenge(karrenTyp) is not { } art || StreckeZwischen(von, nach, karrenTyp) is not { Count: > 0 } strecke) return ueberDenMarkt;
         return NachLaenge(strecke, art, ueberDenMarkt);
     }
 
@@ -117,9 +124,14 @@ public sealed partial class Stadtwirtschaft
     /// zwei Drittel des Außenwegs, mindestens 25 m Luftlinie zur Mauer. Derselbe Weg wie die Fahrzeit (<see cref="KarrenFahrt(Karren, Betrieb?, Betrieb?)"/>);
     /// ohne Weg oder Karte 0 (der Wurf fällt bei der Abfahrt). Je Weg und Richtung einmal gerechnet.
     /// </summary>
-    internal double UeberfallAnteil(Karren karren, Betrieb? von, Betrieb? nach)
+    /// <param name="gebucht">Der Weg seiner Marktbuchung: Von einem anderen Halt führt er anders hinaus als der gewöhnliche.</param>
+    internal double UeberfallAnteil(Karren karren, Betrieb? von, Betrieb? nach, Platzfahrt? gebucht = null)
     {
         if (Karte is not { } karte) return 0;
+        // Karten mit Ringfahrbahn: der echte Hin- bzw. Rückweg, er ist nicht der umgekehrte andere.
+        if (Marktwege is not null)
+            return (gebucht ?? Reiseweg(karren, von, nach, von is null && nach is null ? !karren.ZielHafen : karren.ZielHafen, karren.ZielHafen, karren.MarktKennung)) is { Punkte.Count: >= 2 } w
+                ? UeberfallAnteil(w.Punkte, false, karte) : 0;
         // Punkte in Richtung Hof → Handelsort (Karrenverlauf) bzw. von → nach (Betrieb zu Betrieb); rueckwaerts = die Fahrt läuft sie andersherum
         var (punkte, rueckwaerts) = (von, nach) switch
         {
@@ -128,7 +140,11 @@ public sealed partial class Stadtwirtschaft
             ({ } v, { } n) => (KarrenverlaufZwischen(v, n), false),
             _ => ((IReadOnlyList<Kartenort>?)null, false),
         };
-        if (punkte is null || punkte.Count < 2) return 0;
+        return punkte is null || punkte.Count < 2 ? 0 : UeberfallAnteil(punkte, rueckwaerts, karte);
+    }
+
+    private double UeberfallAnteil(IReadOnlyList<Kartenort> punkte, bool rueckwaerts, Stadtkarte karte)
+    {
         if (!_ueberfallAnteile.TryGetValue((punkte, rueckwaerts), out var anteil))
         {
             anteil = Ueberfallstelle.Anteil(rueckwaerts ? punkte.Reverse().ToList() : punkte, karte.Mauern);
@@ -146,19 +162,26 @@ public sealed partial class Stadtwirtschaft
     }
 
     /// <summary>Die Stücke der Fahrt von Betrieb zu Betrieb (null ohne Karte, ohne Platz eines der beiden, mit alten Daten oder ohne Weg).</summary>
-    public IReadOnlyList<Fahrtstueck>? StreckeZwischen(Betrieb von, Betrieb nach) => FahrtZwischen(von, nach)?.Stuecke;
+    public IReadOnlyList<Fahrtstueck>? StreckeZwischen(Betrieb von, Betrieb nach, string karrenTyp = "Handkarren") => FahrtZwischen(von, nach, karrenTyp)?.Stuecke;
 
     /// <summary>
     /// Die Punkte der Fahrt von Betrieb zu Betrieb (Stück i von <see cref="StreckeZwischen"/> führt von Punkt i nach Punkt i + 1): vom Halteplatz
     /// des ersten über Hof, Zubringer und Wege zum Halteplatz des zweiten. Für die Darstellung, damit sie genau die Strecke des Kerns fährt;
     /// null wie <see cref="StreckeZwischen"/>.
     /// </summary>
-    public IReadOnlyList<Kartenort>? KarrenverlaufZwischen(Betrieb von, Betrieb nach) => FahrtZwischen(von, nach)?.Punkte;
+    public IReadOnlyList<Kartenort>? KarrenverlaufZwischen(Betrieb von, Betrieb nach, string karrenTyp = "Handkarren") => FahrtZwischen(von, nach, karrenTyp)?.Punkte;
 
     private readonly Dictionary<(string, string), (IReadOnlyList<Fahrtstueck> Stuecke, IReadOnlyList<Kartenort> Punkte)?> _fahrtenZwischen = new();
 
-    private (IReadOnlyList<Fahrtstueck> Stuecke, IReadOnlyList<Kartenort> Punkte)? FahrtZwischen(Betrieb von, Betrieb nach)
+    private (IReadOnlyList<Fahrtstueck> Stuecke, IReadOnlyList<Kartenort> Punkte)? FahrtZwischen(Betrieb von, Betrieb nach, string karrenTyp)
     {
+        if (Marktwege is not null)
+        {
+            // Über den neuen Platz fahren nur Pferdewagen (Marktwege): je Karrenart ein eigener Weg.
+            var art = Karrenmasse.Klasse(karrenTyp);
+            return WegeVon(von, art) is { } a && WegeVon(nach, art) is { } b && PlatzfahrtZwischen(Fahrort.VomHof(a.Start), Fahrort.VomHof(b.Start), art) is { } w
+                ? (w.Stuecke, w.Punkte) : null;
+        }
         if (_fahrtenZwischen.TryGetValue((von.Name, nach.Name), out var bekannt)) return bekannt;
         if (!NachWeglaengeGerechnet || Karte is not { } karte || Karrennetz is not { } netz
             || Bauen.PlatzVon(von.Name) is not { } platzVon || Bauen.PlatzVon(nach.Name) is not { } platzNach)
@@ -227,7 +250,7 @@ public sealed partial class Stadtwirtschaft
             }
             if (ziel is not null && k.StandortVon(this) == ziel) return $"{k.Name} steht schon an {ziel.Name}.";
         }
-        return null;
+        return Marktring is null ? null : LosschickenPlanen(betrieb, karren, ziel, hafen).Grund; // kein Halt frei, bis dahin nicht frei
     }
 
     /// <summary>Warum dieser Karren diese Waren nicht laden kann – oder null. Geladen wird aus dem Lager des eigenen Betriebs, an dem er steht.</summary>
@@ -318,15 +341,42 @@ public sealed partial class Stadtwirtschaft
         if (KarrenLosschickenVerboten(betrieb.Konto, betrieb, nummern, zielBetrieb, eskorte, hafen) is { } grund) return Befehlsergebnis.Abgelehnt(grund);
         var ziel = zielBetrieb is null ? null : _betriebe.First(b => b.Name == zielBetrieb);
         var zeilen = new List<string>();
+        var suchen = Marktring is null ? null : LosschickenPlanen(betrieb, nummern, ziel, hafen).Suchen;
+        var stelle = 0;
         foreach (var nr in nummern)
         {
             var karren = betrieb.Karren[nr];
             if (eskorte is not null) karren.Eskorte = eskorte;
+            if (suchen?[stelle++] is { } suche)
+            {
+                zeilen.Add(MitBuchungLosschicken(karren, suche, betrieb, ziel, hafen));
+                continue;
+            }
             karren.Losschicken(ziel, hafen, Uhr, this);
             var an = Uhr.UhrzeitInMinuten + (int)(karren.Ankunft - Uhr.VergangeneMinuten);
             zeilen.Add($"{karren.Name} fährt {(ziel is null ? (hafen ? "zum Hafen" : "zum Markt") : ziel == betrieb ? "zurück zu " + ziel.Name : "nach " + ziel.Name)} (an {UhrText(an)})");
         }
         return Befehlsergebnis.Ok(string.Join("; ", zeilen) + ".");
+    }
+
+    /// <summary>Karten mit Ringfahrbahn: die gefundene Buchung eintragen und losfahren oder auf die Abfahrt warten – ohne Buchung sofort fahren. Zurück: der Satz für die Antwort.</summary>
+    private string MitBuchungLosschicken(Karren karren, Marktsuche suche, Betrieb betrieb, Betrieb? ziel, bool hafen)
+    {
+        var jetzt = Uhr.VergangeneMinuten;
+        var wohin = ziel is null ? hafen ? "zum Hafen" : "zum Markt" : ziel == betrieb ? "zurück zu " + ziel.Name : "nach " + ziel.Name;
+        if (suche.Buchung is not { } b)
+        {
+            Marktbuchungen.Streichen(karren); // eine alte Buchung, auf deren Abfahrt er wartete
+            karren.Losschicken(ziel, hafen, Uhr, this);
+            return $"{karren.Name} fährt {wohin} (an {AnText(karren.Ankunft, jetzt)})";
+        }
+        var vomHalt = HaltVon(karren) is not null;
+        Marktbuchungen.Eintragen(karren, b);
+        karren.AufAbfahrtWarten();
+        var (ab, an) = vomHalt ? (b.HaltBis!.Value, b.Daheim!.Value) : (b.Abfahrt, b.Ankunft);
+        if (ab > jetzt) return $"{karren.Name} wartet und fährt {UmText(ab, jetzt)} {wohin} (an {AnText(an, jetzt)})";
+        karren.GebuchtAbfahren(Uhr, this);
+        return $"{karren.Name} fährt {wohin} (an {AnText(an, jetzt)})";
     }
 
     /// <summary>Uhrzeit „hh:mm“ aus Minuten nach Mitternacht (über Mitternacht hinaus weiter gezählt, wie die übrigen Ankunftszeiten).</summary>

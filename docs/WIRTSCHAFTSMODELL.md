@@ -113,7 +113,7 @@ Rezepte nach dem Original, Zahlen eigene Festlegung. Der Balancing-Rechner kauft
 
 - Bis Datenversion 97 hießen sie Ochsenkarren und Pferdekarren (gleiche Werte, siehe „Karrenarten ohne Ochsen (Datenversion 99)“).
 - Ladeflächen sind frei belegbar (ein Pferdekarren kann 40 Eisen laden).
-- Fahrzeit vom Betrieb zum (nächsten) Marktplatz: seit Datenversion 65 **Weglänge ÷ Tempo der Karrenart** (Pferdekarren 0,8, Handkarren 1,0, Großer Pferdekarren 1,3 m/s bei Tempo 1; mindestens 10, höchstens 360 Minuten, siehe „Fahrzeit nach Weglänge“); ohne Karte, Platz oder Weg **30 Minuten** in der Stadt, **120 Minuten** ins Umland.
+- Fahrzeit vom Betrieb zum (nächsten) Marktplatz: seit Datenversion 65 **Weglänge ÷ Tempo der Karrenart** (Pferdekarren 0,88, Handkarren 1,1, Großer Pferdekarren 1,43 m/s bei Tempo 1, bis Datenversion 116 0,8 / 1,0 / 1,3; mindestens 10, höchstens 360 Minuten, siehe „Fahrzeit nach Weglänge“); ohne Karte, Platz oder Weg **30 Minuten** in der Stadt, **120 Minuten** ins Umland.
 - Lager je Betrieb: 40 Stück je Ware.
 - **Verwalter-Regel:** Der Karren fährt los, wenn eines davon zutrifft:
   - Er kann mindestens drei Viertel einer Ladung mitnehmen.
@@ -1578,7 +1578,7 @@ Mittel über alle zehn Berufe gegen Menschen: Zwerg +7,8 → +9,1 %, Elb −3,3 
 
 Entscheidung des Nutzers (31.10.2026): Der Kern rechnet die Karren-Fahrzeit nach Weglänge und Karrenart, mit Steigung und Belag – Kern und Bild sollen übereinstimmen, die Ware kommt, wenn der Karren sichtbar ankommt. Vorher: fest 30 bzw. 120 Minuten, in Köln fuhr der Karren sichtbar 4- bis 15-mal so lange.
 
-**Regel (Datenversion 65):** `logistik.karren.<Art>.tempo` (Meter je Sekunde bei Tempo 1: Handkarren 1,0, Ochsenkarren 0,8, Pferdekarren 1,3), `logistik.weglaenge` (mindestMinuten 10, hoechstMinuten 360), `wegebau.ausbauHoechstens` 1,15. Fahrzeit = Σ Länge × Zeitfaktor ÷ (Tempo × 900/1140 m je Spielminute) + Furt (5) und Fähre (30), auf ganze Minuten, zwischen 10 und 360. Zeitfaktor = Steigung (ab 6 % je Prozentpunkt 5 % länger, höchstens ×3) × Belag (Bezugstempo ÷ Tempo des Stücks, nie unter 1 ÷ 1,15: Pflaster ×0,87 statt ×0,85, Kies ×0,89, Trampelpfad ×1,21). Die Umrechnung nimmt die Standard-Rundendauer (15 Minuten), nicht die eingestellte. Ohne Karte, Platz oder Weg die feste Zeit; Daten ohne `weglaenge` (alle Spielstände bis Datenversion 64 bringen ihre Daten mit) fahren genau wie vorher. Mindestdauer: Anspannen und Einreihen, wirkt erst unter 8 m Weg. Höchstdauer: Ein Karren soll an einem Arbeitstag (8–20 Uhr) wenigstens einmal hin und zurück kommen; darüber fährt er im Bild trotzdem in seinem Tempo weiter (das Profil wird nie gestaucht, Darstellung 31.10.2026), kommt nach dem Verkauf an und kehrt sofort um. Die KI rechnet die Ersparnis eines Wegausbaus mit denselben Zeiten (an der Höchstdauer spart ein Ausbau nichts).
+**Regel (Datenversion 65):** `logistik.karren.<Art>.tempo` (Meter je Sekunde bei Tempo 1: Handkarren 1,0, Ochsenkarren 0,8, Pferdekarren 1,3; seit Datenversion 117 alle ×1,1), `logistik.weglaenge` (mindestMinuten 10, hoechstMinuten 360), `wegebau.ausbauHoechstens` 1,15. Fahrzeit = Σ Länge × Zeitfaktor ÷ (Tempo × 900/1140 m je Spielminute) + Furt (5) und Fähre (30), auf ganze Minuten, zwischen 10 und 360. Zeitfaktor = Steigung (ab 6 % je Prozentpunkt 5 % länger, höchstens ×3) × Belag (Bezugstempo ÷ Tempo des Stücks, nie unter 1 ÷ 1,15: Pflaster ×0,87 statt ×0,85, Kies ×0,89, Trampelpfad ×1,21). Die Umrechnung nimmt die Standard-Rundendauer (15 Minuten), nicht die eingestellte. Ohne Karte, Platz oder Weg die feste Zeit; Daten ohne `weglaenge` (alle Spielstände bis Datenversion 64 bringen ihre Daten mit) fahren genau wie vorher. Mindestdauer: Anspannen und Einreihen, wirkt erst unter 8 m Weg. Höchstdauer: Ein Karren soll an einem Arbeitstag (8–20 Uhr) wenigstens einmal hin und zurück kommen; darüber fährt er im Bild trotzdem in seinem Tempo weiter (das Profil wird nie gestaucht, Darstellung 31.10.2026), kommt nach dem Verkauf an und kehrt sofort um. Die KI rechnet die Ersparnis eines Wegausbaus mit denselben Zeiten (an der Höchstdauer spart ein Ausbau nichts).
 
 **Fahrzeiten** (`messen karren`, Start „Schwer“ mit allen KI-Häusern; eben, Minuten je Weg):
 
@@ -2432,7 +2432,34 @@ Beim Würfeln um die Startplätze zieht es die Rivalen je nach Stärke zur Stadt
 |---|---|---|
 | Leicht | 1 (jede Stelle gleich, wie vorher) | – |
 | Normal | 1,15 | `stadtmitteNormal` |
-| Schwer | 2 | `stadtmitteSchwer` |
+| Schwer | 2,5 (bis Datenversion 117: 2) | `stadtmitteSchwer` |
+
+**Schwer 2 → 2,5 (Datenversion 118, Nutzer 27.12.2026: „HM-7 Empfehlung“):** Seit der Heumarkt westlich der Rheingasse liegt, stand Schwer in Köln kaum noch näher als Normal. Mittlerer Weg aller gesetzten Rivalen (Wohnhaus und Werkstatt) zum Markt in Minuten, 16 Startwerte (1 bis 16), in Klammern Schwer ÷ Normal:
+
+| Karte, Rivalen | Normal | Schwer mit 2 | Schwer mit 2,5 |
+|---|---|---|---|
+| Köln, 7 | 118 | 90 (0,76; alte Platzlage 0,63) | 74 (0,62) |
+| Probestadt, 7 | 94 | 74 (0,78) | 64 (0,68) |
+| Messstadt, 7 | 119 | 88 (0,74) | 77 (0,64) |
+| Greybox, 3 | 79 | 65 (0,83) | 60 (0,77) |
+
+Zwischenwerte in Köln (16 Startwerte / nur 1 bis 3 wie im Test): 2,1: 0,73 / 0,83; 2,2: 0,70 / 0,79; 2,3: 0,69 / 0,83; 2,4: 0,65 / 0,74; 2,5: 0,62 / 0,69; 2,6: 0,60 / 0,75. Drei Startwerte schwanken stark, darum zählen die 16. In allen Partien fand jedes Haus Platz. Gemessen am 27.12.2026 auf main `d880198d2` + Zweig `leveldesign/heumarkt-west` (`488608ff2`) + dieser Änderung. Alle folgenden Messungen dieses Abschnitts nach der Tabelle „Vermögen mit 2 und 2,5“ gelten für 2 und die alte Platzlage.
+
+**Vermögen mit 2 und 2,5** (Schwer, Taler nach 20 Jahren, Mittel, in Klammern die Streuung über die Partien; Änderung je Startwert gepaart, ± Standardfehler, eckig der 95-%-Bereich):
+
+| Karte, Rivalen | Rivalen mit 2 → 2,5 | Änderung | Spieler mit 2 → 2,5 | Änderung |
+|---|---|---|---|---|
+| Köln, 7 | 65.097 (10.375) → 66.575 (9.148) | +2,3 ± 3,0 % [−3,2; 8,2] | 95.012 (24.775) → 98.685 (26.875) | +3,9 ± 2,5 % [−0,6; 8,9] |
+| Köln, 3 | 71.506 (16.959) → 74.656 (12.785) | +4,4 ± 3,0 % [−1,0; 10,6] | 96.422 (8.426) → 94.684 (16.503) | −1,8 ± 3,0 % [−7,7; 3,4] |
+| Greybox, 3 | 63.620 (11.874) → 64.174 (11.791) | +0,9 ± 0,7 % [−0,4; 2,5] | 80.109 (25.587) → 75.607 (27.029) | **−5,6 ± 2,7 % [−11,4; −1,0]** |
+| Probestadt, 7 | 63.637 (6.433) → 62.192 (7.549) | −2,3 ± 2,0 % [−6,0; 1,6] | 97.166 (33.381) → 92.409 (27.124) | −4,9 ± 6,5 % [−16,1; 9,3] |
+| Probestadt, 3 | 72.085 (13.357) → 72.759 (11.120) | +0,9 ± 2,8 % [−4,4; 6,3] | 96.625 (14.973) → 98.583 (14.037) | +2,0 ± 2,0 % [−1,7; 6,0] |
+
+- In Köln verliert der Spieler mit 2,5 nicht messbar mehr als mit 2, die Rivalen gewinnen nicht messbar. Nur auf der Greybox-Karte liegt der Verlust des Spielers außerhalb der Streuung. Bei zehn Vergleichen kann einer davon auch Zufall sein. Kleinere Unterschiede als etwa 5 % (Probestadt mit 7 Rivalen: etwa 13 %) kann diese Messung nicht ausschließen.
+- Bankrott ging in keiner Partie jemand.
+- Zielband: Der Bürgerrang der Rivalen liegt im Mittel weiter bei 8 bis 12 Jahren (Köln 7: 9,3 → 8,9; Köln 3: 9,8 → 9,4; Greybox 10,0 → 9,8; Probestadt 7: 9,3 → 9,4; Probestadt 3: 10,2 → 9,8; aus Fünfjahreswerten geschätzt, nur wer ihn erreicht). Für den Spieler sagt die Messung dazu nichts: Ihn führt hier eine KI, die mehrere Betriebe aufbaut und mit 2 wie mit 2,5 nach rund 6 Jahren Bürger ist (Greybox rund 8). Das Zielband gilt für einen Betrieb und wird mit Normal gemessen, dort wirkt `stadtmitteSchwer` nicht.
+
+Gemessen am 27.12.2026 auf main `d880198d2` + Zweig `leveldesign/heumarkt-west` (`488608ff2`) + `1fac53ea1`, je 20 Startwerte ab 1: `messen startplatz 20 20 --karten=… --rivalen=… --stufen=Schwer:2,Schwer:2.5` (in Teilen über `--ab=`).
 
 **Maß:** die Fahrzeit eines Handkarrens von der Haustür zum nächsten Marktplatz, für jeden Beruf gleich, nicht die Luftlinie. Die Luftlinie ordnet die Stellen nur in Köln fast genauso (Rangkorrelation 0,92 bis 0,96); in Probestadt, Messstadt und Greybox sagt sie wenig (0,03 bis 0,55). Beispiel Probestadt: 37 m Luftlinie zur Mitte des Marktplatzes, aber 212 Minuten Fahrt.
 
@@ -2721,7 +2748,7 @@ Ein automatisch fahrender Karren (heute alle; später KI-Häuser und der Entwick
 
 ## Karrenarten ohne Ochsen (Datenversion 99, 23.11.2026)
 
-Nutzer 23.11.2026: Den Ochsenkarren gibt es nicht mehr. Der **Pferdekarren** (ein Pferd) übernimmt seine Werte (2 × 20 Stück, 400 Gulden, Tempo 0,8 m/s), der bisherige Pferdekarren (zwei Pferde) heißt **Großer Pferdekarren** (3 × 25, 900, 1,3 – unverändert). Startkarren von Mine und allen Umlandbetrieben und die Kaufregel der KI ohne Fahrzeit nach Weglänge: Pferdekarren. Keine Zahl ändert sich; ältere Messungen in diesem Dokument nennen die alten Namen (Ochsenkarren = heute Pferdekarren, Pferdekarren = heute Großer Pferdekarren).
+Nutzer 23.11.2026: Den Ochsenkarren gibt es nicht mehr. Der **Pferdekarren** (ein Pferd) übernimmt seine Werte (2 × 20 Stück, 400 Gulden, Tempo 0,8 m/s), der bisherige Pferdekarren (zwei Pferde) heißt **Großer Pferdekarren** (3 × 25, 900, 1,3 – unverändert). Startkarren von Mine und allen Umlandbetrieben und die Kaufregel der KI ohne Fahrzeit nach Weglänge: Pferdekarren. Keine Zahl ändert sich (die Tempi stiegen erst mit Datenversion 117 um ein Zehntel); ältere Messungen in diesem Dokument nennen die alten Namen (Ochsenkarren = heute Pferdekarren, Pferdekarren = heute Großer Pferdekarren).
 
 Gemessen auf main 0e6e6e25 + dieser PR (vorher: main 0e6e6e25 mit dem Stand des Branches `phase5/zugpferd`). `messen karren --jahre=10` (Greybox und Köln, „Schwer“, alle KI-Häuser: Fahrzeiten je Art, je Jahr und Betrieb Karren, Fahrten, Stillstand, Umsatz, Gewinn) und `messen 20 10`: Nach dem Gleichsetzen der Namen sind beide Ausgaben Zeile für Zeile gleich (bis auf die Datenversion in der Kopfzeile). Auch die KI kauft und tauscht dieselben Karren: Die Reihenfolge der Arten (ordinal nach Namen) ändert sich zwar, sie entscheidet aber nur bei gleichem Wert und gleichen Kosten, und das kommt bei verschiedenen Preisen nicht vor.
 
@@ -3433,3 +3460,79 @@ Drei Arten zu spielen: „normal geführt“ lebt von den Taschendieben und bric
 - **Gegenprobe zum Versuch:** Sorgt jeder Rivale immer vor (Chance 100 %, Schwelle genau 1.000 Gulden; Greybox, Normal, Spieler bricht nie ein, 80 Partien je Stand), sinkt der Raub um 21 % [33 … 6]. Der Versuch, auf den sich die Frage bezog, nannte 34 % ohne Fehlerbereich.
 
 **Nicht gemessen:** vorsichtige oder wagemutige Rivalen, andere Völker, mehr als 20 Jahre. Es spielt eine KI, kein Mensch.
+
+## Neuer Heumarkt in Köln: Fahrtdauer und Vermögen (Datenversion 117, 26.12.2026)
+
+Gemessen auf main 47c036ced + dieser PR (Stand f6852f32b), Köln, 20 Jahre, je Fall 48 Partien (Startwerte 101 bis 4.848 in Schritten von 101). In eckigen Klammern steht der 95-%-Bereich.
+
+Nach dieser Messung hat eine Prüfung Wegebau (jede Fahrt zählt auf dem Weg, den es gab) und Wartezeiten berichtigt. Ein kleiner Vergleich davor und danach (Stand 4866817ac gegen c484940c1, je 6 Partien, Normal, 7 Rivalen, automatisch) zeigt keine deutliche Verschiebung: Rundfahrt der Stadtkarren in den Jahren 16–20 134,4 gegen 133,1 Minuten, Vermögen der Rivalen nach 20 Jahren 56.700 gegen 57.600. Die Tabellen gelten für den Stand davor.
+
+**Zwei Zählweisen**
+
+- **Plan:** Jede Rundfahrt der Karren aus der Stadt gegen dieselbe Rundfahrt vom selben Hof auf der alten Karte, mit Warten auf andere, ohne Standzeit und Stadttor. Soll: höchstens +10 %.
+- **Ganzes Spiel:** Mittlere Rundfahrt aller Stadtkarren der Rivalen auf der alten gegen die neue Karte. Hier zählt auch, dass die Betriebe jetzt woanders stehen.
+
+**Zählweise des Plans**
+
+| Rivalen | Schwierigkeit | Fall | Jahre 1–5 | Jahre 16–20 |
+|---|---|---|---|---|
+| 7 | Normal | alle automatisch | −2,3 % | +9,7 % [+6,0 … +14,0] |
+| 7 | Normal | ein Haus selbst gefahren | −1,9 % | **+10,5 %** [+6,4 … +14,5] |
+| 7 | Schwer | alle automatisch | −2,3 % | +9,7 % [+5,8 … +14,2] |
+| 7 | Schwer | ein Haus selbst gefahren | −1,7 % | **+10,4 %** [+6,4 … +14,4] |
+| 3 | Normal | automatisch / selbst | −4,6 / −3,4 % | +2,2 / +3,5 % |
+| 3 | Schwer | automatisch / selbst | −4,8 / −3,6 % | +3,5 / +4,6 % |
+
+**Ganzes Spiel, Schritt für Schritt** (Normal, 7 Rivalen, automatisch; Minuten je Rundfahrt, Vermögen der Rivalen nach 20 Jahren)
+
+| Schritt | Jahre 1–5 | Jahre 16–20 | Jahre 1–20 | Vermögen |
+|---|---|---|---|---|
+| alte Karte | 236 | 109 | 150 | 57.400 |
+| alle Karren 10 % schneller | −20 | −10 | −13 | +2.100 [+800 … +3.400] |
+| Betriebe stehen weiter weg | +23 | +25 | +23 | −3.700 [−5.700 … −1.800] |
+| längerer Weg am Platz | +11 | +8 | +13 | −2.900 [−4.000 … −1.700] |
+| Warten | +7 | +12 | +11 | −1.250 [−2.400 … −80] |
+| neuer Heumarkt | 257 | 144 | 184 | 51.600 |
+
+**Befund**
+
+- **Vermögen der Rivalen:** bei 7 Rivalen auf Normal −5.800 Gulden (−10 %) [−8.000 … −3.500], auf Schwer −3.400 (−5 %) [−6.000 … −700]. Bei 3 Rivalen ist kein Unterschied belegt. Bürger werden sie auf Normal im Mittel 0,3 Jahre später (8,9 → 9,2, Ziel 8 bis 12).
+- **Spieler:** kein Unterschied im Vermögen belegt. In der Messung wird er auch auf der alten Karte nie Bürger; über sein Bürgerjahr sagt sie also nichts.
+- **Woran sie warten:** an den engen Straßen, nicht an den Halten. Jahre 16–20: Der Malzbüchel ist 59 % des Tages belegt, der vollste Halt 17 %. Eine Rundfahrt eines Großen Pferdekarrens belegt die enge Straße rund eine Stunde, den Halt 26 Minuten. Pferdewagen warten daheim im Mittel 81 Minuten, jeder zehnte über 214. Ankünfte ballen sich nur kurz um 4 Uhr, sonst verteilen sie sich über den Tag.
+- **Gegenprobe:** Das Warten einzeln abgeschaltet (Zählweise des Plans, Jahre 16–20): ohne Halt +10,6 %, ohne Ring +6,3 %, ohne enge Straßen +3,8 %, ohne alles +0,1 %.
+- **Warum weiter weg:** An jeder engen Straße hat nur noch ein Betrieb Platz, am Rand des Platzes fielen Bauplätze weg. Betriebe mit höchstens 100 Minuten Rundweg zum Heumarkt (Handkarren): 2,1 → 0,4 je Partie.
+- **Abhilfen, probeweise gerechnet, nicht eingebaut:** Kein Gegenverkehr-Warten im Malzbüchel: +3,9 % nach Plan, Vermögen +1.600 [+300 … +2.800]. Karren weichen zum anderen Markt aus, wenn sie so früher daheim sind: +7,5 %, Vermögen +800 [+40 … +1.500].
+
+**Nicht gemessen:** andere Städte mit dem neuen Karrentempo (dort ändern sich nur die 10 % Tempo), mehr als 20 Jahre, ein Mensch als Spieler.
+
+### Abstand zwischen Wagen vom selben Hof (28.12.2026)
+
+Gemessen auf main 55f424f1d + dieser PR: Köln, fünf Höfe, ein bis drei Wagen derselben Art, alle zur selben Minute zum Heumarkt geschickt, 20 Minuten Halt, sonst leere Straßen. Zusätzliche Minuten gegenüber der Buchung ohne den Abstand, im Mittel je Fahrt; der Anteil zählt vom Auftrag bis zur Ankunft bzw. Heimkehr, das Warten daheim eingeschlossen.
+
+| Karrenart | Wagen | Ankunft | Heimkehr | größte Verspätung daheim |
+|---|---|---|---|---|
+| alle | 1 | 0 | 0 | 0 |
+| Handkarren | 2 | +6,0 (5,0 %) | +6,0 (2,5 %) | 17 |
+| Handkarren | 3 | +7,3 (4,9 %) | +11,7 (4,4 %) | 43 |
+| Pferdekarren | 2 | +2,2 (0,8 %) | +2,2 (0,4 %) | 11 |
+| Pferdekarren | 3 | +2,3 (0,8 %) | +2,3 (0,4 %) | 11 |
+| Großer Pferdekarren | 2 | +2,2 (1,4 %) | +2,2 (0,6 %) | 9 |
+| Großer Pferdekarren | 3 | +3,9 (2,4 %) | +2,5 (0,7 %) | 9 |
+
+**Verschiedene Karrenarten.** Gemessen auf main 374ea8a33 + dieser PR: zwei Karren desselben Betriebs, sonst wie oben. Hinter einem kleineren Karren darf der Abstand den zweiten höchstens 15 Minuten aufhalten (bei Abfahrt, Ankunft, Abfahrt am Halt und Heimkehr), hinter einem größeren gilt er ohne Grenze; Vergleich ist die Buchung ohne Abstand zwischen verschiedenen Arten. Zeiten in Spielminuten, Ankunft und Heimkehr im Mittel über beide Karren. Überdeckung im Grundriss, der schnellere Wagen alle 5 cm geprüft.
+
+| Karrenarten (der erste, der zweite) | Ankunft | Heimkehr | längste Verspätung des zweiten | größte Überdeckung | längste Dauer je Rundfahrt | an Höfen |
+|---|---|---|---|---|---|---|
+| Handkarren, Pferdekarren | +1,2 (0,6 %) | +1,2 (0,3 %) | 6 | 2,0 m | 9 | 3 von 5 |
+| Handkarren, Großer Pferdekarren | +5,6 (3,8 %) | +5,6 (1,9 %) | 15 | 0,9 m | 7 | 2 von 5 |
+| Pferdekarren, Handkarren | +8,9 (4,6 %) | +7,3 (1,9 %) | 57 | keine | – | 0 von 5 |
+| Pferdekarren, Großer Pferdekarren | −1,0 (−0,4 %) | +1,1 (0,2 %) | 11 | 2,4 m | 38 | 4 von 5 |
+| Großer Pferdekarren, Handkarren | +2,1 (1,6 %) | +2,1 (0,8 %) | 8 | keine | – | 0 von 5 |
+| Großer Pferdekarren, Pferdekarren | +3,2 (1,4 %) | +4,6 (1,0 %) | 37 | keine | – | 0 von 5 |
+
+- **Ohne die Grenze von 15 Minuten** käme der Große hinter dem Pferdekarren im Mittel 120 / 135 Minuten später an / heim (höchstens 216), dann ohne Überdeckung. Fährt der Handkarren zuerst, reicht der gerechnete Bereich an den Ecken auch ohne Grenze nicht ganz.
+- **Vergleich mit main:** An denselben fünf Hoflagen überdeckt sich auf main (374ea8a33, alter Platz) nur eine Paarung: Pferdekarren und Großer im Norden im Gegenverkehr kurz vor dem Platz, 0,5 m tief, rund 6 Minuten. Dort hält das Bild den hinteren Wagen zurück, auch wenn er im Kern schon weiter ist; am neuen Platz folgt das Bild der Buchung. Für die drei Paarungen hinter einem kleineren Karren ist der neue Stand damit schlechter als main, für die übrigen gleich (null). Gerechnet ohne Godot mit den Fahrregeln des Bildes (`Karrenspiel`), ohne die Manöver am Stellplatz und auf den dort kürzeren Wegen (21 bis 99 m).
+- **Geprüft ist** nur diese Lage (`HofabstandTests`): zwei Karren, zugleich beauftragt, 20 Minuten Halt, fünf Höfe in Köln. Der Test hält Tiefe und Dauer als Obergrenze fest.
+- **Rechenzeit je Suche** (NAS, Hof Schänke, drei Karren derselben Art vom selben Hof schon unterwegs): Handkarren 4,4 → 1,2 ms, Pferdekarren 4,5 → 1,9 ms, Großer 5,8 → 1,8 ms, seit zeitlich getrennte Fahrten zuerst aussortiert werden. Die Buchungen blieben in allen neun Messfällen gleich. Mit einem Karren anderer Art 0,4 bis 8,2 ms; hinter einem kleineren läuft die Suche zweimal.
+- **Warum der Handkarren am meisten wartet:** Der zweite durfte genau dann in die Zufahrt, wenn der erste herauskam. An der Ecke passen beide nicht aneinander vorbei, und bei 0,87 m je Minute dauert es rund 13 Minuten, bis der erste durch ist.
+- **Nicht gemessen:** die Wirkung auf Vermögen und Tagesablauf in einer ganzen Partie.

@@ -12,7 +12,7 @@ namespace Reichsgilde.Core.Wirtschaft;
 ///     teurer) bis zum Halt 3,5 m vor dem Pflaster, zurück denselben Weg. Vorher (alte Daten) vom nächsten Punkt einer Karrenstraße zur Mitte des
 ///     Platzes, nur über Karrenstraßen. Hat die Stadt mehrere Marktplätze (ein Stadtmarkt mit gemeinsamen Preisen und gemeinsamem Bestand), fährt
 ///     der Karren zum nächsten (<see cref="MarktplatzVon"/>).
-///   • Ein Karren fährt so schnell wie seine Art (<see cref="KarrenDaten.Tempo"/>: Pferdekarren 0,8, Handkarren 1,0, Großer Pferdekarren 1,3 Meter je Sekunde bei
+///   • Ein Karren fährt so schnell wie seine Art (<see cref="KarrenDaten.Tempo"/>: Pferdekarren 0,88, Handkarren 1,1, Großer Pferdekarren 1,43 Meter je Sekunde bei
 ///     Tempo 1, umgerechnet in Meter je Spielminute über <see cref="Zeit.Taktgeber.SekundenJeSpielminute"/>, fest mit der Standard-Rundendauer)
 ///     – bei 15 Minuten je Runde genau so schnell, wie man ihn im Bild fahren sieht. Jedes Stück dauert Länge ÷ Tempo × <see cref="Zeitfaktor"/>:
 ///       – Steigung (Kartenwerkstatt, Schritt 5b, <c>logistik.steigung</c>): bergauf ab 6 % länger, bergab und eben wie auf ebenem Weg;
@@ -110,7 +110,16 @@ public sealed partial class Stadtwirtschaft
     /// Der Handelsort ist der Marktplatz oder – wenn er dorthin aufgebrochen ist (<see cref="Karren.ZielHafen"/>) – der Hafen.
     /// </summary>
     public int Fahrzeit(Karren karren, bool zumMarkt) =>
-        karren.ZielHafen && FahrzeitZumHafen(karren.Heimat, karren.Typ, zumMarkt) is { } hafen ? hafen : Fahrzeit(karren.Heimat, karren.Typ, zumMarkt);
+        karren.ZielHafen && FahrzeitZumHafen(karren.Heimat, karren.Typ, zumMarkt) is { } hafen ? hafen
+        : Gewohnt(karren) ? Fahrzeit(karren.Heimat, karren.Typ, zumMarkt)
+        : MinutenAuf(Marktweg(karren) is { } weg ? zumMarkt ? weg.Hin : weg.Zurueck : null, karren.Typ, FesteFahrzeit(karren.Heimat.Ort));
+
+    /// <summary>Fährt er zum gewohnten Markt seines Betriebs (oder steht dort)? Nein nur, wenn er am neuen Platz keinen Halt fand oder der Spieler ihn von einem anderen Betrieb schickte.</summary>
+    internal bool Gewohnt(Karren karren) =>
+        karren.MarktKennung is not { } kennung || MarktwegVon(karren.Heimat, karren.Typ)?.Ziel.Kennung is not { } nah || nah == kennung;
+
+    /// <summary>Der Weg dieses Karrens zu seinem Markt und zurück (nur Karten mit Ringfahrbahn).</summary>
+    private Handelsweg? Marktweg(Karren karren) => MarktwegVon(karren.Heimat, karren.Typ, karren.MarktKennung);
 
     /// <summary>
     /// Wie lange dieser Karren zum Handeln führe, wenn er jetzt aufbräche (Spielminuten): zum Hafen, wenn er jetzt dorthin führe
@@ -142,7 +151,7 @@ public sealed partial class Stadtwirtschaft
     /// </summary>
     public int? FahrzeitZumHafen(Betrieb betrieb, string karrenTyp, bool hin)
     {
-        if (NachWeglaenge(karrenTyp) is null || StreckeZumHafen(betrieb) is not var (wegHin, wegZurueck, _, _)) return null;
+        if (NachWeglaenge(karrenTyp) is null || StreckeZumHafen(betrieb, karrenTyp) is not var (wegHin, wegZurueck, _, _)) return null;
         LageAbgleichen();
         if (!_fahrzeitenHafen.TryGetValue(betrieb, out var jeArt))
             _fahrzeitenHafen[betrieb] = jeArt = new Dictionary<string, (int, int)>(StringComparer.Ordinal);
@@ -180,7 +189,7 @@ public sealed partial class Stadtwirtschaft
             _fahrzeiten[betrieb] = jeArt = new Dictionary<string, (int, int)>(StringComparer.Ordinal);
         if (!jeArt.TryGetValue(karrenTyp, out var zeiten))
         {
-            if (Fahrten(betrieb) is not var (hin, zurueck)) return basis; // noch kein Platz: nicht merken, er kann noch kommen
+            if (Fahrten(betrieb, karrenTyp) is not var (hin, zurueck)) return basis; // noch kein Platz: nicht merken, er kann noch kommen
             jeArt[karrenTyp] = zeiten = Zeiten(hin, zurueck, karrenTyp, basis);
         }
         return zumMarkt ? zeiten.Hin : zeiten.Zurueck;
@@ -200,7 +209,7 @@ public sealed partial class Stadtwirtschaft
             return null;
         var basis = FesteFahrzeit(artDaten.Ort);
         if (!NachStrecke(karrenTyp)) return basis;
-        var (hin, zurueck) = StreckeAmBauort(ort, artDaten, karte, netz);
+        var (hin, zurueck) = StreckeAmBauort(ort, artDaten, karte, netz, karrenTyp);
         var zeiten = Zeiten(hin, zurueck, karrenTyp, basis);
         return zumMarkt ? zeiten.Hin : zeiten.Zurueck;
     }
@@ -215,7 +224,7 @@ public sealed partial class Stadtwirtschaft
             || Karrennetz is not { } netz || !Bauen.IstAktiv || !Daten.Betriebsarten.TryGetValue(ort.Art, out var artDaten) || !artDaten.InDerStadt)
             return null;
         var platz = Bauen.PlatzAmBauort(ort);
-        var (wegHin, wegZurueck, hafen, _) = StreckeWieImBild(Karrenweg.Start(platz, ort.Art, artDaten, karte.Katalog), karte, netz, Schiffahrt.Hafengebaeude);
+        var (wegHin, wegZurueck, hafen, _) = StreckeAb(Karrenweg.Start(platz, ort.Art, artDaten, karte.Katalog), karrenTyp, zumHafen: true);
         if (wegHin.Count == 0 || hafen is null) return null;
         var zeiten = Zeiten(wegHin, wegZurueck, karrenTyp, FesteFahrzeit(artDaten.Ort));
         return hin ? zeiten.Hin : zeiten.Zurueck;
@@ -232,15 +241,16 @@ public sealed partial class Stadtwirtschaft
         if (Karte is not { } karte || Karrennetz is not { } netz || NachWeglaenge("Handkarren") is not { } handkarren) return null;
         var (x, z) = gebaeude.Eingang;
         var tuer = new Kartenort(x, z);
+        if (Marktwege is { } wege) return NachLaenge(netz.Marktweg(tuer, () => wege.VonDerHaustuer(tuer)), handkarren, Daten.Logistik.Weglaenge!.HoechstMinuten);
         return NachLaenge(netz.Marktweg(tuer, () => StreckeWieImBild((tuer, tuer), karte, netz, vomZielGesucht: true).Hin), handkarren, Daten.Logistik.Weglaenge!.HoechstMinuten);
     }
 
     /// <summary>Die Strecke (hin, zurück), die eine Werkstatt an diesem Bauort hätte – wie <see cref="Fahrten"/> nach dem Bau (für Tests auch mit alten Daten).</summary>
-    internal (IReadOnlyList<Fahrtstueck> Hin, IReadOnlyList<Fahrtstueck> Zurueck) StreckeAmBauort(WerkstattBauen ort, BetriebsartDaten artDaten, Stadtkarte karte, Karrennetz netz)
+    internal (IReadOnlyList<Fahrtstueck> Hin, IReadOnlyList<Fahrtstueck> Zurueck) StreckeAmBauort(WerkstattBauen ort, BetriebsartDaten artDaten, Stadtkarte karte, Karrennetz netz, string karrenTyp = "Handkarren")
     {
         var platz = Bauen.PlatzAmBauort(ort);
         var (hin, zurueck, _, _) = NachWeglaengeGerechnet
-            ? StreckeWieImBild(Karrenweg.Start(platz, ort.Art, artDaten, karte.Katalog), karte, netz)
+            ? StreckeAb(Karrenweg.Start(platz, ort.Art, artDaten, karte.Katalog), karrenTyp)
             : StreckeAlt(platz, karte, netz);
         return (hin, zurueck);
     }
@@ -318,9 +328,11 @@ public sealed partial class Stadtwirtschaft
     /// Höchstdauer, spart er nichts), gemittelt über die Karren. Sonst (alte Daten, kein Karren mit Tempo) die feste Fahrzeit auf die Länge der
     /// Strecke verteilt, wie bis Datenversion 64.
     /// </summary>
-    internal double GesparteMinuten(Betrieb betrieb, IReadOnlyList<Fahrtstueck> fahrt, double gespartMeter)
+    /// <param name="art">Nur Karren dieser Art fahren diesen Weg (Karten mit Ringfahrbahn; null: alle).</param>
+    internal double GesparteMinuten(Betrieb betrieb, IReadOnlyList<Fahrtstueck> fahrt, double gespartMeter, Karrenklasse? art = null)
     {
-        var arten = betrieb.Karren.Select(k => NachWeglaenge(k.Typ)).OfType<KarrenDaten>().ToList();
+        var karren = betrieb.Karren.Where(k => art is null || Karrenmasse.Klasse(k.Typ) == art).ToList();
+        var arten = (karren.Count > 0 ? karren : betrieb.Karren).Select(k => NachWeglaenge(k.Typ)).OfType<KarrenDaten>().ToList();
         if (arten.Count > 0 && Daten.Logistik.Weglaenge is { } grenzen && fahrt.Count > 0)
         {
             int Begrenzt(double minuten) => Math.Clamp(Minuten(minuten), grenzen.MindestMinuten, grenzen.HoechstMinuten);
@@ -347,7 +359,17 @@ public sealed partial class Stadtwirtschaft
     /// Ohne Marktplatz in der Karte gilt der Ursprung (wie bis Oktober 2026).
     /// </summary>
     public (IReadOnlyList<Fahrtstueck> Hin, IReadOnlyList<Fahrtstueck> Zurueck)? Fahrten(Betrieb betrieb) =>
-        Strecke(betrieb) is var (hin, zurueck, _, _) ? (hin, zurueck) : null;
+        Fahrten(betrieb, ErsterKarrentyp(betrieb));
+
+    /// <summary>
+    /// Wie <see cref="Fahrten(Betrieb)"/> für eine Karrenart: Auf Karten mit Ringfahrbahn (<see cref="Marktwege"/>) fahren Handkarren und Pferdewagen
+    /// verschiedene Wege, und der Rückweg ist nicht der umgekehrte Hinweg. Sonst für alle Arten dieselbe Strecke.
+    /// </summary>
+    public (IReadOnlyList<Fahrtstueck> Hin, IReadOnlyList<Fahrtstueck> Zurueck)? Fahrten(Betrieb betrieb, string karrenTyp) =>
+        Strecke(betrieb, karrenTyp) is var (hin, zurueck, _, _) ? (hin, zurueck) : null;
+
+    /// <summary>Für Fragen ohne Karren: die Art des ersten Karrens dieses Betriebs, sonst Handkarren.</summary>
+    private static string ErsterKarrentyp(Betrieb betrieb) => betrieb.Karren.Count > 0 ? betrieb.Karren[0].Typ : "Handkarren";
 
     /// <summary>
     /// Wo die Karren dieses Betriebs fahren (Datenversion 65, <see cref="Karrenweg"/>): die Punkte vom Halteplatz am Modell über Hof, Zubringer
@@ -355,45 +377,59 @@ public sealed partial class Stadtwirtschaft
     /// rückwärts). Für die Darstellung: Sie fährt den Karren hier, so stimmen Strecke und Fahrzeit mit dem Kern überein. Null ohne Weg (feste
     /// Fahrzeit) und mit alten Daten (dann sucht die Darstellung den Weg selbst).
     /// </summary>
-    public IReadOnlyList<Kartenort>? Karrenverlauf(Betrieb betrieb) => Strecke(betrieb)?.Punkte;
+    public IReadOnlyList<Kartenort>? Karrenverlauf(Betrieb betrieb) => Strecke(betrieb, ErsterKarrentyp(betrieb))?.Punkte;
+
+    /// <summary>Wie <see cref="Karrenverlauf(Betrieb)"/> für eine Karrenart (Karten mit Ringfahrbahn: die Punkte der Hinfahrt).</summary>
+    public IReadOnlyList<Kartenort>? Karrenverlauf(Betrieb betrieb, string karrenTyp) => Strecke(betrieb, karrenTyp)?.Punkte;
 
     /// <summary>
     /// Der Marktplatz, zu dem die Karren dieses Betriebs fahren (siehe <see cref="Fahrten"/>) – null ohne Karte, ohne Platz des Betriebs oder ohne
     /// Marktplatz in der Karte. Ist keiner über die Karrenstraßen erreichbar, der erste der Karte (die Fahrt dauert dann die feste Zeit). Für die
     /// Darstellung (der Karren fährt im Bild dorthin) und die Oberfläche.
     /// </summary>
-    public Kartengebaeude? MarktplatzVon(Betrieb betrieb) => Strecke(betrieb)?.Markt;
+    public Kartengebaeude? MarktplatzVon(Betrieb betrieb) => Strecke(betrieb, ErsterKarrentyp(betrieb))?.Markt;
+
+    /// <summary>Wie <see cref="MarktplatzVon(Betrieb)"/> für eine Karrenart (auf Karten mit Ringfahrbahn der mit dem kürzesten Rundweg samt Ring).</summary>
+    public Kartengebaeude? MarktplatzVon(Betrieb betrieb, string karrenTyp) => Strecke(betrieb, karrenTyp)?.Markt;
 
     /// <summary>
     /// Die Fahrt eines Betriebs zum nächsten Hafen und zurück (Datenversion 73; wie <see cref="Fahrten"/>, nur mit dem Hafen als Ziel) – null,
     /// wenn die Karren nicht zum Hafen fahren (<see cref="Schiffahrt.KarrenZumHafen"/>), der Betrieb keinen Platz hat oder kein Weg zum Hafen führt.
     /// </summary>
-    public (IReadOnlyList<Fahrtstueck> Hin, IReadOnlyList<Fahrtstueck> Zurueck)? FahrtenZumHafen(Betrieb betrieb) =>
-        StreckeZumHafen(betrieb) is var (hin, zurueck, _, _) ? (hin, zurueck) : null;
+    public (IReadOnlyList<Fahrtstueck> Hin, IReadOnlyList<Fahrtstueck> Zurueck)? FahrtenZumHafen(Betrieb betrieb, string? karrenTyp = null) =>
+        StreckeZumHafen(betrieb, karrenTyp ?? ErsterKarrentyp(betrieb)) is var (hin, zurueck, _, _) ? (hin, zurueck) : null;
 
     /// <summary>Wo die Karren dieses Betriebs zum Hafen fahren (wie <see cref="Karrenverlauf(Betrieb)"/>); null ohne Weg zum Hafen.</summary>
-    public IReadOnlyList<Kartenort>? KarrenverlaufZumHafen(Betrieb betrieb) => StreckeZumHafen(betrieb)?.Punkte;
+    public IReadOnlyList<Kartenort>? KarrenverlaufZumHafen(Betrieb betrieb, string? karrenTyp = null) => StreckeZumHafen(betrieb, karrenTyp ?? ErsterKarrentyp(betrieb))?.Punkte;
 
     /// <summary>Der Hafen, zu dem die Karren dieses Betriebs fahren, wenn sie zum Hafen fahren (null ohne Weg zum Hafen).</summary>
-    public Kartengebaeude? HafenVon(Betrieb betrieb) => StreckeZumHafen(betrieb)?.Hafen;
+    public Kartengebaeude? HafenVon(Betrieb betrieb) => StreckeZumHafen(betrieb, ErsterKarrentyp(betrieb))?.Hafen;
 
     /// <summary>
     /// Wo dieser Karren auf seiner Fahrt fährt: zum Hafen (<see cref="Karren.ZielHafen"/>, mit Weg dorthin) oder zum Marktplatz seines Betriebs.
     /// Für die Darstellung; null wie <see cref="Karrenverlauf(Betrieb)"/>.
     /// </summary>
     public IReadOnlyList<Kartenort>? Karrenverlauf(Karren karren) =>
-        karren.ZielHafen && KarrenverlaufZumHafen(karren.Heimat) is { } hafen ? hafen : Karrenverlauf(karren.Heimat);
+        karren.ZielHafen && KarrenverlaufZumHafen(karren.Heimat, karren.Typ) is { } hafen ? hafen
+            : KarrenverlaufZumMarkt(karren);
+
+    /// <summary>Wie oben, immer zum Marktplatz dieses Karrens (<see cref="Karren.MarktKennung"/>), auch während er zum Hafen fährt: Dort beginnt seine Fahrt vom Markt zum Hafen.</summary>
+    public IReadOnlyList<Kartenort>? KarrenverlaufZumMarkt(Karren karren) =>
+        Gewohnt(karren) ? Karrenverlauf(karren.Heimat, karren.Typ) : Marktweg(karren)?.Hin.Punkte;
 
     /// <summary>Die Stücke der Fahrt dieses Karrens (hin, zurück): zum Hafen oder zum Marktplatz, wie <see cref="Karrenverlauf(Karren)"/>.</summary>
     public (IReadOnlyList<Fahrtstueck> Hin, IReadOnlyList<Fahrtstueck> Zurueck)? Fahrten(Karren karren) =>
-        karren.ZielHafen && FahrtenZumHafen(karren.Heimat) is { } hafen ? hafen : Fahrten(karren.Heimat);
+        karren.ZielHafen && FahrtenZumHafen(karren.Heimat, karren.Typ) is { } hafen ? hafen
+            : Gewohnt(karren) ? Fahrten(karren.Heimat, karren.Typ) : Marktweg(karren) is { } weg ? (weg.Hin.Stuecke, weg.Zurueck.Stuecke) : null;
 
     /// <summary>Wohin dieser Karren zum Handeln fährt bzw. zuletzt fuhr: der Hafen oder der Marktplatz seines Betriebs (null wie <see cref="MarktplatzVon"/>).</summary>
     public Kartengebaeude? HandelsortVon(Karren karren) =>
-        karren.ZielHafen && HafenVon(karren.Heimat) is { } hafen ? hafen : MarktplatzVon(karren.Heimat);
+        karren.ZielHafen && HafenVon(karren.Heimat) is { } hafen ? hafen
+            : Gewohnt(karren) ? MarktplatzVon(karren.Heimat, karren.Typ) : Karte?.GebaeudeMit(karren.MarktKennung!);
 
-    private (IReadOnlyList<Fahrtstueck> Hin, IReadOnlyList<Fahrtstueck> Zurueck, Kartengebaeude Hafen, IReadOnlyList<Kartenort>? Punkte)? StreckeZumHafen(Betrieb betrieb)
+    private (IReadOnlyList<Fahrtstueck> Hin, IReadOnlyList<Fahrtstueck> Zurueck, Kartengebaeude Hafen, IReadOnlyList<Kartenort>? Punkte)? StreckeZumHafen(Betrieb betrieb, string karrenTyp)
     {
+        if (Marktwege is not null) return HafenwegVon(betrieb, karrenTyp) is { } weg ? (weg.Hin.Stuecke, weg.Zurueck.Stuecke, weg.Ziel, weg.Hin.Punkte) : null;
         if (_streckenHafen.TryGetValue(betrieb, out var bekannt)) return bekannt;
         if (!NachWeglaengeGerechnet || !Schiffahrt.KarrenZumHafen || Karte is not { } karte || Karrennetz is not { } netz
             || Bauen.PlatzVon(betrieb.Name) is not { } platz)
@@ -404,8 +440,10 @@ public sealed partial class Stadtwirtschaft
         return _streckenHafen[betrieb] = hin.Count > 0 && hafen is not null ? (hin, zurueck, hafen, punkte) : null;
     }
 
-    private (IReadOnlyList<Fahrtstueck> Hin, IReadOnlyList<Fahrtstueck> Zurueck, Kartengebaeude? Markt, IReadOnlyList<Kartenort>? Punkte)? Strecke(Betrieb betrieb)
+    private (IReadOnlyList<Fahrtstueck> Hin, IReadOnlyList<Fahrtstueck> Zurueck, Kartengebaeude? Markt, IReadOnlyList<Kartenort>? Punkte)? Strecke(Betrieb betrieb, string karrenTyp)
     {
+        if (Marktwege is not null)
+            return WegeVon(betrieb, Karrenmasse.Klasse(karrenTyp)) is { } wege ? AlsStrecke(wege.Markt, Karte!.Marktplaetze) : null;
         if (_strecken.TryGetValue(betrieb, out var bekannt)) return bekannt;
         if (Karte is not { } karte || Karrennetz is not { } netz || Bauen.PlatzVon(betrieb.Name) is not { } platz) return null;
         return _strecken[betrieb] = NachWeglaengeGerechnet

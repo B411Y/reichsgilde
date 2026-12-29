@@ -1,9 +1,10 @@
-"""Marktplatz und Marktstände – zwei Modelle aus einem Skript.
+"""Marktplatz, Ringplatz und Marktstände – drei Modelle aus einem Skript.
 
     blender -b --python tools/modelle/markt.py        oder
-    python tools/modelle/markt.py [--schnell] [--ohne-bilder]
+    python tools/modelle/markt.py [--schnell] [--ohne-bilder] [--nur-ring]
 
-Schreibt game/assets/modelle/gebaeude/marktplatz.glb und marktstaende.glb, Bilder nach docs/modelle/.
+Schreibt game/assets/modelle/gebaeude/marktplatz.glb, marktstaende.glb und markt_ring.glb, Bilder nach docs/modelle/.
+Mit --nur-ring entsteht nur markt_ring.glb samt Bildern, die beiden anderen Dateien bleiben unberührt.
 
 marktplatz.glb (24 × 24 m, Ursprung in der Mitte des Platzes = `Marktplatz` im Spiel):
     Platz               Marktkreuz, drei Bänke (ohne eigenen Boden: das Kopfsteinpflaster malt
@@ -14,6 +15,12 @@ marktplatz.glb (24 × 24 m, Ursprung in der Mitte des Platzes = `Marktplatz` im 
     Anker_Sitz1–6       auf den Bänken, Blick vom Sitz weg („Sitzen“)
     Anker_Plausch<g>_<n> Plauderrunden aus zwei oder drei Plätzen, die sich anschauen („Reden“); g = Gruppe
     Anker_Weg1–12       Rundgang an den Ständen vorbei, in Laufrichtung nummeriert (Schlendern)
+markt_ring.glb (36 × 38 m, der Platz mit Ringfahrbahn, Köln: Heumarkt; Ursprung in der Mitte, nur Anker, kein Netz):
+    Anker_Stand1–8      zwei Reihen bei x ±4 (West 1–4, Ost 5–8, je von Nord nach Süd), Verkauf zum Mittelgang
+    Anker_Stand9–12     Eckstände (NW, NO, SW, SO), um 45° gedreht, Front zur Platzmitte
+    Anker_Plausch1–2_<n> zwei Plauderrunden im Mittelgang;  Anker_Weg1–12 Rundweg um die Standreihen (nur --passantenmarkt=v2)
+    Den Ziehbrunnen (ziehbrunnen.glb mit Wasser_Entnahme) setzt das Spiel in die Mitte wie auf jedem Markt, die Stände kommen aus
+    marktstaende.glb. Kein Marktkreuz, keine Bänke: Ihre Plätze lägen in der Fahrbahn.
 marktstaende.glb (Baukasten, Ursprung je in der Mitte des Stands, Kundenseite vorn):
     Stand_Plane         Tisch mit Pfosten und gestreifter Plane („Plane“, das Spiel kann sie je Stand färben)
     Stand_Bock          offener Tisch auf zwei Böcken
@@ -137,6 +144,51 @@ def platz_anker():
         weiter = Vector((-math.sin(w), math.cos(w), 0))
         anker.append(bs.anker(f"Anker_Weg{k + 1}", tuple(p), blick(p, p + weiter)))
     return anker
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  Platz mit Ringfahrbahn (Köln: Heumarkt)
+# ─────────────────────────────────────────────────────────────────────────────
+
+RING_PFLASTER = (36.0, 38.0)
+RING_REIHEN = [(x, z) for x in (-4.0, 4.0) for z in (-6.25, -2.80, 2.80, 6.25)]
+RING_ECKEN = [(x, z) for z in (-16.95, 16.95) for x in (-15.95, 15.95)]
+RING_PLAUSCH = [(0.0, -4.55), (0.0, 4.55)]        # im Mittelgang, die Runden stehen mindestens 1,5 m vom Brunnen
+RING_WEG = [(0.0, -8.7), (4.6, -8.7), (6.0, -7.4), (6.0, 0.0), (6.0, 7.4), (4.6, 8.7), (0.0, 8.7), (-4.6, 8.7), (-6.0, 7.4),
+            (-6.0, 0.0), (-6.0, -7.4), (-4.6, -8.7)]     # zwischen den Planen (x 5,0) und den Halten (x 7,15)
+
+
+def ring_anker():
+    """Alle Anker des Ringplatzes (Godot x, z ab der Platzmitte)."""
+    anker = []
+
+    def blick(von, nach):
+        d = Vector(nach) - Vector(von)
+        return math.degrees(math.atan2(-d.x, d.y))
+
+    # Die Front (-Y) schaut zum Ziel: Reihen quer zum Mittelgang, Eckstände unter genau 45°
+    ziele = [(0.0, z) for _, z in RING_REIHEN] + [(x - math.copysign(1, x), z - math.copysign(1, z)) for x, z in RING_ECKEN]
+    for i, ((x, z), ziel) in enumerate(zip(RING_REIHEN + RING_ECKEN, ziele)):
+        p = blender(x, z)
+        anker.append(bs.anker(f"Anker_Stand{i + 1}", tuple(p), blick(blender(*ziel), p)))
+    for g, (x, z) in enumerate(RING_PLAUSCH):
+        m = blender(x, z)
+        for n in range(3):
+            w = 2 * math.pi * n / 3 + 0.4 * g
+            p = m + Vector((math.cos(w) * 0.55, math.sin(w) * 0.55, 0.0))
+            anker.append(bs.anker(f"Anker_Plausch{g + 1}_{n + 1}", tuple(p), blick(p, m)))
+    for k, (x, z) in enumerate(RING_WEG):
+        p = blender(x, z)
+        anker.append(bs.anker(f"Anker_Weg{k + 1}", tuple(p), blick(p, blender(*RING_WEG[(k + 1) % len(RING_WEG)]))))
+    return anker
+
+
+def ring_bauen(schnell, bilder):
+    bs.neue_szene()
+    anker = ring_anker()
+    print("geschrieben:", bs.exportieren("markt_ring", anker))
+    if bilder:
+        vorschau_ring(anker, schnell)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -321,6 +373,9 @@ def staende_bauen(st):
 def main():
     import bpy
     schnell = "--schnell" in sys.argv
+    if "--nur-ring" in sys.argv:
+        ring_bauen(schnell, "--ohne-bilder" not in sys.argv)
+        return
     bs.neue_szene()
     st = bs.Stoffe()
     platz = [platz_bauen(st)] + list(br.bauen(st).values()) + platz_anker() + br.anker()
@@ -332,9 +387,11 @@ def main():
     bs.bericht("marktstaende", staende, einzeln=True)
     print("geschrieben:", bs.exportieren("marktstaende", staende))
     if "--ohne-bilder" in sys.argv:
+        ring_bauen(schnell, False)
         return
     vorschau_staende(staende, schnell)
     vorschau_platz(schnell)
+    ring_bauen(schnell, True)
 
 
 def vorschau_staende(objekte, schnell):
@@ -377,6 +434,77 @@ def vorschau_platz(schnell):
     bs.vorschau_buehne(None, ziel_hoehe=1.0, ausschnitt=30.0, schnell=schnell)
     print(bs.rendern("marktplatz", lambda o: o in sichtbar))
     print(bs.anker_bild("marktplatz", lambda o: o in sichtbar))
+
+
+def ziehbrunnen_laden():
+    """ziehbrunnen.glb für die Vorschau: Farbe wie im Spiel aus dem Rathausblatt mal Eckenfarbe, Wasser (Alpha unter 0,5) nur Eckenfarbe."""
+    import bpy
+    vorher = set(bpy.context.scene.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(bs.MODELLE, "gebaeude", "ziehbrunnen.glb"))
+    neu = [o for o in bpy.context.scene.objects if o not in vorher]
+    m = bpy.data.materials.new("Ziehbrunnen Vorschau")
+    m.use_nodes = True
+    n, v = m.node_tree.nodes, m.node_tree.links
+    bild = n.new("ShaderNodeTexImage")
+    bild.image = bpy.data.images.load(os.path.join(bs.MODELLE, "..", "texturen", "neubau", "rathaus_ebenen_albedo.png"))
+    ecke = n.new("ShaderNodeVertexColor")
+    mal = n.new("ShaderNodeMix")
+    mal.data_type, mal.blend_type = "RGBA", "MULTIPLY"
+    mal.inputs["Factor"].default_value = 1.0
+    wahl = n.new("ShaderNodeMix")
+    wahl.data_type = "RGBA"
+    v.new(ecke.outputs["Color"], mal.inputs["A"])
+    v.new(bild.outputs["Color"], mal.inputs["B"])
+    v.new(ecke.outputs["Alpha"], wahl.inputs["Factor"])
+    v.new(ecke.outputs["Color"], wahl.inputs["A"])
+    v.new(mal.outputs["Result"], wahl.inputs["B"])
+    v.new(wahl.outputs["Result"], n["Principled BSDF"].inputs["Base Color"])
+    n["Principled BSDF"].inputs["Roughness"].default_value = 0.85
+    netze = [o for o in neu if o.type == "MESH"]
+    for o in netze:
+        if o.data.color_attributes:
+            ecke.layer_name = o.data.color_attributes[0].name
+        o.data.materials.clear()
+        o.data.materials.append(m)
+    return netze
+
+
+def vorschau_ring(ring, schnell):
+    """Der Ringplatz wie im Spiel zusammengesetzt (Ziehbrunnen, zwölf Stände mit Plane, Waren) von oben, schräg, am Brunnen und an einem Eckstand."""
+    import bpy
+    planen = [(0.72, 0.62, 0.38), (0.55, 0.20, 0.18), (0.25, 0.38, 0.30), (0.62, 0.55, 0.44), (0.30, 0.34, 0.52)]   # Planenfarben des Spiels
+    sichtbar = ziehbrunnen_laden()
+    st = bs.Stoffe()
+    teile = staende_bauen(st)
+    netze = {o.name: o for o in teile if o.type == "MESH"}
+    for o in [o for o in teile if o.type != "MESH"]:
+        bpy.data.objects.remove(o)
+    for i, a in enumerate([a for a in ring if a.name.startswith("Anker_Stand")]):
+        for teil in ("Stand_Plane", "Auslage_" + AUSLAGEN[i % len(AUSLAGEN)]):
+            k = netze[teil].copy()
+            k.data = netze[teil].data.copy()
+            k.location, k.rotation_euler = a.location.copy(), a.rotation_euler.copy()
+            bpy.context.scene.collection.objects.link(k)
+            sichtbar.append(k)
+            for platz, stoff in enumerate(k.data.materials):
+                if stoff.name.split(".")[0] == "Plane":
+                    k.data.materials[platz] = bs._hilfsstoff(f"_Plane{i}", planen[i % len(planen)])
+    bs.vorschau_buehne(None, ziel_hoehe=0.0, ausschnitt=46.0, schnell=schnell)
+    boden = bs.Netz("_Pflaster")
+    boden.quader((0, 0, 0.0), (*RING_PFLASTER, 0.01), bs._hilfsstoff("_Pflasterfarbe", bs.FARBEN["Pflaster"]))
+    sichtbar.append(boden.objekt())
+    kam = bpy.context.scene.camera
+    for o in bpy.context.scene.objects:
+        if o.type == "MESH":
+            o.hide_render = not (o.name.startswith("_") or o in sichtbar)
+    for name, ziel, az, neigung, breite in (("oben", (0, 0, 0), -90, 89.9, 56), ("schraeg", (0, 0, 0), -90, 55, 46), ("spiel", (0, 0, 0), -45, 40, 46),
+                                            ("brunnen", (0, 0, 0.9), -62, 32, 13), ("eckstand", (-15.95, 16.95, 1.0), -70, 30, 8)):
+        w, n = math.radians(az), math.radians(neigung)
+        kam.data.ortho_scale = breite
+        kam.location = Vector(ziel) + 80 * Vector((math.cos(w) * math.cos(n), math.sin(w) * math.cos(n), math.sin(n)))
+        kam.rotation_euler = (math.radians(90) - n, 0, w + math.radians(90))
+        bpy.context.scene.render.filepath = os.path.join(bs.VORSCHAU, f"markt_ring-{name}.png")      # eigene Kamera statt bs.rendern
+        bpy.ops.render.render(write_still=True)
 
 
 if __name__ == "__main__":

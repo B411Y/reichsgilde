@@ -61,12 +61,12 @@ static class HafenAufschlagTests
             .OrderBy(x => x.Markt).ThenBy(x => x.Ort.X).ThenBy(x => x.Ort.Z).ThenBy(x => x.Ort.Drehung)
             .First().Ort);
 
-    internal static (Simulation Sim, Stadtwirtschaft W, Konto K) Koeln(string json, long minute)
+    internal static (Simulation Sim, Stadtwirtschaft W, Konto K) Koeln(string json, long minute, Stadtkarte? karte = null)
     {
         var sim = new Simulation(Partieeinstellungen.Standard with { Siegbedingung = Siegbedingung.Endlos, Zufallsstartwert = 1400 },
             new Spielzeit(minute), Wirtschaftsdaten.AusJson(json));
         var w = sim.Wirtschaft!;
-        w.KarteSetzen(Testdaten.Partiekarte("koeln"));
+        w.KarteSetzen(karte ?? Testdaten.Partiekarte("koeln"));
         w.EinwohnerZaehlen();
         var k = w.KontoEroeffnen("Haus Probe", startvermoegen: 1_000_000);
         k.Stand = 1;
@@ -112,7 +112,7 @@ static class HafenAufschlagTests
          "des Landhandels); ohne Angabe 0, über 5 % oder negativ ein Fehler", () =>
         {
             var d = Wirtschaftsdaten.AusDatei(Datenpfad.Wirtschaft());
-            Pruefe.Gleich(116, d.Version);
+            Pruefe.Gleich(118, d.Version);
             var s = d.Schiffshandel!;
             Pruefe.Ungefaehr(0.03, s.HafenAufschlag, 1e-12);
             var ausfuhr = d.Waren.Keys.Where(s.IstAusfuhrware).OrderBy(x => x, StringComparer.Ordinal).ToList();

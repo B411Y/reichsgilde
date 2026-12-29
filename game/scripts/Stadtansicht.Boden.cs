@@ -181,6 +181,7 @@ public partial class Stadtansicht
         if (!gemalt) _bodenSplatDaten.Remove((ti, tj)); // wird sie wieder bemalt, rechnet sie ihre Bilder ganz
         if (gemalt) BodenBilderSetzen(raster!, ti, tj, eintrag, _splatVorrat?.GetValueOrDefault((ti, tj)), bereich);
         SchichtSetzen(ti, tj, eintrag.Stoff);
+        MarktbodenSetzen(ti, tj, eintrag.Stoff);
         return eintrag.Stoff;
     }
 

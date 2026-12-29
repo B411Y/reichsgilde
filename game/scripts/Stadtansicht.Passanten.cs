@@ -651,7 +651,7 @@ public partial class Stadtansicht
         var s = _marktstellen[stelle];
         var (ort, blick) = MarktstelleLage(stelle, minuteGenau);
         // Auf der Bank: die Hüfte auf Sitzhöhe – kleine Völker sitzen höher und lassen die Beine baumeln
-        if (s.Bewegung == "Sitzen") ort.Y = Mathf.Max(s.Platz?.Hoehe ?? _marktY, s.Ort.Y - (figur.Kniehoehe - 0.02f));
+        if (s.Bewegung == "Sitzen") ort.Y = Mathf.Max(s.Platz?.HoeheBei(ort.X, ort.Z) ?? _marktY, s.Ort.Y - (figur.Kniehoehe - 0.02f));
         else if (!MarktV2) ort = AufFuss(ort); // v3: stehend auf dem Boden wie beim Gehen (kein Höhensprung bei Ankunft und Abgang)
         StandStellen(p, s.Bewegung == "Sitzen" ? ort : MarktAbstandHalten(p, ort, stelle));
         if (p.Beiseite.Versatz != p.Beiseite.Ziel) return; // sie tritt gerade beiseite oder zurück: Blick und Bewegung gehören dem Schritt
@@ -1370,7 +1370,9 @@ public partial class Stadtansicht
         for (var versuch = 0; versuch < 8; versuch++)
         {
             var z = versuch == 0 ? zahl : Streuung((int)zahl, 900 + versuch);
-            var punkt = RingUmMitte(mitte, 3f, halb - 1.5f, (z & 0xFFFF) / 65535f, ((z >> 16) & 0xFFFF) / 65535f);
+            var (eins, zwei) = ((z & 0xFFFF) / 65535f, ((z >> 16) & 0xFFFF) / 65535f);
+            var punkt = platz is { HatRing: true } ? mitte + platz.Lage.Basis.Orthonormalized() * new Vector3((eins * 2 - 1) * MarktplatzAnsicht.InselX, 0, (zwei * 2 - 1) * MarktplatzAnsicht.InselZ)
+                : RingUmMitte(mitte, 3f, halb - 1.5f, eins, zwei);
             if (versuch == 0) erster = punkt;
             if (platz?.Flaeche is { } f ? f.Abstand(punkt.X, punkt.Z) >= 0.6f // Markt v3: genaue Umrisse der Stände
                 : !_marktHindernisse.Any(h => new Vector2(punkt.X - h.Mitte.X, punkt.Z - h.Mitte.Z).Length() < h.Radius + Wegrand)) return punkt;

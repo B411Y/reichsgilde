@@ -1687,13 +1687,24 @@ public sealed partial class KiRivale
     }
 
     /// <summary>
-    /// Die Hinwege, die die Karren dieses Betriebs fahren: zum Marktplatz und – fuhren sie im Vorjahr auch zum Hafen (Datenversion 73,
-    /// <see cref="Bauen.Wegebau.FahrtenHafenVorjahr"/>) – zum Hafen. So zählen für Ausbau und Wegeantrag dieselben Strecken wie im Wegebau.
+    /// Die Wege, die die Karren dieses Betriebs fahren: zum Marktplatz und – fuhren sie im Vorjahr auch zum Hafen (Datenversion 73,
+    /// <see cref="Bauen.Wegebau.FahrtenHafenVorjahr"/>) – zum Hafen. In einer Stadt mit Ringfahrbahn hat jede Karrenart und jede Richtung ihren eigenen Weg: dort
+    /// die im Vorjahr gefahrenen, ohne Vorjahr die Wege aller Karrenarten des Betriebs. So zählen für Ausbau und Wegeantrag dieselben Strecken wie im Wegebau.
     /// </summary>
-    private IEnumerable<IReadOnlyList<Reichsgilde.Core.Bauen.Fahrtstueck>> EigeneStrecken(Betrieb b)
+    internal IEnumerable<IReadOnlyList<Reichsgilde.Core.Bauen.Fahrtstueck>> EigeneStrecken(Betrieb b)
     {
-        if (_w.Fahrten(b) is var (hin, _)) yield return hin;
-        if (_w.Wegebau.FahrtenHafenVorjahr(b.Name) > 0 && _w.FahrtenZumHafen(b) is var (hafen, _)) yield return hafen;
+        if (_w.Marktring is not null)
+        {
+            if (_w.Wegebau.GefahreneWegeVorjahr(b) is { Count: > 0 } gefahren) return gefahren;
+            var alle = new List<IReadOnlyList<Reichsgilde.Core.Bauen.Fahrtstueck>>();
+            foreach (var art in b.Karren.Select(k => Reichsgilde.Core.Bauen.Karrenmasse.Klasse(k.Typ)).Distinct().OrderBy(a => a))
+                if (_w.Fahrten(b, Reichsgilde.Core.Bauen.Karrenmasse.Typ(art)) is var (dorthin, heim)) alle.AddRange(new[] { dorthin, heim });
+            return alle;
+        }
+        var strecken = new List<IReadOnlyList<Reichsgilde.Core.Bauen.Fahrtstueck>>();
+        if (_w.Fahrten(b) is var (hin, _)) strecken.Add(hin);
+        if (_w.Wegebau.FahrtenHafenVorjahr(b.Name) > 0 && _w.FahrtenZumHafen(b) is var (hafen, _)) strecken.Add(hafen);
+        return strecken;
     }
 
     /// <summary>

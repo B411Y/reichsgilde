@@ -36,9 +36,11 @@ static class FesteStartorte
         },
         ["koeln"] = new Startort[]
         {
-            new(new(28.5, 66.9, 8, 10, 1), new(26.5, 79, 16, 14, 1)),       // S1 Heumarkt
-            new(new(45.5, 69.4, 8, 10, 3), new(47.5, 81.5, 16, 14, 3)),     // S2 an der Rheingasse (Heumarkt)
-            new(new(-3.6, 118.5, 8, 10, 2), new(8.5, 120.5, 16, 14, 2)),    // S3 am Malzbüchel
+            // seit dem 27.12.2026: Die alten Plätze von S1 und S3 liegen jetzt am oder unter dem Heumarkt (16 | 97,5). S1 steht rechts der Rheingasse, S2 an der Hohen Straße auf der Höhe des Platzes.
+            // S3 steht am Alten Markt: Am Heumarkt fährt jede Werkstatt mindestens rund 49 m (HM-9), und Tests brauchen für dieses Haus (Hardevust) einen kurzen Weg wie bisher
+            new(new(43, 52, 8, 10, 3), new(45, 116, 16, 14, 3)),            // S1 an der Rheingasse, südöstlich vom Heumarkt (nördlich davon wäre der Hafen für Pferdekarren näher)
+            new(new(-28, 68.8, 8, 10, 3), new(-26, 94.8, 16, 14, 3)),       // S2 an der Hohen Straße, westlich vom Heumarkt
+            new(new(-12, -106, 8, 10, 2), new(47, -138, 16, 14, 3)),        // S3 an der Rheingasse, nördlich vom Alten Markt
             new(new(3.6, -68, 8, 10, 0), new(8.5, -84.5, 16, 14, 2)),       // S4 Unter Fettenhennen
             new(new(45.5, -69.4, 8, 10, 3), new(47.5, -81.5, 16, 14, 3)),   // S5 an der Rheingasse (Alter Markt)
             new(new(163, -35, 8, 10, 1), new(160, -23, 16, 14, 1)),         // S6 an der Deutzer Kirchstraße (West; der Platz lag um 2,2° schräg)
@@ -46,6 +48,16 @@ static class FesteStartorte
             new(new(129, -1, 8, 10, 0), new(141, -3, 16, 14, 0)),           // S8 an der Deutzer Freiheit
         },
     };
+
+    /// <summary>
+    /// Die acht Startorte in Köln bis Datenversion 116 (<see cref="Altkarte.KoelnBis116"/>): S1 bis S3 standen am alten Heumarkt (37 | 110), die übrigen wie heute.
+    /// </summary>
+    public static IReadOnlyList<Startort> KoelnBis116() => new Startort[]
+    {
+        new(new(28.5, 66.9, 8, 10, 1), new(26.5, 79, 16, 14, 1)),       // S1 Heumarkt
+        new(new(45.5, 69.4, 8, 10, 3), new(47.5, 81.5, 16, 14, 3)),     // S2 an der Rheingasse (Heumarkt)
+        new(new(-3.6, 118.5, 8, 10, 2), new(8.5, 120.5, 16, 14, 2)),    // S3 am Malzbüchel
+    }.Concat(Orte["koeln"].Skip(3)).ToList();
 
     /// <summary>
     /// Acht Stellen für Wohnhäuser am Ring der Greybox (17 × 8 m, wo bis zum 16.11.2026 die Wohnhausplätze „Wohnhaus1“ bis „Wohnhaus8“ lagen) –

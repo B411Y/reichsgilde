@@ -56,14 +56,14 @@ static class KarrenartUmbenennungTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Karrenart: Die Daten kennen Handkarren, Pferdekarren (2 × 20, 400, 0,8) und Großen Pferdekarren (3 × 25, 900, 1,3), keinen Ochsenkarren", () =>
+        ("Karrenart: Die Daten kennen Handkarren, Pferdekarren (2 × 20, 400, 0,88) und Großen Pferdekarren (3 × 25, 900, 1,43), keinen Ochsenkarren", () =>
         {
             var karren = Daten.Value.Logistik.Karren;
             Pruefe.Gleich("Handkarren, Pferdekarren, Großer Pferdekarren", string.Join(", ", karren.Keys));
             var p = karren["Pferdekarren"];
-            Pruefe.Gleich((2, 20, 400.0, 0.8), (p.Sorten, p.KapazitaetJeSorte, p.Preis, p.Tempo));
+            Pruefe.Gleich((2, 20, 400.0, 0.88), (p.Sorten, p.KapazitaetJeSorte, p.Preis, p.Tempo));
             var g = karren["Großer Pferdekarren"];
-            Pruefe.Gleich((3, 25, 900.0, 1.3), (g.Sorten, g.KapazitaetJeSorte, g.Preis, g.Tempo));
+            Pruefe.Gleich((3, 25, 900.0, 1.43), (g.Sorten, g.KapazitaetJeSorte, g.Preis, g.Tempo));
             Pruefe.Gleich("Pferdekarren", LogistikDaten.Karrenart("Ochsenkarren"));
             Pruefe.Gleich("Großer Pferdekarren", LogistikDaten.Karrenart("Kriegskarren"));
             Pruefe.Gleich("Pferdekarren", LogistikDaten.Karrenart("Pferdekarren")); // heute der Einspänner: bleibt

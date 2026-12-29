@@ -325,11 +325,11 @@ public partial class Stadtansicht
         return liste;
     }
 
-    private static Vector3[] WegAuf(MarktplatzAnsicht platz, Vector3 von, Vector3 nach, float hoehe)
+    private static Vector3[] WegAuf(MarktplatzAnsicht platz, Vector3 von, Vector3 nach)
     {
         if (platz.Flaeche is { } f && (f.PfadEinfach((von.X, von.Z), (nach.X, nach.Z), 0.6f) ?? f.PfadEinfach((von.X, von.Z), (nach.X, nach.Z), 0.3f)) is { Count: >= 2 } weg)
-            return weg.Select(q => new Vector3(q.X, hoehe, q.Z)).ToArray();
-        return new[] { new Vector3(von.X, hoehe, von.Z), new Vector3(nach.X, hoehe, nach.Z) };
+            return weg.Select(q => new Vector3(q.X, platz.HoeheBei(q.X, q.Z), q.Z)).ToArray();
+        return new[] { new Vector3(von.X, platz.HoeheBei(von.X, von.Z), von.Z), new Vector3(nach.X, platz.HoeheBei(nach.X, nach.Z), nach.Z) };
     }
 
     /// <summary>Ein Punkt am Rand des Pflasters (frei von Hindernissen), dessen Abstand zu <paramref name="ziel"/> zwischen min und max liegt; sonst der weiteste.</summary>
@@ -345,7 +345,7 @@ public partial class Stadtansicht
             var rand = (seite % 2 == 0 ? 1 : -1) * (platz.Halb - 0.7f);
             var (x, z) = seite < 2 ? f.Welt(rand, entlang) : f.Welt(entlang, rand);
             if (f.Frei(x, z) < 0.8f) continue;
-            var p = new Vector3(x, platz.Hoehe, z);
+            var p = new Vector3(x, platz.HoeheBei(x, z), z);
             var abstand = new Vector2(x - ziel.X, z - ziel.Z).Length();
             if (abstand >= min && abstand <= max) return p;
             if (abstand > weit) { weit = abstand; weitester = p; }
@@ -361,7 +361,7 @@ public partial class Stadtansicht
         {
             var w = ((streu % 8) + i) * Mathf.Pi / 4;
             var p = mitte + new Vector3(Mathf.Cos(w), 0, Mathf.Sin(w)) * abstand;
-            if (f.Auf(p.X, p.Z, 0.5f) && f.Frei(p.X, p.Z) >= 0.8f) return new Vector3(p.X, platz.Hoehe, p.Z);
+            if (f.Auf(p.X, p.Z, 0.5f) && f.Frei(p.X, p.Z) >= 0.8f) return new Vector3(p.X, platz.HoeheBei(p.X, p.Z), p.Z);
         }
         return null;
     }
@@ -390,7 +390,7 @@ public partial class Stadtansicht
         var szene = new Griffszene
         {
             Dieb = dieb, Griff = minute, Eigen = eigen, Vorlauf = vorlauf, Opfer = opfer.Nummer, Platz = opfer.Platz, OpferOrt = opfer.Ort,
-            Hin = WegAuf(opfer.Platz, s, opfer.Ort, opfer.Platz.Hoehe), Hinten = richtung,
+            Hin = WegAuf(opfer.Platz, s, opfer.Ort), Hinten = richtung,
         };
         // Kommt eine Streife dem Dieb auf dem Weg zum Opfer nahe, weicht er aus – nicht in der Schlussphase (ab 60 % des Weges geht er auf die Stelle hinter dem Opfer zu)
         var hinLaenge = Gassennetz.Laenge(szene.Hin);
@@ -447,7 +447,7 @@ public partial class Stadtansicht
                     var ziel = s.Eigen
                         ? RandPunkt(s.Platz, hinter, Taschendiebgang.Streu(d.Arbeiter?.Nummer ?? 0, (long)s.Griff, 2), 8, 14)
                         : PunktUm(s.Platz, hinter, 6f, Taschendiebgang.Streu(d.Arbeiter?.Nummer ?? 0, (long)s.Griff, 3));
-                    s.Weg = WegAuf(s.Platz, hinter, ziel ?? hinter + s.Hinten * 6f, s.Platz.Hoehe);
+                    s.Weg = WegAuf(s.Platz, hinter, ziel ?? hinter + s.Hinten * 6f);
                     s.WegLaenge = Gassennetz.Laenge(s.Weg);
                 }
                 ort = Gassennetz.PunktAuf(s.Weg, (float)anteil);
@@ -634,7 +634,7 @@ public partial class Stadtansicht
             if (platz is null) return null;
             ort = PunktUm(platz, platz.Mitte, platz.Halb * 0.4f, Taschendiebgang.Streu(v.TaeterName?.Length ?? 0, v.Jahr, 5)) ?? platz.Mitte;
         }
-        ort = new Vector3(ort.X, platz.Hoehe, ort.Z);
+        ort = new Vector3(ort.X, platz.HoeheBei(ort.X, ort.Z), ort.Z);
         var tempoDrei = Gehtempo.MeterJeSpielminute(3.0, _simulation.Takt.RundenDauerSekunden);
         var tempoFuehren = Gehtempo.MeterJeSpielminute(1.2, _simulation.Takt.RundenDauerSekunden);
         var tempoGehen = Gehtempo.MeterJeSpielminute(Gehtempo.Gehen, _simulation.Takt.RundenDauerSekunden);

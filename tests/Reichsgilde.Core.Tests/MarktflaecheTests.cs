@@ -86,6 +86,22 @@ static class MarktflaecheTests
                 Pruefe.Wahr(Marktflaeche.Laenge(weg) < noetig * 1.06f, $"Weg {Marktflaeche.Laenge(weg):0.0} m, nötig {noetig:0.0} m");
             }
         }),
+        ("Marktfläche: Rechteck 36 × 38 m (Heumarkt) – der Rand gilt je Seite, auch gedreht, und ein Weg an der langen Seite entlang bleibt im Pflaster", () =>
+        {
+            foreach (var winkel in new[] { 0f, 0.7f })
+            {
+                var f = new Marktflaeche(39, 103.5f, MathF.Cos(winkel), MathF.Sin(winkel), 18, halbV: 19);
+                var (nx, nz) = f.Welt(0, 18.6f);
+                var (ox, oz) = f.Welt(18.6f, 0);
+                Pruefe.Wahr(f.Auf(nx, nz) && !f.Auf(ox, oz), "18,6 m quer liegt auf dem Pflaster, längs nicht");
+                Pruefe.Wahr(MathF.Abs(f.Innen(nx, nz) - 0.4f) < 1e-3f && MathF.Abs(f.Innen(ox, oz) + 0.6f) < 1e-3f, "Abstand zur Kante je Seite");
+                Pruefe.Wahr(f.Rasterabstand(nx, nz) > 0 && f.Rasterabstand(ox, oz) < 0, "das Raster reicht bis an die lange Kante");
+                f.Kreis(f.Welt(0, 17).X, f.Welt(0, 17).Z, 1.0f); // ein Hindernis nahe der Kante: nur innen geht es vorbei
+                var weg = f.Pfad(f.Welt(-12, 18), f.Welt(12, 18), Frei);
+                Pruefe.Wahr(weg is not null && weg.Count > 2, "Weg um das Hindernis");
+                Pruefe.Wahr(weg!.All(p => f.Auf(p.X, p.Z, -0.01f)), "der Weg bleibt auf dem Pflaster");
+            }
+        }),
         ("Marktfläche: an einen Stand heran (Platz vor der Auslage) und wieder weg, nie durch einen Stand", () =>
         {
             var f = Testplatz();

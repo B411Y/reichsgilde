@@ -20,11 +20,11 @@ public static class Marktpflaster
     /// <summary>Radius und Kantenweichheit des Pinsels: Die Tupfer reichen bis an den Rand der Grundfläche: Das Pflaster endet ½ m dahinter (die Rasterpunkte am Rand sind voll Pflaster).</summary>
     private const double Radius = 1, Kante = 0.25;
 
-    /// <summary>Malt unter jedes Gebäude des Bausteins „markt“ die Textur Pflaster (ohne Deko). Gibt die Zahl der Plätze zurück.</summary>
-    public static int Malen(Kartenentwurf e, TextWriter? aus = null)
+    /// <summary>Malt unter jedes Gebäude des Bausteins „markt“ oder „markt_ring“ (samt den Buchten der Handkarren) die Textur Pflaster (ohne Deko). <paramref name="katalog"/>: nur Plätze dieses Bausteins. Gibt die Zahl der Plätze zurück.</summary>
+    public static int Malen(Kartenentwurf e, TextWriter? aus = null, string? katalog = null)
     {
         var plaetze = 0;
-        foreach (var markt in e.Gebaeude.Where(g => g.Katalog == "markt" && g.Groesse is not null))
+        foreach (var markt in e.Gebaeude.Where(g => Stadtkarte.IstMarkt(g.Katalog) && g.Groesse is not null && (katalog is null || g.Katalog == katalog)))
         {
             var (breite, tiefe) = markt.Groesse!.Value;
             if (Math.Abs(markt.Drehung / 90 % 2) > 0.5) (breite, tiefe) = (tiefe, breite); // um 90° gedreht
@@ -41,8 +41,34 @@ public static class Marktpflaster
             e.BodenMalen(new Bodenpinsel(Bodentextur.Pflaster, Radius, 1, Kante, Deko: false), strich);
             aus?.WriteLine($"   {markt.Name}: Pflaster {breite} × {tiefe} m um {markt.X} | {markt.Z}");
             plaetze++;
+            foreach (var bucht in (markt.Anschluesse ?? Array.Empty<Marktanschluss>()).Select(a => a.Stellplatz?.Bucht).OfType<List<double[]>>())
+                Bucht(e, bucht.Select(p => new Kartenort(p[0], p[1])).ToList());
         }
         return plaetze;
+    }
+
+    /// <summary>Malt eine Haltebucht vor der Platzkante mit demselben Pinsel: Zeilen im Abstand des Radius, die Tupfer bleiben im Vieleck.</summary>
+    private static void Bucht(Kartenentwurf e, IReadOnlyList<Kartenort> ecken)
+    {
+        var strich = new List<Kartenort>();
+        var hin = true;
+        for (var z = ecken.Min(p => p.Z); z <= ecken.Max(p => p.Z) + 1e-9; z += Radius)
+        {
+            var schnitte = new List<double>();
+            for (var i = 0; i < ecken.Count; i++)
+            {
+                var (a, b) = (ecken[i], ecken[(i + 1) % ecken.Count]);
+                if (Math.Min(a.Z, b.Z) > z || Math.Max(a.Z, b.Z) < z) continue;
+                if (a.Z == b.Z) schnitte.AddRange(new[] { a.X, b.X });
+                else schnitte.Add(a.X + (b.X - a.X) * (z - a.Z) / (b.Z - a.Z));
+            }
+            if (schnitte.Count == 0) continue;
+            var (x0, x1) = (schnitte.Min(), schnitte.Max());
+            strich.Add(new Kartenort(hin ? x0 : x1, z));
+            strich.Add(new Kartenort(hin ? x1 : x0, z));
+            hin = !hin;
+        }
+        if (strich.Count > 0) e.BodenMalen(new Bodenpinsel(Bodentextur.Pflaster, Radius, 1, Kante, Deko: false), strich);
     }
 }
 

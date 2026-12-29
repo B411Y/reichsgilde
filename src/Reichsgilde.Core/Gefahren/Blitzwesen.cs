@@ -331,7 +331,7 @@ public sealed class Blitzwesen
         foreach (var g in karte.Gebaeude)
         {
             // Auch mit älteren Blitzdaten ohne Höhenangabe sind Brunnen niemals Ziele.
-            if (g.Katalog is Stadtkarte.MarktKatalog or Loeschweg.Ziehbrunnen) continue;
+            if (Stadtkarte.IstMarkt(g.Katalog) || g.Katalog == Loeschweg.Ziehbrunnen) continue;
             var (x, z) = (g.Punkt[0], g.Punkt[1]);
             switch (g.Art)
             {

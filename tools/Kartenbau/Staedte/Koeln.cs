@@ -21,7 +21,7 @@ namespace Reichsgilde.Kartenbau.Staedte;
 //      Ufertore Kunibert und Bayen; innen die Wallstraßen.
 //    • Märkte (Entscheidung des Nutzers 31.10.2026, ein Stadtmarkt mit drei Plätzen): zwei innerhalb der Mauer an ihren Enden am Rhein – im
 //      Norden hinter dem Kunibertstor, im Süden hinter dem Bayentor, seit 1.11.2026 mit einer Hausreihe zwischen Mauer und Platz (40 m vom Tor
-//      an der Rheingasse, am Südplatz kommt der Malzbüchel von Westen an) –, der dritte in Deutz an der Kreuzung von Deutzer Freiheit und Kirchstraße.
+//      an der Rheingasse, der Südplatz liegt westlich von ihr zwischen Salzgasse und Filzengraben) –, der dritte in Deutz an der Kreuzung von Deutzer Freiheit und Kirchstraße.
 //      Namen wie in Köln, nur in `Maerkte` gepflegt (Kommentare hier nennen die Plätze nach der Lage). Rathaus am Alten Markt, der fertige Dom
 //      mitten in der Altstadt am gepflasterten Domplatz (seit 21.11.2026 die einzige Kirche). Hauptstraßen mit echten Namen, Nebengassen mit erfundenen kölschen.
 //    • Spiel (seit den Häuserzeilen, 22.11.2026): keine festen Einwohner- und Kulissenplätze und keine Startgrundstücke. Zwischen den Straßen
@@ -57,12 +57,13 @@ public sealed partial class Koeln : Stadtskript
     // Die drei Marktplätze (Entscheidung des Nutzers 31.10.2026): zwei an den Enden des Mauerhalbkreises, wo er auf den Rhein trifft, der dritte
     // in Deutz an der Kreuzung von Deutzer Freiheit und Kirchstraße. Seit 1.11.2026 (Wunsch des Nutzers) liegen die beiden an der Rheingasse etwas
     // weiter zur Stadtmitte, so dass zwischen Mauer und Platz eine Hausreihe steht: hinter dem Tor die Wallstraße, dann Häuser zu beiden Seiten der
-    // Rheingasse, dann der Platz (vorher berührte die Wallstraße den Platz). Die Rheingasse läuft über beide Plätze; am Heumarkt kommt von Westen
-    // der Malzbüchel an (der Platz ist eine Kreuzung, wie der Neumarkt).
+    // Rheingasse, dann der Platz (vorher berührte die Wallstraße den Platz). Seit 27.12.2026 (HM-10 bis HM-12) liegt der Heumarkt westlich der
+    // Rheingasse, zwischen ihm und dem Rhein stehen gewöhnliche Bauplätze: Karren kommen von Norden durch die Salzgasse und von Süden durch den
+    // Filzengraben, der Malzbüchel im Westen ist eine Gasse für Fußgänger.
     // Die Namen stehen nur hier – sollen sie die Plätze tauschen, genügt es im Skript, Name und Dativ zu tauschen (die Kennung bleibt bei der
     // Lage; dazu die eine Zeile mit den Namen in MarktplaetzeTests und die Doku, die die Plätze beschreibt).
     // Reihenfolge = Reihenfolge in der Karte: Der erste ist der Platz des Spielers (im Bild „der Markt“, bei Gleichstand der Wege der erste).
-    private static readonly Marktort MarktSued = new("Heumarkt", "am Heumarkt", "MarktSued", P(RheinX, R - MarktVonMauer));
+    private static readonly Marktort MarktSued = new("Heumarkt", "am Heumarkt", "MarktSued", P(HeumarktX, HeumarktZ));
     private static readonly Marktort MarktNord = new("Alter Markt", "am Alten Markt", "MarktNord", P(RheinX, -(R - MarktVonMauer)));
     private static readonly Marktort MarktDeutz = new("Neumarkt", "am Neumarkt", "MarktDeutz", P(170, 6));
     private static readonly Marktort[] Maerkte = { MarktSued, MarktNord, MarktDeutz };
@@ -207,9 +208,9 @@ public sealed partial class Koeln : Stadtskript
 
     private void Mauern()
     {
-        var linie = new List<Kartenort> { P(50, -R) };
+        var linie = new List<Kartenort> { P(MauerendeX, -R) };
         for (var a = 0; a <= 180; a += 6) linie.Add(Bogen(a, R));
-        linie.Add(P(50, R));
+        linie.Add(P(MauerendeX, R));
         // Kölner Mauerbaukasten (Paket 3 der Wahrzeichen): eigene Torburgen für Eigelstein-, Hahnen- und Severinstor, der Bayenturm am Südende
         // am Rhein; die Darstellung wählt das Teil nach dem Namen des Tors (Stadtansicht.Mauer.cs), die übrigen Tore bleiben die allgemeine Torburg
         // Die fünf Tore des Halbkreises stehen hier noch auf einer Ecke der Linie; TorstreckenAnlegen begradigt die Mauer dort nach den Bauzonen.
@@ -282,7 +283,7 @@ public sealed partial class Koeln : Stadtskript
         double ZWall(double x, bool nord) => (nord ? -1 : 1) * Math.Sqrt(WallR * WallR - (x - Cx) * (x - Cx));
 
         // Hauptstraßen in der Altstadt
-        Weg(Wegklasse.Haupt, "Rheingasse", P(RheinX, -R), P(RheinX, R));
+        Weg(Wegklasse.Haupt, "Rheingasse", P(RheinX, -R), P(RheinX, R));   // seit 27.12.2026 wieder durchgehend, am Heumarkt vorbei
         Weg(Wegklasse.Haupt, "Hohe Straße", P(HoheX, ZWall(HoheX, true)), P(HoheX, ZWall(HoheX, false)));
         Weg(Wegklasse.Haupt, "Eigelstein", Bogen(18, R), Bogen(18, WallR), P(-27, -118), P(HoheX, -110));
         Weg(Wegklasse.Haupt, "Ehrenstraße", Bogen(60, R), Bogen(60, WallR), P(-80, -45), P(-72, -20));
@@ -294,9 +295,7 @@ public sealed partial class Koeln : Stadtskript
         // Severinstraße bis zur Breiten Straße; Schildergasse und Brückenstraße münden in sie (bis 31.10.2026 endeten alle drei am Heumarkt im Ursprung)
         Weg(Wegklasse.Haupt, "Severinstraße", Bogen(162, R), Bogen(162, WallR), P(-15.5, R - MarktVonMauer), P(-14, 100), P(-7.7, 57));
         Weg(Wegklasse.Haupt, "Marzellenstraße", P(0, -22), P(0, -8), P(0, 8));
-        // Malzbüchel: von der Severinstraße zum Heumarkt, bis zur Rheingasse in seiner Mitte (seit 1.11.2026; vorher berührte der Kartäuserwall
-        // den Platz – dort fuhr das dritte Startgrundstück des Heumarkts zum Platz)
-        Weg(Wegklasse.Haupt, "Malzbüchel", P(-15.5, R - MarktVonMauer), MarktSued.Ort);
+        HeumarktStrassen();
         // Die Brückenstraße reicht bis x = 56 (2 m vor dem Ufer), die Rheinbrücke ab dort 6,4 m breit statt 5 (Klappbrücke, 15.11.2026: lichte Fahrbahn
         // des Modells; zwei Pferdekarren brauchen 6,0 m). Früher beginnt sie nicht: Die Werkstatt der Hofstelle R2 lässt nur 5 m Straße zu; sie endet bei x = 124 (2 m hinter dem Ufer), damit die Start-Hofstelle S8 an der Deutzer Freiheit nicht rückt.
         Weg(Wegklasse.Haupt, "Brückenstraße", P(0, 8), P(56, 8));
@@ -321,8 +320,9 @@ public sealed partial class Koeln : Stadtskript
             Bogen(36, WallR), Bogen(42, WallR), Bogen(48, WallR), Bogen(54, WallR), Bogen(60, WallR));
         Weg(Wegklasse.Wall, "Mauritiuswall", Bogen(60, WallR), Bogen(66, WallR), Bogen(72, WallR), Bogen(78, WallR), Bogen(84, WallR), Bogen(90, WallR),
             Bogen(96, WallR), Bogen(102, WallR), Bogen(108, WallR), Bogen(114, WallR), Bogen(120, WallR));
-        Weg(Wegklasse.Wall, "Kartäuserwall", Bogen(120, WallR), Bogen(126, WallR), Bogen(132, WallR), Bogen(138, WallR), Bogen(144, WallR), Bogen(150, WallR),
-            Bogen(156, WallR), Bogen(162, WallR), Bogen(168, WallR), Bogen(174, WallR), Bogen(180, WallR), P(RheinX, WallR));
+        // 5 m statt 4 m breit: Zwischen Filzengraben und Rheingasse begegnen sich Pferdewagen (27.12.2026)
+        E.WegBreiteSetzen(Weg(Wegklasse.Wall, "Kartäuserwall", Bogen(120, WallR), Bogen(126, WallR), Bogen(132, WallR), Bogen(138, WallR), Bogen(144, WallR), Bogen(150, WallR),
+            Bogen(156, WallR), Bogen(162, WallR), Bogen(168, WallR), Bogen(174, WallR), Bogen(180, WallR), P(RheinX, WallR)), 5);
 
         // Rheinufer: Leinpfade vor den Ufertoren
         WegGlatt(Wegklasse.Leinpfad, "Leinpfad Nord", P(RheinX, -R), P(45, -175), P(51, -200), P(52, -300), P(51, -499));
@@ -352,7 +352,8 @@ public sealed partial class Koeln : Stadtskript
     {
         // Drei Marktplätze, ein Stadtmarkt (Entscheidung des Nutzers vom 31.10.2026): an den Enden der Mauer am Rhein (seit 1.11.2026 mit einer
         // Hausreihe vor dem Tor) und in Deutz
-        foreach (var m in Maerkte) Haus("markt", m.Name, m.Ort.X, m.Ort.Z, kennung: m.Kennung);
+        foreach (var m in Maerkte) Haus(m == MarktSued ? Stadtkarte.MarktringKatalog : Stadtkarte.MarktKatalog, m.Name, m.Ort.X, m.Ort.Z, kennung: m.Kennung);
+        HeumarktAnschliessen(); // Marktplatz mit Ringfahrbahn (Koeln.Heumarkt.cs)
         MarktPflastern();
         ZiehbrunnenSetzen();   // vier feste Brunnen in den Gassen (Koeln.Brunnen.cs)
 

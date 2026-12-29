@@ -18,12 +18,12 @@ public sealed class KarrenDaten
 
     /// <summary>
     /// Wie schnell der Karren fährt: Meter je echter Sekunde bei Tempo 1 und Standard-Rundendauer (ab Datenversion 65, Nutzer 31.10.2026) –
-    /// so schnell, wie man ihn im Bild fahren sieht (Pferdekarren 0,8, Handkarren 1,0, Großer Pferdekarren 1,3). Gilt auf ebenem Fahrweg (dem Bezugsbelag).
+    /// so schnell, wie man ihn im Bild fahren sieht (Pferdekarren 0,88, Handkarren 1,1, Großer Pferdekarren 1,43). Gilt auf ebenem Fahrweg (dem Bezugsbelag).
     /// 0: nicht angegeben (alte Daten).
     /// </summary>
     public double Tempo { get; init; }
 
-    /// <summary>Das <see cref="Tempo"/> in Metern je Spielminute (<see cref="Taktgeber.SekundenJeSpielminute"/>): ein Handkarren 0,79.</summary>
+    /// <summary>Das <see cref="Tempo"/> in Metern je Spielminute (<see cref="Taktgeber.SekundenJeSpielminute"/>): ein Handkarren 0,87.</summary>
     public double MeterJeMinute => Tempo * Taktgeber.SekundenJeSpielminute;
 
     public int Gesamtkapazitaet => Sorten * KapazitaetJeSorte;

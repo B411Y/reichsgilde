@@ -278,6 +278,14 @@ public sealed class Kartengebaeude
     /// <summary>Konfession einer Kirche (nur gelesen).</summary>
     public string? Konfession { get; init; }
 
+    /// <summary>Marktplatz mit Ringfahrbahn: Fassung der Vorlage (<see cref="Marktring"/>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Vorlage { get; init; }
+
+    /// <summary>Marktplatz mit Ringfahrbahn: die Straßen, die an ihm enden.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Marktanschluss>? Anschluesse { get; init; }
+
     /// <summary>Der Baustein aus dem Katalog (nach <see cref="Stadtkarte.Pruefen"/> gesetzt; null, wenn die Kennung unbekannt ist).</summary>
     [JsonIgnore]
     public Baustein? Baustein { get; internal set; }
@@ -747,9 +755,16 @@ public sealed class Stadtkarte
         (Klappbruecke, _wasserplan) = (gewaesser, null);
     }
 
-    /// <summary>Das Fundament eines Gebäudes der Karte (ganze Grundfläche mit Vorplatz): Höhe des Bodens im Haus und Tiefe des Sockels.</summary>
-    public Fundament Fundament(Kartengebaeude g) =>
-        Gelaendeform.Fundament(Bauen.Kartengrenzen.GebaeudeEcken(g.Baustein, g.Punkt[0], g.Punkt[1], g.Drehung, g.Massstab));
+    /// <summary>Das Fundament eines Gebäudes der Karte (ganze Grundfläche mit Vorplatz): Höhe des Bodens im Haus und Tiefe des Sockels; ein Marktplatz hat nie einen Sockel.</summary>
+    public Fundament Fundament(Kartengebaeude g) => IstMarkt(g.Katalog) ? Gelaendeform.Platzboden(Ecken(g)) : Gelaendeform.Fundament(Ecken(g));
+
+    /// <summary>
+    /// Folgt dieser Marktplatz dem Gelände? Ja, sobald der Boden unter ihm nach dem Einebnen noch um mehr als 5 cm schwankt (Heumarkt; am Alten Markt der
+    /// Rand, wo die Straßen ihre eigene Höhe behalten). Dann hat er keine einheitliche Höhe.
+    /// </summary>
+    public bool FolgtDemBoden(Kartengebaeude g) => IstMarkt(g.Katalog) && Gelaendeform.Unebenheit(Ecken(g)) > 0.05;
+
+    private static IReadOnlyList<Kartenort> Ecken(Kartengebaeude g) => Bauen.Kartengrenzen.GebaeudeEcken(g.Baustein, g.Punkt[0], g.Punkt[1], g.Drehung, g.Massstab);
 
     private Kartengrenzen? _grenzen;
 
@@ -857,6 +872,12 @@ public sealed class Stadtkarte
     /// <summary>Kennung des Bausteins „Marktplatz“ im Gebäudekatalog.</summary>
     public const string MarktKatalog = "markt";
 
+    /// <summary>Kennung des Bausteins „Marktplatz mit Ringfahrbahn“ (<see cref="Marktring"/>).</summary>
+    public const string MarktringKatalog = "markt_ring";
+
+    /// <summary>Ist das der Baustein eines Marktplatzes (mit oder ohne Ringfahrbahn)?</summary>
+    public static bool IstMarkt(string? katalog) => katalog is MarktKatalog or MarktringKatalog;
+
     /// <summary>
     /// Die Marktplätze der Stadt (Gebäude mit dem Baustein <see cref="MarktKatalog"/>) in der Reihenfolge der Datei. Eine Stadt darf mehrere haben
     /// (Entscheidung des Nutzers vom 31.10.2026, Köln: Heumarkt, Alter Markt, Neumarkt). Sie sind EIN Stadtmarkt mit gemeinsamen Preisen und
@@ -864,7 +885,7 @@ public sealed class Stadtkarte
     /// Karrenstraßen, die ihn berühren (<see cref="Karrennetz.Marktlinien"/>).
     /// </summary>
     [JsonIgnore]
-    public IReadOnlyList<Kartengebaeude> Marktplaetze => Gebaeude.Where(g => g.Katalog == MarktKatalog).ToList();
+    public IReadOnlyList<Kartengebaeude> Marktplaetze => Gebaeude.Where(g => IstMarkt(g.Katalog)).ToList();
 
     /// <summary>
     /// Das Quadrat der Luftlinie vom Punkt zur Mitte des nächsten Marktplatzes – ohne Marktplatz zum Ursprung (früher lag der Markt immer dort).
@@ -875,7 +896,7 @@ public sealed class Stadtkarte
         var best = double.MaxValue;
         foreach (var m in Gebaeude)
         {
-            if (m.Katalog != MarktKatalog) continue;
+            if (!IstMarkt(m.Katalog)) continue;
             var (dx, dz) = (x - m.Punkt[0], z - m.Punkt[1]);
             best = Math.Min(best, dx * dx + dz * dz);
         }
@@ -1011,6 +1032,7 @@ public sealed class Stadtkarte
                 f.Add($"{wer}: Ein Baustein der Art „{g.Baustein.Art}“ ({g.Katalog}) steht nicht unter gebaeude.");
             if (!Punkt(g.Punkt)) f.Add($"{wer}: punkt hat genau zwei Zahlen [x, z].");
             if (g.Massstab <= 0) f.Add($"{wer}: massstab muss größer als 0 sein.");
+            if (g.Katalog == MarktringKatalog && g.Anschluesse is { } anschluesse) f.AddRange(Marktring.Unvollstaendig(anschluesse).Select(a => $"{wer}: {a.Text}"));
             if (g.Art == Bausteinart.Umlandbetrieb && string.IsNullOrWhiteSpace(g.Betrieb))
                 f.Add($"{wer}: Ein Umlandbetrieb braucht den Namen seines Betriebs als betrieb.");
         }

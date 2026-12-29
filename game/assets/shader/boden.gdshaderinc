@@ -54,6 +54,21 @@ uniform float schnee_massstab = 3.0;
 // Grasteppich an (Schritt 5i, Stadtansicht.Gras.cs): Die Wiese darunter wird in seinen Horsten dunkler (Schatten der Halme)
 uniform float teppich = 0.0;
 
+// Marktplätze dieser Kachel (HM-14, HM-16, HM-17; Stadtansicht.Marktboden.cs): Ihr Pflaster ist dasselbe wie in den Gassen, mit demselben Schmutz, im Winter
+// ebenso freigetreten. Mitte (x, z) und halbe Größe; dazu die beiden Achsen des Platzes.
+uniform int maerkte_zahl = 0;
+uniform vec4 maerkte[4];
+uniform vec4 maerkte_achsen[4];
+// Die Mitte eines Platzes mit Ringfahrbahn (Core.Bauen.Marktmitte): R Abstand zur Grenze in m (in der Mitte positiv), GB Stelle auf der Grenze (cos, sin).
+// markt_feld: erster Rasterpunkt (x, z) und 1 / Breite, 1 / Tiefe des Bildes in m; markt_steine: Zahl der Randsteine, 0 = keine Mitte.
+uniform sampler2D markt_mitte : filter_linear, repeat_disable;
+uniform vec4 markt_feld = vec4(0.0);
+uniform float markt_steine = 0.0;
+uniform sampler2DArray markt_fh : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+#if BODEN_STUFE >= 2
+uniform sampler2DArray markt_nr : filter_linear_mipmap_anisotropic, repeat_enable;
+#endif
+
 const float WEG_TEXEL = 0.25;
 const float WEG_BILD = 514.0;
 const float WEG_INFO = 130.0;
@@ -726,6 +741,50 @@ vec4 weg(vec3 p3, vec3 n, vec3 dpx, vec3 dpy, float kante, vec4 grund, float gr,
 	return vec4(farbe, rau);
 }
 
+// ── Mitte des Marktplatzes: grober Kopfstein (Schicht „kopfstein“ der Relief-Texturen), gut doppelt so groß wie das Pflaster der Gassen ──
+const float MARKT_KACHEL = 3.2;       // m je Bild: Steine von rund 40 cm
+const float MARKT_SCHICHT = 12.0;
+const float RANDSTEIN_BREIT = 0.28;   // Randsteine an der Grenze, bündig im Boden
+
+// Die sieben Steinreihen des Bildes liegen in der Welt je für sich verschoben und zur Hälfte gespiegelt; geschnitten wird nur in den Fugen dazwischen.
+// So wiederholt sich keine Fläche, und es genügt eine Abtastung. d = Abstand zur Grenze, lauf = Nummer und Lage im Randstein, px = m je Bildpunkt.
+Schicht marktmitte(vec2 p, vec3 n, vec2 dx, vec2 dy, float d, float lauf, float px, out float flach) {
+	Schicht s;
+	vec2 uv = p / MARKT_KACHEL;
+	float z = fract(uv.y) * 1024.0;
+	float reihe = step(164.0, z) + step(313.0, z) + step(451.0, z) + step(607.0, z) + step(734.0, z) + step(893.0, z) + floor(uv.y) * 7.0;
+	float seite = hash(vec2(reihe, 5.0)) > 0.5 ? 1.0 : -1.0;
+	vec2 sp = vec2(seite, 1.0) / MARKT_KACHEL;
+	vec3 u = vec3(uv.x * seite + hash(vec2(reihe, 17.0)), uv.y, MARKT_SCHICHT);
+	s.fh = textureGrad(markt_fh, u, dx * sp, dy * sp);
+	s.n = n;
+	s.rau = 0.95;
+	// jeder Stein etwas heller oder dunkler: Auch in einer Reihe kehrt nichts gleich wieder
+	s.fh.rgb *= 0.84 + 0.32 * rausch(p * 1.9 + reihe * 3.1);
+	float rand = d + (s.fh.a - 0.5) * 0.06;
+	float weich = 0.02 + px;
+	float bord = 1.0 - smoothstep(-weich, weich, rand);
+#if BODEN_STUFE >= 2
+	if (nr_da) {
+		vec4 q = textureGrad(markt_nr, u, dx * sp, dy * sp);
+		vec2 t = (q.rg * 2.0 - 1.0) * vec2(seite, -1.0) * NORMAL_STAERKE * (1.0 - bord);
+		s.n = normalize(vec3(t.x + n.x, n.y, t.y + n.z));
+		s.rau = mix(q.b, 0.9, bord);
+	}
+#endif
+	flach = 0.0;
+	if (bord > 0.0) {
+		float f = fract(lauf);
+		vec3 stein = textureGrad(markt_fh, vec3(p / 5.0, 0.0), dx / 5.0, dy / 5.0).rgb * mix(0.98, 1.3, hash(vec2(floor(lauf), 3.0)));
+		float fuge = min(min(f, 1.0 - f) * 0.45, min(abs(rand), abs(d + RANDSTEIN_BREIT)));
+		float tief = 1.0 - smoothstep(0.015, 0.035 + px, fuge);
+		stein *= 1.0 - 0.62 * tief / (1.0 + px * 6.0);
+		s.fh = mix(s.fh, vec4(stein, 0.7 - 0.5 * tief), bord);
+		flach = -0.02 * tief * bord;
+	}
+	return s;
+}
+
 void fragment() {
 	vec3 p3 = vec3(welt.x, 0.0, welt.y);
 	p3.y = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
@@ -804,6 +863,26 @@ void fragment() {
 	// sie ganz (Kleinkram 2.11.2026: die Deutzer Gärten hoben sich nicht vom Lehm ab). Wiese und Lehm zählen nicht – das war schon Lehm.
 	info.b *= 1.0 - clamp(w[T_ERDE] + w[7] + w[10], 0.0, 1.0);
 	bool nur_stadt = info.b > 0.996;
+	// Marktplatz: wie weit gilt er hier (markt_platz: Fläche, markt_am: mit dem Rand des Pflasters), wie weit liegt seine Mitte über allem (markt_drin)? Ganz in der Mitte braucht es den Boden darunter nicht.
+	float markt_platz = 0.0;
+	float markt_am = 0.0;
+	float markt_drin = 0.0;
+	vec3 markt_d = vec3(-10.0, 1.0, 0.0);
+	float markt_px = max(length(dpx.xz), length(dpy.xz));
+	if (maerkte_zahl > 0 && pflaster > 0.02 && stadtgrund > 0.3) {
+		for (int i = 0; i < maerkte_zahl; i++) {
+			vec2 q = welt - maerkte[i].xy;
+			q = abs(vec2(dot(q, maerkte_achsen[i].xy), dot(q, maerkte_achsen[i].zw))) - maerkte[i].zw;
+			markt_platz = max(markt_platz, 1.0 - smoothstep(0.5, 2.0, max(q.x, q.y)));
+		}
+		markt_am = markt_platz * marktpflaster;
+		vec2 u = (welt - markt_feld.xy) * markt_feld.zw;
+		if (markt_steine > 0.0 && markt_am > 0.0 && min(u.x, u.y) > 0.0 && max(u.x, u.y) < 1.0) {
+			markt_d = textureLod(markt_mitte, u, 0.0).rgb;
+			markt_drin = smoothstep(-0.02 - markt_px, 0.02 + markt_px, markt_d.r + RANDSTEIN_BREIT) * markt_am;
+		}
+	}
+	bool nur_mitte = markt_drin > 0.999;
 
 	// Fels am Hang: ab etwa 35° Gefälle tritt er von selbst hervor (die Grenze leicht unregelmäßig). Er wird nach den übrigen Texturen
 	// darübergelegt (in Hoch dreiseitig abgetastet); gemalter Fels am Hang gehört dazu.
@@ -827,7 +906,7 @@ void fragment() {
 	float gr = 0.0; // Rang des Bodens (gewichtet), für die Ränder der Wege
 	float wiese = w[T_WIESE];
 	float schatten_kante = 0.0; // Schritt 5i: vor dem Überhang der Wiese (ab Mittel)
-	if (nur_stadt) {
+	if (nur_stadt || nur_mitte) {
 		wiese = 0.0;
 		nw = n;
 	} else {
@@ -945,6 +1024,7 @@ void fragment() {
 	}
 
 	// Makro-Variation: große Flecken heller und dunkler, auf der Wiese trockene (gelbliche) und satte Stellen – von weit oben keine Kacheln
+	vec3 roh = fh.rgb;
 	fh.rgb = makro_farbe(fh.rgb, welt, wiese, BODEN_STUFE >= 2);
 	fh.rgb = mix(fh.rgb, jahreszeit_wiese(fh.rgb), wiese); // die Wiese je Jahreszeit (wetter.gdshaderinc)
 	if (teppich > 0.0 && wiese > 0.0) fh.rgb *= 1.0 - teppich * wiese * mix(0.1, 0.24, gras_horst(welt));
@@ -966,12 +1046,35 @@ void fragment() {
 			nw = normalize(mix(nw, l.n, info.b));
 			rau = mix(rau, l.rau, info.b);
 		}
-		if (e < 1.9) {
+		if (e < 1.9 && marktpflaster < 0.999) { // ganz im Pflaster eines Platzes sieht man den Weg darunter nicht
 			vec4 wg = weg(p3, n, dpx, dpy, kante, vec4(farbe, fh.a), gr, wiese, rau, e, ws.r * 10.0, ws.b * 4.0, sp, info.r, info.g, pflaster,
 					info.b, info.a * 4.0, hoehe, nw, gassenpflaster);
 			farbe = mix(wg.rgb, farbe, marktpflaster);
 			rau = mix(wg.a, rau, marktpflaster);
 			farbe *= 1.0 - 0.62 * absatz_seite; // die Seite des Absatzes liegt im Schatten
+		}
+	}
+	// Marktplatz: Der Fahrring und die Zugänge sind eine Fläche mit den Gassen (Pflaster, Schmutz, im Winter freigetreten), in der Mitte liegt gröberer Stein
+	float markt_weg = 0.0;
+	if (markt_platz > 0.0) {
+		float fl = rausch(welt * 0.35);
+		float fn = rausch(welt * 3.3) - 0.5;
+		float schmutz = clamp(0.4 + 0.8 * (fl - 0.5) + 0.3 * fn, 0.0, 1.0); // wie in weg()
+		farbe = mix(farbe, roh * mix(vec3(1.0), vec3(0.82, 0.77, 0.7), schmutz), markt_am);
+		if (markt_drin > 0.0) {
+			float flach;
+			Schicht s = marktmitte(welt, n, dpx.xz, dpy.xz, markt_d.r, (atan(markt_d.b, markt_d.g) / TAU + 0.5) * markt_steine, markt_px, flach);
+			farbe = mix(farbe, s.fh.rgb * mix(vec3(1.0), vec3(0.9, 0.87, 0.83), schmutz), markt_drin);
+			fh.a = mix(fh.a, s.fh.a, markt_drin);
+			rau = mix(rau, s.rau, markt_drin);
+			nw = normalize(mix(nw, s.n, markt_drin));
+			hoehe += flach * markt_drin;
+		}
+		// Schnee: auf dem Ring wie in den Gassen, zur Mitte hin mit unregelmäßigem Saum. Neben einer Gasse zählt schon der auslaufende Rand des Pflasters
+		// mit, sonst bliebe zwischen Gasse und Platz ein Strich Schnee liegen.
+		if (wetter_schnee > 0.001) {
+			float saum = wege_an ? (1.0 - smoothstep(0.6, 1.2, ws.g * 8.0 - 6.0)) * smoothstep(0.02, 0.25, pflaster) * stadtgrund * markt_platz : 0.0;
+			markt_weg = max(markt_am, saum) * (1.0 - smoothstep(-1.1, 0.9, markt_d.r + (fl - 0.5) * 1.2 + fn * 0.8));
 		}
 	}
 	// Nasse Tropfkante: Abstand zur nächsten Traufkante aus dem Bild um den Blickpunkt; zu seinem Rand hin (letzte 4 m) blendet sie aus
@@ -997,6 +1100,7 @@ void fragment() {
 		wetterhoehe = mix(fh.a, gassenpflaster.y, deckung);
 		auf_weg *= 1.0 - deckung;
 	}
+	if (wetter_schnee > 0.001) auf_weg = min(auf_weg + markt_weg, 1.0);
 	wetter_boden(farbe, rau, nw, leuchten, welt, n, auf_weg, stadtgrund, 1.0 - wetterhoehe, wiese, BODEN_STUFE, TIME, traufe, clamp(land, 0.0, 1.0), sch_f, sch_n);
 	ALBEDO = farbe;
 	EMISSION = leuchten;

@@ -46,7 +46,18 @@ public partial class Stadtansicht
         public required Transform3D Lage { get; init; }
         public required Vector3 Mitte { get; init; }
         public required float Hoehe { get; init; }
+        /// <summary>Am Hang folgt der Platz dem Gelände: die Höhe des Bodens an einem Ort. Null auf einem ebenen Platz, dann gilt überall <see cref="Hoehe"/>.</summary>
+        public Func<float, float, float>? Boden { get; init; }
+        /// <summary>Die Höhe des Pflasters an diesem Ort.</summary>
+        public float HoeheBei(float x, float z) => Boden?.Invoke(x, z) ?? Hoehe;
+        /// <summary>Eine Lage auf dem Platz, auf das Pflaster an ihrem Ort gehoben oder gesenkt.</summary>
+        public Transform3D AufPflaster(Transform3D lage) => Boden is null ? lage : new(lage.Basis, lage.Origin + new Vector3(0, Boden(lage.Origin.X, lage.Origin.Z) - Hoehe, 0));
         public required float Halb { get; init; }
+        /// <summary>Halbe Breite und halbe Tiefe des Pflasters: beim Platz mit Ringfahrbahn verschieden, sonst beide <see cref="Halb"/>.</summary>
+        public required Vector2 Halbmass { get; init; }
+        /// <summary>Fahren um die Mitte Wagen auf einer Ringfahrbahn? Dann stehen Leute nur auf der Insel zwischen den langen Halten (x ±<see cref="InselX"/>, z ±<see cref="InselZ"/> ab der Mitte).</summary>
+        public bool HatRing => Gebaeude.Katalog == Stadtkarte.MarktringKatalog;
+        public const float InselX = 5.5f, InselZ = 7.9f;
         public string Name => Gebaeude.Name;
 
         /// <summary>Kennung der Klickfläche: „Marktplatz“ beim ersten Platz (wie immer), bei weiteren „Marktplatz:&lt;Name&gt;“ – jede öffnet dieselbe Preistafel.</summary>
@@ -72,7 +83,7 @@ public partial class Stadtansicht
         public float Abstand(Vector3 p)
         {
             var lokal = Lokal(p);
-            return new Vector2(Mathf.Max(0, Mathf.Abs(lokal.X) - Halb), Mathf.Max(0, Mathf.Abs(lokal.Z) - Halb)).Length();
+            return new Vector2(Mathf.Max(0, Mathf.Abs(lokal.X) - Halbmass.X), Mathf.Max(0, Mathf.Abs(lokal.Z) - Halbmass.Y)).Length();
         }
 
         /// <summary>Liegt der Punkt auf dem Pflaster?</summary>
@@ -80,7 +91,7 @@ public partial class Stadtansicht
         {
             if (Halb <= 0) return false;
             var lokal = Lokal(p);
-            return Mathf.Abs(lokal.X) <= Halb && Mathf.Abs(lokal.Z) <= Halb;
+            return Mathf.Abs(lokal.X) <= Halbmass.X && Mathf.Abs(lokal.Z) <= Halbmass.Y;
         }
     }
 
@@ -140,7 +151,8 @@ public partial class Stadtansicht
         {
             platz.Wurzel.Transform = ansicht.Lage;
             var anker = platz.Wurzel.GetChildren().OfType<Node3D>().Where(k => k.Name.ToString().StartsWith("Anker_"))
-                             .ToDictionary(k => k.Name.ToString(), k => platz.Wurzel.Transform * k.Transform);
+                             .ToDictionary(k => k.Name.ToString(), k => ansicht.AufPflaster(platz.Wurzel.Transform * k.Transform));
+            BrunnenAmHang(platz.Wurzel, ansicht);
             for (var n = 1; anker.TryGetValue($"Anker_Stand{n}", out var lage); n++)
                 StandAufbauen(lage, n - 1, ansicht);
             // Nur ein Entnahmeplatz an der Front statt der vier alten Beckenanker.
@@ -177,8 +189,39 @@ public partial class Stadtansicht
         // Klickfläche (das Pflaster ohne Rand) und Name: Die Kennung „Marktplatz“ (bei weiteren Plätzen „Marktplatz:<Name>“) öffnet die Preistafel (Hauptszene)
         var mitte = new Node3D { Name = "Markt_" + markt.Kennung, Transform = new Transform3D(ansicht.Lage.Basis.Orthonormalized(), ansicht.Mitte + new Vector3(0, ansicht.Hoehe, 0)) };
         AddChild(mitte);
-        Klickflaeche(ansicht.Kennung, new Vector3(0, 1, 0), new Vector3(2 * ansicht.Halb - 2, 2, 2 * ansicht.Halb - 2), mitte).GetParent().SetMeta("ego_frei", true); // der Platz ist begehbar (Ego-Perspektive)
+        var (flaeche, dick) = (mitte, 2f);
+        if (ansicht.Boden is { } boden)
+        {
+            // am Hang liegt sie schräg auf dem Boden, gleich wie steil er ist
+            var quer = ansicht.Lage.Basis.Orthonormalized().X;
+            var ebene = Standboden.Ebene(ansicht.Mitte.X, ansicht.Mitte.Z, quer.X, quer.Z, ansicht.Halbmass.X, ansicht.Halbmass.Y, boden);
+            flaeche = new Node3D { Name = "Hang", Transform = new Transform3D(Hangbasis(ebene.Laengs, ebene.Quer), new Vector3(0, ebene.Mitte - ansicht.Hoehe, 0)) };
+            mitte.AddChild(flaeche);
+            dick += 2 * ebene.Abweichung;
+        }
+        Klickflaeche(ansicht.Kennung, new Vector3(0, 1, 0), new Vector3(2 * ansicht.Halbmass.X - 2, dick, 2 * ansicht.Halbmass.Y - 2), flaeche).GetParent().SetMeta("ego_frei", true); // der Platz ist begehbar (Ego-Perspektive)
         Beschriftung(markt.Name, new Vector3(0, 6, 0), 56, mitte, ansicht.Kennung);
+    }
+
+    /// <summary>Die Lage einer Fläche, die am Hang schräg liegt: Steigung je Meter in x und z (<see cref="Standboden.Ebene"/>).</summary>
+    private static Basis Hangbasis(float steigungX, float steigungZ)
+    {
+        var x = new Vector3(1, steigungX, 0).Normalized();
+        var oben = new Vector3(-steigungX, 1, -steigungZ).Normalized();
+        return new Basis(x, oben, x.Cross(oben));
+    }
+
+    /// <summary>Legt das Stroh unter einem Stand schräg auf den Hang; gerade reichte es am Talrand nicht bis zum Boden.</summary>
+    private static void StrohAufHang(Node3D stand, Func<float, float, float> boden)
+    {
+        foreach (var fleck in stand.GetChildren().OfType<Decal>().Where(f => f.Name.ToString().StartsWith("Bodenfleck")))
+        {
+            var ort = stand.Transform * fleck.Position;
+            var achse = stand.Basis.Orthonormalized().X;
+            var ebene = Standboden.Ebene(ort.X, ort.Z, achse.X, achse.Z, fleck.Size.X / 2, fleck.Size.Z / 2, boden);
+            fleck.Transform = new Transform3D(Hangbasis(ebene.Laengs, ebene.Quer), fleck.Position with { Y = ebene.Mitte - stand.Position.Y + 0.02f });
+            fleck.Size = fleck.Size with { Y = fleck.Size.Y + 2 * ebene.Abweichung };
+        }
     }
 
     /// <summary>Blickrichtung eines Ankers als Drehung einer Figur: Anker blicken nach −Z, Figuren nach +Z.</summary>
@@ -188,22 +231,90 @@ public partial class Stadtansicht
         return Mathf.Atan2(blick.X, blick.Z);
     }
 
+    /// <summary>
+    /// Am Hang stehen Stände und Brunnen senkrecht auf dem höchsten Boden unter sich; die Füße reichen talseitig weiter hinunter, lose Ware am Boden
+    /// (<paramref name="ganz"/>) rutscht als Ganzes tiefer (<see cref="Standboden"/>). Auf einem ebenen Platz ändert sich nichts.
+    /// </summary>
+    private void FuesseAufBoden(MeshInstance3D teil, Transform3D lage, MarktplatzAnsicht platz, bool ganz)
+    {
+        if (platz.Boden is null || teil.Mesh is not ArrayMesh alt || HangNetz(alt, lage, platz.Boden, ganz) is not { } neu) return;
+        teil.Mesh = neu;
+        if (teil.GetNodeOrNull("Schattenproxy") is not { } werfer) return;
+        teil.RemoveChild(werfer); // der Schatten der verlängerten Füße: neu aus dem neuen Netz
+        werfer.Free();
+        teil.CastShadow = GeometryInstance3D.ShadowCastingSetting.On;
+        SchattenProxysAnlegen(teil.GetParent<Node3D>());
+    }
+
+    /// <summary>Der Marktbrunnen in der Mitte: auf dem höchsten Boden unter seinem Mauerkranz, der talseitig bis in den Boden reicht.</summary>
+    private void BrunnenAmHang(Node3D wurzel, MarktplatzAnsicht platz)
+    {
+        if (platz.Boden is null) return;
+        var (x, z) = (wurzel.Position.X, wurzel.Position.Z);
+        wurzel.Position = new Vector3(x, Standboden.Hoehe(x, z, 1, 0, BrunnenStandradius, BrunnenStandradius, platz.Boden), z);
+        for (var i = 0; i < _ziehbrunnen.Count; i++)
+        {
+            var (teil, nah) = _ziehbrunnen[i];
+            if (!wurzel.IsAncestorOf(teil) || nah is not ArrayMesh alt) continue;
+            var lage = teil.Transform;
+            for (var k = teil.GetParent(); k is Node3D raum; k = raum == wurzel ? null : raum.GetParent()) lage = raum.Transform * lage;
+            if (HangNetz(alt, lage, platz.Boden, ganz: false) is not { } neu) continue;
+            if (teil.Mesh == nah) teil.Mesh = neu; // sonst zeigt er gerade das Fernnetz
+            var eintrag = (teil, (Mesh)neu);
+            _ziehbrunnen[i] = eintrag;
+            teil.TreeExiting += () => _ziehbrunnen.Remove(eintrag);
+        }
+    }
+
+    /// <summary>Das Netz mit Füßen bis in den Boden, eine eigene Kopie; null, wenn nichts davon am Boden steht. <paramref name="lage"/>: vom Netz in die Stadt.</summary>
+    private static ArrayMesh? HangNetz(ArrayMesh alt, Transform3D lage, Func<float, float, float> boden, bool ganz)
+    {
+        var (neu, geaendert) = (new ArrayMesh(), false);
+        for (var i = 0; i < alt.GetSurfaceCount(); i++)
+        {
+            var felder = alt.SurfaceGetArrays(i);
+            var ecken = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+            var orte = ecken.Select(e => { var w = lage * e; return (w.X, w.Y - lage.Origin.Y, w.Z); }).ToArray();
+            if (orte.Any(o => o.Item2 <= Standboden.Fussrand))
+            {
+                var hoehen = ganz ? Standboden.Abgesenkt(orte, felder[(int)Mesh.ArrayType.Index].AsInt32Array(), lage.Origin.Y, boden)
+                                  : Standboden.Verlaengert(orte, lage.Origin.Y, boden);
+                var massstab = lage.Basis.Y.Length();
+                for (var k = 0; k < ecken.Length; k++) ecken[k].Y += (hoehen[k] - orte[k].Item2) / massstab;
+                felder[(int)Mesh.ArrayType.Vertex] = ecken;
+                geaendert = true;
+            }
+            neu.AddSurfaceFromArrays(alt.SurfaceGetPrimitiveType(i), felder);
+            neu.SurfaceSetMaterial(i, alt.SurfaceGetMaterial(i));
+        }
+        return geaendert ? neu : null;
+    }
+
     /// <summary>Ein Stand: Standform und Planenfarbe nach dem Stellplatz, Kundenplätze, Verkäufer. Bis die Simulation läuft
     /// (Hauptmenü), liegt auf jedem Stand eine andere Auslage.</summary>
     private void StandAufbauen(Transform3D lage, int nummer, MarktplatzAnsicht platz)
     {
+        var form = Standmarkise.Form(nummer, platz.HatRing); // Standform je Stellplatz (Karrenabstand.cs, auch für die Markisen der Karren)
         if (ModellEinsetzen("gebaeude/marktstaende", this, lage.Origin, new ModellZustand()) is not { } modell) return;
+        if (platz.Boden is { } boden && modell.Wurzel.GetNodeOrNull<MeshInstance3D>(form)?.GetAabb() is { } mass)
+        {
+            // am Hang: auf dem höchsten Boden unter seiner Grundfläche, gleich wie breit das Modell ist
+            var (halbU, halbV) = (Mathf.Max(-mass.Position.X, mass.End.X), Mathf.Max(-mass.Position.Z, mass.End.Z));
+            lage.Origin = lage.Origin with { Y = Standboden.Hoehe(lage.Origin.X, lage.Origin.Z, lage.Basis.X.X, lage.Basis.X.Z, halbU, halbV, boden) };
+            modell.Wurzel.Position = lage.Origin;
+        }
         modell.Wurzel.Basis = lage.Basis;
+        if (platz.Boden is { } hang) StrohAufHang(modell.Wurzel, hang);
         var stand = new StandAnsicht { Wurzel = modell.Wurzel, Platz = platz };
-        var form = Standmarkise.Form(nummer); // Standform je Stellplatz (Karrenabstand.cs, auch für die Markisen der Karren)
         // Hindernis: Tisch 2,8 × 1,4 m samt Pfosten und Plane als drei Kreise längs des Tisches; der Handkarren hat hinten eine Deichsel
         foreach (var dx in new[] { -1f, 0f, 1f })
             _marktHindernisse.Add((lage * new Vector3(dx, 0, 0), 0.95f));
         if (form == "Stand_Karren") _marktHindernisse.Add((lage * new Vector3(-1.9f, 0, 0), 0.5f));
         _standUmrisse.Add((platz, lage, form)); // genauer Umriss für die freie Fläche (Stadtansicht.Marktbummel.cs)
-        foreach (var teil in modell.Wurzel.GetChildren().OfType<MeshInstance3D>())
+        foreach (var teil in modell.Wurzel.GetChildren().OfType<MeshInstance3D>().ToList())
         {
             var name = teil.Name.ToString();
+            if (name == form || name.StartsWith("Auslage_")) FuesseAufBoden(teil, modell.Wurzel.Transform * teil.Transform, platz, ganz: name != form);
             if (name.StartsWith("Auslage_"))
             {
                 stand.Auslagen[name["Auslage_".Length..]] = teil;
@@ -225,6 +336,7 @@ public partial class Stadtansicht
         if (modell.Wurzel.GetNodeOrNull<Node3D>("Anker_Verkaeufer") is { } v)
         {
             var hinten = lage * v.Transform;
+            if (platz.Boden is not null) hinten.Origin = hinten.Origin with { Y = platz.HoeheBei(hinten.Origin.X, hinten.Origin.Z) };
             stand.VerkaeuferKnoten = new Node3D { Name = $"Verkaeufer_{platz.Nummer + 1}_{nummer + 1}", Position = hinten.Origin, Rotation = new Vector3(0, Blickwinkel(hinten), 0) };
             AddChild(stand.VerkaeuferKnoten);
             stand.Verkaeufer = FigurEinsetzen(stand.VerkaeuferKnoten, AussehenAusNummer((nummer + 7 * platz.Nummer) * 5 + 2, schuerze: true), 1000 + nummer + 100 * platz.Nummer, aussen: true);
@@ -271,7 +383,8 @@ public partial class Stadtansicht
     /// Welche Waren auf den Ständen liegen. Zuerst bekommen Handwerke einen Stand, die im letzten Spieljahr (19 Spielstunden) etwas auf den Markt gebracht
     /// haben (Verkäufe der Häuser, nach Wert); dann füllt die Grundversorgung der Stadt (Gesamtangebot ohne die Verkäufe der Häuser, nach Wert)
     /// die übrigen Stände. Ein Stand behält seine Auslage, solange sie da ist; eine verkaufte Ware verdrängt bei Bedarf die kleinste
-    /// Grundversorgung. Bei sieben Ständen und acht Warengruppen fehlt am ersten Tag meist die kleinste.
+    /// Grundversorgung. Bei sieben Ständen und acht Warengruppen fehlt am ersten Tag meist die kleinste; bei zwölf Ständen (Ringplatz) liegen die
+    /// reichlichsten auf einem zweiten Stand.
     /// </summary>
     private void AuslagenVerteilen(Stadtwirtschaft w)
     {
@@ -291,25 +404,9 @@ public partial class Stadtansicht
         // Ein Markt der Stadt: Jeder Platz verteilt dieselben Waren auf seine eigenen Stände (gleiche Reihenfolge, also auf jedem Platz dasselbe Angebot)
         foreach (var staende in _marktstaende.GroupBy(s => s.Platz?.Nummer ?? 0).Select(g => g.ToList()))
         {
-            foreach (var stand in staende.Where(s => s.Auslage is not null && !verkauft.ContainsKey(s.Auslage) && !versorgung.ContainsKey(s.Auslage)))
-                stand.Auslage = null;
-            // Verkaufte Ware zuerst: freier Stand, sonst der mit der kleinsten Grundversorgung (nicht der eines anderen Verkaufs)
-            foreach (var auslage in verkauft.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key))
-            {
-                if (staende.Any(s => s.Auslage == auslage)) continue;
-                var platz = staende.FirstOrDefault(s => s.Auslage is null)
-                            ?? staende.Where(s => !verkauft.ContainsKey(s.Auslage!))
-                                      .OrderBy(s => versorgung.GetValueOrDefault(s.Auslage!)).FirstOrDefault();
-                if (platz is null) break;
-                platz.Auslage = auslage;
-            }
-            // Die übrigen Stände füllt die Grundversorgung, die größte zuerst
-            foreach (var auslage in versorgung.OrderByDescending(x => x.Value).ThenBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key))
-            {
-                if (staende.Any(s => s.Auslage == auslage)) continue;
-                if (staende.FirstOrDefault(s => s.Auslage is null) is not { } frei) break;
-                frei.Auslage = auslage;
-            }
+            // Der Ringplatz hat mehr Stände (zwölf) als es Warengruppen gibt: Nur dort liegen die reichlichsten Waren auf einem zweiten Stand
+            var auslagen = Marktauslage.Verteilen(staende.Select(s => s.Auslage).ToList(), verkauft, versorgung, zweitstaende: staende[0].Platz?.HatRing ?? false);
+            for (var i = 0; i < staende.Count; i++) staende[i].Auslage = auslagen[i];
         }
         var nachher = string.Join(", ", _marktstaende.Select(s => s.Auslage ?? "–"));
         if (nachher != vorher)
@@ -330,8 +427,8 @@ public partial class Stadtansicht
     };
 
     /// <summary>
-    /// Die Teile eines Weges außerhalb des Marktplatzes (Liang-Barsky-Schnitt mit dem Quadrat), damit kein Weg über das Pflaster gezogen
-    /// wird. Ein Wegstück ragt um ein Viertel seiner Breite über seine Enden hinaus, darum ist das Quadrat entsprechend größer.
+    /// Die Teile eines Weges außerhalb des Marktplatzes (Liang-Barsky-Schnitt mit dem Rechteck), damit kein Weg über das Pflaster gezogen
+    /// wird. Ein Wegstück ragt um ein Viertel seiner Breite über seine Enden hinaus, darum ist das Rechteck entsprechend größer.
     /// Null, wenn der Weg den Platz nicht berührt.
     /// </summary>
     private List<(Vector3 Von, Vector3 Bis)>? OhneMarktplatz(Vector3 von, Vector3 bis, float breite)
@@ -343,7 +440,7 @@ public partial class Stadtansicht
             var geschnitten = false;
             foreach (var (a, b) in stuecke ?? new List<(Vector3 Von, Vector3 Bis)> { (von, bis) })
             {
-                if (platz.Halb <= 0 || QuadratSchnitt(platz.Lokal(a), platz.Lokal(b), platz.Halb + breite * 0.25f) is not { } schnitt) { neu.Add((a, b)); continue; }
+                if (platz.Halb <= 0 || PlatzSchnitt(platz.Lokal(a), platz.Lokal(b), platz.Halbmass + Vector2.One * (breite * 0.25f)) is not { } schnitt) { neu.Add((a, b)); continue; }
                 geschnitten = true;
                 var (t0, t1) = schnitt;
                 var d = b - a;
@@ -374,7 +471,7 @@ public partial class Stadtansicht
         // Brunnen, Marktkreuz und Bänke aus derselben Quelle wie die Fahrprobe der Karren (Marktmoebel in Karrenabstand.cs, KW-8)
         foreach (var (ort, radius) in Marktmoebel.Hindernisse(new(platz.Mitte.X, platz.Mitte.Z), platz.Lage.Basis.X.Length(),
                      p => { var w = platz.Lage * new Vector3(p.X, 0, p.Y); return new(w.X, w.Z); },
-                     n => anker.TryGetValue($"Anker_Sitz{n}", out var a) ? new System.Numerics.Vector2(a.Origin.X, a.Origin.Z) : null))
+                     n => anker.TryGetValue($"Anker_Sitz{n}", out var a) ? new System.Numerics.Vector2(a.Origin.X, a.Origin.Z) : null, kreuz: !platz.HatRing))
         {
             _marktHindernisse.Add((new Vector3(ort.X, 0, ort.Y), radius));
             platz.Moebel.Add((ort, radius));
@@ -386,17 +483,17 @@ public partial class Stadtansicht
 
     /// <summary>Der Teil der Strecke von <paramref name="a"/> nach <paramref name="b"/> (Anteile 0 bis 1), der auf dem Pflaster dieses Platzes liegt. Null, wenn keiner.</summary>
     private static (float Von, float Bis)? ImPflaster(MarktplatzAnsicht platz, Vector3 a, Vector3 b) =>
-        platz.Halb > 0 ? QuadratSchnitt(platz.Lokal(a), platz.Lokal(b), platz.Halb) : null;
+        platz.Halb > 0 ? PlatzSchnitt(platz.Lokal(a), platz.Lokal(b), platz.Halbmass) : null;
 
     /// <summary>
-    /// Wo die Strecke a–b (Koordinaten des Platzes) das Quadrat mit der halben Seite <paramref name="halb"/> um den Ursprung betritt und verlässt
+    /// Wo die Strecke a–b (Koordinaten des Platzes) das Rechteck mit den halben Seiten <paramref name="halb"/> um den Ursprung betritt und verlässt
     /// (Anteile 0 bis 1, Liang-Barsky). Null, wenn sie es nicht berührt. Die Anteile gelten auch für dieselbe Strecke in Koordinaten der Stadt.
     /// </summary>
-    private static (float Von, float Bis)? QuadratSchnitt(Vector3 a, Vector3 b, float halb)
+    private static (float Von, float Bis)? PlatzSchnitt(Vector3 a, Vector3 b, Vector2 halb)
     {
         var d = b - a;
         float t0 = 0, t1 = 1;
-        foreach (var (p, q) in new[] { (-d.X, a.X + halb), (d.X, halb - a.X), (-d.Z, a.Z + halb), (d.Z, halb - a.Z) })
+        foreach (var (p, q) in new[] { (-d.X, a.X + halb.X), (d.X, halb.X - a.X), (-d.Z, a.Z + halb.Y), (d.Z, halb.Y - a.Z) })
         {
             if (Mathf.IsZeroApprox(p)) { if (q < 0) return null; continue; }
             var t = q / p;
