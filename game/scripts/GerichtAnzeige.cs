@@ -261,11 +261,11 @@ public partial class GerichtAnzeige : PanelContainer
             Text(_inhalt, $"⚠ Pranger bis {bis}: Ansehen −{Zahlenformat.Ganz(d.PrangerAnsehen)}", 13, Rot, umbrechen: true).MitTipp("Weniger Ansehen bei Wahl und Brautschau.");
 
         // ── Letzter Gerichtstag ──
-        if (gericht.LetzterGerichtstag.Count > 0)
+        if (gericht.LetzterGerichtstagFuer(_spieler) is { Count: > 0 } gerichtstag)
         {
             _inhalt.AddChild(new HSeparator());
             Text(_inhalt, "Letzter Gerichtstag", 16);
-            foreach (var eintrag in gericht.LetzterGerichtstag)
+            foreach (var eintrag in gerichtstag)
                 Text(_inhalt, "• " + eintrag, 13, null, umbrechen: true);
         }
     }

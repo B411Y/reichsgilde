@@ -52,7 +52,7 @@ public sealed class ZeilenBreite
 
 /// <summary>
 /// Häuserzeilen auf den Bauzonen (Plan 3 vom 21.11.2026, PR 2): die Stellschrauben der Straßenfronten (<see cref="Frontvorgaben"/>), das
-/// Abriss-Geld und die Frist, nach der eine Lücke wieder Kulisse wird. Fehlt der Abschnitt, kennt das Bauwesen keine Häuserzeilen (gebaut wird
+/// Abriss-Geld und die Frist, nach der in einer Lücke wieder ein Füllhaus steht. Fehlt der Abschnitt, kennt das Bauwesen keine Häuserzeilen (gebaut wird
 /// wie vor PR 2); die Karte rechnet ihre Fronten dann mit <see cref="Frontvorgaben.Standard"/> nur zur Auskunft.
 /// </summary>
 public sealed class ZeilenDaten
@@ -62,7 +62,15 @@ public sealed class ZeilenDaten
     public double Tiefe { get; init; } = 8;
     public double Schritt { get; init; } = 2;
     public List<ZeilenBreite> Breiten { get; init; } = new() { new() { Breite = 4, Gewicht = 1 }, new() { Breite = 6, Gewicht = 2 }, new() { Breite = 8, Gewicht = 2 } };
+    /// <summary>
+    /// Anteil der leeren Frontbreite in der Belegung der Karte (<see cref="Stadtkarte.Fronten"/>). Seit dem 29.12.2026 rechnen danach nur noch die Zahl der
+    /// Hausplätze der Einwohner (<see cref="Bauwesen.Wohnplaetze"/>), der Fußverkehr der Wege und das Hauptmenü; in der Partie gilt <see cref="AnteilFuellhaus"/>.
+    /// </summary>
     public double AnteilFrei { get; init; } = 0.3;
+
+    /// <summary>So viele der Bauplätze, auf denen niemand wohnt, tragen am Partiebeginn ein Füllhaus; die übrigen sind leer (BS-2, Nutzer 29.12.2026: etwa drei von vier).</summary>
+    public double AnteilFuellhaus { get; init; } = 0.75;
+
     public double MindestLuecke { get; init; } = 8;
     public double EinzelAbstand { get; init; } = 4;
     public double KnickKosinus { get; init; } = 0.866;
@@ -75,10 +83,10 @@ public sealed class ZeilenDaten
     public double MindestEinwohnerhaus { get; init; } = 4;
 
     /// <summary>Eine Lücke (in der Partie frei geworden) wird frühestens nach so vielen Spieljahren wieder Kulisse …</summary>
-    public double LueckeMindestJahre { get; init; } = 2;
+    public double LueckeMindestJahre { get; init; } = 1;
 
     /// <summary>… und spätestens nach so vielen (Wurf aus der Zufallsquelle, gleich verteilt).</summary>
-    public double LueckeHoechstJahre { get; init; } = 4;
+    public double LueckeHoechstJahre { get; init; } = 2;
 
     public ZeilenAbrissDaten Abriss { get; init; } = new();
 
@@ -107,6 +115,7 @@ public sealed class ZeilenDaten
         if (Tiefe <= 0 || Schritt <= 0) f.Add("zeilen: tiefe und schritt müssen größer als 0 sein.");
         if (Breiten.Count == 0 || Breiten.Any(b => b.Breite <= 0 || b.Gewicht <= 0)) f.Add("zeilen.breiten: mindestens eine Breite, jede mit Breite und Gewicht größer als 0.");
         if (AnteilFrei is < 0 or > 1) f.Add("zeilen.anteilFrei liegt zwischen 0 und 1.");
+        if (AnteilFuellhaus is < 0 or > 1) f.Add("zeilen.anteilFuellhaus liegt zwischen 0 und 1.");
         if (MindestLuecke < 0 || EinzelAbstand < 0 || MindestKulisse < 0 || MindestEinwohnerhaus < 0) f.Add("zeilen: Mindestbreiten und Abstände dürfen nicht negativ sein.");
         if (KnickKosinus is < 0 or > 1 || EckeKosinus is < 0 or > 1) f.Add("zeilen: knickKosinus und eckeKosinus liegen zwischen 0 und 1.");
         if (LueckeMindestJahre < 0 || LueckeHoechstJahre < LueckeMindestJahre) f.Add("zeilen: 0 ≤ lueckeMindestJahre ≤ lueckeHoechstJahre.");

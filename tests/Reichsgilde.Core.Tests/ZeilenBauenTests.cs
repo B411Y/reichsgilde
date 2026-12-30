@@ -9,7 +9,7 @@ using Reichsgilde.Core.Zeit;
 
 /// <summary>
 /// Häuserzeilen PR 2 (Plan 3, Nutzer 21.11.2026): Bauen an der Front – Kulissen und Einwohnerhäuser weichen gegen Abriss-Geld nach Lage, Häuser
-/// von Spielern und KI-Häusern nie („wer zuerst kommt, mahlt zuerst“), Lücken werden nach 2 bis 4 Jahren wieder Kulisse, alles im Spielstand.
+/// von Spielern und KI-Häusern nie („wer zuerst kommt, mahlt zuerst“), Lücken werden nach 1 bis 2 Jahren wieder Kulisse, alles im Spielstand.
 /// </summary>
 static class ZeilenBauenTests
 {
@@ -21,7 +21,7 @@ static class ZeilenBauenTests
         ("Zeilen: Ein Einwohnerhaus kostet 200 je angefangene 4 m (mal Lage); reicht das Geld nicht, wird nicht gebaut", Einwohnerhaus),
         ("Zeilen: Wer zuerst kommt, mahlt zuerst – über ein Spieler-Wohnhaus, eine Spieler-Werkstatt und ein KI-Haus wird nie gebaut, an der Front; die freie Form gibt es mit Zeilen nicht (H12)", WerZuerstKommt),
         ("Zeilen: Am Start (Startform) und auf freiem Bauland kostet Bauen kein Abriss-Geld; die freie Form gibt es mit Zeilen nicht mehr (H12)", OhneAbrissGeld),
-        ("Zeilen: Nach dem Umzug wird das alte Haus zur Lücke – frühestens nach 2, spätestens nach 4 Spieljahren steht dort wieder eine Kulisse", Luecke),
+        ("Zeilen: Nach dem Umzug wird das alte Haus zur Lücke – frühestens nach 1, spätestens nach 2 Spieljahren steht dort wieder eine Kulisse", Luecke),
         ("Zeilen: Belegung, Lücken und Häuser an der Front überstehen Speichern und Laden – und laufen gleich weiter", SpeichernUndLaden),
     };
 
@@ -81,8 +81,7 @@ static class ZeilenBauenTests
     /// </summary>
     static (Parzelle Start, List<Parzelle> Beruehrt) Kulissenreihe(Bauwesen b, Frontabschnitt a, double breite, bool genau = false)
     {
-        // ohne die Füllhäuser (05.12.2026): auf ihnen wird nicht gebaut
-        var kulisse = b.Zeilenplaetze.Where(p => p.Zustand == Zeilenzustand.Kulisse && p.Breite == p.Parzelle.Breite && !b.IstFuellhaus(p)).Select(p => p.Parzelle.Kennung).ToHashSet();
+        var kulisse = b.Zeilenplaetze.Where(p => p.Zustand == Zeilenzustand.Kulisse && p.Breite == p.Parzelle.Breite).Select(p => p.Parzelle.Kennung).ToHashSet();
         for (var i = 0; i < a.Parzellen.Count; i++)
         {
             var summe = 0.0;
@@ -395,7 +394,7 @@ static class ZeilenBauenTests
         {
             Pruefe.Gleich(Zeilenzustand.Frei, l.Zustand);
             var jahre = (l.FreiBis!.Value - jetzt) / (double)Spielzeit.MinutenProTag;
-            Pruefe.Wahr(jahre >= 2 - 0.01 && jahre <= 4 + 0.01, $"Frist 2 bis 4 Jahre, war {jahre}");
+            Pruefe.Wahr(jahre >= 1 - 0.01 && jahre <= 2 + 0.01, $"Frist 1 bis 2 Jahre, war {jahre}");
         }
         var spaetestens = luecken.Max(l => l.FreiBis!.Value);
         var erste = luecken.Min(l => l.FreiBis!.Value);

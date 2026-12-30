@@ -145,7 +145,7 @@ public sealed class Duftwesen
     private string Herkunft(double preis) => preis > 0 ? $"{Zahlenformat.Ganz(preis)} {Waehrung} am Markt" : "aus dem eigenen Lager";
 
     private string? Geldfehlt(Konto konto, string ware) =>
-        Preis(konto, ware) > konto.Vermoegen ? $"{ware} kostet am Markt {Zahlenformat.Ganz(Preis(konto, ware))} {Waehrung} – so viel habt ihr nicht." : null;
+        !konto.Deckt(Preis(konto, ware)) ? $"{ware} kostet am Markt {Zahlenformat.Ganz(Preis(konto, ware))} {Waehrung} – so viel habt ihr nicht." : null;
 
     // ── Abfragen ────────────────────────────────────────────────────────────
 

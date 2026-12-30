@@ -314,8 +314,9 @@ public partial class Stadtansicht
                         break; // Hals über der Kaminhaube: den Stoff der Haube gibt ihm KaminEinsetzen
                     case var tripo when tripo.StartsWith(MoebelTripoName, StringComparison.Ordinal):
                         // Tripo-Möbel der Stube: eigene Farbtextur behalten statt Trim-Sheet, Verdeckung auf UV2 aus dem AO-Array (moebel_tripo.gdshader).
-                        // Das Material liegt im Netz selbst (bei neu angelegtem Netz); ein zweites Haus liest es dort wieder
-                        if (neu) netz.SurfaceSetMaterial(i, MoebelTripoStoff(netz.SurfaceGetMaterial(i) as BaseMaterial3D, tripo));
+                        // Das Material liegt im Netz selbst (bei neu angelegtem Netz); ein zweites Haus liest es dort wieder.
+                        // Die Modelle überleben die Stadtansicht: Ein schon gesetztes Material bleibt, sonst ginge beim zweiten Mal die Farbtextur verloren
+                        if (neu && netz.SurfaceGetMaterial(i) is not ShaderMaterial) netz.SurfaceSetMaterial(i, MoebelTripoStoff(netz.SurfaceGetMaterial(i) as BaseMaterial3D, tripo));
                         break;
                     case "Bleinetz":
                         if (neu) netz.SurfaceSetMaterial(i, NeubauBleinetz());

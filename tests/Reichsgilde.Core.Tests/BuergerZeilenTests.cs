@@ -47,7 +47,7 @@ static class BuergerZeilenTests
 
     public static IEnumerable<(string, Action)> Alle() => new (string, Action)[]
     {
-        ("Bürger an den Zeilen: Hausplätze aus der Frontlänge – in Köln jeder bebaute Platz ab 4 m ein Einwohnerhaus mit einem Haushalt von jeHausplatz ± 1", () =>
+        ("Bürger an den Zeilen: Hausplätze aus der Frontlänge – in Köln auf jedem Hausplatz ein Einwohnerhaus mit einem Haushalt von jeHausplatz ± 1", () =>
         {
             var (_, w) = Partie("koeln");
             var ew = w.Einwohnerschaft;
@@ -56,7 +56,7 @@ static class BuergerZeilenTests
             Pruefe.Gleich(ew.Zeilenhausplaetze, ew.Hausplaetze);
             Pruefe.Gleich(ew.Hausplaetze, ew.Wohnhaeuser.Count, "ein Haus je Hausplatz");
             Pruefe.Wahr(ew.Wohnhaeuser.All(h => h.Platz > 0), "jedes Haus hat seinen Platz");
-            Pruefe.Gleich(0, w.Bauen.Zeilenplaetze.Count(p => p.Zustand == Zeilenzustand.Kulisse && p.Breite >= 4 - 1e-6 && !w.Bauen.IstFuellhaus(p)), "keine bewohnbare Kulisse übrig (Füllhäuser sind nicht bewohnbar)");
+            Pruefe.Gleich(ew.Hausplaetze, w.Bauen.Zeilenplaetze.Count(p => p.Zustand == Zeilenzustand.Einwohnerhaus), "auf genau so vielen Plätzen wohnt jemand; die übrigen Kulissen sind Füllhäuser");
             Stimmig(w, "Köln");
             foreach (var h in ew.Wohnhaeuser.Where(h => h.Art == Hausart.Wohnhaus))
             {
@@ -109,7 +109,9 @@ static class BuergerZeilenTests
             var (_, w) = Partie("koeln");
             var ew = w.Einwohnerschaft;
             var k = Bauherr(w);
-            Pruefe.Gleich(0, w.Bauen.Zeilenplaetze.Count(p => p.Zustand == Zeilenzustand.Kulisse && p.Breite >= 4 - 1e-6 && !w.Bauen.IstFuellhaus(p)), "keine bewohnbare Kulisse ab 4 m (Füllhäuser sind nicht bewohnbar)");
+            // alle Füllhäuser ab 4 m bewohnt (seit dem 29.12.2026 zöge er sonst dort ein); nach dem Umzug wieder leer
+            var belegt = w.Bauen.Zeilenplaetze.Where(p => p.Zustand == Zeilenzustand.Kulisse && p.Breite >= 4 - 1e-6).Select(p => p.Nummer).ToList();
+            foreach (var n in belegt) Pruefe.Wahr(w.Bauen.EinwohnerhausSetzen(n, true), $"Platz {n} belegt");
             var freiVorher = w.Bauen.Zeilenplaetze.Where(p => p.Zustand == Zeilenzustand.Frei && p.Breite >= 4 - 1e-6).Select(p => p.Nummer).ToHashSet();
             var vorher = ew.Wohnhaeuser.ToDictionary(h => h.Nummer, h => h.Platz);
             var ort = w.Bauen.Frontorte(k, new WerkstattBauen(Betriebsart.Giesserei, 0, 0, 0))
@@ -121,6 +123,7 @@ static class BuergerZeilenTests
                 Pruefe.Wahr(p.FreiBis is null, "keine Frist mehr");
                 Pruefe.Wahr(freiVorher.Contains(p.Nummer) || p.Breite >= 4 - 1e-6, $"Haus {h.Nummer} auf Platz {p.Nummer} ({p.Breite} m)");
             }
+            foreach (var n in belegt) w.Bauen.EinwohnerhausSetzen(n, false);
             Stimmig(w, "Umzug aufs Bauland");
         }),
 

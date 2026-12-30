@@ -149,13 +149,13 @@ static class StartortlosTests
                 var ort = orte[w.Konten.ToList().IndexOf(k)];
                 Pruefe.Wahr(haus is { Kennung: null, Zustand: Bauzustand.Bewohnt, Stufe: 0 } && InnenAnDerFront(haus), k.Inhaber + ": Wohnhaus im Stadtinneren");
                 Pruefe.Gleich(leer.Bauen.FrontRechteck(ort.WohnhausOrt!), haus.Front, k.Inhaber + ": das Wohnhaus steht am gelosten Frontort");
-                Pruefe.Gleich(null, leer.Bauen.OhneFuellhaeuser(() => leer.Bauen.PlatzVerboten(ort.WohnhausOrt!)), k.Inhaber); // Startorte dürfen Füllhäuser nehmen
+                Pruefe.Gleich(null, leer.Bauen.PlatzVerboten(ort.WohnhausOrt!), k.Inhaber); // Startorte dürfen Füllhäuser nehmen
                 var betrieb = w.Betriebe.Single(b => b.Konto == k && b.InDerStadt);
                 var platz = w.Bauen.PlatzVon(betrieb.Name)!;
                 Pruefe.Wahr(platz is { Gebaeude: null, Grundstueck: { Kennung: null, Art: Grundstuecksart.Werkstatt, Zustand: Bauzustand.Werkstatt } }
                             && InnenAnDerFront(platz.Grundstueck), betrieb.Name + ": Werkstatt auf einem Grundstück im Stadtinneren");
                 Pruefe.Gleich(leer.Bauen.FrontRechteck(ort.WerkstattOrt!), platz.Grundstueck!.Front, betrieb.Name + ": die Werkstatt steht am gelosten Frontort");
-                Pruefe.Gleich(null, leer.Bauen.OhneFuellhaeuser(() => leer.Bauen.PlatzVerboten(ort.WerkstattOrt!)), betrieb.Name);
+                Pruefe.Gleich(null, leer.Bauen.PlatzVerboten(ort.WerkstattOrt!), betrieb.Name);
                 Pruefe.Wahr(betrieb.Arbeiter.Count > 0, betrieb.Name + ": mit Startleuten");
             }
             Pruefe.Gleich(16, w.Bauen.Grundstuecke.Count);

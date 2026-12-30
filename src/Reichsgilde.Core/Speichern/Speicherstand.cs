@@ -453,7 +453,14 @@ public sealed record BlitzStand
     /// <summary>Bis wann Dom („dom“), Rathaus („rathaus“) bzw. eine Kirche („kirche:&lt;Betrieb&gt;“) instand gesetzt wird (Nutzer 22.11.2026). Null: keine.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, long>? Instand { get; init; }
+
+    /// <summary>Flächen von Häusern, die während ihres Brands abgerissen wurden (BS-5). Null: keine.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<AbrissbrandStand>? Abrissbraende { get; init; }
 }
+
+/// <summary>Ende des Feuers und die Grundfläche (Ecke, zwei Richtungen, Maße).</summary>
+public sealed record AbrissbrandStand(long Ende, double Ax, double Az, double Rx, double Rz, double Tx, double Tz, double Breite, double Tiefe);
 
 // Feldnamen sind Speicherformat. Die Regeln der Kette stehen einmal in den Wirtschaftsdaten der Partie.
 public sealed record LoeschortStand(double X, double Z);
@@ -702,11 +709,15 @@ public sealed record BauenStand
 
 /// <summary>
 /// Die Häuserzeilen (<see cref="Reichsgilde.Core.Bauen.Bauwesen.Zeilenplaetze"/>): nur die Parzellen, deren Belegung sich seit dem Partiebeginn
-/// geändert hat – je Parzelle alle ihre Stücke (ein ganz überbautes hat keins). Der Rest folgt aus der Karte.
+/// geändert hat – je Parzelle alle ihre Stücke (ein ganz überbautes hat keins) –, dazu die leeren vom Partiebeginn. Auf allen übrigen steht ein Füllhaus.
 /// </summary>
 public sealed record ZeilenStand
 {
     public int NaechsterPlatz { get; init; } = 1;
+
+    /// <summary>Kennungen der Parzellen, die am Partiebeginn leer waren (gelost, ab Datenversion 119), in der Reihenfolge der Fronten; null: ältere Stände.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? Startfrei { get; init; }
 
     /// <summary>Kennungen der geänderten Parzellen in der Reihenfolge der Fronten.</summary>
     public List<string> Geaendert { get; init; } = new();
@@ -1032,6 +1043,10 @@ public sealed record JustizStand
     /// <summary>Kontonummer (als Text) → bis zu welchem Jahr das Oberhaupt im Kerker sitzt.</summary>
     public Dictionary<string, int> KerkerBis { get; init; } = new();
     public List<string> LetzterGerichtstag { get; init; } = new();
+
+    /// <summary>Je Text die Kontonummer oder null für öffentlich. Fehlt die Liste, ist die Sichtbarkeit unbekannt.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<int?>? GerichtstagEmpfaenger { get; init; }
 
     /// <summary>Häuser, über die am letzten Gerichtstag ein Spitzel berichtet hat (Kontonummern).</summary>
     public List<int> Beobachtet { get; init; } = new();

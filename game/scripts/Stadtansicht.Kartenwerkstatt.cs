@@ -837,6 +837,7 @@ public partial class Stadtansicht
     /// <summary>Zeichnet die Markierung eines Teils neu (gewählt: gold, Fehler: rot).</summary>
     private void TeilMarkieren(EntwurfTeil t)
     {
+        if (_entwurf?.Enthaelt(t) != true) return; // gelöscht (beim Abwählen): seine Markierung ist schon weg und entsteht nicht neu
         switch (t)
         {
             case EntwurfGebaeude g when _stuecke.TryGetValue(g, out var s):

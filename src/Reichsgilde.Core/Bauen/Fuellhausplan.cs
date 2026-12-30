@@ -22,11 +22,13 @@ public sealed record FuellEckhaus(string Ecke, string Nachbar1, string Nachbar2,
 public sealed record FuellPaar(string Erste, string Zweite);
 
 /// <summary>
-/// Füllhäuser (Nutzer 05.12.2026: „die kann man dann als Spieler auch nicht nutzen oder andere NPC-Spieler auch nicht“): eingeschossige Häuser der
-/// Kulisse in den Häuserzeilen. Welche Parzellen Füllhäuser tragen, folgt fest aus der Karte – aus der Belegung am Partiebeginn ohne Grundstücke
-/// (jede Parzelle außer dem Bauland eine Kulisse) –, nicht aus der laufenden Belegung; so wechselt nie ein Füllhaus, wenn nebenan gebaut wird.
+/// Füllhäuser: eingeschossige Häuser der Kulisse in den Häuserzeilen. Seit dem 29.12.2026 (Bausystem „nur Bauplätze“) stehen sie auf den Bauplätzen, bis
+/// jemand dort baut oder einzieht – gesperrt ist keins mehr. Welche Parzellen am Partiebeginn eins tragen, wird je Partie gelost
+/// (<see cref="Planen(Stadtfronten, Stadtkarte, Frontvorgaben?, Zeilenlos?, int)"/> mit <see cref="Zeilenlos"/>). Ohne Los folgt der Plan fest aus der Karte:
+/// So zeigt ihn das Hauptmenü, und nach ihm zählt der Kern die Hausplätze der Einwohner (<see cref="Bauwesen.Wohnplaetze"/>).
 ///
-///   • Etwa jedes vierte Haus einer Zeile (Streuwert von Parzelle und Stelle, <see cref="Nenner"/>; Nutzer 05.12.2026, vorher jedes dritte), nie
+///   • Mit Los: so viele Füllhäuser, dass genau die Wohnplätze übrig bleiben; alle Regeln unten gelten weiter, Würfe statt Streuwerten.
+///   • Ohne Los: etwa jedes vierte Haus einer Zeile (Streuwert von Parzelle und Stelle, <see cref="Nenner"/>; Nutzer 05.12.2026, vorher jedes dritte), nie
 ///     mehr als <see cref="MaxReihe"/> nebeneinander; keine Ecke (das Giebelhaus der Ecke bleibt), keine Stücke unter 4 m (dort steht kein Haus).
 ///   • Kein Füllhaus in einer Bauzone für Werkstätten (<see cref="Bauzone.NurWerkstaetten"/>; Nutzer 05.12.2026): Liegt ein Punkt der Parzelle
 ///     (Mitte, hintere Ecken) in einer solchen Zone, bleibt das Haus ein gewöhnliches – auch als Ecke oder Nachbar eines L-Eckhauses.
@@ -36,9 +38,8 @@ public sealed record FuellPaar(string Erste, string Zweite);
 ///   • L-Eckhaus: auf Wurf ersetzt es das Giebelhaus einer rechtwinkligen Ecke, wenn die Nachbarn an beiden Straßen (4 bis 8 m breit) Platz machen
 ///     und der Raum dahinter frei ist; Ecke und beide Nachbarn sind dann Füllhaus-Parzellen.
 ///
-/// Der Kern sperrt diese Parzellen (<see cref="Bauwesen.IstFuellhaus(string)"/>): kein Einwohnerhaus, kein Neubau, kein Abriss. Nur die Häuser am
-/// Partiebeginn (Startorte von Spieler und KI) dürfen eine Füllhaus-Parzelle nehmen; die ist dann keine mehr. Die Darstellung liest den
-/// Plan nur (<c>game/scripts/Zeilenbelegung.cs</c>) und wählt dort die Modelle. Reine Rechnung: keine Zufallsquelle, kein Dictionary in der Reihenfolge.
+/// Die Darstellung liest den Plan nur (<see cref="Bauwesen.FuellhaeuserJetzt"/>, <c>game/scripts/Zeilenbelegung.cs</c>) und wählt dort die Modelle. Reine
+/// Rechnung: Die Würfe kommen fertig herein, kein Dictionary in der Reihenfolge.
 /// </summary>
 public sealed class Fuellhausplan
 {
@@ -113,6 +114,14 @@ public sealed class Fuellhausplan
         return new Fuellhausplan(bleiben, ecken, paare, menge);
     }
 
+    /// <summary>
+    /// Der Plan mit genau diesen Parzellen (Reihenfolge der Fronten); von den L-Eckhäusern und Paaren bleiben die, die <paramref name="unberuehrt"/> alle ihre
+    /// Parzellen nennt, von den L-Eckhäusern dazu nur, was <paramref name="eckhaus"/> behält.
+    /// </summary>
+    internal Fuellhausplan Mit(IReadOnlyList<string> parzellen, Func<string, bool> unberuehrt, Func<FuellEckhaus, bool> eckhaus) =>
+        new(parzellen, Eckhaeuser.Where(e => unberuehrt(e.Ecke) && unberuehrt(e.Nachbar1) && unberuehrt(e.Nachbar2) && eckhaus(e)).ToList(),
+            Paare.Where(p => unberuehrt(p.Erste) && unberuehrt(p.Zweite)).ToList());
+
     /// <summary>FNV-1a (32 Bit) über die Zeichen – der Streuwert der Zeilen (<c>Zeilenplan.Streuwert</c> der Darstellung ruft ihn).</summary>
     public static uint Streuwert(string s)
     {
@@ -160,9 +169,10 @@ public sealed class Fuellhausplan
 
     /// <summary>
     /// Der Plan der Füllhäuser einer Karte (Fronten mit den Vorgaben der Daten; aus der Karte die Wege für die Seite des Querwegs an den Ecken und
-    /// die Bauzonen für Werkstätten, in denen kein Füllhaus steht).
+    /// die Bauzonen für Werkstätten, in denen kein Füllhaus steht). Mit <paramref name="los"/> die Füllhäuser einer Partie: Die Lose bestimmen, wo sie stehen,
+    /// und <paramref name="wohnplaetze"/> bebaute Plätze bleiben ohne (für die Einwohner).
     /// </summary>
-    public static Fuellhausplan Planen(Stadtfronten fronten, Stadtkarte karte, Frontvorgaben? vorgaben = null)
+    public static Fuellhausplan Planen(Stadtfronten fronten, Stadtkarte karte, Frontvorgaben? vorgaben = null, Zeilenlos? los = null, int wohnplaetze = 0)
     {
         var v = vorgaben ?? Frontvorgaben.Standard;
         var wege = karte.Wege;
@@ -207,7 +217,8 @@ public sealed class Fuellhausplan
         var ecken = new List<(int Ecke, FuellEckhaus Haus)>();
         foreach (var (k, f) in eckRahmen)
         {
-            if ((Streuwert(haeuser[k].P.Kennung + "|eckl") >> 8) % 2 != 0 || haeuser[k].Werkstattzone) continue;
+            var eckwurf = los?.Eckhaus(haeuser[k].P.Kennung) ?? (Streuwert(haeuser[k].P.Kennung + "|eckl") >> 8) % 2 == 0;
+            if (!eckwurf || haeuser[k].Werkstattzone) continue;
             var fo = f;
             (double U, double V) Lok(double x, double z) => ((x - fo.Ox) * fo.Ex + (z - fo.Oz) * fo.Ez, (x - fo.Ox) * fo.Tx + (z - fo.Oz) * fo.Tz);
             int n1 = -1, n2 = -1;
@@ -272,7 +283,8 @@ public sealed class Fuellhausplan
         foreach (var (k, _) in ecken) fuell[k] = true;
         for (var i = 0; i < haeuser.Count; i++)
             if (weg[i]) fuell[i] = true;
-        for (var anfang = 0; anfang < haeuser.Count;)
+        if (los is not null) Auslosen(haeuser, weg, fuell, paarTeil, paare, los, haeuser.Count - wohnplaetze);
+        else for (var anfang = 0; anfang < haeuser.Count;)
         {
             var ende = anfang;
             var liste = new List<int>();
@@ -306,6 +318,36 @@ public sealed class Fuellhausplan
         for (var i = 0; i < haeuser.Count; i++)
             if (fuell[i]) parzellen.Add(haeuser[i].P.Kennung);
         return new Fuellhausplan(parzellen, ecken.OrderBy(e => e.Ecke).Select(e => e.Haus).ToList(), paare);
+    }
+
+    /// <summary>
+    /// Mit Los: Füllhäuser in der Reihenfolge der Lose, bis <paramref name="ziel"/> Häuser welche sind – keine Ecke, nicht in einer Zone für Werkstätten, nie mehr
+    /// als <see cref="MaxReihe"/> nebeneinander. Zwei Nachbarn werden auf Wurf ein breites Haus (Kante an Kante, zusammen 10 bis 14 m).
+    /// </summary>
+    private static void Auslosen(List<Haus> haeuser, bool[] weg, bool[] fuell, bool[] paarTeil, List<FuellPaar> paare, Zeilenlos los, int ziel)
+    {
+        bool Moeglich(int i) => !weg[i] && haeuser[i].EckGiebel == 0 && !haeuser[i].Werkstattzone;
+        bool Nachbarn(int i, int j) => j >= 0 && j < haeuser.Count && haeuser[i].Abschnitt == haeuser[j].Abschnitt;
+        var zahl = fuell.Count(f => f);
+        foreach (var i in Enumerable.Range(0, haeuser.Count).Where(Moeglich).OrderBy(i => los.Fuellhaus(haeuser[i].P.Kennung)).ThenBy(i => i))
+        {
+            if (zahl >= ziel) break;
+            var reihe = 1;
+            for (var j = i - 1; Nachbarn(i, j) && fuell[j]; j--) reihe++;
+            for (var j = i + 1; Nachbarn(i, j) && fuell[j]; j++) reihe++;
+            if (reihe > MaxReihe) continue;
+            fuell[i] = true;
+            zahl++;
+        }
+        for (var i = 0; i + 1 < haeuser.Count; i++)
+        {
+            var n = i + 1;
+            if (!Nachbarn(i, n) || !fuell[i] || !fuell[n] || !Moeglich(i) || !Moeglich(n) || paarTeil[i]) continue;
+            var summe = haeuser[i].Breite + haeuser[n].Breite;
+            if (summe < PaarMin - 1e-6 || summe > PaarMax + 1e-6 || !KanteAnKante(haeuser[i], haeuser[n]) || !los.Paar(haeuser[i].P.Kennung)) continue;
+            paarTeil[i] = paarTeil[n] = true;
+            paare.Add(new FuellPaar(haeuser[i].P.Kennung, haeuser[n].P.Kennung));
+        }
     }
 
     /// <summary>Stehen zwei Häuser in einer Geraden Kante an Kante (gleiche Richtung, das Ende des einen am Ursprung des anderen) – wie <c>Zeilenbelegung.Zusammen</c>?</summary>
@@ -344,7 +386,7 @@ public sealed class Fuellhausplan
     }
 
     /// <summary>Liegt die Parzelle (Mitte oder eine hintere Ecke) in einer Bauzone für Werkstätten?</summary>
-    private static bool InWerkstattzone(Parzelle p, IReadOnlyList<Bauzone> zonen)
+    internal static bool InWerkstattzone(Parzelle p, IReadOnlyList<Bauzone> zonen)
     {
         if (zonen.Count == 0) return false;
         var (hx, hz) = (p.Ax + p.Tx * p.Tiefe, p.Az + p.Tz * p.Tiefe);

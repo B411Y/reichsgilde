@@ -76,6 +76,12 @@ static class Spielstandfelder
     /// <summary>Das Merkmal des geschenkten Karrens (22.12.2026): nur das neue Feld; was es bewirkt (kein Erlös beim Verkauf), bleibt im Vergleich sichtbar.</summary>
     public static readonly string[] Startkarren = { "Startkarren" };
 
+    /// <summary>
+    /// Für wen die Zeilen des letzten Gerichtstags bestimmt sind (29.12.2026): nur das neue Feld. Es entscheidet, wer eine Zeile liest, die Simulation
+    /// rechnet nicht damit. Speichern und Laden des Feldes prüft <see cref="BerichtGeheimnisTests"/>.
+    /// </summary>
+    public static readonly string[] Gerichtsempfaenger = { "GerichtstagEmpfaenger" };
+
     /// <summary>Feste Karrenkennung (26.12.2026): nur die Kennung an den Karren und der Zähler dazu – „Kennung“ heißt auch anderes.</summary>
     public static void OhneKarrenkennung(JsonNode? knoten)
     {

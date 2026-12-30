@@ -154,7 +154,7 @@ public partial class BerichtAnzeige : PanelContainer
                 break;
             case Reiter.Rivalen:
                 Neu(_rivalen, string.Join("|", w.Konten.Where(k => k != _spieler).Select(k => $"{k.Inhaber}:{(int)k.Reinvermoegen}:{k.IstAktiv}"))
-                              + "|" + string.Join("|", w.Rivalen.Select(r => r.Entscheidungen.Count > 0 ? r.Entscheidungen[0] : "")), () => RivalenZeigen(w, waehrung));
+                              + "|" + string.Join("|", w.Rivalen.Select(r => r.OeffentlicheEntscheidungen.FirstOrDefault() ?? "")), () => RivalenZeigen(w, waehrung));
                 break;
             case Reiter.Umsaetze:
                 Neu(_umsaetze, string.Join("|", w.Betriebe.Where(b => b.Konto == _spieler).Select(b => $"{b.Name}:{(int)b.Laufend.Umsatz}:{(int)b.Laufend.Gewinn}")),
@@ -227,8 +227,8 @@ public partial class BerichtAnzeige : PanelContainer
                 : $"{Zahlenformat.Ganz(k.Reinvermoegen)} {waehrung} · {w.StandVon(k).Name} · {UiHilfe.Anzahl(w.Betriebe.Count(b => b.Konto == k), "Betrieb", "Betriebe")}";
             FensterStil.Text(text, zustand, k.IstAktiv ? "TafelText" : "TafelNeben", Breite - FensterStil.Mass("bericht_zeile_abzug")).TooltipText =
                 $"{k.Inhaber}: Reinvermögen {Zahlenformat.Ganz(k.Reinvermoegen)} {waehrung}, Stand {w.StandVon(k).Name}, {UiHilfe.Anzahl(w.Betriebe.Count(b => b.Konto == k), "Betrieb", "Betriebe")}.";
-            if (w.Rivalen.FirstOrDefault(r => r.Konto == k) is { Entscheidungen.Count: > 0 } ki)
-                FensterStil.Text(text, "Letzter Zug: " + ki.Entscheidungen[0].Replace($"{k.Inhaber}: ", ""), "TafelNeben", Breite - FensterStil.Mass("bericht_zeile_abzug"));
+            if (w.Rivalen.FirstOrDefault(r => r.Konto == k)?.OeffentlicheEntscheidungen.FirstOrDefault() is { } zug)
+                FensterStil.Text(text, "Letzter Zug: " + zug.Replace($"{k.Inhaber}: ", ""), "TafelNeben", Breite - FensterStil.Mass("bericht_zeile_abzug"));
         }
     }
 

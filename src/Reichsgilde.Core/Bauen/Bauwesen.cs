@@ -378,7 +378,7 @@ public sealed partial class Bauwesen
         ?? ReserveVerboten(konto, befehl);
 
     /// <summary><see cref="PlatzVerboten(BauBefehl)"/>; wählt das Haus gerade seinen Startort, darf es auch eine Füllhaus-Parzelle nehmen.</summary>
-    private string? StartPlatzVerboten(Konto konto, BauBefehl befehl) => Startortrechnung(konto, () => PlatzVerboten(befehl));
+    private string? StartPlatzVerboten(Konto konto, BauBefehl befehl) => PlatzVerboten(befehl);
 
     /// <summary>Häuserzeilen: Reicht das Geld für Bau und Abriss-Geld der weichenden Kulissen und Einwohnerhäuser? (Startform: kein Abriss-Geld.)</summary>
     private string? AbrissGeldFehlt(Konto konto, BauBefehl befehl)
@@ -423,7 +423,7 @@ public sealed partial class Bauwesen
                     return $"{konto.Inhaber} wohnt schon in einem {_w.Wohnen.Stufe(konto)!.Name} – kleiner bauen geht nicht.";
                 if (StandFehlt(konto, w.Stufe) is { } stand) return $"Ein {ziel.Name} darf erst bauen, wer mindestens {stand} ist.";
                 var kosten = WohnhausKosten(konto, w.Stufe);
-                if (konto.Vermoegen < kosten)
+                if (!konto.Deckt(kosten))
                     return $"Der Neubau ({ziel.Name}) kostet {Zahlenformat.Ganz(kosten)} {waehrung} – es fehlen {Zahlenformat.Ganz(kosten - konto.Vermoegen)}.";
                 return null;
             }
@@ -468,8 +468,7 @@ public sealed partial class Bauwesen
                 foreach (var anderes in _grundstuecke.Where(x => x.Art != Grundstuecksart.Bauplatz))
                     if (FrontUeberlappt(r.Value, anderes))
                         return $"Hier steht schon {Bezeichnung(anderes)}.";
-            if (r is not null && FuellhausVerboten(r.Value) is { } fuell) return fuell; // Füllhäuser der Kulisse (Fuellhausplan)
-            return FrontVerboten(befehl, mass, suche ?? new Platzsuche(Karte!));
+            return FrontVerboten(befehl, mass, suche ?? new Platzsuche(Karte!)) ?? BrandVerboten(r!.Value);
         }
         if (ZeilenAktiv) return KeineZeileText; // H12 Schritt 3 (09.12.2026): mit Häuserzeilen keine freie Form auf dem Raster mehr
         if (befehl.Drehung is < 0 or > 3) return "Gedreht wird in Vierteln: Drehung 0 bis 3.";
@@ -484,7 +483,6 @@ public sealed partial class Bauwesen
         foreach (var anderes in _grundstuecke.Where(x => x.Art != Grundstuecksart.Bauplatz))
             if (anderes.Front is { } front ? Rechteck.Von(g).Ueberlappt(front) : g.Ueberlappt(anderes.Grundriss))
                 return $"Hier steht schon {Bezeichnung(anderes)}.";
-        if (FuellhausVerboten(Rechteck.Von(g)) is { } fuellhaus) return fuellhaus; // Füllhäuser der Kulisse (Fuellhausplan)
         // Die Werkstatt- und Wohnhausplätze alter Karten gibt es für das Bauwesen nicht mehr (15.11.2026): Ein belegter steht als Grundstück
         // oben, ein freier versperrt nichts.
         static bool AlterPlatz(Kartengebaeude fest) => fest.Art is Bausteinart.Wohnhausplatz or Bausteinart.Werkstattplatz;
@@ -517,6 +515,24 @@ public sealed partial class Bauwesen
             return werkstatt
                 ? "Die Vorderseite einer Werkstatt muss an einer Karrenstraße liegen (Haupt-, Ring- oder Wallstraße)."
                 : "Die Vorderseite eines Wohnhauses muss an einer Straße oder Gasse liegen.";
+        return BrandVerboten(Rechteck.Von(g));
+    }
+
+    /// <summary>
+    /// BS-5 (Nutzer 29.12.2026: „Ja, erst wenn die gelöscht sind, kann man dort bauen.“): Solange auf der Fläche ein Haus brennt, wird dort nicht gebaut.
+    /// Ein Haus der Zeile zählt, sobald eines seiner Stücke überdeckt wäre; ein während des Brands abgerissenes Haus mit seiner ganzen Grundfläche;
+    /// jedes andere Feuer, wenn seine Mitte in der Fläche liegt.
+    /// </summary>
+    private string? BrandVerboten(Rechteck flaeche)
+    {
+        if (_w.Blitz.BrenntAufAbrissflaeche(flaeche)) return "Hier brennt es noch.";
+        List<Ueberdeckung>? stuecke = null;
+        foreach (var feuer in _w.Blitz.Brennende())
+        {
+            stuecke ??= Plaetze() is null ? new List<Ueberdeckung>() : Ueberdeckt(flaeche);
+            if (flaeche.Enthaelt(feuer.Ziel.X, feuer.Ziel.Z) || stuecke.Any(u => feuer.Ziel.Kennung == "zeile:" + Zahlenformat.Ganz(u.Platz.Nummer)))
+                return "Hier brennt es noch.";
+        }
         return null;
     }
 
@@ -531,7 +547,7 @@ public sealed partial class Bauwesen
     {
         if (ZeilenAktiv) return Frontorte(konto, vorlage); // H12 Schritt 3: mit Häuserzeilen nur an den Fronten (samt Abriss-Geld)
         if (BauherrVerboten(konto, vorlage) is not null) return Array.Empty<BauBefehl>();
-        var orte = Startortrechnung(konto, () => FreieOrte(vorlage));
+        var orte = FreieOrte(vorlage);
         return _startreserve is null ? orte : orte.Where(o => ReserveVerboten(konto, o) is null).ToList();
     }
 
@@ -883,6 +899,7 @@ public sealed partial class Bauwesen
         if (leer.IstAktiv) return $"{leer.Inhaber} wohnt noch im eigenen Haus.";
         if (Leerstand(leer) is null) return $"Das Wohnhaus von {leer.Inhaber} steht nicht mehr leer.";
         if (leer.WohnhausFertigAb is not null) return $"Am Wohnhaus von {leer.Inhaber} wird noch gebaut.";
+        if (_w.Blitz.BrenntGrundstueck(Leerstand(leer)!)) return "Hier brennt es noch."; // BS-6
         return null;
     }
 
@@ -1135,6 +1152,7 @@ public sealed partial class Bauwesen
     internal void Minute(Spielzeit zeit)
     {
         LueckenSchliessen(zeit.VergangeneMinuten);
+        if (_w.Blitz.BrandEndet(zeit.VergangeneMinuten)) _w.Einwohnerschaft.Umziehen(); // BS-6: wer wegen eines Feuers wartet
         foreach (var g in _grundstuecke)
             if (g.LeerSeit is null && g.Art == Grundstuecksart.Wohnhaus && g.Arbeit is null && g.Besitzer is { IstAktiv: false })
                 g.LeerSeit = zeit.VergangeneMinuten;
@@ -1146,6 +1164,11 @@ public sealed partial class Bauwesen
                 var bauherr = g.Besitzer?.Inhaber;
                 Entfernen(g);
                 _w.Melden($"{bauherr} hat das alte Haus abreißen lassen.");
+            }
+            else if (g.Art == Grundstuecksart.Wohnhaus && _w.Blitz.BrenntGrundstueck(g))
+            {
+                // BS-6: in kein brennendes Haus – der Umzug bleibt offen und kommt, sobald das Feuer aus ist
+                if (zeit.VergangeneMinuten == g.FertigAb) _w.Melden($"{g.Besitzer!.Inhaber} kann noch nicht umziehen. Hier brennt es noch.");
             }
             else if (g.Art == Grundstuecksart.Wohnhaus)
                 Einziehen(g);
@@ -1195,6 +1218,7 @@ public sealed partial class Bauwesen
     private void Entfernen(Grundstueck g)
     {
         Plaetze(); // Häuserzeilen: zuerst die Belegung bis jetzt, dann werden seine Stücke Lücken
+        _w.Blitz.Abgerissen(g.Nummer, RechteckVon(g)); // BS-5: brennt es noch, bleibt die ganze Fläche gesperrt
         _grundstuecke.Remove(g); // vor dem Freigeben: Es meldet die Zeilen, und wer dann einen Platz sucht, hielte die Lücke sonst für „neben einem Neubau“
         Freigeben(g);
         Karte?.BauflaechenGeaendert(); // die Einebnung fällt weg

@@ -8,6 +8,187 @@ Teil der Architektur-Doku (Übersicht: [ARCHITEKTUR.md](../ARCHITEKTUR.md)). Ble
 
 **Holzkisten der Warenstapel** (`innen/reisekiste_{a,b}.glb`, `innen/nagelkiste_{a,b}.glb`, `innen/brand_<ware>*.png`, Bauquellen [tools/modelle/warenkisten](../../tools/modelle/warenkisten/)): 78 × 42 × 62 cm, zwei Farbfassungen auf demselben Netz, keine Fernstufen; die vier Zeichenfelder (vorn, hinten, beide Schmalseiten) liegen auf der zweiten UV-Lage (sonst 0/0). Dazu das Stangenbündel für Eisen (`innen/eisenbuendel_{a,b}.glb`): 78 × 30 cm, 1.178 Dreiecke, Ursprung an der Unterkante der Hölzer, die nächste Lage liegt bei 17 cm auf, eine UV-Lage. Einbau siehe „Warenstapel im Lager“ in [darstellung.md](darstellung.md).
 
+**Schmiedewaren** (`requisiten/schmiedewaren/*.glb`, Bauquellen [tools/modelle/schmiedewaren](../../tools/modelle/schmiedewaren/)): acht einzelne Waren, am Heumarkt eingebaut (`Stadtansicht.Marktstaende.cs`). Je Datei ein Netz nah und eines mit `_Fern`; Farbe, Rauheit und Metall sind eingebettet, die Verschattung steckt in der Eckfarbe (beim Einbau `VertexColorUseAsAlbedo` einschalten). Beim Einbau genau eine Form und Stufe zeigen. Griffware hat den Ursprung in der Griffmitte (Löffelbohrer: zwischen den Griffstellen bei X ±6,8 cm), Ketten gibt es als `_Liegend` und `_Haengend`, der Deckel des Ringkästchens ist ein eigener Knoten. `Dolch` und `Dolchscheide` teilen den Ursprung: beide zeigen heißt eingesteckt.
+
+**Marktstand** (`requisiten/marktstand/schmied.glb`, Bauquellen [tools/modelle/marktstand](../../tools/modelle/marktstand/)): leichter Schmiedestand, am Heumarkt eingebaut (`Stadtansicht.Marktstaende.cs`). Netze: `Gestell` (Stangen, Seile, Tuch, Warenstange), `Tisch`, `Tritt` (nur bei Zwerg und Halbling zeigen), `Plane` (nur wenn ausverkauft, immer allein ohne Ware); fern ersetzt `Stand_Fern` Gestell und Tisch, dazu `Tritt_Fern` und `Plane_Fern`. `Stand_Fern` enthält vereinfachte Aufhänger, die Ware an der Stange darf also länger sichtbar bleiben als das Gestell. Ein Stoff für alles, Streifenfarbe und Verschattung stecken in der Eckfarbe: `VertexColorUseAsAlbedo` einschalten, sonst ist das Tuch weiß. Leere Knoten: `Platz_Verkaeufer`, `Platz_Verkaeufer_Tritt`, `Platz_Ausgang_Innen`, `Platz_Ausgang_Aussen`, `Platz_Kunde_1` bis `_3` (Figuren schauen ohne Drehung nach +Z in Godot, zur Kundenseite) 26 mal `Ware_…` (18 auf dem Tisch, 4 im offenen Fass, 4 an der Stange) und 8 mal `Lager_…`, zusammen 41. Die Ketten liegen in ihren Schatullen (`Lager_Schatulle_Gold`, `Lager_Schatulle_Silber`). Jeder Warenpunkt trägt in den Metadaten `extras`: `modell` (Pfad unter `assets/modelle` ohne Endung), `knoten` (welche Netze zeigen) und `sicht_m` (Vorschlag, ab wann ausblenden). Die Ware wird ohne eigene Verschiebung unter den Punkt gehängt. Punkte mit gleichem `modell` und `knoten` zeigen dasselbe Netz: je Netz ein `MultiMeshInstance3D` (auch über mehrere Stände), dann kostet die volle Ware 11 statt 27 Zeichenaufrufe. Die Bauteile sind für die übrigen sieben Stände gedacht. Alle leichten Stände teilen ein Farbbild: `assets/texturen/marktstand/marktstand_farbe.png` (1024 × 1024), die `.glb` verweisen relativ darauf und bleiben deshalb in ihrem Ordner.
+
+Stufen des Schmiedestands beim Einbau. Die Stadtkamera ist orthogonal und steht immer 150 m vor dem Blickpunkt, maßgeblich ist deshalb die Bildhöhe (`Camera3D.Size`, im Spiel 25 bis 140 m), nicht der Abstand. Ein Bildpunkt ist Bildhöhe geteilt durch Zeilenzahl; eine Einzelheit löst sich nicht mehr auf, wenn ihr Teilmaß kleiner ist. In der freien Kamera (perspektivisch, 60°) gilt der Abstand.
+
+| Fernform ab | Teilmaß | Bildhöhe bei 1080 / 1440 / 2160 Zeilen | Abstand bei 60° |
+|---|---|---|---|
+| Silberkette | 0,54 cm je Glied | 5,8 / 7,8 / 11,7 m | 5,1 / 6,7 / 10,1 m |
+| Goldkette | 1,18 cm je Glied | 12,7 / 17,0 / 25,5 m | 11,0 / 14,7 / 22,1 m |
+| Ringkästchen mit Deckel | 1,5 cm von Ring zu Ring | 16,2 / 21,6 / 32,4 m | 14,0 / 18,7 / 28,1 m |
+
+Vorgabe: In der Stadtansicht die Ketten immer in der vorhandenen Fernform zeigen (selbst ganz nah ist ein Glied höchstens etwa einen Bildpunkt groß), danach das Ringkästchen nach der Tabelle. Das spart nah 5.510 und weitere 4.468 Dreiecke: 42.757 → 37.247 → 32.779 (28.12.2026, ohne Lager). Ob der Wechsel sichtbar springt, wird beim Einbau im Spiel geprüft.
+
+| Fernstufe, Ware ebenfalls fern | Dreiecke | Zeichenaufrufe |
+|---|---|---|
+| Gestell und Tisch allein (`Stand_Fern`), ab 35 m | 761 | 1 |
+| 32 bis 35 m, dazu das Prunkschwert | 957 | 2 |
+| 30 bis 32 m, dazu 4 Hämmer und 3 Zangen | 1.835 | 4 |
+| mit der ganzen Ware (Bild auf der Tafel) | 3.339 | 12 |
+
+Ohne Tritt (44) und Plane (28), ohne Schatten, gleiche Stücke zusammen gezeichnet. Die Meterangaben folgen `sicht_m`, gerechnet als Abstand einer perspektivischen Kamera. Als `VisibilityRange` taugen sie in der Stadtansicht nicht, weil deren Kamera immer 150 m entfernt steht: beim Einbau in Bildhöhe umrechnen (Abstand × 1,155 bei 60°) und die Grenzen im Spiel festlegen. Diese und die nahen Zahlen sind ohne das Lager gerechnet (28.12.2026 dazugekommen: Fässer, Truhe, Kiste, vier Werkzeuge im Stroh, zwei Schatullen, Karren mit Plane und Seil). Mit Lager: nah 64.780 und 21, fern 5.591 und 20.
+
+**Holzwaren und ihr Stand** (`requisiten/holzwaren/*.glb`, Bauquellen [tools/modelle/holzwaren](../../tools/modelle/holzwaren/); `requisiten/marktstand/holz.glb`): sechs Waren und der zweite leichte Stand, am Heumarkt eingebaut (`Stadtansicht.Marktstaende.cs`). Aufbau, Knotennamen, Stoff und Metadaten wie beim Schmiedestand, nur mit Giebeldach (First längs, Sparren an beiden Seiten) und 21 Warenpunkten: 12 auf und neben dem Tisch, 7 im Lager (eine Truhe auf dem Karren, vier Gehstöcke im Fass, zwei Bund Holzzapfen im Korb), 2 an der Stange (`Ware_Haken_Armbrust_1` und `_2`). Schrank, Truhe und ein Schemel stehen am Boden. Möbel haben den Ursprung unten in der Mitte, Gehstock und Armbrust in der Griffmitte. Die Punkte `Ware_Holzzapfen_1` bis `_5` zeigen auf das vorhandene `innen/props/holzzapfen`; seine Fernform `Holzzapfen_Fern` liegt in der Lagerdatei (`modell_fern`, siehe Lager der Marktstände).
+
+| Holzwarenstand | Dreiecke | Zeichenaufrufe |
+|---|---|---|
+| nah, Gestell und Tisch | 20.685 | 2 |
+| nah, mit Ware und Lager | 63.586 | 12 |
+| fern, Gestell und Tisch (`Stand_Fern`) | 785 | 1 |
+| fern, mit Ware und Lager | 5.377 | 11 |
+
+Ohne Tritt (300, fern 44), ohne Plane (2.008, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
+
+**Steinwaren und ihr Stand** (`requisiten/steinwaren/*.glb`, Bauquellen [tools/modelle/steinwaren](../../tools/modelle/steinwaren/); `requisiten/marktstand/stein.glb`): sieben Waren und der dritte leichte Stand, am Heumarkt eingebaut (`Stadtansicht.Marktstaende.cs`). Aufbau, Stoff und Metadaten wie beim Schmiedestand, mit diesen Unterschieden: kein Tisch und kein Tritt. Der Knoten `Tisch` enthält zwei niedrige Böcke und die Bohle, an der die Grabsteine lehnen; `Tritt` fehlt. Der Punkt `Platz_Verkaeufer_Tritt` liegt am Boden an derselben Stelle wie `Platz_Verkaeufer`, der Ausgang führt nach hinten. `Plane` deckt nur die beiden Böcke. 8 Warenpunkte, nichts hängt. Säule, Taufbecken, Mühlstein und Grabmal liegen nicht aus, bleiben aber kaufbar; ihre Modelle bleiben erhalten. Alle Waren haben den Ursprung unten in der Mitte.
+
+| Steinwarenstand | Dreiecke | Zeichenaufrufe |
+|---|---|---|
+| nah, Gestell und Unterlagen | 12.184 | 2 |
+| nah, mit Ware und Lager | 32.283 | 8 |
+| fern, Gestell und Unterlagen (`Stand_Fern`) | 654 | 1 |
+| fern, mit Ware und Lager | 2.350 | 7 |
+
+Der Löwe (`steinfigur.glb`) hat als einzige dieser Waren ein Reliefbild (2048 × 2560, nah und fern in einem Blatt).
+
+Ohne Planen (1.720, fern 56), ohne Schatten, gleiche Stücke zusammen gezeichnet.
+
+**Arzneien und ihr Stand** (`requisiten/arzneiwaren/*.glb`, Bauquellen [tools/modelle/arzneiwaren](../../tools/modelle/arzneiwaren/); `requisiten/marktstand/arznei.glb`): sieben Waren und der vierte leichte Stand, der Stand bleibt liegen, die Waren zeigt am Heumarkt der Verkaufswagen. Aufbau, Stoff und Metadaten wie beim Schmiedestand. Das Bogendach hat statt Seitenhölzern vier gebogene Ruten; die Stangen sind 6 cm dick. Der Ausgang führt rechts neben dem Tisch nach vorn. 30 Warenpunkte, nichts hängt. Glas ist deckend gemalt, es gibt keinen durchsichtigen Stoff.
+
+| Stand Arzneien | Dreiecke | Zeichenaufrufe |
+|---|---|---|
+| nah, Gestell, Tisch und Tritt | 17.240 | 3 |
+| nah, mit Ware und Lager | 60.118 | 11 |
+| fern, `Stand_Fern` und Tritt | 704 | 2 |
+| fern, mit Ware und Lager | 6.184 | 10 |
+
+Ohne Plane (1.904, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
+
+**Speis und Trank und ihr Stand** (`requisiten/speiswaren/*.glb`, Bauquellen [tools/modelle/speiswaren](../../tools/modelle/speiswaren/); `requisiten/marktstand/speis.glb`): sieben Waren und der fünfte leichte Stand, am Heumarkt eingebaut (`Stadtansicht.Marktstaende.cs`). Aufbau, Stoff und Metadaten wie beim Schmiedestand. Bogendach wie beim Arzneistand, aber mit sechs Stangen (vorn und hinten je eine in der Mitte). Zwei Fässer liegen unter dem Tisch auf dem Boden; ist der Stand ausverkauft, fehlen sie wie die übrige Ware. 29 Warenpunkte, nichts hängt. Glas ist deckend gemalt, es gibt keinen durchsichtigen Stoff.
+
+| Stand Speis und Trank | Dreiecke | Zeichenaufrufe |
+|---|---|---|
+| nah, Gestell, Tisch und Tritt | 24.132 | 3 |
+| nah, mit Ware und Lager | 96.623 | 14 |
+| fern, `Stand_Fern` und Tritt | 994 | 2 |
+| fern, mit Ware und Lager | 8.705 | 13 |
+
+Ohne Plane (2.580, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
+
+**Kirchenbedarf und sein Stand** (`requisiten/kirchenwaren/*.glb`, Bauquellen [tools/modelle/kirchenwaren](../../tools/modelle/kirchenwaren/); `requisiten/marktstand/kirche.glb`): sieben Waren und der sechste leichte Stand, am Heumarkt eingebaut (`Stadtansicht.Marktstaende.cs`). Aufbau, Stoff und Metadaten wie beim Schmiedestand. Giebeldach wie beim Holzwarenstand, ohne Warenstange. Einige Ware liegt aufeinander (Psalter, Lehrschriften, Hetzschriften) oder steckt auf dem Dornbrett: beim Abverkauf zuerst das Stück mit der höchsten Nummer oder die obere Lage wegnehmen, `Ware_Dornbrett_1` erst nach den vier Kerzen. 25 Warenpunkte, nichts hängt. Kein durchsichtiger Stoff.
+
+| Stand Kirchenbedarf | Dreiecke | Zeichenaufrufe |
+|---|---|---|
+| nah, Gestell, Tisch und Tritt | 17.690 | 3 |
+| nah, mit Ware und Lager | 56.029 | 16 |
+| fern, `Stand_Fern` und Tritt | 616 | 2 |
+| fern, mit Ware und Lager | 3.444 | 15 |
+
+Ohne Plane (1.904, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
+
+**Duftwaren und ihr Stand** (`requisiten/duftwaren/*.glb`, Bauquellen [tools/modelle/duftwaren](../../tools/modelle/duftwaren/); `requisiten/marktstand/duft.glb`): sieben Waren und der siebte leichte Stand, der Stand bleibt liegen, die Waren zeigt am Heumarkt der Verkaufswagen. Aufbau, Stoff und Metadaten wie beim Schmiedestand. Bogendach wie beim Arzneistand, Stangen 7 cm dick. 22 Punkte `Ware_*` (21 Stück Ware und der Lappen neben der Politur), nichts hängt. Kein durchsichtiger Stoff.
+
+| Stand Duftwaren | Dreiecke | Zeichenaufrufe |
+|---|---|---|
+| nah, Gestell, Tisch und Tritt | 17.604 | 3 |
+| nah, mit Ware und Lager | 68.741 | 12 |
+| fern, `Stand_Fern` und Tritt | 704 | 2 |
+| fern, mit Ware und Lager | 7.261 | 11 |
+
+Ohne Plane (1.852, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
+
+**Rohstoffe und ihr Stand** (`requisiten/rohstoffwaren/*.glb`, Bauquellen [tools/modelle/rohstoffwaren](../../tools/modelle/rohstoffwaren/); `requisiten/marktstand/rohstoff.glb`): dreizehn Waren und der achte leichte Stand, am Heumarkt eingebaut (`Stadtansicht.Marktstaende.cs`). Aufbau, Stoff und Metadaten wie beim Schmiedestand. Giebeldach wie beim Stand für Kirchenbedarf, mit sechs Stangen. Das Holz liegt am Boden, Steine und Eisen liegen auf dem Karren, Getreide steht in Säcken; die zwei Lagerhölzer gehören zum Gestell und bleiben ausverkauft liegen. Das Holz liegt aufeinander: beim Abverkauf immer das Stück mit der höchsten Nummer zuerst wegnehmen. Silber und Gold liegen in der Kassette; ohne beide zeigt sie den Knoten `Kassette_Zu`. Kein durchsichtiger Stoff.
+
+| Stand Rohstoffe | Dreiecke | Zeichenaufrufe |
+|---|---|---|
+| nah, Gestell, Tisch und Tritt | 20.824 | 3 |
+| nah, mit Ware und Lager | 78.470 | 23 |
+| fern, `Stand_Fern` und Tritt | 818 | 2 |
+| fern, mit Ware und Lager | 6.255 | 22 |
+
+Ohne Plane (1.956, fern 28), ohne Schatten, gleiche Stücke zusammen gezeichnet.
+
+**Lager der Marktstände** (`requisiten/lagerwaren/lager.glb`, Bauquellen [tools/modelle/lagerwaren](../../tools/modelle/lagerwaren/)): gemeinsame Behälter aller acht Stände in einer Datei mit einem Stoff und einem Farbbild, am Heumarkt eingebaut (`Stadtansicht.Marktstaende.cs`). Jeder Stand hat dafür neben den `Ware_*`-Punkten eigene Punkte `Lager_*`. Deren Metadaten: `modell`, `knoten` (Zustand mit Ware), `knoten_leer` (Zustand ausverkauft; leer = Teil verschwindet), `sicht_m`, dazu bei manchen `ware` (die Ware, zu der der Behälter gehört). Fernform ist `<Knoten>_Fern`. Der Maßstab steckt im Punkt: die kleine Kiste ist `Kiste` mit 0,71. Lager ist nicht anklickbar. `Platz_Feuer` am Stand für Speis und Trank ist die Stelle der Flamme unter dem Kessel; ist der Stand ausverkauft, steht dort `Kessel_Leer`, und das Feuer ist aus.
+
+| Stand | Lager nah | ausverkauft |
+|---|---|---|
+| Schmied | offenes Fass mit Werkzeug im Stroh, Fass, Truhe, Kiste, zwei offene Schatullen auf dem Tisch, Karren mit Plane und Seil | beide Fässer und beide Schatullen zu |
+| Holz | Karren mit Truhe, Fass mit Gehstöcken, Korb mit Holzzapfen | Karren und Korb leer, Fass zu |
+| Stein | Karren mit Grabstein im Stroh, Kiste | Karren leer |
+| Arzneien, Duft | kleine Kiste unter dem Tisch, kleine Kiste dahinter | gleich |
+| Speis und Trank | Kessel über der Feuerstelle, zwei Fässer auf dem Bock, Kiste, Karren mit Fass | Kessel leer, Karren leer |
+| Kirche | Kiste unter dem Tisch, kleine Kiste dahinter, Karren mit Plane und Seil | gleich |
+| Rohstoffe | vier Säcke zu, zwei offen (Gerste, Roggen), Fass, Kiste, Korb, Kassette, Karren mit Steinen und Eisen | Säcke weg, Kassette zu, Karren und Korb leer |
+
+Beschlag, Holzzapfen und Eisenbündel kommen aus `innen/` und haben selbst keine Fernform. Ihre Punkte tragen deshalb zusätzlich `modell_fern` und `knoten_fern`: fern den Knoten aus der Lagerdatei zeigen (`Beschlag_Fern`, `Holzzapfen_Fern`, `Eisenbuendel_Fern`; gleicher Ursprung, Drehung und Maßstab). `Lager_Kassette` und die beiden Schatullen tragen `hebung_plane_m`: Liegt die Plane auf dem Tisch, den Behälter um diesen Betrag anheben. Jede Schatulle trägt `ware` (`goldkette`, `silberkette`): Ist nur diese Kette ausverkauft, nur diese Schatulle zu zeigen.
+
+**Knauf des Prunkschwerts:** Das Laub ist Farb- und Höhenbild (`schmiedewaren/prunkschwert_hoehe.png`, 0,5 = Fläche). `Knaufrelief` in `Stadtansicht.Marktstaende.cs` ersetzt den Stoff des nahen Netzes durch `knaufrelief.gdshader`; der Shader rechnet die Tiefe nur in dem Viertel des Farbbilds, in dem der Knauf liegt, und nur, wenn die Bodenstufe Parallax hat (`boden_pom`).
+
+**Verkaufswagen für Arzneien und Duftwaren** (`requisiten/verkaufswagen/wagen.glb`, Bauquellen [tools/modelle/wagenwaren](../../tools/modelle/wagenwaren/)): ein gemeinsames Modell mit einem Stoff und einem Farbbild, zwei Fassungen, am Heumarkt eingebaut (`Stadtansicht.Marktstaende.cs`). `requisiten/marktstand/arzneiwagen.glb` und `duftwagen.glb` enthalten nur Punkte. Die Metadaten sind dieselben wie bei den Lagerpunkten, dazu drei Kennzeichen: `immer_zeigen` = nie ausblenden, von fern die Fernform (diese Punkte haben kein `sicht_m`); `am_boden` = bekommt am Hang die eigene Bodenhöhe; `nur_hang` = auf ebenem Boden weglassen. Offen ist `knoten`, geschlossen (nachts und ausverkauft) `knoten_leer`; ein leeres `knoten_leer` heißt, das Teil verschwindet.
+
+| Punkt | offen | geschlossen |
+|---|---|---|
+| `Teil_Wagen` | Kasten, Räder mit Keilen, Regal | gleich |
+| `Teil_Dach` | Schindeln gelb und naturweiß oder violett und altrosa | gleich |
+| `Teil_Klappen` | Laden, obere Klappe mit Stützen, Leine, Leiter | beide Klappen mit Riegel |
+| `Teil_Kundentritt` (`am_boden`) | zwei Stufen für Zwerge und Halblinge | leer |
+| `Teil_Deichsel` (`am_boden`) | Deichsel am Boden unter dem Wagen | gleich |
+| `Teil_Unterlage_1` bis `_4` (`nur_hang`) | Bretterstapel unter je einem Rad | gleich |
+| `Teil_Buendel` | Kräuter oder Lavendel | leer |
+| `Teil_Tritt` (`nur_tritt`) | nur, wenn ein Zwerg oder Halbling verkauft; er steht dann auf `Platz_Verkaeufer_Tritt` | leer |
+| `Ware_*` | alle Waren wie am Tischstand, dazu Vorrat auf dem Regal | nicht zeigen (kein `knoten_leer`) |
+| `Lager_Kiste` | kleine Kiste im Wagen | gleich |
+
+Maße: Platz 3,4 × 1,9 m, Kasten 3,0 × 1,5 m, First 3,26 m, Traufe 2,44 m, Laden 1,15 m, Luke fast über die ganze Seite (2,86 m breit, bis 2,28 m hoch), Regal 1,52 m, Standboden des Verkäufers 0,30 m, übriger Wagenboden 0,55 m. Leiter, Laden und Kundentritt stehen offen über den Platz hinaus. Kunden: `Platz_Kunde_1` und `_2` am Boden, `Platz_Kunde_Zwerg` auf der Stufe von 22 cm, `Platz_Kunde_Halbling` auf der von 44 cm. Der Verkäufer geht über `Platz_Eingang_Aussen` und `Platz_Eingang_Innen` hinein. Für das Schließen gibt es keine Bewegung, nur den Wechsel der Knoten. Der Laden ragt aufgeklappt 0,39 m vor den Platz in den Kundenstreifen.
+
+Dreiecke: Wagen offen rund 18.600 nah und 1.400 fern, mit allen Waren 72.000 bis 73.500 nah und 8.500 bis 9.200 fern; geschlossen 16.400 nah und 1.300 fern. Am Hang kommen vier Unterlagen dazu (zusammen 880 nah, 48 fern). Ein Farbbild von 1024 × 1024 für beide Fassungen.
+
+Lage auf dem Heumarkt: Mitte des Platzes = 0 | 0, x nach Osten, z nach Süden, in Metern. Beim Winkel w zeigt die rechte Seite des Stands nach (cos w | sin w), die Vorderseite nach (−sin w | cos w); in Godot ist das eine Drehung um Y von −w.
+
+| Stand | Winkel w | x, z |
+|---|---|---|
+| Schmied | 66° | 3,54 / −6,50 |
+| Holz | −76° | −3,52 / −6,62 |
+| Stein | 124° | 3,80 / 7,49 |
+| Speis und Trank | −79° | −4,79 / −0,17 |
+| Kirche | −169° | −0,98 / 10,87 |
+| Rohstoffe | 93° | 4,70 / 0,92 |
+| Arzneiwagen | −126° | −2,28 / 5,71 |
+| Duftwagen | −1° | 0,10 / −11,97 |
+
+Alle acht stehen ganz auf dem groben Kopfstein der Platzmitte (Nutzer, 29.12.2026: nichts in den Ecken). Gesucht wurden die Orte mit den Sperrflächen aus `Marktstandplan.Teile`: mindestens 1,65 m zwischen zwei Ständen, 1,8 m vor jedem Kunden, die Gesprächsrunden am Brunnen bleiben frei.
+
+Am Hang (der Heumarkt fällt von Westen nach Osten um rund 4,5 %):
+
+| Was | Verhalten |
+|---|---|
+| Wagen | bleibt waagerecht, Höhe = höchster Boden unter den vier Rädern (Punkte `Teil_Unterlage_*`). Nicht mit `Standboden.Verlaengert` strecken, das verzerrt die Räder |
+| Unterlagen | bleiben auf Wagenhöhe und waagerecht. Der Stapel ist 16 cm hoch und steckt im Boden, es schaut nur so viel heraus, wie das Rad höher steht |
+| Leiter | bleibt am Wagen, die Wangen reichen 8 cm in den Boden. |
+| Kundentritt | waagerecht auf dem höchsten Boden unter seiner Fläche (0,9 × 0,4 m), die Füße reichen 8 cm tiefer. `Platz_Kunde_Zwerg` und `_Halbling` um denselben Betrag verschieben |
+| Deichsel | Bodenhöhe an ihrem Punkt, neigt sich mit dem Boden |
+| `Platz_Kunde_1`, `_2`, `Platz_Eingang_Aussen` | Bodenhöhe an ihrem Punkt |
+| Karren samt Ladung | neigen sich mit dem Boden, die Ladung folgt dem Karren |
+| Kisten, Truhen, Körbe, Säcke, Fässer, Fassbock mit Fass, Feuerstelle mit Kessel und `Platz_Feuer` | Bodenhöhe an ihrem Punkt, neigen sich als Ganzes mit dem Boden (2,6°). Was darauf liegt, folgt mit |
+| Schrank und andere hohe Ware am Boden | senkrecht auf dem tiefsten Boden unter der Fläche, oben steckt sie wenige Zentimeter im Boden |
+| Gerüstpfosten, Tischbeine, Tritt des Verkäufers am Tischstand | senkrecht, Füße verlängern (`Standboden.Verlaengert`) |
+| Tischplatte und alles darauf, Warenstange, Tuch | waagerecht auf Standhöhe |
+
+**Einbau am Heumarkt** (`game/scripts/Marktstandplan.cs` ohne Godot: Orte, Winkel, Sperrflächen, Ware je Punkt; `Stadtansicht.Marktstaende.cs`: Aufbau und Anzeige; `Wagengang.cs`: Verkäufer an der Leiter; `MarktstandplanTests`). Gestell, Tisch und Tritt eines Stands werden beim Laden zu einem Netz mit verlängerten Füßen verschmolzen. Alles an Punkten zeichnen MultiMeshes, je Netz eines für den ganzen Platz (`Standbuendel`). Die Stufe folgt der Bildhöhe: volles Netz bis 0,6 × `sicht_m` (Gestelle und Teile mit `immer_zeigen` bis 40 m), Fernform bis 2,6 × `sicht_m`, danach nichts; in der freien Kamera gilt Abstand × 1,155. Schatten wirft nur die Fernform, und nur von Gestellen, `immer_zeigen` und Stücken ab `sicht_m` 45. Welche Ware ausliegt, bestimmt das Jahresangebot des Markts (`Marktstand.Gesamtangebot`): höchstens so viele Stücke, wie auf den Markt kommen; nachts und ohne Ware gilt `knoten_leer`, dazu die Plane. Die Ringplatz-Anker `Anker_Stand1` bis `12` in `markt_ring.glb` bleiben ungenutzt.
+
+Tür des Wagens: Sie ist fest im Netz `Wagen` und 1,83 m hoch. Wer über `Platz_Eingang_*` geht, läuft durch das geschlossene Blatt, und ein Elb (1,90 bis 1,98 m) stößt oben an. Der Verkäufer muss morgens und abends sauber hinein- und herauskommen. Gebaut ist Weg A (MK-16, Nutzer 28.12.2026; `Wagengang.cs`):
+
+| Weg | Was zu tun ist | Aufwand |
+|---|---|---|
+| A (empfohlen) | Der Verkäufer geht bis an die Leiter, blendet dort kurz aus und auf `Platz_Verkaeufer` ein, abends umgekehrt, beides bei geschlossenen Klappen. Danach öffnen sie sich | klein, nur Darstellung |
+| B | Türblatt als eigener Knoten mit Drehpunkt an den Bändern (Modelle), dazu Tür schwenken, Leiter steigen und Bücken für große Figuren (Darstellung) | groß, neue Bewegungen für alle Völker |
+
+Ohne Platz an einem Stand, aber erhalten: `requisiten/rohstoffwaren/garbe.glb` und `eisen.glb`, Gold- und Silberkasten in `edelmetall.glb`, die hängenden Formen in `goldkette.glb` und `silberkette.glb` und die vier Steinmodelle Säule, Taufbecken, Mühlstein, Grabmal.
+
+Alle acht Stände zusammen: nah 520.630 Dreiecke und 117 Zeichenaufrufe, fern 45.167 und 109 (vorher 503.976 und 94, fern 44.417 und 86). Gezählt wie in den Tabellen oben, Schmied und Holz ohne Tritt. Gegenmittel beim Einbau: Behälter aller Stände gemeinsam zeichnen, sie teilen sich einen Stoff.
+
 **Raumlaterne** (`innen/props/laterne.glb`, Bauquellen und Knoten [tools/modelle/laterne](../../tools/modelle/laterne/)): allgemeiner Gegenstand, 1.503 Dreiecke, keine Fernstufe; Bügel, Ring und Haken sind eigene Knoten für die Stellungen hängt, steht und getragen (`Raumlaternen.Winkel`). Die Raummodelle enthalten weiter ihre alten Laternen (Eisenrahmen und vier Scheiben „Glut“). Beim Laden nimmt `KegelflammenErsetzen` die Scheiben und `Raumlaternen.RahmenEntfernen` den Rahmen heraus, die Stange zur Decke bleibt; `Aufstellen` hängt das Modell an ihr Ende (ohne Stange auf die Höhe des alten Stummels, in einem Knoten `Bedienung_*` steht es). Reicht die Stange nicht bis oben, hängt `StangenVerlaengern` das fehlende Stück an die Eisenfläche des Raums an (Höhen in `Raumlaternen.Verlaengerungen`; ändert sich eine Decke oder ein Laternenplatz, nennt der Test die neue Höhe). Fehlt die Datei, bleibt die alte Laterne mit Horn. Die Innenseiten der Hornscheiben zeichnet das Spiel vor der Flamme (`RenderPriority` −1), die Außenseiten danach (+1); das Raumlicht `Licht_<n>` ist unverändert.
 
 **Einrichtung der Schmiede Stufe 1** (`innen/schmied_s1_ausstattung.glb`, Bauquellen und Knoten [tools/modelle/schmied_s1_ausstattung](../../tools/modelle/schmied_s1_ausstattung/)): `Stadtansicht.SchmiedAusstattungEins.cs` setzt sie nur im Raum ein, das Hausmodell bleibt unverändert. `Esse` und `Rauchfang` bekommen ihr neues Netz vor den Stoffen des Raums (`Schmiedmodell.AusstattungEinsTausch`), `Glutbett` erst nach den Flammen, weil `InnenFlammenAnlegen` einzelne Kohlen sonst für Kerzen hielte. Amboss, Werkbank, Stabeisen, Kohlenkorb, Trog, Zangen und Blasebalg kommen unter `Raum_Werk`. Bevor der Raum seine Anker liest, rücken `Arbeit_1_Haemmern` und `Werkstueck_1` an den Amboss (`AusstattungEinsAnker`). Fernstufen sind Kinder ihres Teils (`VisibilityRange`, ab 7 und 14 m). Die 26 Bilder liegen neben dem Modell und laden über `Vorladen` im Hintergrund, einmal, sobald die Maus auf einer Schmiede der Stufe 1 steht, deren Raum noch nicht gebaut ist, sonst beim Bau des Raums. Der Blasebalg ist für eine spätere Bewegung in Knoten zerlegt (Falten mit zweiter Form `geschlossen`). Fehlt die Datei, sieht der Raum aus wie ohne sie.

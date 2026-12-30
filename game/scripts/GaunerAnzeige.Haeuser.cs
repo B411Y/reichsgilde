@@ -150,7 +150,7 @@ public partial class GaunerAnzeige
                 Tat(raster, "blatt", "Hetzschrift", $"{Zahlenformat.Ganz(hetze.Ansehen)} Ansehen weniger bis Ende nächsten Jahres.",
                     new HetzschriftVerbreiten(""), () => Befehlen(new HetzschriftVerbreiten(inhaber)), preis: Preis(preis),
                     bestellt: kw.GehetztBis(haus) is int bis ? $"Eine Hetzschrift geht um (bis Ende {bis})." : null, bestelltKurz: "geht um",
-                    grund: _spieler!.Vermoegen < preis ? $"Die Hetzschrift kostet {Gulden(preis)}." : null,
+                    grund: !_spieler!.Deckt(preis) ? $"Die Hetzschrift kostet {Gulden(preis)}." : null,
                     tipp: "Weniger Ansehen zählt bei Wahl, Brautschau und Kirche. Vergehen: Verleumdung.");
             }
             if (zwietracht)

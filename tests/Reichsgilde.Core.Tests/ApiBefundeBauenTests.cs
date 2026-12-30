@@ -358,7 +358,7 @@ static class ApiBefundeBauenTests
             Pruefe.Wahr(abgerissen, $"Ort {n}: das alte Haus ist abgerissen");
             var jetzt = ew.Wohnhaeuser.Count(h => h.SuchtPlatz);
             // Bleibt keine brauchbare Lücke (zu schmal oder wirklich neben einem Neubau), sucht er weiter; sonst wohnt er jetzt dort
-            Pruefe.Wahr(jetzt == 0 || !b.Zeilenplaetze.Any(p => p.FreiBis is not null && p.Breite >= 4 && !b.IstFuellhaus(p) && !NebenNeubau(b, p)),
+            Pruefe.Wahr(jetzt == 0 || !b.Zeilenplaetze.Any(p => p.FreiBis is not null && p.Breite >= 4 && !NebenNeubau(b, p)),
                 $"Ort {n}: {jetzt} Haushalte suchen neben einer freien Lücke");
             if (jetzt < suchend) faelle++;
         }

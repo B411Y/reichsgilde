@@ -31,6 +31,16 @@ static class LangsameTests
         ("BauGeruestPlanTests", "nur vorn und links", 1),                                   // 10,4 s (24.12.2026), jedes Holz gegen die Wände, alle vier Lagen der beiden Linien
         ("BauGeruestPlanTests", "Feld für Feld", 1),                                        // 4,0 s (24.12.2026), jeder Wechsel in jeder Spielminute
         ("BauGeruestPlanTests", "auf jeden Belag kommt man", 1),                            // 7,1 s (24.12.2026), Weg auf jeden Belag, alle vier Lagen der beiden Linien
+        ("BauplaetzeTests", "etwa drei von vier", 1),                                       // 26,0 s unter Last (29.12.2026), zwanzig Partien auf vier Karten
+        ("BauplaetzeTests", "über zehn Jahre Köln", 1),                                     // 48,0 s unter Last (29.12.2026), zehn Jahre Köln mit allen KI-Häusern
+        ("BauplaetzeTests", "nach 1 bis 2 Spieljahren", 1),                                 // 5,2 s unter Last (29.12.2026), drei Partien über je fünf Jahre
+        ("BauplaetzeTests", "Speichern und Laden", 1),                                      // 30,9 s unter Last (29.12.2026), Köln und Greybox, zweimal weitergerechnet
+        ("BauplaetzeTests", "egal, wer zuerst", 1),                                         // 4,0 s unter Last (29.12.2026), zweimal zwei Partien je Karte auf vier Karten
+        ("BauplaetzeTests", "Auf ein brennendes Haus", 1),                                  // 3,2 s (29.12.2026), BS-5: Brände auf Greybox, mehrere Jahre gerechnet
+        ("BauplaetzeTests", "Brennende Werkstatt und brennender Umlandbetrieb", 1),
+        ("BauplaetzeTests", "In der freien Form sperrt", 1),
+        ("BauplaetzeTests", "Die Startform baut nicht über", 1),
+        ("BauplaetzeTests", "Einwohner ziehen in kein brennendes", 1),                          // 3,8 s (29.12.2026), BS-6: zwei Partien, Brände bis zum Ende
         ("BauortsucheTests", "Rechtecke um Bauzonen und Wege", 1),                          // 4,2 s, Bauzonen und Wege mit und ohne Vorauswahl
         ("BetriebsnamenTests", "In einer gespielten Partie", 1),                            // 16 s (23.12.2026), fünf Partien Greybox, Spielstand nach jedem Ausbau durchsucht
         ("BlitzschadenTests", "Sprung ist deterministisch", 1),                             // 2,9 s, zweimal acht Jahre Köln mit Brandsprüngen
@@ -45,7 +55,7 @@ static class LangsameTests
         ("ErbgutTests", "Zwerginnen meist ohne Bart", 1),                                   // 2,8 s, Bartverteilung nach Volk und Geschlecht
         ("FelsfuellungTests", "Kartenskript felsen --fuellen", 1),                          // 6,7 s, Drachenfels mit Hügel und Schutthalde füllen
         ("FelsKartenskriptTests", "Kartenskript setzt eine Drachenfels", 1),                // 3,6 s, Drachenfels stempeln, streuen und laden
-        ("FuellhausplanTests", "Füllhäuser über zehn Jahre", 1),                            // 3,4 s, zehn Jahre Köln mit allen KI-Häusern
+        ("FuellhausplanTests", "Am Partiebeginn wohnt dort niemand", 1),                     // 19,9 s unter Last (29.12.2026), jedes Füllhaus von Köln und Greybox überbauen
         ("GesundheitTests", "Etwa 15 % der Familienmitglieder erkranken", 1),               // 5,5 s, Erkrankungen über 60 Startwerte
         ("GleichheitTests", "Startwert", 4),                                                // 4,8–7,4 s, je drei Läufe mit Ländereinstellung und Ladepunkten
         ("GleichheitTests", "Würfeln um die Startplätze", 1),                               // 24 s (25.12.2026, im ganzen Lauf), drei Läufe mit je zwei Partien, einer mit Laden nach jedem Zug

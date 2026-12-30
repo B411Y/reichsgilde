@@ -91,7 +91,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Häuserzeilen, 03.12.2026) Spielstände mit Datenversion 103, in denen nach einem Abriss schon eine Kulisse in ein anderes Haus hineingewachsen ist, werden beim Laden nicht geheilt (dritte Prüfung, N-2); neue Fälle entstehen nicht mehr.
 - (Häuserzeilen, Startfairness) Das Maß „Startweg gegen das Mittel desselben Hauses“ im Balancing-Bericht vergleicht KI-Häuser über ihren Namen; seit den Zufallsgegnern heißen sie in jeder Partie anders, Namen mit nur einer Partie liegen immer bei 0 %. Vorschlag: gegen das Mittel desselben **Rangs** (Kontoreihenfolge) oder Berufs vergleichen; nur Messcode, kein Wert.
 - (Häuserzeilen, 03.12.2026) `zeilenhaus:greybox` ist ein Sonderweg im Schlüsseltext von `fussGewicht`; eigene Karten bekommen 0,25 (dritte Prüfung, N-3). Später ein eigenes Feld, z. B. je Karte.
-- (Füllhäuser, 05.12.2026) Die Greybox fasst auch mit jedem vierten Füllhaus (36 Hausplätze) nicht jeHaus × Häuser und bleibt bei der alten Regel der Bürgerdichte; zurück käme sie erst ab etwa 40 Hausplätzen (z. B. keine Füllhäuser an Karrenstraßen: 48, dann aber fast keine Füllhäuser mehr). Entscheidung des Nutzers.
+- (Füllhäuser) Die Greybox fasst nach der Belegung der Karte 36 Hausplätze, also nicht jeHaus × Häuser, und bleibt bei der alten Regel der Bürgerdichte (Entscheidung des Nutzers). Das Los der Füllhäuser (29.12.2026) ändert daran nichts, weil es die Hausplätze nicht zählt.
 - Kapazitätsprüfung, Startorte an den Fronten (11.12.2026): In Köln sind zwei der vier Häppchen (Fronten, Stellen) gröber als die übrigen der Prüfung (längstes sonst 4 ms): in den ersten vier bis sechs Läufen eines Prozesses je 105–235 ms, danach je 12–25 ms (Probe 12.12.2026, Release, je Lauf ein Gebäude versetzt; die „rund 110 ms“ vom 11.12. waren solche ersten Läufe). Sie laufen nur nach einer Änderung an Gebäuden, Wegen, Bauzonen oder Mauern. Der Test „Kapazität Köln unter 150 ms“ misst sie nicht (sie sind dort gemerkt). Stört es in der Kartenwerkstatt, `Stadtfronten` und `Bauwesen.Startfrontorte` in Schritten rechnen
 - (Dauertest) Spielstände aus Köln, die schon mit zwei gleichnamigen Gruben begonnen haben, lädt der Kern weiter nicht („steht an mehreren Plätzen“). Empfehlung: beim Laden den zweiten, unbesetzten Platz umbenennen, falls jemand so einen Stand hat.
 - (Dauertest) `EntwicklerDiebeshaus` öffnet bewusst einen Betrieb ohne Platz auf der Karte; das Laden gibt ihm einen. Nur für Entwickler, der Dauertest würfelt den Befehl darum nicht.
@@ -500,3 +500,46 @@ Beschreibung: [architektur/kern.md](../architektur/kern.md), „Mehrere Menschen
 | Niemand mit Kennung | Bei mehreren Menschen ohne jede Kennung gibt das Laden kein Haus zurück statt das dessen, der gespeichert hat; mit einer Kennung im Aufruf auch dann, wenn die Liste fehlt oder gekürzt ist (mehr als ein Haus ohne KI). Im Einzelspiel bleibt es beim `Spielerkonto`. | 28.12.2026 |
 | Prüfsumme | `EndetOhneMenschen` zählt mit. Ausgeschaltet steht das Feld nicht im JSON: Alle festgehaltenen Werte und Partien ohne die Regel bleiben gleich. | 28.12.2026 |
 | Zustandsänderer (0.8) | `internal`, wo nur der Kern sie braucht. `KarteSetzen` und `KontoEroeffnen` bleiben öffentlich für `tools/Kartenbau`. | 28.12.2026 |
+
+### Sichtbarkeit des letzten Gerichtstags (PR #749)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Gericht und Jahresbericht | Beide fragen mit LetzterGerichtstagFuer das eigene Haus ab. Urteile und Einstellungen sind öffentlich. Spitzelberichte und Gerüchte aus der dunklen Ecke sieht nur das Haus der jeweiligen Meldung. Der Jahresbericht zeigt die ersten sechs sichtbaren Zeilen. | 29.12.2026 |
+| Spielstand | Zu jedem Text steht die Kontonummer des Empfängers oder null für öffentlich. Fehlt die Zuordnung in einem alten Stand, bleibt der Bericht bis zum nächsten Gerichtstag leer. | 29.12.2026 |
+
+### Geheime Spitzelaufträge (PR #749)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Auftrag | Nur der Auftraggeber sieht beim Ansetzen das Ziel (Haus oder Ratsherr). Die KI meldet vertraulich, Spieler erhalten wie bisher die lokale Befehlsantwort. Verlauf und Rivalenbericht zeigen keine fremden Aufträge. Beobachtungshinweis, Urteile und Spitzelberichte bleiben unverändert. | 29.12.2026 |
+### Kostenlose Aktionen bei Schulden (PR #749)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bargeld | `Konto.Deckt` lässt kostenlose Aktionen und reine Verkäufe auch bei Schulden zu. Für Zukäufe muss das Bargeld samt Erlös reichen. | 29.12.2026 |
+| Verkaufsfahrt im Minus (SV-1, Nutzer) | Eine reine Verkaufsfahrt ist erlaubt, wenn ihr geschätzter Erlös Zoll und Geleit dieser Fahrt deckt. Der Erlös steht erst am Ziel fest: Bringen Preis oder Überfall weniger, wächst die Schuld höchstens um die Fahrtkosten. Mit Guthaben ändert sich nichts. | 29.12.2026 |
+### Bausystem „nur Bauplätze“ (Datenversion 119, PR #749)
+
+Nutzer, 29.12.2026: „da, wo Bauplätze sind, und das ist eigentlich überall, werden auch Füllhäuser gesetzt und das zufallsgeneriert. Und wenn da ein Spieler, ob das jetzt ein KI-Spieler ist oder ein ganz normaler, da was hinbauen will, dann verschwindet das Füllhaus. […] Es gibt an sich eigentlich keine festen Häuser, sondern es gibt nur Bauplätze.“ Ersetzt die Sperre vom 05.12.2026.
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| BS-1 Nachwachsen | Nutzer: In einer Lücke steht zufällig nach 1 bis 2 Spieljahren wieder ein Füllhaus (`lueckeMindestJahre` 1, `lueckeHoechstJahre` 2; vorher 2 und 4). Bauen darf man dort immer, ob Lücke oder Füllhaus. | 29.12.2026 |
+| BS-2 Partiebeginn | Nutzer: Etwa drei von vier freien Plätzen tragen ein Füllhaus (`anteilFuellhaus` 0,75). Umsetzung: Frei ist ein Platz ohne Haushalt, Wohnhaus und Betrieb. Die leeren Plätze vom Beginn bleiben leer, bis jemand baut oder einzieht, wie bisher das Bauland. | 29.12.2026 |
+| BS-3 Umzug | Nutzer: Füllhäuser weichen auch Einwohnern. Ein Haushalt, dessen Haus weicht, zieht in das nächste Füllhaus ab 4 m. | 29.12.2026 |
+| BS-4 Einwohnerzahl | Nutzer: Die Stadt wächst nicht. Die Zahl der Haushalte kommt weiter aus der Belegung der Karte (`Bauwesen.Wohnplaetze`); gelost wird nur, wo sie wohnen. | 29.12.2026 |
+| Los | Eigene `Zufallsquelle` aus dem Startwert (`Zeilenlos`), wie beim Startortlos und Familienbuch. Aus dem laufenden Strom ginge es nicht: Die Plätze entstehen beim ersten Abruf, und den kann die Darstellung auslösen. Die Frist einer Lücke kommt wie bisher aus dem laufenden Strom. | 29.12.2026 |
+| Abriss-Geld | Unverändert: Ein Füllhaus kostet so viel wie bisher eine Kulisse. | 29.12.2026 |
+| L-Eckhaus | Es steht auf drei Plätzen und verschwindet, sobald einer davon oder seine Fläche bebaut oder bewohnt wird; auf den übrigen stehen dann einfache Häuser. | 29.12.2026 |
+| Wege | Der Fußverkehr der Wege rechnet weiter mit der Belegung der Karte, damit sich an den Straßen nichts ändert. | 29.12.2026 |
+| Spielstand | Neu: `Startfrei` (leere Plätze vom Beginn). Stände ohne das Feld laden mit der Belegung der Karte. | 29.12.2026 |
+
+### Nicht bauen, solange es brennt (BS-5, PR #749)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Regel (Nutzer) | „Ja, erst wenn die gelöscht sind, kann man dort bauen.“ Gesperrt ist jeder Platz mit brennendem Haus, für Spieler und KI, mit dem Grund „Hier brennt es noch.“ | 29.12.2026 |
+| Prüfung | Bauen prüft `Bauwesen.PlatzVerboten` (`BrandVerboten`), also auch bei der Ausführung: Ein Befehl, dessen Ziel inzwischen brennt, wird abgelehnt und kostet nichts. Ein Haus der Zeile zählt, sobald eines seiner Stücke überdeckt wäre; ein während des Brands abgerissenes Haus sperrt mit seiner ganzen Grundfläche (im Spielstand `Abrissbraende`). Auch der Ausbau eines brennenden Wohnhauses oder Betriebs ist gesperrt. Betriebe werden über ihren Platz geprüft (`Blitzwesen.BrenntStandort`), nicht über das Betriebsobjekt. | 29.12.2026 |
+| BS-6 (Nutzer) | „BS-6: Ja.“ Ein brennendes Haus ist bis zum Löschen auch für Einzug, Kauf und Abriss gesperrt. Einwohner suchen ein anderes Haus oder warten und ziehen ein, sobald ein Feuer ausgeht; niemand geht verloren. Kauf und Abriss eines brennenden Leerstands werden mit „Hier brennt es noch.“ abgelehnt, ohne Geld; ebenso Kauf, Pacht und Rückkauf einer brennenden Werkstatt oder eines Umlandbetriebs (`LiegenschaftErwerbVerboten`). Verkaufen bleibt erlaubt. Auch Spieler- und KI-Häuser ziehen nicht in ein brennendes Haus: Ein laufender Umzug wartet bis zum Ende des Feuers. | 29.12.2026 |
+| BS-7 (Nutzer) | „Ja.“ Überall, wo der Spieler davon liest, heißt es „Füllhaus“ statt „Kulisse“ (Bauvorschau, Rückfrage samt Tooltip, Spielbuch). Bezeichner im Code bleiben. | 29.12.2026 |
