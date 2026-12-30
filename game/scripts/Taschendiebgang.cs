@@ -40,6 +40,15 @@ public static class Taschendiebgang
     /// <summary>Wo im Ablauf eines Griffs die Zeit <c>jetzt</c> liegt.</summary>
     public enum Abschnitt { Vorher, Anschleichen, Griff, Abgang, Nachher }
 
+    /// <summary>
+    /// Hält die Liste der schon aufgebauten Griffe klein. Weg dürfen nur Griffe, die <see cref="Zeigen"/> nie mehr aufbaut: Wurde ein laufender vergessen,
+    /// entstand seine Szene ein zweites Mal und die erste Figur blieb am Markt stehen.
+    /// </summary>
+    public static void ErledigteAufraeumen(System.Collections.Generic.HashSet<(string Haus, int Nummer, long Minute)> erledigt, double jetzt)
+    {
+        if (erledigt.Count > 400) erledigt.RemoveWhere(e => jetzt >= e.Minute + GriffDauer);
+    }
+
     public static double Vorlauf(bool eigen) => eigen ? VorlaufEigen : VorlaufFremd;
     public static double Abgang(bool eigen) => eigen ? AbgangEigen : AbgangFremd;
 

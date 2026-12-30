@@ -1023,3 +1023,20 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Nicht gedreht | Großfass, Stoffkorb und Sandtrichter: Naht und Karte widersprechen sich, sie bleiben in `offen.csv`. Dort stehen jetzt noch 7 Dateien, jede mit Grund. | 29.12.2026 |
 | Ork-Köpfe | `ork_m1` und `ork_m2`: Der Grünkanal bleibt wie abgenommen (Entscheidung Teamleiter), nicht drehen. Die Probe misst dort nichts Auffälliges, deshalb steht keine Zeile in `offen.csv`. | 30.12.2026 |
 | Stand | Prüfskript grün. Klicktest mit 16 Paaren im Spiel, keine neuen Fehlerzeilen: deutlich sichtbar nur am Mauerwerk im Dom, schwach am Holz von Chorgestühl und Kanzel, aus Spielhöhe kein Unterschied. | 30.12.2026 |
+### Fehler aus der Code-Durchsicht (PR #…)
+
+| Nr. | Entscheidung | Datum |
+|---|---|---|
+| 1502 (mit 1501 b) | Ein schon gesetztes Möbelmaterial bleibt im gehaltenen Netz; beim zweiten Stadtaufbau ging sonst die Farbtextur verloren. | 30.12.2026 |
+| 1551 | Weggezogene werden auch aus den offenen Bodentabellen ausgetragen. | 30.12.2026 |
+| 12 | Beim Aufräumen der Griffliste (ab 400) fallen nur Griffe weg, die nie mehr gezeigt werden (`Taschendiebgang.ErledigteAufraeumen`). | 30.12.2026 |
+| 610, 1302 | Pflanzen- und Felsradierer (auch Umschalt beim Streuen) beginnen bei ausgeblendeten „Baum- und Naturzonen“ nicht und sagen warum. | 30.12.2026 |
+| 1652 | Vor der Auszählung sitzt der bisherige Amtsinhaber auf dem Stuhl; er steht immer auf der Kandidatenliste; nur bei einem vorher freien Amt bleibt der Stuhl leer (`Sitzungsbesetzung.cs`). | 30.12.2026 |
+| 1751 | Die Watfläche einer Furt rechnet mit einer festen Kopie der Wegrichtung. | 30.12.2026 |
+| 1701 | Der Festnahmeweg schließt Anfang und Ziel mit `Gassennetz.Anschliessen` an; ein Knoten ohne Kante entsteht nicht mehr. | 30.12.2026 |
+| 1610 | Die Figuren im neuen Rathaus bekommen das Geschlecht der Person; Baukasten und Dateien wie bisher. | 30.12.2026 |
+| 1651 | Beim Verlassen der Sitzung wird auch die Rednerfigur weggeräumt. | 30.12.2026 |
+| 1351 | Der Verbundschlüssel enthält die Nummern von Lauf und See (`Verbundliste.cs`). | 30.12.2026 |
+| 1401 | Gelöschte Teile werden beim Abwählen nicht neu markiert. | 30.12.2026 |
+
+Nur im Spielprogramm belegt (kopflose Läufe, kein dauerhafter Test, weil die Aufrufstelle in der `Stadtansicht` liegt und die Tests ohne Godot laufen): 1502, 1551, 610/1302, 1751, 1701, 1610, 1651, 1401. Bei 12, 1652 und 1351 prüft der Test nur den herausgelösten Helfer, nicht die Aufrufstelle; die Aufrufstelle von 1652 und 1351 ist im Spielprogramm belegt, die von 12 gar nicht (nur übersetzt).

@@ -207,7 +207,7 @@ public partial class Stadtansicht
                 if (neu is { } szene0) { _griffszenen[kennung] = szene0; DiebMelden($"Griff {(eigen ? "eigener" : "fremder")} Dieb {griff.Dieb.Nummer} um {new Spielzeit((long)minute).UhrzeitText}, Vorlauf {szene0.Vorlauf:0.0} min, Opfer {szene0.Opfer}, Weg {Gassennetz.Laenge(szene0.Hin):0.0} m"); }
                 else if (jetzt >= minute - 1) DiebMelden($"Griff um {new Spielzeit((long)minute).UhrzeitText}: kein Opfer am Markt");
             }
-            if (_griffErledigt.Count > 400) _griffErledigt.Clear();
+            Taschendiebgang.ErledigteAufraeumen(_griffErledigt, jetzt);
         }
 
         var sekundenJeMinute = _simulation.Takt.RundenDauerSekunden / Spielzeit.MinutenProTag;
@@ -563,8 +563,10 @@ public partial class Stadtansicht
         var weg = new List<Vector3> { von };
         var anfang = von;
         if (netzVon is { } nv) { anfang = nv; if (von.DistanceTo(nv) > 0.05f) weg.Add(nv); }
-        if (_netz.Knoten.Count > 0)
-            foreach (var punkt in _netz.Pfad(_netz.KnotenBei(anfang), _netz.KnotenBei(nach)))
+        // Anschliessen statt KnotenBei: Ein Ort abseits der Gassen (mitten auf dem Markt) bekäme dort sonst einen Knoten ohne Kante, und es gäbe keinen Weg
+        var (start, ziel) = (_netz.Anschliessen(anfang), _netz.Anschliessen(nach));
+        if (start >= 0 && ziel >= 0)
+            foreach (var punkt in _netz.Pfad(start, ziel))
                 if (weg[^1].DistanceTo(punkt) > 0.05f) weg.Add(punkt);
         weg.Add(nach);
         return UeberDenPlatz(weg).ToArray();

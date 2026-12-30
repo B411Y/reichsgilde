@@ -89,9 +89,9 @@ public partial class Stadtansicht
 
     /// <summary>Eine Person mit Volk, Gewand und Kopfbedeckung – für Ratsherren, Richter, Parteien, Geistliche.</summary>
     private Arbeiterfigur PersonBauen(InnenAnsicht a, Node3D eltern, Arbeitsplatz platz, Volk volk, Color gewand, Kopfputz kopf, float takt,
-        float hoehe = 0, Color? schuerze = null)
+        float hoehe = 0, Color? schuerze = null, bool frau = false)
     {
-        if (RathausNeuFigur(a, eltern, platz, volk, gewand, kopf, takt) is { } echt) return echt; // neues Rathaus: echte Figur statt Kapsel (Stadtansicht.Rathausneubau.cs)
+        if (RathausNeuFigur(a, eltern, platz, volk, gewand, kopf, takt, frau) is { } echt) return echt; // neues Rathaus: echte Figur statt Kapsel (Stadtansicht.Rathausneubau.cs)
         var (groesse, breite, bart) = Koerperbau(volk);
         var haut = volk is Volk.Ork or Volk.Oger ? new Color(0.36f, 0.50f, 0.28f) : Haut;
         return FigurBauen(eltern, a.Mitte + platz.Ort + new Vector3(0, hoehe, 0), platz.Drehung, new Vector3(groesse * breite, groesse, groesse * breite),
@@ -100,6 +100,9 @@ public partial class Stadtansicht
 
     /// <summary>Volk des Oberhaupts eines Hauses (für seine Figur), sonst Mensch.</summary>
     private Volk VolkVon(Konto konto) => _simulation?.Wirtschaft?.Familien.Von(konto)?.Oberhaupt.Volk ?? Volk.Mensch;
+
+    /// <summary>Ist das Oberhaupt eines Hauses eine Frau (für seine Figur)?</summary>
+    private bool FrauVon(Konto konto) => _simulation?.Wirtschaft?.Familien.Von(konto)?.Oberhaupt.Geschlecht == Reichsgilde.Core.Dynastie.Geschlecht.Frau;
 
     /// <summary>Entfernt Figuren und Schilder, die bei einer Änderung neu gebaut werden (Ratsherren, Richter, Gefangene).</summary>
     private void Wegraeumen(InnenAnsicht a, List<Arbeiterfigur> figuren, List<Node3D> schilder)
@@ -229,12 +232,13 @@ public partial class Stadtansicht
                         var (bewegung, werkzeug) = i == 1 ? (Bewegung.Schreiben, Werkzeug.Feder) : (Bewegung.Beten, Werkzeug.Keins);
                         if (RathausNeuPlatz(a, RaumGericht, $"Platz_Richter_{i + 1}", bewegung, werkzeug, true) is not (var eltern, var platz)) continue;
                         gerichtsfiguren.Add(PersonBauen(a, eltern, platz, r.Konto is { } k ? VolkVon(k) : r.Ratsherr?.Daten.Volk ?? Volk.Mensch,
-                            r.Konto is { } k2 ? Besitzerfarbe(k2) : Robe, Kopfputz.Barett, i));
+                            r.Konto is { } k2 ? Besitzerfarbe(k2) : Robe, Kopfputz.Barett, i,
+                            frau: r.Konto is { } k3 ? FrauVon(k3) : r.Ratsherr?.Geschlecht == Reichsgilde.Core.Dynastie.Geschlecht.Frau));
                     }
                     foreach (var (konto, anker) in new[] { (verfahren.Beklagter, "Platz_Beklagter"), (verfahren.Anklaeger, "Platz_Klaeger") })
                     {
                         if (RathausNeuPlatz(a, RaumGericht, anker, Bewegung.Stehen, Werkzeug.Keins, false) is not (var eltern, var platz)) continue;
-                        gerichtsfiguren.Add(PersonBauen(a, eltern, platz, VolkVon(konto), Besitzerfarbe(konto), Kopfputz.Keiner, anker.Length));
+                        gerichtsfiguren.Add(PersonBauen(a, eltern, platz, VolkVon(konto), Besitzerfarbe(konto), Kopfputz.Keiner, anker.Length, frau: FrauVon(konto)));
                         gerichtsschilder.Add(RathausBeschriftung(konto.Inhaber, a.Mitte + platz.Ort + new Vector3(0, 2.05f, 0)));
                     }
                 }
@@ -243,7 +247,8 @@ public partial class Stadtansicht
                 {
                     // Ohne Verfahren erledigt der Stadtrichter allein Schreibarbeit.
                     gerichtsfiguren.Add(PersonBauen(a, eltern, platz, richterAmt.Konto is { } k ? VolkVon(k) : richterAmt.Ratsherr!.Daten.Volk,
-                        richterAmt.Konto is { } k2 ? Besitzerfarbe(k2) : Robe, Kopfputz.Barett, 0));
+                        richterAmt.Konto is { } k2 ? Besitzerfarbe(k2) : Robe, Kopfputz.Barett, 0,
+                        frau: richterAmt.Konto is { } k3 ? FrauVon(k3) : richterAmt.Ratsherr!.Geschlecht == Reichsgilde.Core.Dynastie.Geschlecht.Frau));
                 }
                 a.Besucher.AddRange(gerichtsfiguren);
                 gerichtStand = gStand;
@@ -258,7 +263,7 @@ public partial class Stadtansicht
                 Wegraeumen(a, gefangene, keinSchild);
                 for (var i = 0; i < imKerker.Count; i++)
                     if (RathausNeuPlatz(a, RaumKerker, $"Platz_Gefangener_{i + 1}", Bewegung.Stehen, Werkzeug.Keins, false) is (var eltern, var platz))
-                        gefangene.Add(PersonBauen(a, eltern, platz, VolkVon(imKerker[i]), Besitzerfarbe(imKerker[i]), Kopfputz.Keiner, i));
+                        gefangene.Add(PersonBauen(a, eltern, platz, VolkVon(imKerker[i]), Besitzerfarbe(imKerker[i]), Kopfputz.Keiner, i, frau: FrauVon(imKerker[i])));
                 kerkerStand = kStand;
             }
             var letztes = w.Justiz.IstAktiv ? w.Justiz.LetzteUrteile.LastOrDefault() : null;

@@ -386,7 +386,7 @@ public partial class Stadtansicht
     /// Aus <see cref="PersonBauen"/>: Steht die Figur im neuen Rathaus, eine echte Figur (Modell mit Skelett, Clip Stehen, Sitzen oder Schreiben) an
     /// ihrem Platz; die Hülle <c>Arbeiterfigur</c> behält Körper (für Sichtbarkeit, Amtskette, Wegräumen) und Takt. Null: wie bisher die Kapsel.
     /// </summary>
-    private Arbeiterfigur? RathausNeuFigur(InnenAnsicht a, Node3D eltern, Arbeitsplatz platz, Volk volk, Color gewand, Kopfputz kopf, float takt)
+    private Arbeiterfigur? RathausNeuFigur(InnenAnsicht a, Node3D eltern, Arbeitsplatz platz, Volk volk, Color gewand, Kopfputz kopf, float takt, bool frau)
     {
         if (_rathausNeuInnen is null || eltern != _rathausNeuInnen) return null;
         var koerper = new Node3D { Position = a.Mitte + platz.Ort, Rotation = new Vector3(0, platz.Drehung, 0) };   // wie die Kapsel: Blick nach -Z
@@ -395,7 +395,7 @@ public partial class Stadtansicht
         koerper.AddChild(halter);
         var nummer = 900 + _rathausNeuFigurNummer++;
         var haare = Haarfarben(volk);
-        var aussehen = new FigurAussehen(volk, false, gewand, Beinkleidfarben[nummer % Beinkleidfarben.Length], HautVon(volk), haare[nummer % haare.Length],
+        var aussehen = new FigurAussehen(volk, frau, gewand, Beinkleidfarben[nummer % Beinkleidfarben.Length], HautVon(volk), haare[nummer % haare.Length],
             gewand.Darkened(0.35f), kopf switch { Kopfputz.Barett => Kopfbedeckung.Barett, Kopfputz.Helm => Kopfbedeckung.Eisenhut, _ => Kopfbedeckung.Keine });
         if (FigurEinsetzen(halter, aussehen, nummer, aussen: true) is not { } figur) { koerper.QueueFree(); return null; }
         if (platz.Sitzt) figur.Modell.Position = new Vector3(0, 0.44f + 0.04f - figur.Kniehoehe, 0);   // Sitzhöhe der Anker (wie SitzungsFigur)

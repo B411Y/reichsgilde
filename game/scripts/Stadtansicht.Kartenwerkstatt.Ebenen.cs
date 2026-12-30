@@ -31,6 +31,14 @@ public partial class Stadtansicht
 
     public void WerkstattEbeneSetzen(Werkstattebene ebene, bool sichtbar) => _wsEbenen[ebene] = sichtbar;
 
+    /// <summary>Pflanzen- und Felsradierer: Was ausgeblendet ist, wird nicht gelöscht – dann beginnt kein Strich und die Werkstatt sagt warum.</summary>
+    private bool RadierenGesperrt()
+    {
+        if (_wsEbenen[Werkstattebene.Natur]) return false;
+        WerkstattMeldung?.Invoke("„Baum- und Naturzonen“ ist ausgeblendet – erst einblenden, dann radieren.", true);
+        return true;
+    }
+
     /// <summary>
     /// Ist dieser Teil des Entwurfs gerade zu sehen? Regel: Was nicht sichtbar ist, lässt sich nicht anklicken, nicht wählen und nicht ziehen.
     /// Bauzonen: Ebene „Bauzonen“; Streuflächen: „Requisiten-Zonen“; Wald-, Feld- und Seeflächen und einzeln gesetzte Pflanzen: „Baum- und Naturzonen“;
