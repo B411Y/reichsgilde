@@ -34,6 +34,8 @@ public partial class Stadtansicht
         public float Ganganteil { get => Leib?.Ganganteil ?? _ganganteil; set { if (Leib != null) Leib.Ganganteil = value; else _ganganteil = value; } }
         public bool Steht { get; set; }
         public KleiderTraeger? Kleid { get; init; }
+        public Handansatz? Hand { get; init; }
+        public Fackelarm? Fackelarm { get; init; }
     }
 
     /// <summary>
@@ -52,6 +54,8 @@ public partial class Stadtansicht
         public Node3D? Bart { get; init; }
         public double Phase { get; set; }
         public float Ganganteil { get; set; } = -1;
+        /// <summary>Stand des Fackelarms (Figur.Fackelarm), den die Instanz gerade zeigt.</summary>
+        public float Fackelarm { get; set; }
     }
 
     private readonly Dictionary<string, Transform3D[]> _standposen = new();
@@ -67,11 +71,14 @@ public partial class Stadtansicht
     private static float Koerperfaktor(int art) =>
         Koerperarten[art] is { } k && ProbeArten[art].Hoehe > 0 ? ProbeArten[art].Hoehe / k.Hoehe : 1f;
 
+    /// <summary>Größe der Hand dieser Art gegenüber hand.glb (haende.json).</summary>
+    private static float Handmass(int art) => Koerperarten[art] is { } k ? Handansatz.Massstab(k.Datei) : 1f;
+
     /// <summary>
-    /// Ist das Modell des Stadtkörpers da? Sonst bleibt die Figur auf dem alten Weg (kein Stadtkörper, kein gebackener Fernkörper), statt das Laden
+    /// Sind das Modell des Stadtkörpers und seine Hand da? Sonst bleibt die Figur auf dem alten Weg (kein Stadtkörper, kein gebackener Fernkörper), statt das Laden
     /// abzubrechen. <see cref="Modell"/> nennt die fehlende Datei einmal im Protokoll.
     /// </summary>
-    private bool KoerperDa(Koerperdaten art) => Modell($"figuren/koerper/{art.Datei}") is not null;
+    private bool KoerperDa(Koerperdaten art) => Handansatz.Da && Modell($"figuren/koerper/{art.Datei}") is not null;
 
     /// <summary>
     /// Lädt Körper und Arbeitsmodell aller Völker hinter dem Ladebild, ein Volk und Geschlecht je Schritt; der Wert ist der Fortschritt 0–1. Ein Körper trägt gut
@@ -97,7 +104,7 @@ public partial class Stadtansicht
     }
 
     /// <summary>Körperdatei mit Skelett, von Hand gestelltem Spieler und Achselsteuerung, gemeinsam für Straße und Räume. Noch ohne Elternknoten.</summary>
-    private (Node3D Modell, Skeleton3D Skelett, AnimationPlayer Spieler, MeshInstance3D[] Teile, MeshInstance3D Rumpf) KoerperLaden(string datei)
+    private (Node3D Modell, Skeleton3D Skelett, AnimationPlayer Spieler, MeshInstance3D[] Teile, MeshInstance3D Rumpf, Handansatz? Hand) KoerperLaden(string datei)
     {
         var modell = Modell($"figuren/koerper/{datei}")!.Instantiate<Node3D>();
         var skelett = modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
@@ -106,13 +113,14 @@ public partial class Stadtansicht
         var rumpf = teile.Single(t => t.FindBlendShapeByName("Achsel_l") >= 0);
         spieler.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
         modell.AddChild(new Achselsteuerung { Skelett = skelett, Koerper = rumpf });
-        return (modell, skelett, spieler, teile, rumpf);
+        var hand = Handansatz.Setzen(skelett, datei, rumpf);
+        return (modell, skelett, spieler, [.. teile, .. hand?.Teile ?? []], rumpf, hand);
     }
 
     private Nahkoerper KoerperAnlegen(Figur f, Koerperdaten art, string frisur, Color haar, string? bartnetz, Color bartton, HaarRuhe.Schnitt schnitt)
     {
         var arbeit = f.Modell.FindChildren("*", nameof(Skeleton3D), true, false).OfType<Skeleton3D>().Single();
-        var (modell, skelett, spieler, teile, rumpf) = KoerperLaden(art.Datei);
+        var (modell, skelett, spieler, teile, rumpf, hand) = KoerperLaden(art.Datei);
         // Der Elternknoten skaliert bereits das Arbeitsmodell auf die Größe dieses Einwohners.
         var faktor = Koerperfaktor(f.ProbeArt);
         modell.Scale = Vector3.One * faktor;
@@ -164,7 +172,7 @@ public partial class Stadtansicht
         VersehrungAnSkelett(f, skelett, rumpf);
         return new Nahkoerper
         {
-            Kleid = kleid, Leib = leib,
+            Kleid = kleid, Leib = leib, Hand = hand, Fackelarm = hand is null ? null : Fackelarm.Fuer(skelett),
             Modell = modell, Arbeit = arbeit, Skelett = skelett, Spieler = spieler, Dauer = dauer,
             Phase = leib?.Phase ?? f.Phase / f.Dauer * dauer,
             Stand = stand, Brust = skelett.FindBone("spine_03"),
@@ -425,6 +433,7 @@ public partial class Stadtansicht
     private static bool KoerperStellen(Figur f, double sekunden, bool gebacken)
     {
         if (f.KoerperBauen is null) return false;
+        f.Fackelarm = Mathf.MoveToward(f.Fackelarm, f.TraegtFackel ? 1 : 0, (float)sekunden / Fackelhaltung.Hebezeit);
         // Für Last und Werkzeug bleibt das Skelett mit den passenden Handgriffen zuständig.
         // Auch beim Warten benutzt die Kette das Arbeitsrig für Hände, Schritte
         // und Gesten. Sonst bleibt dessen letzte Pose unter dem Nahkörper stehen.
@@ -491,11 +500,12 @@ public partial class Stadtansicht
             if (k.Ganganteil < 1)
             {
                 for (int i = 0; i < k.Stand.Length; i++)
-                    k.Skelett.SetBonePose(i, k.Stand[i].InterpolateWith(k.Skelett.GetBonePose(i), k.Ganganteil));
+                    if (k.Hand?.Stellt(i) != true) k.Skelett.SetBonePose(i, k.Stand[i].InterpolateWith(k.Skelett.GetBonePose(i), k.Ganganteil));
                 float winkel = Mathf.DegToRad(1.25f) * (float)Math.Sin(Math.Tau * f.Phase / f.Dauer) * (1-k.Ganganteil);
                 k.Skelett.SetBonePoseRotation(k.Brust, k.Skelett.GetBonePoseRotation(k.Brust) * new Quaternion(Vector3.Right, winkel));
             }
             k.Kleid.Stellen(k.Phase / k.Dauer, k.Ganganteil, (float)sekunden);
+            if (f.Fackelarm > 0) k.Fackelarm?.Stellen(k.Skelett, Mathf.SmoothStep(0, 1, f.Fackelarm));
             StoffNachPose(f);
             return true;
         }

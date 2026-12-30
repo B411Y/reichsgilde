@@ -33,7 +33,7 @@ public partial class Stadtansicht
         var art = System.Array.FindIndex(Koerperarten, k => k?.Datei == koerper);
         var clips = GD.Load<AnimationLibrary>($"res://assets/modelle/figuren/bewegungen/{koerper}.glb");
         var sitzdatei = $"res://daten/raumsitz_{koerper}.json";
-        if (art < 0 || FigurenLod.Gewand(art) is not { } satz || Modell($"figuren/koerper/{koerper}") is null || clips is null || !clips.HasAnimation(bewegung) || !Godot.FileAccess.FileExists(sitzdatei))
+        if (art < 0 || FigurenLod.Gewand(art) is not { } satz || Koerperarten[art] is not { } daten || !KoerperDa(daten) || clips is null || !clips.HasAnimation(bewegung) || !Godot.FileAccess.FileExists(sitzdatei))
         {
             GD.PushError($"[raumfigur] {r.Kennung}: Körper {koerper}, Clip {bewegung} oder Sitzmaße fehlen");
             return null;
@@ -50,11 +50,19 @@ public partial class Stadtansicht
         }
         var sitzt = bewegung == "Sitzen";
 
-        var (modell, skelett, spieler, teile, rumpf) = KoerperLaden(koerper);
+        var (modell, skelett, spieler, teile, rumpf, hand) = KoerperLaden(koerper);
         eltern.AddChild(modell);
         foreach (var name in clips.GetAnimationList()) clips.GetAnimation(name).LoopMode = Animation.LoopModeEnum.Linear;
         spieler.AddAnimationLibrary(Raumclips, clips);
         skelett.ResetBonePoses();
+        hand?.FingerStellen();
+        if (r.Frau)
+        {
+            // Gefaltete Hände: Die rechte liegt auf der linken. Die Arme stehen im Clip genau dafür (tools/modelle/haende/falten.py).
+            hand?.Stellen("Gefaltet", seiten: "l");
+            hand?.Stellen("Gefaltet oben", seiten: "r");
+        }
+        else if (sitzt) hand?.Stellen("Faust"); // die Hände liegen als Faust auf den Schenkeln, gestreckte Finger steckten 3 cm in der Tischplatte
         var haube = r.Frau && r.Tracht.Kopf == Kopfbedeckung.Haube; // wie draußen: langes Haar und Zöpfe hängen darunter heraus
         var kleid = new KleiderTraeger(modell, skelett, rumpf, spieler, 0, [], satz, null, KleidmassFuer(koerper), KleiderKatalog.Wahl(r.Nummer, Streuung),
             raum: true, sitz: sitzt ? sitz : null, haube: haube);

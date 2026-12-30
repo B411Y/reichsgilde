@@ -96,10 +96,10 @@ public partial class Stadtansicht
 
         var haut = person.Haut is { } h ? Color.Color8((byte)h.Rot, (byte)h.Gruen, (byte)h.Blau)
             : EditorStil.HautAusGenen(Gen(Kopfkatalog.HautHelligkeit), Gen(Kopfkatalog.HautTon));
-        foreach (var stoff in stoffe.Append(d.Hand))
+        foreach (var stoff in stoffe.Concat(d.Hand))
         {
             stoff?.SetShaderParameter("zielfarbe", haut);
-            stoff?.SetShaderParameter("staerke", 1f);
+            if (stoff?.Shader.ResourcePath == EditorKoepfe.HautShader) stoff.SetShaderParameter("staerke", 1f); // an der Hand heißt so die Stärke des Reliefs
         }
 
         if (_domHaarSpaeter) d.HaarOffen = () => DomHaarBauen(figur, sitz, halter, kopf, kopfhaut, person);

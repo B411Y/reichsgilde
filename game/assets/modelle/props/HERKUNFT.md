@@ -11,6 +11,8 @@ wörtlich in der `License_Standard.txt` des jeweiligen Pakets: „Models by @Qua
 
 Bearbeitung durch `tools/modelle/kit_import.py`: Auswahl, Vereinfachung großer Netze, Texturen verkleinert (WebP), Materialien neu aufgebaut.
 Die Pakete selbst liegen nicht im Repository.
+Die Normalkarten von `props_dorf.glb` und `props_fuellung_kit.glb` liegen seit 29.12.2026 als `*_Normal.webp` daneben (byte-gleich ausgelagert, CC0 wie das Paket); Godot kehrt
+beim Import ihren Grünkanal um (`tools/modelle/relief/normalkarten_auslagern.py`).
 
 ## fuellung_tiere.glb: Schwein und Ziege (CC0)
 
