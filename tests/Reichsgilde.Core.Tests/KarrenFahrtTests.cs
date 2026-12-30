@@ -101,7 +101,7 @@ static class KarrenFahrtTests
         Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z)) - MathF.Sqrt(a.HalbU * a.HalbU + a.HalbV * a.HalbV) - MathF.Sqrt(b.HalbU * b.HalbU + b.HalbV * b.HalbV);
 
     // Kleinster Abstand zweier Rechtecke im Grundriss (0 bei Berührung): bei getrennten konvexen Vielecken liegt er an einer Ecke des einen.
-    static float Abstand(Rechteck a, Rechteck b)
+    internal static float Abstand(Rechteck a, Rechteck b)
     {
         if (Schneidet(a, b)) return 0;
         float best = float.MaxValue;

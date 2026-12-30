@@ -88,6 +88,8 @@
     <Compile Include="..\..\game\scripts\ArbeitsTritt.cs" Link="Arbeitertracht\ArbeitsTritt.cs" />
     <!-- Die festen Geschwindigkeiten von Figuren und Karren (Gehtempo, Karrentempo, Fahrprofil, Karrenzug) – GehtempoTests.cs -->
     <Compile Include="..\..\game\scripts\Gehtempo.cs" Link="Gehtempo\Gehtempo.cs" />
+    <Compile Include="..\..\game\scripts\Marktstandplan.cs" Link="Oberflaeche\Marktstandplan.cs" />
+    <Compile Include="..\..\game\scripts\Wagengang.cs" Link="Oberflaeche\Wagengang.cs" />
     <Compile Include="..\..\game\scripts\Wuerfeltafel.cs" Link="Oberflaeche\Wuerfeltafel.cs" />
     <Compile Include="..\..\game\scripts\Startprobe.cs" Link="Oberflaeche\Startprobe.cs" />
     <Compile Include="..\..\game\scripts\TafelRegel.cs" Link="Oberflaeche\TafelRegel.cs" />
