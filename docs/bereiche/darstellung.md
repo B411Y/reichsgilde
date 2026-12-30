@@ -460,7 +460,13 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Ruß an Wohnhäusern) Die Rußfahnen werden gemessen, bevor das Haus an seinen Platz kommt: `ModellEinsetzen` bringt den Brandschaden an und liest dabei die Fenster in Weltlage (`Stadtansicht.Modelle.cs:274`), erst danach versetzt `Stadtansicht.Spielhaeuser.cs:88` das Modell (`ModellImPlatz`). Weicht diese Lage vom Ursprung ab, sitzen die Fahnen nach dem Code neben den Fenstern, am stärksten bei den um 90° gedrehten Formen `wohnhaus_elb_s1_g3` und `wohnhaus_halbling_s1_g3`. Im Klicktest vom 28.12.2026 war das nicht zu sehen, weil am Ende die ganze Wand dunkel ist. War schon vorher so. Vorschlag: den Brandschaden erst nach dem Einpassen anbringen.
 - (Ruß an Füllhäusern, Klicktest 28.12.2026) Am verrußten Füllhaus bleiben die Steine des Stufengiebels hell, sein Schieferdach wird nur leicht dunkler.
 - (Einzug, Platzwahl) Im Bauviertel kommen drei Gartenkästen erst bis 1,2 s nach dem Ladebild (am PC am 29.12.2026 gesehen). Grund laut Protokoll: Die Belegung wechselt beim Vorwärmen von 6 auf 7 und zurück auf 6 Flächen; welches Gebäude das auslöst, ist nur vermutet. Vorschlag: nach dem Aufräumen des Vorwärmens `GaertenGleichPruefen` auslösen, bevor `GaertenAbwarten` wartet.
+- Verkäufer am Markt (alle Plätze) sind Figuren in der festen Außenstufe (`FigurEinsetzen(…, aussen: true)`) und haben deshalb auch aus der Nähe kein ausgearbeitetes Gesicht, Passanten daneben schon. Vorschlag: Verkäufer wie Passanten nach Abstand umschalten.
+- Alter Markt, Neumarkt und die Märkte der anderen Karten tragen weiter die alten Marktstände. Vorschlag: auf die neuen Stände umstellen, sobald der Heumarkt abgenommen ist; dafür braucht jeder Platz einen eigenen Platzplan.
 - (Relief-Richtung, Stufe B) 93 Dateien sind noch verkehrt herum oder ungeklärt, benannt in `tools/modelle/relief/offen.csv`: Werkstatt- und Stadtgegenstände, Dom innen mit Möbeln, Großfass, Stoffkorb, Sandtrichter. `Fernreet` (`Stadtansicht.Zeilen.cs`) setzt ebenfalls das falsche Vorzeichen.
+- (Heumarkt) `MarktstelleFrei` lässt Kunden schon wenige Sekunden vor dem Öffnen des Wagens an die Stelle.
+- (Heumarkt) Zwei Ringplätze auf einer Karte würden die Waren versetzt zeichnen.
+- (Heumarkt) `zweitstaende: true` in `Marktauslage.cs` samt Test ist überholt.
+- (Heumarkt) Mit `--passantenmarkt=v2` liegen die Rundgang-Anker in den neuen Ständen.
 
 ## Entscheidungen
 
@@ -757,6 +763,20 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Halslänge der Frauen | Gemessen: Kinn bis Halsgrube 53,7 % der Kopfhöhe bei der Menschenfrau (Mann 45,2 %), 51,8 % bei der Elbin (Mann 46,2 %). Das liegt an den Körperdateien; gekürzt wird in einem eigenen Auftrag nach dem Zweig mit den neuen Körpern. | 27.12.2026 |
 | Körper fehlt | Lässt sich der Körper der Büste nicht bauen, zeigt die Leiste das gemalte Bild statt eines bloßen Kopfs. | 27.12.2026 |
 | Zwerge, Elben, Halblinge | Ohne eigenen Körper zeigt die Leiste das gemalte Bild statt eines Kopfs ohne Oberkörper. | 26.12.2026 |
+### Marktstände und Verkaufswagen am Heumarkt (PR #…)
+
+Grundlage: Platzplan `staende_lagerung_2812` mit MK-1 bis MK-16 (Nutzer, 28.12.2026). Aufbau und Stufen: `docs/architektur/modelle.md`, „Einbau am Heumarkt“.
+
+| Thema | Entscheidung |
+|---|---|
+| Umfang | Nur der Platz mit Ringfahrbahn (`HatRing`, Köln Heumarkt und seine Testkarte) bekommt die neuen Stände; alle anderen Märkte behalten die alten sieben |
+| Aufstellung | Alle sechs Stände und beide Wagen stehen auf der Platzmitte rund um den Brunnen, nichts steht in den Ecken (Nutzer, 29.12.2026); zwischen zwei Ständen bleiben mindestens 1,65 m. Jeder Stand hat ein festes Handwerk. Orte in `Marktstandplan.Staende` |
+| Hang | Stände stehen gerade, nur ihre Füße werden länger. Der Wagen wird nicht gestreckt: Er steht waagerecht auf dem höchsten Boden unter seinen vier Rädern, darunter liegen Bohlen |
+| Kundentritt | Die Stufe liegt waagerecht auf dem höchsten Boden unter ihr, `Platz_Kunde_Zwerg` und `Platz_Kunde_Halbling` folgen ihr; nur diese beiden Völker steigen hinauf |
+| Verkäufer im Wagen (MK-16 A) | Er blendet 2,4 m neben der Leiter ein, geht hin, blendet dort aus und im Wagen ein; dann öffnen sich die Klappen. Abends rückwärts (`Wagengang.cs`). Die Leiter gehört im Modell zu den offenen Klappen; für den Weg hinein und heraus zeigt das Spiel sie einzeln (`Leiternetz`), nachts ist sie weg |
+| Ware | Was in diesem Jahr auf den Markt kommt (`Marktstand.Gesamtangebot`), höchstens so viele Stücke wie angeboten |
+| Kochfeuer | Brennt nur, solange Körnermahlzeit angeboten wird; keine eigene Lichtquelle. Die Stände haben keine Lampen |
+
 ### Wimpel zum Festmarkt (PR #…)
 ### Neuer Körper in der Wohnstube, Teil 1 (N2-12, Weg 2, PR #730)
 
@@ -872,15 +892,15 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Alte Märkte | Fahrten ohne Buchung, Stellplätze und Schlange am Alten Markt und in den anderen Städten bleiben, wie sie sind. | 26.12.2026 |
 | Leute auf der Insel | Wer auf dem Heumarkt verweilt, steht zwischen den langen Halten (11 × 15,8 m), nie auf Fahrbahn oder Halt: Im Spiel liefen die Pferde sonst durch Stehende hindurch. Laufende weichen den Karren aus wie überall; mit der Vorhersage vom 26.12.2026 (`d703e417f`) geht an der Südwestecke keiner mehr durch die Pferde (`BuchungsleuteTests`). | 26.12.2026 |
 | Kein Ersatzblock | Ein Marktplatz ohne Modell zeigt nur sein Pflaster. Vorher stand dort ein grauer Block, durch den die Karren gefahren wären. | 26.12.2026 |
-| Einrichtung des Platzes | Der Heumarkt hat sein Modell: Ziehbrunnen in der Mitte, acht Stände in zwei Reihen, vier Eckstände. Alle zwölf Stände haben eine Plane (`Standmarkise.Form(nummer, ring)`), der Handkarren-Stand ist mit Deichsel zu lang. Kein Marktkreuz, Schaustellen nur auf der Insel, `Marktflaeche` ist ein Rechteck. | 27.12.2026 |
+| Einrichtung des Platzes (Stände überholt am 29.12.2026) | Der Heumarkt hat sein Modell: Ziehbrunnen in der Mitte, acht Stände in zwei Reihen, vier Eckstände. Alle zwölf Stände haben eine Plane (`Standmarkise.Form(nummer, ring)`), der Handkarren-Stand ist mit Deichsel zu lang. Kein Marktkreuz, Schaustellen nur auf der Insel, `Marktflaeche` ist ein Rechteck. | 27.12.2026 |
 | Marktplätze am Hang folgen dem Gelände (HM-15 „Weg A“, HM-13: jede Stadt) | Die alte Regel, unebenen Boden zu ebnen, gilt für Marktplätze am Hang nicht mehr. Das gemalte Pflaster liegt auf dem Gelände, das am Heumarkt von Westen nach Osten um 1,47 m fällt (rund 4,5 %), und schließt an allen Zugängen bündig an. Ein Marktplatz bekommt nie einen Sockel (`Gelaendeform.Platzboden`, `Stadtkarte.FolgtDemBoden`); der Neumarkt ist eben und bleibt, wie er ist. Am Alten Markt lag die Trittfläche am Rand bis 13 cm neben dem Boden, er folgt ihm jetzt auch. Vorher stand der Heumarkt wie ein Haus auf einem Bruchsteinsockel, weil der Kern nur bis 0,5 m Unterschied einebnet; die Erdplatte darauf verdeckte das Pflaster. Vorgaben des Nutzers: Marktplatz mit Pflaster (24.10.2026), Modell ohne Bodenplatte. Karte, Fahrzeiten und Bahnen sind unverändert. | 28.12.2026 |
 | Pflaster der Marktplätze (HM-14, HM-17) | Fahrring und Zugänge haben dasselbe Pflaster wie der Weg, ohne Rand dazwischen: gleiche Textur, gleicher Schmutz, im Winter ebenso freigetreten. Plätze ohne Ringfahrbahn (Alter Markt, Neumarkt) sind vorerst ganz im Pflaster des Weges. | 28.12.2026 |
-| Mitte des Marktplatzes (HM-16 „grober Kopfstein“) | Wo nie ein Wagen fährt oder hält, liegt grober Kopfstein, gut doppelt so groß wie das Pflaster, eingefasst von einer Reihe Randsteine bündig im Boden. Am Heumarkt sind das rund 313 m² (14 × 27 m). Die Grenze rechnet das Spiel aus den Bahnen (`Marktmitte`). Die Halteplätze der Pferdewagen gehören zur Fahrbahn. Stände und Karren des neuen Platzplans halten 0,3 m Abstand zur Fahrbahn und stehen so ganz auf der Mitte, die beiden Verkaufswagen in den Ecken auf dem Pflaster des Weges. Unterschied nur über Steingröße und Randsteine, kein Farbfilter. Grafikzeit gegen denselben Boden ohne Marktregeln (NAS, 1600 × 900, Boden Hoch, Mitte bildfüllend, ruhige Bilder): Unterschied höchstens 0,1 ms. Im Spiel gemessen: Karren springen auf dem Platz und an den Zugängen nie (0,1 cm je Bild über die Steigung hinaus), Leute höchstens 2 cm. | 28.12.2026 |
+| Mitte des Marktplatzes (HM-16 „grober Kopfstein“) | Wo nie ein Wagen fährt oder hält, liegt grober Kopfstein, gut doppelt so groß wie das Pflaster, eingefasst von einer Reihe Randsteine bündig im Boden. Am Heumarkt sind das rund 313 m² (14 × 27 m). Die Grenze rechnet das Spiel aus den Bahnen (`Marktmitte`). Die Halteplätze der Pferdewagen gehören zur Fahrbahn. Stände und Karren des neuen Platzplans halten 0,3 m Abstand zur Fahrbahn und stehen so ganz auf der Mitte, auch die beiden Verkaufswagen (Nutzer, 29.12.2026). Unterschied nur über Steingröße und Randsteine, kein Farbfilter. Grafikzeit gegen denselben Boden ohne Marktregeln (NAS, 1600 × 900, Boden Hoch, Mitte bildfüllend, ruhige Bilder): Unterschied höchstens 0,1 ms. Im Spiel gemessen: Karren springen auf dem Platz und an den Zugängen nie (0,1 cm je Bild über die Steigung hinaus), Leute höchstens 2 cm. | 28.12.2026 |
 | Höhe von Ständen und Brunnen am Hang (gehört zu HM-15) | Sie stehen senkrecht (Vorgabe des Teamleiters). `Standboden.Hoehe` nimmt den höchsten Boden unter der Grundfläche, gelesen aus den Maßen des Standmodells, also auch für breitere Stände ohne Änderung. Netzecken bis 5 cm über dem Fuß (`Fussrand`) reichen dann talseitig bis 2 cm in den Boden: Pfosten und Tischbeine werden länger. Lose Ware am Boden gehört in ein Netz `Auslage_…`: Dort rutscht jedes zusammenhängende Stück als Ganzes hinunter und wird nicht gestreckt. Für neue Stände (bis etwa 5 m, dann rund 22 cm Unterschied) heißt das: Ursprung in der Mitte auf Höhe 0, Pfosten als durchgehende Stücke bis Höhe 0, Kisten und Fässer am Boden nicht ins Netz `Stand_…`. Leute und Karren stehen immer auf dem Gelände (`FussHoehe`). Das Stroh unter dem Stand liegt schräg auf dem Hang (`Standboden.Ebene`), es muss beim Modell nicht bedacht werden; ebenso die Klickfläche des Platzes, bis zur erlaubten Steigung von 15 %. | 28.12.2026 |
 | Boden bestätigt (HM-18) | Nutzer: „der Boden ist so gut“. | 28.12.2026 |
 | Messzeile „Profil“ am Heumarkt | Am Heumarkt hat jede Karrenart ihren eigenen Weg: Der Handkarren hält in der Bucht an der Zufahrt, Pferdewagen fahren über den Ring zu ihrem Halt (Gießerei an der Hohen Straße 96,4 gegen 229,8 m). `--karrenmessung=1` hielt für jede Art den Weg des ersten Karrens gegen die Fahrzeit dieser Art und meldete beim Pferdekarren 53 % Unterschied. Das gezeigte Bild folgte immer der Buchung. Die Zeile entfällt jetzt für den Ringplatz, dafür prüft `[karren] Buchung` die Fahrt, die wirklich zu sehen ist (`KarrenFahrzeitBildTests`). Fahrzeiten unverändert. | 29.12.2026 |
 | Q und E am Marktplatz mit Ringfahrbahn | Ein Druck dreht ihn um 90° (`Kartenraster.Tastendrehung`), auch mit Alt: Er steht nur in Vierteldrehungen, 15° fielen auf 0 zurück. | 29.12.2026 |
-| Zweitstände | Nur am Ringplatz (zwölf Stände, acht Warengruppen) liegen die reichlichsten Waren auf einem zweiten Stand. Die alten Märkte belegen keine Ware doppelt, auch wenn ein Stand leer bleibt (`Marktauslage.cs`, `MarktauslageTests`). | 27.12.2026 |
+| Zweitstände (überholt am 29.12.2026, siehe „Marktstände und Verkaufswagen am Heumarkt“) | Nur am Ringplatz (zwölf Stände, acht Warengruppen) liegen die reichlichsten Waren auf einem zweiten Stand. Die alten Märkte belegen keine Ware doppelt, auch wenn ein Stand leer bleibt (`Marktauslage.cs`, `MarktauslageTests`). | 27.12.2026 |
 | Alter Markt | Kommt ein gebuchter Wagen durch die Zufahrt im Norden, parkt dort bis zu seiner Durchfahrt keiner aus. Der Vorlauf ist je Platz die Dauer seiner Ausfahrt bei der eingestellten Jahresdauer (hinterster Platz bei 15 Minuten je Jahr 40 Spielminuten, bei 4 Minuten 150): Rangiert wird nach Sekunden, der gebuchte Wagen fährt nach Spielminuten. Vorgemerkt wird gleich aus der Buchung, nicht erst, wenn der Wagen zu sehen ist. Den gebuchten hält nichts auf; parkt beim kurzfristigen Buchen schon einer aus, bleibt der gebuchte verborgen, bis der fort ist, und blendet dann auf seiner Bahn ein. Ist der gebuchte schon zu sehen und käme er vor dem Ende der Ausfahrt (nur bei sehr kurzen Jahren), blendet der Ausparkende aus. | 27.12.2026 |
 | Obergrenze | Folgen gebuchte Wagen lückenlos, wartet ein Parkender höchstens 240 Spielminuten (gut 3 Minuten bei Tempo 1). Dann blendet er auf seinem Platz aus und erscheint dort, wo der Kern ihn hat. Losfahren ginge nur durch einen gebuchten Wagen hindurch. Gezählt wird nur die Sperre durch Buchungen, jede freie Lücke stellt die Uhr zurück. Bei sehr kurzen Jahren (1 Minute) kann schon eine einzelne Durchfahrt so lange sperren; dort ist das der übliche Ausgang. | 27.12.2026 |
 | Breite Spur | Auf mindestens 5 m breiten Straßen fahren gebuchte Wagen 1,25 m statt 0,9 m rechts der Mitte (`Buchungsfahrt.SpurAuf`), so kommen zwei Große Pferdekarren aneinander vorbei. In scharfen Rechtskurven und auf 16 m am Hof bleibt es bei 0,9 m. | 27.12.2026 |
@@ -1006,6 +1026,17 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Rußstand allgemein | Solange ein Modell steht, steigt sein Ruß nur (`Russstand.Weiter`). Ein brennendes Wohnhaus beginnt sauber; trug es schon Ruß, geht der Stand auf das neu gebaute Modell über (`_hausruss`). Reparatur, Instandsetzung und Jahreswechsel nehmen ihn wie bisher ab. | 28.12.2026 |
 | Stand | Gebaut, gezielte Tests grün (238 mit dem Einzug und den übrigen Punkten des Pakets), Klicktest am PC (RTX 4080, Köln) am 28.12.2026 bestanden: Straßenseite schwarz, Nachbar sauber, Ruß auf Stroh bei Zoom 25, 50 und 100, Füllhaus rußt mit. Bildzeit am Brandhaus 8,4 bis 9,0 ms, vorher ebenso (je zwei Läufe); ein ganzer verrußter Straßenzug ist nicht gemessen. | 28.12.2026 |
 
+### Pflaster einheitlich, Tiefe für jede neue Textur (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Dauerregel 3D-Form | Jede neue Textur bekommt mindestens eine 3D-Form (Relief, Parallax). Nutzer zum groben Kopfstein der Platzmitte: „Ja, das muss schon gleich sein.“ | 29.12.2026 |
+| Pflaster einheitlich | Das Pflaster von Gassen, Straßen, Ring und Plätzen liegt in der ganzen Stadt mit einer Steinform, einer Größe und einer Richtung (Reihen von West nach Ost). Ursache der Unstimmigkeiten war die Kachel-Brechung in `eben()`: Sie drehte das Pflaster fleckenweise und überblendete die Steine an den Grenzen. Für Wiese, Erde und Lehm bleibt sie. Gegen die Wiederholung rückt jetzt jede Gruppe von drei bis fünf Steinreihen für sich zur Seite, geschnitten wird nur in Fugen (`pflaster_uv`) | 29.12.2026 |
+| Alte Zeichnungen im Boden | Drei Überbleibsel entfernt: die Randsteinreihe der Gassen (gerades Raster von 45 cm mit Doppellinien, schnitt mitten durch die Steine), die gezeichneten Kiespunkte im Stadtlehm (festes Raster von 8 cm, jetzt die Kies-Textur) und die Höhe des Bodens unter dem Pflaster, die als Punkte und Striche durchdrückte | 29.12.2026 |
+| Grober Kopfstein mit Tiefe | Die Platzmitte bekommt dieselbe Parallax-Okklusion wie das Pflaster (`stein_pom`): 9 cm, nah 10 Stufen; bleibt der Versatz unter 4 Bildpunkten, zwei Proben, unter 0,75 keine (Bildzeit), nur in den Bodenstufen, in denen auch das Pflaster sie hat; dieselbe Abdunklung der Fugen | 29.12.2026 |
+| Bildzeit | Gemessen am Grafik-PC, 475ffa4b9 gegen main f2404a0f2, 10 Uhr, offene Stände, ohne Passanten und Tiere, je 4 Paare, Median ab Sekunde 20. Bildzeit neu minus main bei Zoom 14/28/46/100: +0,03 / −0,04 / −0,03 / −0,37 ms, Grafikzeit −0,09 / −0,04 / −0,06 / −0,05 ms; die Grenze von 0,2 ms ist eingehalten. Einschränkung: Bei Zoom 14 bremste vermutlich eine Obergrenze von 200 Bildern/s, kleine Prozessorunterschiede unter 5 ms sind dort teilweise verdeckt. Die früheren Werte waren wegen eines Messfehlers ungültig (gemeinsamer Kleidungsspeicher, um 4 Uhr leere Stände) | 30.12.2026 |
+| Kante der Platzmitte | Stein an Stein: Zwischen Pflaster, Randsteinreihe und Kopfstein wird nur noch die Kante geglättet (höchstens ein Bildpunkt), nicht mehr überblendet; die Randsteine haben den Ton des Kopfsteins | 29.12.2026 |
+| Goldkette und Prunkschwert | Fassungen B vom Nutzer gewählt. Das Laub auf dem Knauf ist Textur mit Parallax aus der Nähe (`knaufrelief.gdshader`), das ferne Netz behält seinen Stoff | 29.12.2026 |
 ### Relief richtig herum beleuchtet, Stufe A (PR #…)
 
 | Thema | Entscheidung | Datum |
@@ -1014,3 +1045,29 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Behoben | Sechs Kamine, Kesselarm und Glut (nur das Vorzeichen w) sowie Dorf-Zierteile, Mauerreste und beide Baumdateien (Umkehr beim Import). | 29.12.2026 |
 | Prüfung | `ReliefrichtungTests.cs` und `tools/modelle/relief/pruefen.py` melden neue Fehler. 97 Dateien stehen benannt in `offen.csv`. | 29.12.2026 |
 | Stand | Import und gezielte Tests grün, Bilder vorher/nachher und Klicktest stehen aus. | 29.12.2026 |
+
+### Relief richtig herum beleuchtet, Stufe B (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Behoben | 87 weitere Dateien (57 Werkstatt, 14 Stadt, 16 Dom): nur das Vorzeichen w der Tangenten umgedreht, sonst byte-gleich. Bei Gewichtskasten, Hornkamm und Münzbeutel waren wenige Ecken schon richtig; auch dort wurden alle gedreht (`--ab=0.94` senkt nur die Schwelle), sie sind jetzt falsch (5,1 / 4,5 / 1,7 % der Fläche). | 29.12.2026 |
+| Nicht gedreht | Großfass, Stoffkorb und Sandtrichter: Naht und Karte widersprechen sich, sie bleiben in `offen.csv`. Dort stehen jetzt noch 7 Dateien, jede mit Grund. | 29.12.2026 |
+| Ork-Köpfe | `ork_m1` und `ork_m2`: Der Grünkanal bleibt wie abgenommen (Entscheidung Teamleiter), nicht drehen. Die Probe misst dort nichts Auffälliges, deshalb steht keine Zeile in `offen.csv`. | 30.12.2026 |
+| Stand | Prüfskript grün. Klicktest mit 16 Paaren im Spiel, keine neuen Fehlerzeilen: deutlich sichtbar nur am Mauerwerk im Dom, schwach am Holz von Chorgestühl und Kanzel, aus Spielhöhe kein Unterschied. | 30.12.2026 |
+### Fehler aus der Code-Durchsicht (PR #…)
+
+| Nr. | Entscheidung | Datum |
+|---|---|---|
+| 1502 (mit 1501 b) | Ein schon gesetztes Möbelmaterial bleibt im gehaltenen Netz; beim zweiten Stadtaufbau ging sonst die Farbtextur verloren. | 30.12.2026 |
+| 1551 | Weggezogene werden auch aus den offenen Bodentabellen ausgetragen. | 30.12.2026 |
+| 12 | Beim Aufräumen der Griffliste (ab 400) fallen nur Griffe weg, die nie mehr gezeigt werden (`Taschendiebgang.ErledigteAufraeumen`). | 30.12.2026 |
+| 610, 1302 | Pflanzen- und Felsradierer (auch Umschalt beim Streuen) beginnen bei ausgeblendeten „Baum- und Naturzonen“ nicht und sagen warum. | 30.12.2026 |
+| 1652 | Vor der Auszählung sitzt der bisherige Amtsinhaber auf dem Stuhl; er steht immer auf der Kandidatenliste; nur bei einem vorher freien Amt bleibt der Stuhl leer (`Sitzungsbesetzung.cs`). | 30.12.2026 |
+| 1751 | Die Watfläche einer Furt rechnet mit einer festen Kopie der Wegrichtung. | 30.12.2026 |
+| 1701 | Der Festnahmeweg schließt Anfang und Ziel mit `Gassennetz.Anschliessen` an; ein Knoten ohne Kante entsteht nicht mehr. | 30.12.2026 |
+| 1610 | Die Figuren im neuen Rathaus bekommen das Geschlecht der Person; Baukasten und Dateien wie bisher. | 30.12.2026 |
+| 1651 | Beim Verlassen der Sitzung wird auch die Rednerfigur weggeräumt. | 30.12.2026 |
+| 1351 | Der Verbundschlüssel enthält die Nummern von Lauf und See (`Verbundliste.cs`). | 30.12.2026 |
+| 1401 | Gelöschte Teile werden beim Abwählen nicht neu markiert. | 30.12.2026 |
+
+Nur im Spielprogramm belegt (kopflose Läufe, kein dauerhafter Test, weil die Aufrufstelle in der `Stadtansicht` liegt und die Tests ohne Godot laufen): 1502, 1551, 610/1302, 1751, 1701, 1610, 1651, 1401. Bei 12, 1652 und 1351 prüft der Test nur den herausgelösten Helfer, nicht die Aufrufstelle; die Aufrufstelle von 1652 und 1351 ist im Spielprogramm belegt, die von 12 gar nicht (nur übersetzt).

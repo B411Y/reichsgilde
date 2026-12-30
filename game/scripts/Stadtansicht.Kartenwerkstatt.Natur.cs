@@ -270,6 +270,7 @@ public partial class Stadtansicht
 
     private void StrichBeginnen(Vector2 maus)
     {
+        if (Kartenwerkzeug == Werkstattwerkzeug.Radierer && RadierenGesperrt()) return;
         if (BodenpunktBei(maus) is not { } boden) return;
         _wsStrich = new List<Vector2> { boden };
         _wsRadiert.Clear();

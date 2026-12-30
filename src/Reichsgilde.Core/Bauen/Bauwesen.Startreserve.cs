@@ -56,7 +56,7 @@ public sealed partial class Bauwesen
             {
                 IEnumerable<BauBefehl> orte = ZeilenAktiv ? Startfrontorte(vorlage, nurInnen).Select(o => o.Ort)
                     : nurInnen ? Startstellen(vorlage).Select(g => vorlage with { X = g.X, Z = g.Z, Drehung = g.Drehung })
-                    : Startortrechnung(null, () => FreieOrte(vorlage));
+                    : FreieOrte(vorlage);
                 _startvorrat[schluessel] = stellen = orte.Select(o => Stelle(null!, o)).ToList(); // der Vorrat gehört noch niemandem
             }
             // alle Werkstätten sind gleich groß; die Art ist die der Vorlage
@@ -76,7 +76,7 @@ public sealed partial class Bauwesen
             reserve.Add(Stelle(konto, (WerkstattBauen)werkstatt with { Art = art }));
         }
         // Steht dort schon etwas (eine zweite Stadtwerkstatt aus einer alten Karte), rückt die Reserve weiter.
-        var belegt = reserve.Where(s => Startortrechnung(null, () => PlatzVerboten(s.Ort)) is not null).ToList();
+        var belegt = reserve.Where(s => PlatzVerboten(s.Ort) is not null).ToList();
         _startreserve = Ersetzen(reserve, belegt, null)
             ?? throw new ArgumentException("In den Bauzonen der Stadt ist nicht genug Platz für alle Häuser.");
     }

@@ -194,6 +194,7 @@ public sealed partial class Wohnungswesen
         if (!k.IstAktiv) return $"{k.Inhaber} ist nicht mehr im Spiel.";
         if (k.WohnhausFertigAb is not null) return $"Am Wohnhaus von {k.Inhaber} wird schon gebaut.";
         if (_w.Bauen.Umzug(k) is not null) return $"{k.Inhaber} zieht bald in ein neues Wohnhaus – ausbauen erst danach.";
+        if (_w.Blitz.BrenntWohnhaus(k)) return "Hier brennt es noch."; // BS-5
         if (IstBeschaedigt(k)) return $"Das Wohnhaus von {k.Inhaber} wird nach dem Brand noch instand gesetzt.";
         if (NaechsteStufe(k) is not { } naechste) return $"{k.Inhaber} wohnt schon im größten Haus ({Stufe(k)!.Name}).";
         if (_w.Bauen.NurNeubau(k.WohnhausStufe + 1))

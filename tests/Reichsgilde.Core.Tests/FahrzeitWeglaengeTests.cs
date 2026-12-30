@@ -69,7 +69,7 @@ static class FahrzeitWeglaengeTests
         ("Fahrzeit nach Weglänge: Daten – Pferdekarren 0,88, Handkarren 1,1, Großer Pferdekarren 1,43 m/s; 1 m/s = 0,79 m je Spielminute; mindestens 10, höchstens 360 Minuten; Ausbau höchstens 1,15", () =>
         {
             var d = Daten.Value;
-            Pruefe.Gleich(118, d.Version);
+            Pruefe.Gleich(119, d.Version);
             Pruefe.Gleich((1.1, 0.88, 1.43), (d.Logistik.Karren["Handkarren"].Tempo, d.Logistik.Karren["Pferdekarren"].Tempo, d.Logistik.Karren["Großer Pferdekarren"].Tempo));
             Pruefe.Ungefaehr(MeterJeMinuteBei1, Taktgeber.SekundenJeSpielminute, 1e-12);
             Pruefe.Ungefaehr(0.88 * MeterJeMinuteBei1, d.Logistik.Karren["Pferdekarren"].MeterJeMinute, 1e-12);

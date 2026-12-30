@@ -300,7 +300,7 @@ static class StartreihenfolgeTests
                     }, () =>
                     {
                         foreach (var r in w.Bauen.StartreserveSichern(k => w.Konten.ToList().IndexOf(k)))
-                            Pruefe.Gleich(null, w.Bauen.OhneFuellhaeuser(() => w.Bauen.PlatzVerboten((BauBefehl)r.Ort)), karte + ": die freigehaltene Stelle ist bebaubar");
+                            Pruefe.Gleich(null, w.Bauen.PlatzVerboten((BauBefehl)r.Ort), karte + ": die freigehaltene Stelle ist bebaubar");
                         if (s.LetzteSetzung!.Grundstueck.Lage is { } l && !Bauwesen.ImStadtinneren(l)) vorstadt++;
                     });
                     AlleStehen(w, karte);

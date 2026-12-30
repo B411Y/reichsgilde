@@ -2936,7 +2936,7 @@ Gericht und Steuer zusammen: Dieb ≈ 543 (steuerfrei, dafür das Gericht), Parf
 
 ## Häuserzeilen: Abriss-Geld nach Lage (Datenversion 102, 22.11.2026, ohne Messung)
 
-Neuer Abschnitt `zeilen` (Häuserzeilen PR 2, Nutzer 21.11.2026): Wer über Kulissen oder Einwohnerhäuser einer Zeile baut, zahlt je angefangene 4 m überdeckter Breite 100 Gulden (Kulisse) bzw. 200 (Einwohnerhaus), mal Lagefaktor Kern 2,0, Mauerring 1,5, Vorstadt 1,0; der Abriss verlängert die Bauzeit um 240 Minuten. Beispiele gegen das Startvermögen 4.000: Wohnhaus 8 m über Kulissen in der Vorstadt 200 (5 %), im Mauerring 300 (7,5 %), im Kern 400 (10 %); über ein Einwohnerhaus im Kern 800 (20 %); Werkstatt 16 m über Kulissen im Kern 800 (23 % der Werkstatt zu 3.500), über Einwohnerhäuser 1.600. Freies Bauland (30 % der Front) und der Platz am Partiebeginn kosten nichts. Lücken nach einem Abriss werden nach 2 bis 4 Spieljahren wieder Kulisse. Die Wirtschaftsmessung dazu (Anteil am Startvermögen, wie oft Spieler und KI überbauen, Startfairness, Einwohner aus der Frontlänge) folgt mit Häuserzeilen PR 7; bis die KI an der Front baut (PR 3) und die Karten umgebaut sind (PR 4), wirkt das Abriss-Geld nur, wo ein Neubau auf dem freien Raster Kulissen der heutigen Fronten überdeckt.
+Neuer Abschnitt `zeilen` (Häuserzeilen PR 2, Nutzer 21.11.2026): Wer über Kulissen oder Einwohnerhäuser einer Zeile baut, zahlt je angefangene 4 m überdeckter Breite 100 Gulden (Kulisse) bzw. 200 (Einwohnerhaus), mal Lagefaktor Kern 2,0, Mauerring 1,5, Vorstadt 1,0; der Abriss verlängert die Bauzeit um 240 Minuten. Beispiele gegen das Startvermögen 4.000: Wohnhaus 8 m über Kulissen in der Vorstadt 200 (5 %), im Mauerring 300 (7,5 %), im Kern 400 (10 %); über ein Einwohnerhaus im Kern 800 (20 %); Werkstatt 16 m über Kulissen im Kern 800 (23 % der Werkstatt zu 3.500), über Einwohnerhäuser 1.600. Freies Bauland (30 % der Front) und der Platz am Partiebeginn kosten nichts. Lücken nach einem Abriss werden nach 1 bis 2 Spieljahren wieder Kulisse (bis Datenversion 118: 2 bis 4). Die Wirtschaftsmessung dazu (Anteil am Startvermögen, wie oft Spieler und KI überbauen, Startfairness, Einwohner aus der Frontlänge) folgt mit Häuserzeilen PR 7; bis die KI an der Front baut (PR 3) und die Karten umgebaut sind (PR 4), wirkt das Abriss-Geld nur, wo ein Neubau auf dem freien Raster Kulissen der heutigen Fronten überdeckt.
 
 
 ## Häuserzeilen: drei Personen je Hausplatz (Datenversion 103, 22.11.2026)
@@ -3536,3 +3536,14 @@ Gemessen auf main 55f424f1d + dieser PR: Köln, fünf Höfe, ein bis drei Wagen 
 - **Rechenzeit je Suche** (NAS, Hof Schänke, drei Karren derselben Art vom selben Hof schon unterwegs): Handkarren 4,4 → 1,2 ms, Pferdekarren 4,5 → 1,9 ms, Großer 5,8 → 1,8 ms, seit zeitlich getrennte Fahrten zuerst aussortiert werden. Die Buchungen blieben in allen neun Messfällen gleich. Mit einem Karren anderer Art 0,4 bis 8,2 ms; hinter einem kleineren läuft die Suche zweimal.
 - **Warum der Handkarren am meisten wartet:** Der zweite durfte genau dann in die Zufahrt, wenn der erste herauskam. An der Ecke passen beide nicht aneinander vorbei, und bei 0,87 m je Minute dauert es rund 13 Minuten, bis der erste durch ist.
 - **Nicht gemessen:** die Wirkung auf Vermögen und Tagesablauf in einer ganzen Partie.
+
+## Bausystem „nur Bauplätze“ (Datenversion 119, 29.12.2026)
+
+| Wert in `zeilen` | bis 118 | ab 119 | Wirkung |
+|---|---|---|---|
+| `anteilFuellhaus` | nicht vorhanden | 0,75 | Anteil der freien Plätze (ohne Haushalt, Wohnhaus, Betrieb), die am Partiebeginn ein Füllhaus tragen |
+| `lueckeMindestJahre` / `lueckeHoechstJahre` | 2 / 4 | 1 / 2 | Frist, nach der in einer Lücke wieder ein Füllhaus steht |
+
+Spieler und KI dürfen jetzt auf Füllhäusern bauen und zahlen dafür das Abriss-Geld einer Kulisse. Die Zahl der Haushalte und der Fußverkehr der Wege kommen weiter aus der Belegung der Karte, nicht aus dem Los. Entscheidungen: `docs/bereiche/kern.md`.
+
+**Messung gegen main steht noch aus** (Vermögen, Jahre bis zum Bürger, Berufe, KI-Neubauten; main 83a482980 gegen diesen PR).

@@ -229,7 +229,7 @@ public partial class Stadtansicht
         }
         _wsSeeStaende.Clear();
         foreach (var (k, w) in seen) _wsSeeStaende[k] = w;
-        var verbuende = form.Verbuende.ToDictionary(v => $"{v.Lauf.Name}–{v.See.Name}", v => v.Bereich);
+        var verbuende = Verbundliste.Bereiche(form.Verbuende);
         foreach (var (name, bereich) in verbuende)
             if (!nurMerken && !_wsVerbuende.ContainsKey(name))
             {

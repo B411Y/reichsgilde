@@ -375,7 +375,8 @@ public partial class Stadtansicht
         var d = (b - a) / laenge;
         // Figuren und Karren gehen auf dem Weg durch die Furt (nicht in den Gruben des Rasters)
         var start = a - d * FurtZugabe;
-        FahrflaecheMerken(start, d, laenge + 2 * FurtZugabe, (float)q.Breite / 2 + 0.5f, u => FurtBoden(start.X + d.X * u, start.Y + d.Y * u), WatenEinsinken);
+        var entlang = d; // feste Kopie für die Abfrage unten: StromabDrehung kehrt d danach je nach Fließrichtung um
+        FahrflaecheMerken(start, entlang, laenge + 2 * FurtZugabe, (float)q.Breite / 2 + 0.5f, u => FurtBoden(start.X + entlang.X * u, start.Y + entlang.Y * u), WatenEinsinken);
         float h0 = 0, h1 = 0;
         var phi = StromabDrehung(form, ref a, ref b, ref d, ref h0, ref h1);
         var gruppe = new Node3D { Name = "Furt_" + q.GewaesserName };
