@@ -246,7 +246,7 @@ public partial class BauRueckfrage : PanelContainer
             : $"Bis zur Fertigstellung wohnt ihr im alten Haus. Danach zieht ihr um, das alte Haus wird abgerissen und zum Bauplatz. Unterhalt des neuen Hauses: {Zahlenformat.Ganz(v.Unterhalt)} {waehrung} im Jahr.",
             12, Grau, umbruchBreite: Breite);
         if (v.Weichen.Any(p => p.Zustand == Zeilenzustand.Einwohnerhaus))
-            Hauptmenue.Text(_inhalt, "Der Haushalt eines Einwohnerhauses, das weicht, zieht in eine Kulisse oder auf eine freie Parzelle um. Häuser von Spielern und Gilden werden nie abgerissen.",
+            Hauptmenue.Text(_inhalt, "Der Haushalt eines Einwohnerhauses, das weicht, zieht in ein Füllhaus oder auf eine freie Parzelle um. Häuser von Spielern und Gilden werden nie abgerissen.",
                 12, Grau, umbruchBreite: Breite);
         if (v.Verboten is { } grund)
             Kreuz.Zeile(_inhalt, false, grund, 14, Rot, Breite);
@@ -261,8 +261,8 @@ public partial class BauRueckfrage : PanelContainer
         var zeilen = v.Weichen
             .GroupBy(p => (p.Zustand, p.Parzelle.Lage))
             .OrderBy(g => g.Key.Lage).ThenBy(g => g.Key.Zustand)
-            .Select(g => $"{(g.Key.Zustand == Zeilenzustand.Kulisse ? "Kulisse" : "Einwohnerhaus")}, {Stadtansicht.LageName(g.Key.Lage)}: {g.Count()}×");
-        return string.Join('\n', zeilen) + $"{'\n'}Kulisse {Zahlenformat.Ganz(a.Kulisse)}, Einwohnerhaus {Zahlenformat.Ganz(a.Einwohnerhaus)} {waehrung} je angefangene {Zahlenformat.Ganz(a.Je)} m Breite, " +
+            .Select(g => $"{(g.Key.Zustand == Zeilenzustand.Kulisse ? "Füllhaus" : "Einwohnerhaus")}, {Stadtansicht.LageName(g.Key.Lage)}: {g.Count()}×");
+        return string.Join('\n', zeilen) + $"{'\n'}Füllhaus {Zahlenformat.Ganz(a.Kulisse)}, Einwohnerhaus {Zahlenformat.Ganz(a.Einwohnerhaus)} {waehrung} je angefangene {Zahlenformat.Ganz(a.Je)} m Breite, " +
             $"mal Lage: Kern {Zahlenformat.Knapp(a.Kern)}, Mauerring {Zahlenformat.Knapp(a.Mauerring)}, Vorstadt {Zahlenformat.Knapp(a.Vorstadt)}.";
     }
 

@@ -288,7 +288,7 @@ public sealed class Wegebau
         // Karte, wie bisher die Plätze der Karte): Dieser Start wird bei Bedarf und nach jedem Laden neu gerechnet – die laufende Belegung ergäbe
         // dann andere Zahlen als in der durchgespielten Partie. Ein eigenes Gewicht, weil es drei- bis viermal so viele Häuser sind wie früher Plätze:
         // Die Summe je Karte soll etwa bleiben (Köln 245 × 0,25 = 61 statt 69, Greybox 67 × 0,5 = 34 statt 36, Probestadt 117 × 0,25 = 29 statt 30).
-        if (_w.Bauen.ZeilenFronten is { } fronten && d.Verkehr.ZeilenhausGewicht(karte.Kennung) is var jeHaus and > 0)
+        if (_w.Bauen.Zeilendaten is { } zeilen && karte.FrontenMit(zeilen.Vorgaben()) is { } fronten && d.Verkehr.ZeilenhausGewicht(karte.Kennung) is var jeHaus and > 0)
             fussorte.AddRange(fronten.Parzellen.Where(p => !p.StartFrei).Select(p => (new Kartenort(p.X, p.Z), jeHaus)));
         var wege = new Wegzustand[karte.Wege.Count];
         for (var w = 0; w < wege.Length; w++)

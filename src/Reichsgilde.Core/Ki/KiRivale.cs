@@ -662,6 +662,7 @@ public sealed partial class KiRivale
         var daten = _w.Daten;
         return _w.FreieLiegenschaften
             .Where(l => Konto.Stand >= daten.StandStufe(l.MindestStand))
+            .Where(l => !_w.Blitz.BrenntStandort(l.Name)) // Andockstelle kern (BS-6): sonst lernte die KI den Beruf und dürfte dann nicht kaufen
             .Where(l => l.MindestGrad <= Math.Max(1, Konto.Meistergrad(daten.Art(l.Art).Beruf))) // verkaufte ausgebaute Werkstätten erst mit dem Meistergrad
             .Select(l => new Angebot(l.Name, l.Art, l.Kaufpreis, l.IstPacht, Neubau: false, BauJahre: 0))
             .Concat(Neubauten())

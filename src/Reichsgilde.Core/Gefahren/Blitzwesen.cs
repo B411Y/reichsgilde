@@ -156,6 +156,69 @@ public sealed class Blitzwesen
         }
     }
 
+    /// <summary>
+    /// Alle Feuer, die gerade brennen – ohne <see cref="Nachrechnen"/>, also ohne Nebenwirkung, wenn nur eine Bauvorschau fragt. Im Lauf der Partie
+    /// ist die Liste nach jeder Spielminute und nach dem Laden vollständig.
+    /// </summary>
+    internal IEnumerable<Blitzeinschlag> Brennende()
+    {
+        var jetzt = _w.Uhr.VergangeneMinuten;
+        return _einschlaege.Where(e => e.BrenntUm(jetzt));
+    }
+
+    /// <summary>Flächen von Häusern, die während ihres Brands abgerissen wurden, mit dessen Ende (BS-5). Stehen im Spielstand.</summary>
+    private readonly List<(Rechteck Flaeche, long Ende)> _abrissbraende = new();
+
+    /// <summary>Vor dem Abriss eines Grundstücks: Brennt es, bleibt seine Grundfläche bis zum Ende des Feuers gesperrt.</summary>
+    internal void Abgerissen(int grundstueck, Rechteck flaeche)
+    {
+        var kennung = "grundstueck:" + Zahlenformat.Ganz(grundstueck);
+        var ende = 0L;
+        foreach (var e in Brennende())
+            if (e.Ziel.Kennung == kennung || flaeche.Enthaelt(e.Ziel.X, e.Ziel.Z)) ende = Math.Max(ende, e.BrandEnde);
+        if (ende > 0) _abrissbraende.Add((flaeche, ende));
+    }
+
+    /// <summary>Überdeckt die Fläche ein abgerissenes Haus, an dessen Stelle es noch brennt?</summary>
+    internal bool BrenntAufAbrissflaeche(Rechteck flaeche) =>
+        _abrissbraende.Any(a => _w.Uhr.VergangeneMinuten < a.Ende && a.Flaeche.Ueberlappt(flaeche));
+
+    /// <summary>Brennt das Haus auf diesem Platz der Zeile oder liegt er in der Fläche eines gerade brennend abgerissenen? (BS-6: kein Einzug.)</summary>
+    internal bool BrenntPlatz(Zeilenplatz p)
+    {
+        var kennung = "zeile:" + Zahlenformat.Ganz(p.Nummer);
+        return BrenntAufAbrissflaeche(p.Rechteck) || Brennende().Any(e => e.Ziel.Kennung == kennung);
+    }
+
+    /// <summary>Brennt das Haus auf diesem Grundstück? (BS-6: ein brennender Leerstand wird weder gekauft noch abgerissen.)</summary>
+    internal bool BrenntGrundstueck(Grundstueck g)
+    {
+        var kennung = "grundstueck:" + Zahlenformat.Ganz(g.Nummer);
+        var flaeche = Bauwesen.RechteckVon(g);
+        return Brennende().Any(e => e.Ziel.Kennung == kennung || flaeche.Enthaelt(e.Ziel.X, e.Ziel.Z));
+    }
+
+    /// <summary>Geht in dieser Spielminute ein Feuer aus? Dann suchen wartende Haushalte neu.</summary>
+    internal bool BrandEndet(long minute) => _einschlaege.Any(e => e.BrandEnde == minute) || _abrissbraende.Any(a => a.Ende == minute);
+
+    /// <summary>
+    /// Brennt es dort, wo dieser Betrieb oder diese freie Liegenschaft steht? Gefragt wird nach dem Platz (Grundstück bzw. Kartenplatz), nicht nach
+    /// <see cref="Blitzziel.Betrieb"/>: Nach Verkauf und Rückkauf ist das ein anderes Objekt, im geladenen Spielstand fehlt es ganz (BS-6).
+    /// </summary>
+    internal bool BrenntStandort(string betrieb)
+    {
+        if (_w.Bauen.PlatzVon(betrieb) is not { } p) return false;
+        var kennung = p.Gebaeude?.Kennung ?? p.Grundstueck!.Kennung ?? "grundstueck:" + p.Grundstueck.Nummer; // wie in Ziele()
+        return Brennende().Any(e => e.Ziel.Kennung == kennung);
+    }
+
+    /// <summary>Brennt das Wohnhaus, in dem dieses Haus jetzt wohnt? (Nicht das alte, aus dem es schon ausgezogen ist.)</summary>
+    internal bool BrenntWohnhaus(Konto k)
+    {
+        var haus = _w.Bauen.Wohnhaus(k);
+        return Brennende().Any(e => e.Ziel.Bewohner == k && (haus is null || Bauwesen.RechteckVon(haus).Enthaelt(e.Ziel.X, e.Ziel.Z)));
+    }
+
     /// <summary>Das Feuer, das gerade in diesem Gebäude brennt (Kennung wie <see cref="Blitzziel.Kennung"/>) – oder null.</summary>
     public Blitzeinschlag? Brand(string kennung) =>
         Einschlaege.LastOrDefault(e => e.Ziel.Kennung == kennung && e.BrenntUm(_w.Uhr.VergangeneMinuten));
@@ -707,6 +770,10 @@ public sealed class Blitzwesen
         {
             Einschlaege = Einschlaege.Select(Stand).ToList(), Spruenge = _anstehend.Where(j => !Aufgegeben(j.Ziel)).Select(Stand).ToList(), // auf Verkauftes springt nichts mehr
             Instand = instand.Count > 0 ? instand : null,
+            Abrissbraende = _abrissbraende.Any(a => a.Ende > jetzt)
+                ? _abrissbraende.Where(a => a.Ende > jetzt).Select(a => new AbrissbrandStand(a.Ende, a.Flaeche.Ax, a.Flaeche.Az, a.Flaeche.Rx, a.Flaeche.Rz,
+                    a.Flaeche.Tx, a.Flaeche.Tz, a.Flaeche.Breite, a.Flaeche.Tiefe)).ToList()
+                : null,
         };
     }
 
@@ -719,6 +786,7 @@ public sealed class Blitzwesen
         _einschlaege.Clear();
         _anstehend.Clear();
         _instandBis.Clear();
+        _abrissbraende.Clear();
         if (s is null)
         {
             if (_w.Daten.Version < 68) _bekanntBis = _w.Uhr.VergangeneMinuten;
@@ -738,6 +806,8 @@ public sealed class Blitzwesen
         _anstehend.AddRange(s.Spruenge.Select(Einschlag));
         if (s.Instand is { } instand)
             foreach (var (schluessel, bis) in instand) _instandBis[schluessel] = bis;
+        if (s.Abrissbraende is { } abrisse)
+            _abrissbraende.AddRange(abrisse.Select(a => (new Rechteck(a.Ax, a.Az, a.Rx, a.Rz, a.Tx, a.Tz, a.Breite, a.Tiefe), a.Ende)));
         _bekanntBis = _w.Uhr.VergangeneMinuten;
     }
 }

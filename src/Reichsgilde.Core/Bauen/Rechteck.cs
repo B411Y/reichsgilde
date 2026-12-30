@@ -51,6 +51,14 @@ public readonly record struct Rechteck(double Ax, double Az, double Rx, double R
     /// <summary>Der Punkt bei <paramref name="u"/> Metern entlang und <paramref name="t"/> Metern in die Tiefe (von der Ecke vorn links).</summary>
     public (double X, double Z) Punkt(double u, double t) => (Ax + Rx * u + Tx * t, Az + Rz * u + Tz * t);
 
+    /// <summary>Liegt der Punkt in der Fläche (nicht nur auf ihrem Rand)?</summary>
+    public bool Enthaelt(double x, double z)
+    {
+        var u = (x - Ax) * Rx + (z - Az) * Rz;
+        var t = (x - Ax) * Tx + (z - Az) * Tz;
+        return u > Genauigkeit && u < Breite - Genauigkeit && t > Genauigkeit && t < Tiefe - Genauigkeit;
+    }
+
     /// <summary>
     /// Überdecken sich die beiden Flächen? Berühren zählt nicht (Trennachsen-Test mit 1e-6 m Spiel – für achsparallele Rechtecke dasselbe wie
     /// <see cref="Grundriss.Ueberlappt"/>).

@@ -9,7 +9,7 @@ using System.Numerics;
 
 static class HauslageTests
 {
-    sealed record Bau(string Name, Rechteck Dach, string? Parzelle = null, int? Restplatz = null);
+    sealed record Bau(string Name, Rechteck Dach, string? Parzelle = null, int? Restplatz = null, string? Partner = null, Rechteck? EckL = null);
     sealed record Befund(List<string> Schnitte, List<string> Tueren);
     public static IEnumerable<(string, Action)> Alle()
     {
@@ -228,8 +228,8 @@ static class HauslageTests
                 var weichen = b.Abriss(befehl).Weichen;
                 var huelle = r with { Ax = r.Ax + r.Tx, Az = r.Az + r.Tz, Tiefe = r.Tiefe - 1 };
                 foreach (var alt in bauten)
-                    if (huelle.Ueberlappt(alt.Dach) && !weichen.Any(p =>
-                        p.Parzelle.Kennung == alt.Parzelle || p.Nummer == alt.Restplatz))
+                    if (huelle.Ueberlappt(alt.Dach) && !(alt.EckL is { } eckL && r.Ueberlappt(eckL)) && !weichen.Any(p =>
+                        p.Parzelle.Kennung == alt.Parzelle || p.Nummer == alt.Restplatz || p.Parzelle.Kennung == alt.Partner))
                         befund.Schnitte.Add($"{ort} × {alt.Name}");
             }
         }
@@ -263,17 +263,21 @@ static class HauslageTests
                         befund.Tueren.Add(ort + " – Schwelle hinter der Hausmitte");
                     var dach = Huelle(r, lage, Enumerable.Range(0, 3).SelectMany(i => Lies(pf + i).Huelle()), true);
                     ImPlatz(ort, r, dach, Fuellhaeuser.IstEckL(h.Modul) ? 0 : 0.01);
-                    // Die schmale Restkulisse verwendet nur das Modell eines Füllhauses.
-                    // Sie weicht genau dann, wenn der Kern ihren konkreten Platz abreißt.
-                    int? restplatz = null;
+                    // Ein Füllhaus weicht genau dann, wenn der Kern seinen konkreten Platz abreißt.
+                    int? restplatz = b.Zeilenplaetze.FirstOrDefault(p => p.Zustand == Zeilenzustand.Kulisse &&
+                        p.Parzelle.Kennung == h.Parzelle && p.Von <= h.Von + 1e-6 && h.Von < p.Bis - 1e-6)?.Nummer;
                     if (art == Fuellhaeuser.Schmalhaus)
                     {
                         var platz = b.Zeilenplaetze.Single(p => p.Parzelle.Kennung == h.Parzelle && p.Von == h.Von);
-                        Pruefe.Wahr(platz.Zustand == Zeilenzustand.Kulisse && !b.IstFuellhaus(platz) &&
+                        Pruefe.Wahr(platz.Zustand == Zeilenzustand.Kulisse &&
                             platz.Breite >= h.Breite && platz.Breite < 4, ort);
                         restplatz = platz.Nummer;
                     }
-                    ziel.Add(new(ort, dach, Restplatz: restplatz));
+                    // Ein breites Füllhaus steht auf zwei Parzellen und verschwindet, sobald eine davon bebaut wird (BauplaetzeTests).
+                    var partner = fuell.Paare.FirstOrDefault(p => p.Erste == h.Parzelle || p.Zweite == h.Parzelle);
+                    ziel.Add(new(ort, dach, Restplatz: restplatz, Partner: partner?.Erste == h.Parzelle ? partner?.Zweite : partner?.Erste,
+                        // Ein L-Eckhaus verschwindet, sobald ein Grundstück in seine Fläche ragt (BauplaetzeTests).
+                        EckL: Fuellhaeuser.IstEckL(h.Modul) ? fuell.Eckhaeuser.FirstOrDefault(e => e.Ecke == h.Parzelle)?.Rechteck : null));
                     if (links) r = new(r.Ax, r.Az, r.Tx, r.Tz, r.Rx, r.Rz, r.Tiefe, r.Breite);
                     Strasse(ort, r, links ? x : -z, karte, befund, links ? -z : x);
                     // Bildprüfung Trankgasse: Bei freiem Rücken und passender Alternative

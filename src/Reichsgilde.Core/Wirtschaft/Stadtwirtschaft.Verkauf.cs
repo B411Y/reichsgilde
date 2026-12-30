@@ -98,6 +98,7 @@ public sealed partial class Stadtwirtschaft
             return $"Eine Liegenschaft „{name}“ gibt es nicht.";
         if (_betriebe.FirstOrDefault(b => b.Name == name) is { } vergeben)
             return $"{name} gehört bereits {vergeben.Konto.Inhaber}.";
+        if (Blitz.BrenntStandort(name)) return "Hier brennt es noch."; // BS-6: kein Kauf, keine Pacht, kein Rückkauf, solange es brennt
         if (konto.Stand < Daten.StandStufe(l.MindestStand))
             return $"{name} ist erst ab dem Stand {l.MindestStand} zu haben – {konto.Inhaber} ist {StandVon(konto).Name}.";
         var art = Daten.Art(l.Art);

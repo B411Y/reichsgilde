@@ -116,7 +116,7 @@ public partial class Stadtansicht
 
     /// <summary>
     /// Die Füllhäuser für die Planung der Zeilen (nach Startoptionen): der Plan des Kerns (<paramref name="plan"/>, <see cref="Bauwesen.FuellhaeuserJetzt"/>),
-    /// null mit <c>--fuellhaeuser=0</c> (gesperrt bleiben die Parzellen im Kern trotzdem); <c>--fuelltest=1</c> macht jede Kulisse zum Füllhaus.
+    /// null mit <c>--fuellhaeuser=0</c> (nur das Bild; für den Kern bleiben es Kulissen); <c>--fuelltest=1</c> macht jede Kulisse zum Füllhaus.
     /// </summary>
     private static Fuellhausplan? FuellMitplanen(Fuellhausplan plan)
     {
