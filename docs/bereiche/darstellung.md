@@ -1014,3 +1014,12 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Behoben | Sechs Kamine, Kesselarm und Glut (nur das Vorzeichen w) sowie Dorf-Zierteile, Mauerreste und beide Baumdateien (Umkehr beim Import). | 29.12.2026 |
 | Prüfung | `ReliefrichtungTests.cs` und `tools/modelle/relief/pruefen.py` melden neue Fehler. 97 Dateien stehen benannt in `offen.csv`. | 29.12.2026 |
 | Stand | Import und gezielte Tests grün, Bilder vorher/nachher und Klicktest stehen aus. | 29.12.2026 |
+
+### Relief richtig herum beleuchtet, Stufe B (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Behoben | 87 weitere Dateien (57 Werkstatt, 14 Stadt, 16 Dom): nur das Vorzeichen w der Tangenten umgedreht, sonst byte-gleich. Bei Gewichtskasten, Hornkamm und Münzbeutel waren wenige Ecken schon richtig; auch dort wurden alle gedreht (`--ab=0.94` senkt nur die Schwelle), sie sind jetzt falsch (5,1 / 4,5 / 1,7 % der Fläche). | 29.12.2026 |
+| Nicht gedreht | Großfass, Stoffkorb und Sandtrichter: Naht und Karte widersprechen sich, sie bleiben in `offen.csv`. Dort stehen jetzt noch 7 Dateien, jede mit Grund. | 29.12.2026 |
+| Ork-Köpfe | `ork_m1` und `ork_m2`: Der Grünkanal bleibt wie abgenommen (Entscheidung Teamleiter), nicht drehen. Die Probe misst dort nichts Auffälliges, deshalb steht keine Zeile in `offen.csv`. | 30.12.2026 |
+| Stand | Prüfskript grün. Klicktest mit 16 Paaren im Spiel, keine neuen Fehlerzeilen: deutlich sichtbar nur am Mauerwerk im Dom, schwach am Holz von Chorgestühl und Kanzel, aus Spielhöhe kein Unterschied. | 30.12.2026 |
