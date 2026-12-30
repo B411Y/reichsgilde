@@ -463,6 +463,10 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Verkäufer am Markt (alle Plätze) sind Figuren in der festen Außenstufe (`FigurEinsetzen(…, aussen: true)`) und haben deshalb auch aus der Nähe kein ausgearbeitetes Gesicht, Passanten daneben schon. Vorschlag: Verkäufer wie Passanten nach Abstand umschalten.
 - Alter Markt, Neumarkt und die Märkte der anderen Karten tragen weiter die alten Marktstände. Vorschlag: auf die neuen Stände umstellen, sobald der Heumarkt abgenommen ist; dafür braucht jeder Platz einen eigenen Platzplan.
 - (Relief-Richtung, Stufe B) 93 Dateien sind noch verkehrt herum oder ungeklärt, benannt in `tools/modelle/relief/offen.csv`: Werkstatt- und Stadtgegenstände, Dom innen mit Möbeln, Großfass, Stoffkorb, Sandtrichter. `Fernreet` (`Stadtansicht.Zeilen.cs`) setzt ebenfalls das falsche Vorzeichen.
+- (Heumarkt) `MarktstelleFrei` lässt Kunden schon wenige Sekunden vor dem Öffnen des Wagens an die Stelle.
+- (Heumarkt) Zwei Ringplätze auf einer Karte würden die Waren versetzt zeichnen.
+- (Heumarkt) `zweitstaende: true` in `Marktauslage.cs` samt Test ist überholt.
+- (Heumarkt) Mit `--passantenmarkt=v2` liegen die Rundgang-Anker in den neuen Ständen.
 
 ## Entscheidungen
 
@@ -1030,7 +1034,7 @@ Grundlage: Platzplan `staende_lagerung_2812` mit MK-1 bis MK-16 (Nutzer, 28.12.2
 | Pflaster einheitlich | Das Pflaster von Gassen, Straßen, Ring und Plätzen liegt in der ganzen Stadt mit einer Steinform, einer Größe und einer Richtung (Reihen von West nach Ost). Ursache der Unstimmigkeiten war die Kachel-Brechung in `eben()`: Sie drehte das Pflaster fleckenweise und überblendete die Steine an den Grenzen. Für Wiese, Erde und Lehm bleibt sie. Gegen die Wiederholung rückt jetzt jede Gruppe von drei bis fünf Steinreihen für sich zur Seite, geschnitten wird nur in Fugen (`pflaster_uv`) | 29.12.2026 |
 | Alte Zeichnungen im Boden | Drei Überbleibsel entfernt: die Randsteinreihe der Gassen (gerades Raster von 45 cm mit Doppellinien, schnitt mitten durch die Steine), die gezeichneten Kiespunkte im Stadtlehm (festes Raster von 8 cm, jetzt die Kies-Textur) und die Höhe des Bodens unter dem Pflaster, die als Punkte und Striche durchdrückte | 29.12.2026 |
 | Grober Kopfstein mit Tiefe | Die Platzmitte bekommt dieselbe Parallax-Okklusion wie das Pflaster (`stein_pom`): 9 cm, nah 10 Stufen; bleibt der Versatz unter 4 Bildpunkten, zwei Proben, unter 0,75 keine (Bildzeit), nur in den Bodenstufen, in denen auch das Pflaster sie hat; dieselbe Abdunklung der Fugen | 29.12.2026 |
-| Bildzeit | Gemessen auf main 83a482980 + dieser Zweig (NAS, Hoch, 1920 × 1080): Boden gegen main bei Zoom 100/46/28/14 −0,11 / −0,07 / −0,21 / +0,46 ms, neue Stände und Wagen allein +0,32 / +0,30 / +0,28 / +0,13 ms. Nah über der Grenze von 0,2 ms; die endgültige Messung macht der PC | 29.12.2026 |
+| Bildzeit | Gemessen am Grafik-PC, 475ffa4b9 gegen main f2404a0f2, 10 Uhr, offene Stände, ohne Passanten und Tiere, je 4 Paare, Median ab Sekunde 20. Bildzeit neu minus main bei Zoom 14/28/46/100: +0,03 / −0,04 / −0,03 / −0,37 ms, Grafikzeit −0,09 / −0,04 / −0,06 / −0,05 ms; die Grenze von 0,2 ms ist eingehalten. Einschränkung: Bei Zoom 14 bremste vermutlich eine Obergrenze von 200 Bildern/s, kleine Prozessorunterschiede unter 5 ms sind dort teilweise verdeckt. Die früheren Werte waren wegen eines Messfehlers ungültig (gemeinsamer Kleidungsspeicher, um 4 Uhr leere Stände) | 30.12.2026 |
 | Kante der Platzmitte | Stein an Stein: Zwischen Pflaster, Randsteinreihe und Kopfstein wird nur noch die Kante geglättet (höchstens ein Bildpunkt), nicht mehr überblendet; die Randsteine haben den Ton des Kopfsteins | 29.12.2026 |
 | Goldkette und Prunkschwert | Fassungen B vom Nutzer gewählt. Das Laub auf dem Knauf ist Textur mit Parallax aus der Nähe (`knaufrelief.gdshader`), das ferne Netz behält seinen Stoff | 29.12.2026 |
 ### Relief richtig herum beleuchtet, Stufe A (PR #…)
