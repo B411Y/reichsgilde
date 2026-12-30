@@ -14,6 +14,10 @@
 
 Nachbearbeitung (alles im Skript, Fassung 24.11.2026 zweite Runde): vom Foto bleibt nur die feine Zeichnung der Helligkeit (Hochpass), in fester Metergröße gekachelt (etwa 3 m je Kachel); die Helligkeit wird auf drei Stufen vereinfacht und auf eine gedämpfte Grundfarbe nahe am Stadtlehm gelegt (Schmiede: gleichmäßig dunkelgrau, kein Weiß); wenige kleine Körner in einer Akzentfarbe (Schlacke, Kies, Späne, Stroh) aus gerechnetem, fest gesätem Rauschen; leichte großflächige Helligkeitswolken; weicher, zum Rand auslaufender Alpha-Rand, innen in Wolken nicht ganz deckend. Das große Bild deckt doppelt so viel Fläche bei gleich großer Kachelung.
 
+## Gebrauchsspuren im Werkraum der Schmiede, Stufe 1
+
+`schmied_s1_russ.png`, `schmied_s1_boden.png`, `schmied_s1_kruemel.png` (je 512 × 512) und `schmied_s1_asche.png` (512 × 256), alle sRGB mit Alpha, dazu die Normalbilder `schmied_s1_asche_normal.png` und `schmied_s1_kruemel_normal.png` (OpenGL, Grün nach oben, aus derselben gerechneten Höhe) sind mit einem eigenen Skript berechnet (Python 3, Pillow, NumPy, SciPy, feste Saat; keine Bild-KI; Skript nicht im Repository, nicht zu verwechseln mit `tools/modelle/schmied_s1_ausstattung/bau.py`). Asche und Krümel sind ganz gerechnet. Die Körnung von Staub und Ruß kommt aus `bodenfleck_schmiede_klein.png` und `bodenfleck_dunkel_gross.png` (oben beschrieben, Quellen Poly Haven CC0 1.0), umgefärbt. Verwendet in `game/scripts/Stadtansicht.SchmiedAusstattungEins.cs`. Die Bilder: Alle Rechte vorbehalten (`LICENSE-INHALTE.md`), Quellen CC0 1.0.
+
 ## Bodenbilder der Höfe hinter der Schmiede
 
 `hof_schmied_1.png` bis `hof_schmied_3.png` (je 1024 × 1024 für 19,2 × 17 m im Hausmodell, sRGB mit Alpha) baut `tools/modelle/hof_schmied/boden.py` (Python 3, Pillow, numpy; keine Bild-KI): unten der Schmiedefleck `bodenfleck_schmiede_gross.png` (oben beschrieben, Quellen Poly Haven CC0 1.0), darüber das mit fester Saat gerechnete Hofbild (Erde, Staub, Kohle, Nässe, Ruß, Späne, Tritte); über Platten und Pflaster fast durchsichtig. Die Bilder: Alle Rechte vorbehalten (`LICENSE-INHALTE.md`), Quellen CC0 1.0.

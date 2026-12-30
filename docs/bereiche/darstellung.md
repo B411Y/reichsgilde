@@ -51,6 +51,8 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - Im Wald verdecken die hohen Tannen die Arbeitenden (Blick nach Nordosten fast ganz): Tannen in Kameranähe durchscheinend machen oder die Arbeitsplätze an den Waldrand legen
 - Winter (Rest der früheren Frage zu Schnee auf Boden, Dächern und Ästen): Äste, Tannen, Ginster, Wacholder und Gras bei der Sichtprüfung gesondert beurteilen. Boden und Dächer haben bereits Winterschnee.
 - Räume in Modellen sind auf Software-Rendering abgestimmt (opengl3): auf einer echten Grafikkarte Helligkeit der Räume (`AmbientLightEnergy`, Fensterlichter) und Schatten der Glut beurteilen; die Fensterlichter (`SpotLight3D` ohne Schatten) leuchten durch Wände ins Nachbarzimmer.
+- Zweite Esse der Goldschmiede (Stufe 3): Ihr Licht erreicht den Flügel kaum, weil dessen Wände und Boden auf einer anderen Render-Ebene liegen als das Licht. Beim nächsten Umbau des Raums klären.
+- Schatten der Innenlichter bei Schattenqualität „Niedrig“ sind nicht einheitlich: Herd und Rathaus immer an, Dom nur bei „Hoch“, Esse aus. Eine gemeinsame Regel fehlt.
 - Blickpunkte nach oben und unten (`_O1`, `_U1`) sind im Gerüst fertig, das Schmiedemodell hat keine: Beim ersten Modell mit ihnen Pfeile und Rand oben und unten ansehen (die Zeittafel liegt oben links über dem Bild).
 - Späne zählen die Arbeit des Tages nur aus Uhrzeit und `Betrieb.StillstandMinuten` (kein eigener Zähler im Kern): Während eines Umbaus oder bei einem Ausfall einzelner Arbeiter wachsen sie trotzdem. Genauer wäre ein Zähler der Arbeitsminuten je Betrieb im Kern (Wunsch an den Kern, falls es auffällt)
 - Sägehalle des Tischlers: Im Blick „Blick_Saege_0“ steht der Arbeiter an der Gattersäge links unter der Infotafel der Hauptszene und ist kaum zu sehen (Blick L1 zeigt ihn); Blickpunkt oder Tafel beim nächsten Beruf mit Raummodell abstimmen
@@ -451,6 +453,10 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 - (Charakterbaukasten, 27.12.2026) Schritt 6: Alte Figuren löschen, erst nach dem Ja des Nutzers.
 - (Charakterbaukasten, 27.12.2026) Figurenschau im Entwicklerfenster (CB-5).
 - (Charakterbaukasten, 27.12.2026) Kern und Leder der Zöpfe von Bartzopf und Gabelbart (`*_zopf.glb`) aus einer gemeinsamen Quelle bauen; dann fällt die Ausnahme aus BK-2 in `FigurenDoppelteTests` weg.
+- (Schmiede Stufe 1, Einrichtung) Noch kein Bild und keine Bildzeit aus dem Spiel; danach Helligkeit der Glut und Höhe der Funken (entstehen auf der alten Höhe 1,18 m, die neuen Kohlen reichen bis 1,28 m) beurteilen.
+- (Schmiede Stufe 1, Einrichtung) Blasebalg: Oberbrett, Falten (zweite Form `geschlossen`), Hebel, Zug und Riemen sind vorbereitet, stehen aber still (Winkel in `tools/modelle/schmied_s1_ausstattung/LIESMICH.md`); Griff und Riemen hängen senkrecht, die Hand zieht daneben. Kopplung zusammen mit Stufe 2 (eigener Auftrag).
+- (Schmiede Stufe 1, Einrichtung) Schlag am Amboss: alte Bewegung, linke Hand leer, der Hammer endet je nach Figur zu tief oder zu hoch; das Werkstück schwebt 4 cm über der Bahn (sein Anker liegt in der Mitte des alten Stücks).
+- (Schmiede Stufe 1, Einrichtung) Glut und Rauchfang haben keine Fernstufe (1.344 und 1.034 Dreiecke).
 - (von Kern, 28.12.2026) Größerer Karren hinter einem kleineren vom selben Hof (Heumarkt): Folgeschritt nach HM-10 (Nutzer, 28.12.2026): die Überdeckung im Bild teilweise vermeiden (`Buchungsfahrt.cs`, `Stadtansicht.Karrenbahn.cs`; grob geschätzt 4 bis 8 Stunden). **Pferdekarren, dann Großer:** Der Pferdekarren wartet verborgen am Hof, bis der Große vorbei ist, und fährt danach überschlägig 1,1- bis 1,4-mal so schnell bis zur Zufahrt; das geht nur, wenn beide vor seiner Abfahrt gebucht sind. **Handkarren, dann Pferdekarren:** Der Pferdekarren startet im Bild später, 22 von 64 Minuten bis zur Zufahrt (Schänke), 17 von 128 (Norden), 7 von 73 (Süden). **Handkarren, dann Großer:** an der Schänke und im Süden half weder ein späterer Start (bis 60 Minuten) noch ein wartender Handkarren. Risiko: Der Ort im Bild hinge dann auch von den Buchungen anderer Karren ab, eine neue Buchung könnte einen Wagen versetzen.
 - (von Kern, Klicktest 29.12.2026) Heumarkt: Ein gebuchter Wagen erscheint in der Stadt erst 10 bis 13 Spielminuten nach der angezeigten Abfahrt (Pferdekarren 14:27 statt 14:14, Großer 16:16 statt 16:06); er fährt je eine Minute nach dem Erscheinen los. Das war schon vor der Wartezeile so.
 - (Heumarkt, PC-Klicktest 28.12.2026) Karren gleicher Art berühren sich unterwegs kurz: drei Pferdekarren vom Hof Südost 0,14 m bei 33,8/135,2 (2 Bilder), drei Handkarren vom Hof West 0,32 m bei −32,9/90,5 (0,7 s). Nur beobachtet, nicht behoben.
@@ -763,7 +769,7 @@ So wird eingetragen (damit sich die Chats nie an derselben Stelle treffen):
 | Halslänge der Frauen | Gemessen: Kinn bis Halsgrube 53,7 % der Kopfhöhe bei der Menschenfrau (Mann 45,2 %), 51,8 % bei der Elbin (Mann 46,2 %). Das liegt an den Körperdateien; gekürzt wird in einem eigenen Auftrag nach dem Zweig mit den neuen Körpern. | 27.12.2026 |
 | Körper fehlt | Lässt sich der Körper der Büste nicht bauen, zeigt die Leiste das gemalte Bild statt eines bloßen Kopfs. | 27.12.2026 |
 | Zwerge, Elben, Halblinge | Ohne eigenen Körper zeigt die Leiste das gemalte Bild statt eines Kopfs ohne Oberkörper. | 26.12.2026 |
-### Marktstände und Verkaufswagen am Heumarkt (PR #…)
+### Marktstände und Verkaufswagen am Heumarkt (PR #749)
 
 Grundlage: Platzplan `staende_lagerung_2812` mit MK-1 bis MK-16 (Nutzer, 28.12.2026). Aufbau und Stufen: `docs/architektur/modelle.md`, „Einbau am Heumarkt“.
 
@@ -980,6 +986,39 @@ Grundlage: Platzplan `staende_lagerung_2812` mit MK-1 bis MK-16 (Nutzer, 28.12.2
 | Größe im Stand | Elbin 5,8 cm, Elb 4,3 cm, Zwergin 1,7 cm und Halblingin 1,4 cm niedriger, etwa wie im Gang. Der Höhensprung zwischen Stehen und Gehen entfällt. | 28.12.2026 |
 | Barfüßige Elbin | Teamleiter: Die Körperdatei bleibt hier unberührt. Ihre im Netz rund gebogene Sohle formt später „modelle“ (Offen in `modelle.md`); der Netztest führt sie bis dahin als benannte Ausnahme. | 28.12.2026 |
 
+### Einrichtung der Schmiede Stufe 1 (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Umfang | Teamleiter: neue Esse, Glut und Rauchfang statt der alten, dazu Amboss, Werkbank, Stabeisen, Kohlenkorb, Löschtrog, Zangen und Blasebalg, je mit Fernstufe, soweit geliefert. Nur im Raum der Stufe 1; das Hausmodell bleibt bytegleich. | 28.12.2026 |
+| Arbeitsplatz | Der erste Schmied steht am Amboss (−3,515 / 1,454, −30°), das Werkstück liegt über dessen Bahn (−2,98 / 0,935). Der Code versetzt die beiden Anker nur in der Rauminstanz; Schlagbewegung bleibt vorerst. | 28.12.2026 |
+| Blasebalg | Teamleiter: Unterbrett und Düse fest, Oberbrett dreht an der Düsenseite, Falten mit zweiter Form „geschlossen“, dazu Hebel, Zug und Riemen als eigene Knoten; Ruhestellung unverändert, noch keine Bewegung und keine Kopplung an die Hand. Griff und Riemen heißen darum nicht wie in Stufe 2 (`Ausstattung_…`), sonst drehte `SchmiedBalgGriffStellen` sie zur Hand. | 28.12.2026 |
+| Größe | Bilder nach dem nächsten Blickpunkt verkleinert, Farbe als JPEG 95, einfarbige Metallbilder als Zahlen, Fernstufen teilen die Bilder: 42 auf 20 MB. | 28.12.2026 |
+| Laden | Bilder über `Vorladen` (Maus auf dem Haus oder Bau des Raums), das Modell im Hauptfaden wie alle Modelle. | 28.12.2026 |
+
+### Licht und Schatten der Esse (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Schatten | Nutzer: Das Licht der Esse soll Schatten werfen. Gilt für die Werkräume der Schmiede, Stufe 1 bis 3, nur im gezeigten Raum. Aus bei Schattenqualität „Niedrig“; andere Berufe unverändert. | 29.12.2026 |
+| Wer ihn wirft | Nutzer: Auch die Esse selbst muss Schatten werfen, sonst wirkt es nicht echt. Werfer sind Esse, Rauchfang, Arbeiter, Amboss, Trog und Blasebalg (eigene Render-Ebene 23); das Glutbett nicht, dicht darüber sitzt das Licht. Es fällt nur noch durch die Öffnung: Boden vor dem Sockel, Wand neben und über der Esse und die Tür liegen im Halbdunkel, das Grundlicht bleibt unverändert. Zangen werfen keinen, sie hängen im Schatten der Herdkante. | 29.12.2026 |
+| Art und Ort | Würfelschatten statt zwei Durchgängen: `DualParaboloid` ließ an den groben Essen der Stufe 2 Licht durch (Fleck am Boden, Striche über der Haube). Das Licht sitzt 14 cm höher und 15 cm näher an der Öffnung als der Anker im Modell, sonst begänne der Lichtschein erst 2,4 m vor dem Sockel. Auch das Licht der zweiten Esse (Stufe 3) wirft Schatten. | 29.12.2026 |
+| Haube Stufe 1 | Die Haube begann innen 9 bis 18 cm hinter der Ziegelwand, im Schatten der Kante lag ein schwarzer Streifen. Drei Schrägen im Modell schließen die Stufe (`haube_buendig` in `tools/modelle/schmied_s1_ausstattung/bau.py`). | 29.12.2026 |
+| Figuren | Der Schatten des Schmieds ist vollständig, nachgerechnet mit seinem Netz in der Pose des Bildes: Umriss von Beinen, Rock und Schürze deckungsgleich, es fehlt nichts. Im Hauptblick läuft er aus dem Bild, gut zu sehen ist er im Blick ganz links (L2). Nichts künstlich verstärkt. | 29.12.2026 |
+| Schattenkante | Gleichmäßige Kante ohne Lichtgröße (`LightSize` 0, `ShadowBlur` 1, Versatz halbiert). Die mit dem Abstand weichere Kante (0,03 m) sah fast gleich aus, kostete aber bis 0,35 ms. Grafikzeit gegenüber dem Stand davor jetzt +0,14, +0,07 und +0,08 ms (Stufe 1 bis 3, RTX 4080, je zwei Paare; gemessen auf 191ece0f0 mit Lichtgröße 0 per Messhilfe gegen main 83a482980). Im Selbstschatten der Figur ist die Kante nah leicht gezackt. | 30.12.2026 |
+| Ein Netz je Licht | Unbewegte Werfer sind zu einem unsichtbaren Netz je Licht zusammengefasst, der Blasebalg nicht (er bewegt sich und wechselt mit dem Kauf). Zeichenaufrufe im Schatten, Hauptblick, vorher und nachher: Stufe 1 44 und 16, Stufe 2 55 und 19, Stufe 3 84 und 19. | 29.12.2026 |
+| Flackern | Licht und Glut folgen der gezeigten Flamme (`Feuer.Lichtfaktor`, dieselbe Regel wie an den Feuern), mit Stärke 0,06 statt 0,22 (etwa 7 % heller und dunkler), damit es ruhig bleibt. Nur die Helligkeit ändert sich, nie der Lichtort. | 29.12.2026 |
+| Blasebalg | Pumpt jemand, werden Glut und Licht der ersten Esse um 8 bis 25 % heller, im Takt des Hebels, mit 1,5 s Anlauf und Abklingen. Das Licht der zweiten Esse (Stufe 3) flackert nur; ihre Kohlen hängen im selben Netz wie die der ersten und werden mit heller. | 29.12.2026 |
+
+### Gebrauchsspuren in der Schmiede (PR offen)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Umfang | Nutzer: Ruß an der Wand über der Esse, Kohlestaub und Asche am Boden. Nur im Werkraum der Stufe 1; Stufe 2 behält ihre Flecken, Stufe 3 bleibt ohne. | 29.12.2026 |
+| Form | Nutzer: Eine Textur muss auch eine 3D-Form haben. Asche und Kohlekrümel liegen auf und haben Normalbilder aus derselben Höhe wie die Farbe; Staub und Ruß sind ein Anflug ohne Dicke, dort bleibt das Relief von Pflaster und Mauer sichtbar. | 29.12.2026 |
+| Asche | Braun statt hellgrau, in ungleichen, ausgefransten Schüttungen am Sockel. Das frühere gerade graue Band sah im Schatten der Esse aus wie ein Lichtspalt. | 29.12.2026 |
+| Weg | Vier Decals, Bilder höchstens 512 × 512, fest berechnet, keine Bild-KI. Eigene Render-Ebene 24 für Wand, Boden und Rauchfang, damit Figuren und Möbel sauber bleiben. Der Ruß läuft an der Wand neben der Haube weich in Schlieren aus; mit gerader Kante sah er aus wie ein Schatten der Haube. | 29.12.2026 |
+
 ### Fackel mit angewinkeltem Arm (HA-12, Branch modelle/neue-hand)
 
 | Thema | Entscheidung | Datum |
@@ -1026,7 +1065,7 @@ Grundlage: Platzplan `staende_lagerung_2812` mit MK-1 bis MK-16 (Nutzer, 28.12.2
 | Rußstand allgemein | Solange ein Modell steht, steigt sein Ruß nur (`Russstand.Weiter`). Ein brennendes Wohnhaus beginnt sauber; trug es schon Ruß, geht der Stand auf das neu gebaute Modell über (`_hausruss`). Reparatur, Instandsetzung und Jahreswechsel nehmen ihn wie bisher ab. | 28.12.2026 |
 | Stand | Gebaut, gezielte Tests grün (238 mit dem Einzug und den übrigen Punkten des Pakets), Klicktest am PC (RTX 4080, Köln) am 28.12.2026 bestanden: Straßenseite schwarz, Nachbar sauber, Ruß auf Stroh bei Zoom 25, 50 und 100, Füllhaus rußt mit. Bildzeit am Brandhaus 8,4 bis 9,0 ms, vorher ebenso (je zwei Läufe); ein ganzer verrußter Straßenzug ist nicht gemessen. | 28.12.2026 |
 
-### Pflaster einheitlich, Tiefe für jede neue Textur (PR #…)
+### Pflaster einheitlich, Tiefe für jede neue Textur (PR #749)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -1046,7 +1085,7 @@ Grundlage: Platzplan `staende_lagerung_2812` mit MK-1 bis MK-16 (Nutzer, 28.12.2
 | Prüfung | `ReliefrichtungTests.cs` und `tools/modelle/relief/pruefen.py` melden neue Fehler. 97 Dateien stehen benannt in `offen.csv`. | 29.12.2026 |
 | Stand | Import und gezielte Tests grün, Bilder vorher/nachher und Klicktest stehen aus. | 29.12.2026 |
 
-### Relief richtig herum beleuchtet, Stufe B (PR #…)
+### Relief richtig herum beleuchtet, Stufe B (PR #749)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
@@ -1054,7 +1093,7 @@ Grundlage: Platzplan `staende_lagerung_2812` mit MK-1 bis MK-16 (Nutzer, 28.12.2
 | Nicht gedreht | Großfass, Stoffkorb und Sandtrichter: Naht und Karte widersprechen sich, sie bleiben in `offen.csv`. Dort stehen jetzt noch 7 Dateien, jede mit Grund. | 29.12.2026 |
 | Ork-Köpfe | `ork_m1` und `ork_m2`: Der Grünkanal bleibt wie abgenommen (Entscheidung Teamleiter), nicht drehen. Die Probe misst dort nichts Auffälliges, deshalb steht keine Zeile in `offen.csv`. | 30.12.2026 |
 | Stand | Prüfskript grün. Klicktest mit 16 Paaren im Spiel, keine neuen Fehlerzeilen: deutlich sichtbar nur am Mauerwerk im Dom, schwach am Holz von Chorgestühl und Kanzel, aus Spielhöhe kein Unterschied. | 30.12.2026 |
-### Fehler aus der Code-Durchsicht (PR #…)
+### Fehler aus der Code-Durchsicht (PR #749)
 
 | Nr. | Entscheidung | Datum |
 |---|---|---|

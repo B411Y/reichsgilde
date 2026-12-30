@@ -29,6 +29,35 @@ public static class Schmiedmodell
     public static readonly (string Raum, string Ersatz)[] AusstattungsTausch =
         [("Grundausstattung", "Blasebalg_Klein"), ("Einrichtung_Blasebalg", "Blasebalg_Gross"), ("Einrichtung_Schuerzen", "Schuerzen")];
 
+    /// <summary>Die Einrichtung im Raum der Stufe 1 (Stadtansicht.SchmiedAusstattungEins.cs) und der Ordner ihrer Bilder.</summary>
+    public const string AusstattungEins = "innen/schmied_s1_ausstattung", AusstattungEinsOrdner = "res://assets/modelle/innen/";
+
+    /// <summary>Diese Knoten des Raums der Stufe 1 bekommen das Netz des gleichnamigen Knotens der Einrichtung; das Glutbett erst nach dem Aufbau der Flammen.</summary>
+    public static readonly string[] AusstattungEinsTausch = ["Esse", "Rauchfang"];
+    public const string AusstattungEinsGlut = "Glutbett";
+
+    /// <summary>
+    /// Der erste Arbeitsplatz der Stufe 1 steht mit der Einrichtung am Amboss (Ort im Raum, Drehung um die Hochachse in Grad; gemessen an 22
+    /// aufgezeichneten Figuren, 26.12.2026). Das Werkstück liegt mit seiner Mitte 4 cm über der Bahn des Ambosses.
+    /// </summary>
+    public static readonly (string Anker, Vector3 Ort, float Grad)[] AusstattungEinsAnker =
+        [("Arbeit_1_Haemmern", new(-3.515f, 0.314f, 1.454f), -30f), ("Werkstueck_1", new(-2.98f, 1.169f, 0.935f), 0f)];
+
+    /// <summary>Ab diesem Abstand (Meter, Kamera zur Mitte des Teils) stehen die Fernstufen <c>_40</c> (mittel) und <c>_15</c> (grob). Von den Blickpunkten aus bleibt fast alles nah.</summary>
+    public const float AusstattungEinsMittel = 7f, AusstattungEinsGrob = 14f;
+
+    /// <summary>Alle Bilder der Einrichtung der Stufe 1 (die Datei verweist auf sie): Sie laden im Hintergrund, bevor das Modell sie braucht.</summary>
+    public static readonly string[] AusstattungEinsBilder =
+    [
+        "schmied_s1_amboss_farbe.jpg", "schmied_s1_amboss_normal.png", "schmied_s1_amboss_orm.png", "schmied_s1_blasebalg_farbe.jpg",
+        "schmied_s1_blasebalg_normal.png", "schmied_s1_blasebalg_orm.png", "schmied_s1_esse_farbe.jpg", "schmied_s1_esse_normal.png",
+        "schmied_s1_glut_farbe.jpg", "schmied_s1_glut_leuchten.jpg", "schmied_s1_glut_normal.png", "schmied_s1_kohle_farbe.jpg",
+        "schmied_s1_kohle_normal.png", "schmied_s1_kohle_orm.png", "schmied_s1_rauchfang_farbe.jpg", "schmied_s1_rauchfang_normal.png",
+        "schmied_s1_stabeisen_farbe.jpg", "schmied_s1_stabeisen_normal.png", "schmied_s1_stabeisen_orm.png", "schmied_s1_trog_farbe.jpg",
+        "schmied_s1_trog_normal.png", "schmied_s1_werkbank_farbe.jpg", "schmied_s1_werkbank_normal.png", "schmied_s1_zangen_farbe.jpg",
+        "schmied_s1_zangen_normal.png", "schmied_s1_zangen_orm.png",
+    ];
+
     /// <summary>
     /// Wohin die rechte Hand am Zuggriff des Blasebalgs greift (Raum der Stufe 2): nur wer zieht (Bewegung „Blasebalg“), sonst null – dann hängt
     /// der Griff senkrecht, wie er gebaut ist. X und Z sind der Versatz neben der Aufhängung des Riemens am Hebel, Y die Höhe im Raum (Meter), je
@@ -138,6 +167,56 @@ public static class Schmiedmodell
         "Grundausstattung" => "Blasebalg",
         _ => null,
     };
+
+    /// <summary>
+    /// Wirft das Licht einer Esse Schatten? Nicht bei Schattenqualität „Niedrig“ (Voreinstellung Niedrig) und nur, solange ihr Raum gezeigt wird:
+    /// Im Lager oder Kontor rechnet niemand die Schatten des Werkraums.
+    /// </summary>
+    public static bool EsseWirftSchatten(bool niedrig, string lichtraum, string? gezeigterRaum) => !niedrig && lichtraum == gezeigterRaum;
+
+    /// <summary>So lange (Sekunden) braucht die Glut, bis sie ganz auf den Blasebalg anspricht oder wieder ruhig ist.</summary>
+    public const float BalgAnlauf = 1.5f;
+
+    /// <summary>
+    /// Wie viel heller Glut und Licht der Esse durch den Blasebalg sind (1 = niemand pumpt): beim Pumpen immer 8 %, dazu bis 17 % mit jedem Zug.
+    /// </summary>
+    /// <param name="pumpen">Wie weit die Esse schon anspricht (0–1).</param>
+    /// <param name="zug">Stand in der Schleife der Figur (0–1): bei 0 ist der Hebel oben, bei 0,5 ganz heruntergezogen und die Luft in der Glut.</param>
+    public static float Balgschub(float pumpen, double zug) => 1f + pumpen * (0.08f + 0.085f * (1f - MathF.Cos((float)zug * MathF.Tau)));
+
+    /// <summary>
+    /// So weit rückt das Licht vom Anker des Modells (Mitte der Glut) nach oben und zur Öffnung hin (m). Die Esse schirmt es ab: Direkt über der Glut käme es
+    /// erst 2,4 m vor dem Sockel auf den Boden, so ab etwa 1,2 m. Es steht für die ganze glühende Fläche samt der hellen Rückwand.
+    /// </summary>
+    public static readonly Vector3 EssenlichtVersatz = new(0, 0.14f, 0.15f);
+
+    /// <summary>Faktor auf den Schattenversatz des Essenlichts: Mit Lichtgröße vervielfacht die Engine ihn, ohne muss er kleiner sein, sonst löst sich der Schatten vom Fuß.</summary>
+    public const float EssenlichtBias = 0.5f;
+
+    /// <summary>
+    /// Schattenwerfer im Licht der Esse, die sich nie bewegen und immer zu sehen sind: Sie werfen ihn über ein gemeinsames Netz (<c>Stadtansicht.EssenwerferNetz</c>), sie selbst und
+    /// ihre Fernstufen nicht. Der Blasebalg steht nicht dabei: Sein Balg bewegt sich, und die Fassung wechselt mit dem Kauf.
+    /// </summary>
+    public static bool EssenwerferFest(string name) => name is "Esse" or "Rauchfang" or "Ausstattung_Amboss" or "Ausstattung_Trog" or "Blasebalg_Gestell" or "Bedienung_Produktion_Amboss"
+        or "Ausstattung_Halle"; // Nur Stufe 2: Der Trog steckt im gemeinsamen Netz der Halle
+
+    /// <summary>
+    /// Was im Licht einer Esse Schatten wirft (samt Fernstufen <c>_40</c>, <c>_15</c>, <c>_35</c> und <c>_08</c>): die Esse selbst mit Herdkante, Wangen und Sockel und
+    /// ihr Rauchfang, dazu Amboss, Trog und Blasebalg. So fällt das Licht nur durch die Öffnung in den Raum. Das Glutbett nicht, dicht darüber sitzt das Licht.
+    /// Alles andere zeichnet die Schattenkarte nicht: Werkbank und Stabeisen stehen außerhalb der Reichweite, Zangen und Riemen sind zu klein.
+    /// </summary>
+    public static bool WirftEssenschatten(string name) => OhneFernstufe(name) is
+        "Esse" or "Rauchfang" or // alle Stufen, auch die Nebenesse der Goldschmiede
+        "Ausstattung_Amboss" or "Ausstattung_Trog" or "Blasebalg_Gestell" or "Blasebalg_Koerper" or "Blasebalg_Oberbrett" // Stufe 1
+        or "Bedienung_Produktion_Amboss" or "Blasebalg_Klein" or "Blasebalg_Gross" or "Grundausstattung" or "Einrichtung_Blasebalg"; // Stufe 2 und 3
+
+    /// <summary>Wirft dieser Teil seinen Schatten selbst, also nicht über das gemeinsame Netz? Die Fernstufen fester Teile nicht: Sie würfen ihn ein zweites Mal.</summary>
+    public static bool EssenwerferEinzeln(string name) => WirftEssenschatten(name) && !EssenwerferFest(OhneFernstufe(name));
+
+    private static string OhneFernstufe(string name) => name.Length > 3 && name[^3..] is "_40" or "_15" or "_35" or "_08" ? name[..^3] : name;
+
+    /// <summary>Hängt dieser Punkt (im Raum der Schmiede) an der Vorderseite des Essensockels, also bei den Zangen und Haken? Dort endet der Stein bei z −0,22.</summary>
+    public static bool AmEssensockel(Vector3 ort) => ort.X is > -3.6f and < -2.0f && ort.Y is > 0.35f and < 1.1f && ort.Z is > -0.3f and < -0.1f;
 
     /// <summary>Im Raum immer aus: Fernfassung, Schild, Fahne und die Außenzustände (Gerüst, Bretter).</summary>
     public static bool InnenAus(string name) => name is "FernDach" or "Wappen" or "Fahne" or "Geruest" or "Leerstand";

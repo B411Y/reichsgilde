@@ -230,7 +230,7 @@ Messung nur in der Gesichtsfläche (OKLab mal 100; Spalten ab „Augenhöhle“:
 | Brunnen | Nicht der Laufbrunnen aus `brunnen.py` (Stufe bis 2,77 m), den das Spiel seit 14.12.2026 überall ausblendet; er passt nicht in den Halbmesser von 1,0 m. | 27.12.2026 |
 | Weggelassen | Marktkreuz und Bänke: Ihre Plätze lägen in der Fahrbahn. | 27.12.2026 |
 | Bilder | `docs/modelle/markt_ring-*.png`: In Blender zusammengesetzt wie im Spiel, mit einfachem grauem Boden. Neu bauen mit `markt.py -- --nur-ring`, die beiden anderen Marktmodelle bleiben dabei unberührt. | 27.12.2026 |
-### Acht Schmiedewaren als 3D-Modelle (PR #…)
+### Acht Schmiedewaren als 3D-Modelle (PR #749)
 
 | Was | Entscheidung / Stand | Datum |
 |---|---|---|
@@ -244,7 +244,7 @@ Messung nur in der Gesichtsfläche (OKLab mal 100; Spalten ab „Augenhöhle“:
 | Löffelbohrer in einer Hand | Der Ursprung liegt am Schaft zwischen den beiden Griffstellen. Für eine Hand die Griffstelle bei X ±6,8 cm nehmen (Durchmesser 3,2 cm). | 27.12.2026 |
 | Nachbesserung nach der Prüfung | Silberscheibe über einen Steg fest mit der Öse verbunden. Gemalte Glanzlichter auf Silber und Gold gestaucht, einseitiges Licht am Draht ausgeglichen, dunkle Fugen erhalten (`glanz`, `sym` in `streifen.py`). Goldkette dichter (46 statt 44 Glieder, dickerer Strang), Dreiblatt aus drei Blättern mit Mulde. Kettenglieder schneiden sich nicht mehr, bis auf zwei Paare der hängenden Silberkette und eines der hängenden Goldkette. | 27.12.2026 |
 
-### Leichte Marktstände (PR #…)
+### Leichte Marktstände (PR #749)
 
 | Was | Entscheidung / Stand | Datum |
 |---|---|---|
@@ -287,7 +287,7 @@ Messung nur in der Gesichtsfläche (OKLab mal 100; Spalten ab „Augenhöhle“:
 | Laterne und Fackel | Hingen am mittleren Knochen des Mittelfingers. Der liegt jetzt im Finger, damit stach der Fackelstiel durch die Finger bis in den Rock. `Handbahn.cs` rechnet die Stelle nun vom Handknochen aus: außen an der Hand, so weit vorn wie der Mittelfinger, bei Zwergen und Halblingen etwas weiter vorn. Über alle Gangarten und den Stand kommt der Stiel dem Rock bei keinem der acht Körper näher als vorher | 27.12.2026 |
 | Regel | `FingerknochenTests.cs`: Bei allen acht Körpern liegt kein Fingerknochen mehr als 5 mm außerhalb der Haut, und jeder Finger hängt an seinen eigenen Knochen | 27.12.2026 |
 
-### Lagerung an den Marktständen (PR folgt)
+### Lagerung an den Marktständen (PR #749)
 
 | Was | Entscheidung / Stand | Datum |
 |---|---|---|

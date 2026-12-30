@@ -168,9 +168,10 @@ static class BauplaetzeTests
                 var kiHaus = new WohnhausBauen(ki.Konto.WohnhausStufe, 0, 0, 0); // ein Rivale baut nie kleiner, als er wohnt
                 var (kiOrte, kiWerk) = (ki.KiBauorte(kiHaus, 1e9), ki.BauplaetzeOhneHandwerk(werk, 1e9).ToList());
                 var stellen = w.Bauen.Frontorte(k, haus).SelectMany(o => w.Bauen.Abriss(o).Weichen.Where(p => p.Zustand == zustand).Select(p => (o, p.Nummer))).ToList();
-                var (ort, nummer) = stellen.FirstOrDefault(x => kiOrte.Any(o => Weicht(o, x.Nummer)) && kiWerk.Any(o => Weicht(o, x.Nummer))); // vor dem Brand baut auch die KI dort
-                Pruefe.Wahr(ort is not null, $"{zustand}: keine Stelle für Spieler und KI (Spieler {stellen.Count}, KI-Haus {kiOrte.Count}, KI-Werkstatt {kiWerk.Count}, " +
+                var (gefunden, nummer) = stellen.FirstOrDefault(x => kiOrte.Any(o => Weicht(o, x.Nummer)) && kiWerk.Any(o => Weicht(o, x.Nummer))); // vor dem Brand baut auch die KI dort
+                Pruefe.Wahr(gefunden is not null, $"{zustand}: keine Stelle für Spieler und KI (Spieler {stellen.Count}, KI-Haus {kiOrte.Count}, KI-Werkstatt {kiWerk.Count}, " +
                     $"gemeinsam Haus {stellen.Count(x => kiOrte.Any(o => Weicht(o, x.Nummer)))}, Werkstatt {stellen.Count(x => kiWerk.Any(o => Weicht(o, x.Nummer)))}; {w.Bauen.BauherrVerboten(ki.Konto, kiHaus)})");
+                var ort = gefunden!; // eben geprüft
                 var kennung = "zeile:" + nummer;
                 Pruefe.Wahr(w.Bauen.BauVerboten(k, ort) is null, zustand + ": vor dem Brand erlaubt"); // der Klick
                 var blitz = sim.Bote.SofortAusfuehren(k, new EntwicklerBlitz(kennung));

@@ -501,25 +501,25 @@ Beschreibung: [architektur/kern.md](../architektur/kern.md), „Mehrere Menschen
 | Prüfsumme | `EndetOhneMenschen` zählt mit. Ausgeschaltet steht das Feld nicht im JSON: Alle festgehaltenen Werte und Partien ohne die Regel bleiben gleich. | 28.12.2026 |
 | Zustandsänderer (0.8) | `internal`, wo nur der Kern sie braucht. `KarteSetzen` und `KontoEroeffnen` bleiben öffentlich für `tools/Kartenbau`. | 28.12.2026 |
 
-### Sichtbarkeit des letzten Gerichtstags (PR #…)
+### Sichtbarkeit des letzten Gerichtstags (PR #749)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Gericht und Jahresbericht | Beide fragen mit LetzterGerichtstagFuer das eigene Haus ab. Urteile und Einstellungen sind öffentlich. Spitzelberichte und Gerüchte aus der dunklen Ecke sieht nur das Haus der jeweiligen Meldung. Der Jahresbericht zeigt die ersten sechs sichtbaren Zeilen. | 29.12.2026 |
 | Spielstand | Zu jedem Text steht die Kontonummer des Empfängers oder null für öffentlich. Fehlt die Zuordnung in einem alten Stand, bleibt der Bericht bis zum nächsten Gerichtstag leer. | 29.12.2026 |
 
-### Geheime Spitzelaufträge (PR #…)
+### Geheime Spitzelaufträge (PR #749)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Auftrag | Nur der Auftraggeber sieht beim Ansetzen das Ziel (Haus oder Ratsherr). Die KI meldet vertraulich, Spieler erhalten wie bisher die lokale Befehlsantwort. Verlauf und Rivalenbericht zeigen keine fremden Aufträge. Beobachtungshinweis, Urteile und Spitzelberichte bleiben unverändert. | 29.12.2026 |
-### Kostenlose Aktionen bei Schulden (PR #…)
+### Kostenlose Aktionen bei Schulden (PR #749)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|
 | Bargeld | `Konto.Deckt` lässt kostenlose Aktionen und reine Verkäufe auch bei Schulden zu. Für Zukäufe muss das Bargeld samt Erlös reichen. | 29.12.2026 |
 | Verkaufsfahrt im Minus (SV-1, Nutzer) | Eine reine Verkaufsfahrt ist erlaubt, wenn ihr geschätzter Erlös Zoll und Geleit dieser Fahrt deckt. Der Erlös steht erst am Ziel fest: Bringen Preis oder Überfall weniger, wächst die Schuld höchstens um die Fahrtkosten. Mit Guthaben ändert sich nichts. | 29.12.2026 |
-### Bausystem „nur Bauplätze“ (Datenversion 119, PR #…)
+### Bausystem „nur Bauplätze“ (Datenversion 119, PR #749)
 
 Nutzer, 29.12.2026: „da, wo Bauplätze sind, und das ist eigentlich überall, werden auch Füllhäuser gesetzt und das zufallsgeneriert. Und wenn da ein Spieler, ob das jetzt ein KI-Spieler ist oder ein ganz normaler, da was hinbauen will, dann verschwindet das Füllhaus. […] Es gibt an sich eigentlich keine festen Häuser, sondern es gibt nur Bauplätze.“ Ersetzt die Sperre vom 05.12.2026.
 
@@ -535,7 +535,7 @@ Nutzer, 29.12.2026: „da, wo Bauplätze sind, und das ist eigentlich überall, 
 | Wege | Der Fußverkehr der Wege rechnet weiter mit der Belegung der Karte, damit sich an den Straßen nichts ändert. | 29.12.2026 |
 | Spielstand | Neu: `Startfrei` (leere Plätze vom Beginn). Stände ohne das Feld laden mit der Belegung der Karte. | 29.12.2026 |
 
-### Nicht bauen, solange es brennt (BS-5, PR #…)
+### Nicht bauen, solange es brennt (BS-5, PR #749)
 
 | Thema | Entscheidung | Datum |
 |---|---|---|

@@ -265,6 +265,14 @@ public partial class Stadtansicht
         /// <summary>Die Bedienungsstücke des Raums (Tafel, Name) in der Reihenfolge der Tafeln – für den Hinweis beim Betreten.</summary>
         public List<(string Tafel, string Name, Node3D Knoten)> Bedienungen { get; } = new();
         public List<(Light3D Licht, LichtArt Art, int AbStufe)> Lichter { get; } = new();
+        /// <summary>Die Lichter der Essen (nur Schmiede) mit der Kennung ihres Raums und der Flamme darunter: Sie werfen Schatten und flackern mit (<see cref="EssenlichtNachfuehren"/>). Am ersten steht der Blasebalg.</summary>
+        public List<(Light3D Licht, string Raum, Feuer? Flamme)> Essenlichter { get; } = new();
+        /// <summary>Die glühenden Kohlen der Essen aus <see cref="Glut"/>, ohne die Laternen: Nur sie flackern mit dem Licht.</summary>
+        public List<StandardMaterial3D> Essenglut { get; } = new();
+        /// <summary>Wie weit die Esse schon auf den Blasebalg anspricht (0 niemand pumpt … 1), damit die Glut weich heller und wieder dunkler wird.</summary>
+        public float Pumpen { get; set; }
+        /// <summary>Stand des letzten Zugs am Blasebalg (0–1); hört der Pumpende auf, klingt die Glut von dort aus ab.</summary>
+        public double Balgzug { get; set; }
         /// <summary>Knoten, die erst ab einer Betriebsstufe da sind (Räume ab der zweiten oder dritten Stufe, Türen dorthin, Schlot2, Fischgrät …; extras „stufe“): darunter unsichtbar.</summary>
         public List<(Node3D Knoten, int AbStufe)> StufenKnoten { get; } = new();
         /// <summary>Hobelspäne in drei Mengen (Index 1–3); höchstens einer sichtbar.</summary>
@@ -318,6 +326,7 @@ public partial class Stadtansicht
         }
         EichentuerEinsetzen(wurzel, aussen: false); // die Verstärkte Eichentür an die Stelle der alten Eisentür (Stadtansicht.Eichentuer.cs); vor dem Durchlauf, damit auch Stufe 1 des Schmieds den Knoten hat
         var ausstattung = SchmiedAusstattungEinhaengen(wurzel, datei); // die feine Einrichtung der Stufe 2 (Stadtansicht.SchmiedAusstattung.cs), vor Flammen und Stoffen
+        var glutbett = SchmiedEinsEinhaengen(wurzel, datei); // die Einrichtung der Stufe 1 (Stadtansicht.SchmiedAusstattungEins.cs), ebenso
         var md = new ModellRaumDaten { Wurzel = wurzel };
         a.Modellraum = md;
 
@@ -387,10 +396,13 @@ public partial class Stadtansicht
         GiFensterGewichten(md.Lichter.Where(l => l.Art == LichtArt.Fenster).Select(l => l.Licht)); // viele Fenster in einem Raum: jedes trägt weniger zu SDFGI bei (Stadtansicht.GlobaleBeleuchtung.cs)
         if (md.Lagerplaetze.Count > 0) WarenkistenVorbereiten(); // jetzt laden, nicht erst, wenn die Ware ins Lager kommt (Stadtansicht.Warenkisten.cs)
         md.Auslageplaetze.Sort((x, y) => NummerImNamen(x).CompareTo(NummerImNamen(y)));
+        if (glutbett is not null) SchmiedEinsGlutEinsetzen(md, wurzel, glutbett); // nach den Flammen: sie richten sich nach dem alten Glutbett
         if (!schmiedNeu) FestePropsAnlegen(md, a.Betrieb.Artdaten.Beruf);
         RaumEbeneUebernehmen(wurzel); // alles, was bis hier im Modell steht, auch Lichter, Werkstücke, Dampf und Flammen
+        if (schmiedNeu && !_essenlichtAlt) EssenschattenAnlegen(md, wurzel);
         if (!schmiedNeu || ausstattung is not null) InnenBuecherAnlegen(a, md, wurzel, datei); // Lesepult mit Personalbuch, Schreibpult mit Kontorbuch (Stadtansicht.Innenbuecher.cs)
         if (ausstattung is not null) SchmiedAusstattungFertig(wurzel, ausstattung);
+        if (glutbett is not null) SchmiedEinsSpuren(wurzel);
 
         // Räume in der Reihenfolge der Raumleiste (Mitte, Maße und Wände stehen im Modell). Ein Raum mit „stufe“ (Sägehalle, Bauhütte, Laden, Laborturm, Duftpavillon) steht erst ab dieser Stufe in der Leiste.
         foreach (var (kennung, schluessel, name, vorgabe) in ModellRaeume(stil)) // die Vorgabe gilt, wenn die „extras“ fehlen
@@ -659,6 +671,135 @@ public partial class Stadtansicht
         md.Lichter.Add((licht, art, ExtraZahl(anker, "stufe", 1)));
     }
 
+    /// <summary>Startoption <c>--essenlicht=alt</c>: das Licht der Esse ohne Schatten und Flackern wie bis 28.12.2026, nur zum Vergleichen und Messen.</summary>
+    private static readonly bool _essenlichtAlt = OS.GetCmdlineUserArgs().Contains("--essenlicht=alt");
+
+    /// <summary>Stärke des Glutlichts bei der Arbeit und in Ruhe.</summary>
+    private const float GlutlichtAn = 1.6f, GlutlichtAus = 0.25f;
+
+    /// <summary>Render-Ebene 23: was im Licht der Esse Schatten wirft. Nur das zeichnet ihre Schattenkarte, nicht den ganzen Raum (Bildzeit).</summary>
+    private const uint Essenwerfer = 1u << 22;
+
+    /// <summary>
+    /// Nach den Render-Ebenen: Das Licht der Esse bekommt nur Schatten der Esse selbst, der großen Stücke um sie herum (<see cref="Schmiedmodell.WirftEssenschatten"/>) und der
+    /// Figuren (<see cref="EssenwerferSetzen"/>). Wände, Decke, Treppe und Kleinteile bleiben weg: Durch Wände scheint es trotzdem nicht, weil es nur die Ebene
+    /// seines Raums beleuchtet. Was sich nie bewegt, wirft ihn über ein gemeinsames Netz (<see cref="EssenwerferNetz"/>).
+    /// </summary>
+    private static void EssenschattenAnlegen(ModellRaumDaten md, Node3D wurzel)
+    {
+        foreach (var (licht, art, _) in md.Lichter)
+        {
+            if (art != LichtArt.Glut) continue;
+            licht.ShadowCasterMask = Essenwerfer;
+            licht.LightSize = 0f; // Punktlicht: Die mit dem Abstand weichere Kante kostete bis 0,35 ms, so höchstens 0,14 ms
+            licht.ShadowBlur = 1f;
+            licht.ShadowBias *= Schmiedmodell.EssenlichtBias;
+            if (licht is OmniLight3D rund) rund.OmniShadowMode = OmniLight3D.ShadowMode.Cube; // DualParaboloid biegt die großen Flächen der Essen: Streifen an der Wand, Fleck am Boden
+            var ort = LageImModell(wurzel, licht).Origin;
+            var v = Schmiedmodell.EssenlichtVersatz;
+            licht.Position += new Vector3(v.X, v.Y, v.Z);
+            var flamme = md.Flammen.Where(f => f.Art == SchmiedeEsse()).MinBy(f => LageImModell(wurzel, f).Origin.DistanceSquaredTo(ort));
+            md.Essenlichter.Add((licht, RaumKennungVon(RaumSchluesselVon(licht)), flamme));
+        }
+        var fest = new List<MeshInstance3D>();
+        foreach (var teil in wurzel.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>())
+        {
+            var name = teil.Name.ToString();
+            if (Schmiedmodell.EssenwerferFest(name)) fest.Add(teil);
+            else if (Schmiedmodell.EssenwerferEinzeln(name)) teil.Layers |= Essenwerfer;
+            for (var i = 0; i < teil.GetSurfaceOverrideMaterialCount(); i++)
+                if (name.StartsWith("Glutbett") && teil.GetSurfaceOverrideMaterial(i) is StandardMaterial3D stoff && md.Glut.Contains(stoff)) md.Essenglut.Add(stoff);
+        }
+        EssenwerferNetz(md, wurzel, fest);
+    }
+
+    /// <summary>
+    /// Je Licht ein unsichtbares Netz aus allen unbewegten Schattenwerfern in seiner Reichweite: Der Würfelschatten zeichnet jede Fläche jedes Teils bis zu sechsmal,
+    /// und Esse, Amboss und Einrichtung haben zusammen über ein Dutzend. Jedes Dreieck gehört zum nächsten Licht (die beiden Essen der Stufe 3 sind ein Netz).
+    /// Ohne die Zangen am Essensockel: Sie hängen ganz im Schatten der Herdkante.
+    /// </summary>
+    private static void EssenwerferNetz(ModellRaumDaten md, Node3D wurzel, List<MeshInstance3D> teile)
+    {
+        var orte = md.Essenlichter.Select(l => LageImModell(wurzel, l.Licht).Origin).ToList();
+        if (orte.Count == 0) return;
+        var ecken = orte.Select(_ => new[] { new List<Vector3>(), new List<Vector3>() }).ToList(); // einseitige und beidseitige Stoffe getrennt, damit der Schatten der alte bleibt
+        foreach (var teil in teile)
+        {
+            if (teil.Mesh is not { } netz) continue;
+            var lage = LageImModell(wurzel, teil);
+            var halle = teil.Name == "Ausstattung_Halle";
+            for (var i = 0; i < netz.GetSurfaceCount(); i++)
+            {
+                var beidseitig = (teil.GetSurfaceOverrideMaterial(i) ?? netz.SurfaceGetMaterial(i)) is BaseMaterial3D { CullMode: BaseMaterial3D.CullModeEnum.Disabled } ? 1 : 0;
+                var felder = netz.SurfaceGetArrays(i);
+                var punkte = felder[(int)Mesh.ArrayType.Vertex].AsVector3Array().Select(p => lage * p).ToArray();
+                var folge = felder[(int)Mesh.ArrayType.Index].AsInt32Array();
+                if (folge.Length == 0) folge = Enumerable.Range(0, punkte.Length).ToArray();
+                for (var k = 0; k + 2 < folge.Length; k += 3)
+                {
+                    Vector3 a = punkte[folge[k]], b = punkte[folge[k + 1]], c = punkte[folge[k + 2]];
+                    if (halle && Zange(a) && Zange(b) && Zange(c)) continue;
+                    var mitte = (a + b + c) / 3;
+                    var nr = Enumerable.Range(0, orte.Count).MinBy(l => orte[l].DistanceSquaredTo(mitte));
+                    var umkreis = Math.Max(mitte.DistanceTo(a), Math.Max(mitte.DistanceTo(b), mitte.DistanceTo(c)));
+                    if (orte[nr].DistanceTo(mitte) - umkreis > ((OmniLight3D)md.Essenlichter[nr].Licht).OmniRange) continue;
+                    ecken[nr][beidseitig].AddRange([a, b, c]);
+                }
+            }
+        }
+        foreach (var seiten in ecken)
+            for (var beidseitig = 0; beidseitig < 2; beidseitig++)
+                if (seiten[beidseitig].Count > 0)
+                    wurzel.AddChild(new MeshInstance3D
+                    {
+                        Name = "Essenschatten", Mesh = Dreiecksnetz(seiten[beidseitig]), Layers = Essenwerfer, MaterialOverride = beidseitig == 1 ? _essenwerferBeidseitig : null,
+                        CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly, GIMode = GeometryInstance3D.GIModeEnum.Disabled,
+                    });
+
+        static bool Zange(Vector3 p) => Schmiedmodell.AmEssensockel(new(p.X, p.Y, p.Z));
+    }
+
+    private static readonly StandardMaterial3D _essenwerferBeidseitig = new() { CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+
+    /// <summary>
+    /// Jede Figur in einem Raum mit Esse wirft in deren Licht Schatten: Körper, Kopf, Haar, Kleidung und Werkzeug, auch was gerade ausgeblendet ist (das Werkzeug der
+    /// nächsten Bewegung). Ausgenommen ist nur, was selbst keinen Schatten wirft (Auswahlring). Neue Körper brauchen nichts weiter, es zählt jedes Netz unter dem Halter.
+    /// </summary>
+    private static void EssenwerferSetzen(Node figur)
+    {
+        if (figur is GeometryInstance3D { CastShadow: not GeometryInstance3D.ShadowCastingSetting.Off } teil) teil.Layers |= Essenwerfer;
+        foreach (var kind in figur.GetChildren()) EssenwerferSetzen(kind);
+    }
+
+    /// <summary>
+    /// Jedes Bild im betretenen Haus: Schatten an oder aus, je nach Schattenqualität und gezeigtem Raum (<see cref="Schmiedmodell.EsseWirftSchatten"/>),
+    /// und bei der Arbeit Licht und Glut im Takt der Flamme (<see cref="Feuer.Lichtfaktor"/>), heller mit jedem Zug am Blasebalg. Es ändert sich
+    /// nur die Stärke, nicht der Ort: Die Schattenkarte muss dafür nicht neu gezeichnet werden. Der Zwilling für SDFGI bleibt ruhig.
+    /// </summary>
+    private void EssenlichtNachfuehren(ModellRaumDaten md, double delta)
+    {
+        if (_essenlichtAlt || md.Essenlichter.Count == 0) return;
+        ModellArbeiter? pumper = null;
+        foreach (var arbeiter in md.Arbeiter.Values)
+            if (arbeiter.Halter.Visible && arbeiter.Bewegung == "Blasebalg") { pumper = arbeiter; break; }
+        md.Pumpen = Mathf.MoveToward(md.Pumpen, pumper is null ? 0f : 1f, (float)delta / Schmiedmodell.BalgAnlauf);
+        if (pumper is not null) md.Balgzug = pumper.Figur.Phase / pumper.Figur.Dauer;
+        for (var i = 0; i < md.Essenlichter.Count; i++)
+        {
+            var (licht, raum, flamme) = md.Essenlichter[i];
+            var an = Schmiedmodell.EsseWirftSchatten(Fenster.AktuelleSchattenqualitaet == Schattenqualitaet.Niedrig, raum, _raum?.Kennung);
+            if (licht.ShadowEnabled != an) licht.ShadowEnabled = an;
+            if (!md.Glueht || flamme is null) continue;
+            var staerke = flamme.Lichtfaktor() * Schmiedmodell.Balgschub(i == 0 ? md.Pumpen : 0f, md.Balgzug);
+            if (Mathf.Abs(licht.LightEnergy - GlutlichtAn * staerke) < GlutlichtAn * GlutSchritt) continue; // so wenig sieht niemand
+            licht.LightEnergy = GlutlichtAn * staerke;
+            if (i == 0) foreach (var glut in md.Essenglut) glut.EmissionEnergyMultiplier = md.GlutAn * staerke;
+        }
+    }
+
+    /// <summary>Um so viel (Anteil) muss sich das Licht der Esse ändern, bevor Licht und Glut neu gesetzt werden.</summary>
+    private const float GlutSchritt = 0.008f;
+
     /// <summary>Eine Klickfläche aus dem Umriss des Knotens (sein Netz oder die Netze darunter), mit dem Tag „art:…" für Maus und Klick.</summary>
     private void InnenKlickAnlegen(BetriebsAnsicht a, ModellRaumDaten md, Node3D knoten, string tag)
     {
@@ -710,7 +851,7 @@ public partial class Stadtansicht
     }
 
     /// <summary>
-    /// Räume, die sich die Render-Ebene eines anderen Raums teilen (22 von 32 Ebenen sind belegt): Sie stehen nie im selben Modell wie dieser Raum, ein Modell sieht also nie
+    /// Räume, die sich die Render-Ebene eines anderen Raums teilen (22 von 32 Ebenen sind belegt, dazu 23 für <see cref="Essenwerfer"/> und 24 für <see cref="SchmiedEinsSpuren"/>): Sie stehen nie im selben Modell wie dieser Raum, ein Modell sieht also nie
     /// zwei Räume auf derselben Ebene. Schlafboden und Gildenhalle des Diebs teilen sich die Ebene von Laden (Parfumeur, ab Stufe 2) und Saal (Wirt, ab Stufe 3);
     /// Zelle, Übungshalle und Hauptmannsstube der Wache die von Sägehalle (Tischler), Bauhütte (Steinmetz) und Laborturm (Alchimist);
     /// Pfandkammer, Kontor, Empfang und Tresorturm der Geldleihe die von Duftpavillon (Parfumeur), Küche (Wirt), Kirchenschiff (Prediger) und Skriptorium (Prediger).
@@ -847,7 +988,7 @@ public partial class Stadtansicht
                 licht.Visible = stufe >= abStufe;
                 licht.LightEnergy = art switch
                 {
-                    LichtArt.Glut => arbeitet || md.FeuerLichter.Contains(licht) ? 1.6f : 0.25f,
+                    LichtArt.Glut => arbeitet || md.FeuerLichter.Contains(licht) ? GlutlichtAn : GlutlichtAus,
                     LichtArt.Lampe => arbeitet ? 0.55f + 0.5f * (1f - _raumHell) : 0.05f, // brennt wie die Laternenscheibe (Material „Glut“) nur bei der Arbeit, nachts heller
                     _ => 0.05f + 0.8f * _raumHell,
                 };
@@ -861,6 +1002,7 @@ public partial class Stadtansicht
         if (md.Feuer is { } feuer && !Mathf.IsEqualApprox(feuer.SpeedScale, _simulation!.Takt.IstPausiert ? 0f : 1f)) feuer.SpeedScale = _simulation.Takt.IstPausiert ? 0f : 1f; // das Kaminfeuer brennt immer, steht aber bei Spielpause wie alles andere
 
         if (md.Diebesplaetze.Count == 0 && md.Wachplaetze.Count == 0 && md.Schreiberplaetze.Count == 0) InnenArbeiterAktualisieren(a, md, b, stufe, arbeitszeit, arbeitet, delta);
+        EssenlichtNachfuehren(md, _simulation!.Takt.IstPausiert ? 0 : delta); // nach den Arbeitern: folgt dem Zug am Blasebalg
         InnenGaesteAktualisieren(a, md, b, delta);
         InnenGlaeubigeAktualisieren(a, md, b, delta);
         InnenDampfAktualisieren(md, stufe, arbeitet);
@@ -1071,10 +1213,11 @@ public partial class Stadtansicht
             var ring = new MeshInstance3D
             {
                 Mesh = new TorusMesh { InnerRadius = 0.46f, OuterRadius = 0.58f, RingSegments = 6, Rings = 24 },
-                MaterialOverride = AuswahlRing(), Position = new Vector3(0, 0.04f, 0), Visible = false,
+                MaterialOverride = AuswahlRing(), Position = new Vector3(0, 0.04f, 0), Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             };
             halter.AddChild(ring);
             RaumEbeneUebernehmen(halter);
+            if (md.Essenlichter.Count > 0) EssenwerferSetzen(halter);
             md.Arbeiter[zeile.Nummer] = new ModellArbeiter
             {
                 Nummer = zeile.Nummer, Figur = figur, Halter = halter, Platz = platz, Klick = form, Ring = ring, Volk = aussehen.Volk, Frau = aussehen.Frau,
