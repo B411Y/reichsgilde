@@ -411,12 +411,25 @@ public sealed class Schiffahrt
         }
         var waehrung = _w.Daten.Allgemein.Waehrung;
         var einkauf = betrieb is null ? hin.Sum(x => _w.HandKaufpreis(konto, x.Key, x.Value, Daten!.HeimatmarktAnteil)) : 0;
-        if (einkauf > konto.Vermoegen)
+        if (!konto.Deckt(einkauf))
             return $"Die Hinfracht kostet am Markt etwa {Zahlenformat.Ganz(einkauf)} {waehrung} – so viel habt ihr nicht.";
         var erloes = hin.Sum(x => stadt.Erloes(x.Key, x.Value)) * _w.Familien.VerkaufsFaktor(konto);
         var rueckkosten = rueck.Sum(x => stadt.Kosten(x.Key, x.Value)) * _w.Familien.EinkaufsFaktor(konto);
-        if (rueckkosten > konto.Vermoegen - einkauf + erloes)
+        if (!konto.Deckt(rueckkosten, erloes - einkauf))
             return $"Die Rückfracht kostet in {stadt.Name} etwa {Zahlenformat.Ganz(rueckkosten)} {waehrung} – so viel habt ihr nicht.";
+        if (konto.Vermoegen < 0)
+        {
+            // Aus dem Lager ist der Einkauf frei, Zoll und Geleit fallen je beladener Fahrt an.
+            var zoll = Zollstellen(konto, stadt) * Daten!.ZollJeStelle;
+            var geleit = _w.Wache.EskorteVerfuegbar(schiff.Geleit) ? GeleitKosten(schiff.Geleit) : 0;
+            var fahrt = zoll * (hin.Sum(x => _w.Markt[x.Key].Preis * x.Value) + rueck.Sum(x => _w.Markt[x.Key].Preis * x.Value))
+                + geleit * ((hin.Count > 0 ? 1 : 0) + (rueck.Count > 0 ? 1 : 0));
+            // Reiner Verkauf aus dem Lager (SV-1): Der Erlös dieser Fahrt muss ihre Kosten decken, die Schuld zählt nicht mit.
+            if (rueck.Count == 0)
+                return fahrt > erloes ? _w.FahrtLohntNicht("Zoll und Geleit kosten", fahrt, erloes) : null;
+            if (!konto.Deckt(rueckkosten + fahrt, erloes - einkauf))
+                return $"So viel Bargeld hat {konto.Inhaber} nicht.";
+        }
         return null;
     }
 

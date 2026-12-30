@@ -208,7 +208,7 @@ public sealed class Meldungsordnung
         var ohne = Ohne(text);
         // Züge der KI („Haus Brendel: …“): der Kern legt den Satz vor der Meldung in Entscheidungen[0] ab
         foreach (var r in w.Rivalen)
-            if (r.Entscheidungen.Count > 0 && (ReferenceEquals(r.Entscheidungen[0], text) || kern is not null && ReferenceEquals(r.Entscheidungen[0], kern.Text)))
+            if (kern?.Vertraulich != true && r.Entscheidungen.Count > 0 && (ReferenceEquals(r.Entscheidungen[0], text) || kern is not null && ReferenceEquals(r.Entscheidungen[0], kern.Text)))
                 return new Einstufung(_kiZug, Betroffenheit.Fremd, ohne, false, false, true);
         var art = kern is not null ? Einordnen(kern) : Einordnen(ohne);
         if (kern is not null && w.HausVon(kern) is { } haus)

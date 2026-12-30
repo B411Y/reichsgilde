@@ -500,3 +500,22 @@ Beschreibung: [architektur/kern.md](../architektur/kern.md), „Mehrere Menschen
 | Niemand mit Kennung | Bei mehreren Menschen ohne jede Kennung gibt das Laden kein Haus zurück statt das dessen, der gespeichert hat; mit einer Kennung im Aufruf auch dann, wenn die Liste fehlt oder gekürzt ist (mehr als ein Haus ohne KI). Im Einzelspiel bleibt es beim `Spielerkonto`. | 28.12.2026 |
 | Prüfsumme | `EndetOhneMenschen` zählt mit. Ausgeschaltet steht das Feld nicht im JSON: Alle festgehaltenen Werte und Partien ohne die Regel bleiben gleich. | 28.12.2026 |
 | Zustandsänderer (0.8) | `internal`, wo nur der Kern sie braucht. `KarteSetzen` und `KontoEroeffnen` bleiben öffentlich für `tools/Kartenbau`. | 28.12.2026 |
+
+### Sichtbarkeit des letzten Gerichtstags (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Gericht und Jahresbericht | Beide fragen mit LetzterGerichtstagFuer das eigene Haus ab. Urteile und Einstellungen sind öffentlich. Spitzelberichte und Gerüchte aus der dunklen Ecke sieht nur das Haus der jeweiligen Meldung. Der Jahresbericht zeigt die ersten sechs sichtbaren Zeilen. | 29.12.2026 |
+| Spielstand | Zu jedem Text steht die Kontonummer des Empfängers oder null für öffentlich. Fehlt die Zuordnung in einem alten Stand, bleibt der Bericht bis zum nächsten Gerichtstag leer. | 29.12.2026 |
+
+### Geheime Spitzelaufträge (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Auftrag | Nur der Auftraggeber sieht beim Ansetzen das Ziel (Haus oder Ratsherr). Die KI meldet vertraulich, Spieler erhalten wie bisher die lokale Befehlsantwort. Verlauf und Rivalenbericht zeigen keine fremden Aufträge. Beobachtungshinweis, Urteile und Spitzelberichte bleiben unverändert. | 29.12.2026 |
+### Kostenlose Aktionen bei Schulden (PR #…)
+
+| Thema | Entscheidung | Datum |
+|---|---|---|
+| Bargeld | `Konto.Deckt` lässt kostenlose Aktionen und reine Verkäufe auch bei Schulden zu. Für Zukäufe muss das Bargeld samt Erlös reichen. | 29.12.2026 |
+| Verkaufsfahrt im Minus (SV-1, Nutzer) | Eine reine Verkaufsfahrt ist erlaubt, wenn ihr geschätzter Erlös Zoll und Geleit dieser Fahrt deckt. Der Erlös steht erst am Ziel fest: Bringen Preis oder Überfall weniger, wächst die Schuld höchstens um die Fahrtkosten. Mit Guthaben ändert sich nichts. | 29.12.2026 |

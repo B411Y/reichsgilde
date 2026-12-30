@@ -98,6 +98,12 @@ public sealed partial class KiRivale
     /// <summary>Die letzten Entscheidungen, neueste zuerst.</summary>
     public IReadOnlyList<string> Entscheidungen => _entscheidungen;
 
+    // Die gespeicherte Zugliste enthält nur Text, auch in alten Spielständen.
+    public IEnumerable<string> OeffentlicheEntscheidungen => _entscheidungen.Where(z => !IstSpitzelauftrag(z));
+
+    public static bool IstSpitzelauftrag(string zug) =>
+        zug.Contains(": setzt einen Spitzel auf ", StringComparison.Ordinal);
+
     /// <summary>Alle Betriebe, die diesem Konto gehören.</summary>
     public IEnumerable<Betrieb> Betriebe => _w.Betriebe.Where(b => b.Konto == Konto);
 
@@ -269,13 +275,14 @@ public sealed partial class KiRivale
 
     private static string Prozent(double anteil) => $"{Zahlenformat.Ganz(anteil * 100)} %";
 
-    private void Entscheiden(string text, bool melden = true)
+    private void Entscheiden(string text, bool melden = true, bool vertraulich = false)
     {
         var meldung = $"{Konto.Inhaber}: {text}";
         _entscheidungen.Insert(0, meldung);
         if (_entscheidungen.Count > MaxGemerkteEntscheidungen)
             _entscheidungen.RemoveAt(_entscheidungen.Count - 1);
-        if (melden) _w.Melden(meldung);
+        if (vertraulich) _w.Melden(Meldungsart.Sonstiges, meldung, haus: Konto, vertraulich: true);
+        else if (melden) _w.Melden(meldung);
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -302,7 +309,8 @@ public sealed partial class KiRivale
         if (StressMeiden(befehl)) return false; // angespannt: nichts, was dem Oberhaupt Stress bringt (KiRivale.Stress.cs) – still, ohne Meldung
         var ergebnis = _w.Ausfuehren(Konto, befehl);
         // Den Ausbau meldet schon der Befehl (wie beim eigenen Haus): hier nur merken, sonst stünde er zweimal im Verlauf
-        Entscheiden(ergebnis.Erfolg ? begruendung : $"wollte, durfte aber nicht: {ergebnis.Meldung}", melden: !(ergebnis.Erfolg && befehl is BetriebAusbauen));
+        Entscheiden(ergebnis.Erfolg ? begruendung : $"wollte, durfte aber nicht: {ergebnis.Meldung}",
+            melden: !(ergebnis.Erfolg && befehl is BetriebAusbauen), vertraulich: ergebnis.Erfolg && befehl is SpitzelAnsetzen);
         return ergebnis.Erfolg;
     }
 

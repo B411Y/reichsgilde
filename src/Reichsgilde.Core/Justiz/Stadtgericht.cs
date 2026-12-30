@@ -170,7 +170,7 @@ public sealed class Stadtgericht
     private readonly Dictionary<Konto, int> _prangerBis = new();
     private readonly Dictionary<Konto, int> _kerkerBis = new();
     private readonly List<Urteil> _letzteUrteile = new();
-    private readonly List<string> _letzterGerichtstag = new();
+    private readonly List<(string Text, Konto? Fuer)> _letzterGerichtstag = new();
     private readonly List<Konto> _beobachtet = new();
     private int _naechsteSpur = 1;
 
@@ -180,8 +180,12 @@ public sealed class Stadtgericht
     public IReadOnlyList<Verfahren> Verfahren => _verfahren;
     public IReadOnlyList<Urteil> LetzteUrteile => _letzteUrteile;
 
-    /// <summary>Alles, was am letzten Gerichtstag geschah (Urteile und Spitzelberichte) – für Jahresbericht und Gerichtssaal.</summary>
-    public IReadOnlyList<string> LetzterGerichtstag => _letzterGerichtstag;
+    // Gesamtansicht für die Kerntests.
+    internal IEnumerable<string> LetzterGerichtstag => _letzterGerichtstag.Select(e => e.Text);
+
+    /// <summary>Öffentliche Einträge und die vertraulichen Berichte des eigenen Hauses in zeitlicher Reihenfolge.</summary>
+    public IReadOnlyList<string> LetzterGerichtstagFuer(Konto haus) =>
+        _letzterGerichtstag.Where(e => e.Fuer is null || e.Fuer == haus).Select(e => e.Text).ToList();
 
     internal Stadtgericht(Stadtwirtschaft w, JustizDaten? daten, int zufallsstartwert)
     {
@@ -628,7 +632,7 @@ public sealed class Stadtgericht
     /// <param name="geheimnis">Handelt der Eintrag von einem Geheimnis (Urteil nach einer Anzeige, Spitzelbericht): seine Art für das Siegel der Meldung.</param>
     private void Eintrag(string text, Konto? fuer = null, Geheimnisse.Geheimnisart? geheimnis = null)
     {
-        _letzterGerichtstag.Add(text);
+        _letzterGerichtstag.Add((text, fuer));
         _w.Melden(Meldungsart.Sonstiges, text, haus: fuer, vertraulich: fuer is not null, geheimnis: geheimnis);
     }
 
@@ -663,7 +667,9 @@ public sealed class Stadtgericht
         }).ToList(),
         PrangerBis = _prangerBis.OrderBy(p => nr(p.Key)).ToDictionary(p => nr(p.Key).ToString(), p => p.Value),
         KerkerBis = _kerkerBis.OrderBy(p => nr(p.Key)).ToDictionary(p => nr(p.Key).ToString(), p => p.Value),
-        LetzterGerichtstag = new(_letzterGerichtstag),
+        LetzterGerichtstag = _letzterGerichtstag.Select(e => e.Text).ToList(),
+        GerichtstagEmpfaenger = _letzterGerichtstag.Count == 0 ? null
+            : _letzterGerichtstag.Select(e => e.Fuer is null ? (int?)null : nr(e.Fuer)).ToList(),
         Beobachtet = _beobachtet.Select(nr).ToList(),
         LetzteUrteile = _letzteUrteile.Select(u => new UrteilStand
         {
@@ -690,7 +696,17 @@ public sealed class Stadtgericht
         _kerkerBis.Clear();
         foreach (var (nummer, bis) in s.KerkerBis) _kerkerBis[konten[int.Parse(nummer)]] = bis;
         _letzterGerichtstag.Clear();
-        _letzterGerichtstag.AddRange(s.LetzterGerichtstag);
+        // Ältere Stände kennen die Empfänger nicht. Ohne eindeutige Zuordnung bleibt der Bericht leer.
+        if (s.GerichtstagEmpfaenger is { } empfaenger && empfaenger.Count == s.LetzterGerichtstag.Count)
+        {
+            for (var i = 0; i < empfaenger.Count; i++)
+            {
+                if (empfaenger[i] is not int nummer)
+                    _letzterGerichtstag.Add((s.LetzterGerichtstag[i], null));
+                else if (nummer >= 0 && nummer < konten.Count)
+                    _letzterGerichtstag.Add((s.LetzterGerichtstag[i], konten[nummer]));
+            }
+        }
         _beobachtet.Clear();
         _beobachtet.AddRange(s.Beobachtet.Select(n => konten[n]));
         _letzteUrteile.Clear();
