@@ -179,7 +179,8 @@ static class EssenschattenTests
                 Pruefe.Wahr(!Schmiedmodell.EssenwerferFest(name), name);
             var code = Code("Stadtansicht.Innenmodell.cs");
             Pruefe.Wahr(code.Contains("CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly"), "das Netz ist nie zu sehen");
-            Pruefe.Wahr(code.Contains("licht.LightSize = Schmiedmodell.EssenlichtGroesse;") && Schmiedmodell.EssenlichtGroesse is > 0 and < 0.05f, "weiche Kante ohne sichtbares Muster");
+            Pruefe.Wahr(code.Contains("licht.LightSize = 0f;") && code.Contains("licht.ShadowBlur = 1f;"), "gleichmäßige Kante: Lichtgröße über 0 kostet je Bildpunkt ein Mehrfaches an Abtastungen");
+            Pruefe.Wahr(code.Contains("licht.ShadowBias *= Schmiedmodell.EssenlichtBias;") && Schmiedmodell.EssenlichtBias is > 0 and <= 0.5f, "Schatten sitzt am Fuß");
         }),
 
         ("Essenschatten: Fernstufen fester Teile werfen nicht zusätzlich zum gemeinsamen Netz", () =>

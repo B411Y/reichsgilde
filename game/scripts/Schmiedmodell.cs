@@ -190,8 +190,8 @@ public static class Schmiedmodell
     /// </summary>
     public static readonly Vector3 EssenlichtVersatz = new(0, 0.14f, 0.15f);
 
-    /// <summary>Durchmesser des Essenlichts für seine Schattenkante (m): nah am Werfer scharf, weiter weg weich. Ab 0,05 m wird im breiten Halbschatten das Muster der Weichzeichnung sichtbar.</summary>
-    public const float EssenlichtGroesse = 0.03f;
+    /// <summary>Faktor auf den Schattenversatz des Essenlichts: Mit Lichtgröße vervielfacht die Engine ihn, ohne muss er kleiner sein, sonst löst sich der Schatten vom Fuß.</summary>
+    public const float EssenlichtBias = 0.5f;
 
     /// <summary>
     /// Schattenwerfer im Licht der Esse, die sich nie bewegen und immer zu sehen sind: Sie werfen ihn über ein gemeinsames Netz (<c>Stadtansicht.EssenwerferNetz</c>), sie selbst und

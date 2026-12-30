@@ -691,7 +691,9 @@ public partial class Stadtansicht
         {
             if (art != LichtArt.Glut) continue;
             licht.ShadowCasterMask = Essenwerfer;
-            licht.LightSize = Schmiedmodell.EssenlichtGroesse; // die Kante wird mit dem Abstand vom Werfer weicher
+            licht.LightSize = 0f; // Punktlicht: Die mit dem Abstand weichere Kante kostete bis 0,35 ms, so höchstens 0,14 ms
+            licht.ShadowBlur = 1f;
+            licht.ShadowBias *= Schmiedmodell.EssenlichtBias;
             if (licht is OmniLight3D rund) rund.OmniShadowMode = OmniLight3D.ShadowMode.Cube; // DualParaboloid biegt die großen Flächen der Essen: Streifen an der Wand, Fleck am Boden
             var ort = LageImModell(wurzel, licht).Origin;
             var v = Schmiedmodell.EssenlichtVersatz;
