@@ -1,6 +1,6 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 01.01.2027, 20:24 Uhr
+**Stand:** 01.01.2027, 20:25 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
@@ -48,7 +48,7 @@
 | PA-5 Bewegungen | DeepSeek Venice High, Prüfung Astra | `oc/pa5` | Baukasten | Inventar mit 19 Tätigkeitsgruppen fertig. Werkzeugwerte für Ziehen 8/8, Tragen 2/8, Hacken 1/8; keine neuen Animationen. | 01.01. 14:42 |
 | KW-A Marktwege | Astra Mittel / DeepSeek Venice High | `oc/karren-wege` | Kern, Darstellung | Heumarkt lokal: 29 gezielte Tests grün. Weitere geeignete Plätze in Arbeit. Spielprüfung offen. | 01.01. 15:29 |
 | KW-B Passanten | Astra Mittel / DeepSeek Venice High | `oc/karren-passanten` | Stadtansicht, Passanten | Nacharbeit an Vorschau bei Abfahrt und hohem Spieltempo sowie Engstellen. | 01.01. 19:44 |
-| KW-C Zielwechsel | Astra Mittel / DeepSeek Venice High | `oc/karren-ziel` | Karrenbefehle, Fahrt | Erster Kernstand in Prüfung, 57 gezielte Tests grün. Erweiterung für normale Straßenfahrten in Arbeit. | 01.01. 19:44 |
+| KW-C Zielwechsel | Astra Mittel / DeepSeek Venice High | `oc/karren-ziel` | Karrenbefehle, Fahrt | Nacharbeit an Torregeln, Überfällen, Wagen- und Zielbindung sowie Bildübergang. Normale Straßenfahrten in Arbeit. | 01.01. 19:44 |
 | D-1 Speicherplatz | DeepSeek Venice High, Prüfung Astra | keiner | Projektdaten auf D | Rein lesende Bestandsprüfung. Keine Löschung freigegeben. | 01.01. 19:49 |
 | KH-A Karren und Handel | Astra Mittel / DeepSeek Venice High | `oc/karren-handel` | Bedienung, Oberfläche, Stadtansicht (Karrenzielwahl) | TEST-1 verbraucht. Wasser auf Hoch, keine UI-Belege. Argumentübergabe offline korrigiert, kein Neustart. | 01.01. 17:41 |
 
