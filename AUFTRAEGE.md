@@ -1,6 +1,6 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 01.01.2027, 14:51 Uhr
+**Stand:** 01.01.2027, 14:53 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
@@ -45,7 +45,7 @@
 | PA-2 Dokumentation | DeepSeek Venice High, Prüfung Astra | `oc/pa2` | Dokumentation | Statische Stichproben abgeschlossen, 12 Hinweise mit Korrekturvorschlägen. Projektdokumentation unverändert. | 01.01. 14:42 |
 | PA-3 Testabdeckung | DeepSeek Venice High | `oc/pa3` | Code und Tests | Statische Lückenanalyse | 01.01. 14:42 |
 | PA-4 Mehrspieler-Lobby | DeepSeek Venice High, Prüfung Astra | `oc/pa4` | Mehrspieler | Technische Vorbereitung fertig, Stichprobe geprüft. Platzvergabe und individuelle Würfe vorgeschlagen. Keine Implementierung. | 01.01. 14:42 |
-| PA-5 Bewegungen | DeepSeek Venice High | `oc/pa5` | Baukasten | Fehlende Bewegungen abgleichen | 01.01. 14:42 |
+| PA-5 Bewegungen | DeepSeek Venice High, Prüfung Astra | `oc/pa5` | Baukasten | Inventar mit 19 Tätigkeitsgruppen fertig. Werkzeugwerte für Ziehen 8/8, Tragen 2/8, Hacken 1/8; keine neuen Animationen. | 01.01. 14:42 |
 
 ## Wartet auf den Nutzer
 
