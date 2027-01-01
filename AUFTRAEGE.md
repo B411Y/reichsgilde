@@ -1,6 +1,6 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 01.01.2027, 12:15 Uhr
+**Stand:** 01.01.2027, 12:13 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
@@ -16,10 +16,10 @@
 
 | Auftrag | wer | Branch | Dateien/Bereich | Stand | seit |
 |---|---|---|---|---|---|
-| A: neue Körper (Schultern, Füße, Gang, Losgehen) | PC-Agent | zu bestätigen | Körpermodelle und Bewegungen aller Figuren | freigegeben, lokal | 01.01. 12:04 |
-| B: Schuhe und Strümpfe, danach C: zusammenführen | PC-Agent | zu bestätigen | Figurenmodelle | nach A | 01.01. 12:04 |
-| D: Mönchskutte und Lumpen auf den neuen Körpern | PC-Agent | `figuren/kutte-lumpen` | Kleidung | angehalten bis nach C | 01.01. 12:03 |
-| Alte Körper löschen | PC-Agent | zu bestätigen | alte Körpermodelle | erst nach Einbau, Prüfung und Zeigen | 01.01. 12:09 |
+| **Vorrang:** Neue Körper ins Spiel (Nutzer 01.01. 12:12) | PC-Agent | `figuren/koerper-neu` | Körpermodelle und Bewegungen aller Figuren | in Arbeit, rund 10 % | 01.01. 12:10 |
+| Altes Figurenmodell ganz entfernen (`figuren/probe`, `figur_<volk>.glb`), im selben Paket | PC-Agent | `figuren/koerper-neu` | alte Körpermodelle | Kinder und Figuren ohne neuen Körper fehlen danach vorerst im Spiel; Löschen auf Laufwerk D erst nach Einbau und Zeigen | 01.01. 12:12 |
+| Mönchskutte und Lumpen auf den neuen Körpern | PC-Agent | `figuren/kutte-lumpen` | Kleidung | angehalten | 01.01. 12:03 |
+| Vorgemerkt, jetzt nicht: falscher Schulterschatten am Wollkittel | PC-Agent | keiner | Kleidung | vorgemerkt | 01.01. 12:12 |
 | Tonsur nur noch bei menschlichen Mönchen | PC-Agent | `figuren/kutte-lumpen` | Frisuren | gebaut und geprüft, lokal; Volltest und Porträtbild nachts | 01.01. 11:44 |
 | Haar des Wagenverkäufers blendet nicht mit | PC-Agent | `rg/kleidung2` | Figuren mit Haar, Bart, Hut | behoben, lokal; Volltest und Spielbild nachts | 01.01. 06:34 |
 | Ladebild wartet auf Figuren, Daten fertig mitliefern | PC-Agent | `darstellung/laden-fertig` | Laden, Export | Code fertig, lokal; Messung verschoben | 01.01. 12:04 |
@@ -36,18 +36,25 @@
 
 | Kennung | Frage | Empfehlung |
 |---|---|---|
-| AL-1 | Auftragsliste und Regeln dazu veröffentlichen? | zu bestätigen |
-| LD-6 | Vorlagen für Bauen und Feuer vorab laden? | Ja, erst messen |
-| GS-14 | Neue Einrichtung der Goldschmiede (`modelle/schmiede-s3-einrichtung`) mergen? | zu bestätigen |
-| SD-1 | Im Tagebuch noch als offen geführt, Fragetext zu bestätigen | zu bestätigen |
-| ohne | Übrige offene Fragen aus dem Bericht vom 31.12. | zu bestätigen |
+| GS-14 | Goldschmiede Stufe 2 und 3 hochladen und mergen, sobald alle Prüfungen grün sind? | Ja |
+| AL-1 | Auftragsliste hochladen und Regeln mergen? | Ja |
+| SD-1 | Neues Strohdach: A, B oder C? | C |
+| LD-6 | Vorlagen für Bauen und Feuer schon am Ladebild laden (vorher Speicher messen)? | Ja |
+| LD-2 | Große Ladeschritte aufteilen? | Ja |
+| KL-51 | Aussehen der Botentasche | Ja |
+| KL-52 | Aussehen des Eisenhuts | Ja |
+| BA-8 | Form des Dreizopf-Barts | Ja |
+| NO-3 | Nonne | Ja |
+| AE-2 | Sollen weite Ärmel schwingen? | Ja |
+| VK-13 | Höchstens sechs Spielstunden Wartezeit am Tor? | Ja |
+| SH-1 | Ersten Start mit leerem Shader-Speicher messen? | Ja |
 
 ## Als Nächstes
 
-1. Neue Körper einbauen (A bis C), dann Bilder aller acht Figuren barfuß zeigen.
+1. Neue Körper ins Spiel bringen und das alte Figurenmodell im selben Paket entfernen, dann zeigen; erst danach auf Laufwerk D löschen.
 2. Nachtlauf am PC, erst nach „Gute Nacht“: Handschuh-Messung, Volltests.
 3. Mönchskutte und Lumpen auf den neuen Körpern neu bauen und zeigen.
-4. Merge-Frage zum Kleidungspaket, danach alte Körper löschen.
+4. Merge-Frage zum Kleidungspaket.
 
 ## Zuletzt fertig (gemergt, höchstens zehn)
 
