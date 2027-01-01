@@ -1,6 +1,6 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 01.01.2027, 19:44 Uhr
+**Stand:** 01.01.2027, 19:49 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
@@ -49,6 +49,7 @@
 | KW-A Marktwege | Astra Mittel / DeepSeek Venice High | `oc/karren-wege` | Kern, Darstellung | Heumarkt lokal: 29 gezielte Tests grün. Weitere geeignete Plätze in Arbeit. Spielprüfung offen. | 01.01. 15:29 |
 | KW-B Passanten | Astra Mittel / DeepSeek Venice High | `oc/karren-passanten` | Stadtansicht, Passanten | Ausweichen bei Karren und Engstellen in Arbeit. | 01.01. 19:44 |
 | KW-C Zielwechsel | Astra Mittel / DeepSeek Venice High | `oc/karren-ziel` | Karrenbefehle, Fahrt | Zielwechsel ab aktueller Position in Arbeit. | 01.01. 19:44 |
+| D-1 Speicherplatz | DeepSeek Venice High, Prüfung Astra | keiner | Projektdaten auf D | Rein lesende Bestandsprüfung. Keine Löschung freigegeben. | 01.01. 19:49 |
 | KH-A Karren und Handel | Astra Mittel / DeepSeek Venice High | `oc/karren-handel` | Bedienung, Oberfläche, Stadtansicht (Karrenzielwahl) | KW-10 lokal: Auswahl bei Ankunft korrigiert, 35 gezielte Tests grün. Eingabe und Darstellung im Spiel erst nach Nachtfreigabe prüfen. | 01.01. 17:41 |
 
 ## Wartet auf den Nutzer
