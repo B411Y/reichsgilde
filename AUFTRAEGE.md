@@ -16,8 +16,11 @@
 
 | Auftrag | wer | Branch | Dateien/Bereich | Stand | seit |
 |---|---|---|---|---|---|
-| **Vorrang:** Neue Körper ins Spiel (Nutzer 01.01. 12:12) | PC-Agent | `figuren/koerper-neu` | Körpermodelle und Bewegungen aller Figuren | in Arbeit, rund 10 % | 01.01. 12:10 |
-| Altes Figurenmodell ganz entfernen (`figuren/probe`, `figur_<volk>.glb`), im selben Paket | PC-Agent | `figuren/koerper-neu` | alte Körpermodelle | Kinder und Figuren ohne neuen Körper fehlen danach vorerst im Spiel; Löschen auf Laufwerk D erst nach Einbau und Zeigen | 01.01. 12:12 |
+| **Vorrang:** Neue Körper ins Spiel: neue Füße und neuer Gang für alle acht Körper | PC-Agent | `figuren/koerper-neu` | `game/assets/modelle/figuren/koerper` | Bau läuft, danach unabhängige Prüfung und Bilder für den Nutzer | 01.01. 12:10 |
+| Kleidungszweig, Schultern und `alte-figuren-raus` in einem Stand, dazu Prüfsummen-Sperre gegen alte Körper | PC-Agent | `figuren/koerper-zusammen` (Leitstand, dc85a394b) | Figuren, Kleidung, Bärte, Räume, Bewegungen | zusammengeführt, lokal; Prüfer läuft, vier Tests noch rot, Volltest nachts | 01.01. 12:13 |
+| Altes Figurenmodell ganz entfernen (`figuren/probe`, `figur_<volk>.glb`), im selben Paket | PC-Agent | `figuren/koerper-zusammen` | `game/scripts/Stadtansicht.*` (Figuren, Räume, Fuhrleute, Wachen), `FigurenBaukasten.cs`, Figurentests | Liste und Auftrag fertig, Beginn nach der Prüfung; Kinder fehlen danach vorerst; Löschen auf Laufwerk D erst nach Einbau und Zeigen | 01.01. 12:12 |
+| Eigene Körper für Ork und Oger einsetzen | PC-Agent | `figuren/koerper-zusammen` | Ork, Oger | nach dem Ausbau des alten Modells | 01.01. 12:13 |
+| Nachtlauf: Handschuh-Messung, Volltests, Spielbilder und Ladezeit der neuen Körper | PC-Agent | mehrere | nur Messen und Testen | geplant, erst nach „Gute Nacht“ | 01.01. 12:10 |
 | Mönchskutte und Lumpen auf den neuen Körpern | PC-Agent | `figuren/kutte-lumpen` | Kleidung | angehalten | 01.01. 12:03 |
 | Vorgemerkt, jetzt nicht: falscher Schulterschatten am Wollkittel | PC-Agent | keiner | Kleidung | vorgemerkt | 01.01. 12:12 |
 | Tonsur nur noch bei menschlichen Mönchen | PC-Agent | `figuren/kutte-lumpen` | Frisuren | gebaut und geprüft, lokal; Volltest und Porträtbild nachts | 01.01. 11:44 |
