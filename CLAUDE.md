@@ -26,6 +26,16 @@ Jeder Agent liest diese Datei zu Beginn. Gearbeitet wird im **Teammodell**: Ein 
 Ohne eigenen Bereich: **integration** (Funktions-Branch, Klicktest, PR), **pruefer** und **suche** (nur lesen). Dateien außerhalb des eigenen Bereichs nur klein und begründet ändern und im Bericht nennen.
 Nur **kern** ändert `wirtschaft.json`, `Stadtwirtschaft.cs` und `Speicherstand.cs`; braucht ein anderer dort etwas, geht es an den Teamleiter. **Ausnahme spiel-ki:** kleine Andockstellen (Einzelheiten in `.claude/agents/spiel-ki.md`), jede im Bericht genannt. Bestehende Werte und Regeln ändert nur kern. Darstellung und Oberfläche **lesen den Kern nur**; fehlt eine Abfrage, kleine Ergänzung im Kern mit Test.
 
+## Gemeinsame Auftragsliste (Pflicht)
+
+Nutzer, 01.01.2027: Alle KI-Agenten führen eine gemeinsame, immer aktuelle Auftragsliste auf GitHub. Sie heißt `AUFTRAEGE.md` und liegt auf dem eigenen Branch `auftragsliste`, der **nie** nach `main` gemergt wird (kein PR, kein Prüflauf).
+
+- **Vor jedem neuen Auftrag lesen:** `git fetch origin auftragsliste`, dann `git show origin/auftragsliste:AUFTRAEGE.md`. Steht dort eine Arbeit an denselben Dateien, demselben Branch oder demselben Modell: nicht anfangen, sondern klären (Mitglieder beim Teamleiter, Hauptsitzungen beim Nutzer).
+- **Eintragen:** bei Beginn, bei jedem Wechsel des Stands und am Ende.
+- **Wer schreibt:** nur die drei Hauptsitzungen (Teamleiter, PC-Agent, Vertreter), jede nur in ihrem Abschnitt und nur auf den Branch `auftragsliste`. Unter-Agenten lesen nur und melden ihrer Hauptsitzung; „Nie pushen“ gilt für sie weiter. Der Teamleiter ändert wegen seiner Sperre selbst keine Dateien: Er gibt den Eintrag wörtlich an seinen Push-Agenten, der ihn schreibt, committet und pusht.
+- **Push abgelehnt:** `git fetch origin auftragsliste`, `git merge origin/auftragsliste`, erneut pushen; **nie Force-Push**.
+- **Nichts Geheimes** hineinschreiben: keine Tokens, Schlüssel, IP-Adressen, Mailadressen oder privaten Pfade zu gekauften Assets.
+
 ## Arbeitsweise der Mitglieder
 
 - Zuerst die eigene Bereichsdatei `docs/bereiche/<bereich>.md` lesen (Offen, aktuelle Entscheidungen; Archiv nur bei Bedarf), dazu die betroffenen Abschnitte der Doku und bei Bedarf des Archivs `docs/ENTSCHEIDUNGEN.md`.
