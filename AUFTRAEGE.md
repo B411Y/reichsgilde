@@ -1,6 +1,6 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 01.01.2027, 21:10 Uhr
+**Stand:** 01.01.2027, 21:11 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
@@ -47,7 +47,7 @@
 | PA-4 Mehrspieler-Lobby | DeepSeek Venice High, Prüfung Astra | `oc/pa4` | Mehrspieler | Technische Vorbereitung fertig, Stichprobe geprüft. Platzvergabe und individuelle Würfe vorgeschlagen. Keine Implementierung. | 01.01. 14:42 |
 | PA-5 Bewegungen | DeepSeek Venice High, Prüfung Astra | `oc/pa5` | Baukasten | Inventar mit 19 Tätigkeitsgruppen fertig. Werkzeugwerte für Ziehen 8/8, Tragen 2/8, Hacken 1/8; keine neuen Animationen. | 01.01. 14:42 |
 | KW-A Marktwege | Astra Mittel / DeepSeek Venice High | `oc/karren-wege` | Kern, Darstellung | Heumarkt lokal: 29 gezielte Tests grün. Weitere geeignete Plätze in Arbeit. Spielprüfung offen. | 01.01. 15:29 |
-| KW-B Passanten | Astra Mittel / DeepSeek Venice High | `oc/karren-passanten` | Stadtansicht, Passanten | Örtliches Ausweichen und Abfahrt in Nachprüfung, 64 gezielte Tests grün. Dauerblockaden offen. | 01.01. 19:44 |
+| KW-B Passanten | Astra Mittel / DeepSeek Venice High | `oc/karren-passanten` | Stadtansicht, Passanten | Anfahrvorschau statisch bestätigt. Brücken, Ufer und Seitenschritt am Wegrand in Nacharbeit. Dauerblockaden offen. | 01.01. 19:44 |
 | KW-C Zielwechsel | Astra Mittel / DeepSeek Venice High | `oc/karren-ziel` | Karrenbefehle, Fahrt | Marktkennung nach Laden, Wegpunkt und Hafenherkunft in Nacharbeit. Ringziel und Bedienung offen. | 01.01. 19:44 |
 | D-1 Speicherplatz | DeepSeek Venice High, Prüfung Astra | keiner | Projektdaten auf D | Neun Godot-Importcaches geprüft, 24,55 GiB logisch. D-2 offen. Nichts gelöscht. | 01.01. 19:49 |
 | KH-A Karren und Handel | Astra Mittel / DeepSeek Venice High | `oc/karren-handel` | Bedienung, Oberfläche, Stadtansicht (Karrenzielwahl) | TEST-1 verbraucht. Wasser auf Hoch, keine UI-Belege. Argumentübergabe offline korrigiert, kein Neustart. | 01.01. 17:41 |
