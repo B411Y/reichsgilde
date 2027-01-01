@@ -1,6 +1,6 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 01.01.2027, 14:53 Uhr
+**Stand:** 01.01.2027, 14:54 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
@@ -38,12 +38,12 @@
 
 | Auftrag | wer | Branch | Dateien/Bereich | Stand | seit |
 |---|---|---|---|---|---|
-| Teamleitung und PC-Arbeit übernommen: Weg A | Vertreter, Astra; DeepSeek Venice High | `oc/koerper-a` ab `figuren/koerper-zusammen` | Figuren, Tests, Baukasten | Acht Körper lokal eingebaut, Prüfung noch nicht frei. Fußkennung in Fernansicht gegen Stoffwerte absichern, bisher 187/190. KÖ-1, Bodenhub fern, Sitzfinger (3b), Achselnormalen, Lederschürze, Rechte und Altprotokolle offen. | 01.01. 14:01 |
+| Teamleitung und PC-Arbeit übernommen: Weg A | Vertreter, Astra; DeepSeek Venice High | `oc/koerper-a` ab `figuren/koerper-zusammen` | Figuren, Tests, Baukasten | Acht Körper lokal eingebaut, Prüfung noch nicht frei. Fußkennung unabhängig bestätigt, 187/190. KÖ-1, Bodenhub fern, Sitzfinger (3b), Achselnormalen, Lederschürze, Rechte und Altprotokolle offen. | 01.01. 14:01 |
 | Raumhaltungen, Runde 1 von höchstens 2 | DeepSeek V4.1 Flash 1214 Free, High; Leitung und Prüfung Astra | `oc/raumhaltung` | Stehen und Sitzen der acht Körper, eigene Arbeitskopie | Vorbereitung geprüft: 392 synthetische Prüfungen grün, Handziel für alle acht korrigiert. Echte Sitzflächen und Haltungen erst nachts nach Freigabe. | 01.01. 14:26 |
 | Bilder und Folgearbeiten | Vertreter | noch offen | Figuren | Nach Prüfung Bilder, Lederschürze, Ork und Oger. Kutte und Lumpen nur auf neuen Körpern. | 01.01. 14:01 |
 | PA-1 Modellinventar | DeepSeek Venice High, Prüfung Astra | `oc/pa1` | 3D-Modelle | Geprüft für 252e4618e: 688 Modelldateien, 355 Figurenbestandteile, 49 Gruppen gleicher Inhalte. Keine Löschung. | 01.01. 14:42 |
 | PA-2 Dokumentation | DeepSeek Venice High, Prüfung Astra | `oc/pa2` | Dokumentation | Statische Stichproben abgeschlossen, 12 Hinweise mit Korrekturvorschlägen. Projektdokumentation unverändert. | 01.01. 14:42 |
-| PA-3 Testabdeckung | DeepSeek Venice High | `oc/pa3` | Code und Tests | Statische Lückenanalyse | 01.01. 14:42 |
+| PA-3 Testabdeckung | DeepSeek Venice High, Prüfung Astra | `oc/pa3` | Code und Tests | Statische Analyse fertig. Acht Testlücken, vorrangig Zeitwerte, Spielstände und Befehle. Keine Laufzeitprüfung. | 01.01. 14:42 |
 | PA-4 Mehrspieler-Lobby | DeepSeek Venice High, Prüfung Astra | `oc/pa4` | Mehrspieler | Technische Vorbereitung fertig, Stichprobe geprüft. Platzvergabe und individuelle Würfe vorgeschlagen. Keine Implementierung. | 01.01. 14:42 |
 | PA-5 Bewegungen | DeepSeek Venice High, Prüfung Astra | `oc/pa5` | Baukasten | Inventar mit 19 Tätigkeitsgruppen fertig. Werkzeugwerte für Ziehen 8/8, Tragen 2/8, Hacken 1/8; keine neuen Animationen. | 01.01. 14:42 |
 
