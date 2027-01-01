@@ -1,6 +1,6 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 01.01.2027, 14:01 Uhr
+**Stand:** 01.01.2027, 14:03 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
@@ -38,7 +38,7 @@
 
 | Auftrag | wer | Branch | Dateien/Bereich | Stand | seit |
 |---|---|---|---|---|---|
-| Teamleitung und PC-Arbeit übernommen: Weg A | Vertreter, Astra | `oc/koerper-a` ab `figuren/koerper-zusammen` | Figuren, Tests, Baukasten | Runde 3 liegt vor. Technikprüfung und Nacharbeit am Ausbau wieder aufnehmen; 30 lokale Dateien im Original erhalten. Einbau erst nach beiden Prüfungen. | 01.01. 14:01 |
+| Teamleitung und PC-Arbeit übernommen: Weg A | Vertreter, Astra | `oc/koerper-a` ab `figuren/koerper-zusammen` | Figuren, Tests, Baukasten | Technikprüfung Runde 3 frei für Körper, Füße, Stand und Gang. Räume gesperrt. 30 Dateien in eigener Kopie gesichert. Nacharbeit am Ausbau läuft, Einbau erst nach unabhängiger Prüfung. | 01.01. 14:01 |
 | Raumhaltungen, Bilder und Folgearbeiten | Vertreter | noch offen | Figuren | Nach Einbau höchstens zwei Runden und Blindprüfung, dann Bilder, Lederschürze, Ork und Oger. Kutte und Lumpen nur auf neuen Körpern. | 01.01. 14:01 |
 
 ## Wartet auf den Nutzer
