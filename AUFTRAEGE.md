@@ -1,6 +1,6 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 01.01.2027, 14:26 Uhr
+**Stand:** 01.01.2027, 14:35 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
@@ -39,7 +39,7 @@
 | Auftrag | wer | Branch | Dateien/Bereich | Stand | seit |
 |---|---|---|---|---|---|
 | Teamleitung und PC-Arbeit übernommen: Weg A | Vertreter, Astra | `oc/koerper-a` ab `figuren/koerper-zusammen` | Figuren, Tests, Baukasten | Technik und Ausbau unabhängig frei für lokalen Einbau von Runde 3: Körper, Füße, Stand und Gang. Einbau begonnen. Fernhaar beim Ersatz offen. Räume separat. Keine Löschung, kein Merge. | 01.01. 14:01 |
-| Raumhaltungen, Runde 1 von höchstens 2 | DeepSeek V4.1 Flash 1214 Free, High; Leitung und Prüfung Astra | `oc/raumhaltung` | Stehen und Sitzen der acht Körper, eigene Arbeitskopie | Parallel freigegeben: Bestand und Code vorbereiten, Messungen erst nachts nach Freigabe. Danach unabhängige Blindprüfung. | 01.01. 14:26 |
+| Raumhaltungen, Runde 1 von höchstens 2 | DeepSeek V4.1 Flash 1214 Free, High; Leitung und Prüfung Astra | `oc/raumhaltung` | Stehen und Sitzen der acht Körper, eigene Arbeitskopie | 12 Sitzstellen erfasst. Nacharbeit am Prüfwerkzeug: Handflächen bei allen acht auf die Oberschenkel. Messungen erst nachts nach Freigabe. | 01.01. 14:26 |
 | Bilder und Folgearbeiten | Vertreter | noch offen | Figuren | Nach Prüfung Bilder, Lederschürze, Ork und Oger. Kutte und Lumpen nur auf neuen Körpern. | 01.01. 14:01 |
 
 ## Wartet auf den Nutzer
