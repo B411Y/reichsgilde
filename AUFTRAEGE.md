@@ -1,6 +1,6 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 01.01.2027, 15:53 Uhr
+**Stand:** 01.01.2027, 16:03 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
@@ -47,7 +47,7 @@
 | PA-4 Mehrspieler-Lobby | DeepSeek Venice High, Prüfung Astra | `oc/pa4` | Mehrspieler | Technische Vorbereitung fertig, Stichprobe geprüft. Platzvergabe und individuelle Würfe vorgeschlagen. Keine Implementierung. | 01.01. 14:42 |
 | PA-5 Bewegungen | DeepSeek Venice High, Prüfung Astra | `oc/pa5` | Baukasten | Inventar mit 19 Tätigkeitsgruppen fertig. Werkzeugwerte für Ziehen 8/8, Tragen 2/8, Hacken 1/8; keine neuen Animationen. | 01.01. 14:42 |
 | KW-A Marktwege | Astra Mittel / DeepSeek Venice High | `oc/karren-wege` | Kern, Darstellung | Freie Flächen überall, Ausweichen und Zielwechsel. Vergleich: Betrieb direkt am Heumarkt, Handkarren und normaler Pferdekarren. | 01.01. 15:29 |
-| KH-A Karren und Handel | Astra Mittel / DeepSeek Venice High | `oc/karren-handel` | Bedienung, Oberfläche | Entwurf A, Warengruppen, Ziel auswählen, Ankunftsmeldung und einheitlicher Preis bestätigt. Wimpel und Ortsliste zur Auswahl. | 01.01. 15:29 |
+| KH-A Karren und Handel | Astra Mittel / DeepSeek Venice High | `oc/karren-handel` | Bedienung, Oberfläche | Entwurf A, Warengruppen, Ankunftsmeldung, einheitlicher Preis. KW-6 Radwimpel B in zwei Hausfarben, 2D/3D nach Cursor, eigener Plan erstellt. KW-7 Karte und Ortsliste bestätigt. | 01.01. 15:29 |
 
 ## Wartet auf den Nutzer
 
