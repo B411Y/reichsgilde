@@ -1,6 +1,6 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 01.01.2027, 19:52 Uhr
+**Stand:** 01.01.2027, 19:57 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
@@ -50,7 +50,7 @@
 | KW-B Passanten | Astra Mittel / DeepSeek Venice High | `oc/karren-passanten` | Stadtansicht, Passanten | Ausweichen bei Karren und Engstellen in Arbeit. | 01.01. 19:44 |
 | KW-C Zielwechsel | Astra Mittel / DeepSeek Venice High | `oc/karren-ziel` | Karrenbefehle, Fahrt | Zielwechsel ab aktueller Position in Arbeit. | 01.01. 19:44 |
 | D-1 Speicherplatz | DeepSeek Venice High, Prüfung Astra | keiner | Projektdaten auf D | Rein lesende Bestandsprüfung. Keine Löschung freigegeben. | 01.01. 19:49 |
-| KH-A Karren und Handel | Astra Mittel / DeepSeek Venice High | `oc/karren-handel` | Bedienung, Oberfläche, Stadtansicht (Karrenzielwahl) | KW-10 lokal: 35 gezielte Tests grün. TEST-1 einmalig freigegeben: Hintergrund, niedrigste Priorität und minimale Grafik. | 01.01. 17:41 |
+| KH-A Karren und Handel | Astra Mittel / DeepSeek Venice High | `oc/karren-handel` | Bedienung, Oberfläche, Stadtansicht (Karrenzielwahl) | TEST-1: 0 Starts bei Vorprüfung. Kompatible Grafikdateien und isolierten Hintergrundstart prüfen. | 01.01. 17:41 |
 
 ## Wartet auf den Nutzer
 
