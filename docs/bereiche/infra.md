@@ -179,3 +179,11 @@ Werkzeuge, Abläufe, Lizenz und Asset-Protokoll. Neue Einträge unten anhängen,
 | Umfang | Windows und Linux führen alle Tests aus. Der einzelne Gleichheitstest deckte Fehler mit Windows-Zeilenenden wie in PR #641 nicht ab. |
 | Dauer | Beide Matrixjobs laufen gleichzeitig. Nach dem Debug-Bau der Projektmappe baut jeder nur das Testprojekt samt Abhängigkeiten in Release mit den bereits aufgelösten Paketen. Die Tests laufen je System seriell. |
 | Pflichtprüfungen | Die vier Namen, der parallele Export und der Vergleich der Prüfsummendateien bleiben unverändert. |
+
+### Gemeinsame Auftragsliste (PR #…)
+
+| Frage | Entscheidung |
+|---|---|
+| Was | `AUFTRAEGE.md` auf dem eigenen Branch `auftragsliste` (verwaist, nie nach `main`). Regeln in `CLAUDE.md` und `.claude/teamleiter.md`; lesen alle, schreiben nur die drei Hauptsitzungen (Nutzer, 01.01.2027; Branch-Lösung: Teamleiter) |
+| Warum | Die sichtbare Liste vom 15.10.2026 (Entwurfs-PRs) fiel am 08.11.2026 mit „nur ein PR offen“ weg. Ein eigener Branch ist nach jedem Push sofort aktuell, ohne PR und ohne Prüflauf (`build.yml` läuft nur bei `main` und PRs) |
+| OpenCode | `AGENTS.md` verweist auf `CLAUDE.md`, `opencode.json` lädt sie zusätzlich über `instructions` (keine Rechte darin). Nötig, weil OpenCode neben einer `AGENTS.md` die `CLAUDE.md` desselben Ordners nicht mehr von selbst liest (https://opencode.ai/docs/instructions, abgerufen 01.01.2027). Im Programm selbst nicht ausprobiert |
