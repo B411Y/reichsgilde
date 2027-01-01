@@ -1,6 +1,6 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 01.01.2027, 14:13 Uhr
+**Stand:** 01.01.2027, 14:14 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
@@ -38,7 +38,7 @@
 
 | Auftrag | wer | Branch | Dateien/Bereich | Stand | seit |
 |---|---|---|---|---|---|
-| Teamleitung und PC-Arbeit übernommen: Weg A | Vertreter, Astra | `oc/koerper-a` ab `figuren/koerper-zusammen` | Figuren, Tests, Baukasten | Technikprüfung Runde 3 frei für Körper, Füße, Stand und Gang. Räume gesperrt. Ersatz des Ordenskleids korrigiert, 9/9 gezielt, erweitert 86/87 (Lederschürze offen). Unabhängige Nachprüfung läuft. | 01.01. 14:01 |
+| Teamleitung und PC-Arbeit übernommen: Weg A | Vertreter, Astra | `oc/koerper-a` ab `figuren/koerper-zusammen` | Figuren, Tests, Baukasten | Technik und Ausbau unabhängig frei für lokalen Einbau von Runde 3: Körper, Füße, Stand und Gang. Einbau begonnen. Fernhaar beim Ersatz offen. Räume separat. Keine Löschung, kein Merge. | 01.01. 14:01 |
 | Raumhaltungen, Bilder und Folgearbeiten | Vertreter | noch offen | Figuren | Nach Einbau höchstens zwei Runden und Blindprüfung, dann Bilder, Lederschürze, Ork und Oger. Kutte und Lumpen nur auf neuen Körpern. | 01.01. 14:01 |
 
 ## Wartet auf den Nutzer
