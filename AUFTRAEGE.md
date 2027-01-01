@@ -1,6 +1,6 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 01.01.2027, 18:20 Uhr
+**Stand:** 01.01.2027, 18:21 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
@@ -47,7 +47,7 @@
 | PA-4 Mehrspieler-Lobby | DeepSeek Venice High, Prüfung Astra | `oc/pa4` | Mehrspieler | Technische Vorbereitung fertig, Stichprobe geprüft. Platzvergabe und individuelle Würfe vorgeschlagen. Keine Implementierung. | 01.01. 14:42 |
 | PA-5 Bewegungen | DeepSeek Venice High, Prüfung Astra | `oc/pa5` | Baukasten | Inventar mit 19 Tätigkeitsgruppen fertig. Werkzeugwerte für Ziehen 8/8, Tragen 2/8, Hacken 1/8; keine neuen Animationen. | 01.01. 14:42 |
 | KW-A Marktwege | Astra Mittel / DeepSeek Venice High | `oc/karren-wege` | Kern, Darstellung | Stand 2 nicht abgenommen. Wagenanker, Verkehrskonflikte, Buchungswahl, Ladefälle und Hindernisse in Nacharbeit. Spielvergleich ausstehend. | 01.01. 15:29 |
-| KH-A Karren und Handel | Astra Mittel / DeepSeek Venice High | `oc/karren-handel` | Bedienung, Oberfläche, Stadtansicht (Karrenzielwahl) | KW-10: vier Korrekturen in statischer Schlussprüfung, 34 gezielte Tests grün. Spielprüfung offen. | 01.01. 17:41 |
+| KH-A Karren und Handel | Astra Mittel / DeepSeek Venice High | `oc/karren-handel` | Bedienung, Oberfläche, Stadtansicht (Karrenzielwahl) | KW-10: Auswahlverlust bei Ankunft eines anderen Wagens in Nacharbeit. Drei Korrekturen statisch bestätigt. Spielprüfung offen. | 01.01. 17:41 |
 
 ## Wartet auf den Nutzer
 
