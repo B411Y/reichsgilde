@@ -1,14 +1,16 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 01.01.2027, 12:13 Uhr
+**Stand:** 01.01.2027, 12:34 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
+
+**Hinweis:** Bis der Umbau der Figuren fertig ist, arbeitet niemand außer dem PC-Agenten an den Figurendateien in `game/scripts/Stadtansicht.*`.
 
 ## Teamleiter (Claude, NAS)
 
 | Auftrag | wer | Branch | Dateien/Bereich | Stand | seit |
 |---|---|---|---|---|---|
-| Gemeinsame Auftragsliste und Regeln dazu | infra | `auftragsliste`, `infra/auftragsliste-regeln` | `CLAUDE.md`, `AGENTS.md`, `opencode.json`, `.claude/teamleiter.md`, `docs/bereiche/infra.md` | lokal gebaut, wartet auf Ansehen und Ja (AL-1) | 01.01. 12:09 |
+| Gemeinsame Auftragsliste und Regeln dazu | infra | `auftragsliste`, `infra/auftragsliste-regeln` | `CLAUDE.md`, `AGENTS.md`, `opencode.json`, `.claude/teamleiter.md`, `docs/bereiche/infra.md` | Liste ist online, Regeln im PR #751, Merge-Ja liegt vor (AL-1), Merge nach grünen Prüfungen | 01.01. 12:09 |
 | Linux-Probe des fertig berechneten Spielpakets | Teamleiter | keiner | Test auf der NAS | wartet auf das Paket vom PC (Nachtlauf) | 01.01. 09:49 |
 | Merge-Frage Kleidungspaket | Teamleiter | `rg/kleidung2` | Kleidung der Figuren | zurückgestellt, bis die neuen Körper drin sind | 01.01. 12:04 |
 
@@ -16,9 +18,10 @@
 
 | Auftrag | wer | Branch | Dateien/Bereich | Stand | seit |
 |---|---|---|---|---|---|
-| **Vorrang:** Neue Körper ins Spiel: neue Füße und neuer Gang für alle acht Körper | PC-Agent | `figuren/koerper-neu` | `game/assets/modelle/figuren/koerper` | Bau läuft, danach unabhängige Prüfung und Bilder für den Nutzer | 01.01. 12:10 |
-| Kleidungszweig, Schultern und `alte-figuren-raus` in einem Stand, dazu Prüfsummen-Sperre gegen alte Körper | PC-Agent | `figuren/koerper-zusammen` (Leitstand, dc85a394b) | Figuren, Kleidung, Bärte, Räume, Bewegungen | zusammengeführt, lokal; Prüfer läuft, vier Tests noch rot, Volltest nachts | 01.01. 12:13 |
-| Altes Figurenmodell ganz entfernen (`figuren/probe`, `figur_<volk>.glb`), im selben Paket | PC-Agent | `figuren/koerper-zusammen` | `game/scripts/Stadtansicht.*` (Figuren, Räume, Fuhrleute, Wachen), `FigurenBaukasten.cs`, Figurentests | Liste und Auftrag fertig, Beginn nach der Prüfung; Kinder fehlen danach vorerst; Löschen auf Laufwerk D erst nach Einbau und Zeigen | 01.01. 12:12 |
+| **Vorrang:** Neue Körper ins Spiel: neue Füße und neuer Gang für alle acht Körper | PC-Agent | `figuren/koerper-neu` | `game/assets/modelle/figuren/koerper` | Runde 1: Füße, Gang und Beine in Ordnung, Bilder aber abgelehnt; Runde 2 läuft seit 12:52 (Arme, Handgelenk, Hände im Sitzen, Bilder mit echter Haut) | 01.01. 12:10 |
+| Losgehen und Anhalten ohne Gleiten | PC-Agent | `figuren/koerper-zusammen` (eigener Commit, später) | `game/scripts/Stadtansicht.Koerper.cs`, nur Darstellung | Rechenprobe an allen acht Körpern läuft, noch nichts eingebaut | 01.01. 12:53 |
+| Kleidungszweig, Schultern und `alte-figuren-raus` in einem Stand, dazu Prüfsummen-Sperre gegen alte Körper | PC-Agent | `figuren/koerper-zusammen` (Leitstand, dc85a394b) | Figuren, Kleidung, Bärte, Räume, Bewegungen | zusammengeführt und geprüft, nichts verloren, lokal; Auflagen werden mit dem Ausbau erledigt, vier Tests waren zuletzt rot, Volltest nachts | 01.01. 12:13 |
+| Altes Figurenmodell ganz entfernen (`figuren/probe`, `figur_<volk>.glb`), im selben Paket | PC-Agent | `figuren/koerper-zusammen` | `game/scripts/Stadtansicht.*` (Figuren, Räume, Fuhrleute, Wachen), `FigurenBaukasten.cs`, Figurentests | Umbau im Code läuft seit 12:39; Kinder fehlen danach vorerst; Löschen auf Laufwerk D erst nach Einbau und Zeigen | 01.01. 12:12 |
 | Eigene Körper für Ork und Oger einsetzen | PC-Agent | `figuren/koerper-zusammen` | Ork, Oger | nach dem Ausbau des alten Modells | 01.01. 12:13 |
 | Nachtlauf: Handschuh-Messung, Volltests, Spielbilder und Ladezeit der neuen Körper | PC-Agent | mehrere | nur Messen und Testen | geplant, erst nach „Gute Nacht“ | 01.01. 12:10 |
 | Mönchskutte und Lumpen auf den neuen Körpern | PC-Agent | `figuren/kutte-lumpen` | Kleidung | angehalten | 01.01. 12:03 |
@@ -40,7 +43,6 @@
 | Kennung | Frage | Empfehlung |
 |---|---|---|
 | GS-14 | Goldschmiede Stufe 2 und 3 hochladen und mergen, sobald alle Prüfungen grün sind? | Ja |
-| AL-1 | Auftragsliste hochladen und Regeln mergen? | Ja |
 | SD-1 | Neues Strohdach: A, B oder C? | C |
 | LD-6 | Vorlagen für Bauen und Feuer schon am Ladebild laden (vorher Speicher messen)? | Ja |
 | LD-2 | Große Ladeschritte aufteilen? | Ja |
