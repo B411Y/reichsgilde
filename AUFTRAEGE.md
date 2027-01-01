@@ -1,6 +1,6 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 01.01.2027, 14:42 Uhr
+**Stand:** 01.01.2027, 14:43 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
@@ -38,14 +38,14 @@
 
 | Auftrag | wer | Branch | Dateien/Bereich | Stand | seit |
 |---|---|---|---|---|---|
-| Teamleitung und PC-Arbeit übernommen: Weg A | Vertreter, Astra; DeepSeek Free High | `oc/koerper-a` ab `figuren/koerper-zusammen` | Figuren, Tests, Baukasten | Acht Körper lokal eingebaut, Prüfung noch nicht frei. 186/189 gezielt grün. Ersatz bei fehlendem Fußnetz in Arbeit. KÖ-1, Bodenhub fern, Sitzfinger (3b), Achselnormalen, Lederschürze, Rechte und Altprotokolle offen. | 01.01. 14:01 |
+| Teamleitung und PC-Arbeit übernommen: Weg A | Vertreter, Astra; DeepSeek Venice High | `oc/koerper-a` ab `figuren/koerper-zusammen` | Figuren, Tests, Baukasten | Acht Körper lokal eingebaut, Prüfung noch nicht frei. 186/189 gezielt grün. Ersatz bei fehlendem Fußnetz in Arbeit. KÖ-1, Bodenhub fern, Sitzfinger (3b), Achselnormalen, Lederschürze, Rechte und Altprotokolle offen. | 01.01. 14:01 |
 | Raumhaltungen, Runde 1 von höchstens 2 | DeepSeek V4.1 Flash 1214 Free, High; Leitung und Prüfung Astra | `oc/raumhaltung` | Stehen und Sitzen der acht Körper, eigene Arbeitskopie | Vorbereitung geprüft: 392 synthetische Prüfungen grün, Handziel für alle acht korrigiert. Echte Sitzflächen und Haltungen erst nachts nach Freigabe. | 01.01. 14:26 |
 | Bilder und Folgearbeiten | Vertreter | noch offen | Figuren | Nach Prüfung Bilder, Lederschürze, Ork und Oger. Kutte und Lumpen nur auf neuen Körpern. | 01.01. 14:01 |
-| PA-1 Modellinventar | DeepSeek Free High | `oc/pa1` | 3D-Modelle | Bestandsaufnahme ab 252e4618e | 01.01. 14:42 |
-| PA-2 Dokumentation | DeepSeek Free High | `oc/pa2` | Dokumentation | Widersprüche und veraltete Angaben prüfen | 01.01. 14:42 |
-| PA-3 Testabdeckung | DeepSeek Free High | `oc/pa3` | Code und Tests | Statische Lückenanalyse | 01.01. 14:42 |
-| PA-4 Mehrspieler-Lobby | DeepSeek Free High | `oc/pa4` | Mehrspieler | Technische Vorbereitung | 01.01. 14:42 |
-| PA-5 Bewegungen | DeepSeek Free High | `oc/pa5` | Baukasten | Fehlende Bewegungen abgleichen | 01.01. 14:42 |
+| PA-1 Modellinventar | DeepSeek Venice High | `oc/pa1` | 3D-Modelle | Bestandsaufnahme ab 252e4618e | 01.01. 14:42 |
+| PA-2 Dokumentation | DeepSeek Venice High | `oc/pa2` | Dokumentation | Widersprüche und veraltete Angaben prüfen | 01.01. 14:42 |
+| PA-3 Testabdeckung | DeepSeek Venice High | `oc/pa3` | Code und Tests | Statische Lückenanalyse | 01.01. 14:42 |
+| PA-4 Mehrspieler-Lobby | DeepSeek Venice High | `oc/pa4` | Mehrspieler | Technische Vorbereitung | 01.01. 14:42 |
+| PA-5 Bewegungen | DeepSeek Venice High | `oc/pa5` | Baukasten | Fehlende Bewegungen abgleichen | 01.01. 14:42 |
 
 ## Wartet auf den Nutzer
 
