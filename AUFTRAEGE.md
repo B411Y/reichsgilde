@@ -16,21 +16,23 @@
 
 ## PC-Agent (Claude, Grafik-PC)
 
+**PAUSIERT seit 01.01. 13:46** auf Wunsch des Nutzers, weiter erst auf sein Wort. Es läuft nichts.
+
 | Auftrag | wer | Branch | Dateien/Bereich | Stand | seit |
 |---|---|---|---|---|---|
-| **Vorrang:** Neue Körper ins Spiel: neue Füße und neuer Gang für alle acht Körper | PC-Agent | `figuren/koerper-neu` | `game/assets/modelle/figuren/koerper` | Runde 1: Füße, Gang und Beine in Ordnung, Menschen vom Prüfer angenommen; Runde 3 läuft seit 13:19 (Unterarm Zwerg und Halbling, Elben im Stehen, Hände im Sitzen) | 01.01. 12:10 |
-| Losgehen und Anhalten ohne Gleiten | PC-Agent | `figuren/koerper-zusammen` (eigener Commit, später) | `game/scripts/Stadtansicht.Koerper.cs`, nur Darstellung | Studie beendet, kein Weg gut genug, nichts eingebaut; heutiger Übergang bleibt, eigene Anfangs- und Endschritte später nur auf Nutzerwunsch | 01.01. 12:53 |
-| Kleidungszweig, Schultern und `alte-figuren-raus` in einem Stand, dazu Prüfsummen-Sperre gegen alte Körper | PC-Agent | `figuren/koerper-zusammen` (Leitstand, 2b7b517ee) | Figuren, Kleidung, Bärte, Räume, Bewegungen | zusammengeführt und geprüft, nichts verloren, lokal; zwei Figurentests noch rot (Wollkittel zurückgestellt, Lederschürze nach dem Körpereinbau), Volltest nachts | 01.01. 12:13 |
-| Altes Figurenmodell ganz entfernen (`figuren/probe`, `figur_<volk>.glb`), im selben Paket | PC-Agent | `figuren/koerper-zusammen` | `game/scripts/Stadtansicht.*` (Figuren, Räume, Fuhrleute, Wachen), `FigurenBaukasten.cs`, Figurentests | Umbau im Code fertig, lokal (2b7b517ee), Prüfer hat Mängel gefunden, Nachbesserung läuft; alte Dateien werden danach im Zweig gelöscht; Kinder fehlen danach vorerst; Löschen auf Laufwerk D erst nach Einbau und Zeigen | 01.01. 12:12 |
-| Eigene Körper für Ork und Oger einsetzen | PC-Agent | `figuren/koerper-zusammen` | Ork, Oger | nach dem Ausbau des alten Modells | 01.01. 12:13 |
-| Nachtlauf: Handschuh-Messung, Volltests, Spielbilder und Ladezeit der neuen Körper | PC-Agent | mehrere | nur Messen und Testen | geplant, erst nach „Gute Nacht“ | 01.01. 12:10 |
-| Mönchskutte und Lumpen auf den neuen Körpern | PC-Agent | `figuren/kutte-lumpen` | Kleidung | angehalten | 01.01. 12:03 |
-| Vorgemerkt, jetzt nicht: falscher Schulterschatten am Wollkittel | PC-Agent | keiner | Kleidung | vorgemerkt | 01.01. 12:12 |
-| Tonsur nur noch bei menschlichen Mönchen | PC-Agent | `figuren/kutte-lumpen` | Frisuren | gebaut und geprüft, lokal; Volltest und Porträtbild nachts | 01.01. 11:44 |
-| Haar des Wagenverkäufers blendet nicht mit | PC-Agent | `rg/kleidung2` | Figuren mit Haar, Bart, Hut | behoben, lokal; Volltest und Spielbild nachts | 01.01. 06:34 |
-| Ladebild wartet auf Figuren, Daten fertig mitliefern | PC-Agent | `darstellung/laden-fertig` | Laden, Export | Code fertig, lokal; Messung verschoben | 01.01. 12:04 |
-| Fehler: geänderte Bewegungen nicht neu berechnet | PC-Agent | `fix/bewegungsschluessel` | Export-Ablage der Bewegungen | lokal; Volltest und echter Export offen | 01.01. 10:24 |
-| 3D-Handschuh beim Laden (Probe, Standard aus) | PC-Agent | `darstellung/laden-handschuh` | Ladebild | gebaut, lokal; Messung nachts, sichtbarer Start nur mit Ja des Nutzers | 01.01. 07:27 |
+| **Vorrang:** Neue Körper ins Spiel: neue Füße und neuer Gang für alle acht Körper | PC-Agent | `figuren/koerper-neu` | `game/assets/modelle/figuren/koerper` | **pausiert**, Stand davor: Runde 1: Füße, Gang und Beine in Ordnung, Menschen vom Prüfer angenommen; Runde 3 läuft seit 13:19 (Unterarm Zwerg und Halbling, Elben im Stehen, Hände im Sitzen) | 01.01. 12:10 |
+| Losgehen und Anhalten ohne Gleiten | PC-Agent | `figuren/koerper-zusammen` (eigener Commit, später) | `game/scripts/Stadtansicht.Koerper.cs`, nur Darstellung | **pausiert**, Stand davor: Studie beendet, kein Weg gut genug, nichts eingebaut; heutiger Übergang bleibt, eigene Anfangs- und Endschritte später nur auf Nutzerwunsch | 01.01. 12:53 |
+| Kleidungszweig, Schultern und `alte-figuren-raus` in einem Stand, dazu Prüfsummen-Sperre gegen alte Körper | PC-Agent | `figuren/koerper-zusammen` (Leitstand, 2b7b517ee) | Figuren, Kleidung, Bärte, Räume, Bewegungen | **pausiert**, Stand davor: zusammengeführt und geprüft, nichts verloren, lokal; zwei Figurentests noch rot (Wollkittel zurückgestellt, Lederschürze nach dem Körpereinbau), Volltest nachts | 01.01. 12:13 |
+| Altes Figurenmodell ganz entfernen (`figuren/probe`, `figur_<volk>.glb`), im selben Paket | PC-Agent | `figuren/koerper-zusammen` | `game/scripts/Stadtansicht.*` (Figuren, Räume, Fuhrleute, Wachen), `FigurenBaukasten.cs`, Figurentests | **pausiert**, Stand davor: Umbau im Code fertig, lokal (2b7b517ee), Prüfer hat Mängel gefunden, Nachbesserung läuft; alte Dateien werden danach im Zweig gelöscht; Kinder fehlen danach vorerst; Löschen auf Laufwerk D erst nach Einbau und Zeigen | 01.01. 12:12 |
+| Eigene Körper für Ork und Oger einsetzen | PC-Agent | `figuren/koerper-zusammen` | Ork, Oger | **pausiert**, Stand davor: nach dem Ausbau des alten Modells | 01.01. 12:13 |
+| Nachtlauf: Handschuh-Messung, Volltests, Spielbilder und Ladezeit der neuen Körper | PC-Agent | mehrere | nur Messen und Testen | **pausiert**, Stand davor: geplant, erst nach „Gute Nacht“ | 01.01. 12:10 |
+| Mönchskutte und Lumpen auf den neuen Körpern | PC-Agent | `figuren/kutte-lumpen` | Kleidung | **pausiert**, Stand davor: angehalten | 01.01. 12:03 |
+| Vorgemerkt, jetzt nicht: falscher Schulterschatten am Wollkittel | PC-Agent | keiner | Kleidung | **pausiert**, Stand davor: vorgemerkt | 01.01. 12:12 |
+| Tonsur nur noch bei menschlichen Mönchen | PC-Agent | `figuren/kutte-lumpen` | Frisuren | **pausiert**, Stand davor: gebaut und geprüft, lokal; Volltest und Porträtbild nachts | 01.01. 11:44 |
+| Haar des Wagenverkäufers blendet nicht mit | PC-Agent | `rg/kleidung2` | Figuren mit Haar, Bart, Hut | **pausiert**, Stand davor: behoben, lokal; Volltest und Spielbild nachts | 01.01. 06:34 |
+| Ladebild wartet auf Figuren, Daten fertig mitliefern | PC-Agent | `darstellung/laden-fertig` | Laden, Export | **pausiert**, Stand davor: Code fertig, lokal; Messung verschoben | 01.01. 12:04 |
+| Fehler: geänderte Bewegungen nicht neu berechnet | PC-Agent | `fix/bewegungsschluessel` | Export-Ablage der Bewegungen | **pausiert**, Stand davor: lokal; Volltest und echter Export offen | 01.01. 10:24 |
+| 3D-Handschuh beim Laden (Probe, Standard aus) | PC-Agent | `darstellung/laden-handschuh` | Ladebild | **pausiert**, Stand davor: gebaut, lokal; Messung nachts, sichtbarer Start nur mit Ja des Nutzers | 01.01. 07:27 |
 
 ## Vertreter (OpenCode, Grafik-PC; nur für Notfall oder ausdrücklichen Nebenauftrag)
 
