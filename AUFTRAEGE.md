@@ -48,7 +48,7 @@
 | PA-5 Bewegungen | DeepSeek Venice High, Prüfung Astra | `oc/pa5` | Baukasten | Inventar mit 19 Tätigkeitsgruppen fertig. Werkzeugwerte für Ziehen 8/8, Tragen 2/8, Hacken 1/8; keine neuen Animationen. | 01.01. 14:42 |
 | KW-A Marktwege | Astra Mittel / DeepSeek Venice High | `oc/karren-wege` | Kern, Darstellung | Handkarrenwege am Alten Markt und Neumarkt lokal in Prüfung. Spielprüfung offen. | 01.01. 15:29 |
 | KW-B Passanten | Astra Mittel / DeepSeek Venice High | `oc/karren-passanten` | Stadtansicht, Passanten | Anfahrvorschau statisch bestätigt. Brücken, Ufer und Seitenschritt am Wegrand in Nacharbeit. Dauerblockaden offen. | 01.01. 19:44 |
-| KW-C Zielwechsel | Astra Mittel / DeepSeek Venice High | `oc/karren-ziel` | Karrenbefehle, Fahrt | Drei Korrekturen in Nachprüfung. Ringziel und Bedienung offen. | 01.01. 19:44 |
+| KW-C Zielwechsel | Astra Mittel / DeepSeek Venice High | `oc/karren-ziel` | Karrenbefehle, Fahrt | Drei Korrekturen statisch bestätigt. Heumarkt als neues Ziel in Arbeit, Bedienung offen. | 01.01. 19:44 |
 | D-1 Speicherplatz | DeepSeek Venice High, Prüfung Astra | keiner | Projektdaten auf D | Neun Godot-Importcaches geprüft, 24,55 GiB logisch. D-2 offen. Nichts gelöscht. | 01.01. 19:49 |
 | KH-A Karren und Handel | Astra Mittel / DeepSeek Venice High | `oc/karren-handel` | Bedienung, Oberfläche, Stadtansicht (Karrenzielwahl) | TEST-1 verbraucht. Wasser auf Hoch, keine UI-Belege. Argumentübergabe offline korrigiert, kein Neustart. | 01.01. 17:41 |
 
