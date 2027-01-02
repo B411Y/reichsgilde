@@ -50,7 +50,7 @@
 | KW-B Passanten | Astra Mittel / DeepSeek Venice High | `oc/karren-passanten` | Stadtansicht, Passanten | Mischverkehr und Anfahrzählung statisch bestätigt. Halt im Meter vor stehenden Wagen in Nacharbeit. Dauerblockaden offen. | 01.01. 19:44 |
 | KW-C Zielwechsel | Astra Mittel / DeepSeek Venice High | `oc/karren-ziel` | Karrenbefehle, Fahrt | Mehrfachwechsel und Bildzeit nach Verkauf statisch bestätigt. 48 gezielte Tests grün. Bedienung und Spielprüfung offen. | 01.01. 19:44 |
 | D-1 Speicherplatz | DeepSeek Venice High, Prüfung Astra | keiner | Projektdaten auf D | Abgeschlossen. D-2 C: Nichts löschen. Alle neun Godot-Importcaches bleiben erhalten. | 01.01. 19:49 |
-| KH-A Karren und Handel | Astra Mittel / DeepSeek Venice High | `oc/karren-handel` | Bedienung, Oberfläche, Stadtansicht, Kern (Wagenziele) | Freie Wartepunkte in Prüfung, 152 gezielte Tests grün. Reservierungen bei Anschlussfahrten in Arbeit. TEST-1 verbraucht. | 01.01. 17:41 |
+| KH-A Karren und Handel | Astra Mittel / DeepSeek Venice High | `oc/karren-handel` | Bedienung, Oberfläche, Stadtansicht, Kern (Wagenziele) | Wohnhauskorrekturen statisch bestätigt. Freie Wartepunkte: Kartenwahl, Zufahrt, Ringanschlüsse und Folgefahrten in Nacharbeit. TEST-1 verbraucht. | 01.01. 17:41 |
 
 ## Wartet auf den Nutzer
 
