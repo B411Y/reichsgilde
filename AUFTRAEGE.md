@@ -1,6 +1,6 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 02.01.2027, 02:31 Uhr
+**Stand:** 02.01.2027, 02:35 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
@@ -50,7 +50,7 @@
 | KW-B Passanten | Astra Mittel / DeepSeek Venice High | `oc/karren-passanten` | Stadtansicht, Passanten | Kontaktposition im Code bestätigt. Tests für Richtungswechsel und erneute Berührung in Nacharbeit. Dauerblockaden offen. | 01.01. 19:44 |
 | KW-C Zielwechsel | Astra Mittel / DeepSeek Venice High | `oc/karren-ziel` | Karrenbefehle, Fahrt | Mehrfachwechsel und Bildzeit nach Verkauf statisch bestätigt. 48 gezielte Tests grün. Bedienung und Spielprüfung offen. | 01.01. 19:44 |
 | D-1 Speicherplatz | DeepSeek Venice High, Prüfung Astra | keiner | Projektdaten auf D | Abgeschlossen. D-2 C: Nichts löschen. Alle neun Godot-Importcaches bleiben erhalten. | 01.01. 19:49 |
-| KH-A Karren und Handel | Astra Mittel / DeepSeek Venice High | `oc/karren-handel` | Bedienung, Oberfläche, Stadtansicht, Kern (Wagenziele) | Wohnhauskorrekturen statisch bestätigt. Freie Wartepunkte: Kartenwahl, Zufahrt, Ringanschlüsse und Folgefahrten in Nacharbeit. TEST-1 verbraucht. | 01.01. 17:41 |
+| KH-A Karren und Handel | Astra Mittel / DeepSeek Venice High | `oc/karren-handel` | Bedienung, Oberfläche, Stadtansicht, Kern (Wagenziele) | 166 gezielte Tests grün. Kartenwahl, Zufahrten und Anschlussfahrten in Nachprüfung. Zielwechsel unterwegs noch getrennt. TEST-1 verbraucht. | 01.01. 17:41 |
 
 ## Wartet auf den Nutzer
 
