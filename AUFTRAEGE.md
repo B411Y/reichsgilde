@@ -12,9 +12,9 @@
 
 | Auftrag | wer | Branch | Dateien/Bereich | Stand | seit |
 |---|---|---|---|---|---|
-| 1. Körperform Zwerg, Zwergin, Halbling, Halblingsfrau: weicher Nacken-Schulter-Übergang, dünnere Arme, Männer breitere Schultern, Frauen Schultern senken | PC | `oc/koerper-a` | Körpermodelle | läuft, erst Vorschaubilder an den Nutzer | 02.01. |
+| 1. Körperform Zwerg, Zwergin, Halbling, Halblingsfrau: weicher Nacken-Schulter-Übergang, dünnere Arme, Männer breitere Schultern, Frauen Schultern senken | PC | `oc/koerper-a` | Körpermodelle | beauftragt, Bestätigung des PC steht aus, erst Vorschaubilder an den Nutzer | 02.01. |
 | 2. Raumhaltungen Menschen und Elben, Zwerge und Halblinge nach der neuen Form | PC | zu bestätigen | Stehen und Sitzen in Räumen | läuft | 02.01. |
-| 3. Nebenesse der Goldschmiede durch kleinere Fassung der neuen Esse ersetzen | PC | zu bestätigen | Goldschmiede | läuft | 02.01. |
+| 3. Nebenesse der Goldschmiede durch kleinere Fassung der neuen Esse ersetzen | PC | zu bestätigen | Goldschmiede | beauftragt, Bestätigung des PC steht aus | 02.01. |
 | 4. Passanten an Karren (Fehlerbehebung) | PC | zu bestätigen | Passanten, Karren | läuft | 02.01. |
 | LÖ-3 (Ja): 50 alte Dateien | PC | `oc/koerper-a` | alte Figurendateien | nach den Raumhaltungen | 02.01. |
 | Strohdach C als 3D-Modell | NAS | `modelle/strohdach-3d` | Strohdach | läuft | 02.01. |
@@ -22,6 +22,8 @@
 | Danach auf den neuen Körpern: KB-1 (Probe mit Gedrängeprüfung), NO-3 Nonne (Kragen und Schleier enger), AE-2 schwingende Ärmel, KL-52 Eisenhut mit weicherem Haar beim Menschenmann, BA-8 Dreizopf glätten, KL-51 Botentasche | PC | zu bestätigen | Figuren, Kleidung | danach | 02.01. |
 | Nebenher: VK-13 höchstens 2 Spielstunden Wartezeit, LD-2 | PC | zu bestätigen | Tor, Laden | danach | 02.01. |
 | SH-1 und LD-6 (erst Speicher messen) | PC | zu bestätigen | Messen, Laden | nachts nach „Gute Nacht“ | 02.01. |
+| Linux-Probe des fertig berechneten Spielpakets | Teamleiter | keiner | Test auf der NAS | wartet auf das Paket vom PC (Nachtlauf) | 01.01. 09:49 |
+| Merge-Frage Kleidungspaket | Teamleiter | `rg/kleidung2` | Kleidung der Figuren | zurückgestellt, bis die neuen Körper drin sind | 01.01. 12:04 |
 
 **Entschieden:** GS-14 Nein, noch nicht (Goldschmiede nicht mergen, erst die neue Nebenesse zeigen und neu fragen). PA-10 später. SD-1 = C. Die Forgejo-Testläufe macht der Nutzer später.
 
