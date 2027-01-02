@@ -1,6 +1,6 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 02.01.2027, 14:40 Uhr
+**Stand:** 02.01.2027, 19:12 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
@@ -12,8 +12,8 @@
 
 | Auftrag | wer | Branch | Dateien/Bereich | Stand | seit |
 |---|---|---|---|---|---|
-| Strohdach C als 3D-Modell | NAS | `modelle/strohdach-3d` | Strohdach | läuft: erste Probe von beiden Prüfern abgelehnt, Nachbesserung | 02.01. |
-| Gras-Probe A/B/C (GR-1) | NAS | `versuch/gras-probe` | Gras, Wind, Wegbüschel | läuft, höchstens 0,2 ms mehr (GR-2 Nein), Ultra und Hoch | 02.01. |
+| Strohdach C als 3D-Modell | NAS | `modelle/strohdach-3d` | Strohdach | Runde 3 fertig, lokal 6b5903774, Volltest lief auf Runde 2; Vorschau beim Nutzer (SD-3); Spielbilder und Messung nachts am PC | 02.01. |
+| Gras-Probe A/B/C (GR-1) | NAS | `versuch/gras-probe` | Gras, Wind, Wegbüschel | gemalte Fassung fertig, lokal 952b63476; Spielbilder, Filme und Messung nachts am PC | 02.01. |
 | Nachprüfung der vier Karrenstände | NAS | `sicherung/karren-*-0201` | Karren | fertig: Handel und Ziel grün, Passanten überholt, Wege rot und nicht zu übernehmen; Zusammenführung nach den neuen Körpern | 02.01. |
 | Danach auf den neuen Körpern: KB-1 (Probe mit Gedrängeprüfung), NO-3 Nonne (Kragen und Schleier enger), AE-2 schwingende Ärmel, KL-52 Eisenhut mit weicherem Haar beim Menschenmann, BA-8 Dreizopf glätten, KL-51 Botentasche | PC | zu bestätigen | Figuren, Kleidung | danach | 02.01. |
 | Nebenher: LD-2 | PC | zu bestätigen | Tor, Laden | danach | 02.01. |
@@ -21,7 +21,7 @@
 | Linux-Probe des fertig berechneten Spielpakets | Teamleiter | keiner | Test auf der NAS | wartet auf das Paket vom PC (Nachtlauf) | 01.01. 09:49 |
 | Merge-Frage Kleidungspaket | Teamleiter | `rg/kleidung2` | Kleidung der Figuren | zurückgestellt, bis die neuen Körper drin sind | 01.01. 12:04 |
 
-**Entschieden:** GS-14 Nein, noch nicht (Goldschmiede nicht mergen, erst die neue Nebenesse zeigen und neu fragen). PA-10 später. SD-1 = C. Die Forgejo-Testläufe macht der Nutzer später. NE-1 Ja, HK-1 A (alle 1,6 als Probe), HK-3 A (Halbling Griff 58 cm), HK-4 A (Plane bleibt), SL-1 Ja, GS-15 Ja (passende Werkstücke), SD-2 Ja, VK-13 Nein, VK-14 Ja als Probe, KT-1 Ja als Probe, PF-1 Ja, KF-1 B (noch eine Runde an der Achselmulde Zwerg und Halbling), GR-1 Ja, GR-2 Nein, GR-4 Ja. Handkarren wird immer geschoben, nie gezogen. Keins davon ist ein Merge-Ja.
+**Entschieden:** GS-14 Nein, noch nicht (Goldschmiede nicht mergen, erst die neue Nebenesse zeigen und neu fragen). PA-10 später. SD-1 = C. Die Forgejo-Testläufe macht der Nutzer später. NE-1 Ja, HK-1 A (alle 1,6 als Probe), HK-3 A (Halbling Griff 58 cm), HK-4 A (Plane bleibt), SL-1 Ja, GS-15 Ja (passende Werkstücke), SD-2 Ja, VK-13: am Tor höchstens 2 Spielstunden Wartezeit (nicht 6), VK-14 Ja als Probe, KT-1 Ja als Probe, PF-1 Ja, KF-1 B (noch eine Runde an der Achselmulde Zwerg und Halbling), GR-1 Ja, GR-2 Nein, GR-4 Ja. Handkarren wird immer geschoben, nie gezogen. Keins davon ist ein Merge-Ja. Auf der NAS keine Arbeiten mehr mit der Grafikkarte (Nutzer, 02.01.2027).
 
 ## PC-Agent (Claude, Grafik-PC)
 
@@ -76,6 +76,8 @@
 | Kennung | Frage | Empfehlung |
 |---|---|---|
 | GS-14 | Goldschmiede mergen? Wird erst nach dem Nachtlauf neu gefragt | noch keine |
+| KF-2 | Neue Körperform der vier übernehmen und Kleidung anpassen? | Ja |
+| SD-3 | Strohdach in dieser Art weiter? | A |
 | Forgejo | Testläufe in Forgejo (macht der Nutzer später) | keine |
 | GG-10 | Erst nach dem Nachtfilm | noch keine |
 
