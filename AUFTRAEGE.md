@@ -1,6 +1,6 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 02.01.2027, 07:28 Uhr
+**Stand:** 02.01.2027, 14:40 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
@@ -8,24 +8,20 @@
 
 ## Teamleiter (Claude, NAS)
 
-**Stand 02.01.2027:** Vertretung durch OpenCode beendet, Teamleiter und PC arbeiten wieder. #751 ist gemergt (`main` 252e4618e), kein PR offen, kein Merge-Ja offen. Leitstand neue Körper: `oc/koerper-a`, e5b1b0c07.
+**Stand 02.01.2027:** Vertretung durch OpenCode beendet, Teamleiter und PC arbeiten wieder. #751 ist gemergt (`main` 252e4618e), kein PR offen, kein Merge-Ja offen. Leitstand neue Körper: `oc/koerper-a`, 22259a874.
 
 | Auftrag | wer | Branch | Dateien/Bereich | Stand | seit |
 |---|---|---|---|---|---|
-| 1. Körperform Zwerg, Zwergin, Halbling, Halblingsfrau: weicher Nacken-Schulter-Übergang, dünnere Arme, Männer breitere Schultern, Frauen Schultern senken | PC | `oc/koerper-a` | Körpermodelle | beauftragt, Bestätigung des PC steht aus, erst Vorschaubilder an den Nutzer | 02.01. |
-| 2. Raumhaltungen Menschen und Elben, Zwerge und Halblinge nach der neuen Form | PC | zu bestätigen | Stehen und Sitzen in Räumen | läuft | 02.01. |
-| 3. Nebenesse der Goldschmiede durch kleinere Fassung der neuen Esse ersetzen | PC | zu bestätigen | Goldschmiede | beauftragt, Bestätigung des PC steht aus | 02.01. |
-| 4. Passanten an Karren (Fehlerbehebung) | PC | zu bestätigen | Passanten, Karren | läuft | 02.01. |
-| LÖ-3 (Ja): 50 alte Dateien | PC | `oc/koerper-a` | alte Figurendateien | nach den Raumhaltungen | 02.01. |
-| Strohdach C als 3D-Modell | NAS | `modelle/strohdach-3d` | Strohdach | läuft | 02.01. |
-| Nachprüfung der vier Karrenstände | NAS | `sicherung/karren-*-0201` | Karren | läuft | 02.01. |
+| Strohdach C als 3D-Modell | NAS | `modelle/strohdach-3d` | Strohdach | läuft: erste Probe von beiden Prüfern abgelehnt, Nachbesserung | 02.01. |
+| Gras-Probe A/B/C (GR-1) | NAS | `versuch/gras-probe` | Gras, Wind, Wegbüschel | läuft, höchstens 0,2 ms mehr (GR-2 Nein), Ultra und Hoch | 02.01. |
+| Nachprüfung der vier Karrenstände | NAS | `sicherung/karren-*-0201` | Karren | fertig: Handel und Ziel grün, Passanten überholt, Wege rot und nicht zu übernehmen; Zusammenführung nach den neuen Körpern | 02.01. |
 | Danach auf den neuen Körpern: KB-1 (Probe mit Gedrängeprüfung), NO-3 Nonne (Kragen und Schleier enger), AE-2 schwingende Ärmel, KL-52 Eisenhut mit weicherem Haar beim Menschenmann, BA-8 Dreizopf glätten, KL-51 Botentasche | PC | zu bestätigen | Figuren, Kleidung | danach | 02.01. |
 | Nebenher: VK-13 höchstens 2 Spielstunden Wartezeit, LD-2 | PC | zu bestätigen | Tor, Laden | danach | 02.01. |
 | SH-1 und LD-6 (erst Speicher messen) | PC | zu bestätigen | Messen, Laden | nachts nach „Gute Nacht“ | 02.01. |
 | Linux-Probe des fertig berechneten Spielpakets | Teamleiter | keiner | Test auf der NAS | wartet auf das Paket vom PC (Nachtlauf) | 01.01. 09:49 |
 | Merge-Frage Kleidungspaket | Teamleiter | `rg/kleidung2` | Kleidung der Figuren | zurückgestellt, bis die neuen Körper drin sind | 01.01. 12:04 |
 
-**Entschieden:** GS-14 Nein, noch nicht (Goldschmiede nicht mergen, erst die neue Nebenesse zeigen und neu fragen). PA-10 später. SD-1 = C. Die Forgejo-Testläufe macht der Nutzer später.
+**Entschieden:** GS-14 Nein, noch nicht (Goldschmiede nicht mergen, erst die neue Nebenesse zeigen und neu fragen). PA-10 später. SD-1 = C. Die Forgejo-Testläufe macht der Nutzer später. NE-1 Ja, HK-1 A (alle 1,6 als Probe), HK-3 A (Halbling Griff 58 cm), HK-4 A (Plane bleibt), SL-1 Ja, GS-15 Ja (passende Werkstücke), SD-2 Ja, VK-13 Nein, VK-14 Ja als Probe, KT-1 Ja als Probe, PF-1 Ja, KF-1 B (noch eine Runde an der Achselmulde Zwerg und Halbling), GR-1 Ja, GR-2 Nein, GR-4 Ja. Handkarren wird immer geschoben, nie gezogen. Keins davon ist ein Merge-Ja.
 
 ## PC-Agent (Claude, Grafik-PC)
 
@@ -78,17 +74,16 @@
 
 | Kennung | Frage | Empfehlung |
 |---|---|---|
-| GS-15 | Goldbarren auf Amboss und Herd deutlich kleiner? | Ja |
-| SD-2 | Neues Strohdach auf alle Strohhäuser, wenn es gefällt? | Ja |
+| GS-14 | Goldschmiede mergen? Wird erst nach dem Nachtlauf neu gefragt | noch keine |
 | Forgejo | Testläufe in Forgejo (macht der Nutzer später) | keine |
 | GG-10 | Erst nach dem Nachtfilm | noch keine |
 
 ## Als Nächstes
 
-1. Bei Übernahme zuerst lokale Arbeitskopien sichern, Teil 19 und Einbau 17 prüfen. Neue Körper lokal eingebaut, Sichtprüfung offen. Keine Löschung ohne eigenes Ja zur genauen Liste.
-2. Raumhaltungen separat vorbereiten und prüfen. Messungen und Spielstarts erst nachts nach „Gute Nacht“.
-3. Geprüfte Bilder zeigen. Zwerg und Halbling (Männer) seitlich und im Gang erst mit korrigierter Hose.
-4. Lederschürze, Ork und Oger einsetzen. Kutte und Lumpen nur auf neuen Körpern. Parallel sind PA-1 bis PA-5 freigegeben.
+1. Körperform fertig (Mulde, rechte Achsel der Frauen), dann Kleidung.
+2. Strohdach und Gras-Probe zeigen.
+3. Wagen ineinander, dann VK-14, dann Trab.
+4. Nachtlauf erst nach „Gute Nacht“.
 
 ## Zuletzt fertig (gemergt, höchstens zehn)
 
