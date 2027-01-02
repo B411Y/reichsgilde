@@ -67,17 +67,10 @@
 
 | Kennung | Frage | Empfehlung |
 |---|---|---|
-| GS-14 | Goldschmiede Stufe 2 und 3 hochladen und mergen, sobald alle Prüfungen grün sind? | Ja |
-| SD-1 | Neues Strohdach: A, B oder C? | C |
-| LD-6 | Vorlagen für Bauen und Feuer schon am Ladebild laden (vorher Speicher messen)? | Ja |
-| LD-2 | Große Ladeschritte aufteilen? | Ja |
-| KL-51 | Aussehen der Botentasche | Ja |
-| KL-52 | Aussehen des Eisenhuts | Ja |
-| BA-8 | Form des Dreizopf-Barts | Ja |
-| NO-3 | Nonne | Ja |
-| AE-2 | Sollen weite Ärmel schwingen? | Ja |
-| VK-13 | Höchstens sechs Spielstunden Wartezeit am Tor? | Ja |
-| SH-1 | Ersten Start mit leerem Shader-Speicher messen? | Ja |
+| GS-15 | Goldbarren auf Amboss und Herd deutlich kleiner? | Ja |
+| SD-2 | Neues Strohdach auf alle Strohhäuser, wenn es gefällt? | Ja |
+| Forgejo | Testläufe in Forgejo (macht der Nutzer später) | keine |
+| GG-10 | Erst nach dem Nachtfilm | noch keine |
 
 ## Als Nächstes
 
