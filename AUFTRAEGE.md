@@ -1,6 +1,6 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 02.01.2027, 02:53 Uhr
+**Stand:** 02.01.2027, 03:18 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
@@ -46,7 +46,7 @@
 | PA-3 Testabdeckung | DeepSeek Venice High, Prüfung Astra | `oc/pa3` | Code und Tests | Statische Analyse fertig. Acht Testlücken, vorrangig Zeitwerte, Spielstände und Befehle. Keine Laufzeitprüfung. | 01.01. 14:42 |
 | PA-4 Mehrspieler-Lobby | DeepSeek Venice High, Prüfung Astra | `oc/pa4` | Mehrspieler | Technische Vorbereitung fertig, Stichprobe geprüft. Platzvergabe und individuelle Würfe vorgeschlagen. Keine Implementierung. | 01.01. 14:42 |
 | PA-5 Bewegungen | DeepSeek Venice High, Prüfung Astra | `oc/pa5` | Baukasten | Inventar mit 19 Tätigkeitsgruppen fertig. Werkzeugwerte für Ziehen 8/8, Tragen 2/8, Hacken 1/8; keine neuen Animationen. | 01.01. 14:42 |
-| KW-A Marktwege | Astra Mittel / DeepSeek Venice High | `oc/karren-wege` | Kern, Darstellung | Erste Begegnung auf dem Platz, verdeckte Fahrt und Vorrang nach Umbenennen und Laden in Nacharbeit. Wartezeiten in Darstellung und Kern weichen teils ab. | 01.01. 15:29 |
+| KW-A Marktwege | Astra Mittel / DeepSeek Venice High | `oc/karren-wege` | Kern, Darstellung | 94 gezielte Tests grün. Platzbegegnung, verdeckte Fahrt und Vorrang nach Laden in Nachprüfung. Wartezeiten in Darstellung und Kern weichen teils ab. | 01.01. 15:29 |
 | KW-B Passanten | Astra Mittel / DeepSeek Venice High | `oc/karren-passanten` | Stadtansicht, Passanten | Freier Umweg bei vorbeifahrenden Wagen im Test ungenutzt. Sichere Umgehung mit Bewegungsvorschau in Arbeit. | 01.01. 19:44 |
 | KW-C Zielwechsel | Astra Mittel / DeepSeek Venice High | `oc/karren-ziel` | Karrenbefehle, Fahrt | Mehrfachwechsel und Bildzeit nach Verkauf statisch bestätigt. 48 gezielte Tests grün. Bedienung und Spielprüfung offen. | 01.01. 19:44 |
 | D-1 Speicherplatz | DeepSeek Venice High, Prüfung Astra | keiner | Projektdaten auf D | Abgeschlossen. D-2 C: Nichts löschen. Alle neun Godot-Importcaches bleiben erhalten. | 01.01. 19:49 |
