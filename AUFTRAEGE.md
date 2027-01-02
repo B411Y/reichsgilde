@@ -16,14 +16,14 @@
 
 ## PC-Agent (Claude, Grafik-PC)
 
-**PAUSIERT seit 01.01. 13:46** auf Wunsch des Nutzers, weiter erst auf sein Wort. Es läuft nichts.
+**Wieder in Arbeit seit 02.01.** Stopp vom Nutzer aufgehoben. Spielstarts, Messungen und Volltests erst nach „Gute Nacht“.
 
 | Auftrag | wer | Branch | Dateien/Bereich | Stand | seit |
 |---|---|---|---|---|---|
-| **Vorrang:** Neue Körper ins Spiel: neue Füße und neuer Gang für alle acht Körper | PC-Agent | `figuren/koerper-neu` | `game/assets/modelle/figuren/koerper` | **pausiert**, Stand davor: Runde 1: Füße, Gang und Beine in Ordnung, Menschen vom Prüfer angenommen; Runde 3 läuft seit 13:19 (Unterarm Zwerg und Halbling, Elben im Stehen, Hände im Sitzen) | 01.01. 12:10 |
+| **Vorrang:** Neue Körper ins Spiel: neue Füße und neuer Gang für alle acht Körper | PC-Agent | `figuren/koerper-neu` | `game/assets/modelle/figuren/koerper` | **läuft:** Stand der Vertretung (`oc/koerper-a`) wird unabhängig geprüft, danach ein gemeinsamer Leitstand | 02.01. |
 | Losgehen und Anhalten ohne Gleiten | PC-Agent | `figuren/koerper-zusammen` (eigener Commit, später) | `game/scripts/Stadtansicht.Koerper.cs`, nur Darstellung | **pausiert**, Stand davor: Studie beendet, kein Weg gut genug, nichts eingebaut; heutiger Übergang bleibt, eigene Anfangs- und Endschritte später nur auf Nutzerwunsch | 01.01. 12:53 |
 | Kleidungszweig, Schultern und `alte-figuren-raus` in einem Stand, dazu Prüfsummen-Sperre gegen alte Körper | PC-Agent | `figuren/koerper-zusammen` (Leitstand, 2b7b517ee) | Figuren, Kleidung, Bärte, Räume, Bewegungen | **pausiert**, Stand davor: zusammengeführt und geprüft, nichts verloren, lokal; zwei Figurentests noch rot (Wollkittel zurückgestellt, Lederschürze nach dem Körpereinbau), Volltest nachts | 01.01. 12:13 |
-| Altes Figurenmodell ganz entfernen (`figuren/probe`, `figur_<volk>.glb`), im selben Paket | PC-Agent | `figuren/koerper-zusammen` | `game/scripts/Stadtansicht.*` (Figuren, Räume, Fuhrleute, Wachen), `FigurenBaukasten.cs`, Figurentests | **pausiert**, Stand davor: Umbau im Code fertig, lokal (2b7b517ee), Prüfer hat Mängel gefunden, Nachbesserung läuft; alte Dateien werden danach im Zweig gelöscht; Kinder fehlen danach vorerst; Löschen auf Laufwerk D erst nach Einbau und Zeigen | 01.01. 12:12 |
+| Altes Figurenmodell ganz entfernen (`figuren/probe`, `figur_<volk>.glb`), im selben Paket | PC-Agent | `figuren/koerper-zusammen` | `game/scripts/Stadtansicht.*` (Figuren, Räume, Fuhrleute, Wachen), `FigurenBaukasten.cs`, Figurentests | **läuft:** Ausbau liegt in `oc/koerper-a`, wird geprüft; gelöscht wird nur mit Ja des Nutzers | 02.01. |
 | Eigene Körper für Ork und Oger einsetzen | PC-Agent | `figuren/koerper-zusammen` | Ork, Oger | **pausiert**, Stand davor: nach dem Ausbau des alten Modells | 01.01. 12:13 |
 | Nachtlauf: Handschuh-Messung, Volltests, Spielbilder und Ladezeit der neuen Körper | PC-Agent | mehrere | nur Messen und Testen | **pausiert**, Stand davor: geplant, erst nach „Gute Nacht“ | 01.01. 12:10 |
 | Mönchskutte und Lumpen auf den neuen Körpern | PC-Agent | `figuren/kutte-lumpen` | Kleidung | **pausiert**, Stand davor: angehalten | 01.01. 12:03 |
