@@ -16,7 +16,7 @@
 | Gras-Probe A/B/C (GR-1) | NAS | `versuch/gras-probe` | Gras, Wind, Wegbüschel | läuft, höchstens 0,2 ms mehr (GR-2 Nein), Ultra und Hoch | 02.01. |
 | Nachprüfung der vier Karrenstände | NAS | `sicherung/karren-*-0201` | Karren | fertig: Handel und Ziel grün, Passanten überholt, Wege rot und nicht zu übernehmen; Zusammenführung nach den neuen Körpern | 02.01. |
 | Danach auf den neuen Körpern: KB-1 (Probe mit Gedrängeprüfung), NO-3 Nonne (Kragen und Schleier enger), AE-2 schwingende Ärmel, KL-52 Eisenhut mit weicherem Haar beim Menschenmann, BA-8 Dreizopf glätten, KL-51 Botentasche | PC | zu bestätigen | Figuren, Kleidung | danach | 02.01. |
-| Nebenher: VK-13 höchstens 2 Spielstunden Wartezeit, LD-2 | PC | zu bestätigen | Tor, Laden | danach | 02.01. |
+| Nebenher: LD-2 | PC | zu bestätigen | Tor, Laden | danach | 02.01. |
 | SH-1 und LD-6 (erst Speicher messen) | PC | zu bestätigen | Messen, Laden | nachts nach „Gute Nacht“ | 02.01. |
 | Linux-Probe des fertig berechneten Spielpakets | Teamleiter | keiner | Test auf der NAS | wartet auf das Paket vom PC (Nachtlauf) | 01.01. 09:49 |
 | Merge-Frage Kleidungspaket | Teamleiter | `rg/kleidung2` | Kleidung der Figuren | zurückgestellt, bis die neuen Körper drin sind | 01.01. 12:04 |
