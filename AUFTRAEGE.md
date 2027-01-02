@@ -1,10 +1,10 @@
 # Auftragsliste Reichsgilde
 
-**Stand:** 02.01.2027, 06:29 Uhr
+**Stand:** 02.01.2027, 06:35 Uhr
 
 „Zu bestätigen“ heißt: aus dem Tagebuch nicht sicher belegt. „Lokal“ heißt: noch nicht auf GitHub.
 
-**Vertretung aktiv:** Teamleiter und PC-Agent pausieren bis zur Rückmeldung des Nutzers. Die Vertretung übernimmt die Figurenarbeiten des PC-Agenten exklusiv, einschließlich `game/scripts/Stadtansicht.*`. Alle übrigen Arbeiten ruhen. Die Abschnitte der beiden Sitzungen zeigen den Übergabestand.
+**Vertretung beendet:** Alle vier Unteragenten am 02.01. um 06:32 auf Nutzerwunsch gestoppt. Vertreter pausiert bis zur ausdrücklichen Reaktivierung als Mitarbeiter. PC-Agent nicht reaktiviert. Teamleiter: vor Fortsetzung `Austausch/vertreter/UEBERGABE_TEAMLEITER_2027-01-02.md` lesen und die lokalen Änderungen auf dem Grafik-PC einschließlich neuer Dateien sichern. Keine Spielzweige veröffentlicht oder zusammengeführt.
 
 ## Teamleiter (Claude, NAS)
 
@@ -34,7 +34,7 @@
 | Fehler: geänderte Bewegungen nicht neu berechnet | PC-Agent | `fix/bewegungsschluessel` | Export-Ablage der Bewegungen | **pausiert**, Stand davor: lokal; Volltest und echter Export offen | 01.01. 10:24 |
 | 3D-Handschuh beim Laden (Probe, Standard aus) | PC-Agent | `darstellung/laden-handschuh` | Ladebild | **pausiert**, Stand davor: gebaut, lokal; Messung nachts, sichtbarer Start nur mit Ja des Nutzers | 01.01. 07:27 |
 
-## Vertreter (OpenCode, Grafik-PC; nur für Notfall oder ausdrücklichen Nebenauftrag)
+## Vertreter (OpenCode, Grafik-PC) – alle Aufträge gestoppt, Übergabestand
 
 | Auftrag | wer | Branch | Dateien/Bereich | Stand | seit |
 |---|---|---|---|---|---|
@@ -46,11 +46,11 @@
 | PA-3 Testabdeckung | DeepSeek Venice High, Prüfung Astra | `oc/pa3` | Code und Tests | Statische Analyse fertig. Acht Testlücken, vorrangig Zeitwerte, Spielstände und Befehle. Keine Laufzeitprüfung. | 01.01. 14:42 |
 | PA-4 Mehrspieler-Lobby | DeepSeek Venice High, Prüfung Astra | `oc/pa4` | Mehrspieler | Technische Vorbereitung fertig, Stichprobe geprüft. Platzvergabe und individuelle Würfe vorgeschlagen. Keine Implementierung. | 01.01. 14:42 |
 | PA-5 Bewegungen | DeepSeek Venice High, Prüfung Astra | `oc/pa5` | Baukasten | Inventar mit 19 Tätigkeitsgruppen fertig. Werkzeugwerte für Ziehen 8/8, Tragen 2/8, Hacken 1/8; keine neuen Animationen. | 01.01. 14:42 |
-| KW-A Marktwege | Astra Mittel / DeepSeek Venice High | `oc/karren-wege` | Kern, Darstellung | Unbeobachtete Fahrten und zu weit reservierte Plätze in Nacharbeit. Wartezeiten in Darstellung und Kern weichen teils ab. | 01.01. 15:29 |
-| KW-B Passanten | Astra Mittel / DeepSeek Venice High | `oc/karren-passanten` | Stadtansicht, Passanten | Seitenschritt am Bildrand, sichtbare Lage, Rückkehr und Bodensperren in Nacharbeit. Quer stehende Wagen bei Mischverkehr offen. | 01.01. 19:44 |
+| KW-A Marktwege | Astra Mittel / DeepSeek Venice High | `oc/karren-wege` | Kern, Darstellung | Stopp bei Stand 18, 132 Tests grün. Unbeobachtete Fahrten und zu weit reservierte Plätze offen. | 01.01. 15:29 |
+| KW-B Passanten | Astra Mittel / DeepSeek Venice High | `oc/karren-passanten` | Stadtansicht, Passanten | Stopp Teil 19: fünf neue Tests rot. Bildrand, sichtbare Lage, Rückkehr und Bodensperren offen. | 01.01. 19:44 |
 | KW-C Zielwechsel | Astra Mittel / DeepSeek Venice High | `oc/karren-ziel` | Karrenbefehle, Fahrt | Mehrfachwechsel und Bildzeit nach Verkauf statisch bestätigt. 48 gezielte Tests grün. Bedienung und Spielprüfung offen. | 01.01. 19:44 |
 | D-1 Speicherplatz | DeepSeek Venice High, Prüfung Astra | keiner | Projektdaten auf D | Abgeschlossen. D-2 C: Nichts löschen. Alle neun Godot-Importcaches bleiben erhalten. | 01.01. 19:49 |
-| KH-A Karren und Handel | Astra Mittel / DeepSeek Venice High | `oc/karren-handel` | Bedienung, Oberfläche, Stadtansicht, Kern (Wagenziele) | 173 gezielte Tests grün. Gespeicherter Hofersatz aus Stand 15 in Prüfung. Umleitung während der Fahrt braucht KW-C. TEST-1 verbraucht. | 01.01. 17:41 |
+| KH-A Karren und Handel | Astra Mittel / DeepSeek Venice High | `oc/karren-handel` | Bedienung, Oberfläche, Stadtansicht, Kern (Wagenziele) | Stopp Einbau 17: Altanschluss und neue Tests ungeprüft. 173 Tests grün nur in Einbau 16. Umleitung braucht KW-C. TEST-1 verbraucht. | 01.01. 17:41 |
 
 ## Wartet auf den Nutzer
 
@@ -70,7 +70,7 @@
 
 ## Als Nächstes
 
-1. Neue Körper einbauen, alte Modellnutzung abstellen. Keine Löschung ohne eigenes Ja zur genauen Liste.
+1. Bei Übernahme zuerst lokale Arbeitskopien sichern, Teil 19 und Einbau 17 prüfen. Neue Körper lokal eingebaut, Sichtprüfung offen. Keine Löschung ohne eigenes Ja zur genauen Liste.
 2. Raumhaltungen separat vorbereiten und prüfen. Messungen und Spielstarts erst nachts nach „Gute Nacht“.
 3. Geprüfte Bilder zeigen. Zwerg und Halbling (Männer) seitlich und im Gang erst mit korrigierter Hose.
 4. Lederschürze, Ork und Oger einsetzen. Kutte und Lumpen nur auf neuen Körpern. Parallel sind PA-1 bis PA-5 freigegeben.
